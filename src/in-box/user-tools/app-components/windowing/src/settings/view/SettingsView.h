@@ -152,7 +152,8 @@ namespace settingskit::ui
         // The window's name. Empty: "Settings".
         std::wstring title;
 
-        // The window's size in epx when it opens, centered over the main window.
+        // The window's size in epx when it opens, centered over the main window. Floating it from a
+        // dock uses this size too, until it has a last floating place to go back to.
         double width = 1000;
         double height = 680;
     };

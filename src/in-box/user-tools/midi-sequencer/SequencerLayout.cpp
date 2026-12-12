@@ -331,6 +331,9 @@ namespace midisequencer
             auto reference = StoredReference(pane, slots);
             if (!reference.empty()) { stored.showSingleTab.insert(std::move(reference)); }
         }
+
+        // A clip editor's pane belongs to one clip, so where it last floated isn't kept.
+        std::erase_if(stored.lastFloating, [](auto const& entry) { return IsEditorReference(entry.first); });
         return stored;
     }
 }

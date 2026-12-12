@@ -222,6 +222,107 @@ public:
         VERIFY_ARE_EQUAL(2560, fit.bounds.width);
         VERIFY_ARE_EQUAL(1392, fit.bounds.height);
     }
+
+    TEST_METHOD(ARememberedFloatComesBackWhereItWas)
+    {
+        Placement remembered;
+        remembered.bounds = Rect{ 2700, 100, 800, 600 };
+        remembered.monitor = L"\\\\.\\DISPLAY2";
+        remembered.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        remembered.dpi = 144;
+        remembered.maximized = true;
+        Placement start;
+        start.bounds = Rect{ 300, 300, 520, 380 };
+        start.monitor = L"\\\\.\\DISPLAY1";
+        start.monitorRect = Rect{ 0, 0, 2560, 1440 };
+
+        auto const placed = FloatPlacement(FloatSources{ remembered, 1000, 680 }, start, TwoMonitors());
+        VERIFY_IS_TRUE(placed.bounds == remembered.bounds);
+        VERIFY_IS_TRUE(placed.monitor == L"\\\\.\\DISPLAY2");
+        VERIFY_ARE_EQUAL(uint32_t{ 144 }, placed.dpi);
+        VERIFY_IS_FALSE(placed.maximized);
+
+        // Off the edge of its monitor now: pulled back on, still on that monitor.
+        remembered.bounds = Rect{ 4800, 1200, 800, 600 };
+        auto const pulled = FloatPlacement(FloatSources{ remembered }, start, TwoMonitors());
+        VERIFY_IS_TRUE(pulled.bounds == (Rect{ 5120 - 800, 1392 - 600, 800, 600 }));
+        VERIFY_IS_TRUE(pulled.monitor == L"\\\\.\\DISPLAY2");
+    }
+
+    TEST_METHOD(ARememberedFloatOnAMissingMonitorKeepsOnlyItsSize)
+    {
+        Placement remembered;
+        remembered.bounds = Rect{ 5200, 100, 800, 600 };
+        remembered.monitor = L"\\\\.\\DISPLAY3";
+        remembered.monitorRect = Rect{ 5120, 0, 1920, 1080 };
+        remembered.dpi = 96;
+        Placement start;
+        start.bounds = Rect{ 2700, 200, 520, 380 };
+        start.monitor = L"\\\\.\\DISPLAY2";
+        start.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        start.dpi = 144;
+
+        // The same size to the eye at the new monitor's scale, where the pane is, not centered.
+        auto const placed = FloatPlacement(FloatSources{ remembered, 1000, 680 }, start, TwoMonitors());
+        VERIFY_IS_TRUE(placed.bounds == (Rect{ 2700, 200, 1200, 900 }));
+        VERIFY_IS_TRUE(placed.monitor == L"\\\\.\\DISPLAY2");
+        VERIFY_IS_FALSE(placed.maximized);
+    }
+
+    TEST_METHOD(ATornOffFloatTakesOnlyTheRememberedSize)
+    {
+        Placement remembered;
+        remembered.bounds = Rect{ 100, 100, 800, 600 };
+        remembered.monitor = L"\\\\.\\DISPLAY1";
+        remembered.monitorRect = Rect{ 0, 0, 2560, 1440 };
+        Placement start;
+        start.bounds = Rect{ 4900, 1300, 520, 380 };
+        start.monitor = L"\\\\.\\DISPLAY2";
+        start.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        start.dpi = 144;
+
+        // It stays under the pointer even past the screen's edge, at the size to the eye.
+        auto const torn = FloatPlacement(FloatSources{ remembered }, start, TwoMonitors(), true);
+        VERIFY_IS_TRUE(torn.bounds == (Rect{ 4900, 1300, 1200, 900 }));
+
+        // Too big for the screen: smaller, but still under the pointer.
+        remembered.bounds = Rect{ 0, 0, 2000, 1200 };
+        auto const shrunk = FloatPlacement(FloatSources{ remembered }, start, TwoMonitors(), true);
+        VERIFY_IS_TRUE(shrunk.bounds == (Rect{ 4900, 1300, 2560, 1392 }));
+    }
+
+    TEST_METHOD(ARecommendedSizeIsUsedUntilThePaneHasFloated)
+    {
+        Placement start;
+        start.bounds = Rect{ 2600, 100, 300, 900 };
+        start.monitor = L"\\\\.\\DISPLAY2";
+        start.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        start.dpi = 144;
+
+        auto const placed = FloatPlacement(FloatSources{ std::nullopt, 1000, 680 }, start, TwoMonitors());
+        VERIFY_IS_TRUE(placed.bounds == (Rect{ 2600, 100, 1500, 1020 }));
+        VERIFY_IS_FALSE(placed.maximized);
+
+        // A remembered window with no size isn't a memory.
+        Placement empty;
+        empty.monitor = L"\\\\.\\DISPLAY1";
+        VERIFY_IS_TRUE(FloatPlacement(FloatSources{ empty, 1000, 680 }, start, TwoMonitors()).bounds == placed.bounds);
+    }
+
+    TEST_METHOD(NothingToGoOnKeepsTheStart)
+    {
+        Placement start;
+        start.bounds = Rect{ 5000, 1300, 300, 900 };
+        start.monitor = L"\\\\.\\DISPLAY2";
+        start.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        start.dpi = 144;
+
+        for (auto const& sources : { FloatSources{}, FloatSources{ std::nullopt, 0, 680 }, FloatSources{ std::nullopt, 1000, 0 } })
+        {
+            VERIFY_IS_TRUE(FloatPlacement(sources, start, TwoMonitors()) == start);
+            VERIFY_IS_TRUE(FloatPlacement(sources, start, TwoMonitors(), true) == start);
+        }
+    }
 };
 
 class LayoutFileTests : public WEX::TestClass<LayoutFileTests>
@@ -588,6 +689,61 @@ public:
         }
     }
 
+    TEST_METHOD(WhereEachPaneLastFloatedRoundTrips)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(ToJson(layout).find(L"lastFloating") == std::wstring::npos);
+
+        Placement where;
+        where.bounds = Rect{ 2700, 100, 800, 600 };
+        where.monitor = L"\\\\.\\DISPLAY2";
+        where.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        where.dpi = 144;
+        where.maximized = true;
+        Placement other;
+        other.bounds = Rect{ -1800, 40, 640, 480 };
+        layout.lastFloating[L"tracks"] = where;
+        layout.lastFloating[L"meter"] = other;
+
+        auto const json = ToJson(layout);
+        std::wstring error;
+        auto back = FromJson(json, &error);
+        VERIFY_IS_TRUE(back.has_value(), error.c_str());
+        VERIFY_IS_TRUE(back->lastFloating == layout.lastFloating);
+        VERIFY_IS_TRUE(ToJson(*back) == json);
+
+        // A file from before has none, and still loads.
+        auto old = FromJson(LR"({"format":1,"windows":[{"main":true,"root":{"tabs":["tracks"]}}]})");
+        VERIFY_IS_TRUE(old.has_value());
+        VERIFY_IS_TRUE(old->lastFloating.empty());
+    }
+
+    TEST_METHOD(InvalidLastFloatingWindowsAreRefused)
+    {
+        auto const valid = FromJson(LR"({"format":1,"lastFloating":[{"pane":"stage","placement":{"width":800,"height":600}}]})");
+        VERIFY_IS_TRUE(valid.has_value());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, valid->lastFloating.size());
+        VERIFY_ARE_EQUAL(800, valid->lastFloating.at(L"stage").bounds.width);
+
+        for (auto const json : {
+            LR"({"format":1,"lastFloating":false})",
+            LR"({"format":1,"lastFloating":[5]})",
+            LR"({"format":1,"lastFloating":[{"placement":{}}]})",
+            LR"({"format":1,"lastFloating":[{"pane":"","placement":{}}]})",
+            LR"({"format":1,"lastFloating":[{"pane":5,"placement":{}}]})",
+            LR"({"format":1,"lastFloating":[{"pane":"stage"}]})",
+            LR"({"format":1,"lastFloating":[{"pane":"stage","placement":false}]})",
+            LR"({"format":1,"lastFloating":[{"pane":"stage","placement":{"width":1e30}}]})",
+            LR"({"format":1,"lastFloating":[{"pane":"stage","placement":{"x":0.5}}]})",
+            LR"({"format":1,"lastFloating":[{"pane":"stage","placement":{"maximized":"no"}}]})",
+            LR"({"format":1,"lastFloating":[{"pane":"stage","placement":{}},{"pane":"stage","placement":{}}]})" })
+        {
+            std::wstring error;
+            VERIFY_IS_FALSE(FromJson(json, &error).has_value());
+            VERIFY_IS_FALSE(error.empty());
+        }
+    }
+
     TEST_METHOD(OddFilesAreTidiedUp)
     {
         // A split with one child, a pane named twice, a zero weight, and an empty floating window.
@@ -645,6 +801,27 @@ public:
         VERIFY_IS_FALSE(store.Delete(list[0]));
         VERIFY_IS_TRUE(store.Delete(*store.FindByName(L"Review setup")));
         VERIFY_ARE_EQUAL(size_t{ 3 }, store.List().size());
+    }
+
+    TEST_METHOD(NamedLayoutsLeaveOutWhereThePanesLastFloated)
+    {
+        auto user = TempFolder(L"last-floating");
+        LayoutStore store({}, user);
+        auto layout = Sample();
+        Placement where;
+        where.bounds = Rect{ 2700, 100, 800, 600 };
+        layout.lastFloating[L"tracks"] = where;
+
+        VERIFY_IS_TRUE(store.Save(L"Review", layout).has_value());
+        auto named = store.Load(*store.FindByName(L"Review"));
+        VERIFY_IS_TRUE(named.has_value());
+        VERIFY_IS_TRUE(named->lastFloating.empty());
+
+        VERIFY_IS_TRUE(store.SaveLast(layout));
+        auto last = store.LoadLast();
+        VERIFY_IS_TRUE(last.has_value());
+        VERIFY_IS_TRUE(last->lastFloating == layout.lastFloating);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.lastFloating.size());
     }
 
     TEST_METHOD(DamagedUserLayoutIsLeftOutWithoutStoppingTheOthers)

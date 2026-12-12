@@ -439,6 +439,10 @@ namespace docking::ui
             throw winrt::hresult_error(E_ILLEGAL_METHOD_CALL);
         }
 
+        // Where panes floated is kept through every commit (undo, redo, a layout), and a pane that
+        // leaves a floating window remembers it.
+        layout.RememberFloating(m_layout);
+
         // A withdrawn pane that isn't open stays closed whatever the layout says (an undo step, a
         // saved layout). One withdrawn while this commit runs is withheld instead (RetirePane).
         m_registrations.StripWithdrawn(layout, m_layout);
@@ -961,6 +965,25 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
+    FloatSources DockManager::FloatSourcesFor(PaneId const& pane) const
+    {
+        FloatSources sources;
+
+        if (auto it = m_layout.lastFloating.find(pane); it != m_layout.lastFloating.end())
+        {
+            sources.remembered = it->second;
+        }
+
+        if (auto spec = Pane(pane))
+        {
+            sources.recommendedWidth = spec->floatWidth;
+            sources.recommendedHeight = spec->floatHeight;
+        }
+
+        return sources;
+    }
+
+    _Use_decl_annotations_
     bool DockManager::FloatPane(PaneId const& pane)
     {
         auto place = m_layout.Find(pane);
@@ -991,6 +1014,14 @@ namespace docking::ui
         int const width = moving.size() > 1 && !bounds.Empty() ? bounds.width : static_cast<int>(m_options.floatWidth * scale);
         int const height = moving.size() > 1 && !bounds.Empty() ? bounds.height + static_cast<int>(32 * scale) : static_cast<int>(m_options.floatHeight * scale);
         auto placement = NewFloatPlacement(at, width, height, POINT{ 0, 0 });
+
+        // A new window goes back where the pane last floated, or starts at the size it recommends.
+        // A pane alone in its floating window keeps that window.
+        if (m_layout.Window(place->window)->isMain || moving.size() != m_layout.Panes(place->window).size())
+        {
+            placement = FloatPlacement(FloatSourcesFor(pane), placement, Monitors());
+        }
+
         return Change([&](Layout& l) { return l.Float(pane, placement) != NoWindow; }, text::Format(L"PaneInOwnWindow", { PaneTitle(pane) }), pane);
     }
 
@@ -1024,6 +1055,14 @@ namespace docking::ui
         PaneId active = *node->ActivePane();
         std::wstring name = GroupName(group);
         auto placement = NewFloatPlacement(at, static_cast<int>(m_options.floatWidth * scale), static_cast<int>(m_options.floatHeight * scale), POINT{ 0, 0 });
+
+        // A new window goes back where its showing pane last floated, or starts at the size that
+        // pane recommends. A group that's a floating window's whole tree keeps that window.
+        if (auto w = m_layout.Window(window); w && (w->isMain || w->root.get() != node))
+        {
+            placement = FloatPlacement(FloatSourcesFor(active), placement, Monitors());
+        }
+
         return Change([&](Layout& l) { return l.FloatGroup(group, placement) != NoWindow; }, text::Format(L"GroupInOwnWindow", { name }), active);
     }
 

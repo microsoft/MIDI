@@ -342,6 +342,7 @@ namespace docking
         closedHints = other.closedHints;
         showSingleTab = other.showSingleTab;
         moveUnits = other.moveUnits;
+        lastFloating = other.lastFloating;
         m_moveUnitDefinitions = other.m_moveUnitDefinitions;
         m_nextNode = other.m_nextNode;
         m_nextWindow = other.m_nextWindow;
@@ -1124,6 +1125,33 @@ namespace docking
     }
 
     _Use_decl_annotations_
+    void Layout::RememberFloating(Layout const& before)
+    {
+        for (auto const& [pane, placement] : before.lastFloating)
+        {
+            lastFloating[pane] = placement;
+        }
+
+        for (auto const& window : before.m_windows)
+        {
+            if (window->isMain || window->placement.bounds.Empty())
+            {
+                continue;
+            }
+
+            for (auto const& pane : before.Panes(window->id))
+            {
+                auto now = Find(pane);
+
+                if (!now || now->window != window->id)
+                {
+                    lastFloating[pane] = window->placement;
+                }
+            }
+        }
+    }
+
+    _Use_decl_annotations_
     void Layout::RecordClosedHint(PaneId const& pane)
     {
         auto place = Find(pane);
@@ -1198,6 +1226,7 @@ namespace docking
     bool Layout::Forget(PaneId const& pane)
     {
         bool changed = showSingleTab.erase(pane) != 0;
+        changed = lastFloating.erase(pane) != 0 || changed;
         changed = moveUnits.erase(pane) != 0 || changed;
         changed = m_moveUnitDefinitions.erase(pane) != 0 || changed;
         for (auto& [owner, members] : moveUnits)
@@ -1841,6 +1870,7 @@ namespace docking
         std::set<PaneId> seen;
         std::erase_if(closedHints, [&](auto const& entry) { return !knownSet.contains(entry.first); });
         std::erase_if(showSingleTab, [&](PaneId const& pane) { return !knownSet.contains(pane); });
+        std::erase_if(lastFloating, [&](auto const& entry) { return !knownSet.contains(entry.first); });
         std::erase_if(moveUnits, [&](auto const& entry) { return !knownSet.contains(entry.first); });
         std::erase_if(m_moveUnitDefinitions, [&](auto const& entry) { return !knownSet.contains(entry.first); });
         for (auto& [owner, members] : moveUnits)

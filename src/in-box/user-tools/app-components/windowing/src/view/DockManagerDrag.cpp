@@ -462,7 +462,16 @@ namespace docking::ui
 
         if (!alone)
         {
-            Placement placement = NewFloatPlacement(cursor, width, height, grab);
+            // At the size the pane last floated at, or the size it recommends; the pointer holds it.
+            PaneId key = d.pane;
+            if (auto const* node = wholeGroup ? m_layout.FindNode(d.group) : nullptr; node && node->ActivePane())
+            {
+                key = *node->ActivePane();
+            }
+            Placement placement = FloatPlacement(FloatSourcesFor(key), NewFloatPlacement(cursor, width, height, grab), Monitors(), true);
+            // The pointer holds the window by its title bar, so it's never smaller than a tear-off's least size.
+            placement.bounds.width = std::max(placement.bounds.width, static_cast<int32_t>(320 * scale));
+            placement.bounds.height = std::max(placement.bounds.height, static_cast<int32_t>(240 * scale));
             Layout before = Snapshot();
             Layout layout = before;
             moving = wholeGroup ? layout.FloatGroup(d.group, placement) : layout.Float(d.pane, placement);
@@ -787,11 +796,28 @@ namespace docking::ui
                                 auto history = m_history;
                                 if (auto previous = history.Undo(Snapshot()))
                                 {
+                                    // The torn-off window never came to rest, so it isn't where its
+                                    // panes last floated: they keep what they remembered before.
+                                    auto const remembered = previous->lastFloating;
+                                    auto const torn = m_layout.Panes(window);
+
                                     // Refused: the torn-off window stays where it is.
                                     if (!CommitLayout(std::move(*previous), std::move(history), false, DockTransitionKind::Drag))
                                     {
                                         KeepFloating(window, true, group, pane);
                                         return;
+                                    }
+
+                                    for (auto const& p : torn)
+                                    {
+                                        if (auto it = remembered.find(p); it != remembered.end())
+                                        {
+                                            m_layout.lastFloating[p] = it->second;
+                                        }
+                                        else
+                                        {
+                                            m_layout.lastFloating.erase(p);
+                                        }
                                     }
 
                                     // Only the pressed opening, not a later one of the same id.
@@ -824,6 +850,14 @@ namespace docking::ui
         // Dock after the move loop has fully ended; docking closes this window.
         queue.TryEnqueue([=, this, busy = HoldWork()]
             {
+                // Where the dragged window rested before this drag, kept before Snapshot reads the
+                // drop: that's where its panes last floated. A torn-off window never rested.
+                std::optional<Placement> resting;
+                if (auto const* w = m_layout.Window(window); w && !tornOff && !w->placement.bounds.Empty())
+                {
+                    resting = w->placement;
+                }
+
                 Layout before = Snapshot();
                 auto groups = m_layout.Groups(window);
                 PaneId focus = !groups.empty() && groups.front()->ActivePane() ? *groups.front()->ActivePane() : PaneId{};
@@ -856,6 +890,17 @@ namespace docking::ui
                 if (!done)
                 {
                     return;
+                }
+
+                if (resting)
+                {
+                    for (auto const& p : before.Panes(window))
+                    {
+                        if (auto now = after.Find(p); !now || now->window != window)
+                        {
+                            after.lastFloating[p] = *resting;
+                        }
+                    }
                 }
 
                 bool docked = SyncChange(DockTransitionKind::Drag,

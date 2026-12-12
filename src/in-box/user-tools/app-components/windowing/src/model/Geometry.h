@@ -71,4 +71,24 @@ namespace docking
     // name) when it's still there; otherwise the nearest one, keeping the window's place on the
     // monitor in proportion and its size to the eye. `moved` says whether it changed monitor.
     Placement FitToMonitors(_In_ Placement const& saved, _In_ std::vector<MonitorInfo> const& monitors, _Out_opt_ bool* moved = nullptr);
+
+    // What a pane's new floating window can be made from, best first: the window the pane last
+    // floated in (Layout::lastFloating), then the size its app recommends for it, in effective
+    // pixels (0 means none).
+    struct FloatSources
+    {
+        std::optional<Placement> remembered;
+        int32_t recommendedWidth = 0;
+        int32_t recommendedHeight = 0;
+    };
+
+    // Where a pane's new floating window goes. `start` is where it would go with nothing to go on
+    // (near the pane, at the app's size or the pane's docked shape), and is returned unchanged when
+    // there's nothing remembered or recommended. A remembered window that's still on one of these
+    // monitors comes back where it was, at the same size. When its monitor is gone, or when the
+    // window follows the pointer (a tear-off), only its size comes back, the same to the eye, at
+    // `start`'s place. Otherwise the recommended size goes at `start`'s place. The window isn't
+    // maximized, and it fits on the screen: a window that follows the pointer only gets smaller,
+    // so it doesn't jump away from the pointer.
+    Placement FloatPlacement(_In_ FloatSources const& sources, _In_ Placement const& start, _In_ std::vector<MonitorInfo> const& monitors, _In_ bool followsPointer = false);
 }

@@ -164,6 +164,8 @@ namespace settingskit::ui
         tree.moveUnitMembers = m_tabPanes;
         tree.usesEscape = [this] { return m_search && !std::wstring(m_search.Text()).empty() && m_search.FocusState() != xaml::FocusState::Unfocused; };
         tree.create = [this] { return MakeTree(); };
+        tree.floatWidth = static_cast<int>(std::lround(m_host.width));
+        tree.floatHeight = static_cast<int>(std::lround(m_host.height));
         tree.defaultPlace = [this](docking::Layout& layout, docking::PaneId const& pane)
         {
             layout.AddFloatingWindow(docking::Layout::MakeGroup({ pane }), CenteredOverMain(), Title());

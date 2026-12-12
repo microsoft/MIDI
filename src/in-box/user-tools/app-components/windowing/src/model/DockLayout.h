@@ -184,6 +184,15 @@ namespace docking
         // members retain their attachment. An empty entry also records a deliberate separation.
         std::map<PaneId, std::set<PaneId>> moveUnits;
 
+        // Where each pane's floating window was when the pane last left one (docked, closed, or
+        // moved to another window), so floating the pane again can put it back there.
+        std::map<PaneId, Placement> lastFloating;
+
+        // For a change from `before` to this layout: keeps every memory `before` has (they're the
+        // newest, so undo, redo, and switching layouts don't take one back), then remembers the
+        // floating window of each pane that's no longer in it. The main window isn't floating.
+        void RememberFloating(_In_ Layout const& before);
+
         // Registration data isn't serialized. Only an intact, dedicated legacy host can be
         // adopted when there is no saved entry; ambiguous layouts keep their panes independent.
         void ConfigureMoveUnits(_In_ std::map<PaneId, std::set<PaneId>> const& definitions);

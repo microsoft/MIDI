@@ -129,6 +129,15 @@ namespace docking::ui
         // with a headerless pane whose content has a natural size.
         bool bar = false;
 
+        // The size, in effective pixels, of a floating window for this pane that Float, Float group,
+        // or tearing its tab off makes before the pane has ever floated. For a pane with
+        // moveUnitMembers, it's the size of the window that holds its whole unit. 0 (either one):
+        // the window starts at DockOptions::floatWidth and floatHeight, or for a move unit or a
+        // tear-off, at the shape the pane had docked. Once the pane has floated, a new floating
+        // window for it goes back where its last one was, at that size (Layout::lastFloating).
+        int floatWidth = 0;
+        int floatHeight = 0;
+
         // The least height the pane's content needs, in effective pixels, below its tab row: its
         // own rows and controls, never the docking library's tab row, which the manager adds once
         // for the group. Unset: the group needs what it does today (GroupMinHeight). Set: a docked
@@ -733,6 +742,10 @@ namespace docking::ui
         void Sync(_In_ bool placeExisting = false);
         void PrepareMoveUnits(_Inout_ Layout& layout) const;
         Rect MovingBounds(_In_ std::vector<PaneId> const& selection) const;
+
+        // What a new floating window for pane can start from: where the pane last floated, and the
+        // size its PaneSpec recommends (FloatPlacement).
+        FloatSources FloatSourcesFor(_In_ PaneId const& pane) const;
         HostWindows PrepareWindows();
         void SyncWindows(_In_ HostWindows added, _In_ bool placeExisting);
         void Build(_Inout_ HostWindow& host);

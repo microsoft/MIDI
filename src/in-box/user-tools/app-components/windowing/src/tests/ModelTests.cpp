@@ -600,6 +600,109 @@ public:
         VERIFY_ARE_EQUAL(GroupOf(copy, L"browser"), GroupOf(copy, L"tracks"));
     }
 
+    TEST_METHOD(APaneRemembersTheFloatingWindowItLeaves)
+    {
+        auto layout = Sample();
+        auto const floating = layout.Float(L"markers", At(500, 200));
+        VERIFY_IS_TRUE(layout.Dock(L"assets", GroupOf(layout, L"markers"), Side::Center));
+        auto const where = layout.Window(floating)->placement;
+        VERIFY_IS_FALSE(where.bounds.Empty());
+
+        // One pane leaving: only that pane remembers the window.
+        auto docked = layout;
+        VERIFY_IS_TRUE(docked.Dock(L"markers", GroupOf(docked, L"tracks"), Side::Center));
+        docked.RememberFloating(layout);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, docked.lastFloating.size());
+        VERIFY_IS_TRUE(docked.lastFloating.at(L"markers") == where);
+
+        auto closed = layout;
+        VERIFY_IS_TRUE(closed.Close(L"assets"));
+        closed.RememberFloating(layout);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, closed.lastFloating.size());
+        VERIFY_IS_TRUE(closed.lastFloating.at(L"assets") == where);
+
+        // The whole window going, by closing or docking it: every pane in it remembers.
+        auto gone = layout;
+        VERIFY_IS_TRUE(gone.CloseWindow(floating));
+        gone.RememberFloating(layout);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, gone.lastFloating.size());
+        VERIFY_IS_TRUE(gone.lastFloating.at(L"markers") == where);
+        VERIFY_IS_TRUE(gone.lastFloating.at(L"assets") == where);
+
+        auto into = layout;
+        VERIFY_IS_TRUE(into.DockWindowInto(floating, GroupOf(into, L"tracks"), Side::Right));
+        into.RememberFloating(layout);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, into.lastFloating.size());
+        VERIFY_IS_TRUE(into.lastFloating.at(L"assets") == where);
+
+        // Into another floating window: it remembers the one it left, not the one it joined.
+        auto const other = layout.Float(L"browser", At(900, 400));
+        auto moved = layout;
+        VERIFY_IS_TRUE(moved.Dock(L"markers", GroupOf(moved, L"browser"), Side::Center));
+        moved.RememberFloating(layout);
+        VerifyTidy(moved);
+        VERIFY_ARE_EQUAL(other, moved.Find(L"markers")->window);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, moved.lastFloating.size());
+        VERIFY_IS_TRUE(moved.lastFloating.at(L"markers") == where);
+    }
+
+    TEST_METHOD(OnlyLeavingAPlacedFloatingWindowIsRemembered)
+    {
+        auto layout = Sample();
+        auto const floating = layout.Float(L"markers", At(500, 200));
+        VERIFY_ARE_NOT_EQUAL(NoWindow, layout.Float(L"assets", Placement{}));
+
+        auto after = layout;
+        VERIFY_IS_TRUE(after.Dock(L"browser", GroupOf(after, L"tracks"), Side::Center));
+        VERIFY_ARE_NOT_EQUAL(NoWindow, after.Float(L"outline", At(0, 0)));
+        VERIFY_IS_TRUE(after.Dock(L"assets", GroupOf(after, L"editor"), Side::Center));
+        after.RememberFloating(layout);
+
+        // Moving within the main window, leaving it, and leaving a window that was never placed.
+        VERIFY_ARE_EQUAL(floating, after.Find(L"markers")->window);
+        VERIFY_IS_TRUE(after.lastFloating.empty());
+    }
+
+    TEST_METHOD(TheNewestMemoryWins)
+    {
+        auto newer = Sample();
+        newer.lastFloating[L"tracks"] = At(2, 2);
+        newer.lastFloating[L"browser"] = At(3, 3);
+        auto older = Sample();
+        older.lastFloating[L"tracks"] = At(1, 1);
+        older.lastFloating[L"editor"] = At(4, 4);
+
+        // Undo, redo, and switching layouts go from the current layout to another one, and what
+        // the current one remembers is newer.
+        older.RememberFloating(newer);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, older.lastFloating.size());
+        VERIFY_IS_TRUE(older.lastFloating.at(L"tracks") == At(2, 2));
+        VERIFY_IS_TRUE(older.lastFloating.at(L"browser") == At(3, 3));
+        VERIFY_IS_TRUE(older.lastFloating.at(L"editor") == At(4, 4));
+
+        Layout assigned;
+        assigned = older;
+        VERIFY_IS_TRUE(assigned.lastFloating == older.lastFloating);
+        Layout const constructed = older;
+        VERIFY_IS_TRUE(constructed.lastFloating == older.lastFloating);
+    }
+
+    TEST_METHOD(ForgettingOrNotKnowingAPaneDropsItsMemory)
+    {
+        auto layout = Sample();
+        layout.lastFloating[L"tracks"] = At(1, 1);
+        layout.lastFloating[L"gone"] = At(2, 2);
+        layout.lastFloating[L"navigator"] = At(3, 3);
+
+        VERIFY_IS_TRUE(layout.Forget(L"gone"));
+        VERIFY_IS_FALSE(layout.lastFloating.contains(L"gone"));
+        VERIFY_IS_FALSE(layout.Forget(L"gone"));
+
+        layout.Reconcile({ L"tracks", L"editor", L"assets", L"markers", L"browser", L"outline" });
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.lastFloating.size());
+        VERIFY_IS_TRUE(layout.lastFloating.contains(L"tracks"));
+    }
+
     TEST_METHOD(UndoAndRedo)
     {
         auto layout = Sample();

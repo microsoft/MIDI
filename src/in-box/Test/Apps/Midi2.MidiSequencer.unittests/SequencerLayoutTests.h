@@ -22,6 +22,7 @@ public:
     TEST_METHOD(EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout);
     TEST_METHOD(FloatingAndCollapsedGroupsKeepTheirPlacement);
     TEST_METHOD(ReferencesDoNotRetainDocumentIds);
+    TEST_METHOD(EditorsDoNotKeepWhereTheyLastFloated);
     TEST_METHOD(SlotsSurviveSavingAgain);
     TEST_METHOD(InvalidLayoutIsRejected);
     TEST_METHOD(NewEditorsUseTheBottomGroup);

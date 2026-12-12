@@ -176,6 +176,24 @@ void SequencerLayoutTests::ReferencesDoNotRetainDocumentIds()
     VERIFY_ARE_EQUAL(size_t{ 4 }, live.MainWindow()->collapsed.front().beside.size());
 }
 
+void SequencerLayoutTests::EditorsDoNotKeepWhereTheyLastFloated()
+{
+    docking::Layout live{};
+    live.SetMainRoot(docking::Layout::MakeGroup({ L"pane.clipEditor:first", L"pane.arrangement" }));
+    docking::Placement placement{};
+    placement.bounds = { 200, 100, 900, 600 };
+    live.lastFloating[L"pane.clipEditor:first"] = placement;
+    live.lastFloating[L"pane.clipEditorSlot:saved"] = placement;
+    live.lastFloating[L"pane.mixer"] = placement;
+    live.lastFloating[L"settings:tree"] = placement;
+
+    auto const stored = MakeStoredSequencerLayout(live);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, stored.lastFloating.size());
+    VERIFY_IS_TRUE(stored.lastFloating.at(L"pane.mixer") == placement);
+    VERIFY_IS_TRUE(stored.lastFloating.at(L"settings:tree") == placement);
+    VERIFY_ARE_EQUAL(size_t{ 4 }, live.lastFloating.size());
+}
+
 void SequencerLayoutTests::SlotsSurviveSavingAgain()
 {
     docking::Layout live{};
