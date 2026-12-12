@@ -40,6 +40,8 @@ dock.Start(MakeDefaultLayout());
 ```
 
 - `OpenPaneBeside(pane, target, side, share)` opens a pane beside another one instead of as a tab with it. It runs the same command a drag does, so it can be undone and is recorded in the command history.
+- A `headerless` pane alone in its group has no tab row. Right-click, press-and-hold, Shift+F10 or Alt+Minus opens its pane menu, including **Float**. A child control that handles the context request keeps its own menu.
+- `DockOptions::mainTitleTrailingContent` adds controls at the right of the main title bar, before the lock and pin buttons. The existing title content stays next to the window name.
 - Set `DockOptions::fillSingleFloatingTab` to `true` to hide the tab when a pane is alone in a floating window. The window stays the same size, and the pane's menu moves to its title bar. Adding another pane shows the tabs again. **Restore layout** keeps that pane's tab visible the next time it floats alone. **Fill window** turns the automatic behavior back on. The choice is saved with the layout by pane ID, including when the pane is closed. The option defaults to `false` and doesn't change main windows or panes marked `headerless`.
 - `PaneSpec::mayClose` is asked before the user closes a pane in any way (its tab, the keyboard, a menu, its group or window). Call `answer(true)` to let it close, or `answer(false)` to keep it open, now or later, on the UI thread. `DockOptions::mainWindowMayClose`, `AskPanesMayClose`, and `CloseMain` do the same for the main window.
 - `SetPaneTitle` and `SetPaneTooltip` change a pane's title and tooltip everywhere they're shown, including what screen readers say.
@@ -101,6 +103,12 @@ A settings page's lists (a setting's choices, a number's sizes, and the fonts) h
 - AutomationIds: `CommandPalette`, `CommandPaletteSearch`, `CommandPaletteList`, `CommandPaletteStatus`, and `CommandPaletteItem:<command id>` on each item.
 
 ## Settings title bar
+
+The navigation pane has a **Move Settings together** grip and a **Float Settings and its attached pages** button. They move navigation with its attached pages, not every Settings pane in the same window. Drag a page tab or page-group header to move just that selection. A center drop back onto an attached page group joins it again. Layout files and layout history keep these attachments. An ambiguous older layout stays as it was rather than claiming its separate pages.
+
+If you close a separate Settings page, reopening returns it beside navigation, joining its page group when there is one. Pages that are still open separately stay separate. Opening a page from the generic pane menu follows the same rule and reopens navigation if needed. A Dock command that names a place puts the page there instead.
+
+The grip's AutomationId is `SettingsMoveTogetherGrip`; the Float button's is `SettingsFloatTogether`. Both have localized names. The headerless pane menu remains available, and child controls keep their own context menus.
 
 The Settings title bar fits the current host window. It reduces its leading space before narrowing the search box, then uses the existing search button when space is tight. This does not change the app's saved search-box preference. Entered text and active editing keep the field visible. The Settings host's minimum width leaves room for its measured title, lock, pin and caption controls and a small editable search field; the previous limit is restored when the title content detaches. Search results stay within the host's width.
 

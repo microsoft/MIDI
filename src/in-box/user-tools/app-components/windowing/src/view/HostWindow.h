@@ -30,7 +30,8 @@ namespace docking::ui
     public:
         HostWindow(_In_ DockManager* manager, _In_ WindowId id, _In_ bool isMain, _In_ xaml::UIElement titleContent,
             _In_ xaml::Window existingWindow = nullptr, _In_ controls::Panel contentHost = nullptr,
-            _In_ HostAppearanceAttacher const& attachAppearance = {}, _In_ bool namePlate = false);
+            _In_ HostAppearanceAttacher const& attachAppearance = {}, _In_ bool namePlate = false,
+            _In_ xaml::UIElement trailingContent = nullptr);
         ~HostWindow();
 
         HostWindow(HostWindow const&) = delete;

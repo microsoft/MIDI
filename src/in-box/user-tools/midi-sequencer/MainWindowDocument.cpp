@@ -1874,6 +1874,8 @@ namespace winrt::midisequencer::implementation
             // And its performance states (MainWindowPerformanceStates.cpp).
             UpdateStateViews();
 
+            if (!m_closing && m_deviceMastersPanel) { RefreshDeviceMasters(); }
+
             // And Studio setup's and Clock and sync's pages, which list what it uses.
             CheckSettingsStatePages();
         }

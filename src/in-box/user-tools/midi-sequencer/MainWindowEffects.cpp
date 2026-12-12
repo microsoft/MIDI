@@ -9,7 +9,7 @@
 // slice, play at half time or play a fill. The engine's part is PlaybackEngineEffects.cpp; which
 // buttons are held, from where, is seq::EffectsHeld (PerformanceEffects.h).
 //
-// - The buttons are in the stage view's effects strip, and in a flyout from the Effects button by
+// - The buttons are in the stage view's effects strip, and in a pane from the Effects button by
 //   the transport. Each is held with the pointer, a finger, or Space or Enter while it has the
 //   focus. A screen reader's Invoke can't hold, so it turns the effect on until it's invoked again
 //   or playback stops.
@@ -20,6 +20,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "DockManager.h"
 
 #include "PerformanceEffects.h"
 #include "StringResources.h"
@@ -87,47 +88,80 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            if (m_effectsFlyout == nullptr)
-            {
-                controls::StackPanel panel{};
-                panel.Spacing(8);
-
-                controls::TextBlock hint{};
-                hint.Text(res::GetString(L"EffectsFlyoutHint"));
-                hint.TextWrapping(xaml::TextWrapping::Wrap);
-                hint.MaxWidth(420);
-                panel.Children().Append(hint);
-
-                controls::StackPanel row{};
-                row.Orientation(controls::Orientation::Horizontal);
-                row.Spacing(6);
-
-                for (auto const effect : AllEffects)
-                {
-                    row.Children().Append(MakeEffectButton(effect, seq::EffectSource::Transport, false));
-                }
-
-                panel.Children().Append(row);
-
-                m_effectsFlyout = controls::Flyout{};
-                m_effectsFlyout.Content(panel);
-
-                // Closed while a button is held, nothing stays held.
-                auto weak = get_weak();
-                m_effectsFlyout.Closed([weak](auto&&, auto&&)
-                {
-                    if (auto strong = weak.get())
-                    {
-                        strong->ReleaseEffects(seq::EffectSource::Transport);
-                    }
-                });
-
-                UpdateEffectButtons();
-            }
-
-            m_effectsFlyout.ShowAt(EffectsButton());
+            auto const lifetime = get_strong();
+            auto const manager = m_dockManager.get();
+            THROW_HR_IF(RO_E_CLOSED, m_closing || !manager);
+            THROW_HR_IF(E_FAIL, !manager->OpenPane(L"pane.effects"));
+            if (!m_closing && manager == m_dockManager.get()) { manager->FocusPane(L"pane.effects", false); }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the performance effects.")
+    }
+
+    xaml::UIElement MainWindow::CreateEffectsPane()
+    {
+        ReleaseEffects(seq::EffectSource::Transport);
+        auto const generation = ++m_effectsViewGeneration;
+        auto const weak = get_weak();
+        controls::StackPanel panel;
+        panel.Padding(xaml::Thickness{ 12, 12, 12, 12 });
+        panel.Spacing(8);
+        controls::TextBlock hint;
+        hint.Text(res::GetString(L"EffectsFlyoutHint"));
+        hint.TextWrapping(xaml::TextWrapping::Wrap);
+        panel.Children().Append(hint);
+        m_effectsWrap = std::make_shared<commandkit::ui::WrapRow>(6, 6);
+        for (auto const effect : AllEffects)
+        {
+            m_effectsWrap->Add(MakeEffectButton(effect, seq::EffectSource::Transport, false), 76);
+        }
+        auto const root = m_effectsWrap->Root();
+        panel.Children().Append(root);
+        controls::ScrollViewer scroll;
+        scroll.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);
+        scroll.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+        scroll.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
+        scroll.Content(panel);
+        auto const viewport = winrt::make_weak(scroll);
+        auto const pending = std::make_shared<bool>(false);
+        auto const arrange = [weak, generation, pending, viewport](foundation::IInspectable const& sender, auto&&)
+        {
+            try
+            {
+                if (*pending) { return; }
+                *pending = true;
+                auto const queued = sender.as<xaml::FrameworkElement>().DispatcherQueue().TryEnqueue([weak, generation, pending, viewport]()
+                {
+                    *pending = false;
+                    try
+                    {
+                        if (auto window = weak.get(); window && !window->m_closing &&
+                            generation == window->m_effectsViewGeneration && window->m_effectsWrap)
+                        {
+                            if (auto const host = viewport.get(); host && host.ViewportWidth() > 24)
+                            {
+                                window->m_effectsWrap->Arrange(host.ViewportWidth() - 24);
+                            }
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to wrap the performance effects.")
+                });
+                if (!queued) { *pending = false; THROW_HR(RO_E_CLOSED); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to queue the performance effects layout.")
+        };
+        scroll.SizeChanged(arrange);
+        root.SizeChanged(arrange);
+        scroll.Loaded(arrange);
+        scroll.ActualThemeChanged(arrange);
+        panel.Unloaded([weak, generation](auto&&, auto&&)
+        {
+            if (auto window = weak.get(); window && generation == window->m_effectsViewGeneration)
+            {
+                window->ReleaseEffects(seq::EffectSource::Transport);
+            }
+        });
+        UpdateEffectButtons();
+        return scroll;
     }
 
     void MainWindow::FillStageEffectsStrip()
@@ -150,8 +184,20 @@ namespace winrt::midisequencer::implementation
     controls::Button MainWindow::MakeEffectButton(seq::PerformanceEffect effect, seq::EffectSource source, bool forStage)
     {
         controls::Button button{};
-        auto const index = m_effectButtons.size();
-        m_effectButtons.push_back(EffectButton{ button, effect, source });
+        auto const existing = std::find_if(m_effectButtons.begin(), m_effectButtons.end(),
+            [effect, source](auto const& item) { return item.Effect == effect && item.Source == source; });
+        auto const index = static_cast<size_t>(existing - m_effectButtons.begin());
+        if (existing == m_effectButtons.end())
+        {
+            m_effectButtons.push_back(EffectButton{ button, effect, source });
+        }
+        else
+        {
+            auto const old = existing->Button;
+            *existing = EffectButton{ button, effect, source };
+            if (old) { old.ReleasePointerCaptures(); }
+            HoldEffect(effect, source, false);
+        }
 
         controls::TextBlock label{};
         label.Text(res::GetString(EffectNameKey(effect)));
@@ -169,6 +215,8 @@ namespace winrt::midisequencer::implementation
         auto const name = res::GetString(EffectNameKey(effect));
         auto const help = res::GetString(EffectHelpKey(effect));
         automation::AutomationProperties::SetName(button, name);
+        automation::AutomationProperties::SetAutomationId(button,
+            std::wstring{ forStage ? L"stage.effect." : L"effects." } + std::to_wstring(static_cast<int>(effect)));
         automation::AutomationProperties::SetHelpText(button, help);
         controls::ToolTipService::SetToolTip(button, winrt::box_value(help));
         AttachStatusHints(button, [effect](auto const& context)
@@ -185,14 +233,14 @@ namespace winrt::midisequencer::implementation
         auto weak = get_weak();
 
         // The button handles the pointer itself, so these listen to what it handled too.
-        auto const press = winrt::box_value(input::PointerEventHandler([weak, index](auto&&, auto&&)
+        auto const press = winrt::box_value(input::PointerEventHandler([weak, index](foundation::IInspectable const& sender, auto&&)
         {
-            if (auto strong = weak.get()) { strong->HoldEffectButton(index, true, false); }
+            if (auto strong = weak.get()) { strong->HoldEffectButton(index, sender.as<controls::Button>(), true, false); }
         }));
 
-        auto const letGo = winrt::box_value(input::PointerEventHandler([weak, index](auto&&, auto&&)
+        auto const letGo = winrt::box_value(input::PointerEventHandler([weak, index](foundation::IInspectable const& sender, auto&&)
         {
-            if (auto strong = weak.get()) { strong->HoldEffectButton(index, false, false); }
+            if (auto strong = weak.get()) { strong->HoldEffectButton(index, sender.as<controls::Button>(), false, false); }
         }));
 
         button.AddHandler(xaml::UIElement::PointerPressedEvent(), press, true);
@@ -201,7 +249,7 @@ namespace winrt::midisequencer::implementation
         button.AddHandler(xaml::UIElement::PointerCaptureLostEvent(), letGo, true);
 
         // Space and Enter hold it while they're down. Handled here, they never click it.
-        button.PreviewKeyDown([weak, index](auto&&, input::KeyRoutedEventArgs const& args)
+        button.PreviewKeyDown([weak, index](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
         {
             try
             {
@@ -211,14 +259,14 @@ namespace winrt::midisequencer::implementation
 
                     if (auto strong = weak.get(); strong != nullptr && !args.KeyStatus().WasKeyDown)
                     {
-                        strong->HoldEffectButton(index, true, true);
+                        strong->HoldEffectButton(index, sender.as<controls::Button>(), true, true);
                     }
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to hold a performance effect.")
         });
 
-        button.PreviewKeyUp([weak, index](auto&&, input::KeyRoutedEventArgs const& args)
+        button.PreviewKeyUp([weak, index](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
         {
             try
             {
@@ -228,7 +276,7 @@ namespace winrt::midisequencer::implementation
 
                     if (auto strong = weak.get())
                     {
-                        strong->HoldEffectButton(index, false, true);
+                        strong->HoldEffectButton(index, sender.as<controls::Button>(), false, true);
                     }
                 }
             }
@@ -237,26 +285,26 @@ namespace winrt::midisequencer::implementation
 
         // Focus leaving the button while a key holds it lets go. A finger holding it doesn't
         // let go when another finger presses another button.
-        button.LostFocus([weak, index](auto&&, auto&&)
+        button.LostFocus([weak, index](foundation::IInspectable const& sender, auto&&)
         {
-            if (auto strong = weak.get()) { strong->HoldEffectButton(index, false, true); }
+            if (auto strong = weak.get()) { strong->HoldEffectButton(index, sender.as<controls::Button>(), false, true); }
         });
 
         // A click that isn't the pointer's own is a screen reader's Invoke: on until invoked again.
-        button.Click([weak, index](auto&&, auto&&)
+        button.Click([weak, index](foundation::IInspectable const& sender, auto&&)
         {
-            if (auto strong = weak.get()) { strong->InvokeEffectButton(index); }
+            if (auto strong = weak.get()) { strong->InvokeEffectButton(index, sender.as<controls::Button>()); }
         });
 
         return button;
     }
 
     _Use_decl_annotations_
-    void MainWindow::HoldEffectButton(size_t index, bool held, bool byKey) noexcept
+    void MainWindow::HoldEffectButton(size_t index, controls::Button const& expected, bool held, bool byKey) noexcept
     {
         try
         {
-            if (index >= m_effectButtons.size())
+            if (index >= m_effectButtons.size() || m_effectButtons[index].Button != expected)
             {
                 return;
             }
@@ -280,11 +328,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::InvokeEffectButton(size_t index) noexcept
+    void MainWindow::InvokeEffectButton(size_t index, controls::Button const& expected) noexcept
     {
         try
         {
-            if (index >= m_effectButtons.size())
+            if (index >= m_effectButtons.size() || m_effectButtons[index].Button != expected)
             {
                 return;
             }

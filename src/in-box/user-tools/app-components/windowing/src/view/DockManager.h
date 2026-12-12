@@ -94,8 +94,14 @@ namespace docking::ui
 
         // No tab row while this pane is alone in a docked group (a one-line command bar, say).
         // Its content can start a tab drag by calling OnTabPointerPressed, Moved, and Released;
-        // Alt+Minus opens its menu, and screen readers read the group as a pane with its title.
+        // Context requests not handled by a child, and Alt+Minus, open its pane menu. Screen
+        // readers read the group as a pane with its title.
         bool headerless = false;
+
+        // Optional owner of an explicitly associated set of panes. Moving this pane moves its
+        // attached members; moving a member or page group alone detaches that selection. A
+        // center drop into an attached group reattaches eligible members. Empty: ordinary pane.
+        std::set<PaneId> moveUnitMembers;
 
         // Return true while the pane's content uses Esc itself (to cancel its own drag or close its
         // own search box, say). Esc then goes to the content instead of restoring a filled window.
@@ -108,6 +114,13 @@ namespace docking::ui
         // Where the pane goes when it opens with nowhere saved. Return false to let the manager
         // decide (a tab in the main window's first group).
         std::function<bool(Layout&, PaneId const&)> defaultPlace;
+
+        // For closed panes, use defaultPlace instead of a saved hint when the pane opens by itself
+        // (OpenPane, or OpenPaneBeside with no open target). A valid explicit target still decides
+        // where it goes. The callback must place the pane; false refuses the opening, and since it may
+        // already have changed the layout, DockManager discards that candidate. Open panes still
+        // move normally. Unset: keep the ordinary saved-place behavior.
+        bool preferDefaultPlace = false;
 
         // A bar (a toolbar, a transport): while it's alone in a docked group, it's as tall as its
         // content in a split above or below other panes, and as wide as its content in a split beside
@@ -184,6 +197,10 @@ namespace docking::ui
         // app's menus, a layout picker). Interactive controls there still work. A MenuBar, given
         // alone or as a child of a panel given here, is fitted to the title bar's height and font.
         std::function<winrt::Microsoft::UI::Xaml::UIElement()> mainTitleContent;
+
+        // Optional controls at the right of the main title bar, before the lock and pin buttons.
+        // Uses the same lifetime and native hit testing as mainTitleContent.
+        std::function<winrt::Microsoft::UI::Xaml::UIElement()> mainTitleTrailingContent;
 
         // Puts the main window's icon and name on a plate the color of a selected tab, with a
         // divider between it and the title content, so the name stands apart from the menus. The
@@ -710,6 +727,8 @@ namespace docking::ui
         // pane if it stays collapsed), and false means refused or another change is running.
         bool SyncChange(_In_ DockTransitionKind kind, _In_ std::function<std::pair<Layout, PaneId>()> const& proposed, _In_ std::function<void()> const& commit);
         void Sync(_In_ bool placeExisting = false);
+        void PrepareMoveUnits(_Inout_ Layout& layout) const;
+        Rect MovingBounds(_In_ std::vector<PaneId> const& selection) const;
         HostWindows PrepareWindows();
         void SyncWindows(_In_ HostWindows added, _In_ bool placeExisting);
         void Build(_Inout_ HostWindow& host);

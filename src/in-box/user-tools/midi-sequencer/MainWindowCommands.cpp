@@ -168,8 +168,7 @@ namespace winrt::midisequencer::implementation
         switch (operation)
         {
         case seq::ApplicationCommand::RunCommandScript:
-            return m_scriptDialog || m_scriptRun ? seq::CommandEnablement{ false, L"ScriptAlreadyOpen" } :
-                seq::CommandEnablement{};
+            return seq::CommandEnablement{};
         case seq::ApplicationCommand::StopCommandScript:
             return m_scriptRun ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ScriptNotRunning" };
         case seq::ApplicationCommand::Undo:

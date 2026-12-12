@@ -66,6 +66,31 @@ void SequencerLayoutTests::FixedPanesUseTheirDefaultHosts()
     VERIFY_IS_TRUE(missingFixed.IsTidy());
 }
 
+void SequencerLayoutTests::ToolsFloatFirstAndRetainTheirDockedPlacement()
+{
+    for (auto const& pane : { L"pane.script", L"pane.effects" })
+    {
+        auto layout = MakeDefaultSequencerLayout(false);
+        VERIFY_IS_FALSE(layout.Contains(pane));
+        VERIFY_IS_TRUE(layout.Open(pane, PlaceFixedSequencerPane));
+        auto const floating = layout.Find(pane)->window;
+        VERIFY_ARE_NOT_EQUAL(layout.MainWindow()->id, floating);
+        VERIFY_IS_TRUE(layout.Open(pane, PlaceFixedSequencerPane));
+        VERIFY_ARE_EQUAL(floating, layout.Find(pane)->window);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+        VERIFY_IS_TRUE(layout.OpenBeside(pane, L"pane.arrangement", docking::Side::Right));
+        auto const group = layout.Find(pane)->group;
+        auto saved = MakeStoredSequencerLayout(layout);
+        VERIFY_ARE_EQUAL(group, saved.Find(pane)->group);
+        VERIFY_IS_TRUE(saved.Close(pane));
+        VERIFY_IS_TRUE(saved.Open(pane, PlaceFixedSequencerPane));
+        VERIFY_ARE_EQUAL(saved.MainWindow()->id, saved.Find(pane)->window);
+        VERIFY_IS_TRUE(saved.Contains(pane));
+        VERIFY_IS_TRUE(saved.Open(pane, PlaceFixedSequencerPane));
+        VERIFY_IS_TRUE(saved.IsTidy());
+    }
+}
+
 void SequencerLayoutTests::EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout()
 {
     docking::Layout live{};

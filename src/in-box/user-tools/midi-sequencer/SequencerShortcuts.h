@@ -285,6 +285,34 @@ namespace midisequencer
         _In_ std::optional<commandkit::KeyChord> const& first,
         _In_ commandkit::KeyChord chord);
 
+    // ---------------------------------------------------------------- the pane menu keys in a box
+
+    // Who gets a key pressed in the window: RouteKey (FocusRouting.h), except that a box being
+    // typed in lets the keys of the pane menu and the group menu (window.paneMenu and
+    // window.groupMenu) through, so a pane whose only focusable part is a box can still open its
+    // menu. They type nothing, and the box has no other way to reach them. The key goes through
+    // (Shortcut instead of FocusedPart) only when all of this is true:
+    // - The focus is a box (FocusedPart::Text) and, with the box out of the way, RouteKey would
+    //   run a shortcut. The Stage view and the Event list keep their own keys, and the setlist keys
+    //   keep working, as they do today.
+    // - The key has Alt and no Ctrl or Windows key, and isn't one a box uses itself with Alt:
+    //   Backspace (undo and redo), the number pad's digits and plus, the digits 0 to 9 and A to F
+    //   and X (typing a character by its code), and Up and Down (a combo box opens and closes its
+    //   list). Ctrl and Alt together is AltGr on many keyboards, which types characters, and Ctrl
+    //   and Windows keys edit text. A saved change that gives a menu command any of these keys
+    //   leaves the key to the box. The saved change stays, and works outside a box.
+    // - The key is the whole of one of the menu commands' effective shortcuts (Effective), so a
+    //   saved change to a menu command moves the key with it. A menu command with a two-key
+    //   shortcut works outside a box only.
+    // - The menu commands are the only ones that use the key, in any scope or as the first key
+    //   of a two-key shortcut, so the registry can't run an editing command from the box.
+    // - The registry isn't capturing keys and isn't waiting for a second key.
+    // Nothing else changes: Esc, holds and key-up are decided by the caller before and after.
+    KeyRoute RouteShellKey(
+        _In_ commandkit::CommandRegistry const& registry,
+        _In_ FocusState const& focus,
+        _In_ commandkit::KeyChord chord);
+
     // ---------------------------------------------------------------- the saved changes
 
     enum class ShortcutOverrideFindingKind : uint8_t

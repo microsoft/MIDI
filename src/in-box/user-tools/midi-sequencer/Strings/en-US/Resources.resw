@@ -11389,6 +11389,17 @@ Other events it plays: {2}</value>
   <data name="McpConnectionFailed" xml:space="preserve"><value>An MCP connection couldn't be handled. Turn MCP access off and on, then reconnect your client.</value></data>
   <data name="McpPromptFailed" xml:space="preserve"><value>The MCP permission prompt couldn't open. Access wasn't granted. Close any open dialog and reconnect your client.</value></data>
   <data name="ScriptRunTitle" xml:space="preserve"><value>Run script…</value></data>
+  <data name="ScriptPaneTitle" xml:space="preserve"><value>Script</value></data>
+  <data name="ScriptRunning" xml:space="preserve"><value>Script running</value></data>
+  <data name="EffectsPaneTitle" xml:space="preserve"><value>Performance effects</value></data>
+  <data name="ShellSettingsButtonName" xml:space="preserve"><value>Settings</value></data>
+  <data name="DeviceMastersTitle" xml:space="preserve"><value>Output masters</value></data>
+  <data name="DeviceMastersWarning" xml:space="preserve"><value>Controls the whole destination and may affect other apps or groups. Device support varies. Values are requests, not device readings. They aren't saved or undone.</value></data>
+  <data name="DeviceMasterRequested" xml:space="preserve"><value>Requested volume (%)</value></data>
+  <data name="DeviceMasterUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="DeviceMasterNameFormat" xml:space="preserve"><value>Requested master volume for {0}, {1}</value></data>
+  <data name="DeviceMasterUnavailable" xml:space="preserve"><value>This output port is no longer available for the volume request.</value></data>
+  <data name="DeviceMasterEmpty" xml:space="preserve"><value>No available output ports are in use.</value></data>
   <data name="ScriptStopTitle" xml:space="preserve"><value>Stop script</value></data>
   <data name="ScriptAlreadyOpen" xml:space="preserve"><value>Close the current script first.</value></data>
   <data name="ScriptNotRunning" xml:space="preserve"><value>No script is running.</value></data>

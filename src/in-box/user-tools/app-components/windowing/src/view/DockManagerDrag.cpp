@@ -448,15 +448,16 @@ namespace docking::ui
         WindowId from = place->window;
         auto host = Host(from);
         double scale = host->Scale();
-        Rect groupRect = host->groups.contains(d.group) ? host->ScreenRect(host->groups[d.group]->root) : Rect{ 0, 0, 520, 380 };
+        auto const selection = wholeGroup ? m_layout.FindNode(d.group)->panes : std::vector<PaneId>{ d.pane };
+        Rect groupRect = MovingBounds(selection);
+        if (groupRect.Empty()) { groupRect = Rect{ 0, 0, 520, 380 }; }
         int width = std::clamp(groupRect.width, static_cast<int>(320 * scale), static_cast<int>(900 * scale));
         int height = std::clamp(groupRect.height + static_cast<int>(32 * scale), static_cast<int>(240 * scale), static_cast<int>(700 * scale));
         POINT cursor{};
         GetCursorPos(&cursor);
         POINT grab{ static_cast<LONG>(90 * scale), static_cast<LONG>(16 * scale) };
 
-        auto window = m_layout.Window(from);
-        bool alone = !window->isMain && (wholeGroup ? window->root->id == d.group : m_layout.Panes(from).size() == 1);
+        bool const alone = m_layout.DragMovesWholeWindow(d.pane, wholeGroup);
         WindowId moving = from;
 
         if (!alone)

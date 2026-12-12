@@ -234,8 +234,10 @@ namespace midisequencer
 
         constexpr std::wstring_view SetlistPreviousId{ L"stage.setlistPrevious" };
         constexpr std::wstring_view SetlistNextId{ L"stage.setlistNext" };
+        constexpr std::wstring_view PaneMenuId{ L"window.paneMenu" };
+        constexpr std::wstring_view GroupMenuId{ L"window.groupMenu" };
 
-        // The first chord, as the key routing sees it: it ignores Shift, Alt and the Windows key.
+        // A chord as the key routing sees it, with all of its modifiers.
         midisequencer::KeyChord Routed(_In_ commandkit::KeyChord const& chord) noexcept
         {
             return midisequencer::KeyChord{ chord.key, (chord.modifiers & commandkit::Ctrl) != 0,
@@ -251,6 +253,63 @@ namespace midisequencer
                 return std::nullopt;
             }
             return parsed->chords.front();
+        }
+
+        // The keys (Win32 virtual-key codes) that a text box, a rich text box or a combo box uses
+        // itself with Alt held, so a menu command's saved shortcut never takes them from it
+        // (RouteShellKey). Backspace undoes, and Shift+Alt+Backspace redoes. The number pad's
+        // digits and plus start typing a character by its code, and the digits 0 to 9 and A to F
+        // finish a hexadecimal one. X turns a code before the caret into its character. Up and
+        // Down open and close a combo box's list.
+        constexpr bool BoxUsesAltKey(_In_ uint16_t key) noexcept
+        {
+            return key == 0x08 ||
+                (key >= 0x30 && key <= 0x39) ||
+                (key >= 0x41 && key <= 0x46) ||
+                key == 0x58 ||
+                (key >= 0x60 && key <= 0x69) ||
+                key == 0x6B ||
+                key == 0x26 || key == 0x28;
+        }
+
+        // True when a key pressed in a box is a one-key shortcut of the pane menu or the group menu
+        // and of nothing else (RouteShellKey). The cheap checks come first: this runs for every key
+        // pressed with Alt in a box.
+        bool OpensPaneMenuFromBox(
+            _In_ commandkit::CommandRegistry const& registry,
+            _In_ FocusState const& focus,
+            _In_ commandkit::KeyChord chord)
+        {
+            if (focus.Part != FocusedPart::Text || (chord.modifiers & commandkit::Alt) == 0 ||
+                (chord.modifiers & (commandkit::Ctrl | commandkit::Win)) != 0 || BoxUsesAltKey(chord.key))
+            {
+                return false;
+            }
+            if (registry.Capturing() || !registry.PendingText().empty())
+            {
+                return false;
+            }
+            // Without the box, the key must reach a shortcut. The Stage view and the Event list keep
+            // the keys they use for themselves.
+            if (RouteKey(FocusState{ focus.Area, FocusedPart::Other, false }, Routed(chord)) != KeyRoute::Shortcut)
+            {
+                return false;
+            }
+
+            bool opensMenu{ false };
+            for (auto const command : registry.Commands())
+            {
+                if (!command) { continue; }
+                bool const menu = command->scope.empty() && (command->id == PaneMenuId || command->id == GroupMenuId);
+                for (auto const& shortcut : registry.Effective(command->id))
+                {
+                    if (shortcut.chords.empty() || shortcut.chords.front() != chord) { continue; }
+                    // Any other command that starts with the key, in any scope, leaves it to the box.
+                    if (!menu || shortcut.chords.size() != 1) { return false; }
+                    opensMenu = true;
+                }
+            }
+            return opensMenu;
         }
 
         std::wstring DefaultKeyText(_In_ CommandInfo const& command)
@@ -625,6 +684,13 @@ namespace midisequencer
             if (*docking == id) { return use; }
         }
         return StatusBarKeyUse::Blocked;
+    }
+
+    _Use_decl_annotations_
+    KeyRoute RouteShellKey(commandkit::CommandRegistry const& registry, FocusState const& focus, commandkit::KeyChord chord)
+    {
+        auto const route = RouteKey(focus, Routed(chord));
+        return route == KeyRoute::FocusedPart && OpensPaneMenuFromBox(registry, focus, chord) ? KeyRoute::Shortcut : route;
     }
 
     _Use_decl_annotations_

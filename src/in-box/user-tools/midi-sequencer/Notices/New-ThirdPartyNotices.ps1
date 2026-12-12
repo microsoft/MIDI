@@ -18,6 +18,10 @@ when a copy no longer matches the file it was copied from. It finds those files 
 in the Sequencer's vcpkg_installed folder and in this repository, so run it after a build has
 restored the packages.
 
+The licenses listed under redistributed aren't shown in Help > About. midisequencer.vcxproj copies
+them into the app's Licenses folder, so they're installed beside it, and this script checks that
+every one of them is copied there.
+
 .PARAMETER Check
 Changes nothing. Fails when ThirdPartyNotices.txt isn't what this script would write.
 
@@ -145,6 +149,39 @@ $body = [System.Text.StringBuilder]::new()
 $names = @{}
 $number = 0
 
+# A license file's text, after checking it's there, isn't empty and still matches where it was
+# copied from. $null when it can't be used.
+function Get-CheckedLicense([string] $Where, [string] $File, $Upstream, [string] $Version) {
+    $path = Join-Path $noticesFolder $File
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        $problems.Add("$Where names $File, which isn't there.")
+        return $null
+    }
+
+    $text = Get-NormalizedText $path
+    if ([string]::IsNullOrWhiteSpace($text)) {
+        $problems.Add("$Where names $File, which is empty.")
+        return $null
+    }
+
+    if ($null -ne $Upstream) {
+        $originals = @(Find-Upstream $Upstream $Version $Where)
+        if ($originals.Count -eq 0 -and $Upstream.kind -ne 'repository') {
+            $message = "$Where`: can't find the package $File was copied from, so the copy wasn't compared. Build the Sequencer first, so its packages are restored."
+            if ($RequireUpstream) { $problems.Add($message) } else { Write-Warning $message }
+        }
+        foreach ($original in $originals) {
+            $upstreamText = Get-NormalizedText $original.Path
+            $same = if ($original.Contains) { $upstreamText.Contains($text, [System.StringComparison]::Ordinal) } else { $upstreamText -ceq $text }
+            if (-not $same) {
+                $problems.Add("$Where`: $File no longer matches $($original.Path). Copy the new text and check its terms.")
+            }
+        }
+    }
+
+    return $text
+}
+
 foreach ($component in $components) {
     $number++
     $where = "Component $number"
@@ -173,38 +210,69 @@ foreach ($component in $components) {
     [void]$body.AppendLine($use)
 
     for ($i = 0; $i -lt $files.Count; $i++) {
-        $file = Join-Path $noticesFolder ([string]$files[$i])
-        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
-            $problems.Add("$where names $($files[$i]), which isn't there.")
-            continue
-        }
-
-        $text = Get-NormalizedText $file
-        if ([string]::IsNullOrWhiteSpace($text)) {
-            $problems.Add("$where names $($files[$i]), which is empty.")
-            continue
-        }
-
-        if ($i -lt $upstream.Count) {
-            $originals = @(Find-Upstream $upstream[$i] $version $where)
-            if ($originals.Count -eq 0 -and $upstream[$i].kind -ne 'repository') {
-                $message = "$where`: can't find the package $($files[$i]) was copied from, so the copy wasn't compared. Build the Sequencer first, so its packages are restored."
-                if ($RequireUpstream) { $problems.Add($message) } else { Write-Warning $message }
-            }
-            foreach ($original in $originals) {
-                $upstreamText = Get-NormalizedText $original.Path
-                $same = if ($original.Contains) { $upstreamText.Contains($text, [System.StringComparison]::Ordinal) } else { $upstreamText -ceq $text }
-                if (-not $same) {
-                    $problems.Add("$where`: $($files[$i]) no longer matches $($original.Path). Copy the new text and check its terms.")
-                }
-            }
-        }
+        $text = Get-CheckedLicense $where ([string]$files[$i]) $(if ($i -lt $upstream.Count) { $upstream[$i] }) $version
+        if ($null -eq $text) { continue }
 
         [void]$body.AppendLine('')
         [void]$body.AppendLine($text)
     }
 
     [void]$body.AppendLine('')
+}
+
+# Licenses installed as files in the app's Licenses folder rather than shown in Help > About.
+# midisequencer.vcxproj copies each one there with a CopyFileToFolders item.
+$copied = @{}
+$copiedNames = @{}
+([xml](Get-Content -Raw -LiteralPath $projectPath)).SelectNodes("//*[local-name()='CopyFileToFolders']") | ForEach-Object {
+    $include = $_.GetAttribute('Include')
+    if ($include -like 'Notices\redistributed\*') {
+        $destination = ($_.SelectNodes("*[local-name()='DestinationFolders']") | ForEach-Object InnerText) -join ';'
+        $key = ($include.Substring('Notices\'.Length) -replace '\\', '/').ToLowerInvariant()
+        $copied[$key] = $destination
+        $copiedNames[$key] = $include
+    }
+}
+
+$redistributed = @(if ($manifest.PSObject.Properties['redistributed']) { $manifest.redistributed })
+$listed = @{}
+$number = 0
+
+foreach ($entry in $redistributed) {
+    $number++
+    $where = "Redistributed $number"
+    $name = Get-RequiredValue $entry 'name' $where
+    $where = "Redistributed $number ($name)"
+    $version = Get-RequiredValue $entry 'version' $where
+
+    $files = @($entry.files)
+    $upstream = @($entry.upstream)
+    if ($files.Count -eq 0) { $problems.Add("$where names no license file.") }
+    if ($upstream.Count -ne $files.Count) { $problems.Add("$where needs one upstream entry for each file.") }
+
+    for ($i = 0; $i -lt $files.Count; $i++) {
+        $file = [string]$files[$i]
+        $key = $file.ToLowerInvariant()
+        $listed[$key] = $true
+
+        if (-not $key.StartsWith('redistributed/')) {
+            $problems.Add("$where names $file, which isn't in the redistributed folder.")
+        }
+        [void](Get-CheckedLicense $where $file $(if ($i -lt $upstream.Count) { $upstream[$i] }) $version)
+
+        if (-not $copied.ContainsKey($key)) {
+            $problems.Add("$where`: midisequencer.vcxproj has no CopyFileToFolders item for Notices\$($file -replace '/', '\'), so it isn't installed.")
+        }
+        elseif ($copied[$key] -ne '$(OutDir)Licenses') {
+            $problems.Add("$where`: midisequencer.vcxproj copies $file to '$($copied[$key])', not to `$(OutDir)Licenses.")
+        }
+    }
+}
+
+foreach ($key in $copied.Keys) {
+    if (-not $listed.ContainsKey($key)) {
+        $problems.Add("midisequencer.vcxproj installs $($copiedNames[$key]), which notices.json doesn't list under redistributed.")
+    }
 }
 
 if ($problems.Count -gt 0) {
@@ -232,9 +300,9 @@ if ($Check) {
     if (((Get-NormalizedText $outputPath) + "`n") -cne $text) {
         throw 'ThirdPartyNotices.txt is out of date. Run New-ThirdPartyNotices.ps1.'
     }
-    Write-Output "ThirdPartyNotices.txt is current: $($components.Count) components."
+    Write-Output "ThirdPartyNotices.txt is current: $($components.Count) components. $($redistributed.Count) redistributed licenses are copied to Licenses."
     return
 }
 
 [System.IO.File]::WriteAllText($outputPath, $text, [System.Text.UTF8Encoding]::new($false))
-Write-Output "Wrote $outputPath`: $($components.Count) components."
+Write-Output "Wrote $outputPath`: $($components.Count) components. $($redistributed.Count) redistributed licenses are copied to Licenses."

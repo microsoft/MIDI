@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "DockManager.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -14,18 +15,8 @@ namespace winrt::midisequencer::implementation
     {
         foundation::IAsyncAction NextScriptTurn()
         {
-            // Awaiting this action returns to the caller's UI apartment. Only the timer waits
-            // elsewhere; neither JavaScript nor commands ever run there.
+            // Only the timer waits elsewhere; the caller resumes in its UI apartment.
             co_await winrt::resume_after(std::chrono::milliseconds(16));
-        }
-
-        controls::ContentDialog ScriptDialog(_In_ xaml::XamlRoot const& root, _In_ std::wstring_view title)
-        {
-            controls::ContentDialog dialog;
-            dialog.XamlRoot(root);
-            dialog.Title(box_value(res::GetString(title)));
-            dialog.RequestedTheme(root.Content().as<xaml::FrameworkElement>().ActualTheme());
-            return dialog;
         }
 
         std::wstring_view StatusKey(_In_ script::ScriptState state)
@@ -46,70 +37,174 @@ namespace winrt::midisequencer::implementation
         try
         {
             if (m_scriptRun) { m_scriptRun->Cancel(); }
-            if (m_scriptDialog) { m_scriptDialog.Hide(); }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to stop the script.")
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::ShowScriptEditor(seq::CommandContext context, seq::CommandCompletion complete)
+    void MainWindow::ShowScriptEditor(seq::CommandContext context, seq::CommandCompletion complete)
     {
         auto const lifetime = get_strong();
+        auto const root = m_shellCommandTargets.Resolve(context.ShellTarget);
+        if (!IsShellCommandTargetCurrent(context, root) || !m_dockManager)
+        {
+            complete(seq::CommandNotAvailable(L"ShellHostUnavailable"));
+            return;
+        }
+        auto const manager = m_dockManager.get();
+        THROW_HR_IF(E_FAIL, !manager->OpenPane(L"pane.script"));
+        if (m_closing || manager != m_dockManager.get())
+        {
+            complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+            return;
+        }
+        manager->FocusPane(L"pane.script");
+        complete(seq::CommandDone());
+    }
+
+    xaml::UIElement MainWindow::CreateScriptPane()
+    {
+        auto const generation = ++m_scriptViewGeneration;
+        auto const weak = get_weak();
+        controls::Grid panel;
+        panel.Padding(xaml::Thickness{ 12, 12, 12, 12 });
+        panel.RowSpacing(8);
+        for (auto const height : { 0.0, 2.0, 0.0, 1.0 })
+        {
+            controls::RowDefinition row;
+            row.Height(height == 0 ? xaml::GridLengthHelper::Auto() :
+                xaml::GridLength{ height, xaml::GridUnitType::Star });
+            panel.RowDefinitions().Append(row);
+        }
+        controls::TextBlock help;
+        help.TextWrapping(xaml::TextWrapping::Wrap);
+        help.Text(res::GetString(L"ScriptInstructions"));
+        panel.Children().Append(help);
+
+        controls::TextBox input;
+        input.Header(box_value(res::GetString(L"ScriptSource")));
+        input.AcceptsReturn(true);
+        input.TextWrapping(xaml::TextWrapping::Wrap);
+        input.MinHeight(80);
+        input.MaxLength(static_cast<int32_t>(script::CommandScript::MaximumSource));
+        input.Text(m_scriptSource);
+        input.PlaceholderText(L"midi.print(midi.list().map(c => c.id).join('\\n'));");
+        automation::AutomationProperties::SetAutomationId(input, L"script.source");
+        controls::Grid::SetRow(input, 1);
+        panel.Children().Append(input);
+        m_scriptSourceBox = winrt::make_weak(input);
+        input.TextChanged([weak, generation](foundation::IInspectable const& sender, auto&&)
+        {
+            try
+            {
+                if (auto window = weak.get(); window && !window->m_closing && generation == window->m_scriptViewGeneration)
+                {
+                    window->m_scriptSource = sender.as<controls::TextBox>().Text();
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to keep the script text.")
+        });
+
+        controls::StackPanel actions;
+        actions.Spacing(6);
+        controls::CheckBox edits;
+        edits.Content(box_value(res::GetString(L"ScriptAllowEdits")));
+        edits.IsChecked(m_scriptAllowEdits);
+        automation::AutomationProperties::SetAutomationId(edits, L"script.allowEdits");
+        auto const editChoice = [weak, generation](foundation::IInspectable const& sender, auto&&)
+        {
+            try
+            {
+                if (auto window = weak.get(); window && !window->m_closing && !window->m_scriptRun &&
+                    generation == window->m_scriptViewGeneration)
+                {
+                    window->m_scriptAllowEdits = sender.as<controls::CheckBox>().IsChecked().GetBoolean();
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to keep the script edit choice.")
+        };
+        edits.Checked(editChoice);
+        edits.Unchecked(editChoice);
+        m_scriptEditChoice = winrt::make_weak(edits);
+        actions.Children().Append(edits);
+        controls::StackPanel buttons;
+        buttons.Orientation(controls::Orientation::Horizontal);
+        buttons.Spacing(8);
+        controls::Button run;
+        run.Content(box_value(res::GetString(L"ScriptRun")));
+        automation::AutomationProperties::SetAutomationId(run, L"script.run@pane.script");
+        run.Click([weak, generation](auto&&, auto&&)
+        {
+            if (auto window = weak.get(); window && !window->m_closing && generation == window->m_scriptViewGeneration)
+            {
+                window->RunScript();
+            }
+        });
+        m_scriptStartButton = winrt::make_weak(run);
+        buttons.Children().Append(run);
+        controls::Button stop;
+        stop.Content(box_value(res::GetString(L"ScriptStopTitle")));
+        automation::AutomationProperties::SetAutomationId(stop, L"script.stop@pane.script");
+        stop.Click([weak, generation](auto&&, auto&&)
+        {
+            if (auto window = weak.get(); window && !window->m_closing && generation == window->m_scriptViewGeneration)
+            {
+                window->CloseScriptUi();
+            }
+        });
+        m_scriptStopButton = winrt::make_weak(stop);
+        buttons.Children().Append(stop);
+        actions.Children().Append(buttons);
+        controls::Grid::SetRow(actions, 2);
+        panel.Children().Append(actions);
+
+        controls::TextBox output;
+        output.Header(box_value(res::GetString(L"ScriptOutput")));
+        output.IsReadOnly(true);
+        output.AcceptsReturn(true);
+        output.TextWrapping(xaml::TextWrapping::Wrap);
+        output.MinHeight(64);
+        output.Text(m_scriptTranscript);
+        automation::AutomationProperties::SetAutomationId(output, L"script.output");
+        controls::Grid::SetRow(output, 3);
+        panel.Children().Append(output);
+        m_scriptOutputBox = winrt::make_weak(output);
+        RefreshScriptUi();
+        return panel;
+    }
+
+    void MainWindow::RefreshScriptUi() noexcept
+    {
         try
         {
-            if (m_scriptDialog || m_scriptRun)
+            auto const running = m_scriptRun != nullptr;
+            if (auto const input = m_scriptSourceBox.get()) { input.IsReadOnly(running); }
+            if (auto const edits = m_scriptEditChoice.get())
             {
-                complete(seq::CommandNotAvailable(L"ScriptAlreadyOpen"));
-                co_return;
+                edits.IsEnabled(!running);
+                edits.IsChecked(m_scriptAllowEdits);
             }
-            auto const root = m_shellCommandTargets.Resolve(context.ShellTarget);
-            if (!IsShellCommandTargetCurrent(context, root) || !root.Content())
+            if (auto const run = m_scriptStartButton.get()) { run.IsEnabled(!running); }
+            if (auto const stop = m_scriptStopButton.get()) { stop.IsEnabled(running); }
+            if (auto const output = m_scriptOutputBox.get(); output && output.Text() != m_scriptTranscript)
             {
-                complete(seq::CommandNotAvailable(L"ShellHostUnavailable"));
-                co_return;
+                output.Text(m_scriptTranscript);
             }
-            auto const host = root.Content().as<xaml::FrameworkElement>();
-            auto unloaded = std::make_shared<bool>(false);
-            auto revoked = host.Unloaded(auto_revoke, [weak = get_weak(), unloaded](auto&&, auto&&) noexcept
-            {
-                *unloaded = true;
-                if (auto window = weak.get()) { window->CloseScriptUi(); }
-            });
-            auto cleanup = wil::scope_exit([this]() noexcept { m_scriptDialog = nullptr; m_scriptRun.reset(); });
-            controls::StackPanel panel;
-            panel.Spacing(8);
-            controls::TextBlock help;
-            help.TextWrapping(xaml::TextWrapping::Wrap);
-            help.Text(res::GetString(L"ScriptInstructions"));
-            panel.Children().Append(help);
-            controls::TextBox input;
-            input.Header(box_value(res::GetString(L"ScriptSource")));
-            input.AcceptsReturn(true);
-            input.TextWrapping(xaml::TextWrapping::Wrap);
-            input.MinHeight(120);
-            input.MaxHeight(260);
-            input.MaxLength(static_cast<int32_t>(script::CommandScript::MaximumSource));
-            input.Text(m_scriptSource);
-            input.PlaceholderText(L"midi.print(midi.list().map(c => c.id).join('\\n'));");
-            panel.Children().Append(input);
-            controls::CheckBox edits;
-            edits.Content(box_value(res::GetString(L"ScriptAllowEdits")));
-            panel.Children().Append(edits);
-            auto editor = ScriptDialog(root, L"ScriptRunTitle");
-            editor.Content(panel);
-            editor.PrimaryButtonText(res::GetString(L"ScriptRun"));
-            editor.CloseButtonText(res::GetString(L"DialogCancel"));
-            m_scriptDialog = editor;
-            auto const choice = co_await editor.ShowAsync();
-            if (m_closing || *unloaded) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
-            m_scriptSource = input.Text();
-            if (choice != controls::ContentDialogResult::Primary)
-            {
-                complete(seq::CommandCanceled(seq::CanceledReason::Person));
-                co_return;
-            }
-            auto policy = seq::MakeRequestPolicy(
-                edits.IsChecked().GetBoolean() ? seq::RequestLevel::Edit : seq::RequestLevel::Play,
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the script pane.")
+    }
+
+    winrt::fire_and_forget MainWindow::RunScript()
+    {
+        auto const lifetime = get_strong();
+        if (m_closing || m_scriptRun) { co_return; }
+        try
+        {
+            auto cleanup = wil::scope_exit([this]() noexcept { m_scriptRun.reset(); RefreshScriptUi(); });
+            auto const document = m_document.Id();
+            auto const level = m_scriptAllowEdits ? seq::RequestLevel::Edit : seq::RequestLevel::Play;
+            m_scriptAllowEdits = false;
+            auto policy = seq::MakeRequestPolicy(level,
                 [weak = get_weak()]()
                 {
                     auto const window = weak.get();
@@ -117,49 +212,33 @@ namespace winrt::midisequencer::implementation
                 },
                 [](std::wstring_view key) { return std::wstring{ res::GetString(key) }; });
             m_scriptRun = std::make_unique<script::CommandScript>(m_commandRegistry, std::move(policy),
-                std::to_wstring(context.Document), m_scriptSource);
-            m_scriptDialog = nullptr;
+                std::to_wstring(document), m_scriptSource);
+            m_scriptTranscript = res::GetString(L"ScriptRunning");
+            RefreshScriptUi();
             script::ScriptState state{};
             do
             {
                 co_await NextScriptTurn();
-                if (m_closing || *unloaded || !IsShellCommandTargetCurrent(context, root))
-                {
-                    m_scriptRun->Cancel();
-                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
-                    co_return;
-                }
+                if (m_closing || m_document.Id() != document) { m_scriptRun->Cancel(); }
                 state = m_scriptRun->Advance();
+                m_scriptTranscript = m_scriptRun->Output();
+                if (state == script::ScriptState::Running)
+                {
+                    m_scriptTranscript.append(res::GetString(L"ScriptRunning"));
+                    RefreshScriptUi();
+                }
             } while (state == script::ScriptState::Running);
 
-            auto const key = StatusKey(state);
-            std::wstring transcript{ m_scriptRun->Output() };
-            transcript.append(res::GetString(key));
-            if (!m_scriptRun->Error().empty()) { transcript.append(L"\n").append(m_scriptRun->Error()); }
-            controls::TextBlock text;
-            text.IsTextSelectionEnabled(true);
-            text.TextWrapping(xaml::TextWrapping::Wrap);
-            text.Text(transcript);
-            controls::ScrollViewer scroll;
-            scroll.MaxHeight(320);
-            scroll.Content(text);
-            auto result = ScriptDialog(root, L"ScriptOutput");
-            result.Content(scroll);
-            result.CloseButtonText(res::GetString(L"DialogClose"));
-            m_scriptDialog = result;
-            m_scriptRun.reset();
-            co_await result.ShowAsync();
-            complete(m_closing || *unloaded ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                state == script::ScriptState::Canceled ? seq::CommandCanceled(seq::CanceledReason::Person) :
-                state == script::ScriptState::Done ? seq::CommandDone() : seq::CommandFailed(std::wstring{ key }, {}));
+            m_scriptTranscript.append(res::GetString(StatusKey(state)));
+            if (!m_scriptRun->Error().empty()) { m_scriptTranscript.append(L"\n").append(m_scriptRun->Error()); }
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
             try
             {
-                if (!m_closing) { ShowMessage(res::GetString(L"ScriptFailed")); }
-                complete(seq::CommandFailed(L"ScriptFailed", L"Unable to run the command script."));
+                m_scriptTranscript = res::GetString(L"ScriptFailed");
+                RefreshScriptUi();
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to report a script failure.")
         }

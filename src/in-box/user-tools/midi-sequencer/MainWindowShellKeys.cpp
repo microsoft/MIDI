@@ -113,10 +113,9 @@ namespace winrt::midisequencer::implementation
                     context.Focus,
                     editor ? editor->m_patternStepByKeys && editor->m_pattern.HasSelection() :
                         window->m_patternStepByKeys && window->m_pattern.HasSelection() };
-                seq::KeyChord const chord{ event.key, (event.modifiers & commandkit::Ctrl) != 0,
-                    (event.modifiers & commandkit::Shift) != 0, (event.modifiers & commandkit::Alt) != 0,
-                    (event.modifiers & commandkit::Win) != 0 };
-                switch (seq::RouteKey(focus, chord))
+                // A box takes every key, except the ones that open the pane menu and the group menu.
+                commandkit::KeyChord const key{ event.key, event.modifiers };
+                switch (seq::RouteShellKey(registry, focus, key))
                 {
                 case seq::KeyRoute::SetlistStep:
                     window->StepSetlistInRoot(event.key == seq::RoutedKeys::F8, root);
@@ -126,7 +125,6 @@ namespace winrt::midisequencer::implementation
                 default:
                     return docking::ShortcutRoute::FocusedControl;
                 }
-                commandkit::KeyChord const key{ event.key, event.modifiers };
                 if (statusBar)
                 {
                     // The status bar isn't in a pane, so docking commands are decided here, by the

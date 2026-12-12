@@ -66,7 +66,8 @@ namespace docking::ui
 
     _Use_decl_annotations_
     HostWindow::HostWindow(DockManager* manager, WindowId id, bool isMain, xaml::UIElement titleContent,
-        xaml::Window existingWindow, controls::Panel contentHost, HostAppearanceAttacher const& attachAppearance, bool namePlate) :
+        xaml::Window existingWindow, controls::Panel contentHost, HostAppearanceAttacher const& attachAppearance, bool namePlate,
+        xaml::UIElement trailingContent) :
         m_manager(manager), m_id(id), m_isMain(isMain), m_borrowed(existingWindow != nullptr),
         m_applicationAppearance(static_cast<bool>(attachAppearance)), m_contentHost(contentHost)
     {
@@ -243,6 +244,7 @@ namespace docking::ui
         titleButtons.Orientation(controls::Orientation::Horizontal);
         titleButtons.Spacing(2);
         controls::Grid::SetColumn(titleButtons, 4);
+        if (trailingContent) { titleButtons.Children().Append(trailingContent); }
         m_paneMenu = controls::Button();
         m_paneMenu.Style(DockStyle(L"DockIconButton"));
         m_paneMenu.Width(32);

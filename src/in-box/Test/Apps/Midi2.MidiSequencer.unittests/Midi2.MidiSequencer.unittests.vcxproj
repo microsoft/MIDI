@@ -245,6 +245,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StageView.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\ThirdPartyNotices.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\DeviceMasterVolume.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\LiveTempo.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\MuteGroups.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceStates.h" />
@@ -373,6 +374,8 @@
     <ClCompile Include="SequencerLayoutTests.cpp" />
     <ClCompile Include="AppCommandTests.cpp" />
     <ClCompile Include="CommandScriptTests.cpp" />
+    <ClCompile Include="DeviceMasterVolumeTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\DeviceMasterVolume.cpp" />
     <ClCompile Include="AppSettingsCommandTests.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

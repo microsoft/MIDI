@@ -92,6 +92,7 @@
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="ModelTests.cpp" />
+    <ClCompile Include="MoveUnitTests.cpp" />
     <ClCompile Include="FileAndGeometryTests.cpp" />
     <ClCompile Include="AppearanceTests.cpp" />
     <ClCompile Include="AppearanceXamlTests.cpp" />

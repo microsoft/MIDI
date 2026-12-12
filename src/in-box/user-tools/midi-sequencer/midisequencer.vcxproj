@@ -187,6 +187,7 @@
     <ClInclude Include="GeneratorControls.h" />
     <ClInclude Include="PerformanceRecorder.h" />
     <ClInclude Include="PerformanceEffects.h" />
+    <ClInclude Include="DeviceMasterVolume.h" />
     <ClInclude Include="LiveTempo.h" />
     <ClInclude Include="MuteGroups.h" />
     <ClInclude Include="PerformanceStates.h" />
@@ -493,6 +494,9 @@
     <ClCompile Include="MainWindowArrangeDrag.cpp" />
     <ClCompile Include="MainWindowMixer.cpp" />
     <ClCompile Include="MainWindowMixerStrip.cpp" />
+    <ClCompile Include="DeviceMasterVolume.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MainWindowDevices.cpp" />
     <ClCompile Include="MainWindowStudio.cpp" />
     <ClCompile Include="MainWindowPorts.cpp" />
@@ -980,6 +984,23 @@
     <None Include="Notices\ThirdPartyNotices.txt" />
     <None Include="Notices\notices.json" />
     <None Include="Notices\New-ThirdPartyNotices.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Licenses for Microsoft libraries in the app. Help > About doesn't list them, so they're
+         installed as files instead, in the Tools folder's Licenses folder. notices.json lists them
+         under redistributed, and New-ThirdPartyNotices.ps1 -Check fails if this list differs. -->
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.CppWinRT.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.ImplementationLibrary.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Web.WebView2.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
   </ItemGroup>
   <ItemGroup>
     <None Include="vcpkg.json" />

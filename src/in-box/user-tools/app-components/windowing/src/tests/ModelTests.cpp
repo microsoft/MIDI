@@ -206,6 +206,40 @@ public:
         VERIFY_ARE_EQUAL(500, layout.Window(floating)->placement.bounds.x);
     }
 
+    TEST_METHOD(HeaderlessNavigationCanFloatAfterSettingsPagesTearOut)
+    {
+        for (auto const wholeGroup : { false, true })
+        {
+            Layout layout;
+            layout.SetMainRoot(Layout::MakeGroup({ L"sequence" }));
+            std::vector<std::unique_ptr<Node>> settings;
+            settings.push_back(Layout::MakeGroup({ L"settings:tree" }));
+            settings.push_back(Layout::MakeGroup({ L"settings:first", L"settings:second", L"settings:third" }));
+            auto const host = layout.AddFloatingWindow(
+                Layout::MakeSplit(Orientation::Horizontal, std::move(settings), { 1, 3 }), At(100, 100));
+            VERIFY_IS_TRUE(layout.DockWindowInto(host, GroupOf(layout, L"sequence"), Side::Right));
+            VerifyTidy(layout);
+            auto const pages = wholeGroup ? layout.FloatGroup(GroupOf(layout, L"settings:first"), At(200, 200)) :
+                layout.Float(L"settings:first", At(200, 200));
+            VERIFY_ARE_NOT_EQUAL(NoWindow, pages);
+            VERIFY_ARE_EQUAL(MainId(layout), layout.Find(L"settings:tree")->window);
+            auto const pagePanes = layout.Panes(pages);
+            auto const secondHost = layout.Find(L"settings:second")->window;
+            auto const tree = layout.Float(L"settings:tree", At(300, 300));
+            VERIFY_ARE_NOT_EQUAL(NoWindow, tree);
+            VERIFY_ARE_NOT_EQUAL(pages, tree);
+            VERIFY_IS_TRUE(layout.Panes(tree) == std::vector<PaneId>{ L"settings:tree" });
+            VERIFY_IS_TRUE(layout.Panes(pages) == pagePanes);
+            VERIFY_ARE_EQUAL(secondHost, layout.Find(L"settings:second")->window);
+            VERIFY_ARE_EQUAL(MainId(layout), layout.Find(L"sequence")->window);
+            VERIFY_ARE_EQUAL(size_t{ 5 }, layout.AllPanes().size());
+            auto const windows = layout.Windows().size();
+            VERIFY_ARE_EQUAL(tree, layout.Float(L"settings:tree", At(400, 400)));
+            VERIFY_ARE_EQUAL(windows, layout.Windows().size());
+            VerifyTidy(layout);
+        }
+    }
+
     TEST_METHOD(FloatingWindowsDockInsideThemselves)
     {
         auto layout = Sample();

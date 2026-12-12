@@ -147,12 +147,12 @@ namespace midisequencer
     bool PlaceFixedSequencerPane(docking::Layout& layout, docking::PaneId const& pane)
     {
         if (pane != L"bar.toolbar" && pane != L"pane.arrangement" && pane != L"pane.mixer" &&
-            pane != L"pane.eventList" && pane != L"pane.stage")
+            pane != L"pane.eventList" && pane != L"pane.stage" && pane != L"pane.script" && pane != L"pane.effects")
         {
             throw std::invalid_argument("A fixed Sequencer pane ID is required.");
         }
         if (layout.Contains(pane)) { return layout.Activate(pane); }
-        if (pane == L"pane.eventList" || pane == L"pane.stage")
+        if (pane == L"pane.eventList" || pane == L"pane.stage" || pane == L"pane.script" || pane == L"pane.effects")
         {
             return layout.AddFloatingWindow(docking::Layout::MakeGroup({ pane }), {}) != docking::NoWindow;
         }

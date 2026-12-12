@@ -5,8 +5,10 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
+#include <windows.h>
 #include "SessionEngineOutput.h"
 #include "StudioSetup.h"
+#include <stdexcept>
 
 namespace midi2 = winrt::Windows::Devices::Midi2;
 
@@ -164,6 +166,21 @@ namespace midisequencer
     _Use_decl_annotations_
     void SessionEngineOutput::Send(EndpointRef const& endpoint, uint64_t timestamp, uint32_t const* words, uint8_t wordCount) noexcept
     {
+        SendCore(endpoint, {}, timestamp, words, wordCount);
+    }
+
+    _Use_decl_annotations_
+    void SessionEngineOutput::SendToResolvedEndpoint(EndpointRef const& endpoint, std::wstring const& expectedDeviceId,
+        uint64_t timestamp, uint32_t const* words, uint8_t wordCount)
+    {
+        if (expectedDeviceId.empty()) { throw std::invalid_argument("A resolved output is required."); }
+        SendCore(endpoint, expectedDeviceId, timestamp, words, wordCount);
+    }
+
+    _Use_decl_annotations_
+    void SessionEngineOutput::SendCore(EndpointRef const& endpoint, std::wstring const& expectedDeviceId,
+        uint64_t timestamp, uint32_t const* words, uint8_t wordCount) noexcept
+    {
         try
         {
             midi2::MidiEndpointConnection connection{ nullptr };
@@ -202,7 +219,9 @@ namespace midisequencer
                 }
             }
 
-            if (connection == nullptr)
+            if (connection == nullptr || (!expectedDeviceId.empty() &&
+                ::CompareStringOrdinal(connection.ConnectedEndpointDeviceId().c_str(), -1,
+                    expectedDeviceId.c_str(), -1, TRUE) != CSTR_EQUAL))
             {
                 ++m_dropped;
                 return;

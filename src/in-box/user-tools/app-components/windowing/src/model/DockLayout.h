@@ -180,6 +180,21 @@ namespace docking
         // Panes for which Restore layout was chosen while alone in a floating window.
         std::set<PaneId> showSingleTab;
 
+        // Explicit attachments, not inferred from a window or a pane-name prefix. Closed
+        // members retain their attachment. An empty entry also records a deliberate separation.
+        std::map<PaneId, std::set<PaneId>> moveUnits;
+
+        // Registration data isn't serialized. Only an intact, dedicated legacy host can be
+        // adopted when there is no saved entry; ambiguous layouts keep their panes independent.
+        void ConfigureMoveUnits(_In_ std::map<PaneId, std::set<PaneId>> const& definitions);
+        bool AttachToMoveUnit(_In_ PaneId const& owner, _In_ PaneId const& pane);
+        bool IsMoveUnitMember(_In_ PaneId const& owner, _In_ PaneId const& pane) const;
+        std::vector<PaneId> MovingPanes(_In_ std::vector<PaneId> const& selection) const;
+        // A tab/group drag can move this floating host without changing the layout.
+        bool DragMovesWholeWindow(_In_ PaneId const& pane, _In_ bool wholeGroup) const;
+        NodeId AttachedGroup(_In_ PaneId const& owner) const;
+        bool MoveUnitsAreValid(_Out_opt_ std::wstring* problem = nullptr) const;
+
         // ---- building
 
         static std::unique_ptr<Node> MakeGroup(_In_ std::vector<PaneId> panes, _In_ size_t active = 0);
@@ -246,7 +261,12 @@ namespace docking
         // Opens a pane where it last was. If there's nowhere sensible, `fallback` decides
         // (it should call Dock/AddTab itself); with no fallback it becomes a tab of the main
         // window's first group, or the main window's whole tree when that's empty.
-        bool Open(_In_ PaneId const& pane, _In_ std::function<bool(Layout&, PaneId const&)> const& fallback = {});
+        // With preferDefaultPlace, a closed pane uses fallback instead of its hint; an already-open
+        // pane is only activated. fallback may have changed this layout (opened an owner, expanded a
+        // group) by the time it returns false or throws, and Open doesn't undo that: the caller must
+        // discard this layout, as DockManager does by editing a copy.
+        bool Open(_In_ PaneId const& pane, _In_ std::function<bool(Layout&, PaneId const&)> const& fallback = {},
+            _In_ bool preferDefaultPlace = false);
         bool AddTab(_In_ PaneId const& pane, _In_ NodeId group);
 
         // Opens a pane beside another pane, or moves it there when it's open already: on `side`
@@ -255,6 +275,8 @@ namespace docking
         // means half. When the target isn't open (or is the pane itself), the pane opens as Open
         // would with `fallback`, or just becomes the active tab when it's open already. Nothing
         // docks beside a collapsed group, so a target there gets the pane as a tab in its group.
+        // A closed move-unit pane follows the move rules at a valid target: it detaches, and a
+        // center drop (or a collapsed target) joins the one unit whose group it lands in.
         // True when the pane is open afterward.
         bool OpenBeside(_In_ PaneId const& pane, _In_ PaneId const& target, _In_ Side side, _In_ double share = 0, _In_ std::function<bool(Layout&, PaneId const&)> const& fallback = {});
 
@@ -294,6 +316,17 @@ namespace docking
         std::vector<std::unique_ptr<docking::DockWindow>> m_windows;
         NodeId m_nextNode = 1;
         WindowId m_nextWindow = 1;
+        std::map<PaneId, std::set<PaneId>> m_moveUnitDefinitions;
+
+        bool OpenRemembered(_In_ PaneId const& pane, _In_ std::function<bool(Layout&, PaneId const&)> const& fallback);
+        bool UsesMoveUnit(_In_ std::vector<PaneId> const& selection) const;
+        // The one owner whose owner or member is in `group` outside `moving`; empty when none or several.
+        PaneId SoleMoveUnitOwner(_In_ NodeId group, _In_ std::set<PaneId> const& moving) const;
+        // After a closed pane opens at an explicit target: detaches it, then attaches it to `owner`.
+        void JoinMoveUnit(_In_ PaneId const& pane, _In_ PaneId const& owner);
+        WindowId MoveSelection(_In_ std::vector<PaneId> const& selection, _In_ NodeId targetGroup,
+            _In_ WindowId targetWindow, _In_ Side side, _In_opt_ Placement const* floating, _In_ double share = 0);
+        void TrimMoveUnits();
 
         void AssignIds(_Inout_ Node& node);
         void Tidy();

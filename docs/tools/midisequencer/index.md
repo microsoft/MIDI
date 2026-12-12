@@ -97,10 +97,11 @@ Once a track has a sound, the second line of its header shows it after the devic
 
 The toolbar starts above **Arrangement**, with the clip editors below it. Each clip you open gets its own tab. Open the same clip again to return to its tab. Select **MIDI Mixer** on the toolbar to add the mixer to the bottom group. To see the mixer and an editor at the same time, move one beside the other or into its own window.
 
-- **Float a pane.** Right-click its tab and select **Float**. You can move its window to another screen.
+- **Float a pane.** Right-click its tab and select **Float**. If it has no header, such as the Settings navigation or toolbar, right-click inside the pane or press Shift+F10. Controls with their own menu keep it. You can move the floating window to another screen.
+- **Move Settings together.** Drag the grip above the Settings navigation, or select its Float button, to move navigation and its attached pages together. Drag a page tab or page-group header to move only those pages. Open separate pages stay separate, even in the same window. Drop a page onto an attached page group's tabs to join it again. If you close a separate page, reopening returns it beside navigation. Docking it to a place you choose puts it there instead.
 - **Show or hide a single tab.** A pane on its own, including Stage view, fills its floating window without changing the window size. To show its tab, open the pane menu in the title bar and select **Restore layout**. Select **Fill window** to hide the tab again. The layout remembers your choice for that pane. Adding another tab shows the tab row.
 - **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes.
-- **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
+- **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. It works from a text box too, such as the output in the Script pane. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
 - **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list** and **Stage view**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
 - **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.
 
@@ -136,7 +137,7 @@ The switch at the bar's left end changes it to a plain scroll bar. Right-click t
 
 ### Choose a style
 
-Select **Edit**, then **Settings** (Ctrl+Comma by default). Settings opens in a floating window, so you can keep your sequence in view. Under **Appearance**, select **Style and color** and pick a style. Each one comes in light and dark, following the theme you choose there.
+Select **Edit**, then **Settings** (Ctrl+Comma by default), or select the gear at the right of the title bar. Settings starts in a floating window, so you can keep your sequence in view. If you dock or close it, reopening keeps its saved place. The gear brings an open Settings window forward, or focuses its navigation if you docked it. It never closes Settings. Under **Appearance**, select **Style and color** and pick a style. Each one comes in light and dark, following the theme you choose there.
 
 To match a color on your screen, turn on the custom window color and select the eyedropper. Click the color on any monitor, or press Esc to keep your current color.
 
@@ -725,9 +726,19 @@ With the stage view in focus, F11 switches its window to full screen. If it's do
 
 The stage view uses the window's style and theme. In high contrast, the pads use your high contrast colors, and the playing pad is highlighted.
 
+### Output masters
+
+The MIDI Mixer has an **Output masters** section after the track and sequence strips. It lists each output port or group the sequence currently uses. Tracks on the same port share one master. Enter a percentage in **Requested volume** to request a MIDI master-volume change for that port. This does not change any track's volume or expression.
+
+The chord output is included only when **Play chords** is on and the row has visible chords. Enabled metronome, clock and time code outputs are included too. A device used only for input has no master.
+
+Each master starts at **Unknown**. A number means only the last value you requested in this app session, not a reading or confirmation from the device. It is not saved with the song or settings, cannot be undone, and is not recorded as automation. Opening the mixer, changing songs, reconnecting a device or closing the app sends no master-volume change.
+
+This sends standard MIDI Device Control to the selected port only. The General MIDI Synth supports it, but other devices may ignore it. A device may apply it to its whole sound engine, including other groups and other apps using it. It is not an audio mixer control.
+
 ### Performance effects
 
-Hold a button while the music plays and the music changes. Let go and it goes back to where the song is now. The buttons are along the bottom of the stage view, and in a small pop-up from the **Effects** button (a lightning bolt) next to the transpose button in the transport.
+Hold a button while the music plays and the music changes. Let go and it goes back to where the song is now. The buttons are along the bottom of the stage view, and in the **Performance effects** pane opened by the **Effects** button (a lightning bolt) next to the transpose button in the transport. The pane starts floating. You can resize or dock it, and its buttons wrap to fit. Select **Effects** again to return to the same pane. Closing or moving it releases any physical holds started there.
 
 <!-- screenshot needed: the stage view's effects strip under the pads, with Repeat 1/8 held and showing its accent edge -->
 
@@ -1157,7 +1168,7 @@ The bridge uses newline-delimited UTF-8 on standard input and output. It support
 
 ## Run a script
 
-Choose **Edit > Run script…** and paste JavaScript you trust. A script can control playback and change the view. To let it change notes or other song data too, check **Let this script edit the song** for this run. Choose **Run**. You can stop it with **Edit > Stop script**. When it finishes, the output window shows the commands it ran, the text it printed, and any errors.
+Choose **Edit > Run script…** and paste JavaScript you trust. The Script pane starts floating and can be resized or docked. Opening it again returns to the same pane. A script can control playback and change the view. To let it change notes or other song data too, check **Let this script edit the song** for this run. Choose **Run**. You can stop it with the pane's **Stop script** button or **Edit > Stop script**. The output shows the commands it ran, the text it printed, and any errors. Moving or closing the pane keeps its text, output and running script for this app session. Switching songs or closing the app stops the script; changes already made stay in the song.
 
 Use `midi.list()` to get the commands this run can use and their argument types. Put `yield` before `midi.run()` so the script waits for the command's result before continuing. For example, this turns on the clip launcher and prints whether the command finished:
 
@@ -1258,7 +1269,7 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Space, with no pad picked | Play, or stop if it's playing | Stage view |
 | F11 | Switch the stage window in or out of full screen | Stage view |
 | Esc | Leave full screen, or hide the pane if it's not full screen | Stage view |
-| Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Effects pop-up |
+| Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Performance effects pane |
 | Enter, on a track's M or S | Press quickly to mute or solo it. Hold it down to mute or solo it only while it's held. Space plays and stops there, as everywhere | Track list and the MIDI Mixer |
 | Arrow keys, Page Up, Page Down, Home or End, on Intensity or Variation | Move it a little, a lot, or to the bottom or top | Stage view and the MIDI Mixer |
 | V | Use the Select tool | Clip editor |

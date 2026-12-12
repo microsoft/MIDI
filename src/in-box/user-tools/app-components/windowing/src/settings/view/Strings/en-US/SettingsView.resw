@@ -61,6 +61,9 @@
   <data name="AreaLayoutName" xml:space="preserve"><value>{0} settings</value><comment>The name of a saved layout of the Settings window, announced when it changes. {0} is an area's title, as in "Editing".</comment></data>
   <data name="PageName" xml:space="preserve"><value>{0} settings</value><comment>Screen reader name of a tab's page. {0} is the tab's path, as in "Editing &gt; Grid".</comment></data>
   <data name="TreeName" xml:space="preserve"><value>Settings areas</value><comment>Screen reader name of the tree of areas.</comment></data>
+  <data name="MoveSettingsTogether" xml:space="preserve"><value>Move Settings together</value><comment>Name of the grip that moves navigation and its attached pages.</comment></data>
+  <data name="MoveSettingsTogetherTip" xml:space="preserve"><value>Drag to move Settings and its attached pages. Pages moved separately stay where they are. Alt+Minus opens the pane menu.</value></data>
+  <data name="FloatSettingsTogether" xml:space="preserve"><value>Float Settings and its attached pages</value><comment>Name and tooltip of the whole-Settings Float button.</comment></data>
   <data name="AreasWithResults" xml:space="preserve"><value>Areas with results</value><comment>Heading over the tree during a search.</comment></data>
   <data name="NoAreasHaveResults" xml:space="preserve"><value>No areas have results</value><comment>Heading over the tree during a search that found nothing.</comment></data>
   <data name="AreaWithResults" xml:space="preserve"><value>{0}, {1}</value><comment>An area in the tree during a search. {0} is the area's title, {1} is how many settings it has that match, as in "1 result".</comment></data>

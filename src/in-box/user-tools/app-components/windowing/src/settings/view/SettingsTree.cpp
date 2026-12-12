@@ -168,10 +168,98 @@ namespace settingskit::ui
         parts::SetAutomationId(m_treeRoot, L"SettingsTreePane");
         m_treeRoot.Padding(xaml::ThicknessHelper::FromLengths(6, 8, 6, 6));
         m_treeRoot.RowSpacing(2);
+        controls::RowDefinition gripRow;
+        gripRow.Height(xaml::GridLengthHelper::Auto());
+        m_treeRoot.RowDefinitions().Append(gripRow);
         controls::RowDefinition headRow;
         headRow.Height(xaml::GridLengthHelper::Auto());
         m_treeRoot.RowDefinitions().Append(headRow);
         m_treeRoot.RowDefinitions().Append(controls::RowDefinition());
+
+        controls::Grid heading;
+        heading.ColumnDefinitions().Append(controls::ColumnDefinition());
+        controls::ColumnDefinition buttonColumn;
+        buttonColumn.Width(xaml::GridLengthHelper::Auto());
+        heading.ColumnDefinitions().Append(buttonColumn);
+        controls::Grid grip;
+        grip.Background(media::SolidColorBrush{ winrt::Microsoft::UI::Colors::Transparent() });
+        grip.IsTabStop(true);
+        grip.UseSystemFocusVisuals(true);
+        grip.MinHeight(32);
+        parts::SetAutomationId(grip, L"SettingsMoveTogetherGrip");
+        automation::AutomationProperties::SetName(grip, text::Get(L"MoveSettingsTogether"));
+        controls::ToolTipService::SetToolTip(grip, winrt::box_value(text::Get(L"MoveSettingsTogetherTip")));
+        controls::ColumnDefinition glyphColumn;
+        glyphColumn.Width(xaml::GridLengthHelper::FromPixels(20));
+        grip.ColumnDefinitions().Append(glyphColumn);
+        grip.ColumnDefinitions().Append(controls::ColumnDefinition());
+        controls::FontIcon glyph;
+        glyph.Glyph(L"\uE784");
+        glyph.FontSize(12);
+        glyph.IsHitTestVisible(false);
+        grip.Children().Append(glyph);
+        controls::TextBlock title;
+        title.Text(Title());
+        title.Style(StyleFor(StylePart::Text));
+        title.VerticalAlignment(xaml::VerticalAlignment::Center);
+        title.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+        title.IsHitTestVisible(false);
+        controls::Grid::SetColumn(title, 1);
+        grip.Children().Append(title);
+        auto const alive = std::weak_ptr<bool>{ m_titleAlive };
+        auto const dock = m_host.dock;
+        grip.PointerPressed([alive, dock](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args) noexcept
+        {
+            try
+            {
+                auto token = alive.lock();
+                if (!token || !*token || !args.GetCurrentPoint(sender.as<xaml::UIElement>()).Properties().IsLeftButtonPressed()) { return; }
+                dock->OnTabPointerPressed(TreePane, sender.as<xaml::UIElement>(), args);
+                args.Handled(true);
+            }
+            CATCH_LOG();
+        });
+        grip.PointerMoved([alive, dock](auto const&, input::PointerRoutedEventArgs const& args) noexcept
+        {
+            try
+            {
+                auto token = alive.lock();
+                if (token && *token) { dock->OnTabPointerMoved(args); }
+            }
+            CATCH_LOG();
+        });
+        auto const release = [alive, dock](auto const&, input::PointerRoutedEventArgs const& args) noexcept
+        {
+            try
+            {
+                auto token = alive.lock();
+                if (token && *token) { dock->OnTabPointerReleased(args); }
+            }
+            CATCH_LOG();
+        };
+        grip.PointerReleased(release);
+        grip.PointerCaptureLost(release);
+        heading.Children().Append(grip);
+        controls::Button floatButton;
+        floatButton.Style(StyleFor(StylePart::BarButton));
+        controls::FontIcon floatIcon;
+        floatIcon.Glyph(L"\uE8A7");
+        floatButton.Content(floatIcon);
+        parts::SetAutomationId(floatButton, L"SettingsFloatTogether");
+        automation::AutomationProperties::SetName(floatButton, text::Get(L"FloatSettingsTogether"));
+        controls::ToolTipService::SetToolTip(floatButton, winrt::box_value(text::Get(L"FloatSettingsTogether")));
+        floatButton.Click([alive, dock](auto const&, auto const&) noexcept
+        {
+            try
+            {
+                auto token = alive.lock();
+                if (token && *token) { dock->FloatPane(TreePane); }
+            }
+            CATCH_LOG();
+        });
+        controls::Grid::SetColumn(floatButton, 1);
+        heading.Children().Append(floatButton);
+        m_treeRoot.Children().Append(heading);
 
         m_treeHeading = controls::TextBlock();
         parts::SetAutomationId(m_treeHeading, L"SettingsAreaTreeHeading");
@@ -179,6 +267,7 @@ namespace settingskit::ui
         m_treeHeading.Text(text::Get(L"AreasWithResults"));
         m_treeHeading.Margin(xaml::ThicknessHelper::FromLengths(10, 2, 0, 6));
         m_treeHeading.Visibility(xaml::Visibility::Collapsed);
+        controls::Grid::SetRow(m_treeHeading, 1);
         m_treeRoot.Children().Append(m_treeHeading);
 
         m_tree = controls::TreeView();
@@ -188,7 +277,7 @@ namespace settingskit::ui
         m_tree.ItemContainerStyleSelector(winrt::make<AreaItemStyle>(xaml::Markup::XamlReader::Load(ItemStyleXaml).as<xaml::Style>()));
         automation::AutomationProperties::SetName(m_tree, text::Get(L"TreeName"));
         m_tree.ItemInvoked([this](auto&&, controls::TreeViewItemInvokedEventArgs const& args) { OnTreePicked(args.InvokedItem()); });
-        controls::Grid::SetRow(m_tree, 1);
+        controls::Grid::SetRow(m_tree, 2);
         m_treeRoot.Children().Append(m_tree);
 
         automation::AutomationProperties::SetName(m_treeRoot, Title());

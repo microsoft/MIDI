@@ -12,6 +12,7 @@
 #include "SettingsView.h"
 #include "SettingsParts.h"
 #include "SettingsViewText.h"
+#include "SettingsPaneLayout.h"
 
 namespace settingskit::ui
 {
@@ -21,7 +22,6 @@ namespace settingskit::ui
         constexpr wchar_t TabPanePrefix[] = L"settings:";
 
         // The tree's share of the window's width, and the tabs'.
-        constexpr double TreeWeight = 0.236;
         constexpr double TabsWeight = 0.764;
     }
 
@@ -113,29 +113,11 @@ namespace settingskit::ui
         return pane != TreePane && (pane.starts_with(TabPanePrefix) || m_tabPanes.contains(pane));
     }
 
-    // A group in the window holding the tree that has a settings tab in it (the tab group).
+    // Only attached pages belong to this Settings host, even when detached pages share its window.
     _Use_decl_annotations_
     docking::NodeId SettingsWindow::FindTabGroup(docking::Layout const& layout) const
     {
-        auto tree = layout.Find(TreePane);
-
-        if (!tree)
-        {
-            return docking::NoNode;
-        }
-
-        for (auto group : layout.Groups(tree->window))
-        {
-            for (auto const& pane : group->panes)
-            {
-                if (IsTabPane(pane))
-                {
-                    return group->id;
-                }
-            }
-        }
-
-        return docking::NoNode;
+        return SettingsPageGroup(layout, TreePane);
     }
 
     docking::Placement SettingsWindow::CenteredOverMain() const
@@ -168,12 +150,18 @@ namespace settingskit::ui
     void SettingsWindow::RegisterPanes()
     {
         auto& dock = *m_host.dock;
+        auto& catalog = *m_host.catalog;
+        for (auto const& area : catalog.Areas())
+        {
+            for (auto tab : catalog.TabsOf(area.id)) { m_tabPanes.insert(PaneFor(tab->id)); }
+        }
 
         docking::ui::PaneSpec tree;
         tree.id = TreePane;
         tree.title = Title();
         tree.glyph = parts::glyph::Settings;
         tree.headerless = true;
+        tree.moveUnitMembers = m_tabPanes;
         tree.usesEscape = [this] { return m_search && !std::wstring(m_search.Text()).empty() && m_search.FocusState() != xaml::FocusState::Unfocused; };
         tree.create = [this] { return MakeTree(); };
         tree.defaultPlace = [this](docking::Layout& layout, docking::PaneId const& pane)
@@ -181,17 +169,8 @@ namespace settingskit::ui
             layout.AddFloatingWindow(docking::Layout::MakeGroup({ pane }), CenteredOverMain(), Title());
             return true;
         };
+        auto const placeTree = tree.defaultPlace;
         dock.RegisterPane(std::move(tree));
-
-        auto& catalog = *m_host.catalog;
-
-        for (auto const& area : catalog.Areas())
-        {
-            for (auto tab : catalog.TabsOf(area.id))
-            {
-                m_tabPanes.insert(PaneFor(tab->id));
-            }
-        }
 
         for (auto const& area : catalog.Areas())
         {
@@ -231,17 +210,11 @@ namespace settingskit::ui
                     return page->MakeRoot();
                 };
 
-                // A tab opened with nowhere saved goes in the window's tab group.
-                spec.defaultPlace = [this](docking::Layout& layout, docking::PaneId const& pane)
+                // Closing ends a page's separation. Reopening returns it beside navigation.
+                spec.preferDefaultPlace = true;
+                spec.defaultPlace = [placeTree](docking::Layout& layout, docking::PaneId const& pane)
                 {
-                    if (auto group = FindTabGroup(layout); group != docking::NoNode)
-                    {
-                        return layout.AddTab(pane, group);
-                    }
-
-                    // The first tab: beside the tree, which makes the tab group.
-                    auto tree = layout.Find(TreePane);
-                    return tree && layout.AddTab(pane, tree->group) && layout.Dock(pane, tree->group, docking::Side::Right);
+                    return OpenSettingsPane(layout, TreePane, pane, TabsWeight, placeTree);
                 };
                 dock.RegisterPane(std::move(spec));
             }
@@ -269,19 +242,8 @@ namespace settingskit::ui
         auto& dock = *m_host.dock;
         dock.OpenPane(TreePane);
 
-        // A closed window leaves a "where it was" note for the tree, which can name a pane that's
-        // elsewhere now (a pane the app shows for a tab, docked in the main window): the tree would
-        // land beside it. The window is always a window of its own when it opens.
-        auto place = dock.Current().Find(TreePane);
-        auto node = place ? dock.Current().FindNode(place->group) : nullptr;
-        auto window = place ? dock.Current().Window(place->window) : nullptr;
-
-        if (!window || window->isMain || !node || node->panes.size() != 1 || dock.Current().Groups(place->window).size() != 1)
-        {
-            dock.FloatPaneAt(TreePane, CenteredOverMain());
-        }
-
-        if (auto id = Window(); id && !dock.Current().Window(*id)->isMain)
+        if (auto id = Window(); id && !dock.Current().Window(*id)->isMain &&
+            dock.Current().MovingPanes({ TreePane }).size() == dock.Current().Panes(*id).size())
         {
             dock.RenameWindow(*id, Title());
         }
@@ -426,61 +388,7 @@ namespace settingskit::ui
         // so does any other pane someone docked into the group.
         dock.ChangeLayout([&](docking::Layout& layout)
             {
-                auto tree = layout.Find(TreePane);
-
-                if (!tree)
-                {
-                    return false;
-                }
-
-                auto group = FindTabGroup(layout);
-
-                for (auto const& pane : wanted)
-                {
-                    if (layout.Contains(pane))
-                    {
-                        continue;
-                    }
-
-                    if (group == docking::NoNode)
-                    {
-                        auto treeGroup = layout.Find(TreePane)->group;
-                        layout.AddTab(pane, treeGroup);
-                        layout.Dock(pane, treeGroup, docking::Side::Right);
-
-                        size_t index = 0;
-
-                        if (auto split = layout.Parent(layout.Find(TreePane)->group, &index); split && split->children.size() == 2)
-                        {
-                            layout.SetWeights(split->id, index == 0 ? std::vector<double>{ TreeWeight, TabsWeight } : std::vector<double>{ TabsWeight, TreeWeight });
-                        }
-
-                        group = FindTabGroup(layout);
-                    }
-                    else
-                    {
-                        layout.AddTab(pane, group);
-                    }
-                }
-
-                if (group != docking::NoNode)
-                {
-                    if (auto node = layout.FindNode(group))
-                    {
-                        auto panes = node->panes;
-
-                        for (auto const& pane : panes)
-                        {
-                            if (IsTabPane(pane) && std::find(wanted.begin(), wanted.end(), pane) == wanted.end())
-                            {
-                                layout.Close(pane);
-                            }
-                        }
-                    }
-                }
-
-                layout.Activate(show);
-                return true;
+                return ShowSettingsPanes(layout, TreePane, wanted, show, TabsWeight);
             }, text::Format(L"AreaLayoutName", { area ? area->title : areaId }));
         m_area = areaId;
 

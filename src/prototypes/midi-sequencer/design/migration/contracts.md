@@ -36,6 +36,8 @@ A pane is a piece of the window that can be shown, hidden, moved or docked. Each
 | `settings:tree` | Settings navigation tree | Floating Settings window, not modal | One | D |
 | `settings:<tabId>` | One Settings catalog tab, including Keyboard shortcuts | Beside the Settings tree; can move to another host | One per tab | D |
 | `pane.stage` | Stage view | Floating, can dock, can fill the main window, can go full screen on its own monitor | One | F |
+| `pane.script` | Script source, permission, run/stop and output | Floating, can dock | One | B |
+| `pane.effects` | Performance effects from the transport | Floating, can dock; controls wrap to the available width | One | B |
 
 Rules for every pane:
 
@@ -47,6 +49,7 @@ Rules for every pane:
 - Some values that look like view state are saved in the song today and stay there, because this work doesn't change the file format: track heights, the tempo row height, which folders are open, and whether the Meter and the Key and chords rows are shown. Section 6 says how each one is undone.
 - The tab ID of a clip editor contains the clip ID. A saved layout stores that the group exists, not which clips were open.
 - Modal dialogs (save changes, file pickers, the text prompt, the Transpose source dialog) stay dialogs. They are shell services, not panes. They are shown through `MainWindowDialogs` (owner B).
+- Script source, output, edit permission and the running controller live outside the pane's XAML. Moving, rebuilding or closing its view does not cancel a run. Every run captures the current document ID; switching songs or closing the app cancels it. Edit permission is granted separately for each run. These values are not saved to the song or app settings.
 
 How the ledger names the places maps to these IDs like this:
 
@@ -62,7 +65,9 @@ How the ledger names the places maps to these IDs like this:
 | Settings and every page that begins with "Settings:" | `settings:tree` and the matching `settings:<tabId>` |
 | Shell: window, Shell: key routing | Not a pane: the shell (B) |
 
-Settings pages: Appearance, Editing and display, Files and saving, MIDI and studio, Playback and performance, Assistance. The gear popup items map to these pages.
+Settings pages: Appearance, Editing and display, Files and saving, MIDI and studio, Playback and performance, Assistance. The title gear opens or focuses Settings without toggling it closed or moving a deliberately docked navigation pane. Headerless groups expose their normal pane menu through unhandled context requests. The navigation grip and Float action move navigation and its explicitly attached pages together. A page or page-group move without navigation detaches only that selection. Independent pages stay independent in the same host; a center drop into an attached group can reattach eligible catalog pages.
+
+Settings attachments are model data, copied by layout history and saved as optional `moveUnits` metadata. The catalog supplies exact eligible IDs, never a prefix sweep. Whole-unit movement retains tab state and split proportions and includes collapsed members; unrelated panes are not collected. Area switches manage attached pages and leave independently open pages alone. Closing a page ends its separation: an explicit reopen joins an attached page group (visible first, otherwise a collapsed one, which expands) or creates one beside navigation, never within navigation's tab group. Generic pane opening follows the same policy and opens navigation in the same candidate change if needed. A Dock command with a chosen open destination overrides it: the page goes there, detaches, and joins an attached group only by a center drop into it. A closed or missing target keeps the default return. A failing default callback may leave the candidate changed, so callers discard it. Missing metadata is adopted only for an intact dedicated floating owner/page host; an undecided closed owner is not marked decided until it opens. Loading does not adopt closed pages or reset ambiguous layouts, and saved empty decisions remain intact until an explicit attachment. AutomationIds are `SettingsMoveTogetherGrip` and `SettingsFloatTogether`. Fake model, file and history coverage is separate from pending live UI acceptance.
 
 The Settings identity refinement keeps the shared tree-and-tabs host. `pane.settings` is only the logical destination of `settings.open`, not a registered pane, another renderer or an ID shared by all tabs. Focus, close and layout handling use the actual physical IDs. For example, the Style tab is `settings:appearance.style` and Keyboard shortcuts is `settings:keyboard.shortcuts`.
 
@@ -252,6 +257,7 @@ New rules on top of that:
 | Live changes that are song edits today: a state recall, Learn or Forget controller, a mute group letter, Keep notes, showing or hiding the Meter or Key and chords row, "Tempo to…" written into the song or made while stopped, mixer moves, learned controller moves | The song file | Yes | Edit journal, as today (6.6) |
 | Live values kept in the song but not undone today: Live transpose on or off, Intensity, Variation, track heights, the tempo row height, open folders, open automation lanes | The song file | Yes | Not undoable, as today |
 | Live state that isn't saved: held mute and solo, performance effects, the live tempo ramp while playing, Half and Double tempo, the setlist tempo | Nowhere | No | Not undoable |
+| Output-port master volume | Process memory only: initially Unknown, then the last Requested value per resolved endpoint and group | No | Not undoable; only an explicit adjustment sends, never opening, reconnecting, switching songs, closing or resetting |
 | Settings values a person changes | The app's own settings (`AppSettings`) | No | Edit journal when reversible (6.4) |
 | App records: window placement, recent lists, the last folder, autosave state | `AppSettings` | No | Not undoable |
 | Selection and clip editor state | The app, in memory, for one song | No | Not undoable |
@@ -407,7 +413,7 @@ Cases that must still pass after each step (the ledger rows `route:*`, `key:*` a
 - F7 and F8 work while typing in a text box.
 - Ctrl+E in the Settings search box wins over the Event list shortcut. This is a new rule: today Ctrl+E opens the Event list and Settings has no search box yet.
 - While the Stage view has focus, keys that edit the song do nothing. With the Stage view open but focus in the main window, the same keys work there.
-- Key-up, pointer release and loss of focus end any hold (held effects, held Enter, a pad held with Space, a momentary mute or solo). The floating Stage view adds three more: a hold started in it also ends when the Stage view is hidden, is moved or docked, or has its controls rebuilt. Today the flyout's effect buttons already end their holds when the flyout closes.
+- Key-up, pointer release and loss of focus end any hold (held effects, held Enter, a pad held with Space, a momentary mute or solo). The floating Stage view adds three more: a hold started in it also ends when the Stage view is hidden, is moved or docked, or has its controls rebuilt. The transport's Performance effects pane ends its physical holds when it unloads or rebuilds; latch and other sources remain separate.
 
 ### 7.1 Stage keys and remembered presentation
 

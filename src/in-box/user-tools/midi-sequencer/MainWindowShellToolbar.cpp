@@ -36,6 +36,37 @@ namespace winrt::midisequencer::implementation
         return content;
     }
 
+    xaml::UIElement MainWindow::CreateShellSettingsButton()
+    {
+        controls::Button button;
+        button.Style(xaml::Application::Current().Resources().Lookup(winrt::box_value(L"DockIconButton")).as<xaml::Style>());
+        button.Width(32);
+        button.Height(28);
+        controls::FontIcon glyph;
+        glyph.Glyph(L"\uE713");
+        glyph.FontSize(14);
+        button.Content(glyph);
+        auto const name = ::midisequencer::resources::GetString(L"ShellSettingsButtonName");
+        automation::AutomationProperties::SetName(button, name);
+        automation::AutomationProperties::SetAutomationId(button, L"SettingsTitleButton");
+        controls::ToolTipService::SetToolTip(button, winrt::box_value(name));
+        button.Click([weak = get_weak(), expected = std::weak_ptr{ m_dockManager }](auto&&, auto&&) noexcept
+        {
+            try
+            {
+                if (auto window = weak.get(); window && !window->m_closing && window->IsShellManager(expected))
+                {
+                    if (!window->ShowShellSettings().IsDone() && !window->m_closing)
+                    {
+                        window->ShowMessage(::midisequencer::resources::GetString(L"ShellHostUnavailable"));
+                    }
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show Settings from the title bar.")
+        });
+        return button;
+    }
+
     xaml::UIElement MainWindow::CreateShellToolbarHost()
     {
         if (!m_transportRow) { SetUpShellToolbarRows(); }

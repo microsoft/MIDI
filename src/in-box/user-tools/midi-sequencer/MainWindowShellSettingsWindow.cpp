@@ -237,6 +237,27 @@ namespace winrt::midisequencer::implementation
         }
     }
 
+    seq::CommandResult MainWindow::ShowShellSettings() noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const manager = m_dockManager;
+            auto const settings = m_settingsWindow;
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!manager || !settings) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            if (!settings->IsOpen()) { return ToggleShellSettings(); }
+            manager->FocusPane(L"settings:tree");
+            if (m_closing || manager != m_dockManager || settings != m_settingsWindow)
+            {
+                return seq::CommandCanceled(seq::CanceledReason::Superseded);
+            }
+            return seq::CommandDone();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring Settings forward.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The Settings pane could not be shown.");
+    }
+
     seq::CommandResult MainWindow::ToggleShellSettings() noexcept
     {
         try

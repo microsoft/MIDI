@@ -352,6 +352,7 @@ namespace docking::ui
             }
 
             xaml::UIElement titleContent{ nullptr };
+            xaml::UIElement trailingContent{ nullptr };
 
             // The title content and the host appearance attacher are app code.
             auto calling = CallingApp();
@@ -364,10 +365,14 @@ namespace docking::ui
             {
                 titleContent = m_options.floatingTitleContent(*w);
             }
+            if (w->isMain && m_options.mainTitleTrailingContent)
+            {
+                trailingContent = m_options.mainTitleTrailingContent();
+            }
 
             auto host = std::make_unique<HostWindow>(this, w->id, w->isMain, titleContent,
                 w->isMain ? m_options.mainWindow : nullptr, w->isMain ? m_options.mainContentHost : nullptr,
-                m_options.attachHostAppearance, w->isMain && m_options.mainTitleNamePlate);
+                m_options.attachHostAppearance, w->isMain && m_options.mainTitleNamePlate, trailingContent);
             Placement placement = w->placement;
 
             if (placement.bounds.Empty())
@@ -409,6 +414,24 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
+    void DockManager::PrepareMoveUnits(Layout& layout) const
+    {
+        std::map<PaneId, std::set<PaneId>> definitions;
+        for (auto const& [id, spec] : m_panes)
+        {
+            if (!spec.moveUnitMembers.empty())
+            {
+                auto& eligible = definitions[id];
+                for (auto const& pane : spec.moveUnitMembers)
+                {
+                    if (m_panes.contains(pane)) { eligible.insert(pane); }
+                }
+            }
+        }
+        layout.ConfigureMoveUnits(definitions);
+    }
+
+    _Use_decl_annotations_
     bool DockManager::CommitLayout(Layout layout, LayoutHistory history, bool placeExisting, DockTransitionKind kind, bool hideSlide)
     {
         if (m_syncing || m_transitions.Running())
@@ -419,6 +442,7 @@ namespace docking::ui
         // A withdrawn pane that isn't open stays closed whatever the layout says (an undo step, a
         // saved layout). One withdrawn while this commit runs is withheld instead (RetirePane).
         m_registrations.StripWithdrawn(layout, m_layout);
+        PrepareMoveUnits(layout);
         m_inFlight = m_registrations.Stage(m_layout, layout);
         m_syncing = true;
         auto finished = wil::scope_exit([this]
@@ -760,6 +784,7 @@ namespace docking::ui
         Layout before = Snapshot();
         Layout layout = before;
         bool changed = false;
+        PrepareMoveUnits(layout);
 
         {
             auto calling = HoldWork();
@@ -815,7 +840,8 @@ namespace docking::ui
         }
 
         auto fallback = spec->defaultPlace;
-        return Change([&](Layout& l) { auto calling = CallingApp(); return l.Open(pane, fallback); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
+        bool const preferDefaultPlace = spec->preferDefaultPlace;
+        return Change([&](Layout& l) { auto calling = CallingApp(); return l.Open(pane, fallback, preferDefaultPlace); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
     }
 
     _Use_decl_annotations_
@@ -911,6 +937,30 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
+    Rect DockManager::MovingBounds(std::vector<PaneId> const& selection) const
+    {
+        Rect bounds;
+        for (auto const& pane : m_layout.MovingPanes(selection))
+        {
+            auto place = m_layout.Find(pane);
+            auto host = place ? Host(place->window) : nullptr;
+            if (!host || place->collapsed || !host->groups.contains(place->group)) { continue; }
+            auto const rect = host->ScreenRect(host->groups.at(place->group)->root);
+            if (bounds.Empty()) { bounds = rect; }
+            else
+            {
+                int32_t const right = std::max(bounds.Right(), rect.Right());
+                int32_t const bottom = std::max(bounds.Bottom(), rect.Bottom());
+                bounds.x = std::min(bounds.x, rect.x);
+                bounds.y = std::min(bounds.y, rect.y);
+                bounds.width = right - bounds.x;
+                bounds.height = bottom - bounds.y;
+            }
+        }
+        return bounds;
+    }
+
+    _Use_decl_annotations_
     bool DockManager::FloatPane(PaneId const& pane)
     {
         auto place = m_layout.Find(pane);
@@ -924,14 +974,23 @@ namespace docking::ui
         auto host = Host(place->window);
         POINT at{ 200, 200 };
         double scale = host ? host->Scale() : 1.0;
-
-        if (host && host->groups.contains(place->group))
+        auto const moving = m_layout.MovingPanes({ pane });
+        if (moving.size() > 1 && !m_layout.Window(place->window)->isMain &&
+            moving.size() == m_layout.Panes(place->window).size())
         {
-            auto r = host->ScreenRect(host->groups[place->group]->root);
-            at = POINT{ r.x + static_cast<LONG>(40 * scale), r.y + static_cast<LONG>(40 * scale) };
+            FocusPane(pane);
+            return true;
         }
 
-        auto placement = NewFloatPlacement(at, static_cast<int>(m_options.floatWidth * scale), static_cast<int>(m_options.floatHeight * scale), POINT{ 0, 0 });
+        auto const bounds = MovingBounds({ pane });
+        if (!bounds.Empty())
+        {
+            at = POINT{ bounds.x + static_cast<LONG>(40 * scale), bounds.y + static_cast<LONG>(40 * scale) };
+        }
+
+        int const width = moving.size() > 1 && !bounds.Empty() ? bounds.width : static_cast<int>(m_options.floatWidth * scale);
+        int const height = moving.size() > 1 && !bounds.Empty() ? bounds.height + static_cast<int>(32 * scale) : static_cast<int>(m_options.floatHeight * scale);
+        auto placement = NewFloatPlacement(at, width, height, POINT{ 0, 0 });
         return Change([&](Layout& l) { return l.Float(pane, placement) != NoWindow; }, text::Format(L"PaneInOwnWindow", { PaneTitle(pane) }), pane);
     }
 
