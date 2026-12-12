@@ -253,6 +253,8 @@ Logic steps look at what's in a message and decide what happens to it. They can 
 
 To play notes only while a sequencer is playing, connect the sequencer's clock and the keyboard into a gate left as it starts: it opens on Start and closes on Stop.
 
+**Picking bits.** Where a logic step reads or writes a part of the message, **Bit field** picks any bits of one word. Type the word and the bits in **Word**, **From bit** and **To bit**, or drag across the numbered bits under them. The link under them opens the **UMP fields** page of [Windows MIDI Multitool]({{ site.baseurl }}/tools/midimultitool/), which shows every message's fields bit by bit.
+
 **Tags and memories have names.** Type a name, such as **Scene**, in the step that sets it, and pick the same name in the steps that read it. Capital letters don't matter. A patch can have up to 64 tags and 64 memories.
 
 - A tag belongs to one message. It starts empty, and a message that leaves a message throttler leaves its tags behind.

@@ -43,6 +43,21 @@ namespace midiapp::navpictures
         R"svg(<circle cx="16" cy="16" r="7.5" fill="url(#k)"/>)svg"
         R"svg(<path d="M16 16 L19.6 10.4" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>)svg";
 
+    // Two words of a message split into their bit fields, with bit marks above them.
+    inline constexpr char const* UmpFields =
+        R"svg(<defs>)svg"
+        R"svg(<linearGradient id="f" x1="0" y1="0" x2="0" y2="1">)svg"
+        R"svg(<stop offset="0" stop-color="#47A9F5"/>)svg"
+        R"svg(<stop offset="1" stop-color="#0078D4"/>)svg"
+        R"svg(</linearGradient>)svg"
+        R"svg(</defs>)svg"
+        R"svg(<path d="M3 4.5 V6.5 M10 4.5 V6.5 M17 4.5 V6.5 M24 4.5 V6.5 M30 4.5 V6.5" stroke="{arrow}" stroke-width="1.2" stroke-linecap="round"/>)svg"
+        R"svg(<rect x="2" y="8.5" width="6.5" height="9" rx="2" fill="#0063B1"/>)svg"
+        R"svg(<rect x="9.5" y="8.5" width="6.5" height="9" rx="2" fill="#5F6B76"/>)svg"
+        R"svg(<rect x="17" y="8.5" width="13" height="9" rx="2" fill="url(#f)"/>)svg"
+        R"svg(<rect x="2" y="19.5" width="17" height="9" rx="2" fill="url(#f)"/>)svg"
+        R"svg(<rect x="20" y="19.5" width="10" height="9" rx="2" fill="{track}"/>)svg";
+
     inline constexpr char const* Translate =
         R"svg(<defs>)svg"
         R"svg(<linearGradient id="b" x1="0" y1="0" x2="0" y2="1">)svg"

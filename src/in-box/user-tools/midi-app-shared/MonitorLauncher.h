@@ -27,4 +27,11 @@ namespace midiapp
     // bytes, one per line, # for comments. Nothing is sent until the customer presses Send.
     // False when MIDI Explorer could not be found or started, or the text is too long.
     bool LaunchExplorerWithMessages(_In_ std::wstring_view messages, _In_ bool umpWords) noexcept;
+
+    // True when Windows MIDI Multitool can be found, either installed or in a development build.
+    bool IsMultitoolAvailable() noexcept;
+
+    // Opens Windows MIDI Multitool on one of its pages, named the way its command line names
+    // them, such as "umpfields". False when the Multitool could not be found or started.
+    bool LaunchMultitoolPage(_In_ std::wstring_view page) noexcept;
 }

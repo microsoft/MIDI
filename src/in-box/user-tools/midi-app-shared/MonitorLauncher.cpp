@@ -18,6 +18,7 @@ namespace midiapp
     {
         constexpr wchar_t MonitorExecutableName[] = L"midi2monitor.exe";
         constexpr wchar_t ExplorerExecutableName[] = L"midiexplorer.exe";
+        constexpr wchar_t MultitoolExecutableName[] = L"midimultitool.exe";
 
         // The folder under %ProgramFiles%\Windows MIDI Services\Tools where earlier previews
         // installed a tool. The installers now put every tool in Tools itself, which the sibling
@@ -268,6 +269,23 @@ namespace midiapp
     bool IsExplorerAvailable() noexcept
     {
         return !ResolveTool(ExplorerExecutableName).empty();
+    }
+
+    bool IsMultitoolAvailable() noexcept
+    {
+        return !ResolveTool(MultitoolExecutableName).empty();
+    }
+
+    _Use_decl_annotations_
+    bool LaunchMultitoolPage(std::wstring_view page) noexcept
+    {
+        try
+        {
+            return StartProcess(ResolveTool(MultitoolExecutableName), QuoteArgument(page));
+        }
+        CATCH_LOG()
+
+        return false;
     }
 
     _Use_decl_annotations_

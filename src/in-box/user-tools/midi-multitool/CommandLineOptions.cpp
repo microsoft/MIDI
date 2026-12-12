@@ -29,6 +29,7 @@ namespace midimultitool
             if (is(L"chords") || is(L"chord") || is(L"scales")) return MultitoolPage::Chords;
             if (is(L"timecode") || is(L"smpte") || is(L"samples")) return MultitoolPage::Timecode;
             if (is(L"midi2") || is(L"ump")) return MultitoolPage::Midi2;
+            if (is(L"umpfields") || is(L"fields") || is(L"bits")) return MultitoolPage::UmpFields;
             if (is(L"time") || is(L"timestamp") || is(L"windows")) return MultitoolPage::WindowsTime;
             if (is(L"translate") || is(L"translation") || is(L"convert")) return MultitoolPage::Translate;
             if (is(L"fifths") || is(L"circle") || is(L"keys")) return MultitoolPage::Fifths;

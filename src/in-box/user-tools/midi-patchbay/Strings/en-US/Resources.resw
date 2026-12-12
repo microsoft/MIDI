@@ -3669,7 +3669,16 @@
     <value>To bit</value>
   </data>
   <data name="LogicBitsHint" xml:space="preserve">
-    <value>Words count from 1. Bit 31 is the highest bit of a word, and bit 0 is the lowest.</value>
+    <value>Words count from 1. Bit 31 is the highest bit of a word, and bit 0 is the lowest. To pick bits with the mouse, drag across them above.</value>
+  </data>
+  <data name="LogicBitPickerName" xml:space="preserve">
+    <value>The 32 bits of the word</value>
+  </data>
+  <data name="LogicBitPickerTip" xml:space="preserve">
+    <value>Press on the first bit of the field and drag to the last one</value>
+  </data>
+  <data name="LogicBitsMultitoolLink" xml:space="preserve">
+    <value>See where every message keeps its fields, in Windows MIDI Multitool</value>
   </data>
   <data name="LogicTagHeader" xml:space="preserve">
     <value>Tag</value>

@@ -12,9 +12,11 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "BitRangePicker.h"
 #include "DialogParts.h"
 #include "LogicSteps.h"
 #include "MessageText.h"
+#include "MonitorLauncher.h"
 #include "RouteEngine.h"
 #include "StringResources.h"
 #include "TextMatch.h"
@@ -599,6 +601,23 @@ namespace winrt::midipatchbay::implementation
 
             int32_t column{ 0 };
 
+            // Drag across the bits to pick them. Kept, then shown again so the boxes follow.
+            auto const picker = patchbay::parts::BitRangePicker::Create(place.HighBit, place.LowBit,
+                [pick, change, refresh, id](uint8_t highBit, uint8_t lowBit)
+                {
+                    auto const changed = change([&](patchbay::BlockSettings& s)
+                        {
+                            auto& target = pick(s);
+                            target.HighBit = highBit;
+                            target.LowBit = lowBit;
+                        });
+
+                    if (changed)
+                    {
+                        refresh(id + L"Part");
+                    }
+                });
+
             for (auto const& field : fields)
             {
                 grid.ColumnDefinitions().Append(controls::ColumnDefinition{});
@@ -611,7 +630,7 @@ namespace winrt::midipatchbay::implementation
 
                 auto const which = field.Which;
 
-                number.ValueChanged([pick, change, refresh, which, id](auto&&, controls::NumberBoxValueChangedEventArgs const& args)
+                number.ValueChanged([pick, change, refresh, which, id, picker](auto&&, controls::NumberBoxValueChangedEventArgs const& args)
                     {
                         if (std::isnan(args.NewValue()))
                         {
@@ -632,6 +651,12 @@ namespace winrt::midipatchbay::implementation
                                 }
                             });
 
+                        if (changed)
+                        {
+                            auto kept = *changed;
+                            picker->Show(pick(kept).HighBit, pick(kept).LowBit);
+                        }
+
                         // Bits typed the wrong way round are kept the right way round, so show them that way.
                         if (changed && which != Field::Word)
                         {
@@ -650,7 +675,25 @@ namespace winrt::midipatchbay::implementation
             }
 
             host.Children().Append(grid);
+
+            picker->Root().Margin(xaml::ThicknessHelper::FromLengths(0, 4, 0, 0));
+            host.Children().Append(picker->Root());
+
             host.Children().Append(Hint(resources::GetString(L"LogicBitsHint")));
+
+            // Every message's fields, bit by bit, in the Multitool.
+            if (::midiapp::IsMultitoolAvailable())
+            {
+                controls::HyperlinkButton link{};
+                link.Content(winrt::box_value(resources::GetString(L"LogicBitsMultitoolLink")));
+                link.Padding(xaml::ThicknessHelper::FromLengths(0, 2, 0, 2));
+                link.FontSize(12);
+                link.Click([](auto&&, auto&&)
+                    {
+                        ::midiapp::LaunchMultitoolPage(L"umpfields");
+                    });
+                host.Children().Append(link);
+            }
         }
 
         wchar_t const* SourceKindKey(_In_ patchbay::LogicSourceKind kind) noexcept

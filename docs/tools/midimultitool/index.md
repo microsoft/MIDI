@@ -18,7 +18,7 @@ Keep it open next to your music app. Every answer can be copied with one click, 
 
 ![The Windows MIDI Multitool on the Tempo and beats page, with numbered callouts on the list of pages, the session values, the tap tempo pad, a copy button, History, and the compact view, settings and keep on top buttons]({{ site.baseurl }}/assets/images/midimultitool-quick-start.png)
 
-1. **The pages.** Each one is a set of tools for one kind of question, and they're grouped by topic. **MIDI 2.0** has MIDI 2.0 values and translation between message formats. **Notes and chords** has notes and pitch, chords and scales, the circle of fifths, the chord chart, and guitar and strings. **Time** has tempo and beats, timecode and samples, and Windows timestamps. Click a group's name to hide or show its pages.
+1. **The pages.** Each one is a set of tools for one kind of question, and they're grouped by topic. **MIDI 2.0** has MIDI 2.0 values, UMP fields, and translation between message formats. **Notes and chords** has notes and pitch, chords and scales, the circle of fifths, the chord chart, and guitar and strings. **Time** has tempo and beats, timecode and samples, and Windows timestamps. Click a group's name to hide or show its pages.
 2. **The session values** are the tempo, meter, sample rate, tuning and frame rate you're working at. Every page that needs one of them uses these, so set them once to match your project. **Reset** puts back 120 BPM, 4/4, 48,000 Hz, 440 Hz and 24 fps.
 3. **Tap tempo.** Click the pad, or press T or the spacebar, along with the music. The dots show how many taps count, and the line under them says how steady you were. Stop for a moment and the next tap starts over.
 4. **Copy.** Every answer has a copy button. It puts the answer on the clipboard and keeps it in History. In the note lengths table, click any number to copy it.
@@ -121,6 +121,12 @@ Drop frame skips frame numbers at the start of every minute except each tenth mi
 - **Decode UMP words** names a message you paste as hexadecimal words, such as a row from the Windows MIDI Monitor, shows its fields, and gives the MIDI 1.0 bytes when it has them.
 - **Manufacturer ID** turns a manufacturer's System Exclusive ID between its MIDI 1.0 bytes and its MIDI 2.0 form, such as `0xA06B`.
 
+## UMP fields
+
+Every MIDI message the Universal MIDI Packet (UMP) can carry, MIDI 1.0 and MIDI 2.0, drawn word by word as colored bit fields. The messages are grouped by message type, from 0x0 to 0xF, with the bit numbers over each group. The colors show what each field is for: the message type and status, where the message goes or what it changes, the value it carries, options and flags, reserved bits that are sent as 0, and bits the specification leaves unused, which receivers ignore. Point at a field to see its full name, its word and bits, and its value when every message of that kind has the same one. Messages that share a layout, such as Start, Stop and Continue, share a row. Controllers with a special layout of their own, such as Pitch Bend Sensitivity and Portamento Control, get a row of their own after the general message.
+
+The table covers the messages in the UMP and MIDI 2.0 Protocol specification up through the version named at the bottom of the page.
+
 ## Translation
 
 ![The Translation page, with MIDI 1.0 bytes beside the same messages as UMP words, and MIDI 1.0 Protocol words beside MIDI 2.0 Protocol words]({{ site.baseurl }}/assets/images/midimultitool-translate.png)
@@ -157,7 +163,8 @@ Middle C is MIDI note 60. The Multitool calls it C3, the same as the Windows MID
 midimultitool.exe [page] [value]
 
   [page]    Optional. The page to open: tempo, pitch, chords, chart,
-            fifths, strings, timecode, midi2, translate, time or history.
+            fifths, strings, timecode, midi2, umpfields, translate, time
+            or history.
 
   [value]   Optional. Something to fill in on that page: the session tempo
             on tempo, a note on pitch, a chord on chords, guitar tab on

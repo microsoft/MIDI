@@ -219,6 +219,13 @@ namespace winrt::midimultitool::implementation
             StringsPage().Visibility(page == native::MultitoolPage::Strings ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             ChordChartPage().Visibility(page == native::MultitoolPage::ChordChart ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
+            // the table is large, so it's built the first time it's shown rather than at start-up
+            if (page == native::MultitoolPage::UmpFields)
+            {
+                BuildUmpFieldsPage();
+            }
+            UmpFieldsPage().Visibility(page == native::MultitoolPage::UmpFields ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
             if (page == native::MultitoolPage::ChordChart && m_chartStale)
             {
                 UpdateChordChart();
@@ -240,6 +247,7 @@ namespace winrt::midimultitool::implementation
             case native::MultitoolPage::Chords: item = NavChords(); title = res::GetString(L"PageChords"); break;
             case native::MultitoolPage::Timecode: item = NavTimecode(); title = res::GetString(L"PageTimecode"); break;
             case native::MultitoolPage::Midi2: item = NavMidi2(); title = res::GetString(L"PageMidi2"); break;
+            case native::MultitoolPage::UmpFields: item = NavUmpFields(); title = res::GetString(L"PageUmpFields"); break;
             case native::MultitoolPage::Translate: item = NavTranslate(); title = res::GetString(L"PageTranslate"); break;
             case native::MultitoolPage::Fifths: item = NavFifths(); title = res::GetString(L"PageFifths"); break;
             case native::MultitoolPage::Strings: item = NavStrings(); title = res::GetString(L"PageStrings"); break;

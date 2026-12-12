@@ -37,9 +37,10 @@ namespace midimultitool
         Fifths = 8,
         Strings = 9,
         ChordChart = 10,
+        UmpFields = 11,
     };
 
-    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::ChordChart;
+    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::UmpFields;
 
     class AppSettings : public midiapp::MidiAppSettings
     {

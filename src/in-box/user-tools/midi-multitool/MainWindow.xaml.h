@@ -110,6 +110,11 @@ namespace winrt::midimultitool::implementation
         void UpdateUmpTiming() noexcept;
         void UpdateDecoder() noexcept;
 
+        // ---- UMP fields (MainWindowUmpFields.cpp) ----
+        // Builds the table the first time; does nothing after that.
+        void BuildUmpFieldsPage() noexcept;
+        bool m_umpFieldsBuilt{ false };
+
         // ---- Chord chart (MainWindowChart.cpp) ----
         void BuildChordChartPage();
         void UpdateChordChart() noexcept;

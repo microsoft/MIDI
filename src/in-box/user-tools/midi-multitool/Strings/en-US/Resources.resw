@@ -2082,4 +2082,841 @@
   <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
   <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
   <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="PageUmpFields" xml:space="preserve">
+    <value>UMP fields</value>
+  </data>
+  <data name="NavUmpFields.Content" xml:space="preserve">
+    <value>UMP fields</value>
+  </data>
+  <data name="UmpFieldsWordFormat" xml:space="preserve">
+    <value>Word {0}</value>
+    <comment>{0} is the word of the message, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldsGroupTitleFormat" xml:space="preserve">
+    <value>{0}  {1}</value>
+    <comment>{0} is the message type in hexadecimal, such as 0x4. {1} is the name of the group of messages.</comment>
+  </data>
+  <data name="UmpFieldsGroupSizeOne" xml:space="preserve">
+    <value>32 bits, one word</value>
+  </data>
+  <data name="UmpFieldsGroupSizeFormat" xml:space="preserve">
+    <value>{0} bits, {1} words</value>
+    <comment>{0} is the size in bits, {1} the number of 32-bit words.</comment>
+  </data>
+  <data name="UmpFieldsIdTypeFormat" xml:space="preserve">
+    <value>Message type {0}</value>
+    <comment>{0} is a hexadecimal value, such as 0x6.</comment>
+  </data>
+  <data name="UmpFieldsIdStatusFormat" xml:space="preserve">
+    <value>Message type {0}, status {1}</value>
+    <comment>{0} and {1} are hexadecimal values, such as 0x4 and 0x9.</comment>
+  </data>
+  <data name="UmpFieldsIdBankFormat" xml:space="preserve">
+    <value>Message type {0}, status bank {1}</value>
+    <comment>{0} and {1} are hexadecimal values.</comment>
+  </data>
+  <data name="UmpFieldsIdBankStatusFormat" xml:space="preserve">
+    <value>Message type {0}, status bank {1}, status {2}</value>
+    <comment>{0}, {1} and {2} are hexadecimal values.</comment>
+  </data>
+  <data name="UmpFieldsSharedBy" xml:space="preserve">
+    <value>These messages share this layout:</value>
+  </data>
+  <data name="UmpFieldsSharedByItemFormat" xml:space="preserve">
+    <value>{0}  {1}</value>
+    <comment>{0} is the status value in hexadecimal, {1} the name of the message.</comment>
+  </data>
+  <data name="UmpFieldsTipBitFormat" xml:space="preserve">
+    <value>Word {0}, bit {1}</value>
+    <comment>{0} is the word, counted from 1. {1} is the bit, from 31 down to 0.</comment>
+  </data>
+  <data name="UmpFieldsTipBitsFormat" xml:space="preserve">
+    <value>Word {0}, bits {1} to {2}</value>
+    <comment>{0} is the word, counted from 1. {1} is the highest bit and {2} the lowest, from 31 down to 0.</comment>
+  </data>
+  <data name="UmpFieldsTipSizeFormat" xml:space="preserve">
+    <value>Runs on into the next word: {0} bits in all</value>
+    <comment>{0} is the size of the whole field in bits.</comment>
+  </data>
+  <data name="UmpFieldsTipFixedFormat" xml:space="preserve">
+    <value>Always {0} in this message</value>
+    <comment>{0} is a hexadecimal value.</comment>
+  </data>
+  <data name="UmpFieldsRoleHeader" xml:space="preserve">
+    <value>Message type and status</value>
+  </data>
+  <data name="UmpFieldsRoleAddress" xml:space="preserve">
+    <value>Where it goes or what it changes</value>
+  </data>
+  <data name="UmpFieldsRoleValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="UmpFieldsRoleOption" xml:space="preserve">
+    <value>Option or flag</value>
+  </data>
+  <data name="UmpFieldsRoleReserved" xml:space="preserve">
+    <value>Reserved, sent as 0</value>
+  </data>
+  <data name="UmpFieldsDisclaimerFormat" xml:space="preserve">
+    <value>This table includes all MIDI messages known up through version {0} of the Universal MIDI Packet (UMP) Format and MIDI 2.0 Protocol specification. Messages added in later versions aren't shown yet.</value>
+    <comment>{0} is the version of the specification, such as 1.1.2.</comment>
+  </data>
+  <data name="UmpFieldsGroup0" xml:space="preserve">
+    <value>Utility</value>
+  </data>
+  <data name="UmpFieldsGroup1" xml:space="preserve">
+    <value>System real time and system common</value>
+  </data>
+  <data name="UmpFieldsGroup2" xml:space="preserve">
+    <value>MIDI 1.0 channel voice</value>
+  </data>
+  <data name="UmpFieldsGroup3" xml:space="preserve">
+    <value>Data, 64 bits (System Exclusive)</value>
+  </data>
+  <data name="UmpFieldsGroup4" xml:space="preserve">
+    <value>MIDI 2.0 channel voice</value>
+  </data>
+  <data name="UmpFieldsGroup5" xml:space="preserve">
+    <value>Data, 128 bits (System Exclusive 8 and Mixed Data Set)</value>
+  </data>
+  <data name="UmpFieldsGroup6" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldsGroup7" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldsGroup8" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldsGroup9" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldsGroupA" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldsGroupB" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldsGroupC" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldsGroupD" xml:space="preserve">
+    <value>Flex Data</value>
+  </data>
+  <data name="UmpFieldsGroupE" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldsGroupF" xml:space="preserve">
+    <value>UMP Stream</value>
+  </data>
+  <data name="UmpFieldMessageType" xml:space="preserve">
+    <value>Message type</value>
+  </data>
+  <data name="UmpFieldReserved" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="UmpFieldStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="UmpFieldGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="UmpFieldOpcode" xml:space="preserve">
+    <value>Opcode</value>
+  </data>
+  <data name="UmpFieldChannel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="UmpFieldSenderClockTime" xml:space="preserve">
+    <value>Sender clock time</value>
+  </data>
+  <data name="UmpFieldSenderClockTimestamp" xml:space="preserve">
+    <value>Sender clock timestamp</value>
+  </data>
+  <data name="UmpFieldTicksPerQuarterNote" xml:space="preserve">
+    <value>Ticks per quarter note</value>
+  </data>
+  <data name="UmpFieldTicksSinceLastEvent" xml:space="preserve">
+    <value>Ticks since last event</value>
+  </data>
+  <data name="UmpFieldTimeCode" xml:space="preserve">
+    <value>Time code</value>
+  </data>
+  <data name="UmpFieldSongPositionLsb" xml:space="preserve">
+    <value>Song position LSB</value>
+  </data>
+  <data name="UmpFieldSongPositionMsb" xml:space="preserve">
+    <value>Song position MSB</value>
+  </data>
+  <data name="UmpFieldSong" xml:space="preserve">
+    <value>Song number</value>
+  </data>
+  <data name="UmpFieldNote" xml:space="preserve">
+    <value>Note number</value>
+  </data>
+  <data name="UmpFieldVelocity" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="UmpFieldPressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="UmpFieldIndex" xml:space="preserve">
+    <value>Index</value>
+  </data>
+  <data name="UmpFieldData" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="UmpFieldProgram" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="UmpFieldPitchBendLsb" xml:space="preserve">
+    <value>Pitch bend LSB</value>
+  </data>
+  <data name="UmpFieldPitchBendMsb" xml:space="preserve">
+    <value>Pitch bend MSB</value>
+  </data>
+  <data name="UmpFieldByteCount" xml:space="preserve">
+    <value>Number of bytes</value>
+  </data>
+  <data name="UmpFieldDataByte" xml:space="preserve">
+    <value>Data byte {0}</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldBank" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="UmpFieldAttributeType" xml:space="preserve">
+    <value>Attribute type</value>
+  </data>
+  <data name="UmpFieldAttributeData" xml:space="preserve">
+    <value>Attribute data</value>
+  </data>
+  <data name="UmpFieldBankValid" xml:space="preserve">
+    <value>Bank valid</value>
+  </data>
+  <data name="UmpFieldBankMsb" xml:space="preserve">
+    <value>Bank MSB</value>
+  </data>
+  <data name="UmpFieldBankLsb" xml:space="preserve">
+    <value>Bank LSB</value>
+  </data>
+  <data name="UmpFieldDetach" xml:space="preserve">
+    <value>Detach per-note controllers</value>
+  </data>
+  <data name="UmpFieldResetControllers" xml:space="preserve">
+    <value>Reset per-note controllers</value>
+  </data>
+  <data name="UmpFieldStreamId" xml:space="preserve">
+    <value>Stream ID</value>
+  </data>
+  <data name="UmpFieldMixedDataSetId" xml:space="preserve">
+    <value>Mixed Data Set ID</value>
+  </data>
+  <data name="UmpFieldValidBytes" xml:space="preserve">
+    <value>Number of valid bytes</value>
+  </data>
+  <data name="UmpFieldChunkCount" xml:space="preserve">
+    <value>Number of chunks</value>
+  </data>
+  <data name="UmpFieldChunkNumber" xml:space="preserve">
+    <value>Number of this chunk</value>
+  </data>
+  <data name="UmpFieldManufacturerId" xml:space="preserve">
+    <value>Manufacturer ID</value>
+  </data>
+  <data name="UmpFieldDeviceId" xml:space="preserve">
+    <value>Device ID</value>
+  </data>
+  <data name="UmpFieldSubId" xml:space="preserve">
+    <value>Sub ID #{0}</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldPayload" xml:space="preserve">
+    <value>Payload</value>
+  </data>
+  <data name="UmpFieldForm" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="UmpFieldAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="UmpFieldStatusBank" xml:space="preserve">
+    <value>Status bank</value>
+  </data>
+  <data name="UmpFieldTempoUnits" xml:space="preserve">
+    <value>10 ns units per quarter note</value>
+  </data>
+  <data name="UmpFieldNumerator" xml:space="preserve">
+    <value>Numerator</value>
+  </data>
+  <data name="UmpFieldDenominator" xml:space="preserve">
+    <value>Denominator</value>
+  </data>
+  <data name="UmpFieldThirtySecondNotes" xml:space="preserve">
+    <value>32nd notes per beat</value>
+  </data>
+  <data name="UmpFieldClocksPerClick" xml:space="preserve">
+    <value>Clocks per primary click</value>
+  </data>
+  <data name="UmpFieldBarAccent" xml:space="preserve">
+    <value>Bar accent {0}</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldSubdivisionClicks" xml:space="preserve">
+    <value>Subdivision clicks {0}</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldSharpsFlats" xml:space="preserve">
+    <value>Sharps or flats</value>
+  </data>
+  <data name="UmpFieldTonicNote" xml:space="preserve">
+    <value>Tonic note</value>
+  </data>
+  <data name="UmpFieldChordType" xml:space="preserve">
+    <value>Chord type</value>
+  </data>
+  <data name="UmpFieldAlterationType" xml:space="preserve">
+    <value>Alteration {0} type</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldAlterationDegree" xml:space="preserve">
+    <value>Alteration {0} degree</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldBassSharpsFlats" xml:space="preserve">
+    <value>Bass sharps or flats</value>
+  </data>
+  <data name="UmpFieldBassNote" xml:space="preserve">
+    <value>Bass note</value>
+  </data>
+  <data name="UmpFieldBassChordType" xml:space="preserve">
+    <value>Bass chord type</value>
+  </data>
+  <data name="UmpFieldBassAlterationType" xml:space="preserve">
+    <value>Bass alteration {0} type</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldBassAlterationDegree" xml:space="preserve">
+    <value>Bass alteration {0} degree</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="UmpFieldUmpVersionMajor" xml:space="preserve">
+    <value>UMP version, major</value>
+  </data>
+  <data name="UmpFieldUmpVersionMinor" xml:space="preserve">
+    <value>UMP version, minor</value>
+  </data>
+  <data name="UmpFieldRequestStreamConfiguration" xml:space="preserve">
+    <value>Asks for the stream configuration</value>
+  </data>
+  <data name="UmpFieldRequestProductInstanceId" xml:space="preserve">
+    <value>Asks for the product instance ID</value>
+  </data>
+  <data name="UmpFieldRequestEndpointName" xml:space="preserve">
+    <value>Asks for the endpoint name</value>
+  </data>
+  <data name="UmpFieldRequestDeviceIdentity" xml:space="preserve">
+    <value>Asks for the device identity</value>
+  </data>
+  <data name="UmpFieldRequestEndpointInfo" xml:space="preserve">
+    <value>Asks for the endpoint info</value>
+  </data>
+  <data name="UmpFieldStaticFunctionBlocks" xml:space="preserve">
+    <value>Static function blocks</value>
+  </data>
+  <data name="UmpFieldFunctionBlockCount" xml:space="preserve">
+    <value>Number of function blocks</value>
+  </data>
+  <data name="UmpFieldMidi2Protocol" xml:space="preserve">
+    <value>Supports the MIDI 2.0 Protocol</value>
+  </data>
+  <data name="UmpFieldMidi1Protocol" xml:space="preserve">
+    <value>Supports the MIDI 1.0 Protocol</value>
+  </data>
+  <data name="UmpFieldReceivesJr" xml:space="preserve">
+    <value>Receives JR timestamps</value>
+  </data>
+  <data name="UmpFieldSendsJr" xml:space="preserve">
+    <value>Sends JR timestamps</value>
+  </data>
+  <data name="UmpFieldSysExId" xml:space="preserve">
+    <value>SysEx ID byte {0}</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldDeviceFamilyLsb" xml:space="preserve">
+    <value>Device family LSB</value>
+  </data>
+  <data name="UmpFieldDeviceFamilyMsb" xml:space="preserve">
+    <value>Device family MSB</value>
+  </data>
+  <data name="UmpFieldDeviceModelLsb" xml:space="preserve">
+    <value>Device family model LSB</value>
+  </data>
+  <data name="UmpFieldDeviceModelMsb" xml:space="preserve">
+    <value>Device family model MSB</value>
+  </data>
+  <data name="UmpFieldSoftwareRevision" xml:space="preserve">
+    <value>Software revision {0}</value>
+    <comment>{0} is a number, counted from 1.</comment>
+  </data>
+  <data name="UmpFieldEndpointNameText" xml:space="preserve">
+    <value>Endpoint name, UTF-8</value>
+  </data>
+  <data name="UmpFieldProductInstanceIdText" xml:space="preserve">
+    <value>Product instance ID, ASCII</value>
+  </data>
+  <data name="UmpFieldProtocol" xml:space="preserve">
+    <value>Protocol</value>
+  </data>
+  <data name="UmpFieldFunctionBlockNumber" xml:space="preserve">
+    <value>Function block number</value>
+  </data>
+  <data name="UmpFieldRequestFunctionBlockName" xml:space="preserve">
+    <value>Asks for the function block name</value>
+  </data>
+  <data name="UmpFieldRequestFunctionBlockInfo" xml:space="preserve">
+    <value>Asks for the function block info</value>
+  </data>
+  <data name="UmpFieldActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="UmpFieldUiHint" xml:space="preserve">
+    <value>UI hint</value>
+  </data>
+  <data name="UmpFieldMidi1Port" xml:space="preserve">
+    <value>MIDI 1.0 port</value>
+  </data>
+  <data name="UmpFieldDirection" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="UmpFieldFirstGroup" xml:space="preserve">
+    <value>First group</value>
+  </data>
+  <data name="UmpFieldGroupCount" xml:space="preserve">
+    <value>Number of groups</value>
+  </data>
+  <data name="UmpFieldMidiCiVersion" xml:space="preserve">
+    <value>MIDI-CI message version</value>
+  </data>
+  <data name="UmpFieldSysEx8Streams" xml:space="preserve">
+    <value>Maximum SysEx8 streams</value>
+  </data>
+  <data name="UmpFieldFunctionBlockNameText" xml:space="preserve">
+    <value>Function block name, UTF-8</value>
+  </data>
+  <data name="UmpMessageNoop" xml:space="preserve">
+    <value>NOOP</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageJrClock" xml:space="preserve">
+    <value>JR Clock</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageJrTimestamp" xml:space="preserve">
+    <value>JR Timestamp</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageDeltaClockstampTpqn" xml:space="preserve">
+    <value>Delta Clockstamp Ticks Per Quarter Note</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageDeltaClockstamp" xml:space="preserve">
+    <value>Delta Clockstamp</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageTimeCode" xml:space="preserve">
+    <value>MIDI Time Code</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSongPosition" xml:space="preserve">
+    <value>Song Position Pointer</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSongSelect" xml:space="preserve">
+    <value>Song Select</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageTuneRequest" xml:space="preserve">
+    <value>Tune Request</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSystemRealTime" xml:space="preserve">
+    <value>System Real Time</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageTimingClock" xml:space="preserve">
+    <value>Timing Clock</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageStart" xml:space="preserve">
+    <value>Start</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageContinue" xml:space="preserve">
+    <value>Continue</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageStop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageActiveSensing" xml:space="preserve">
+    <value>Active Sensing</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageReset" xml:space="preserve">
+    <value>Reset</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi1NoteOff" xml:space="preserve">
+    <value>MIDI 1.0 Note Off</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi1NoteOn" xml:space="preserve">
+    <value>MIDI 1.0 Note On</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi1PolyPressure" xml:space="preserve">
+    <value>MIDI 1.0 Poly Pressure</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi1ControlChange" xml:space="preserve">
+    <value>MIDI 1.0 Control Change</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi1ProgramChange" xml:space="preserve">
+    <value>MIDI 1.0 Program Change</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi1ChannelPressure" xml:space="preserve">
+    <value>MIDI 1.0 Channel Pressure</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi1PitchBend" xml:space="preserve">
+    <value>MIDI 1.0 Pitch Bend</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSysEx7" xml:space="preserve">
+    <value>System Exclusive (7-bit)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSysExComplete" xml:space="preserve">
+    <value>Complete in one UMP</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSysExStart" xml:space="preserve">
+    <value>Start</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSysExContinue" xml:space="preserve">
+    <value>Continue</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSysExEnd" xml:space="preserve">
+    <value>End</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageRegisteredPerNoteController" xml:space="preserve">
+    <value>Registered Per-Note Controller</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageAssignablePerNoteController" xml:space="preserve">
+    <value>Assignable Per-Note Controller</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageRegisteredController" xml:space="preserve">
+    <value>Registered Controller (RPN)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageAssignableController" xml:space="preserve">
+    <value>Assignable Controller (NRPN)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageRelativeRegisteredController" xml:space="preserve">
+    <value>Relative Registered Controller</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageRelativeAssignableController" xml:space="preserve">
+    <value>Relative Assignable Controller</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessagePerNotePitchBend" xml:space="preserve">
+    <value>Per-Note Pitch Bend</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi2NoteOff" xml:space="preserve">
+    <value>MIDI 2.0 Note Off</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi2NoteOn" xml:space="preserve">
+    <value>MIDI 2.0 Note On</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi2PolyPressure" xml:space="preserve">
+    <value>MIDI 2.0 Poly Pressure</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi2ControlChange" xml:space="preserve">
+    <value>MIDI 2.0 Control Change</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi2ProgramChange" xml:space="preserve">
+    <value>MIDI 2.0 Program Change</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi2ChannelPressure" xml:space="preserve">
+    <value>MIDI 2.0 Channel Pressure</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMidi2PitchBend" xml:space="preserve">
+    <value>MIDI 2.0 Pitch Bend</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessagePerNoteManagement" xml:space="preserve">
+    <value>Per-Note Management</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSysEx8" xml:space="preserve">
+    <value>System Exclusive 8</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMixedDataSetHeader" xml:space="preserve">
+    <value>Mixed Data Set Header</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMixedDataSetPayload" xml:space="preserve">
+    <value>Mixed Data Set Payload</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageReservedType" xml:space="preserve">
+    <value>Reserved for future use</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSetTempo" xml:space="preserve">
+    <value>Set Tempo</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSetTimeSignature" xml:space="preserve">
+    <value>Set Time Signature</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSetMetronome" xml:space="preserve">
+    <value>Set Metronome</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSetKeySignature" xml:space="preserve">
+    <value>Set Key Signature</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSetChordName" xml:space="preserve">
+    <value>Set Chord Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMetadataText" xml:space="preserve">
+    <value>Metadata Text</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageUnknownMetadataText" xml:space="preserve">
+    <value>Unknown metadata text</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageProjectName" xml:space="preserve">
+    <value>Project Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageSongName" xml:space="preserve">
+    <value>Composition (Song) Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageClipName" xml:space="preserve">
+    <value>MIDI Clip Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageCopyrightNotice" xml:space="preserve">
+    <value>Copyright Notice</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageComposerName" xml:space="preserve">
+    <value>Composer Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageLyricistName" xml:space="preserve">
+    <value>Lyricist Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageArrangerName" xml:space="preserve">
+    <value>Arranger Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessagePublisherName" xml:space="preserve">
+    <value>Publisher Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessagePrimaryPerformerName" xml:space="preserve">
+    <value>Primary Performer Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageAccompanyingPerformerName" xml:space="preserve">
+    <value>Accompanying Performer Name</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageRecordingDate" xml:space="preserve">
+    <value>Recording / Concert Date</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageRecordingLocation" xml:space="preserve">
+    <value>Recording / Concert Location</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessagePerformanceText" xml:space="preserve">
+    <value>Performance Text</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageUnknownPerformanceText" xml:space="preserve">
+    <value>Unknown performance text</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageLyrics" xml:space="preserve">
+    <value>Lyrics</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageLyricsLanguage" xml:space="preserve">
+    <value>Lyrics Language</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageRuby" xml:space="preserve">
+    <value>Ruby</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageRubyLanguage" xml:space="preserve">
+    <value>Ruby Language</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageEndpointDiscovery" xml:space="preserve">
+    <value>Endpoint Discovery</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageEndpointInfo" xml:space="preserve">
+    <value>Endpoint Info Notification</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageDeviceIdentity" xml:space="preserve">
+    <value>Device Identity Notification</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageEndpointName" xml:space="preserve">
+    <value>Endpoint Name Notification</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageProductInstanceId" xml:space="preserve">
+    <value>Product Instance Id Notification</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageStreamConfigurationRequest" xml:space="preserve">
+    <value>Stream Configuration Request</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageStreamConfigurationNotification" xml:space="preserve">
+    <value>Stream Configuration Notification</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageFunctionBlockDiscovery" xml:space="preserve">
+    <value>Function Block Discovery</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageFunctionBlockInfo" xml:space="preserve">
+    <value>Function Block Info Notification</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageFunctionBlockName" xml:space="preserve">
+    <value>Function Block Name Notification</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageStartOfClip" xml:space="preserve">
+    <value>Start of Clip</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageEndOfClip" xml:space="preserve">
+    <value>End of Clip</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpFieldsRoleUnused" xml:space="preserve">
+    <value>Not used, any value</value>
+    <comment>Legend and tooltip text for bits the specification leaves undefined. Receivers ignore whatever is in them.</comment>
+  </data>
+  <data name="UmpFieldUndefined" xml:space="preserve">
+    <value>Not used</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldSemitones" xml:space="preserve">
+    <value>Semitones</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldCents" xml:space="preserve">
+    <value>Cents</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldCoarseTuning" xml:space="preserve">
+    <value>Coarse tuning</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldTuningProgram" xml:space="preserve">
+    <value>Tuning program</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldTuningBank" xml:space="preserve">
+    <value>Tuning bank</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldChannelCount" xml:space="preserve">
+    <value>Number of channels</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldHundredCents" xml:space="preserve">
+    <value>Units of 100 cents</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldHundredCentsFraction" xml:space="preserve">
+    <value>Fraction of 100 cents</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpFieldSourceNote" xml:space="preserve">
+    <value>Source note</value>
+    <comment>The name of a field in a MIDI message, shown in a colored bit field on the UMP fields page.</comment>
+  </data>
+  <data name="UmpMessagePortamentoControl" xml:space="preserve">
+    <value>Portamento Control (CC 84)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageOmniOffMono" xml:space="preserve">
+    <value>Omni Off/Mono (CC 126)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessagePitchBendSensitivity" xml:space="preserve">
+    <value>Pitch Bend Sensitivity (RPN 0/0)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageCoarseTuning" xml:space="preserve">
+    <value>Coarse Tuning (RPN 0/2)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageTuningProgramChange" xml:space="preserve">
+    <value>Tuning Program Change (RPN 0/3)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageTuningBankSelect" xml:space="preserve">
+    <value>Tuning Bank Select (RPN 0/4)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessageMpeMcm" xml:space="preserve">
+    <value>MPE Configuration Message (RPN 0/6)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
+  <data name="UmpMessagePerNotePitchBendSensitivity" xml:space="preserve">
+    <value>Per-Note Pitch Bend Sensitivity (RPN 0/7)</value>
+    <comment>The name of a MIDI message in the MIDI 2.0 specification.</comment>
+  </data>
 </root>

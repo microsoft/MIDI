@@ -13,8 +13,8 @@ namespace midimultitool
 {
     // midimultitool [page] [value]
     //
-    //   page   tempo, pitch, chords, chart, fifths, strings, timecode, midi2, translate, time or history.
-    //          Opens that page instead of the last one.
+    //   page   tempo, pitch, chords, chart, fifths, strings, timecode, midi2, umpfields, translate,
+    //          time or history. Opens that page instead of the last one.
     //   value  filled in on that page: a tempo, a note or frequency, a chord, UMP words or MIDI 1.0
     //          bytes to translate, guitar tab, or a timestamp.
     //          "midimultitool time 2892714813833" opens Windows timestamps with that timestamp.
