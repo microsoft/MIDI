@@ -478,7 +478,11 @@ namespace docking::ui
         void FocusNextGroup(_In_ bool backwards);
         void NextTab(_In_ bool backwards);
         void ShowSwitcher(_In_ bool backwards);
-        void ShowPaneMenu(_In_ PaneId const& pane, _In_ bool wholeGroup);
+        // With the element that was clicked and a point in it (a right-click), the menu opens at that
+        // point; otherwise (the keyboard, a menu button) it opens at the pane's tab, menu button, or
+        // headerless pane.
+        void ShowPaneMenu(_In_ PaneId const& pane, _In_ bool wholeGroup, _In_opt_ winrt::Microsoft::UI::Xaml::UIElement const& clicked = nullptr,
+            _In_ std::optional<winrt::Windows::Foundation::Point> const& at = std::nullopt);
         void StartKeyboardMove(_In_ PaneId const& pane, _In_ bool wholeGroup);
 
         // Says something to screen readers, from the focused window.

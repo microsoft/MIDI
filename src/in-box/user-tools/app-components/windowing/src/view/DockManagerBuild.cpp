@@ -293,13 +293,13 @@ namespace docking::ui
                     automation::AutomationProperties::SetLandmarkType(view->root, peers::AutomationLandmarkType::Custom);
                     automation::AutomationProperties::SetLocalizedLandmarkType(view->root, text::Get(L"PaneLandmarkType"));
                     view->root.ContextRequested([this, alive = std::weak_ptr{ m_alive }, pane = node.panes.front()]
-                        (auto&&, input::ContextRequestedEventArgs const& args)
+                        (xaml::UIElement const& sender, input::ContextRequestedEventArgs const& args)
                         {
                             if (alive.expired() || args.Handled()) { return; }
                             Guarded(L"headerless pane menu", [&]
                                 {
                                     args.Handled(true);
-                                    ShowPaneMenu(pane, false);
+                                    ShowPaneMenu(pane, false, sender, ContextPoint(sender, args));
                                 });
                         });
                 }

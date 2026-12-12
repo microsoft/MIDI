@@ -126,13 +126,17 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to finish moving the toolbar.")
         });
-        handle.ContextRequested([current](auto const&, input::ContextRequestedEventArgs const& args) noexcept
+        handle.ContextRequested([current](xaml::UIElement const& sender, input::ContextRequestedEventArgs const& args) noexcept
         {
             try
             {
                 if (auto window = current())
                 {
-                    window->m_dockManager->ShowPaneMenu(L"bar.toolbar", false);
+                    // A right-click opens the menu at the pointer; Shift+F10 opens it at the toolbar.
+                    foundation::Point point{};
+                    std::optional<foundation::Point> at;
+                    if (args.TryGetPosition(sender, point)) { at = point; }
+                    window->m_dockManager->ShowPaneMenu(L"bar.toolbar", false, sender, at);
                     args.Handled(true);
                 }
             }
