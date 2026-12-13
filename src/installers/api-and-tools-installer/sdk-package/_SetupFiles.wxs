@@ -5,9 +5,22 @@
   <?define StagingSourceRootFolder=$(env.MIDI_REPO_ROOT)\build\staging ?>
 
   <Fragment>
+    <DirectoryRef Id="TOOLSROOT_INSTALLFOLDER">
+      <Directory Id="TOOLSROOT_INSTALLFOLDER_Licenses" Name="Licenses" />
+    </DirectoryRef>
+
     <ComponentGroup Id="SdkRedistFiles">
 
       <!-- app-sdk\$(var.Platform) -->
+      <Component Id="c61E0E380DC87FC60" Guid="2342f770-beb3-5728-b717-e3c511accf2d" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER_Licenses"> <!-- Licenses\Microsoft.Web.WebView2.LICENSE.txt -->
+        <File Id="f61E0E380DC87FC60" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\Licenses\Microsoft.Web.WebView2.LICENSE.txt" Vital="true" />
+      </Component>
+      <Component Id="c6E6B030498CF263D" Guid="27d5048b-2356-50e0-8b63-966303ee8853" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER_Licenses"> <!-- Licenses\Microsoft.Windows.CppWinRT.LICENSE.txt -->
+        <File Id="f6E6B030498CF263D" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\Licenses\Microsoft.Windows.CppWinRT.LICENSE.txt" Vital="true" />
+      </Component>
+      <Component Id="cBC36CF174326DCD3" Guid="de3e0de9-9081-556e-9e9e-c0db77fe06a9" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER_Licenses"> <!-- Licenses\Microsoft.Windows.ImplementationLibrary.LICENSE.txt -->
+        <File Id="fBC36CF174326DCD3" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\Licenses\Microsoft.Windows.ImplementationLibrary.LICENSE.txt" Vital="true" />
+      </Component>
       <Component Id="c95D3F84EFCBD455B" Guid="15251297-ff85-5d52-bb71-3533703ef73c" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- Microsoft.Graphics.Canvas.dll -->
         <File Id="f95D3F84EFCBD455B" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\Microsoft.Graphics.Canvas.dll" Vital="true" />
       </Component>
