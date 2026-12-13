@@ -11,7 +11,7 @@ This is for whoever decides whether to build it, and for whoever builds it. It a
 3. **Each point is a corner, smooth, or has handles.** Corner and smooth need no dragging beyond the point itself. Handles are there for people who want to pull the line by hand, and they are held inside two limits so a curve can never break.
 4. **One step can hold several curves**, each for some of the notes or controllers. The usual example is one curve for the white keys and another for the black keys.
 5. **Nothing that works today changes.** Velocity rescaler, Aftertouch rescaler and CC values stay as they are, and patches that use them open the same way. Heavier touch and Lighter touch become presets of the new step, and they are exact.
-6. **Numbers follow the app's High-resolution values setting**, the one Glass, Patchbay and Monitor already share (a default for all, and a choice for each app). The curve has no Value format choice of its own, and the older steps stop having one too. This is a view setting, so patch files don't change. MIDI Sequencer moves to the same setting. A value that is 7-bit by nature is always a whole number.
+6. **Numbers follow the app's High-resolution values setting**, the one Glass, Patchbay and Monitor already share (a default for all, and a choice for each app). The setting now has three ranges, 0-100% (the default), 0-127 and Raw values, and a number of decimal places (0 to 4, two by default). The curve has no Value format choice of its own, and the older steps no longer have one either. This is a view setting, so patch files don't change. MIDI Sequencer moves to the same setting. A value that is 7-bit by nature is always a whole number.
 7. **The same drawing control and the same engine are shared with MIDI Sequencer**, which can use them later as an input curve on a track.
 
 ## What a customer showed us
@@ -38,7 +38,7 @@ That is enough for "a bit heavier", and it isn't enough for "my soft playing is 
 | [12. Controllers](12-curve-controllers.html) | The same step reshaping a controller. Pick the controller with Learn, and four everyday fixes: a backwards pedal, a pedal that never reaches the ends, a wheel that is too strong and a jumpy bottom end. |
 | [13. Points, handles and presets](13-curve-points-and-presets.html) | The three kinds of point close up, the two handle limits, the right-click menu, and the Start from list. |
 
-Every number on pages 9 to 13 follows the High-resolution values setting. Pages open with 0-127. Add `?values=percent` to a page's address to see the same page in percentages, or open the `-percent` pictures in `shots` (for example [9 in percentages](9-curve-dialog.html?values=percent)).
+Every number on pages 9 to 13 follows the High-resolution values setting. Pages open with 0-100% and two decimal places, the default. Add `?values=127` to a page's address to see the same page in 0-127, `?decimals=0` to `?decimals=4` to change the decimal places, or open the `-127` pictures in `shots` (for example [9 in 0-127](9-curve-dialog.html?values=127)). Raw values aren't drawn: the graph and its boxes show 0-127 when the setting is Raw.
 
 ## How it works
 
@@ -63,7 +63,7 @@ Points snap to MIDI 1.0 steps (on by default), whichever way values are shown. T
 - Double-click empty graph to add a point there. Double-click a point to remove it.
 - Drag to move. A point can't pass its neighbors.
 - Tab moves from point to point. Arrow keys move the point one step, and Shift with an arrow moves ten. Delete removes it. Insert adds one halfway to the next point.
-- The **In** and **Out** boxes and the **All points** table do the same job with numbers. Narrator reads a point as "Point 3 of 5, in 64.00, out 92.00", or "in 50.39%, out 72.44%" when values are shown as percentages.
+- The **In** and **Out** boxes and the **All points** table do the same job with numbers. Narrator reads a point as "Point 3 of 5, in 50.39%, out 72.44%", or "in 64.00, out 92.00" when values are shown as 0-127.
 - Right-click a point to pick Corner, Smooth or Handles, add a point after it, or remove it.
 
 ### Several curves in one step
@@ -80,34 +80,49 @@ When this is on, the editor listens to whatever feeds the step. It draws faint b
 
 ### How values are shown
 
-Nothing here has a unit of its own. The curve, and the older steps once they follow it, use the **High-resolution values** setting that Glass, Patchbay and Monitor already share. That setting has a default for all of these apps (`DefaultHighResolutionValueScale` under the per-user `Tools` key) and an optional choice for just one app (`OverrideHighResolutionValueScale` under the app's own key), the same way Middle C works. Patchbay reads it with `midiapp::valuedisplay::Scale()` and formats numbers with `FormatHighResolutionValue`, so the curve editor does too, and its numbers match what the traffic windows show. The dialog has no Value format choice of its own. It has a line that says which setting is in use and where to change it (Appearance and settings, High-resolution values).
+Nothing here has a unit of its own. The curve and the older steps use the **High-resolution values** setting that Glass, Patchbay and Monitor share. That setting has a default for all of these apps (under the per-user `Tools` key) and an optional choice for just one app (under the app's own key), the same way Middle C works. Patchbay reads it with `midiapp::valuedisplay::Format()` and formats numbers with `FormatHighResolutionValue` or `FormatValueFraction`, so the curve editor does too, and its numbers match what the traffic windows show. The dialog has no Value format choice of its own. It has a line that says which setting is in use and where to change it (Appearance and settings, High-resolution values).
 
 **The choices**
 
-| What you see | Example | Where it stands today |
+There are three ranges, and for two of them a number of decimal places.
+
+| What you see | Example | Notes |
 | --- | --- | --- |
-| 0-127, two decimal places | `64.00` | The default. Shared by Glass, Patchbay and Monitor. |
-| 0-100%, two decimal places | `50.39%` | Shared by Glass, Patchbay and Monitor. |
-| Raw, as sent | `41,287` for a MIDI 2.0 velocity, `2,147,483,648` for a 32-bit controller | Proposed as a third shared choice. Only the Sequencer has it today. |
+| 0-100%, with 0 to 4 decimal places | `50.39%` | **The default, with 2 decimal places.** |
+| 0-127, with 0 to 4 decimal places | `64.00` | The scale most MIDI people know. |
+| Raw values | `41,287` for a MIDI 2.0 velocity, `4,294,967,295` for a full 32-bit controller | Whole numbers, grouped the way the person's region groups digits (`2.147.745.792` in German). It is there for people who debug MIDI. |
 | A 7-bit value | `64`, always | Not a choice. It is a rule, described next. |
 
-**7-bit values are always whole numbers.** A value that has only 128 steps by nature is shown as a whole number from 0 to 127, with no decimals and no percent sign, whichever choice is on. That means the value in a MIDI 1.0 message (velocity, controller value, pressure), and numbers that were never fractions: note numbers, controller numbers, program and bank numbers. Traffic windows already work this way. In Raw a 7-bit value is the same whole number, because that is what was sent.
+Cubase offers the same three things: a High Resolution Display Range, a format and a number of decimal places. The industry has settled on 0-127 with two decimals (familiar, awkward) and 0-100 with a choice of decimals (more exact).
 
-**Raw only works where there is a message.** The traffic windows, live readouts and the orange dot's bubble have the real count in hand, so they can show it. The graph, the In and Out boxes, the All points table and the boxes in the older steps work on fractions of full scale, with no bit width to count in. So with Raw on, those screens show 0-127 instead. Adding it is small: `FormatHighResolutionValue(raw, maximum, scale)` already receives the count, so for Raw it returns the digits. Code that only has a fraction treats Raw as 0-127 before it formats.
+**Registry values.** These are new in this change. All are `REG_DWORD`.
+
+| Setting | Default (under `Tools`) | This app only (under the app's key) | Meaning |
+| --- | --- | --- | --- |
+| Range | `DefaultHighResolutionValueScale` | `OverrideHighResolutionValueScale` | 0 is 0-127, 1 is 0-100, 2 is Raw. A missing default means 0-100. |
+| Decimal places | `DefaultHighResolutionValueDecimalPlaces` | `OverrideHighResolutionValueDecimalPlaces` | 0 to 4. A missing default means 2. |
+
+A missing override follows the default. A value that isn't one of these is shown as a warning in the settings, and the app uses the default meanwhile. Apps read the setting once at startup, and an app's own Settings page applies a change at once. Other apps pick up a new default when they restart.
+
+**7-bit values are always whole numbers.** A value that has only 128 steps by nature is shown as a whole number from 0 to 127, with no decimals and no percent sign, whichever choice is on. That means the value in a MIDI 1.0 message (velocity, controller value, pressure), and numbers that were never fractions: note numbers, controller numbers, program and bank numbers. A 14-bit value, such as MIDI 1.0 pitch bend, counts as high resolution and follows the setting. In Raw a 7-bit value is the same whole number, because that is what was sent. In short: a 7-bit value is whole 0-127, and a 16-bit or 32-bit value in 0-127 gets the decimal places the person chose.
+
+**Raw only works where there is a message.** The traffic windows, live readouts and the orange dot's bubble have the real count in hand, so they can show it. The graph, the In and Out boxes, the All points table and the boxes in the older steps work on fractions of full scale, with no bit width to count in. So with Raw on, those screens show 0-127 instead (whole numbers in the older steps, as they always did). `FormatHighResolutionValue(raw, maximum, scale, decimals)` receives the count, so for Raw it returns the digits. `FormatValueFraction` only has a fraction, so it treats Raw as 0-127.
 
 **On the graph:** the axis labels are 0, 32, 64, 96 and 127, or 0%, 25%, 50%, 75% and 100%. The grid lines are in the same places either way, so a curve looks the same whichever way it is labeled.
 
-**In the curve's numbers:** the drag tooltip, the In and Out boxes, the All points table, the orange dot's bubble and the sentence at the bottom show two decimal places, such as `64.00` or `50.39%`, because a point can sit between two MIDI 1.0 steps. Typing takes the same unit. A live reading from a MIDI 1.0 message is a whole number, by the rule above. **Snap to MIDI 1.0 steps** snaps to the 128 steps whichever way values are shown, so a point lands where a MIDI 1.0 device can also send it. In percentages those steps read as 0.00%, 0.79%, 1.57% and so on.
+**In the curve's numbers:** the drag tooltip, the In and Out boxes, the All points table, the orange dot's bubble and the sentence at the bottom use the chosen decimal places (two by default), such as `64.00` or `50.39%`, because a point can sit between two MIDI 1.0 steps. Typing takes the same unit. A live reading from a MIDI 1.0 message is a whole number, by the rule above. **Snap to MIDI 1.0 steps** snaps to the 128 steps whichever way values are shown, so a point lands where a MIDI 1.0 device can also send it. In percentages those steps read as 0.00%, 0.79%, 1.57% and so on.
 
 **Words that carry a number are unit-free** where they can be: the presets are named Heavier touch, Lighter touch and Switch at halfway, not Switch at 64.
 
 **Nothing stored changes.** The patch always holds the same fractions, so changing the setting never changes what a patch does. It also means the existing rule in the docs still holds for everything else: raw hex, routed messages and saved patches don't change.
 
-**The older steps follow the setting too.** Velocity rescaler, Aftertouch rescaler, CC values and the steps that take a value (the logic steps, Set tag, Memory, a controller read as a button) each carry a **Value format** today, 0 to 127 or Percentage, saved in the patch as `scale` and used only to show and type the number. With this change that choice goes away, and the number follows the app setting. There is one difference from the curve, and it is on purpose. Those steps keep their values in hundredths of a percent, and one hundredth of a percent is 0.0127 on a 0-127 scale, which is finer than two decimal places can tell apart. If they showed two decimals in 0-127, 27 of the 128 MIDI 1.0 steps would read wrong: step 2 is stored as 1.57%, and would read `1.99`. So in 0-127 they show whole steps, exactly as **0 to 127** does today, and in 0-100% they show two decimals, exactly as **Percentage** does today. Whole steps are also what the people who type a step for a pad color want. The curve stores its points with four decimals of a percent, which holds every two-decimal value in either unit, so it can show two decimals in both.
+**The older steps follow the setting too, and this is built.** Velocity rescaler, Aftertouch rescaler, CC values, the velocity filter, the generators and the steps that take a value (the logic steps, Set tag, Memory, the controller steps and the message converter) each carried a **Value format** of their own, 0 to 127 or Percentage, saved in the patch as `scale` and used only to show and type the number. That picker is gone, and the number follows the app setting.
 
 - **Files stay compatible.** The `scale` key stays in the file. A step reads it and writes back what it read, a new step writes `percent` as it does today, and nothing uses the key to decide how a number looks. An older build opens a newer patch the way it always did.
-- **What a person sees changes in one case.** A patch built by someone who picked Percentage opens in whole steps for someone whose setting is 0-127, and the other way around. The values are the same.
-- **The docs change with it.** The section on showing values as 0 to 127 or as a percentage, and the sentence about the units you choose when editing a step, are rewritten.
+- **What a person sees changes in one case.** A patch built by someone who picked Percentage opens in 0-127 for someone whose setting is 0-127, and the other way around. The values are the same.
+- **How fine a value can be.** These steps keep a value to one hundredth of a percent, which is 0.0127 on the 0-127 scale. A value typed with more precision than that is rounded to the nearest one, and decimal places beyond two in 0-100 only add zeros, so 0-100 stops at two. A stored MIDI 1.0 step always reads as that step: step 2 is stored as 1.57% and reads `2.00`, not `1.99`. Typing a whole number in 0-127 gives that exact step. The curve stores its points with four decimals of a percent, which holds every two-decimal value in either unit, so it can show up to four decimal places.
+- **Raw falls back to 0-127 in whole numbers**, as above. A MIDI 1.0 value in a logic step's memory or trace reads as the whole number that was sent.
+- **The docs changed with it.** The section on showing values is now How values are shown, and the High-resolution values paragraphs in the Patchbay, Glass and Monitor pages describe Raw and the decimal places.
 
 ### What each kind of value does
 
@@ -190,7 +205,7 @@ MIDI Sequencer has nothing like this today. The pieces are shared, so adding it 
 - **Where it applies:** on the way in from the device, after clock handling, Learn and transposing, and before the echo, the recording, Capture and the arpeggiators. So what you hear while you play is what is recorded.
 - **Undo:** the setting is an ordinary track edit, so it goes through the same undo as other Track setup changes.
 - **Same editor:** the Track setup page uses the same editor control and the same engine as Patchbay, with the same points, handles and presets. There is no second set of curves to learn.
-- **Numbers follow the shared setting.** The Sequencer moves to the High-resolution values setting that Glass, Patchbay and Monitor use, and its own **Value format** in the clip editor goes away, so there is one place to set it. The curve then reads it like every other screen. Raw is what the Sequencer's MIDI 2.0 choice shows today (the 16-bit count). Its Percent choice becomes 0-100%, and a 7-bit value is a whole number by rule. Its MIDI 1.0 choice, which shows a 16-bit value as a whole step, has no match, and question 11 asks if that is a problem. The curve's graph and boxes show 0-127 when Raw is on, because a count up to 65,535 isn't a useful number to read on a graph.
+- **Numbers follow the shared setting.** The Sequencer moves to the High-resolution values setting that Glass, Patchbay and Monitor use, and its own **Value format** in the clip editor goes away, so there is one place to set it. The curve then reads it like every other screen. Raw is what the Sequencer's MIDI 2.0 choice shows today (the 16-bit count). Its Percent choice becomes 0-100%, and a 7-bit value is a whole number by rule. Its MIDI 1.0 choice, which shows a 16-bit value as a whole step, is 0-127 with no decimal places. The curve's graph and boxes show 0-127 when Raw is on, because a count up to 65,535 isn't a useful number to read on a graph. The shared code is built, so the Sequencer only has to adopt it; the steps are in the handoff for the Sequencer session.
 - **A second use, for existing notes:** a **Reshape velocity&hellip;** tool in the piano roll that applies a curve to the selected notes. It uses the same control and is a separate piece of work.
 
 ## What this design does not include
@@ -203,7 +218,7 @@ MIDI Sequencer has nothing like this today. The pieces are shared, so adding it 
 
 ## Phases
 
-The value display work doesn't need the curve, so it can go first, in this order: Raw added to the shared setting, MIDI Sequencer moved onto it, and the older Patchbay steps following it. The curve phases below then read the setting the same way as everything else.
+The value display work doesn't need the curve, so it went first. **Done:** Raw and the decimal places are in the shared setting (Glass, Patchbay and Monitor use them, and the default is now 0-100% with two decimals), and the older Patchbay steps follow it. **Still to do:** MIDI Sequencer moves onto it (a separate session, from the handoff). The curve phases below then read the setting the same way as everything else.
 
 1. **The engine.** Pure code in `midi-app-shared` with tests: the curve, the compiled forms, the velocity rules, and the 128-entry table checked against the formulas. The file format, and the patch guide and its checker.
 2. **The editor control.** Points, corner and smooth, snapping to MIDI 1.0 steps, the keyboard and UI Automation support, the points table, and every number read through the shared value formatter so it follows the High-resolution values setting.
@@ -224,7 +239,7 @@ Phases 1 to 3 give a useful first release with one curve. Phase 4 matters for th
 5. **Saving a curve to a file and opening one.** Comp 13 shows Save this curve and Open a saved curve so you can say yes or no. Copying the step already carries a curve between patches. I'd leave it out for now.
 6. **Turning an old step into a curve.** A button on Velocity rescaler and CC values that says "Edit as curve" would open the same shape as points. It is possible, because every setting those steps have can be drawn. It is also a way for people to lose their link to the simple controls, so I'd wait.
 7. **MIDI Sequencer: per track or per source.** I'd do it per track, the way `KeepNotes` works.
-8. **Decided: the existing steps follow the High-resolution values setting too.** The patch files stay as they are, because this only changes how a number is shown. In 0-127 the older steps show whole steps, and in 0-100% two decimals. See How values are shown.
-9. **Decided: the Sequencer moves to the shared setting.** Its own Value format goes away. A separate piece of work does this, and it is described in How values are shown and in the Sequencer section.
-10. **Add Raw as a third shared choice?** I'd say yes. It keeps what the Sequencer's MIDI 2.0 choice shows today, and a developer reading traffic may want the real count. The cost is a small change in the shared setting and one more entry in the picker for Glass, Patchbay, Monitor and the Sequencer. Apps that don't have a count to show fall back to 0-127. The other way is to leave it out, and the Sequencer loses the raw count.
-11. **Does anyone still need whole 0-127 numbers for a 16-bit value?** The Sequencer's MIDI 1.0 choice does that today: it shows a 16-bit velocity as the nearest MIDI 1.0 step. With the shared setting, a 16-bit value shows two decimals (`99.63`), and only values that are 7-bit by nature are whole. I'd say that is right, because a rounded number hides what the file holds, and a MIDI 1.0 device receives the same step either way. If someone does need it, it would be a fourth shared choice, **0-127 (whole steps)**.
+8. **Decided and built: the existing steps follow the High-resolution values setting too.** The patch files stay as they are, because this only changes how a number is shown. The older steps show the chosen range and decimal places (0-100 stops at two, because they store hundredths of a percent). See How values are shown.
+9. **Decided: the Sequencer moves to the shared setting.** Its own Value format goes away. A separate session does this, from a handoff document, and it is described in How values are shown and in the Sequencer section.
+10. **Decided and built: Raw is a third shared choice.** The default is 0-100% with two decimal places, and 0-100 and 0-127 take 0 to 4 decimal places. Raw is a whole number grouped for the person's region. Where there is no count to show, Raw reads as 0-127.
+11. **Decided: a 16-bit or 32-bit value follows the decimal places, and only 7-bit values are always whole.** A person who wants whole numbers picks 0-127 with no decimal places, or Raw. That covers the Sequencer's old MIDI 1.0 choice, so no fourth choice is needed.

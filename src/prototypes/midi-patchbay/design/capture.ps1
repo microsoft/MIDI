@@ -32,7 +32,7 @@ $sizes = @{
     'index'        = @(1100, 760)
 }
 
-$percentPages = @('9-curve-dialog', '10-curve-two-keys', '11-curve-in-patch', '12-curve-controllers')
+$valuePages = @('9-curve-dialog', '10-curve-two-keys', '11-curve-in-patch', '12-curve-controllers')
 
 foreach ($file in Get-ChildItem $PSScriptRoot -Filter '*.html' | Sort-Object Name) {
     if ($Page -and -not $file.BaseName.StartsWith($Page)) {
@@ -46,11 +46,11 @@ foreach ($file in Get-ChildItem $PSScriptRoot -Filter '*.html' | Sort-Object Nam
 
     $size = if ($sizes.ContainsKey($file.BaseName)) { $sizes[$file.BaseName] } else { @(1304, 900) }
 
-    # The response curve comps also follow the app's High-resolution values setting, so they are
-    # captured a second time with values shown as percentages (?values=percent).
+    # The response curve comps also follow the app's High-resolution values setting. The default
+    # is 0-100%, so they are captured a second time with 0-127 shown (?values=127).
     $runs = @(@{ Suffix = ''; Query = '' })
-    if ($percentPages -contains $file.BaseName) {
-        $runs += @{ Suffix = '-percent'; Query = '?values=percent' }
+    if ($valuePages -contains $file.BaseName) {
+        $runs += @{ Suffix = '-127'; Query = '?values=127' }
     }
 
     foreach ($run in $runs) {

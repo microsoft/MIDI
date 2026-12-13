@@ -15,8 +15,9 @@
 // (the live message is MIDI 1.0, so its readout is whole numbers), data-tip (a point index, draws
 // the drag tooltip), data-color, data-label, data-compact, data-mini, data-fill.
 //
-// Every number the comps print follows the app's High-resolution values setting (0 to 127 or
-// 0 to 100%, two decimal places). The page address chooses it: add ?values=percent. See fmt().
+// Every number the comps print follows the app's High-resolution values setting (0 to 100% by
+// default, or 0 to 127, with 0 to 4 decimal places). The page address chooses it: add
+// ?values=127 or ?decimals=3. See fmt().
 //
 // <span data-eval="cv-main:64"></span> is replaced by what that curve gives for input 64. Also
 // data-val and data-pt, described above fillEvaluations().
@@ -42,17 +43,22 @@
 
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-    // The app's "High-resolution values" setting: 0 to 127, or 0 to 100%, two decimal places either
-    // way. Add ?values=percent to a page's address to see it the other way. A MIDI 1.0 message has
-    // only 128 steps, so its readouts are whole numbers on either setting, as in traffic windows.
-    const SHOW_PERCENT = new URLSearchParams(window.location.search).get("values") === "percent";
+    // The app's "High-resolution values" setting. The default is 0 to 100% with two decimal places.
+    // Add ?values=127 to a page's address to see 0 to 127 instead, and ?decimals=0 to 4 to change
+    // the decimal places. A MIDI 1.0 message has only 128 steps, so its readouts are whole numbers
+    // on either setting, as in traffic windows. Raw values aren't drawn here: the graph and its
+    // boxes show 0 to 127 when the setting is Raw, so that is the page above.
+    const QUERY = new URLSearchParams(window.location.search);
+    const SHOW_PERCENT = QUERY.get("values") !== "127";
+    const ASKED_DECIMALS = parseInt(QUERY.get("decimals"), 10);
+    const DECIMALS = Number.isNaN(ASKED_DECIMALS) ? 2 : clamp(ASKED_DECIMALS, 0, 4);
 
     function fmt(value, whole) {
         if (whole) {
             return String(Math.round(value));
         }
 
-        return SHOW_PERCENT ? (value / 127 * 100).toFixed(2) + "%" : value.toFixed(2);
+        return SHOW_PERCENT ? (value / 127 * 100).toFixed(DECIMALS) + "%" : value.toFixed(DECIMALS);
     }
 
     // The tangent at each point for "smooth" points: Fritsch and Butland's weighted harmonic mean
@@ -481,7 +487,9 @@
 
         // The setting's name for the choice, as the Settings page words it.
         document.querySelectorAll("[data-unit]").forEach(span => {
-            span.textContent = SHOW_PERCENT ? "0-100% (two decimal places)" : "0-127 (two decimal places)";
+            const places = ["no decimal places", "one decimal place", "two decimal places", "three decimal places", "four decimal places"][DECIMALS];
+
+            span.textContent = (SHOW_PERCENT ? "0-100%" : "0-127") + " (" + places + ")";
         });
     }
 
