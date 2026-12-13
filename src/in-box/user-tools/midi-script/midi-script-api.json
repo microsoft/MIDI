@@ -23,6 +23,28 @@
     { "name": "SysEx", "type": "reserved", "frozen": true, "summary": "Reserved for SysEx buffers (v3)." }
   ],
 
+  "javascript": {
+    "summary": "The JavaScript built-ins a script gets (contract section 15.8). The engine deletes every other global the engine sets up, and the members listed in removedMembers. Anything not listed in the contract's Available column is left out, because adding one later is easy and taking one away would break scripts.",
+    "globals": [
+      "globalThis", "undefined", "NaN", "Infinity",
+      "Object", "Array", "Number", "Boolean", "String", "Symbol", "Reflect", "Iterator", "Math",
+      "Error", "EvalError", "RangeError", "ReferenceError", "SyntaxError", "TypeError", "URIError", "InternalError", "AggregateError", "SuppressedError",
+      "ArrayBuffer", "DataView",
+      "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array", "Float16Array", "Float32Array", "Float64Array"
+    ],
+    "removedMembers": [
+      "Math.random",
+      "Array.fromAsync",
+      "ArrayBuffer.prototype.transfer",
+      "ArrayBuffer.prototype.transferToFixedLength",
+      "ArrayBuffer.prototype.transferToImmutable",
+      "DataView.prototype.getBigInt64",
+      "DataView.prototype.setBigInt64",
+      "DataView.prototype.getBigUint64",
+      "DataView.prototype.setBigUint64"
+    ]
+  },
+
   "constants": {
     "Protocol": { "Midi1": 1, "Midi2": 2 },
     "Channels": {

@@ -289,6 +289,20 @@ namespace midiscript::catalog
         "velocityZeroIsNoteOff",
     };
 
+    // A setting a host refuses: the setting, then the host.
+    struct DeclareNotInHost
+    {
+        std::string_view Setting;
+        std::string_view Host;
+    };
+
+    inline constexpr DeclareNotInHost DeclareNotIn[]
+    {
+        { "outputs", "sequencer-input" },
+        { "outputs", "sequencer-track" },
+        { "outputs", "sequencer-output" },
+    };
+
     // A bit location: word 0 to 3, bits High down to Low. Word NoWord means "not there".
     struct Bits
     {
@@ -987,5 +1001,178 @@ namespace midiscript::catalog
     {
         "Midi1",
         "Midi2",
+    };
+
+    // The globals a script sees, in catalog order.
+    enum class GlobalType : uint8_t
+    {
+        Function,
+        Object,
+        HostObject,
+        Constants,
+        Reserved,
+    };
+
+    struct GlobalName
+    {
+        std::string_view Name;
+        GlobalType Type;
+    };
+
+    inline constexpr GlobalName Globals[]
+    {
+        { "forward", GlobalType::Function },
+        { "console", GlobalType::Object },
+        { "run", GlobalType::HostObject },
+        { "shared", GlobalType::HostObject },
+        { "host", GlobalType::HostObject },
+        { "outputs", GlobalType::HostObject },
+        { "midi", GlobalType::Object },
+        { "Kind", GlobalType::Constants },
+        { "Protocol", GlobalType::Constants },
+        { "Channels", GlobalType::Constants },
+        { "Groups", GlobalType::Constants },
+        { "tables", GlobalType::Reserved },
+        { "controls", GlobalType::Reserved },
+        { "Table", GlobalType::Reserved },
+        { "Transport", GlobalType::Reserved },
+        { "SysEx", GlobalType::Reserved },
+    };
+
+    // What the midi object holds, in catalog order.
+    inline constexpr std::string_view MidiMemberNames[]
+    {
+        "version",
+        "declare",
+        "newMessage",
+        "scaleUp",
+        "scaleDown",
+        "scaleUpZero",
+        "scaleDownZero",
+        "combine7",
+        "readAt",
+    };
+
+    // The methods every message has, in catalog order.
+    inline constexpr std::string_view MethodNames[]
+    {
+        "getBits",
+        "setBits",
+        "getByte",
+        "setByte",
+        "reset",
+        "copyFrom",
+    };
+
+    struct ConstantName
+    {
+        std::string_view Name;
+        uint32_t Value;
+    };
+
+    inline constexpr ConstantName ProtocolConstants[]
+    {
+        { "Midi1", 1 },
+        { "Midi2", 2 },
+    };
+
+    inline constexpr ConstantName ChannelsConstants[]
+    {
+        { "Channel1", 0 },
+        { "Channel2", 1 },
+        { "Channel3", 2 },
+        { "Channel4", 3 },
+        { "Channel5", 4 },
+        { "Channel6", 5 },
+        { "Channel7", 6 },
+        { "Channel8", 7 },
+        { "Channel9", 8 },
+        { "Channel10", 9 },
+        { "Channel11", 10 },
+        { "Channel12", 11 },
+        { "Channel13", 12 },
+        { "Channel14", 13 },
+        { "Channel15", 14 },
+        { "Channel16", 15 },
+    };
+
+    inline constexpr ConstantName GroupsConstants[]
+    {
+        { "Group1", 0 },
+        { "Group2", 1 },
+        { "Group3", 2 },
+        { "Group4", 3 },
+        { "Group5", 4 },
+        { "Group6", 5 },
+        { "Group7", 6 },
+        { "Group8", 7 },
+        { "Group9", 8 },
+        { "Group10", 9 },
+        { "Group11", 10 },
+        { "Group12", 11 },
+        { "Group13", 12 },
+        { "Group14", 13 },
+        { "Group15", 14 },
+        { "Group16", 15 },
+    };
+
+    // The JavaScript built-ins a script keeps (contract section 15.8). Every other global is deleted.
+    inline constexpr std::string_view JavaScriptGlobals[]
+    {
+        "globalThis",
+        "undefined",
+        "NaN",
+        "Infinity",
+        "Object",
+        "Array",
+        "Number",
+        "Boolean",
+        "String",
+        "Symbol",
+        "Reflect",
+        "Iterator",
+        "Math",
+        "Error",
+        "EvalError",
+        "RangeError",
+        "ReferenceError",
+        "SyntaxError",
+        "TypeError",
+        "URIError",
+        "InternalError",
+        "AggregateError",
+        "SuppressedError",
+        "ArrayBuffer",
+        "DataView",
+        "Int8Array",
+        "Uint8Array",
+        "Uint8ClampedArray",
+        "Int16Array",
+        "Uint16Array",
+        "Int32Array",
+        "Uint32Array",
+        "Float16Array",
+        "Float32Array",
+        "Float64Array",
+    };
+
+    // Members deleted from the built-ins that stay: the object path, then the member.
+    struct RemovedMember
+    {
+        std::string_view Path;
+        std::string_view Member;
+    };
+
+    inline constexpr RemovedMember RemovedMembers[]
+    {
+        { "Math", "random" },
+        { "Array", "fromAsync" },
+        { "ArrayBuffer.prototype", "transfer" },
+        { "ArrayBuffer.prototype", "transferToFixedLength" },
+        { "ArrayBuffer.prototype", "transferToImmutable" },
+        { "DataView.prototype", "getBigInt64" },
+        { "DataView.prototype", "setBigInt64" },
+        { "DataView.prototype", "getBigUint64" },
+        { "DataView.prototype", "setBigUint64" },
     };
 }

@@ -35,6 +35,10 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptNoteTracker.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptConsole.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptText.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptJs.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptInstance.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptBindings.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptStep.h" />
     <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptScale.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -54,6 +58,15 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptText.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptInstance.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptBindings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptStep.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
   </ItemGroup>

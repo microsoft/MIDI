@@ -388,6 +388,22 @@ Line '    {'
 foreach ($name in $declareSettings) { Line "        ""$name""," }
 Line '    };'
 Line
+Line '    // A setting a host refuses: the setting, then the host.'
+Line '    struct DeclareNotInHost'
+Line '    {'
+Line '        std::string_view Setting;'
+Line '        std::string_view Host;'
+Line '    };'
+Line
+Line '    inline constexpr DeclareNotInHost DeclareNotIn[]'
+Line '    {'
+foreach ($setting in @($catalog.declare | Where-Object { [int]$_.since -le [int]$catalog.midiVersion }))
+{
+    if ($null -eq $setting.PSObject.Properties['notIn']) { continue }
+    foreach ($hostName in @($setting.notIn)) { Line "        { ""$($setting.name)"", ""$hostName"" }," }
+}
+Line '    };'
+Line
 Line '    // A bit location: word 0 to 3, bits High down to Low. Word NoWord means "not there".'
 Line '    struct Bits'
 Line '    {'
@@ -555,6 +571,89 @@ Line
 Line '    inline constexpr std::string_view ProtocolNames[]'
 Line '    {'
 foreach ($name in Names $catalog.constants.Protocol) { Line "        ""$name""," }
+Line '    };'
+Line
+Line '    // The globals a script sees, in catalog order.'
+Line '    enum class GlobalType : uint8_t'
+Line '    {'
+Line '        Function,'
+Line '        Object,'
+Line '        HostObject,'
+Line '        Constants,'
+Line '        Reserved,'
+Line '    };'
+Line
+Line '    struct GlobalName'
+Line '    {'
+Line '        std::string_view Name;'
+Line '        GlobalType Type;'
+Line '    };'
+Line
+Line '    inline constexpr GlobalName Globals[]'
+Line '    {'
+foreach ($global in $catalog.globals)
+{
+    $globalType = switch ($global.type)
+    {
+        'function' { 'Function' }
+        'object' { 'Object' }
+        'hostObject' { 'HostObject' }
+        'constants' { 'Constants' }
+        'reserved' { 'Reserved' }
+        default { Fail "Global $($global.name) has an unknown type: $($global.type)" }
+    }
+
+    Line "        { ""$($global.name)"", GlobalType::$globalType },"
+}
+Line '    };'
+Line
+Line '    // What the midi object holds, in catalog order.'
+Line '    inline constexpr std::string_view MidiMemberNames[]'
+Line '    {'
+foreach ($member in $catalog.midi) { Line "        ""$($member.name)""," }
+Line '    };'
+Line
+Line '    // The methods every message has, in catalog order.'
+Line '    inline constexpr std::string_view MethodNames[]'
+Line '    {'
+foreach ($method in $catalog.methods) { Line "        ""$($method.name)""," }
+Line '    };'
+Line
+Line '    struct ConstantName'
+Line '    {'
+Line '        std::string_view Name;'
+Line '        uint32_t Value;'
+Line '    };'
+foreach ($set in Names $catalog.constants)
+{
+    Line
+    Line "    inline constexpr ConstantName ${set}Constants[]"
+    Line '    {'
+    foreach ($name in Names $catalog.constants.$set) { Line "        { ""$name"", $($catalog.constants.$set.$name) }," }
+    Line '    };'
+}
+Line
+Line '    // The JavaScript built-ins a script keeps (contract section 15.8). Every other global is deleted.'
+Line '    inline constexpr std::string_view JavaScriptGlobals[]'
+Line '    {'
+foreach ($name in $catalog.javascript.globals) { Line "        ""$name""," }
+Line '    };'
+Line
+Line '    // Members deleted from the built-ins that stay: the object path, then the member.'
+Line '    struct RemovedMember'
+Line '    {'
+Line '        std::string_view Path;'
+Line '        std::string_view Member;'
+Line '    };'
+Line
+Line '    inline constexpr RemovedMember RemovedMembers[]'
+Line '    {'
+foreach ($entry in $catalog.javascript.removedMembers)
+{
+    $dot = $entry.LastIndexOf('.')
+    if ($dot -lt 1) { Fail "removedMembers entry $entry needs an object and a member" }
+    Line "        { ""$($entry.Substring(0, $dot))"", ""$($entry.Substring($dot + 1))"" },"
+}
 Line '    };'
 Line '}'
 

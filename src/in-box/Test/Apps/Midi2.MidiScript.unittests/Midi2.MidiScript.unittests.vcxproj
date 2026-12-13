@@ -104,12 +104,14 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="CoreTests.h" />
+    <ClInclude Include="EngineTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\UmpMessageFacts.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
     <ClCompile Include="MessageTests.cpp" />
     <ClCompile Include="CoreTests.cpp" />
+    <ClCompile Include="EngineTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpMessageFacts.cpp" />
   </ItemGroup>
   <ItemGroup>

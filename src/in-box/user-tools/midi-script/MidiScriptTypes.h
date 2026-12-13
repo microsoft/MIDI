@@ -93,7 +93,24 @@ namespace midiscript
         Patchbay,
         SequencerInput,
         SequencerTrack,
+        SequencerOutput,
+        Glass,
     };
+
+    // The host's name in the API catalog and in test files (contract section 16).
+    constexpr std::string_view HostKindId(_In_ HostKind host) noexcept
+    {
+        switch (host)
+        {
+        case HostKind::Patchbay: return "patchbay";
+        case HostKind::SequencerInput: return "sequencer-input";
+        case HostKind::SequencerTrack: return "sequencer-track";
+        case HostKind::SequencerOutput: return "sequencer-output";
+        case HostKind::Glass: return "glass";
+        }
+
+        return {};
+    }
 
     // ---- time
 
@@ -107,6 +124,13 @@ namespace midiscript
         // Called as each call into the script returns (and as top-level code ends), before the
         // engine reads the clock to see how long the call took. A fake clock moves on here.
         virtual void CallEnded() noexcept {}
+
+        // Called every so often while a script runs. True stops the script, as the hard timeout.
+        // A fake clock can't move during a call, so it can stop a runaway script some other way.
+        virtual bool PastDeadline(_In_ uint64_t deadlineMicroseconds) noexcept
+        {
+            return NowMicroseconds() >= deadlineMicroseconds;
+        }
 
     protected:
         ~IClock() = default;
