@@ -25,4 +25,6 @@ public:
     TEST_METHOD(Utf8RoundTripsNonAsciiText);
     TEST_METHOD(EmptyTextConvertsToEmptyText);
     TEST_METHOD(InvalidUtf8IsReplacedOrRefused);
+    TEST_METHOD(BytesAreAZipOnlyWhenTheyStartWithTheSignature);
+    TEST_METHOD(AFileIsAZipByItsFirstBytesWhateverItsSize);
 };

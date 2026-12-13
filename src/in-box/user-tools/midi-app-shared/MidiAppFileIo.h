@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cwchar>
+#include <iterator>
 #include <limits>
 #include <span>
 #include <string>
@@ -193,6 +194,50 @@ namespace midiapp
     inline FileReadResult ReadFileBytes(_In_ std::wstring const& path, _In_ uint64_t maximumBytes) noexcept
     {
         return ReadFileBytes(path.c_str(), maximumBytes);
+    }
+
+    // The four bytes a zip file starts with: "PK", 3, 4. A file that starts with them is a zip,
+    // such as a content pack (ContentPack.h), whatever its extension says.
+    inline constexpr uint8_t ZipFileSignature[]{ 0x50, 0x4B, 0x03, 0x04 };
+
+    inline bool StartsWithZipSignature(_In_ std::span<uint8_t const> bytes) noexcept
+    {
+        return bytes.size() >= sizeof(ZipFileSignature) &&
+            std::equal(std::begin(ZipFileSignature), std::end(ZipFileSignature), bytes.begin());
+    }
+
+    // Reads only the first four bytes, so it works on a file of any size, including one too big
+    // for ReadFileBytes. False when the file can't be opened or read.
+    inline bool FileStartsWithZipSignature(_In_z_ wchar_t const* path) noexcept
+    {
+        details::FileHandle file{ ::CreateFileW(
+            path,
+            GENERIC_READ,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            nullptr,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            nullptr) };
+
+        if (!file.IsValid())
+        {
+            return false;
+        }
+
+        uint8_t bytes[sizeof(ZipFileSignature)]{};
+        DWORD read{ 0 };
+
+        if (!::ReadFile(file.Get(), bytes, static_cast<DWORD>(sizeof(bytes)), &read, nullptr))
+        {
+            return false;
+        }
+
+        return StartsWithZipSignature(std::span<uint8_t const>{ bytes, read });
+    }
+
+    inline bool FileStartsWithZipSignature(_In_ std::wstring const& path) noexcept
+    {
+        return FileStartsWithZipSignature(path.c_str());
     }
 
     // Writes beside the target with TemporaryWriteSuffix added to its name, flushes it, then

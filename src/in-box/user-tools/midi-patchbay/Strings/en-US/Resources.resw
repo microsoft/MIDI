@@ -2259,6 +2259,14 @@
   <data name="NewerPatchMessage" xml:space="preserve">
     <value>You can look at this patch and route it, but changes can't be saved here. Steps this version doesn't know are left out, along with their connections. Update Windows MIDI Patchbay to change it.</value>
   </data>
+  <data name="NewerPatchFileOneFormat" xml:space="preserve">
+    <value>"{0}" was made with a newer version of Windows MIDI Patchbay. Update the app to open it.</value>
+    <comment>{0} is the patch's file name, without the .midipatch extension.</comment>
+  </data>
+  <data name="NewerPatchFileFormat" xml:space="preserve">
+    <value>{0} patches were made with a newer version of Windows MIDI Patchbay. Update the app to open them.</value>
+    <comment>{0} is how many patches there are. It is always two or more.</comment>
+  </data>
   <data name="ConversionMessage" xml:space="preserve">
     <value>This patch was made with an earlier version. Its filters, changes and speed limits are now steps on the canvas, and it works the same way. The original file is kept in the Earlier versions folder.</value>
   </data>

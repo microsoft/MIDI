@@ -225,6 +225,15 @@ namespace winrt::midipatchbay::implementation
             {
                 ShowStatus(error, controls::InfoBarSeverity::Error);
             }
+            else if (auto const& newer = library.NewerFormatPatchNames(); !newer.empty())
+            {
+                // A patch a newer version saved in a form this one can't read has no tile, so one
+                // notice says it's there and what to do about it.
+                ShowStatus(newer.size() == 1
+                    ? resources::FormatString(L"NewerPatchFileOneFormat", newer.front())
+                    : resources::FormatString(L"NewerPatchFileFormat", static_cast<int32_t>(newer.size())),
+                    controls::InfoBarSeverity::Warning);
+            }
 
             InitializeLibraryControls();
             RebuildTiles();

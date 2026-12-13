@@ -305,6 +305,7 @@ namespace midipatchbay
     bool PatchStore::LoadAll(std::vector<PatchDocument>& patches) noexcept
     {
         patches.clear();
+        m_newerFormatNames.clear();
 
         try
         {
@@ -345,7 +346,23 @@ namespace midipatchbay
                     continue;
                 }
 
-                auto loaded = LoadFile(entry.path().wstring());
+                auto const path = entry.path().wstring();
+
+                // A zip is how a newer version saves a patch this one can't read at all. It is left
+                // out and never converted, and its name is kept so the window can say it's there.
+                // The first bytes are read from the file itself, not from what LoadFile reads,
+                // because a zip can be bigger than LoadFile will take.
+                if (midiapp::FileStartsWithZipSignature(path))
+                {
+                    if (m_newerFormatNames.size() < MaximumPatchCount)
+                    {
+                        m_newerFormatNames.push_back(entry.path().stem().wstring());
+                    }
+
+                    continue;
+                }
+
+                auto loaded = LoadFile(path);
 
                 if (!loaded.has_value())
                 {
@@ -433,6 +450,15 @@ namespace midipatchbay
                 !std::filesystem::is_regular_file(sourcePath, ec))
             {
                 m_lastError = resources::FormatString(L"ErrorImportPatchFormat", fileName);
+                return std::nullopt;
+            }
+
+            // A zip made by a newer version. It is refused before anything is copied, and the
+            // message says what to do about it rather than that the file is wrong.
+            if (midiapp::FileStartsWithZipSignature(sourcePath))
+            {
+                m_lastError = resources::FormatString(
+                    L"NewerPatchFileOneFormat", std::filesystem::path{ sourcePath }.stem().wstring());
                 return std::nullopt;
             }
 

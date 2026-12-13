@@ -12,6 +12,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -209,4 +210,56 @@ void FileIoTests::InvalidUtf8IsReplacedOrRefused()
 
     // an unpaired surrogate can't be written as UTF-8, so it becomes the replacement character
     VERIFY_IS_TRUE(midiapp::WideToUtf8(std::wstring_view{ L"x\xD800y" }) == "x" "\xEF\xBF\xBD" "y");
+}
+
+void FileIoTests::BytesAreAZipOnlyWhenTheyStartWithTheSignature()
+{
+    auto const isZip = [](std::vector<uint8_t> const& bytes)
+        {
+            return midiapp::StartsWithZipSignature(bytes);
+        };
+
+    // "PK", 3, 4, and then whatever the zip holds
+    VERIFY_IS_TRUE(isZip({ 0x50, 0x4B, 0x03, 0x04 }));
+    VERIFY_IS_TRUE(isZip({ 0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08 }));
+
+    // a patch is JSON text, with or without the byte order mark an editor can add
+    VERIFY_IS_FALSE(isZip({ '{' }));
+    VERIFY_IS_FALSE(isZip({ 0xEF, 0xBB, 0xBF, '{' }));
+
+    VERIFY_IS_FALSE(isZip({}));
+    VERIFY_IS_FALSE(isZip({ 0x50, 0x4B, 0x03 }));
+
+    // "PK", 5, 6 is all there is in a zip with nothing in it
+    VERIFY_IS_FALSE(isZip({ 0x50, 0x4B, 0x05, 0x06 }));
+}
+
+void FileIoTests::AFileIsAZipByItsFirstBytesWhateverItsSize()
+{
+    ScratchFolder folder{};
+    VERIFY_IS_TRUE(folder.Created());
+
+    // One byte over the 4 MB a patch file can be, so ReadFileBytes refuses it and returns no bytes
+    // at all. The signature is still found, because only the first four bytes are read.
+    constexpr size_t PatchFileLimit{ 4 * 1024 * 1024 };
+
+    std::vector<uint8_t> big(PatchFileLimit + 1, 0x20);
+    std::copy(std::begin(midiapp::ZipFileSignature), std::end(midiapp::ZipFileSignature), big.begin());
+
+    auto const bigPath = folder.Path(L"big.midipatch");
+    VERIFY_IS_TRUE(midiapp::WriteFileBytes(bigPath, big).Succeeded());
+
+    VERIFY_ARE_EQUAL(static_cast<DWORD>(ERROR_FILE_TOO_LARGE), midiapp::ReadFileBytes(bigPath, PatchFileLimit).Error);
+    VERIFY_IS_TRUE(midiapp::FileStartsWithZipSignature(bigPath));
+    VERIFY_IS_TRUE(midiapp::FileStartsWithZipSignature(bigPath.c_str()));
+
+    VERIFY_IS_FALSE(midiapp::FileStartsWithZipSignature(folder.Path(L"not-there.midipatch")));
+
+    auto const emptyPath = folder.Path(L"empty.midipatch");
+    VERIFY_IS_TRUE(midiapp::WriteFileBytes(emptyPath, std::string_view{}).Succeeded());
+    VERIFY_IS_FALSE(midiapp::FileStartsWithZipSignature(emptyPath));
+
+    auto const jsonPath = folder.Path(L"plain.midipatch");
+    VERIFY_IS_TRUE(midiapp::WriteFileBytes(jsonPath, std::string_view{ "{\"name\":\"A patch\"}" }).Succeeded());
+    VERIFY_IS_FALSE(midiapp::FileStartsWithZipSignature(jsonPath));
 }

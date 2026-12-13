@@ -56,6 +56,9 @@ namespace midipatchbay
                 m_lastError = store.LastErrorMessage();
             }
 
+            // Handed over with the patches, on this thread, for the window to read after Load.
+            m_newerFormatPatchNames = store.NewerFormatPatchNames();
+
             auto const startRouting = AppSettings::Current().ActivateSavedPatchesAtStartup();
 
             for (auto& patch : loaded)

@@ -33,9 +33,16 @@ namespace midipatchbay
         // sees that as a JSON file and never offers this app for it.
         bool LoadAll(_Out_ std::vector<PatchDocument>& patches) noexcept;
 
+        // The names, without the extension, of the files the last LoadAll left out because a newer
+        // version saved them as a zip, which this version can't read at all. They are not loaded
+        // and not converted, so the window has to say they are there or a patch seems to vanish.
+        // Cleared at the start of each LoadAll, and kept to MaximumPatchCount names.
+        std::vector<std::wstring> const& NewerFormatPatchNames() const noexcept { return m_newerFormatNames; }
+
         // Brings a patch file from anywhere into the patch folder under a name of its own, and
         // returns it as read from there. Nothing is written unless the file reads as a patch. A
-        // file that is already in the folder is returned as it is.
+        // file that is already in the folder is returned as it is. A zip made by a newer version
+        // is refused with LastErrorMessage saying so, and is not copied.
         std::optional<PatchDocument> Import(_In_ std::wstring const& sourcePath) noexcept;
 
         // Writes the patch and fills in FilePath and ModifiedFileTime. When the name changed, the
@@ -79,5 +86,6 @@ namespace midipatchbay
 
         std::wstring m_folder{};
         winrt::hstring m_lastError{};
+        std::vector<std::wstring> m_newerFormatNames{};
     };
 }

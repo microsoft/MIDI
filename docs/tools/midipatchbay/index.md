@@ -84,6 +84,8 @@ A patch made by a newer version of Windows MIDI Patchbay can have steps this ver
 
 Windows MIDI Patchbay never saves a patch like that, because saving would lose what it couldn't read. Changes you make to it are lost when the app closes, and it doesn't start by itself when the app starts. Update Windows MIDI Services to change it.
 
+A newer version can also save a patch that this version can't read at all. That patch isn't shown in the library. A bar above the patches says it was made with a newer version, and importing it shows the same message. Update Windows MIDI Patchbay and the patch opens.
+
 ## Connection points
 
 Each endpoint on the canvas has two columns.

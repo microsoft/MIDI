@@ -52,6 +52,11 @@ namespace midipatchbay
         // In the order they were loaded or made. A pointer stays good until its patch is removed.
         std::vector<PatchDocument*> Patches() noexcept;
 
+        // The names of the patch files the last Load left out because a newer version saved them
+        // in a form this version can't read. They have no PatchDocument, so the library window
+        // says they are there instead of a tile.
+        std::vector<std::wstring> const& NewerFormatPatchNames() const noexcept { return m_newerFormatPatchNames; }
+
         PatchDocument* Find(_In_ std::wstring const& key) noexcept;
 
         // A new patch is temporary until it is saved, and routes as soon as it exists:
@@ -124,6 +129,7 @@ namespace midipatchbay
         void Analyze(_In_ PatchDocument const& patch) noexcept;
 
         std::vector<std::unique_ptr<PatchDocument>> m_patches{};
+        std::vector<std::wstring> m_newerFormatPatchNames{};
 
         std::unordered_set<std::wstring> m_routing{};
         std::unordered_set<std::wstring> m_unsaved{};
