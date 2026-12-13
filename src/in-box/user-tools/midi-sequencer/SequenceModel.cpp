@@ -238,6 +238,31 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    uint32_t MinimumFileVersion(Sequence const& sequence) noexcept
+    {
+        auto version = BaseFileVersion;
+
+        // One line for each feature that changed what a file holds, in the order they landed.
+        auto const usesPatternEventLanes = std::any_of(sequence.Clips.begin(), sequence.Clips.end(), [](Clip const& clip)
+        {
+            return clip.Pattern.has_value() && !clip.Pattern->EventLanes.empty();
+        });
+
+        if (usesPatternEventLanes)
+        {
+            version = std::max(version, PatternEventLanesFileVersion);
+        }
+
+        return version;
+    }
+
+    _Use_decl_annotations_
+    uint32_t FileVersionToWrite(Sequence const& sequence) noexcept
+    {
+        return std::max({ sequence.FileVersion, MinimumFileVersion(sequence), BaseFileVersion });
+    }
+
+    _Use_decl_annotations_
     void SortClip(Clip& clip)
     {
         std::stable_sort(clip.Notes.begin(), clip.Notes.end(), [](Note const& a, Note const& b)

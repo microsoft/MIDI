@@ -111,8 +111,8 @@ namespace winrt::midisequencer::implementation
                     context.FocusedPane == L"pane.stage" ? seq::FocusArea::StagePane :
                         context.FocusedPane == L"pane.eventList" ? seq::FocusArea::EventList : seq::FocusArea::Main,
                     context.Focus,
-                    editor ? editor->m_patternStepByKeys && editor->m_pattern.HasSelection() :
-                        window->m_patternStepByKeys && window->m_pattern.HasSelection() };
+                    editor ? editor->m_patternStepByKeys && editor->m_pattern.HasAnySelection() :
+                        window->m_patternStepByKeys && window->m_pattern.HasAnySelection() };
                 // A box takes every key, except the ones that open the pane menu and the group menu.
                 commandkit::KeyChord const key{ event.key, event.modifiers };
                 switch (seq::RouteShellKey(registry, focus, key))

@@ -14,6 +14,7 @@
 #include "ClipEditorTools.h"
 #include "SequenceModel.h"
 #include "SequencePattern.h"
+#include "SequencePatternEvents.h"
 #include "ThemePalette.h"
 
 namespace midisequencer
@@ -31,6 +32,10 @@ namespace midisequencer
         AddLane = 7,
         LanePush = 8,       // the lane's push or pull, in its header
         AccentRow = 9,      // a step of the drum pattern's accent row
+        EventStep = 10,     // a step in an event lane (the lane is PatternHit::Lane)
+        EventLaneName = 11,
+        EventLaneMute = 12,
+        AddEventLane = 13,
     };
 
     struct PatternHit
@@ -84,6 +89,16 @@ namespace midisequencer
         winrt::hstring VelocityHint{};
         winrt::hstring UndoAccentRow{};
         winrt::hstring UndoDrawVelocity{};
+
+        // Event lanes (PatternEditorEvents.cpp): the row that adds one ("Add an event lane"), a
+        // lane's name and its detail ("CC 74 · Ch 3 · 16 steps"), a step's value as the cell and a
+        // drag show it, and the undo names.
+        winrt::hstring AddEventLane{};
+        winrt::hstring UndoEventSteps{};
+        winrt::hstring UndoEventValue{};
+        std::function<std::wstring(PatternEventLane const&)> EventLaneName{};
+        std::function<std::wstring(PatternEventLane const&, uint16_t)> EventLaneDetail{};
+        std::function<std::wstring(PatternEventLane const&, uint32_t)> EventValue{};
     };
 
     // A scroll bar's numbers, in pixels.
@@ -150,7 +165,34 @@ namespace midisequencer
         size_t SelectedLane() const noexcept { return m_selectedLane; }
         uint16_t SelectedStep() const noexcept { return m_selectedStep; }
         void Select(_In_ size_t lane, _In_ uint16_t step) noexcept;
-        void ClearSelection() noexcept { m_selectedLane = SIZE_MAX; }
+        void ClearSelection() noexcept { m_selectedLane = SIZE_MAX; m_selectedEventLane = SIZE_MAX; }
+
+        // Event lanes (PatternEditorEvents.cpp) sit below the note lanes and have a selection of
+        // their own. Picking a step in one lets go of the note step, and the other way round.
+        bool HasEventSelection() const noexcept;
+        bool HasAnySelection() const noexcept { return HasSelection() || HasEventSelection(); }
+        size_t SelectedEventLane() const noexcept { return m_selectedEventLane; }
+        std::wstring_view SelectedEventLaneId() const noexcept
+        {
+            return m_selectedEventLane < m_eventLaneIds.size() ? std::wstring_view{ m_eventLaneIds[m_selectedEventLane] } : std::wstring_view{};
+        }
+        uint16_t SelectedEventStep() const noexcept { return m_selectedEventStep; }
+        void SelectEvent(_In_ size_t lane, _In_ uint16_t step) noexcept;
+
+        // Arrow keys within the event lanes. False when the selection is already at the edge.
+        bool MoveEventSelection(_In_ int32_t steps, _In_ int32_t lanes) noexcept;
+
+        // Down from the last note lane goes to the first event lane, and Up from it comes back,
+        // keeping the step. False when there's nowhere to go.
+        bool EnterEventLanes() noexcept;
+        bool LeaveEventLanes() noexcept;
+
+        // The event lane whose name is pressed and hasn't moved. Let go like that, it's a click,
+        // which opens the lane's menu.
+        std::optional<size_t> PressedEventLaneName() const noexcept;
+
+        // Where an event lane's menu opens from the keyboard: over its name.
+        foundation::Point EventLaneMenuPoint(_In_ size_t lane) const noexcept;
 
         // Arrow keys. False when the selection is already at the edge, or there is none.
         bool MoveSelection(_In_ int32_t steps, _In_ int32_t lanes) noexcept;
@@ -187,6 +229,9 @@ namespace midisequencer
             Nudge,
             AccentRow,
             DrawVelocity,
+            EventStep,
+            EventValue,
+            EventLanePress,
         };
 
         bool Melodic() const noexcept;
@@ -247,6 +292,25 @@ namespace midisequencer
 
         void EnsureFormats();
 
+        // Event lanes (PatternEditorEvents.cpp). They come after the rows above, then a row that
+        // adds one. An event lane with a step size of its own draws its cells by time too.
+        size_t BaseRowCount() const noexcept;
+        size_t EventLaneCount() const noexcept;
+        double EventLaneColumns(_In_ PatternEventLane const& lane) const noexcept;
+        float EventStepLeft(_In_ size_t lane, _In_ uint16_t step) const noexcept;
+        float EventStepWidth(_In_ size_t lane, _In_ uint16_t step) const noexcept;
+        std::optional<uint16_t> EventStepAt(_In_ size_t lane, _In_ float x) const noexcept;
+        int32_t PlayingEventStep(_In_ PatternEventLane const& lane) const noexcept;
+        PatternHit EventRowHit(_In_ foundation::Point point, _In_ size_t eventRow) const noexcept;
+        void EnsureEventVisible() noexcept;
+        void DrawEventRows(_In_ canvas::CanvasDrawingSession const& ds);
+        void DrawEventLaneHeader(_In_ canvas::CanvasDrawingSession const& ds, _In_ float top, _In_ PatternEventLane const& lane);
+        void DrawEventCell(_In_ canvas::CanvasDrawingSession const& ds, _In_ float x, _In_ float y, _In_ float w, _In_ float h,
+            _In_ PatternEventLane const& lane, _In_opt_ PatternEventStep const* step, _In_ bool selected, _In_ bool playing);
+        std::optional<bool> PressEvents(_In_ foundation::Point point, _In_ PatternHit const& hit, _In_ bool rightButton);
+        bool MoveEvents(_In_ foundation::Point point);
+        std::optional<PatternEdit> FinishEvents();
+
         // Into the window's sequence, so only good until the next edit. The window sets it again
         // after every change.
         Clip const* m_clip{ nullptr };
@@ -271,6 +335,16 @@ namespace midisequencer
         size_t m_selectedLane{ SIZE_MAX };
         uint16_t m_selectedStep{ 0 };
         uint8_t m_nextNote{ 48 };
+
+        // The selected event step. Only one of the note step and the event step is selected.
+        size_t m_selectedEventLane{ SIZE_MAX };
+        uint16_t m_selectedEventStep{ 0 };
+        // Retained independently of m_clip, which can be replaced or moved by undo.
+        std::vector<std::wstring> m_eventLaneIds{};
+
+        // An event step's value when a drag began, and as it's dragged: the whole 32 bits.
+        uint32_t m_eventStartValue{ 0 };
+        uint32_t m_eventDragValue{ 0 };
 
         Gesture m_gesture{ Gesture::None };
         PatternTool m_tool{ PatternTool::Draw };

@@ -45,6 +45,7 @@ public:
     TEST_METHOD(ASequenceRoundTrips);
     TEST_METHOD(KeysFromANewerBuildSurvive);
     TEST_METHOD(ANewerFileIsFlagged);
+    TEST_METHOD(EventLanesNeedTheirOwnFileVersion);
     TEST_METHOD(ANewerFormatIsRecognizedFromItsFirstBytes);
     TEST_METHOD(BytesReadTheSameAsText);
     TEST_METHOD(OtherBytesKeepTheirStatuses);

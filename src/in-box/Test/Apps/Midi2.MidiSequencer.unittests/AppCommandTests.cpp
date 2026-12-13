@@ -1699,6 +1699,99 @@ void AppCommandTests::PatternPasteKeepsItsExistingFallback()
     VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
 }
 
+void AppCommandTests::EventLaneCopyAndPasteUseTheirOwnCopy()
+{
+    auto context = WithSong();
+    context.Focus = FocusedPart::PatternEditor;
+    context.Editor = EditorContext{ Open, L"k", L"a", 1 };
+    auto edit = std::make_shared<EditCommandContext>();
+    auto clipboard = std::make_shared<ClipboardAvailability>();
+    clipboard->Ready = true;
+    edit->Clipboard = clipboard;
+    edit->HasTrack = true;
+    edit->PatternEventLaneId = L"cutoff";
+    edit->PatternCanAddEventLane = true;
+    context.Editing = edit;
+
+    // An editor's selected event step can be copied with the shared Edit command.
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Copy, context).Enabled);
+
+    // A note lane's copy never pastes into an event lane. With nothing of its own copied, Paste
+    // falls back to the Windows clipboard, as it does for a pattern with no lane copy.
+    edit->HasPatternCopy = true;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PastePatternSteps, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    clipboard->TextMessages = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    clipboard->TextMessages = false;
+
+    // The event lane's own copy pastes whatever the Windows clipboard holds, and as a new lane
+    // only while there's room for one.
+    edit->HasPatternEventCopy = true;
+    clipboard->Changed = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PastePatternSteps, context).Enabled);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    edit->PatternCanAddEventLane = false;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PastePatternSteps, context).Enabled);
+
+    // The shared command carries the originating pane's event copy even after focus changes.
+    edit->HasSelections = true;
+    edit->PatternEventCopy = PatternEventLaneCopy{
+        MakePatternEventLane(LaneTarget::Controller, 74, 3, 16), 16 };
+    edit->PatternEventCopy->Lane.Id = L"copied-cutoff";
+    SetEventStepOn(edit->PatternEventCopy->Lane, 2, true, 1234);
+    edit->PatternStep = 7;
+    CommandHost host{};
+    host.Current.Focus = FocusedPart::ClipEditor;
+    host.Current.Editor = EditorContext{ Open, L"other", L"b", 2 };
+    auto callbacks = host.Callbacks();
+    callbacks.Enablement = [](ApplicationCommand operation, CommandContext const& captured)
+    {
+        return EditCommandEnablement(operation, captured);
+    };
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, std::move(callbacks) };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    for (auto const source : { commandkit::Source::Key, commandkit::Source::Menu })
+    {
+        auto invocation = bindings.InvokeInContext(L"edit.paste", source, context);
+        VERIFY_IS_TRUE(invocation->Result.has_value() && invocation->Result->IsDone());
+        auto const& captured = host.Requests.back().Context;
+        VERIFY_IS_TRUE(captured.Editor == context.Editor);
+        VERIFY_ARE_EQUAL(std::wstring{ L"cutoff" }, captured.Editing->PatternEventLaneId);
+        VERIFY_ARE_EQUAL(uint16_t{ 7 }, captured.Editing->PatternStep);
+        VERIFY_IS_TRUE(captured.Editing->PatternEventCopy.has_value());
+        VERIFY_ARE_EQUAL(std::wstring{ L"copied-cutoff" }, captured.Editing->PatternEventCopy->Lane.Id);
+        VERIFY_ARE_EQUAL(uint32_t{ 1234 }, captured.Editing->PatternEventCopy->Lane.Steps.front().Value);
+    }
+
+    // Delete turns off the selected event step only when it's on.
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Delete, context).Enabled);
+    edit->PatternStepOn = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Delete, context).Enabled);
+
+    // Typing in a box keeps its own keys.
+    context.Focus = FocusedPart::Text;
+    for (auto const operation : { ApplicationCommand::Copy, ApplicationCommand::Paste, ApplicationCommand::PastePatternSteps, ApplicationCommand::Delete })
+    {
+        VERIFY_IS_FALSE(EditCommandEnablement(operation, context).Enabled);
+    }
+
+    // An event lane's copy never pastes into a note lane.
+    context.Focus = FocusedPart::PatternEditor;
+    edit->PatternEventLaneId.clear();
+    edit->PatternLaneId = L"kick";
+    edit->PatternCanAddLane = true;
+    edit->HasPatternCopy = false;
+    clipboard->Changed = false;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PastePatternSteps, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+}
+
 void AppCommandTests::CapturedEditsRejectChangedTargets()
 {
     PlacementIdSource ids{};

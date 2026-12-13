@@ -35,4 +35,16 @@ public:
     TEST_METHOD(PatternEditsUndo);
     TEST_METHOD(DraggedLanesMoveInPlace);
     TEST_METHOD(WholeNoteAndTripletStepsLandOnTheirTicks);
+    TEST_METHOD(EventStepsSendEachTargetOnce);
+    TEST_METHOD(EventOnlyPatternsPlay);
+    TEST_METHOD(EventStepsFollowSwingPushAndNudge);
+    TEST_METHOD(EventsSortBetweenOtherMessagesAndNotes);
+    TEST_METHOD(EventStepsPlayTheSameInPieces);
+    TEST_METHOD(EventLanesLeaveNotesAlone);
+    TEST_METHOD(EventLanesRoundTripThroughTheFile);
+    TEST_METHOD(MakeNotesCarriesTheEventMessages);
+    TEST_METHOD(OnlyEditsThatAddADuplicateTargetAreRefused);
+    TEST_METHOD(EventLanesMatchingAutomationOnlyWarn);
+    TEST_METHOD(MusicXmlReportsEventStepsAsLeftOut);
+    TEST_METHOD(EventLaneEditsUndoAndFollowTheStepCount);
 };

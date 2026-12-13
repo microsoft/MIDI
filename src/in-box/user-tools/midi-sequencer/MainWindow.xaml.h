@@ -56,6 +56,7 @@
 #include "ClipLaneStrip.h"
 #include "PatternEditor.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 #include "SequenceGenerator.h"
 #include "PlaybackEngine.h"
 #include "RecordingTake.h"
@@ -575,6 +576,14 @@ namespace winrt::midisequencer::implementation
         // holds, it logs and shows why nothing changed and returns false (contracts.md section 3.3).
         bool StillApplies(_In_ std::wstring_view commandId, _In_ seq::EditPreconditions const& preconditions, _Out_opt_ seq::CommandResult* result = nullptr) noexcept;
         void DocumentChanged() noexcept;
+
+        // Event lanes of a pattern that send the very same message from one track, once the track's
+        // destination has set the channel (SequencePatternEvents.h), are only a warning: both play.
+        // TakeNewEventCollisions remembers the ones the song has now and returns those it didn't
+        // have before, or all of them for a song that was just opened. ShowEventCollisions says so,
+        // naming the clip, the track and the message.
+        std::vector<seq::PatternEventCollision> TakeNewEventCollisions(_In_ bool opened) noexcept;
+        void ShowEventCollisions(_In_ std::vector<seq::PatternEventCollision> const& collisions) noexcept;
         void Publish() noexcept;
         seq::CommandResult Undo() noexcept;
         seq::CommandResult Redo() noexcept;
@@ -1019,6 +1028,14 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult PastePatternLaneSteps(_In_ size_t lane, _In_ bool asNewLane, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         std::optional<seq::PatternLaneCopy> m_patternLaneClipboard{};
 
+        // An event lane copied inside the app. It never pastes into a note lane, or the other way.
+        std::optional<seq::PatternEventLaneCopy> m_patternEventLaneClipboard{};
+
+        // Copy and paste of an event lane, for the lane the captured context names
+        // (MainWindowPatternEvents.cpp). The shared edit commands and an event lane's menu both use these.
+        seq::CommandResult CopyPatternEventLaneSteps(_In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult PastePatternEventLaneSteps(_In_ bool asNewLane, _In_ seq::CommandContext const& context) noexcept;
+
         void UpdateArpeggiatorRoutes() noexcept;
         std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_opt_ seq::PlayedHarmony const* harmony) noexcept;
         void RecordArpeggiatedNotes() noexcept;
@@ -1044,7 +1061,20 @@ namespace winrt::midisequencer::implementation
         std::optional<uint32_t> PlayingLaneValue(_In_ seq::Track const& track, _In_ seq::AutomationLane const& lane, _In_ int64_t tick) const;
         void UpdateLaneChips(_In_ int64_t tick) noexcept;
         void ToggleLanes(_In_ std::wstring const& trackId) noexcept;
-        void ShowAddLaneDialog(_In_ std::wstring const& trackId);
+        // A lane someone picked in the dialog, for a pattern's event lane rather than a lane of
+        // automation: the target, its number, the channel and the name.
+        struct PickedLane
+        {
+            seq::LaneTarget Target{ seq::LaneTarget::Controller };
+            uint16_t Number{ 0 };
+            uint8_t Channel{ 0 };
+            std::wstring Name{};
+        };
+
+        // With picked set, the dialog for a clip hands the choice to it instead of adding a lane of
+        // automation. A clip editor that asks passes its own context: its track, not whichever
+        // editor was used last, decides whether the dialog asks for a channel.
+        void ShowAddLaneDialog(_In_ std::wstring const& trackId, _In_ std::function<void(PickedLane const&)> picked = {}, _In_ std::optional<seq::EditorContext> invoking = std::nullopt);
         seq::CommandResult EditLanes(_In_ std::wstring const& trackId, _In_ std::wstring const& name, _In_ std::function<void(std::vector<seq::AutomationLane>&)> const& edit);
         void RenameLane(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId);
         void ShowLaneRowMenu(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId, _In_ std::optional<seq::LanePoint> addAt, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
@@ -1835,6 +1865,9 @@ namespace winrt::midisequencer::implementation
         seq::UndoStack& m_undo{ m_document.Undo };
         uint64_t& m_version{ m_document.Version };
 
+        // The event lane collisions the song had when they were last checked, so a change only
+        // warns about the ones it made.
+        std::vector<seq::PatternEventCollision> m_eventCollisions{};
         // Opens still reading their file, so the one that finishes can tell whether it may still
         // replace the song, and who's told once it has (SongSwitch.h).
         seq::SongSwitchRequests m_songOpens{};

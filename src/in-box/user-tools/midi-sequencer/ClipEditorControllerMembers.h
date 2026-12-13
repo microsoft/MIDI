@@ -785,9 +785,9 @@
 
         void SetPatternTimingStrings(_Inout_ seq::PatternStrings& strings);
 
-        void ShowLaneTimingFlyout(_In_ size_t lane, _In_ foundation::Point point) noexcept;
+        void ShowLaneTimingFlyout(_In_ size_t lane, _In_ foundation::Point point, _In_ bool events = false) noexcept;
 
-        void EditLaneTiming(_In_ std::wstring const& clipId, _In_ std::wstring const& laneId, _In_ std::function<void(seq::PatternSettings&, size_t)> const& change) noexcept;
+        void EditLaneTiming(_In_ std::wstring const& clipId, _In_ std::wstring const& laneId, _In_ bool events, _In_ std::function<void(seq::PatternSettings&, size_t)> const& change) noexcept;
 
         void AddStepTimingSettings(
             _In_ seq::PatternStep const& step,
@@ -823,6 +823,31 @@
         controls::Button m_patternDynamicsButton{ nullptr };
 
         primitives::ToggleButton m_patternVelocityToggle{ nullptr };
+
+        // ---- typed event lanes in a pattern (MainWindowPatternEvents.cpp, BL01) ----
+        void SetPatternEventStrings(_Inout_ seq::PatternStrings& strings);
+
+        std::wstring EventLaneName(_In_ seq::PatternEventLane const& lane) const;
+
+        void AddPatternEventLane() noexcept;
+
+        void ToggleEventLaneMute(_In_ size_t lane) noexcept;
+
+        void ShowEventLaneMenu(_In_ size_t lane, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
+
+        void EditEventLane(_In_ std::wstring const& laneId, _In_ std::wstring const& name, _In_ std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept;
+
+        void EditEventStep(_In_ std::wstring const& clipId, _In_ std::wstring const& laneId, _In_ uint16_t index, _In_ std::wstring const& name, _In_ std::function<void(seq::PatternEventStep&)> const& change) noexcept;
+
+        void CopyEventLaneSteps(_In_ size_t lane) noexcept;
+
+        void PasteEventLaneSteps(_In_ size_t lane, _In_ bool asNewLane) noexcept;
+
+        // Arrows, Space, Delete, Escape, the menu key and copy and paste, while an event step is selected.
+        bool OnPatternEventKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool shift) noexcept;
+
+        // The inspector for the selected event step (MainWindowPattern.cpp).
+        void UpdatePatternEventInspector(_In_ seq::PatternSettings const& pattern) noexcept;
 
         // ---- melodic pattern slide styles (MainWindowPatternSlide.cpp, design section 52) ----
         void AddPatternSlideButton() noexcept;

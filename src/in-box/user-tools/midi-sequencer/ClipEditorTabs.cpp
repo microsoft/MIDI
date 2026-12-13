@@ -2,6 +2,8 @@
 // Licensed under the MIT License
 
 #include "ClipEditorTabs.h"
+#include "SequencePattern.h"
+#include "SequencePatternEvents.h"
 
 #include <algorithm>
 #include <tuple>
@@ -243,5 +245,36 @@ namespace midisequencer
             --count;
             return false;
         });
+    }
+
+    _Use_decl_annotations_
+    PatternViewPick FindSavedPatternPick(PatternSettings const& pattern, ClipEditorView const& view) noexcept
+    {
+        if (view.PatternLaneId.empty()) { return {}; }
+        auto const find = [&view, &pattern](auto const& lanes, PatternPick kind) -> PatternViewPick
+        {
+            for (size_t index = 0; index < lanes.size(); ++index)
+            {
+                if (lanes[index].Id == view.PatternLaneId)
+                {
+                    return view.Step < LaneStepCount(pattern, lanes[index]) ?
+                        PatternViewPick{ kind, index, view.Step, view.StepPickedByKeys } : PatternViewPick{};
+                }
+            }
+
+            return {};
+        };
+
+        switch (view.PatternPicked)
+        {
+        case PatternPick::NoteLane:
+            return find(pattern.Lanes, PatternPick::NoteLane);
+
+        case PatternPick::EventLane:
+            return find(pattern.EventLanes, PatternPick::EventLane);
+
+        default:
+            return {};
+        }
     }
 }

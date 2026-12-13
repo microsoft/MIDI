@@ -117,9 +117,15 @@ namespace winrt::midisequencer::implementation
             using winrt::Windows::System::VirtualKey;
 
             // The pattern editor copies and pastes its lane's steps itself, on its own key down.
-            if (EditorShowsPattern() && RollHasFocus() && (key != VirtualKey::V || m_patternLaneClipboard.has_value()))
+            // Note lanes and event lanes each have their own copy.
+            if (EditorShowsPattern() && RollHasFocus())
             {
-                return false;
+                auto const laneCopied = m_pattern.HasEventSelection() ? m_patternEventLaneClipboard.has_value() : m_patternLaneClipboard.has_value();
+
+                if (key != VirtualKey::V || laneCopied)
+                {
+                    return false;
+                }
             }
 
             // The Key and chords row, when it was clicked last (MainWindowChordClipboard.cpp).

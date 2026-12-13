@@ -49,6 +49,7 @@ namespace winrt::midisequencer::implementation
         edit->HasChords = m_doc.Harmony && !m_doc.Harmony->Chords.empty();
         edit->SelectedChordCount = SelectedChordIndices().size();
         edit->HasPatternCopy = m_patternLaneClipboard.has_value();
+        edit->HasPatternEventCopy = m_patternEventLaneClipboard.has_value();
         edit->ClipboardSequence = ::GetClipboardSequenceNumber();
         edit->HasClipCopy = !m_copiedClips.empty() && edit->ClipboardSequence == m_copiedClipsSequence;
         edit->ClipCopyRevision = m_copiedClipsRevision;
@@ -66,6 +67,15 @@ namespace winrt::midisequencer::implementation
                 edit->PatternCanAddLane = clip->Pattern->Mode == seq::PatternMode::Drums &&
                     clip->Pattern->Lanes.size() < seq::MaximumPatternLanes;
                 edit->PatternIsMelodic = clip->Pattern->Mode == seq::PatternMode::Melodic;
+            }
+            else if (clip->Kind == seq::ClipKind::Pattern && clip->Pattern && m_pattern.HasEventSelection() &&
+                m_pattern.SelectedEventLane() < clip->Pattern->EventLanes.size())
+            {
+                auto const& lane = clip->Pattern->EventLanes[m_pattern.SelectedEventLane()];
+                edit->PatternEventLaneId = lane.Id;
+                edit->PatternStep = m_pattern.SelectedEventStep();
+                edit->PatternStepOn = seq::FindEventStep(lane, edit->PatternStep) != nullptr;
+                edit->PatternCanAddEventLane = clip->Pattern->EventLanes.size() < seq::MaximumPatternEventLanes;
             }
         }
         for (auto const& row : ClipRows())
@@ -115,6 +125,7 @@ namespace winrt::midisequencer::implementation
         }
         edit->Chords = SelectedChordIndices();
         edit->PatternCopy = m_patternLaneClipboard;
+        edit->PatternEventCopy = m_patternEventLaneClipboard;
         edit->Rows = ClipRows();
         edit->HasSelections = true;
         context.Editing = std::move(edit);
@@ -178,6 +189,7 @@ namespace winrt::midisequencer::implementation
             auto const& editing = *context.Editing;
             auto const operation = request.Operation;
             auto const clipTick = notes && editing.NotesEditable ? std::optional<int64_t>{ editing.ClipTick } : std::nullopt;
+            auto const eventLane = pattern && !editing.PatternEventLaneId.empty();
 
             switch (operation)
             {
@@ -185,11 +197,13 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::Copy:
                 if (notes) { CopySelectedNotesAsync(operation == seq::ApplicationCommand::Cut, complete, context); }
                 else if (chords) { CopySelectedChordsAsync(operation == seq::ApplicationCommand::Cut, complete, context); }
+                else if (eventLane) { complete(CopyPatternEventLaneSteps(context)); }
                 else if (pattern) { CopyPatternLaneSteps(0, context, complete); }
                 else { complete(CopySelectedClips(operation == seq::ApplicationCommand::Cut, context)); }
                 return;
             case seq::ApplicationCommand::Paste:
-                if (pattern && editing.HasPatternCopy) { complete(PastePatternLaneSteps(0, false, context)); }
+                if (eventLane && editing.HasPatternEventCopy) { complete(PastePatternEventLaneSteps(false, context)); }
+                else if (!eventLane && pattern && editing.HasPatternCopy) { complete(PastePatternLaneSteps(0, false, context)); }
                 else if (chords) { PasteChordsAsync(editing.SongTick, complete, context); }
                 else if (target == seq::EditCommandTarget::Arrangement && editing.HasClipCopy)
                 {
@@ -214,6 +228,11 @@ namespace winrt::midisequencer::implementation
                 return;
             case seq::ApplicationCommand::PastePatternSteps:
             case seq::ApplicationCommand::PasteAsNewPatternLane:
+                if (eventLane)
+                {
+                    complete(PastePatternEventLaneSteps(operation == seq::ApplicationCommand::PasteAsNewPatternLane, context));
+                    return;
+                }
                 complete(PastePatternLaneSteps(0,
                     operation == seq::ApplicationCommand::PasteAsNewPatternLane && !editing.PatternIsMelodic, context));
                 return;
@@ -249,6 +268,16 @@ namespace winrt::midisequencer::implementation
                 if (notes)
                 {
                     complete(ApplyRollEdit(seq::RollEdit{ std::wstring{ res::GetString(L"UndoDeleteNotes") }, editing.Notes, {} }, context));
+                }
+                else if (eventLane)
+                {
+                    complete(EditPattern(std::wstring{ res::GetString(L"UndoEditEventSteps") },
+                        [laneId = editing.PatternEventLaneId, step = editing.PatternStep](seq::PatternSettings& value)
+                        {
+                            auto const lane = std::find_if(value.EventLanes.begin(), value.EventLanes.end(),
+                                [&](seq::PatternEventLane const& candidate) { return candidate.Id == laneId; });
+                            if (lane != value.EventLanes.end()) { seq::SetEventStepOn(*lane, step, false, 0); }
+                        }, context));
                 }
                 else if (pattern)
                 {

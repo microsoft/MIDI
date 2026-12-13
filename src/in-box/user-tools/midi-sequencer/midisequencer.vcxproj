@@ -252,6 +252,7 @@
     <ClInclude Include="HooktheoryPaste.h" />
     <ClInclude Include="MusicXmlExport.h" />
     <ClInclude Include="MusicXmlImport.h" />
+    <ClInclude Include="MusicXmlLyricChoice.h" />
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceEventList.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
@@ -270,6 +271,7 @@
     <ClInclude Include="SequenceHumanize.h" />
     <ClInclude Include="SequencePatternTiming.h" />
     <ClInclude Include="SequencePatternDynamics.h" />
+    <ClInclude Include="SequencePatternEvents.h" />
     <ClInclude Include="SequencePatternSlide.h" />
     <ClInclude Include="NoteSpelling.h" />
     <ClInclude Include="NoteFieldText.h" />
@@ -544,6 +546,9 @@
     <ClCompile Include="MusicXmlImport.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="MusicXmlLyricChoice.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MainWindowMusicXml.cpp" />
     <ClCompile Include="SequenceEventList.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -568,7 +573,12 @@
     </ClCompile>
     <ClCompile Include="MainWindowPatternTiming.cpp" />
     <ClCompile Include="PatternEditorTiming.cpp" />
+    <ClCompile Include="PatternEditorEvents.cpp" />
+    <ClCompile Include="MainWindowPatternEvents.cpp" />
     <ClCompile Include="SequencePatternDynamics.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SequencePatternEvents.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowPatternDynamics.cpp" />

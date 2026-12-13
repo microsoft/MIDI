@@ -28,6 +28,7 @@ public:
     TEST_METHOD(ARestartDoesntCutTheNewNotes);
     TEST_METHOD(AMidi1NoteEndsWithOneWord);
     TEST_METHOD(StartingPartWayChasesTheChannelState);
+    TEST_METHOD(StartingPartWayLeavesOutPatternEventSteps);
     TEST_METHOD(StartupMessagesGoFirst);
     TEST_METHOD(TheMetronomeClicksOnTheBeat);
     TEST_METHOD(ClockOutSends24PulsesAQuarterNote);

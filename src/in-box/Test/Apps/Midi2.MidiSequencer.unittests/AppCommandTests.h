@@ -73,6 +73,7 @@ public:
     TEST_METHOD(HistoryNamesFollowTheCapturedTarget);
     TEST_METHOD(PasteChoicesKeepTheirReadersAndTargets);
     TEST_METHOD(PatternPasteKeepsItsExistingFallback);
+    TEST_METHOD(EventLaneCopyAndPasteUseTheirOwnCopy);
     TEST_METHOD(CapturedEditsRejectChangedTargets);
     TEST_METHOD(CapturedSelectionDoesNotDropMissingPlacements);
 };

@@ -167,6 +167,11 @@ namespace midisequencer
                 cost += sizeof(PatternLane) + lane.Steps.size() * sizeof(PatternStep);
             }
 
+            for (auto const& lane : pattern.EventLanes)
+            {
+                cost += sizeof(PatternEventLane) + lane.Steps.size() * sizeof(PatternEventStep);
+            }
+
             return cost;
         }
 

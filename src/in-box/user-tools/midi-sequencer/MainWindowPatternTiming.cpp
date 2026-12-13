@@ -107,6 +107,39 @@ namespace winrt::midisequencer::implementation
         {
             return std::find(std::begin(seq::PatternStepSizes), std::end(seq::PatternStepSizes), ticks) != std::end(seq::PatternStepSizes);
         }
+
+        // A note lane and an event lane keep their timing in the same fields, so one pop-up serves both.
+        template <typename Change>
+        void WithTimingLane(seq::PatternSettings& pattern, bool events, size_t index, Change const& change)
+        {
+            if (events)
+            {
+                if (index < pattern.EventLanes.size())
+                {
+                    change(pattern.EventLanes[index]);
+                }
+            }
+            else if (index < pattern.Lanes.size())
+            {
+                change(pattern.Lanes[index]);
+            }
+        }
+
+        struct LaneTimingView
+        {
+            std::wstring Id{};
+            int16_t Push{ 0 };
+            bool PushInTicks{ false };
+            uint8_t Swing{ 0 };
+            uint8_t SwingShown{ 50 };
+            int64_t StepTicks{ 0 };
+        };
+
+        template <typename Lane>
+        LaneTimingView ViewLaneTiming(seq::PatternSettings const& pattern, Lane const& lane)
+        {
+            return LaneTimingView{ lane.Id, lane.Push, lane.PushInTicks, lane.Swing, seq::LaneSwing(pattern, lane), lane.StepTicks };
+        }
     }
 
     _Use_decl_annotations_
@@ -371,13 +404,24 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void ClipEditorController::EditLaneTiming(std::wstring const& clipId, std::wstring const& laneId, std::function<void(seq::PatternSettings&, size_t)> const& change) noexcept
+    void ClipEditorController::EditLaneTiming(std::wstring const& clipId, std::wstring const& laneId, bool events, std::function<void(seq::PatternSettings&, size_t)> const& change) noexcept
     {
         try
         {
             if (ClipId() != clipId) { return; }
             EditPattern(std::wstring{ res::GetString(L"UndoLaneTiming") }, [&](seq::PatternSettings& pattern)
             {
+                if (events)
+                {
+                    auto const found = std::find_if(pattern.EventLanes.begin(), pattern.EventLanes.end(), [&laneId](seq::PatternEventLane const& lane) { return lane.Id == laneId; });
+                    if (found != pattern.EventLanes.end())
+                    {
+                        change(pattern, static_cast<size_t>(std::distance(pattern.EventLanes.begin(), found)));
+                    }
+
+                    return;
+                }
+
                 auto const found = std::find_if(pattern.Lanes.begin(), pattern.Lanes.end(), [&laneId](seq::PatternLane const& lane) { return lane.Id == laneId; });
                 if (found != pattern.Lanes.end())
                 {
@@ -389,43 +433,46 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void ClipEditorController::ShowLaneTimingFlyout(size_t laneIndex, foundation::Point point) noexcept
+    void ClipEditorController::ShowLaneTimingFlyout(size_t laneIndex, foundation::Point point, bool events) noexcept
     {
         try
         {
             auto const clip = seq::FindClip(App().m_doc, ClipId());
 
-            if (clip == nullptr || !clip->Pattern.has_value() || laneIndex >= clip->Pattern->Lanes.size())
+            if (clip == nullptr || !clip->Pattern.has_value() || laneIndex >= (events ? clip->Pattern->EventLanes.size() : clip->Pattern->Lanes.size()))
             {
                 return;
             }
 
             auto const& pattern = *clip->Pattern;
-            auto const& lane = pattern.Lanes[laneIndex];
             auto const clipId = clip->Id;
-            auto const laneId = lane.Id;
-            auto const edit = [defer = DeferClipEditorAction(), clipId, laneId](std::function<void(seq::PatternSettings&, size_t)> change)
+            auto const lane = events ? ViewLaneTiming(pattern, pattern.EventLanes[laneIndex]) : ViewLaneTiming(pattern, pattern.Lanes[laneIndex]);
+            auto const laneName = events ? EventLaneName(pattern.EventLanes[laneIndex]) : PatternLaneName(pattern.Lanes[laneIndex], pattern.Mode);
+            auto const edit = [defer = DeferClipEditorAction(), clipId, laneId = lane.Id, events](std::function<void(seq::PatternSettings&, size_t)> change)
             {
-                defer([clipId, laneId, change = std::move(change)](ClipEditorController& window) { window.EditLaneTiming(clipId, laneId, change); });
+                defer([clipId, laneId, events, change = std::move(change)](ClipEditorController& window) { window.EditLaneTiming(clipId, laneId, events, change); });
             };
 
-            auto panel = Panel(res::FormatString(L"LaneTimingTitleFormat", PatternLaneName(lane, pattern.Mode)), res::GetString(L"LaneTimingHelp"));
+            auto panel = Panel(res::FormatString(L"LaneTimingTitleFormat", laneName), res::GetString(L"LaneTimingHelp"));
 
             // Push or pull, and what it's measured in.
             auto const most = [](bool ticks) { return static_cast<double>(ticks ? seq::MaximumLanePushTicks : seq::MaximumLanePushMs); };
             auto push = Number(res::GetString(lane.PushInTicks ? L"LaneTimingPushTicks" : L"LaneTimingPushMs"), L"LaneTimingPushHelp",
                 -most(lane.PushInTicks), most(lane.PushInTicks), lane.Push);
-            push.ValueChanged([edit](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
+            push.ValueChanged([edit, events](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
             {
                 if (auto const value = Changed(args))
                 {
                     auto const amount = static_cast<int16_t>(std::clamp(std::lround(*value), -32768L, 32767L));
-                    edit([amount](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Push = amount; });
+                    edit([amount, events](seq::PatternSettings& edited, size_t index)
+                    {
+                        WithTimingLane(edited, events, index, [amount](auto& target) { target.Push = amount; });
+                    });
                 }
             });
 
             auto unit = Combo(L"LaneTimingUnit", L"LaneTimingUnitHelp", { res::GetString(L"LaneTimingUnitMs"), res::GetString(L"LaneTimingUnitTicks") }, lane.PushInTicks ? 1 : 0);
-            unit.SelectionChanged([edit, push, most](foundation::IInspectable const& box, auto&&)
+            unit.SelectionChanged([edit, push, most, events](foundation::IInspectable const& box, auto&&)
             {
                 try
                 {
@@ -442,10 +489,13 @@ namespace winrt::midisequencer::implementation
                     auto const after = std::clamp(std::round(ticks ? before * 1.92 : before / 1.92), -most(ticks), most(ticks));
                     auto const header = res::GetString(ticks ? L"LaneTimingPushTicks" : L"LaneTimingPushMs");
 
-                    edit([ticks, after](seq::PatternSettings& edited, size_t index)
+                    edit([ticks, after, events](seq::PatternSettings& edited, size_t index)
                     {
-                        edited.Lanes[index].PushInTicks = ticks;
-                        edited.Lanes[index].Push = static_cast<int16_t>(after);
+                        WithTimingLane(edited, events, index, [ticks, after](auto& target)
+                        {
+                            target.PushInTicks = ticks;
+                            target.Push = static_cast<int16_t>(after);
+                        });
                     });
 
                     // The box shows it too. Its own change then finds nothing left to do.
@@ -464,14 +514,17 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(unit);
 
             // Swing of its own.
-            auto swing = Number(res::GetString(L"LaneTimingSwing"), L"LaneTimingSwingHelp", seq::MinimumSwing, seq::MaximumSwing, seq::LaneSwing(pattern, lane));
+            auto swing = Number(res::GetString(L"LaneTimingSwing"), L"LaneTimingSwingHelp", seq::MinimumSwing, seq::MaximumSwing, lane.SwingShown);
             swing.IsEnabled(lane.Swing != 0);
-            swing.ValueChanged([edit](controls::NumberBox const& box, controls::NumberBoxValueChangedEventArgs const& args)
+            swing.ValueChanged([edit, events](controls::NumberBox const& box, controls::NumberBoxValueChangedEventArgs const& args)
             {
                 if (auto const value = Changed(args); value.has_value() && box.IsEnabled())
                 {
                     auto const amount = static_cast<uint8_t>(std::clamp<long>(std::lround(*value), seq::MinimumSwing, seq::MaximumSwing));
-                    edit([amount](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Swing = amount; });
+                    edit([amount, events](seq::PatternSettings& edited, size_t index)
+                    {
+                        WithTimingLane(edited, events, index, [amount](auto& target) { target.Swing = amount; });
+                    });
                 }
             });
 
@@ -479,7 +532,7 @@ namespace winrt::midisequencer::implementation
             own.Content(winrt::box_value(res::GetString(L"LaneTimingOwnSwing")));
             own.IsChecked(lane.Swing != 0);
             Describe(own, res::GetString(L"LaneTimingOwnSwing"), res::GetString(L"LaneTimingOwnSwingHelp"));
-            own.Click([edit, swing](foundation::IInspectable const& box, xaml::RoutedEventArgs const&)
+            own.Click([edit, swing, events](foundation::IInspectable const& box, xaml::RoutedEventArgs const&)
             {
                 try
                 {
@@ -488,7 +541,10 @@ namespace winrt::midisequencer::implementation
                     auto const amount = static_cast<uint8_t>(std::clamp<long>(std::lround(std::isfinite(swing.Value()) ? swing.Value() : 50.0), seq::MinimumSwing, seq::MaximumSwing));
 
                     swing.IsEnabled(on);
-                    edit([on, amount](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Swing = on ? amount : uint8_t{ 0 }; });
+                    edit([on, amount, events](seq::PatternSettings& edited, size_t index)
+                    {
+                        WithTimingLane(edited, events, index, [on, amount](auto& target) { target.Swing = on ? amount : uint8_t{ 0 }; });
+                    });
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane's swing.")
             });
@@ -496,8 +552,8 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(own);
             panel.Children().Append(swing);
 
-            // A step size of its own, for drum lanes.
-            if (pattern.Mode == seq::PatternMode::Drums)
+            // A step size of its own, for drum lanes and event lanes.
+            if (pattern.Mode == seq::PatternMode::Drums || events)
             {
                 auto const patternSize = KnownStepSize(pattern.StepTicks) ? StepSizeName(pattern.StepTicks, L"PatternStepSize") : winrt::hstring{ std::to_wstring(pattern.StepTicks) };
 
@@ -522,14 +578,24 @@ namespace winrt::midisequencer::implementation
                 }
 
                 auto stepSize = Combo(L"LaneTimingStepSize", L"LaneTimingStepSizeHelp", sizes, chosen);
-                stepSize.SelectionChanged([edit, ticks](foundation::IInspectable const& box, auto&&)
+                stepSize.SelectionChanged([edit, ticks, events](foundation::IInspectable const& box, auto&&)
                 {
                     auto const selected = box.as<controls::ComboBox>().SelectedIndex();
 
                     if (selected >= 0 && static_cast<size_t>(selected) < ticks.size())
                     {
                         auto const size = ticks[static_cast<size_t>(selected)];
-                        edit([size](seq::PatternSettings& edited, size_t index) { seq::SetLaneStepTicks(edited, index, size); });
+                        edit([size, events](seq::PatternSettings& edited, size_t index)
+                        {
+                            if (events)
+                            {
+                                seq::SetEventLaneStepTicks(edited, index, size);
+                            }
+                            else
+                            {
+                                seq::SetLaneStepTicks(edited, index, size);
+                            }
+                        });
                     }
                 });
                 panel.Children().Append(stepSize);
