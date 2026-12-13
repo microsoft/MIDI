@@ -257,7 +257,7 @@ namespace winrt::midisequencer::implementation
             seq::FocusState focus{
                 context.FocusedPane == L"pane.stage" ? seq::FocusArea::StagePane : seq::FocusArea::Main,
                 context.Focus,
-                m_patternStepByKeys && m_pattern.HasSelection() };
+                m_patternStepByKeys && m_pattern.HasAnySelection() };
             return !seq::WindowHandlesKey(seq::RouteKey(focus, { static_cast<uint32_t>(key), control }));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to check the focused part's keyboard handling.")

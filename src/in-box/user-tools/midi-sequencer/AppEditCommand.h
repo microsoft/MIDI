@@ -10,6 +10,7 @@
 #include "AppCommand.h"
 #include "ClipSelection.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 
 namespace midisequencer
 {
@@ -108,13 +109,20 @@ namespace midisequencer
         bool HasChords{ false };
         size_t SelectedChordCount{ 0 };
         std::vector<size_t> Chords{};
+        // At most one of the two lane ids is set: a note lane's or an event lane's. The step
+        // and whether it's on belong to whichever lane that is.
         std::wstring PatternLaneId{};
+        std::wstring PatternEventLaneId{};
         uint16_t PatternStep{ 0 };
         bool PatternStepOn{ false };
         bool PatternCanAddLane{ false };
+        bool PatternCanAddEventLane{ false };
         bool PatternIsMelodic{ false };
+        // Each kind of lane has its own copy. Neither pastes into the other kind.
         bool HasPatternCopy{ false };
         std::optional<PatternLaneCopy> PatternCopy{};
+        bool HasPatternEventCopy{ false };
+        std::optional<PatternEventLaneCopy> PatternEventCopy{};
         bool HasClipCopy{ false };
         bool HasClips{ false };
         uint64_t ClipCopyRevision{ 0 };

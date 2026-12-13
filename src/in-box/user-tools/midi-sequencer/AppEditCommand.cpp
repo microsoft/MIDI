@@ -128,6 +128,8 @@ namespace midisequencer
         auto const pattern = target == EditCommandTarget::Pattern;
         auto const chords = target == EditCommandTarget::Chords;
         auto const arrangement = target == EditCommandTarget::Arrangement;
+        auto const noteLane = pattern && !edit.PatternLaneId.empty();
+        auto const eventLane = pattern && !edit.PatternEventLaneId.empty();
         auto const noteDestination = (notes && edit.NotesEditable) || edit.HasTrack;
         if (operation == ApplicationCommand::Delete && (arrangement || chords) && edit.TimelinePointSelected)
         {
@@ -138,7 +140,7 @@ namespace midisequencer
         {
         case ApplicationCommand::Copy:
             return allow((notes && edit.SelectedNoteCount > 0) ||
-                (pattern && !edit.PatternLaneId.empty()) || (chords && edit.SelectedChordCount > 0) ||
+                noteLane || eventLane || (chords && edit.SelectedChordCount > 0) ||
                 (arrangement && !context.Selection.Placements.empty()), EditSelectionMessageKey);
         case ApplicationCommand::Cut:
             return allow((notes && edit.NotesEditable && edit.SelectedNoteCount > 0) ||
@@ -166,12 +168,20 @@ namespace midisequencer
         case ApplicationCommand::SelectAll:
             return allow((notes && edit.HasNotes) || (chords && edit.HasChords) || (arrangement && edit.HasClips), EditTargetMessageKey);
         case ApplicationCommand::PastePatternSteps:
-            return allow(pattern && !edit.PatternLaneId.empty() && edit.HasPatternCopy, PasteFormatMessageKey);
+            if (eventLane) { return allow(edit.HasPatternEventCopy, PasteFormatMessageKey); }
+            return allow(noteLane && edit.HasPatternCopy, PasteFormatMessageKey);
         case ApplicationCommand::PasteAsNewPatternLane:
-            return allow(pattern && !edit.PatternLaneId.empty() && edit.HasPatternCopy &&
+            if (eventLane) { return allow(edit.HasPatternEventCopy && edit.PatternCanAddEventLane, PasteFormatMessageKey); }
+            return allow(noteLane && edit.HasPatternCopy &&
                 (edit.PatternCanAddLane || edit.PatternIsMelodic), PasteFormatMessageKey);
         case ApplicationCommand::Paste:
-            if (pattern && edit.HasPatternCopy) { return allow(!edit.PatternLaneId.empty(), EditSelectionMessageKey); }
+            // An event lane with nothing of its own copied falls through to the Windows clipboard,
+            // the same as a pattern with no lane copy.
+            if (eventLane)
+            {
+                if (edit.HasPatternEventCopy) { return {}; }
+            }
+            else if (pattern && edit.HasPatternCopy) { return allow(noteLane, EditSelectionMessageKey); }
             if (arrangement && edit.HasClipCopy) { return {}; }
             break;
         default:

@@ -17,6 +17,7 @@
 #include "SequenceStrum.h"
 #include "SequenceBlockChords.h"
 #include "SequencePattern.h"
+#include "SequencePatternEvents.h"
 #include <algorithm>
 #include <cmath>
 #include <optional>
@@ -40,7 +41,8 @@ namespace midisequencer
             _In_ int64_t tick,
             _In_ RenderedKind kind,
             _In_reads_(count) uint32_t const* words,
-            _In_ uint8_t count)
+            _In_ uint8_t count,
+            _In_ RenderedOrigin origin = RenderedOrigin::Legacy)
         {
             if (messages.size() >= maximum)
             {
@@ -50,6 +52,7 @@ namespace midisequencer
             RenderedMessage message{};
             message.Tick = tick;
             message.Kind = kind;
+            message.Origin = origin;
             message.WordCount = std::min<uint8_t>(count, 4);
             std::copy_n(words, message.WordCount, message.Words.begin());
             messages.push_back(message);
@@ -327,6 +330,13 @@ namespace midisequencer
                 };
 
                 ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent, options.Fill);
+
+                // The pattern's event lanes send their own messages, tagged so chase leaves them
+                // out and so they sort after the other messages at their tick.
+                ForEachPatternEvent(clip, passStart, passEnd, pass, windowStart, windowEnd, [&](ClipEvent const& event)
+                {
+                    Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount, RenderedOrigin::PatternEventStep);
+                }, &humanize, options.Fill);
             }
             else if (generated && clip.Generator->Type == GeneratorType::Arpeggiator)
             {
@@ -558,13 +568,19 @@ namespace midisequencer
     _Use_decl_annotations_
     void BuildLaneMessage(AutomationLane const& lane, uint32_t value, uint32_t* words) noexcept
     {
-        auto const channel = static_cast<uint32_t>(lane.Channel & 0x0F) << 16;
-        auto const bank = static_cast<uint32_t>((lane.Number >> 7) & 0x7F);
-        auto const index = static_cast<uint32_t>(lane.Number & 0x7F);
+        BuildTargetMessage(lane.Target, lane.Number, lane.Channel, value, words);
+    }
+
+    _Use_decl_annotations_
+    void BuildTargetMessage(LaneTarget target, uint16_t number, uint8_t channelNumber, uint32_t value, uint32_t* words) noexcept
+    {
+        auto const channel = static_cast<uint32_t>(channelNumber & 0x0F) << 16;
+        auto const bank = static_cast<uint32_t>((number >> 7) & 0x7F);
+        auto const index = static_cast<uint32_t>(number & 0x7F);
 
         words[1] = value;
 
-        switch (lane.Target)
+        switch (target)
         {
         case LaneTarget::PitchBend:
             words[0] = 0x40E00000u | channel;
@@ -663,10 +679,7 @@ namespace midisequencer
         }
 
         std::stable_sort(messages.begin() + static_cast<ptrdiff_t>(firstNew), messages.end(),
-            [](RenderedMessage const& a, RenderedMessage const& b)
-            {
-                return a.Tick != b.Tick ? a.Tick < b.Tick : a.Kind < b.Kind;
-            });
+            [](RenderedMessage const& a, RenderedMessage const& b) { return RenderedBefore(a, b); });
     }
 
     _Use_decl_annotations_

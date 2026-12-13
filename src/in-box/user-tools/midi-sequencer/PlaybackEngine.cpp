@@ -436,7 +436,9 @@ namespace midisequencer
 
         for (auto& message : earlier)
         {
-            if (message.Kind != RenderedKind::Other || !IsChannelVoice(message.Words[0]))
+            // A pattern's event steps are only for what's still to play: a jump into the middle of a
+            // pattern doesn't send the ones that came before.
+            if (message.Kind != RenderedKind::Other || message.Origin == RenderedOrigin::PatternEventStep || !IsChannelVoice(message.Words[0]))
             {
                 continue;
             }

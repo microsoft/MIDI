@@ -37,7 +37,19 @@ namespace midisequencer
     // quarters, fifths, sixths and eighths of a beat, which covers every grid the editors offer.
     inline constexpr int64_t TicksPerQuarterNote = 960;
 
-    inline constexpr uint32_t CurrentFileVersion = 1;
+    // File versions. A file is written at the version its content needs, not at the newest this
+    // build knows, so a song that uses nothing new stays readable by older builds.
+    //
+    // Every feature that changes what a file can hold takes the next number when it lands, in the
+    // order the features land, and its use is added to MinimumFileVersion (SequenceModel.cpp). A
+    // build that reads version N holds every feature up to N. MaximumReadableFileVersion is the
+    // newest version this build holds: a file above it is "from a newer version".
+    inline constexpr uint32_t BaseFileVersion = 1;
+
+    // Typed events on a pattern's event lanes (PatternSettings::EventLanes).
+    inline constexpr uint32_t PatternEventLanesFileVersion = 2;
+
+    inline constexpr uint32_t MaximumReadableFileVersion = PatternEventLanesFileVersion;
 
     // How tall a track's or folder's row can be made (Track::Height), in pixels at 100% scaling.
     // The shortest is one line of the track's name: a compact track.
@@ -308,6 +320,56 @@ namespace midisequencer
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
 
+    // ---- pattern event lanes ----
+
+    // A step of an event lane that plays. It sends its lane's message once, with Value, at the
+    // step's time; nothing sustains, ratchets or ends. Steps that don't play aren't stored.
+    struct PatternEventStep
+    {
+        uint16_t Index{ 0 };                // which step of its lane, from 0
+        uint32_t Value{ 0 };                // 32 bits like a lane point. A program is scaled up from 7 bits.
+        uint8_t Chance{ 100 };              // percent
+        StepCondition Condition{ StepCondition::Always };
+        uint8_t Every{ 2 };                 // 2 to 16
+        uint8_t Of{ 1 };                    // 1 to Every
+        int16_t Nudge{ 0 };                 // ticks early (negative) or late, at most half a step
+
+        bool operator==(PatternEventStep const&) const = default;
+    };
+
+    // A row of a pattern that sends a controller, pitch bend, pressure, program or parameter
+    // message instead of a note. It keeps its own steps and timing, and is separate from the
+    // note lanes: they play exactly as they would without it.
+    struct PatternEventLane
+    {
+        std::wstring Id{};
+
+        // Empty uses the target's own name, such as "Controller 74".
+        std::wstring Name{};
+
+        LaneTarget Target{ LaneTarget::Controller };
+        uint16_t Number{ 0 };               // as an AutomationLane's
+
+        // 0 to 15. A destination that sets a channel overrides it, as it does for notes.
+        uint8_t Channel{ 0 };
+
+        // How many steps before the lane starts again, when lanes keep their own length.
+        uint16_t StepCount{ 16 };
+
+        bool Muted{ false };
+
+        // The lane's timing, as a note lane's is (SequencePatternTiming.h).
+        int16_t Push{ 0 };
+        bool PushInTicks{ false };
+        uint8_t Swing{ 0 };
+        int64_t StepTicks{ 0 };
+
+        // Sorted by index, one per step.
+        std::vector<PatternEventStep> Steps{};
+
+        winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+    };
+
     // ---- humanize ----
 
     // How loose a pattern's or a generator's notes are (Pete, November 28 2026: "This controls how
@@ -371,6 +433,11 @@ namespace midisequencer
         uint8_t SlideBendRange{ 12 };       // semitones each way
 
         std::vector<PatternLane> Lanes{};
+
+        // Separate rows that send typed messages (controllers, pitch bend, pressure, programs and
+        // parameters) on their own steps. Absent in a file written before the feature, which is
+        // what the note-only path plays; never part of a pattern's notes or note seeds.
+        std::vector<PatternEventLane> EventLanes{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
@@ -1261,7 +1328,9 @@ namespace midisequencer
 
     struct Sequence
     {
-        uint32_t FileVersion{ CurrentFileVersion };
+        // The version a file was read at, kept so a save never lowers it. A new sequence starts at
+        // the base: a save writes the greater of this and what the content needs.
+        uint32_t FileVersion{ BaseFileVersion };
 
         // The name exports carry. Starts out as the file name.
         std::wstring Name{};
@@ -1335,6 +1404,15 @@ namespace midisequencer
 
     // Short, readable and unique enough for a file: "t-3f2b8c1e9a7d5b30".
     std::wstring NewId(_In_ std::wstring_view prefix);
+
+    // The lowest file version that can hold what the sequence uses: BaseFileVersion for a
+    // sequence with no later feature in it, and the highest version among the features it does
+    // use otherwise. A save writes the greater of this and Sequence::FileVersion.
+    uint32_t MinimumFileVersion(_In_ Sequence const& sequence) noexcept;
+
+    // The version a save writes: never below the version the file was read at, and never below
+    // what its content needs.
+    uint32_t FileVersionToWrite(_In_ Sequence const& sequence) noexcept;
 
     // Puts a sequence into the shape the rest of the app relies on: sorted notes, events, tags,
     // tempo and meter, a tempo and meter at tick 0, values in range, one slot per scene, and no

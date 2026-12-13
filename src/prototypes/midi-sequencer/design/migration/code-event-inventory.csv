@@ -46,6 +46,7 @@
 "MainWindowNoteTools.cpp","E","F08","7","0","0","0","0","0","0","0","0","0","0","3","0","0","0","yes"
 "MainWindowPattern.cpp","E","F09","4","0","0","1","1","1","0","0","0","0","0","2","0","0","0","yes"
 "MainWindowPatternDynamics.cpp","E","F09","3","0","0","0","0","0","0","0","0","0","0","0","0","0","0","yes"
+"MainWindowPatternEvents.cpp","E","F09","3","0","0","0","0","0","0","0","0","0","0","1","0","0","0","not needed"
 "MainWindowPatternTemplates.cpp","E","F09","3","0","0","0","0","0","0","0","0","0","0","0","0","0","0","not needed"
 "MainWindowPatternTiming.cpp","E","F09","1","0","0","0","0","0","0","0","0","0","0","1","0","0","0","not needed"
 "MainWindowPerformanceStates.cpp","F","F20","8","0","0","0","0","0","0","0","0","0","0","1","0","0","0","not needed"

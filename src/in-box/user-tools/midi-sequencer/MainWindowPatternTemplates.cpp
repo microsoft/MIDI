@@ -19,6 +19,7 @@
 #include "NoteSpelling.h"
 #include "PatternTemplates.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "StringResources.h"
@@ -231,13 +232,15 @@ namespace winrt::midisequencer::implementation
                         if (replace)
                         {
                             // Settings this version doesn't know stay with the pattern, and so
-                            // do its Humanize, its timing, its dynamics and how it slides.
+                            // do its Humanize, its timing, its dynamics, how it slides and its
+                            // event lanes.
                             auto replaced = *made;
                             replaced.Unknown = pattern.Unknown;
                             replaced.Humanize = pattern.Humanize;
                             seq::KeepPatternTiming(pattern, replaced);
                             seq::KeepPatternDynamics(pattern, replaced);
                             seq::KeepPatternSlide(pattern, replaced);
+                            seq::KeepPatternEvents(pattern, replaced);
                             pattern = std::move(replaced);
                         }
                         else

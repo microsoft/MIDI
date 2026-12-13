@@ -107,6 +107,7 @@ namespace midisequencer
 
         // How far a lane is pushed or pulled at tick (in the pass), in ticks.
         int64_t Push(_In_ PatternLane const& lane, _In_ int64_t tick) const noexcept;
+        int64_t Push(_In_ int16_t push, _In_ bool inTicks, _In_ int64_t tick) const noexcept;
 
         // How much later swing plays a step. into is how far into the pass the step is written,
         // and global counts the lane's steps from the clip's start.

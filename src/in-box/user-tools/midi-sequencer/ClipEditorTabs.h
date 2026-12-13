@@ -53,14 +53,26 @@ namespace midisequencer
         bool AsText{};
     };
 
+    // Which kind of pattern lane a saved step belongs to. Note lanes and event lanes keep their
+    // own ids, so a saved step only goes back to the kind of lane it came from.
+    enum class PatternPick : uint8_t
+    {
+        None,
+        NoteLane,
+        EventLane,
+    };
+
     struct ClipEditorView
     {
         RollTool NotesTool{ RollTool::Draw };
         PatternTool StepsTool{ PatternTool::Draw };
         std::vector<Note> Notes{};
+        PatternPick PatternPicked{ PatternPick::None };
+        // The picked lane's id, of the kind PatternPicked says, and its step.
         std::wstring PatternLaneId{};
         uint16_t Step{};
         uint8_t NextNote{ 48 };
+        // The step was picked with the arrow keys, so it takes Space until a click.
         bool StepPickedByKeys{};
         std::wstring AutomationLaneId{};
         std::optional<LanePoint> Point{};
@@ -167,6 +179,20 @@ namespace midisequencer
 
     // Notes are selected by value, including multiplicity. A changed or removed note drops out.
     void KeepExistingEditorNotes(_Inout_ std::vector<Note>& selection, _In_ std::vector<Note> const& notes);
+
+    // A saved pattern step found again in the pattern as it is now: the kind of lane, its index
+    // and the step.
+    struct PatternViewPick
+    {
+        PatternPick Kind{ PatternPick::None };
+        size_t Lane{ SIZE_MAX };
+        uint16_t Step{};
+        bool StepPickedByKeys{};
+    };
+
+    // Looks for the saved lane by its id among lanes of the saved kind only. A lane that's gone, or
+    // a step past that lane's end now, gives PatternPick::None, so nothing is selected.
+    PatternViewPick FindSavedPatternPick(_In_ PatternSettings const& pattern, _In_ ClipEditorView const& view) noexcept;
 
     // Clip-wide harmony and note tools use the earliest placement, not the editor's playback target.
     int64_t FirstClipPlacementTick(_In_ Sequence const& song, _In_ std::wstring_view clipId);

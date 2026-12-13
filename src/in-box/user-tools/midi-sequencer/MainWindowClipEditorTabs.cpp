@@ -61,14 +61,27 @@ namespace winrt::midisequencer::implementation
             view.NextNote = m_pattern.NextNote();
             view.PatternX = m_pattern.Across().Value;
             view.PatternY = m_pattern.Down().Value;
+            view.PatternPicked = seq::PatternPick::None;
             view.PatternLaneId.clear();
+            view.Step = 0;
+
+            // Only one kind of lane has a selection at a time. The indexes are read without the
+            // editor's clip pointer, which a song edit can leave behind.
             auto const lane = m_pattern.SelectedLane();
+            auto const eventLaneId = m_pattern.SelectedEventLaneId();
             if (lane < clip->Pattern->Lanes.size())
             {
+                view.PatternPicked = seq::PatternPick::NoteLane;
                 view.PatternLaneId = clip->Pattern->Lanes[lane].Id;
                 view.Step = m_pattern.SelectedStep();
             }
-            view.StepPickedByKeys = m_patternStepByKeys;
+            else if (!eventLaneId.empty())
+            {
+                view.PatternPicked = seq::PatternPick::EventLane;
+                view.PatternLaneId = eventLaneId;
+                view.Step = m_pattern.SelectedEventStep();
+            }
+            view.StepPickedByKeys = m_patternStepByKeys && view.PatternPicked != seq::PatternPick::None;
         }
         else if (clip->Generator)
         {
@@ -133,13 +146,19 @@ namespace winrt::midisequencer::implementation
         {
             UsePatternTool(view.StepsTool);
             m_pattern.ClearSelection();
-            auto const& lanes = clip->Pattern->Lanes;
-            auto const lane = std::find_if(lanes.begin(), lanes.end(), [&](auto const& item) { return item.Id == view.PatternLaneId; });
-            if (lane != lanes.end() && view.Step < seq::LaneStepCount(*clip->Pattern, *lane))
+
+            // A note lane's step or an event lane's, found again by its lane's id, with the arrow
+            // keys' hold on Space that went with it.
+            auto const picked = seq::FindSavedPatternPick(*clip->Pattern, view);
+            if (picked.Kind == seq::PatternPick::NoteLane)
             {
-                m_pattern.Select(static_cast<size_t>(lane - lanes.begin()), view.Step);
-                m_patternStepByKeys = view.StepPickedByKeys;
+                m_pattern.Select(picked.Lane, picked.Step);
             }
+            else if (picked.Kind == seq::PatternPick::EventLane)
+            {
+                m_pattern.SelectEvent(picked.Lane, picked.Step);
+            }
+            m_patternStepByKeys = picked.StepPickedByKeys;
             m_pattern.SetNextNote(view.NextNote);
             m_pattern.ScrollTo(view.PatternX, view.PatternY);
             UpdatePatternInspector();

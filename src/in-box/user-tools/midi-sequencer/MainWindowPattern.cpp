@@ -14,6 +14,7 @@
 #include "SequenceHumanize.h"
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
@@ -49,13 +50,16 @@ namespace winrt::midisequencer::implementation
             uint8_t Of{ 1 };
             uint8_t FillEvery{ 4 };     // for the text of a Fill choice
 
-            bool Matches(seq::PatternStep const& step) const noexcept
+            // A note step and an event step keep their condition the same way.
+            template <typename Step>
+            bool Matches(Step const& step) const noexcept
             {
                 return step.Condition == Condition && (Condition != seq::StepCondition::Every || (step.Every == Every && step.Of == Of));
             }
         };
 
-        std::vector<ConditionChoice> ConditionChoices(seq::PatternStep const& step, uint8_t fillEvery)
+        template <typename Step>
+        std::vector<ConditionChoice> ConditionChoices(Step const& step, uint8_t fillEvery)
         {
             std::vector<ConditionChoice> choices{
                 { seq::StepCondition::Always, 2, 1 },
@@ -118,7 +122,7 @@ namespace winrt::midisequencer::implementation
         {
             return a.Mode == b.Mode && a.StepCount == b.StepCount && a.StepTicks == b.StepTicks && a.Swing == b.Swing &&
                 a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && seq::SamePatternTiming(a, b) && seq::SamePatternDynamics(a, b) &&
-                seq::SamePatternSlide(a, b) && SameSteps(a.Lanes, b.Lanes);
+                seq::SamePatternSlide(a, b) && seq::SamePatternEvents(a, b) && SameSteps(a.Lanes, b.Lanes);
         }
 
         controls::TextBlock SmallText(winrt::hstring const& text, media::Brush const& brush)
@@ -183,6 +187,9 @@ namespace winrt::midisequencer::implementation
 
             // Fill badges, the velocity strip and their undo names (MainWindowPatternDynamics.cpp).
             SetPatternDynamicsStrings(strings);
+
+            // The event lanes' add row, names, values and undo names (MainWindowPatternEvents.cpp).
+            SetPatternEventStrings(strings);
 
             m_pattern.SetStrings(std::move(strings));
 
@@ -328,12 +335,18 @@ namespace winrt::midisequencer::implementation
                 middle = std::wstring{ res::FormatString(L"PatternLineUpFormat", list, static_cast<uint64_t>(cycle), std::format(L"{:g}", std::round(bars * 10.0) / 10.0)) };
             }
 
-            // The seed matters only when a step has a chance or a condition.
+            // The seed matters only when a step has a chance or a condition, on a note or event lane.
             std::wstring right{};
 
             auto const random = std::any_of(pattern.Lanes.begin(), pattern.Lanes.end(), [](seq::PatternLane const& lane)
             {
                 return std::any_of(lane.Steps.begin(), lane.Steps.end(), [](seq::PatternStep const& step)
+                {
+                    return step.Chance < 100 || step.Condition != seq::StepCondition::Always;
+                });
+            }) || std::any_of(pattern.EventLanes.begin(), pattern.EventLanes.end(), [](seq::PatternEventLane const& lane)
+            {
+                return std::any_of(lane.Steps.begin(), lane.Steps.end(), [](seq::PatternEventStep const& step)
                 {
                     return step.Chance < 100 || step.Condition != seq::StepCondition::Always;
                 });
@@ -367,6 +380,13 @@ namespace winrt::midisequencer::implementation
 
             auto const& pattern = *clip->Pattern;
             auto const secondary = App().BrushFor(App().m_palette.Text3);
+
+            // A step of an event lane has its own settings (UpdatePatternEventInspector).
+            if (m_pattern.HasEventSelection())
+            {
+                UpdatePatternEventInspector(pattern);
+                return;
+            }
 
             if (!m_pattern.HasSelection())
             {
@@ -636,6 +656,197 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected step.")
     }
 
+    // The selected step of an event lane: on or off, its value in the target's own units, its chance,
+    // when it plays and its nudge. There's no velocity, ratchet or length: it sends once.
+    _Use_decl_annotations_
+    void ClipEditorController::UpdatePatternEventInspector(seq::PatternSettings const& pattern) noexcept
+    {
+        try
+        {
+            auto const body = Widgets().NoteInspectorBody;
+            auto const laneIndex = m_pattern.SelectedEventLane();
+            auto const index = m_pattern.SelectedEventStep();
+
+            if (laneIndex >= pattern.EventLanes.size())
+            {
+                return;
+            }
+
+            auto const& lane = pattern.EventLanes[laneIndex];
+            auto const step = seq::FindEventStep(lane, index);
+            auto const secondary = App().BrushFor(App().m_palette.Text3);
+
+            auto const number = static_cast<uint32_t>(index) + 1;
+            Widgets().NoteInspectorTitle.Text(res::FormatString(L"PatternStepTitleFormat", number, EventLaneName(lane)));
+
+            // An edit rebuilds this panel, so it runs after the control's event rather than inside it.
+            auto const later = DeferClipEditorAction();
+
+            // The step this was built for, found again by its lane's id.
+            auto const stepEdit = [later, clipId = ClipId(), laneId = lane.Id, index](std::wstring name, std::function<void(seq::PatternEventStep&)> change)
+            {
+                later([name, change, clipId, laneId, index](ClipEditorController& window) { window.EditEventStep(clipId, laneId, index, name, change); });
+            };
+
+            auto const section = [&body](xaml::UIElement const& element, double top = 10)
+            {
+                if (auto const framework = element.try_as<xaml::FrameworkElement>())
+                {
+                    framework.Margin(xaml::Thickness{ 0, top, 0, 0 });
+                }
+
+                body.Children().Append(element);
+            };
+
+            // On or off.
+            controls::ToggleSwitch plays{};
+            plays.Header(winrt::box_value(res::GetString(L"PatternStepPlays")));
+            plays.IsOn(step != nullptr);
+            plays.Toggled([later, laneId = lane.Id, index, target = lane.Target](foundation::IInspectable const& sender, auto&&)
+            {
+                auto const on = sender.as<controls::ToggleSwitch>().IsOn();
+
+                later([laneId, index, target, on](ClipEditorController& window)
+                {
+                    window.EditEventLane(laneId, std::wstring{ res::GetString(L"UndoEditEventSteps") }, [=](seq::PatternSettings& edited, size_t at)
+                    {
+                        seq::SetEventStepOn(edited.EventLanes[at], index, on, seq::DefaultEventValue(target));
+                        return true;
+                    });
+                });
+            });
+            section(plays, 0);
+
+            if (step == nullptr)
+            {
+                return;
+            }
+
+            // A number box that changes the selected step when it's committed.
+            auto const numberBox = [&](winrt::hstring const& header, double minimum, double maximum, double value, double smallChange, std::function<void(seq::PatternEventStep&, double)> apply)
+            {
+                controls::NumberBox box{};
+                box.Header(winrt::box_value(header));
+                box.Minimum(minimum);
+                box.Maximum(maximum);
+                box.SmallChange(smallChange);
+                box.LargeChange(smallChange * 10);
+                box.Value(value);
+                midiapp::UseTouchSpinButtons(box);
+                box.ValueChanged([stepEdit, header, apply](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
+                {
+                    auto const newValue = args.NewValue();
+
+                    if (!std::isfinite(newValue) || newValue == args.OldValue())
+                    {
+                        return;
+                    }
+
+                    stepEdit(std::wstring{ header }, [apply, newValue](seq::PatternEventStep& edited) { apply(edited, newValue); });
+                });
+
+                section(box);
+                return box;
+            };
+
+            // The value, in percent, plus or minus from the center for pitch bend, or the program
+            // counted from 1: the way automation lanes show it.
+            auto const target = lane.Target;
+            double minimum{};
+            double maximum{};
+
+            switch (target)
+            {
+            case seq::LaneTarget::Program:
+                minimum = 1;
+                maximum = 128;
+                break;
+
+            case seq::LaneTarget::PitchBend:
+                minimum = -100;
+                maximum = 100;
+                break;
+
+            default:
+                minimum = 0;
+                maximum = 100;
+                break;
+            }
+
+            auto const units = seq::LaneValueToUnits(target, step->Value);
+            auto const header = res::GetString(
+                target == seq::LaneTarget::Program ? L"LaneValuePromptProgram" :
+                target == seq::LaneTarget::PitchBend ? L"LaneValuePromptBend" : L"LaneValuePromptPercent");
+
+            numberBox(header, minimum, maximum, target == seq::LaneTarget::Program ? std::round(units) : std::round(units * 10.0) / 10.0, 1, [target](seq::PatternEventStep& edited, double typed)
+            {
+                if (auto const value = seq::UnitsToLaneValue(target, typed); value.has_value())
+                {
+                    edited.Value = *value;
+                }
+            });
+
+            // Chance.
+            numberBox(res::GetString(L"PatternChance"), 0, 100, step->Chance, 5, [](seq::PatternEventStep& edited, double value)
+            {
+                edited.Chance = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 100L));
+            });
+
+            if (step->Chance == 100 || step->Chance == 0)
+            {
+                section(SmallText(res::GetString(step->Chance == 100 ? L"PatternChanceAlways" : L"PatternChanceNever"), secondary), 2);
+            }
+
+            // When it plays.
+            auto const choices = ConditionChoices(*step, pattern.FillEvery);
+
+            controls::ComboBox condition{};
+            condition.Header(winrt::box_value(res::GetString(L"PatternCondition")));
+            condition.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+
+            for (size_t i = 0; i < choices.size(); ++i)
+            {
+                midiapp::AppendChoice(condition.Items(), winrt::hstring{ ConditionText(choices[i]) });
+
+                if (choices[i].Matches(*step))
+                {
+                    condition.SelectedIndex(static_cast<int32_t>(i));
+                }
+            }
+
+            condition.SelectionChanged([stepEdit, choices](foundation::IInspectable const& sender, auto&&)
+            {
+                auto const selected = sender.as<controls::ComboBox>().SelectedIndex();
+
+                if (selected < 0 || static_cast<size_t>(selected) >= choices.size())
+                {
+                    return;
+                }
+
+                auto const choice = choices[static_cast<size_t>(selected)];
+                stepEdit(std::wstring{ res::GetString(L"PatternCondition") }, [choice](seq::PatternEventStep& edited)
+                {
+                    edited.Condition = choice.Condition;
+                    edited.Every = choice.Every;
+                    edited.Of = choice.Of;
+                });
+            });
+            section(condition);
+
+            // Nudge, at most half a step either way.
+            auto const reach = static_cast<double>(seq::LaneStepTicks(pattern, lane) / 2);
+
+            auto nudge = numberBox(res::GetString(L"PatternNudge"), -reach, reach, step->Nudge, 10, [](seq::PatternEventStep& edited, double value)
+            {
+                edited.Nudge = static_cast<int16_t>(std::clamp(std::lround(value), -32768L, 32767L));
+            });
+
+            automation::AutomationProperties::SetHelpText(nudge, res::GetString(L"PatternNudgeHelp"));
+            controls::ToolTipService::SetToolTip(nudge, winrt::box_value(res::GetString(L"PatternNudgeHelp")));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected event step.")
+    }
+
     // ---------------------------------------------------------------- edits
 
     _Use_decl_annotations_
@@ -685,6 +896,20 @@ namespace winrt::midisequencer::implementation
                 return seq::CommandDone();
             }
 
+            // An edit that makes two event lanes send the same message from one track, after the
+            // track's destination has set the channel, is refused whole. One that was already that
+            // way never stops an unrelated edit.
+            if (auto const duplicate = seq::FindNewEventCollision(m_doc, clipId, *clip->Pattern, after); duplicate.has_value())
+            {
+                seq::AutomationLane target{};
+                target.Target = duplicate->Target;
+                target.Number = duplicate->Number;
+
+                ShowMessage(duplicate->TrackName.empty()
+                    ? res::FormatString(L"PatternEventDuplicateFormat", LaneName(target), duplicate->Channel + 1)
+                    : res::FormatString(L"PatternEventDuplicateOnTrackFormat", LaneName(target), duplicate->Channel + 1, duplicate->TrackName));
+                return seq::CommandFailed(seq::PatternEventDuplicateMessageKey, L"The pattern edit would make two event lanes send the same message.");
+            }
             if (m_readOnly)
             {
                 ShowMessage(res::GetString(L"ReadOnlyEdit"));
@@ -738,6 +963,66 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern.")
         return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Preparing the pattern edit threw.");
+    }
+
+    _Use_decl_annotations_
+    std::vector<seq::PatternEventCollision> MainWindow::TakeNewEventCollisions(bool opened) noexcept
+    {
+        try
+        {
+            auto now = seq::FindEventCollisions(m_doc);
+            std::vector<seq::PatternEventCollision> fresh{};
+
+            for (auto const& collision : now)
+            {
+                if (opened || std::find(m_eventCollisions.begin(), m_eventCollisions.end(), collision) == m_eventCollisions.end())
+                {
+                    fresh.push_back(collision);
+                }
+            }
+
+            m_eventCollisions = std::move(now);
+            return fresh;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the pattern event lanes for collisions.")
+        return {};
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowEventCollisions(std::vector<seq::PatternEventCollision> const& collisions) noexcept
+    {
+        try
+        {
+            if (collisions.empty())
+            {
+                return;
+            }
+
+            auto const describe = [this](seq::PatternEventCollision const& collision)
+            {
+                seq::AutomationLane target{};
+                target.Target = collision.Target;
+                target.Number = collision.Number;
+
+                auto const clip = seq::FindClip(m_doc, collision.ClipId);
+                std::wstring const clipName = clip != nullptr && !clip->Name.empty() ? clip->Name : std::wstring{ res::GetString(L"PatternEventCollisionUnnamedClip") };
+
+                return collision.TrackName.empty()
+                    ? std::wstring{ res::FormatString(collision.WithAutomation ? L"PatternEventCollisionAutomationFormat" : L"PatternEventCollisionFormat", clipName, LaneName(target), collision.Channel + 1) }
+                    : std::wstring{ res::FormatString(collision.WithAutomation ? L"PatternEventCollisionAutomationOnTrackFormat" : L"PatternEventCollisionOnTrackFormat", clipName, collision.TrackName, LaneName(target), collision.Channel + 1) };
+            };
+
+            auto text = describe(collisions.front());
+
+            if (collisions.size() > 1)
+            {
+                text = std::wstring{ res::FormatString(L"PatternEventCollisionMoreFormat", text, collisions.size() - 1) };
+            }
+
+            MIDIAPP_LOG_WARNING(text.c_str());
+            ShowMessage(winrt::hstring{ text });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern event lane collisions.")
     }
 
     _Use_decl_annotations_
@@ -1200,6 +1485,32 @@ namespace winrt::midisequencer::implementation
             args.Handled(true);
             return;
 
+        case seq::PatternTarget::EventLaneMute:
+            ToggleEventLaneMute(hit.Lane);
+            args.Handled(true);
+            return;
+
+        case seq::PatternTarget::EventLaneName:
+            // The same as a note lane's name: a right click opens the menu straight away, and a
+            // click when it's let go.
+            if (right)
+            {
+                ShowEventLaneMenu(hit.Lane, m_editorCanvas, position);
+                args.Handled(true);
+                return;
+            }
+
+            break;
+
+        case seq::PatternTarget::AddEventLane:
+            if (!right)
+            {
+                AddPatternEventLane();
+            }
+
+            args.Handled(true);
+            return;
+
         default:
             break;
         }
@@ -1268,6 +1579,7 @@ namespace winrt::midisequencer::implementation
 
         auto const position = args.GetCurrentPoint(m_editorCanvas).Position();
         auto const clickedLane = m_pattern.PressedLaneName();
+        auto const clickedEventLane = m_pattern.PressedEventLaneName();
         auto edit = m_pattern.PointerReleased(position);
         m_editorCanvas.ReleasePointerCaptures();
 
@@ -1283,6 +1595,10 @@ namespace winrt::midisequencer::implementation
             if (clickedLane.has_value())
             {
                 ShowPatternLaneMenu(*clickedLane, m_editorCanvas, position);
+            }
+            else if (clickedEventLane.has_value())
+            {
+                ShowEventLaneMenu(*clickedEventLane, m_editorCanvas, position);
             }
         }
     }
@@ -1302,7 +1618,7 @@ namespace winrt::midisequencer::implementation
 
             auto const clip = seq::FindClip(App().m_doc, ClipId());
 
-            if (clip == nullptr || !clip->Pattern.has_value() || clip->Pattern->Lanes.empty())
+            if (clip == nullptr || !clip->Pattern.has_value())
             {
                 return false;
             }
@@ -1315,8 +1631,27 @@ namespace winrt::midisequencer::implementation
                 return true;
             };
 
+            // A step of an event lane has its own keys (MainWindowPatternEvents.cpp).
+            if (m_pattern.HasEventSelection())
+            {
+                return OnPatternEventKey(key, shift);
+            }
+
+            auto const arrow = key == VirtualKey::Left || key == VirtualKey::Right || key == VirtualKey::Up || key == VirtualKey::Down;
+
+            // A pattern of event lanes only starts from the first of them.
+            if (clip->Pattern->Lanes.empty())
+            {
+                if (arrow && m_pattern.EnterEventLanes())
+                {
+                    return moved();
+                }
+
+                return false;
+            }
+
             // The first arrow picks a step to start from.
-            if (!m_pattern.HasSelection() && (key == VirtualKey::Left || key == VirtualKey::Right || key == VirtualKey::Up || key == VirtualKey::Down))
+            if (!m_pattern.HasSelection() && arrow)
             {
                 m_pattern.Select(0, 0);
                 return moved();
@@ -1378,9 +1713,18 @@ namespace winrt::midisequencer::implementation
                     return true;
                 }
 
-                m_pattern.MoveSelection(0, -direction);
+                // Down from the last lane goes on to the event lanes, if the pattern has any.
+                if (!m_pattern.MoveSelection(0, -direction) && direction < 0)
+                {
+                    m_pattern.EnterEventLanes();
+                }
+
                 return moved();
             }
+
+            case VirtualKey::PageDown:
+                // From a melodic pattern's note, which Down changes, to the event lanes.
+                return m_pattern.EnterEventLanes() ? moved() : false;
 
             case VirtualKey::Space:
             case VirtualKey::Enter:

@@ -204,10 +204,7 @@ namespace midisequencer
         }
 
         // Notes, their ends and the rest in time order, ends first at a tick, as a render gives them.
-        std::stable_sort(slice.begin(), slice.end(), [](RenderedMessage const& a, RenderedMessage const& b)
-        {
-            return a.Tick != b.Tick ? a.Tick < b.Tick : a.Kind < b.Kind;
-        });
+        std::stable_sort(slice.begin(), slice.end(), [](RenderedMessage const& a, RenderedMessage const& b) { return RenderedBefore(a, b); });
 
         return slice;
     }
@@ -281,10 +278,7 @@ namespace midisequencer
             }
         }
 
-        std::stable_sort(out.begin() + static_cast<std::ptrdiff_t>(firstOut), out.end(), [](RenderedMessage const& a, RenderedMessage const& b)
-        {
-            return a.Tick != b.Tick ? a.Tick < b.Tick : a.Kind < b.Kind;
-        });
+        std::stable_sort(out.begin() + static_cast<std::ptrdiff_t>(firstOut), out.end(), [](RenderedMessage const& a, RenderedMessage const& b) { return RenderedBefore(a, b); });
     }
 
     _Use_decl_annotations_

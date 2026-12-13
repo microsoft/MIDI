@@ -12,6 +12,8 @@
 #include "PlaybackEngine.h"
 #include "RecordingTake.h"
 #include "SequenceEdits.h"
+#include "SequencePattern.h"
+#include "SequencePatternEvents.h"
 
 #include <windows.h>
 
@@ -477,6 +479,49 @@ void PlaybackEngineTests::StartingPartWayChasesTheChannelState()
 
     // Nothing from before the start plays.
     VERIFY_IS_TRUE(NoteOns(sent).empty());
+}
+
+void PlaybackEngineTests::StartingPartWayLeavesOutPatternEventSteps()
+{
+    // A pattern whose controller lane sends at its first and its ninth step, and a message of the
+    // clip's own before the start that a chase still sends.
+    auto pattern = MakeDrumPattern();
+    pattern.EventLanes = { MakePatternEventLane(LaneTarget::Controller, 74, 0, 16) };
+    pattern.EventLanes[0].Steps = { PatternEventStep{ .Index = 0, .Value = 0x40000000 }, PatternEventStep{ .Index = 8, .Value = 0xC0000000 } };
+
+    auto sequence = KeysSequence();
+    auto& clip = sequence.Clips[0];
+    clip.Kind = ClipKind::Pattern;
+    clip.Notes.clear();
+    clip.Pattern = pattern;
+    clip.Events = { testdata::MakeEvent(100, 0x20B00764) };
+    NormalizeSequence(sequence);
+
+    auto const isCutoff = [](SentMessage const& message)
+    {
+        auto const type = message.Words[0] >> 28;
+        return (type == 0x4 || type == 0x2) && ((message.Words[0] >> 20) & 0x0F) == 0xB && ((message.Words[0] >> 8) & 0x7F) == 74;
+    };
+
+    // From the first beat of the second half of the pattern: the step before it isn't chased.
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(sequence));
+    f.Engine.Play(960);
+
+    f.Now = MusicStartsAt + 2000000;
+    f.Engine.Sweep();
+
+    auto const sent = f.Output.All();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, static_cast<size_t>(std::count_if(sent.begin(), sent.end(), isCutoff)));
+
+    auto const later = std::find_if(sent.begin(), sent.end(), isCutoff);
+    VERIFY_IS_TRUE(later->Timestamp > 0);
+
+    // What the clip's own message set before the start is still chased.
+    VERIFY_IS_TRUE(std::any_of(sent.begin(), sent.end(), [](SentMessage const& message)
+    {
+        return message.Timestamp == 0 && ((message.Words[0] >> 8) & 0x7F) == 7;
+    }));
 }
 
 void PlaybackEngineTests::StartupMessagesGoFirst()

@@ -467,6 +467,10 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_LOG_WARNING((L"song.switch: " + std::to_wstring(failed) + L" listener(s) failed").c_str());
             }
 
+            // A song that opens with two event lanes sending one message from a track plays them
+            // both, and says so unless something more important needs the message.
+            auto const collisions = TakeNewEventCollisions(true);
+
             if (fromFile)
             {
                 if (m_readOnly)
@@ -476,6 +480,10 @@ namespace winrt::midisequencer::implementation
                 else if (result.SkippedItems > 0)
                 {
                     ShowMessage(res::FormatString(L"OpenedWithSkippedFormat", result.SkippedItems));
+                }
+                else
+                {
+                    ShowEventCollisions(collisions);
                 }
 
                 try
@@ -1897,6 +1905,10 @@ namespace winrt::midisequencer::implementation
             UpdateSavedState();
             UpdateUndoButtons();
             UpdateStatusBar();
+
+            // An undo, a changed destination or a new placement can make two event lanes send the
+            // same message from one track. That's a warning, not a refusal.
+            ShowEventCollisions(TakeNewEventCollisions(false));
 
             // An import or an undo can change the tempo and meter under a stopped playhead.
             UpdateDisplays(m_position);
