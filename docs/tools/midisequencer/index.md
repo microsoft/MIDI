@@ -1023,10 +1023,12 @@ A DAWproject file can keep each note's own expression, so the MIDI 2.0 detail in
 
 When you import a DAWproject file, these come back as MIDI 2.0 messages in the clip. A note's pitch becomes per-note pitch bend, its timbre and pan become registered per-note controllers 74 and 10, and its pressure becomes polyphonic pressure. Where the file says a value slides to the next point, it comes in as small steps, 32 to a beat. Where the file doesn't say, the value holds until the next point. If a note bends further than 12 semitones, the clip gets a bend range wide enough for it, at its start. Only a MIDI 2.0 instrument hears per-note messages.
 
+Track polyphonic pressure also imports when its lane names a MIDI channel and key and uses `normalized` or `percent` units. It goes into one separate, non-looping clip per note track, at the times in the arrangement. Looping or reusing a note clip doesn't repeat that pressure. Unsupported or ambiguous lanes, and lanes with no usable points, are reported as left out.
+
 Some things don't make the trip:
 
 - **The file has no direct fields for them.** A DAWproject file has no direct fields for note attributes, per-note management, system exclusive, the bank and index of RPN and NRPN controllers, or most per-note controllers. The sequencer leaves these out. Export keeps only registered per-note controllers 74 and 10, as timbre and pan.
-- **The sequencer doesn't carry them yet.** Export leaves out start-up messages, and a MIDI 2.0 program change keeps only its program number, not its bank. Import leaves out a note's gain and formant, and polyphonic pressure that sits on a track instead of in a clip, even though the file has room for them.
+- **The sequencer doesn't carry them yet.** Export leaves out start-up messages, and a MIDI 2.0 program change keeps only its program number, not its bank. Import leaves out a note's gain and formant.
 
 Export tells you how many messages and RPN or NRPN lanes it left out. That count doesn't cover everything. It doesn't count note attributes, or the bank of a program change. So a count of zero doesn't promise that everything made the trip. Import tells you what it left out.
 
@@ -1406,7 +1408,7 @@ This preview doesn't have everything. These are known gaps:
 
 - Pattern steps can't change a controller or other settings yet, only notes.
 - Lyrics can't be in two languages at once.
-- DAWproject export leaves out start-up messages and the bank of a MIDI 2.0 program change. Its count of what it left out doesn't include note attributes or that bank. DAWproject import leaves out a note's gain and formant, and polyphonic pressure on a track, even though the file has room for them.
+- DAWproject export leaves out start-up messages and the bank of a MIDI 2.0 program change. Its count of what it left out doesn't include note attributes or that bank. DAWproject import leaves out a note's gain and formant. Track polyphonic pressure needs an explicit MIDI channel and key, plus `normalized` or `percent` units; unsupported or ambiguous lanes are reported as left out.
 - Importing a MusicXML score doesn't bring in its rehearsal marks or other words over the staff, so song and track tags you exported to a score don't come back.
 - The pattern editor shows a melodic pattern's notes as written, even when it follows the song's key and plays them moved to fit. The piano roll shows where a notes clip's notes really play, but the pattern editor doesn't yet.
 - A generator's drawings show its notes in the key it took from the song when you made it or picked **Song key**. Where the song's key is different, such as after a key change or after you change the key on the row, or where **Chord tones** moves a note onto a chord, it plays notes the drawings don't show.
