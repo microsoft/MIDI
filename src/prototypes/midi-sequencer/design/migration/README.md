@@ -65,7 +65,11 @@ Source `92c23c8753c96cf9b2194fb920b886fa05368953` passed a later Release x64 sol
 
 The EXE SHA256 is `42B9F4E374C22D2C922B722253A362307316BFF65231A77C2D0D2A3ED6CA7F40`; the PRI SHA256 is `2B173D2FA146C2D89A396FDC0E54F36D58039F75EF218C53EAD455C7F07A0BA4`.
 
-This text describes a missing chosen folder, not an unwritable existing folder. ARM64 for this increment and the text's visual layout and wrapping remain unverified. No tests or app runs were part of this build, and no broader acceptance is claimed.
+This text describes a missing chosen folder, not an unwritable existing folder. No tests or app runs were part of this build.
+
+A separate x64 UI check on this same payload passed for the exact sentence, its placement below the folder buttons and before Kind of file, and readable two-line wrapping at the default Settings size (930-pixel pane width). Nothing was clipped or overlapping. Both existing Kind of file controls and their descriptions were present, with Standard MIDI File selected. No setting changed, no file dialog opened, and no playback or recording started.
+
+Narrow-window wrapping was not established: one resize attempt reported completion but left the window size unchanged, and it was not retried. Actual recording or folder fallback behavior and ARM64 remain unverified. This partial visual result does not mark the whole Settings operation as checked.
 
 ## Measuring speed and memory
 
