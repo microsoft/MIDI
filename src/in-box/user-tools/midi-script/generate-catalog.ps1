@@ -8,11 +8,13 @@
 # Makes the MIDI Script engine's generated files from the API catalog, midi-script-api.json
 # (MIDI Script contract, section 15.17):
 #
-#   MidiScriptCatalog.g.h   the kinds, fields, bit locations and reset words the engine reads
-#   midi-script.d.ts        TypeScript declarations, so VS Code completes and checks scripts
+#   MidiScriptCatalog.g.h            the kinds, fields, bit locations and reset words the engine reads
+#   midi-script.d.ts                 TypeScript declarations, so VS Code completes and checks scripts
+#   conformance\catalog-kinds.js     a conformance test for every message type and status: what a
+#   conformance\catalog-kinds.json   script reads, what writing every friendly field does, and reset
 #
-#   pwsh -File generate-catalog.ps1           writes both files
-#   pwsh -File generate-catalog.ps1 -Check    fails if either file is out of date
+#   pwsh -File generate-catalog.ps1           writes the files
+#   pwsh -File generate-catalog.ps1 -Check    fails if any of them is out of date
 #
 # Never edit the generated files by hand. Change the catalog and run this script.
 
@@ -831,11 +833,338 @@ foreach ($global in $catalog.globals)
 
 $declarations = $d.ToString()
 
+# ============================================================================ Conformance test
+# A conformance test for every message type and status (contract sections 15.13 and 17): what a
+# script reads from each message, what writing every friendly field does, and the words reset
+# makes. The script and the expected values both come from the catalog, through the bindings,
+# so the same file checks any later engine and every host.
+
+$kindsScriptPath = Join-Path $here 'conformance\catalog-kinds.js'
+$kindsTestPath = Join-Path $here 'conformance\catalog-kinds.json'
+
+# Message sizes in words, from the UMP specification's table of message types (M2-104).
+$wordCounts = @(1, 1, 1, 2, 2, 4, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4)
+
+# The engine asks the SDK which types have a group and a channel. Types 2 and 4 have both in
+# every UMP version, so the test checks them only there.
+$groupAndChannelTypes = @(2, 4)
+
+# Something in every field. Word 1's top bit is clear, so a signed value reads as positive, and
+# the low byte of word 0 isn't 0, so a MIDI 1.0 note on stays a note on and bankValid is 1.
+$noise = @([uint64]0x0A6B354D, [uint64]0x3C5A96E1, [uint64]0x2468ACE1, [uint64]0x13579BDF)
+
+# What the write case writes to each friendly field: small enough for every field that has it.
+$writeValues = [ordered]@{
+    group = 5; channel = 6; note = 49; velocity = 82; pressure = 35; pitchBend = 119
+    controller = 20; controllerValue = 69; controllerBank = 57; controllerIndex = 40
+    program = 22; bankMsb = 91; bankLsb = 108; value = 74
+}
+
+foreach ($name in $fields)
+{
+    if (-not $writeValues.Contains($name)) { Fail "the conformance test needs a value to write to $name" }
+}
+
+$allOnes = [uint64]4294967295
+
+function BitMask([int]$width)
+{
+    if ($width -ge 32) { return $allOnes }
+    return ([uint64]1 -shl $width) - 1
+}
+
+function WidthOf($bits) { return [int]$bits[1] - [int]$bits[2] + 1 }
+
+function ReadBitsOf($words, $bits)
+{
+    return ([uint64]$words[$bits[0]] -shr [int]$bits[2]) -band (BitMask (WidthOf $bits))
+}
+
+function WriteBitsOf($words, $bits, [uint64]$value)
+{
+    $mask = (BitMask (WidthOf $bits)) -shl [int]$bits[2]
+    $keep = [uint64]$words[$bits[0]] -band ($allOnes -bxor $mask)
+    $words[$bits[0]] = ($keep -bor (($value -band (BitMask (WidthOf $bits))) -shl [int]$bits[2])) -band $allOnes
+}
+
+function PartsWidthOf($parts)
+{
+    $width = 0
+    foreach ($part in $parts) { $width += WidthOf $part }
+    return $width
+}
+
+function ReadPartsOf($words, $parts)
+{
+    if ($parts.Count -eq 1) { return ReadBitsOf $words $parts[0] }
+    return ((ReadBitsOf $words $parts[0]) -shl (WidthOf $parts[1])) -bor (ReadBitsOf $words $parts[1])
+}
+
+function WritePartsOf($words, $parts, [uint64]$value)
+{
+    if ($parts.Count -eq 1)
+    {
+        WriteBitsOf $words $parts[0] $value
+        return
+    }
+
+    WriteBitsOf $words $parts[0] ($value -shr (WidthOf $parts[1]))
+    WriteBitsOf $words $parts[1] ($value -band (BitMask (WidthOf $parts[1])))
+}
+
+foreach ($layout in $layouts)
+{
+    foreach ($name in $layout.Friendly.Keys)
+    {
+        if ($writeValues[$name] -gt (BitMask (PartsWidthOf $layout.Friendly[$name])))
+        {
+            Fail "the conformance test's value for $name doesn't fit $($layout.Kind) (type $($layout.Type))"
+        }
+    }
+}
+
+foreach ($name in 'group', 'channel')
+{
+    if ($writeValues[$name] -gt 15) { Fail "the conformance test's value for $name doesn't fit 4 bits" }
+}
+
+# The friendly field a name reaches in a layout, or $null. value is m.value: the layout's own
+# value field when it has one, or else the field its value comes from.
+function TargetOf($layout, $words, [string]$name)
+{
+    $target = $null
+
+    if ($layout.Friendly.Contains($name)) { $target = $name }
+    elseif ($name -eq 'value' -and $layout.ValueField) { $target = $layout.ValueField }
+
+    if ($target -and $layout.When.ContainsKey($target) -and (ReadBitsOf $words $layout.Raw['bankValid']) -ne 1)
+    {
+        $target = $null
+    }
+
+    return $target
+}
+
+# What shared holds after a script writes the friendly read into it: signed values below 0 stop
+# at 0, as every write of a negative number to shared does (section 7).
+function FriendlyRead($layout, $words, [string]$target)
+{
+    $value = ReadPartsOf $words $layout.Friendly[$target]
+
+    if ($target -eq $layout.ValueField -and $layout.ValueSigned -and $value -ge 2147483648) { return 0 }
+    return $value
+}
+
+$sharedNames = [System.Collections.Generic.List[string]]::new()
+foreach ($name in 'kind', 'type', 'wordCount', 'protocol', 'valueBits') { $sharedNames.Add($name) }
+foreach ($name in $fields) { $sharedNames.Add($name) }
+foreach ($name in $rawNames) { $sharedNames.Add("raw_$name") }
+
+$folded = @{}
+foreach ($name in $sharedNames)
+{
+    $key = $name.ToLowerInvariant()
+    if ($folded.ContainsKey($key)) { Fail "the conformance test's shared names $name and $($folded[$key]) differ only in case" }
+    $folded[$key] = $name
+}
+
+function Hex([uint64]$word) { return '"{0:X8}"' -f [uint32]$word }
+
+function WordsText($words, [int]$count)
+{
+    return '[' + ((0..($count - 1) | ForEach-Object { Hex $words[$_] }) -join ', ') + ']'
+}
+
+function JsonList($items) { return '[' + (($items | ForEach-Object { "`"$_`"" }) -join ', ') + ']' }
+
+$k = [System.Text.StringBuilder]::new()
+function KLine([string]$text = '') { [void]$k.Append($text).Append($nl) }
+
+KLine '"use strict";'
+KLine ''
+KLine '// Generated by generate-catalog.ps1 from midi-script-api.json. Don''t edit it by hand.'
+KLine '//'
+KLine '// Reports everything the engine reads from each message in shared. Then, when run.action is 1,'
+KLine '// writes every friendly field and forwards the message. When it''s 2, forwards a message reset'
+KLine '// to run.resetKind and run.resetProtocol instead.'
+KLine ''
+KLine "const friendly = $(JsonList $fields);"
+KLine "const raw = $(JsonList $rawNames);"
+KLine "const writes = { $((@($writeValues.Keys) | ForEach-Object { "$($_): $($writeValues[$_])" }) -join ', ') };"
+KLine 'const spare = midi.newMessage();'
+KLine ''
+KLine 'function onMessage(m) {'
+KLine '  shared.kind = m.kind;'
+KLine '  shared.type = m.type;'
+KLine '  shared.wordCount = m.wordCount;'
+KLine '  shared.protocol = m.protocol;'
+KLine '  shared.valueBits = m.valueBits;'
+KLine '  for (const name of friendly) {'
+KLine '    shared[name] = m[name];'
+KLine '  }'
+KLine '  for (const name of raw) {'
+KLine '    shared["raw_" + name] = m.raw[name];'
+KLine '  }'
+KLine '  if (run.action === 1) {'
+KLine '    for (const name of friendly) {'
+KLine '      m[name] = writes[name];'
+KLine '    }'
+KLine '  } else if (run.action === 2) {'
+KLine '    spare.reset(run.resetKind, run.resetProtocol);'
+KLine '    forward(spare);'
+KLine '    return;'
+KLine '  }'
+KLine '  forward(m);'
+KLine '}'
+
+$kindsScript = $k.ToString()
+
+# Every status of the types that have one, except type 1, whose status is a whole byte: there,
+# every status with a layout and a few without.
+$typeOneUnknown = @(0x00, 0x80, 0xF0, 0xF4, 0xF5, 0xF7, 0xF9, 0xFD)
+$cases = [System.Collections.Generic.List[string]]::new()
+
+function LayoutFor([int]$type, [int]$status)
+{
+    foreach ($layout in $layouts)
+    {
+        if ($layout.Type -eq $type -and $layout.Status -eq $status) { return $layout }
+    }
+
+    return $layouts[$fallbackIndex[$type]]
+}
+
+function AddCase([string]$name, [string]$inText, [string]$outText, [string]$sharedText)
+{
+    $text = "    {$nl      `"name`": `"$name`",$nl      `"in`": [ $inText ],$nl      `"out`": [ $outText ]"
+    if ($sharedText) { $text += ",$nl      `"sharedAfter`": { $sharedText }" }
+    $cases.Add($text + "$nl    }")
+}
+
+foreach ($typeEntry in $types)
+{
+    $type = [int]$typeEntry.type
+    $statuses = @(-1)
+
+    if ($typeEntry.PSObject.Properties['kindStatus'])
+    {
+        $statusWidth = WidthOf $typeEntry.kindStatus
+        $statuses = if ($statusWidth -le 4) { 0..((1 -shl $statusWidth) - 1) } else { @(@($layouts | Where-Object { $_.Type -eq $type -and $_.Status -ge 0 } | ForEach-Object { $_.Status }) + $typeOneUnknown | Sort-Object -Unique) }
+    }
+
+    foreach ($status in $statuses)
+    {
+        $layout = if ($status -ge 0) { LayoutFor $type $status } else { $layouts[$fallbackIndex[$type]] }
+        $count = $wordCounts[$type]
+
+        $words = [uint64[]]::new(4)
+        for ($i = 0; $i -lt 4; $i++) { $words[$i] = if ($i -lt $count) { $noise[$i] } else { [uint64]0 } }
+        WriteBitsOf $words @(0, 31, 28) $type
+        if ($status -ge 0) { WriteBitsOf $words $typeEntry.kindStatus $status }
+
+        $where = if ($status -ge 0) { "Type $type, status $status ($($layout.Kind))" } else { "Type $type ($($layout.Kind))" }
+        $hasGroupAndChannel = $groupAndChannelTypes -contains $type
+
+        $shared = [System.Collections.Generic.List[string]]::new()
+        $shared.Add("`"kind`": $($kindNumbers[$layout.Kind])")
+        $shared.Add("`"type`": $type")
+        $shared.Add("`"wordCount`": $count")
+        $shared.Add("`"protocol`": $(switch ($layout.Protocol) { 'Midi1' { 1 } 'Midi2' { 2 } default { 'null' } })")
+        $shared.Add("`"valueBits`": $(if ($layout.ValueField) { $layout.ValueBits } else { 'null' })")
+
+        foreach ($name in $fields)
+        {
+            if ($name -eq 'group' -or $name -eq 'channel')
+            {
+                if ($hasGroupAndChannel)
+                {
+                    $bits = if ($name -eq 'group') { $catalog.groupBits } else { $catalog.channelBits }
+                    $shared.Add("`"$name`": $(ReadBitsOf $words $bits)")
+                }
+
+                continue
+            }
+
+            $target = TargetOf $layout $words $name
+            $shared.Add("`"$name`": $(if ($target) { FriendlyRead $layout $words $target } else { 'null' })")
+        }
+
+        $shared.Add("`"raw_messageType`": $type")
+
+        if ($hasGroupAndChannel)
+        {
+            $shared.Add("`"raw_group`": $(ReadBitsOf $words $catalog.groupBits)")
+            $shared.Add("`"raw_channel`": $(ReadBitsOf $words $catalog.channelBits)")
+        }
+
+        foreach ($name in $layout.Raw.Keys)
+        {
+            $shared.Add("`"raw_$name`": $(ReadBitsOf $words $layout.Raw[$name])")
+        }
+
+        $wordsText = WordsText $words $count
+        AddCase "$where reads its fields" "{ `"words`": $wordsText }" "{ `"output`": 0, `"words`": $wordsText }" ($shared -join ', ')
+
+        if ($hasGroupAndChannel -and $layout.Friendly.Count -gt 0)
+        {
+            $written = [uint64[]]$words.Clone()
+
+            foreach ($name in $fields)
+            {
+                if ($name -eq 'group' -or $name -eq 'channel')
+                {
+                    $bits = if ($name -eq 'group') { $catalog.groupBits } else { $catalog.channelBits }
+                    WriteBitsOf $written $bits $writeValues[$name]
+                    continue
+                }
+
+                $target = TargetOf $layout $written $name
+                if ($target) { WritePartsOf $written $layout.Friendly[$target] $writeValues[$name] }
+            }
+
+            AddCase "$where writes every friendly field" "{ `"words`": $wordsText, `"run`": { `"action`": 1 } }" "{ `"output`": 0, `"words`": $(WordsText $written $count) }" $null
+        }
+    }
+}
+
+foreach ($layout in $layouts)
+{
+    if ($layout.Reset.Count -eq 0) { continue }
+
+    $protocols = switch ($layout.Protocol) { 'Midi1' { @(1) } 'Midi2' { @(2) } default { @(1, 2) } }
+
+    foreach ($protocol in $protocols)
+    {
+        $resetWords = [uint64[]]::new(4)
+        for ($i = 0; $i -lt $layout.Reset.Count; $i++) { $resetWords[$i] = $layout.Reset[$i] }
+        $protocolName = if ($protocol -eq 1) { 'Midi1' } else { 'Midi2' }
+
+        AddCase "reset(Kind.$($layout.Kind), Protocol.$protocolName) makes type $($layout.Type), status $($layout.Status)" `
+            "{ `"words`": [`"20903C40`"], `"run`": { `"action`": 2, `"resetKind`": $($kindNumbers[$layout.Kind]), `"resetProtocol`": $protocol } }" `
+            "{ `"output`": 0, `"words`": $(WordsText $resetWords $layout.Reset.Count) }" $null
+    }
+}
+
+$t = [System.Text.StringBuilder]::new()
+[void]$t.Append("{$nl")
+[void]$t.Append("  `"script`": `"catalog-kinds.js`",$nl")
+[void]$t.Append("  `"host`": `"patchbay`",$nl")
+[void]$t.Append("  `"names`": {$nl")
+[void]$t.Append("    `"run`": [`"action`", `"resetKind`", `"resetProtocol`"],$nl")
+[void]$t.Append("    `"shared`": $(JsonList $sharedNames)$nl")
+[void]$t.Append("  },$nl")
+[void]$t.Append("  `"cases`": [$nl")
+[void]$t.Append(($cases -join ",$nl"))
+[void]$t.Append("$nl  ]$nl}$nl")
+$kindsTest = $t.ToString()
+
 # ============================================================================ Write or check
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $outputs = @(
     @{ Path = $headerPath; Text = $header },
-    @{ Path = $typesPath; Text = $declarations }
+    @{ Path = $typesPath; Text = $declarations },
+    @{ Path = $kindsScriptPath; Text = $kindsScript },
+    @{ Path = $kindsTestPath; Text = $kindsTest }
 )
 
 $stale = @()

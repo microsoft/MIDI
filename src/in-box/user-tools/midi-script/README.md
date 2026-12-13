@@ -55,7 +55,7 @@ Every call in that table except `OnMessage` ends the notes the old copy started,
 ## Changing the API
 
 1. Change `midi-script-api.json`.
-2. Run `pwsh -File generate-catalog.ps1`.
+2. Run `pwsh -File generate-catalog.ps1`. It writes `MidiScriptCatalog.g.h`, `midi-script.d.ts`, and the conformance test for every message type and status, `conformance\catalog-kinds.js` and `.json`.
 3. Update the contract in the same change.
 4. Before you commit, `pwsh -File generate-catalog.ps1 -Check` has to pass.
 
@@ -67,7 +67,7 @@ The tests are in [`src/in-box/Test/Apps/Midi2.MidiScript.unittests`](../../Test/
 
 - **Core tests** check the pure code: fields, kinds, scales, variables, the token scan, the note tracker and the console.
 - **Engine tests** check the real QuickJS engine with real time: the interrupt stopping `while (true) {}`, the memory limit and the reload after it, the stack limit, the globals a script gets, and the step's states.
-- **Conformance tests** run every JSON file in `conformance\` with a fake clock. They check the contract, not the engine, so the same files will check any later engine and each host.
+- **Conformance tests** run every JSON file in `conformance\` with a fake clock. They check the contract, not the engine, so the same files will check any later engine and each host. `catalog-kinds.json` is generated from the catalog: for every message type and status (for type 1, whose status is a whole byte, every status the catalog knows and a sample of the rest), it checks the kind and every friendly and raw field a script reads, what writing every friendly field does to the words, and the words `reset` makes.
 
 Build the test project, then run it from the output folder:
 
@@ -84,7 +84,7 @@ The build copies `conformance\` to `MidiScriptConformance` next to the DLL. To r
 
 ## Not done yet
 
-- **Every kind in the conformance tests.** Contract section 15.13 asks for a case for every message type and status. The tests cover MIDI 1.0 and MIDI 2.0 notes and control changes so far. The catalog should generate the rest (section 17).
+- **Parts of the per-kind test.** `catalog-kinds.json` checks `group` and `channel` only on types 2 and 4, because the engine asks the SDK which other types have them. It doesn't write raw fields or read with `fullScale`; the core tests cover those.
 - **v2 and v3.** Tables, clocks, `onStart`, `onStop`, `onTick`, `onTransport`, Glass controls and SysEx aren't built. The runner rejects `tick`, `transport`, `control`, `tables` and `controls` as v2.
 - **Hosts.** No app uses the engine yet.
 - **Speed.** Nothing has been measured through `Step`.

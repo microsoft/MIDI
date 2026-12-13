@@ -1,0 +1,888 @@
+{
+  "script": "catalog-kinds.js",
+  "host": "patchbay",
+  "names": {
+    "run": ["action", "resetKind", "resetProtocol"],
+    "shared": ["kind", "type", "wordCount", "protocol", "valueBits", "group", "channel", "note", "velocity", "pressure", "pitchBend", "controller", "controllerValue", "controllerBank", "controllerIndex", "program", "bankMsb", "bankLsb", "value", "raw_messageType", "raw_group", "raw_channel", "raw_address", "raw_attributeData", "raw_attributeType", "raw_bank", "raw_bankLsb", "raw_bankMsb", "raw_bankValid", "raw_byteCount", "raw_chunkCount", "raw_chunkNumber", "raw_data", "raw_dataByte1", "raw_dataByte10", "raw_dataByte11", "raw_dataByte12", "raw_dataByte13", "raw_dataByte2", "raw_dataByte3", "raw_dataByte4", "raw_dataByte5", "raw_dataByte6", "raw_dataByte7", "raw_dataByte8", "raw_dataByte9", "raw_detach", "raw_deviceId", "raw_form", "raw_index", "raw_manufacturerId", "raw_mixedDataSetId", "raw_note", "raw_opcode", "raw_pitchBendLsb", "raw_pitchBendMsb", "raw_pressure", "raw_program", "raw_resetControllers", "raw_senderClockTime", "raw_senderClockTimestamp", "raw_song", "raw_songPositionLsb", "raw_songPositionMsb", "raw_status", "raw_statusBank", "raw_streamId", "raw_subId1", "raw_subId2", "raw_ticksPerQuarterNote", "raw_ticksSinceLastEvent", "raw_timeCode", "raw_validBytes", "raw_velocity"]
+  },
+  "cases": [
+    {
+      "name": "Type 0, status 0 (Utility) reads its fields",
+      "in": [ { "words": ["0A0B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A0B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 0 }
+    },
+    {
+      "name": "Type 0, status 1 (Utility) reads its fields",
+      "in": [ { "words": ["0A1B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A1B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 1, "raw_senderClockTime": 13645 }
+    },
+    {
+      "name": "Type 0, status 2 (Utility) reads its fields",
+      "in": [ { "words": ["0A2B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A2B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 2, "raw_senderClockTimestamp": 13645 }
+    },
+    {
+      "name": "Type 0, status 3 (Utility) reads its fields",
+      "in": [ { "words": ["0A3B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A3B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 3, "raw_ticksPerQuarterNote": 13645 }
+    },
+    {
+      "name": "Type 0, status 4 (Utility) reads its fields",
+      "in": [ { "words": ["0A4B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A4B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 4, "raw_ticksSinceLastEvent": 734541 }
+    },
+    {
+      "name": "Type 0, status 5 (Utility) reads its fields",
+      "in": [ { "words": ["0A5B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A5B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 5 }
+    },
+    {
+      "name": "Type 0, status 6 (Utility) reads its fields",
+      "in": [ { "words": ["0A6B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A6B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 6 }
+    },
+    {
+      "name": "Type 0, status 7 (Utility) reads its fields",
+      "in": [ { "words": ["0A7B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A7B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 7 }
+    },
+    {
+      "name": "Type 0, status 8 (Utility) reads its fields",
+      "in": [ { "words": ["0A8B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A8B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 8 }
+    },
+    {
+      "name": "Type 0, status 9 (Utility) reads its fields",
+      "in": [ { "words": ["0A9B354D"] } ],
+      "out": [ { "output": 0, "words": ["0A9B354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 9 }
+    },
+    {
+      "name": "Type 0, status 10 (Utility) reads its fields",
+      "in": [ { "words": ["0AAB354D"] } ],
+      "out": [ { "output": 0, "words": ["0AAB354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 10 }
+    },
+    {
+      "name": "Type 0, status 11 (Utility) reads its fields",
+      "in": [ { "words": ["0ABB354D"] } ],
+      "out": [ { "output": 0, "words": ["0ABB354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 11 }
+    },
+    {
+      "name": "Type 0, status 12 (Utility) reads its fields",
+      "in": [ { "words": ["0ACB354D"] } ],
+      "out": [ { "output": 0, "words": ["0ACB354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 12 }
+    },
+    {
+      "name": "Type 0, status 13 (Utility) reads its fields",
+      "in": [ { "words": ["0ADB354D"] } ],
+      "out": [ { "output": 0, "words": ["0ADB354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 13 }
+    },
+    {
+      "name": "Type 0, status 14 (Utility) reads its fields",
+      "in": [ { "words": ["0AEB354D"] } ],
+      "out": [ { "output": 0, "words": ["0AEB354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 14 }
+    },
+    {
+      "name": "Type 0, status 15 (Utility) reads its fields",
+      "in": [ { "words": ["0AFB354D"] } ],
+      "out": [ { "output": 0, "words": ["0AFB354D"] } ],
+      "sharedAfter": { "kind": 30, "type": 0, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 0, "raw_status": 15 }
+    },
+    {
+      "name": "Type 1, status 0 (Unknown) reads its fields",
+      "in": [ { "words": ["1A00354D"] } ],
+      "out": [ { "output": 0, "words": ["1A00354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 0 }
+    },
+    {
+      "name": "Type 1, status 128 (Unknown) reads its fields",
+      "in": [ { "words": ["1A80354D"] } ],
+      "out": [ { "output": 0, "words": ["1A80354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 128 }
+    },
+    {
+      "name": "Type 1, status 240 (Unknown) reads its fields",
+      "in": [ { "words": ["1AF0354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF0354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 240 }
+    },
+    {
+      "name": "Type 1, status 241 (TimeCode) reads its fields",
+      "in": [ { "words": ["1AF1354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF1354D"] } ],
+      "sharedAfter": { "kind": 16, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 241, "raw_timeCode": 53 }
+    },
+    {
+      "name": "Type 1, status 242 (SongPosition) reads its fields",
+      "in": [ { "words": ["1AF2354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF2354D"] } ],
+      "sharedAfter": { "kind": 17, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 242, "raw_songPositionLsb": 53, "raw_songPositionMsb": 77 }
+    },
+    {
+      "name": "Type 1, status 243 (SongSelect) reads its fields",
+      "in": [ { "words": ["1AF3354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF3354D"] } ],
+      "sharedAfter": { "kind": 18, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 243, "raw_song": 53 }
+    },
+    {
+      "name": "Type 1, status 244 (Unknown) reads its fields",
+      "in": [ { "words": ["1AF4354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF4354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 244 }
+    },
+    {
+      "name": "Type 1, status 245 (Unknown) reads its fields",
+      "in": [ { "words": ["1AF5354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF5354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 245 }
+    },
+    {
+      "name": "Type 1, status 246 (TuneRequest) reads its fields",
+      "in": [ { "words": ["1AF6354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF6354D"] } ],
+      "sharedAfter": { "kind": 19, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 246 }
+    },
+    {
+      "name": "Type 1, status 247 (Unknown) reads its fields",
+      "in": [ { "words": ["1AF7354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF7354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 247 }
+    },
+    {
+      "name": "Type 1, status 248 (TimingClock) reads its fields",
+      "in": [ { "words": ["1AF8354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF8354D"] } ],
+      "sharedAfter": { "kind": 20, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 248 }
+    },
+    {
+      "name": "Type 1, status 249 (Unknown) reads its fields",
+      "in": [ { "words": ["1AF9354D"] } ],
+      "out": [ { "output": 0, "words": ["1AF9354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 249 }
+    },
+    {
+      "name": "Type 1, status 250 (Start) reads its fields",
+      "in": [ { "words": ["1AFA354D"] } ],
+      "out": [ { "output": 0, "words": ["1AFA354D"] } ],
+      "sharedAfter": { "kind": 21, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 250 }
+    },
+    {
+      "name": "Type 1, status 251 (Continue) reads its fields",
+      "in": [ { "words": ["1AFB354D"] } ],
+      "out": [ { "output": 0, "words": ["1AFB354D"] } ],
+      "sharedAfter": { "kind": 22, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 251 }
+    },
+    {
+      "name": "Type 1, status 252 (Stop) reads its fields",
+      "in": [ { "words": ["1AFC354D"] } ],
+      "out": [ { "output": 0, "words": ["1AFC354D"] } ],
+      "sharedAfter": { "kind": 23, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 252 }
+    },
+    {
+      "name": "Type 1, status 253 (Unknown) reads its fields",
+      "in": [ { "words": ["1AFD354D"] } ],
+      "out": [ { "output": 0, "words": ["1AFD354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 253 }
+    },
+    {
+      "name": "Type 1, status 254 (ActiveSensing) reads its fields",
+      "in": [ { "words": ["1AFE354D"] } ],
+      "out": [ { "output": 0, "words": ["1AFE354D"] } ],
+      "sharedAfter": { "kind": 24, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 254 }
+    },
+    {
+      "name": "Type 1, status 255 (Reset) reads its fields",
+      "in": [ { "words": ["1AFF354D"] } ],
+      "out": [ { "output": 0, "words": ["1AFF354D"] } ],
+      "sharedAfter": { "kind": 25, "type": 1, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 1, "raw_status": 255 }
+    },
+    {
+      "name": "Type 2, status 0 (Unknown) reads its fields",
+      "in": [ { "words": ["2A0B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A0B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 0 }
+    },
+    {
+      "name": "Type 2, status 1 (Unknown) reads its fields",
+      "in": [ { "words": ["2A1B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A1B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 1 }
+    },
+    {
+      "name": "Type 2, status 2 (Unknown) reads its fields",
+      "in": [ { "words": ["2A2B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A2B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 2 }
+    },
+    {
+      "name": "Type 2, status 3 (Unknown) reads its fields",
+      "in": [ { "words": ["2A3B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A3B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 3 }
+    },
+    {
+      "name": "Type 2, status 4 (Unknown) reads its fields",
+      "in": [ { "words": ["2A4B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A4B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 4 }
+    },
+    {
+      "name": "Type 2, status 5 (Unknown) reads its fields",
+      "in": [ { "words": ["2A5B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A5B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 5 }
+    },
+    {
+      "name": "Type 2, status 6 (Unknown) reads its fields",
+      "in": [ { "words": ["2A6B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A6B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 6 }
+    },
+    {
+      "name": "Type 2, status 7 (Unknown) reads its fields",
+      "in": [ { "words": ["2A7B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A7B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 7 }
+    },
+    {
+      "name": "Type 2, status 8 (NoteOff) reads its fields",
+      "in": [ { "words": ["2A8B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A8B354D"] } ],
+      "sharedAfter": { "kind": 2, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": 7, "group": 10, "channel": 11, "note": 53, "velocity": 77, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 77, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 8, "raw_note": 53, "raw_velocity": 77 }
+    },
+    {
+      "name": "Type 2, status 8 (NoteOff) writes every friendly field",
+      "in": [ { "words": ["2A8B354D"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["2586314A"] } ]
+    },
+    {
+      "name": "Type 2, status 9 (NoteOn) reads its fields",
+      "in": [ { "words": ["2A9B354D"] } ],
+      "out": [ { "output": 0, "words": ["2A9B354D"] } ],
+      "sharedAfter": { "kind": 1, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": 7, "group": 10, "channel": 11, "note": 53, "velocity": 77, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 77, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 9, "raw_note": 53, "raw_velocity": 77 }
+    },
+    {
+      "name": "Type 2, status 9 (NoteOn) writes every friendly field",
+      "in": [ { "words": ["2A9B354D"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["2596314A"] } ]
+    },
+    {
+      "name": "Type 2, status 10 (PolyPressure) reads its fields",
+      "in": [ { "words": ["2AAB354D"] } ],
+      "out": [ { "output": 0, "words": ["2AAB354D"] } ],
+      "sharedAfter": { "kind": 3, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": 7, "group": 10, "channel": 11, "note": 53, "velocity": null, "pressure": 77, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 77, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 10, "raw_note": 53, "raw_pressure": 77 }
+    },
+    {
+      "name": "Type 2, status 10 (PolyPressure) writes every friendly field",
+      "in": [ { "words": ["2AAB354D"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["25A6314A"] } ]
+    },
+    {
+      "name": "Type 2, status 11 (ControlChange) reads its fields",
+      "in": [ { "words": ["2ABB354D"] } ],
+      "out": [ { "output": 0, "words": ["2ABB354D"] } ],
+      "sharedAfter": { "kind": 4, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": 7, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": 53, "controllerValue": 77, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 77, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 11, "raw_index": 53, "raw_data": 77 }
+    },
+    {
+      "name": "Type 2, status 11 (ControlChange) writes every friendly field",
+      "in": [ { "words": ["2ABB354D"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["25B6144A"] } ]
+    },
+    {
+      "name": "Type 2, status 12 (ProgramChange) reads its fields",
+      "in": [ { "words": ["2ACB354D"] } ],
+      "out": [ { "output": 0, "words": ["2ACB354D"] } ],
+      "sharedAfter": { "kind": 5, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": 53, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 12, "raw_program": 53 }
+    },
+    {
+      "name": "Type 2, status 12 (ProgramChange) writes every friendly field",
+      "in": [ { "words": ["2ACB354D"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["25C6164D"] } ]
+    },
+    {
+      "name": "Type 2, status 13 (ChannelPressure) reads its fields",
+      "in": [ { "words": ["2ADB354D"] } ],
+      "out": [ { "output": 0, "words": ["2ADB354D"] } ],
+      "sharedAfter": { "kind": 6, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": 7, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": 53, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 53, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 13, "raw_pressure": 53 }
+    },
+    {
+      "name": "Type 2, status 13 (ChannelPressure) writes every friendly field",
+      "in": [ { "words": ["2ADB354D"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["25D64A4D"] } ]
+    },
+    {
+      "name": "Type 2, status 14 (PitchBend) reads its fields",
+      "in": [ { "words": ["2AEB354D"] } ],
+      "out": [ { "output": 0, "words": ["2AEB354D"] } ],
+      "sharedAfter": { "kind": 7, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": 14, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": 9909, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 9909, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 14, "raw_pitchBendLsb": 53, "raw_pitchBendMsb": 77 }
+    },
+    {
+      "name": "Type 2, status 14 (PitchBend) writes every friendly field",
+      "in": [ { "words": ["2AEB354D"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["25E64A00"] } ]
+    },
+    {
+      "name": "Type 2, status 15 (Unknown) reads its fields",
+      "in": [ { "words": ["2AFB354D"] } ],
+      "out": [ { "output": 0, "words": ["2AFB354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 2, "wordCount": 1, "protocol": 1, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 2, "raw_group": 10, "raw_channel": 11, "raw_opcode": 15 }
+    },
+    {
+      "name": "Type 3 (SysEx7) reads its fields",
+      "in": [ { "words": ["3A6B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["3A6B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 26, "type": 3, "wordCount": 2, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 3, "raw_status": 6, "raw_byteCount": 11, "raw_dataByte1": 53, "raw_dataByte2": 77, "raw_dataByte3": 60, "raw_dataByte4": 90, "raw_dataByte5": 22, "raw_dataByte6": 97 }
+    },
+    {
+      "name": "Type 4, status 0 (RegisteredPerNoteController) reads its fields",
+      "in": [ { "words": ["4A0B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A0B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 13, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": 53, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": 77, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 0, "raw_note": 53, "raw_index": 77, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 0 (RegisteredPerNoteController) writes every friendly field",
+      "in": [ { "words": ["4A0B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45063128", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 1 (AssignablePerNoteController) reads its fields",
+      "in": [ { "words": ["4A1B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A1B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 14, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": 53, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": 77, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 1, "raw_note": 53, "raw_index": 77, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 1 (AssignablePerNoteController) writes every friendly field",
+      "in": [ { "words": ["4A1B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45163128", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 2 (RegisteredController) reads its fields",
+      "in": [ { "words": ["4A2B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A2B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 8, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": 53, "controllerIndex": 77, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 2, "raw_bank": 53, "raw_index": 77, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 2 (RegisteredController) writes every friendly field",
+      "in": [ { "words": ["4A2B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45263928", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 3 (AssignableController) reads its fields",
+      "in": [ { "words": ["4A3B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A3B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 9, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": 53, "controllerIndex": 77, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 3, "raw_bank": 53, "raw_index": 77, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 3 (AssignableController) writes every friendly field",
+      "in": [ { "words": ["4A3B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45363928", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 4 (RelativeRegisteredController) reads its fields",
+      "in": [ { "words": ["4A4B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A4B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 10, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": 53, "controllerIndex": 77, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 4, "raw_bank": 53, "raw_index": 77, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 4 (RelativeRegisteredController) writes every friendly field",
+      "in": [ { "words": ["4A4B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45463928", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 5 (RelativeAssignableController) reads its fields",
+      "in": [ { "words": ["4A5B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A5B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 11, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": 53, "controllerIndex": 77, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 5, "raw_bank": 53, "raw_index": 77, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 5 (RelativeAssignableController) writes every friendly field",
+      "in": [ { "words": ["4A5B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45563928", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 6 (PerNotePitchBend) reads its fields",
+      "in": [ { "words": ["4A6B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A6B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 12, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": 53, "velocity": null, "pressure": null, "pitchBend": 1012569825, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 6, "raw_note": 53, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 6 (PerNotePitchBend) writes every friendly field",
+      "in": [ { "words": ["4A6B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["4566314D", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 7 (Unknown) reads its fields",
+      "in": [ { "words": ["4A7B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A7B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 0, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 7 }
+    },
+    {
+      "name": "Type 4, status 8 (NoteOff) reads its fields",
+      "in": [ { "words": ["4A8B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A8B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 2, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 16, "group": 10, "channel": 11, "note": 53, "velocity": 15450, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 15450, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 8, "raw_note": 53, "raw_attributeType": 77, "raw_velocity": 15450, "raw_attributeData": 38625 }
+    },
+    {
+      "name": "Type 4, status 8 (NoteOff) writes every friendly field",
+      "in": [ { "words": ["4A8B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["4586314D", "004A96E1"] } ]
+    },
+    {
+      "name": "Type 4, status 9 (NoteOn) reads its fields",
+      "in": [ { "words": ["4A9B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4A9B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 1, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 16, "group": 10, "channel": 11, "note": 53, "velocity": 15450, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 15450, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 9, "raw_note": 53, "raw_attributeType": 77, "raw_velocity": 15450, "raw_attributeData": 38625 }
+    },
+    {
+      "name": "Type 4, status 9 (NoteOn) writes every friendly field",
+      "in": [ { "words": ["4A9B354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["4596314D", "004A96E1"] } ]
+    },
+    {
+      "name": "Type 4, status 10 (PolyPressure) reads its fields",
+      "in": [ { "words": ["4AAB354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4AAB354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 3, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": 53, "velocity": null, "pressure": 1012569825, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 10, "raw_note": 53, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 10 (PolyPressure) writes every friendly field",
+      "in": [ { "words": ["4AAB354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45A6314D", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 11 (ControlChange) reads its fields",
+      "in": [ { "words": ["4ABB354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4ABB354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 4, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": 53, "controllerValue": 1012569825, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 11, "raw_index": 53, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 11 (ControlChange) writes every friendly field",
+      "in": [ { "words": ["4ABB354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45B6144D", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 12 (ProgramChange) reads its fields",
+      "in": [ { "words": ["4ACB354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4ACB354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 5, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": null, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": 60, "bankMsb": 22, "bankLsb": 97, "value": null, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 12, "raw_bankValid": 1, "raw_program": 60, "raw_bankMsb": 22, "raw_bankLsb": 97 }
+    },
+    {
+      "name": "Type 4, status 12 (ProgramChange) writes every friendly field",
+      "in": [ { "words": ["4ACB354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45C6354D", "165ADBEC"] } ]
+    },
+    {
+      "name": "Type 4, status 13 (ChannelPressure) reads its fields",
+      "in": [ { "words": ["4ADB354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4ADB354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 6, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": 1012569825, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 13, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 13 (ChannelPressure) writes every friendly field",
+      "in": [ { "words": ["4ADB354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45D6354D", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 14 (PitchBend) reads its fields",
+      "in": [ { "words": ["4AEB354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4AEB354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 7, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": 32, "group": 10, "channel": 11, "note": null, "velocity": null, "pressure": null, "pitchBend": 1012569825, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": 1012569825, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 14, "raw_data": 1012569825 }
+    },
+    {
+      "name": "Type 4, status 14 (PitchBend) writes every friendly field",
+      "in": [ { "words": ["4AEB354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45E6354D", "0000004A"] } ]
+    },
+    {
+      "name": "Type 4, status 15 (PerNoteManagement) reads its fields",
+      "in": [ { "words": ["4AFB354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["4AFB354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 15, "type": 4, "wordCount": 2, "protocol": 2, "valueBits": null, "group": 10, "channel": 11, "note": 53, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 4, "raw_group": 10, "raw_channel": 11, "raw_opcode": 15, "raw_note": 53, "raw_detach": 0, "raw_resetControllers": 1 }
+    },
+    {
+      "name": "Type 4, status 15 (PerNoteManagement) writes every friendly field",
+      "in": [ { "words": ["4AFB354D", "3C5A96E1"], "run": { "action": 1 } } ],
+      "out": [ { "output": 0, "words": ["45F6314D", "3C5A96E1"] } ]
+    },
+    {
+      "name": "Type 5, status 0 (SysEx8) reads its fields",
+      "in": [ { "words": ["5A0B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A0B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 27, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 0, "raw_byteCount": 11, "raw_streamId": 53, "raw_dataByte1": 77, "raw_dataByte2": 60, "raw_dataByte3": 90, "raw_dataByte4": 150, "raw_dataByte5": 225, "raw_dataByte6": 36, "raw_dataByte7": 104, "raw_dataByte8": 172, "raw_dataByte9": 225, "raw_dataByte10": 19, "raw_dataByte11": 87, "raw_dataByte12": 155, "raw_dataByte13": 223 }
+    },
+    {
+      "name": "Type 5, status 1 (SysEx8) reads its fields",
+      "in": [ { "words": ["5A1B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A1B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 27, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 1, "raw_byteCount": 11, "raw_streamId": 53, "raw_dataByte1": 77, "raw_dataByte2": 60, "raw_dataByte3": 90, "raw_dataByte4": 150, "raw_dataByte5": 225, "raw_dataByte6": 36, "raw_dataByte7": 104, "raw_dataByte8": 172, "raw_dataByte9": 225, "raw_dataByte10": 19, "raw_dataByte11": 87, "raw_dataByte12": 155, "raw_dataByte13": 223 }
+    },
+    {
+      "name": "Type 5, status 2 (SysEx8) reads its fields",
+      "in": [ { "words": ["5A2B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A2B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 27, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 2, "raw_byteCount": 11, "raw_streamId": 53, "raw_dataByte1": 77, "raw_dataByte2": 60, "raw_dataByte3": 90, "raw_dataByte4": 150, "raw_dataByte5": 225, "raw_dataByte6": 36, "raw_dataByte7": 104, "raw_dataByte8": 172, "raw_dataByte9": 225, "raw_dataByte10": 19, "raw_dataByte11": 87, "raw_dataByte12": 155, "raw_dataByte13": 223 }
+    },
+    {
+      "name": "Type 5, status 3 (SysEx8) reads its fields",
+      "in": [ { "words": ["5A3B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A3B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 27, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 3, "raw_byteCount": 11, "raw_streamId": 53, "raw_dataByte1": 77, "raw_dataByte2": 60, "raw_dataByte3": 90, "raw_dataByte4": 150, "raw_dataByte5": 225, "raw_dataByte6": 36, "raw_dataByte7": 104, "raw_dataByte8": 172, "raw_dataByte9": 225, "raw_dataByte10": 19, "raw_dataByte11": 87, "raw_dataByte12": 155, "raw_dataByte13": 223 }
+    },
+    {
+      "name": "Type 5, status 4 (Unknown) reads its fields",
+      "in": [ { "words": ["5A4B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A4B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 4 }
+    },
+    {
+      "name": "Type 5, status 5 (Unknown) reads its fields",
+      "in": [ { "words": ["5A5B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A5B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 5 }
+    },
+    {
+      "name": "Type 5, status 6 (Unknown) reads its fields",
+      "in": [ { "words": ["5A6B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A6B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 6 }
+    },
+    {
+      "name": "Type 5, status 7 (Unknown) reads its fields",
+      "in": [ { "words": ["5A7B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A7B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 7 }
+    },
+    {
+      "name": "Type 5, status 8 (MixedDataSet) reads its fields",
+      "in": [ { "words": ["5A8B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A8B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 28, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 8, "raw_mixedDataSetId": 11, "raw_validBytes": 13645, "raw_chunkCount": 15450, "raw_chunkNumber": 38625, "raw_manufacturerId": 9320, "raw_deviceId": 44257, "raw_subId1": 4951, "raw_subId2": 39903 }
+    },
+    {
+      "name": "Type 5, status 9 (MixedDataSet) reads its fields",
+      "in": [ { "words": ["5A9B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5A9B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 28, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 9, "raw_mixedDataSetId": 11 }
+    },
+    {
+      "name": "Type 5, status 10 (Unknown) reads its fields",
+      "in": [ { "words": ["5AAB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5AAB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 10 }
+    },
+    {
+      "name": "Type 5, status 11 (Unknown) reads its fields",
+      "in": [ { "words": ["5ABB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5ABB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 11 }
+    },
+    {
+      "name": "Type 5, status 12 (Unknown) reads its fields",
+      "in": [ { "words": ["5ACB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5ACB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 12 }
+    },
+    {
+      "name": "Type 5, status 13 (Unknown) reads its fields",
+      "in": [ { "words": ["5ADB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5ADB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 13 }
+    },
+    {
+      "name": "Type 5, status 14 (Unknown) reads its fields",
+      "in": [ { "words": ["5AEB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5AEB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 14 }
+    },
+    {
+      "name": "Type 5, status 15 (Unknown) reads its fields",
+      "in": [ { "words": ["5AFB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["5AFB354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 5, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 5, "raw_status": 15 }
+    },
+    {
+      "name": "Type 6 (Unknown) reads its fields",
+      "in": [ { "words": ["6A6B354D"] } ],
+      "out": [ { "output": 0, "words": ["6A6B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 6, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 6 }
+    },
+    {
+      "name": "Type 7 (Unknown) reads its fields",
+      "in": [ { "words": ["7A6B354D"] } ],
+      "out": [ { "output": 0, "words": ["7A6B354D"] } ],
+      "sharedAfter": { "kind": 0, "type": 7, "wordCount": 1, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 7 }
+    },
+    {
+      "name": "Type 8 (Unknown) reads its fields",
+      "in": [ { "words": ["8A6B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["8A6B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 0, "type": 8, "wordCount": 2, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 8 }
+    },
+    {
+      "name": "Type 9 (Unknown) reads its fields",
+      "in": [ { "words": ["9A6B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["9A6B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 0, "type": 9, "wordCount": 2, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 9 }
+    },
+    {
+      "name": "Type 10 (Unknown) reads its fields",
+      "in": [ { "words": ["AA6B354D", "3C5A96E1"] } ],
+      "out": [ { "output": 0, "words": ["AA6B354D", "3C5A96E1"] } ],
+      "sharedAfter": { "kind": 0, "type": 10, "wordCount": 2, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 10 }
+    },
+    {
+      "name": "Type 11 (Unknown) reads its fields",
+      "in": [ { "words": ["BA6B354D", "3C5A96E1", "2468ACE1"] } ],
+      "out": [ { "output": 0, "words": ["BA6B354D", "3C5A96E1", "2468ACE1"] } ],
+      "sharedAfter": { "kind": 0, "type": 11, "wordCount": 3, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 11 }
+    },
+    {
+      "name": "Type 12 (Unknown) reads its fields",
+      "in": [ { "words": ["CA6B354D", "3C5A96E1", "2468ACE1"] } ],
+      "out": [ { "output": 0, "words": ["CA6B354D", "3C5A96E1", "2468ACE1"] } ],
+      "sharedAfter": { "kind": 0, "type": 12, "wordCount": 3, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 12 }
+    },
+    {
+      "name": "Type 13 (FlexData) reads its fields",
+      "in": [ { "words": ["DA6B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["DA6B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 29, "type": 13, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 13, "raw_form": 1, "raw_address": 2, "raw_statusBank": 53, "raw_status": 77 }
+    },
+    {
+      "name": "Type 14 (Unknown) reads its fields",
+      "in": [ { "words": ["EA6B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["EA6B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 0, "type": 14, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 14 }
+    },
+    {
+      "name": "Type 15 (Stream) reads its fields",
+      "in": [ { "words": ["FA6B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "out": [ { "output": 0, "words": ["FA6B354D", "3C5A96E1", "2468ACE1", "13579BDF"] } ],
+      "sharedAfter": { "kind": 31, "type": 15, "wordCount": 4, "protocol": null, "valueBits": null, "note": null, "velocity": null, "pressure": null, "pitchBend": null, "controller": null, "controllerValue": null, "controllerBank": null, "controllerIndex": null, "program": null, "bankMsb": null, "bankLsb": null, "value": null, "raw_messageType": 15, "raw_form": 2, "raw_status": 619 }
+    },
+    {
+      "name": "reset(Kind.TimeCode, Protocol.Midi1) makes type 1, status 241",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 16, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10F10000"] } ]
+    },
+    {
+      "name": "reset(Kind.TimeCode, Protocol.Midi2) makes type 1, status 241",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 16, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10F10000"] } ]
+    },
+    {
+      "name": "reset(Kind.SongPosition, Protocol.Midi1) makes type 1, status 242",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 17, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10F20000"] } ]
+    },
+    {
+      "name": "reset(Kind.SongPosition, Protocol.Midi2) makes type 1, status 242",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 17, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10F20000"] } ]
+    },
+    {
+      "name": "reset(Kind.SongSelect, Protocol.Midi1) makes type 1, status 243",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 18, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10F30000"] } ]
+    },
+    {
+      "name": "reset(Kind.SongSelect, Protocol.Midi2) makes type 1, status 243",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 18, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10F30000"] } ]
+    },
+    {
+      "name": "reset(Kind.TuneRequest, Protocol.Midi1) makes type 1, status 246",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 19, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10F60000"] } ]
+    },
+    {
+      "name": "reset(Kind.TuneRequest, Protocol.Midi2) makes type 1, status 246",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 19, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10F60000"] } ]
+    },
+    {
+      "name": "reset(Kind.TimingClock, Protocol.Midi1) makes type 1, status 248",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 20, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10F80000"] } ]
+    },
+    {
+      "name": "reset(Kind.TimingClock, Protocol.Midi2) makes type 1, status 248",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 20, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10F80000"] } ]
+    },
+    {
+      "name": "reset(Kind.Start, Protocol.Midi1) makes type 1, status 250",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 21, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10FA0000"] } ]
+    },
+    {
+      "name": "reset(Kind.Start, Protocol.Midi2) makes type 1, status 250",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 21, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10FA0000"] } ]
+    },
+    {
+      "name": "reset(Kind.Continue, Protocol.Midi1) makes type 1, status 251",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 22, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10FB0000"] } ]
+    },
+    {
+      "name": "reset(Kind.Continue, Protocol.Midi2) makes type 1, status 251",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 22, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10FB0000"] } ]
+    },
+    {
+      "name": "reset(Kind.Stop, Protocol.Midi1) makes type 1, status 252",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 23, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10FC0000"] } ]
+    },
+    {
+      "name": "reset(Kind.Stop, Protocol.Midi2) makes type 1, status 252",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 23, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10FC0000"] } ]
+    },
+    {
+      "name": "reset(Kind.ActiveSensing, Protocol.Midi1) makes type 1, status 254",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 24, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10FE0000"] } ]
+    },
+    {
+      "name": "reset(Kind.ActiveSensing, Protocol.Midi2) makes type 1, status 254",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 24, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10FE0000"] } ]
+    },
+    {
+      "name": "reset(Kind.Reset, Protocol.Midi1) makes type 1, status 255",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 25, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["10FF0000"] } ]
+    },
+    {
+      "name": "reset(Kind.Reset, Protocol.Midi2) makes type 1, status 255",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 25, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["10FF0000"] } ]
+    },
+    {
+      "name": "reset(Kind.NoteOff, Protocol.Midi1) makes type 2, status 8",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 2, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["20800040"] } ]
+    },
+    {
+      "name": "reset(Kind.NoteOn, Protocol.Midi1) makes type 2, status 9",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 1, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["20900040"] } ]
+    },
+    {
+      "name": "reset(Kind.PolyPressure, Protocol.Midi1) makes type 2, status 10",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 3, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["20A00000"] } ]
+    },
+    {
+      "name": "reset(Kind.ControlChange, Protocol.Midi1) makes type 2, status 11",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 4, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["20B00000"] } ]
+    },
+    {
+      "name": "reset(Kind.ProgramChange, Protocol.Midi1) makes type 2, status 12",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 5, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["20C00000"] } ]
+    },
+    {
+      "name": "reset(Kind.ChannelPressure, Protocol.Midi1) makes type 2, status 13",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 6, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["20D00000"] } ]
+    },
+    {
+      "name": "reset(Kind.PitchBend, Protocol.Midi1) makes type 2, status 14",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 7, "resetProtocol": 1 } } ],
+      "out": [ { "output": 0, "words": ["20E00040"] } ]
+    },
+    {
+      "name": "reset(Kind.RegisteredPerNoteController, Protocol.Midi2) makes type 4, status 0",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 13, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40000000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.AssignablePerNoteController, Protocol.Midi2) makes type 4, status 1",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 14, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40100000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.RegisteredController, Protocol.Midi2) makes type 4, status 2",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 8, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40200000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.AssignableController, Protocol.Midi2) makes type 4, status 3",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 9, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40300000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.RelativeRegisteredController, Protocol.Midi2) makes type 4, status 4",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 10, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40400000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.RelativeAssignableController, Protocol.Midi2) makes type 4, status 5",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 11, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40500000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.PerNotePitchBend, Protocol.Midi2) makes type 4, status 6",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 12, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40600000", "80000000"] } ]
+    },
+    {
+      "name": "reset(Kind.NoteOff, Protocol.Midi2) makes type 4, status 8",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 2, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40800000", "80000000"] } ]
+    },
+    {
+      "name": "reset(Kind.NoteOn, Protocol.Midi2) makes type 4, status 9",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 1, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40900000", "80000000"] } ]
+    },
+    {
+      "name": "reset(Kind.PolyPressure, Protocol.Midi2) makes type 4, status 10",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 3, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40A00000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.ControlChange, Protocol.Midi2) makes type 4, status 11",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 4, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40B00000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.ProgramChange, Protocol.Midi2) makes type 4, status 12",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 5, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40C00000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.ChannelPressure, Protocol.Midi2) makes type 4, status 13",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 6, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40D00000", "00000000"] } ]
+    },
+    {
+      "name": "reset(Kind.PitchBend, Protocol.Midi2) makes type 4, status 14",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 7, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40E00000", "80000000"] } ]
+    },
+    {
+      "name": "reset(Kind.PerNoteManagement, Protocol.Midi2) makes type 4, status 15",
+      "in": [ { "words": ["20903C40"], "run": { "action": 2, "resetKind": 15, "resetProtocol": 2 } } ],
+      "out": [ { "output": 0, "words": ["40F00000", "00000000"] } ]
+    }
+  ]
+}
