@@ -310,4 +310,31 @@ namespace docking
 
         return start;
     }
+
+    _Use_decl_annotations_
+    std::pair<int32_t, int32_t> RecommendedFloatSize(FloatRequest const& request, FloatChrome const& chrome)
+    {
+        // Far bigger than any screen: FloatPlacement fits the window on one.
+        auto const usable = [](double value) { return std::isfinite(value) && value > 0; };
+        auto const whole = [](double value) { return static_cast<int32_t>(std::clamp(std::ceil(value), 1.0, 32767.0)); };
+
+        if (usable(request.contentWidth) && usable(request.contentHeight))
+        {
+            return { whole(request.contentWidth + 2 * chrome.gap + chrome.frameWidth),
+                whole(request.contentHeight + 2 * chrome.gap + chrome.titleBar + chrome.frameHeight) };
+        }
+
+        if (request.width > 0 && request.height > 0)
+        {
+            return { request.width, request.height };
+        }
+
+        if (usable(request.dockedWidth) && usable(request.dockedHeight))
+        {
+            return { std::max(whole(request.dockedWidth + chrome.frameWidth), chrome.leastWidth),
+                std::max(whole(request.dockedHeight + chrome.frameHeight), chrome.leastHeight) };
+        }
+
+        return { 0, 0 };
+    }
 }

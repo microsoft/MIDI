@@ -314,6 +314,8 @@ namespace winrt::midisequencer::implementation
         void ConfigureShellAppearanceHistory(_Inout_ docking::ui::DockOptions& options);
         xaml::UIElement CreateShellFixedPane(_In_ std::wstring const& id);
         xaml::UIElement CreateShellToolbarHost();
+        // The toolbar on one row, for a first floating window that fits it (PaneSpec::floatContentSize).
+        std::optional<foundation::Size> ShellToolbarFloatSize();
         void SetUpShellToolbarRows();
         void QueueShellToolbarRows(_In_ bool force = false) noexcept;
         void BeginShellShutdown() noexcept;

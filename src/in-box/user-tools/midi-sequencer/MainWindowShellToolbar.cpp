@@ -12,6 +12,12 @@
 
 namespace winrt::midisequencer::implementation
 {
+    namespace
+    {
+        // The toolbar's grip, beside its control rows, in epx.
+        constexpr double ToolbarGripWidth = 18;
+    }
+
     // The main window's title bar (DockOptions::mainTitleContent): the menus, then Undo and Redo.
     // The buttons are the ones in MainWindow.xaml, so UpdateUndoButtons still enables them, dims
     // them when there's nothing to undo or redo, and names the step in their tooltips.
@@ -80,7 +86,7 @@ namespace winrt::midisequencer::implementation
         host.ColumnDefinitions().Append(controls::ColumnDefinition{});
 
         controls::Grid handle;
-        handle.Width(18);
+        handle.Width(ToolbarGripWidth);
         handle.Background(media::SolidColorBrush{ winrt::Microsoft::UI::Colors::Transparent() });
         handle.IsTabStop(true);
         handle.UseSystemFocusVisuals(true);
@@ -146,6 +152,20 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetColumn(TransportBar(), 1);
         host.Children().Append(TransportBar());
         return host;
+    }
+
+    std::optional<foundation::Size> MainWindow::ShellToolbarFloatSize()
+    {
+        if (m_closing || !m_transportRow) { return std::nullopt; }
+        auto const row = m_transportRow->OneRowSize();
+        if (!(row.Width > 0) || !(row.Height > 0)) { return std::nullopt; }
+        // The grip, then the transport bar with every control group on one row inside its border and padding.
+        auto const bar = TransportBar();
+        auto const padding = bar.Padding();
+        auto const border = bar.BorderThickness();
+        auto const width = ToolbarGripWidth + border.Left + padding.Left + row.Width + padding.Right + border.Right;
+        auto const height = std::max(bar.MinHeight(), border.Top + padding.Top + row.Height + padding.Bottom + border.Bottom);
+        return foundation::Size{ static_cast<float>(std::ceil(width)), static_cast<float>(std::ceil(height)) };
     }
 
     void MainWindow::SetUpShellToolbarRows()

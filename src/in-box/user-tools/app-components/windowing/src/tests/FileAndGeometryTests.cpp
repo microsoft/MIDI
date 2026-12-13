@@ -323,6 +323,92 @@ public:
             VERIFY_IS_TRUE(FloatPlacement(sources, start, TwoMonitors(), true) == start);
         }
     }
+
+    TEST_METHOD(AFirstFloatFitsTheContentThenTheSizeAskedForThenTheDockedSize)
+    {
+        using WindowSize = std::pair<int32_t, int32_t>;
+        FloatChrome const chrome{ 32, 4, 16, 8, 800, 560 };
+
+        // A toolbar's content on one row: the gap on each side, the title bar and the frame added,
+        // rounded up. It comes before a window size and a docked size.
+        FloatRequest toolbar;
+        toolbar.contentWidth = 1503.5;
+        toolbar.contentHeight = 52;
+        toolbar.width = 1000;
+        toolbar.height = 680;
+        toolbar.dockedWidth = 1900;
+        toolbar.dockedHeight = 60;
+        VERIFY_IS_TRUE(RecommendedFloatSize(toolbar, chrome) == (WindowSize{ 1528, 100 }));
+
+        // The window size asked for comes before the docked size.
+        FloatRequest settings;
+        settings.width = 1000;
+        settings.height = 680;
+        settings.dockedWidth = 300;
+        settings.dockedHeight = 200;
+        VERIFY_IS_TRUE(RecommendedFloatSize(settings, chrome) == (WindowSize{ 1000, 680 }));
+
+        // Arrangement: its docked group with the frame around it, never smaller than the least size.
+        FloatRequest arrangement;
+        arrangement.dockedWidth = 1200.2;
+        arrangement.dockedHeight = 420;
+        VERIFY_IS_TRUE(RecommendedFloatSize(arrangement, chrome) == (WindowSize{ 1217, 560 }));
+        arrangement.dockedWidth = 500;
+        arrangement.dockedHeight = 900;
+        VERIFY_IS_TRUE(RecommendedFloatSize(arrangement, chrome) == (WindowSize{ 800, 908 }));
+
+        // A content size that isn't a positive number falls through to the next size.
+        FloatRequest bad;
+        bad.contentWidth = std::numeric_limits<double>::quiet_NaN();
+        bad.contentHeight = 52;
+        bad.dockedWidth = 1200;
+        bad.dockedHeight = 600;
+        VERIFY_IS_TRUE(RecommendedFloatSize(bad, chrome) == (WindowSize{ 1216, 608 }));
+        bad.contentWidth = -1;
+        VERIFY_IS_TRUE(RecommendedFloatSize(bad, chrome) == (WindowSize{ 1216, 608 }));
+
+        // Nothing usable (a collapsed Arrangement has no docked size): 0 by 0, so the start is kept.
+        FloatRequest half;
+        half.width = 1000;
+        half.dockedHeight = 400;
+        for (auto const& none : { FloatRequest{}, half })
+        {
+            VERIFY_IS_TRUE(RecommendedFloatSize(none, chrome) == (WindowSize{ 0, 0 }));
+        }
+
+        // Far bigger than any screen stays a whole number of pixels; FloatPlacement fits it on one.
+        FloatRequest huge;
+        huge.contentWidth = 1e12;
+        huge.contentHeight = 52;
+        VERIFY_IS_TRUE(RecommendedFloatSize(huge, chrome) == (WindowSize{ 32767, 100 }));
+    }
+
+    TEST_METHOD(ARememberedFloatStillBeatsTheFirstFloatSize)
+    {
+        Placement start;
+        start.bounds = Rect{ 2600, 100, 1200, 840 };
+        start.monitor = L"\\\\.\\DISPLAY2";
+        start.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        start.dpi = 144;
+        FloatRequest toolbar;
+        toolbar.contentWidth = 1503.5;
+        toolbar.contentHeight = 52;
+        auto const [width, height] = RecommendedFloatSize(toolbar, FloatChrome{ 32, 4, 16, 8, 800, 560 });
+
+        // Not floated yet: long and narrow, the same size to the eye on a 150% monitor.
+        auto const first = FloatPlacement(FloatSources{ std::nullopt, width, height }, start, TwoMonitors());
+        VERIFY_IS_TRUE(first.bounds == (Rect{ 2600, 100, 2292, 150 }));
+
+        // Floated before: back where it was, at that size.
+        Placement remembered = first;
+        remembered.bounds = Rect{ 2700, 900, 1800, 300 };
+        auto const again = FloatPlacement(FloatSources{ remembered, width, height }, start, TwoMonitors());
+        VERIFY_IS_TRUE(again.bounds == remembered.bounds);
+
+        // A tear-off keeps the long, narrow shape under the pointer.
+        auto const torn = FloatPlacement(FloatSources{ std::nullopt, width, height }, start, TwoMonitors(), true);
+        VERIFY_IS_TRUE(torn.bounds == (Rect{ 2600, 100, 2292, 150 }));
+    }
 };
 
 class LayoutFileTests : public WEX::TestClass<LayoutFileTests>

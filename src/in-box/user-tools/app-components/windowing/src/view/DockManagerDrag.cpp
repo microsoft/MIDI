@@ -469,9 +469,10 @@ namespace docking::ui
                 key = *node->ActivePane();
             }
             Placement placement = FloatPlacement(FloatSourcesFor(key), NewFloatPlacement(cursor, width, height, grab), Monitors(), true);
-            // The pointer holds the window by its title bar, so it's never smaller than a tear-off's least size.
-            placement.bounds.width = std::max(placement.bounds.width, static_cast<int32_t>(320 * scale));
-            placement.bounds.height = std::max(placement.bounds.height, static_cast<int32_t>(240 * scale));
+            // The pointer holds the window 90 epx along its title bar, so it's never so small that the
+            // pointer is off it. A long, narrow size a pane recommends (a toolbar) stays long and narrow.
+            placement.bounds.width = std::max(placement.bounds.width, static_cast<int32_t>(2 * grab.x));
+            placement.bounds.height = std::max(placement.bounds.height, static_cast<int32_t>(2 * m_sizes.titleBarHeight * scale));
             Layout before = Snapshot();
             Layout layout = before;
             moving = wholeGroup ? layout.FloatGroup(d.group, placement) : layout.Float(d.pane, placement);

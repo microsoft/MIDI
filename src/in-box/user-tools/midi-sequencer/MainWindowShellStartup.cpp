@@ -173,6 +173,18 @@ namespace winrt::midisequencer::implementation
                 THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
                 return seq::HostPaneContent(window->CreateShellFixedPane(id), winrt::hstring{ id });
             };
+            // The toolbar first floats in a long, narrow window that fits its controls on one row,
+            // and Arrangement at its docked size, never smaller than the usual floating size.
+            if (id == L"bar.toolbar")
+            {
+                pane.floatContentSize = [weak = get_weak()]() -> std::optional<foundation::Size>
+                {
+                    auto const window = weak.get();
+                    if (!window || window->m_closing) { return std::nullopt; }
+                    return window->ShellToolbarFloatSize();
+                };
+            }
+            pane.floatAtDockedSize = id == L"pane.arrangement";
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());
         };

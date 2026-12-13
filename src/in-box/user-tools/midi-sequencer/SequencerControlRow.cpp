@@ -161,6 +161,27 @@ namespace midisequencer
         m_row->Arrange(width, force);
     }
 
+    foundation::Size SequencerControlRow::OneRowSize() const
+    {
+        auto const shown = [](xaml::FrameworkElement const& group) { return group.Visibility() == xaml::Visibility::Visible; };
+        double width{};
+        double height{};
+        size_t count{};
+        for (auto const& group : m_groups)
+        {
+            if (!shown(group)) { continue; }
+            group.Measure(foundation::Size{ std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity() });
+            auto const desired = group.DesiredSize();
+            width += desired.Width;
+            height = std::max(height, static_cast<double>(desired.Height));
+            ++count;
+        }
+        if (count > 1) { width += m_spacing * static_cast<double>(count - 1); }
+        // WrapRow pushes an end group over with an empty column, which takes one more gap.
+        if (m_endLast && !m_groups.empty() && shown(m_groups.back())) { width += m_spacing; }
+        return foundation::Size{ static_cast<float>(width), static_cast<float>(height) };
+    }
+
     _Use_decl_annotations_
     void PreserveControlFocus(xaml::FrameworkElement const& scope, xaml::Window const& host,
         std::function<void()> const& arrange)

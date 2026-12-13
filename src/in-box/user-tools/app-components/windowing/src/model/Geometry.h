@@ -91,4 +91,34 @@ namespace docking
     // maximized, and it fits on the screen: a window that follows the pointer only gets smaller,
     // so it doesn't jump away from the pointer.
     Placement FloatPlacement(_In_ FloatSources const& sources, _In_ Placement const& start, _In_ std::vector<MonitorInfo> const& monitors, _In_ bool followsPointer = false);
+
+    // What a pane asks for its first floating window (PaneSpec), in effective pixels, best first: room
+    // for its content alone in the window, a window size, or the size of its docked group. 0: not asked.
+    struct FloatRequest
+    {
+        double contentWidth = 0;
+        double contentHeight = 0;
+        int32_t width = 0;
+        int32_t height = 0;
+        double dockedWidth = 0;
+        double dockedHeight = 0;
+    };
+
+    // What a floating window adds around a pane that fills it, in effective pixels: the title bar, the
+    // gap around the dock area on each side, and the frame Windows draws around the client area (both
+    // sides together). A docked size never makes a window smaller than the least size.
+    struct FloatChrome
+    {
+        double titleBar = 0;
+        double gap = 0;
+        double frameWidth = 0;
+        double frameHeight = 0;
+        int32_t leastWidth = 0;
+        int32_t leastHeight = 0;
+    };
+
+    // The recommended size (FloatSources) for a request: the content with the gaps, title bar and frame
+    // around it; else the window size asked for; else the docked group with the frame around it (the
+    // title bar takes the tab row's place), at least the least size. 0 by 0 when nothing is asked.
+    std::pair<int32_t, int32_t> RecommendedFloatSize(_In_ FloatRequest const& request, _In_ FloatChrome const& chrome);
 }

@@ -147,6 +147,20 @@ namespace docking::ui
         int floatWidth = 0;
         int floatHeight = 0;
 
+        // Instead of floatWidth and floatHeight, the size of the pane's own content, in effective
+        // pixels, so its first floating window fits it: a toolbar's controls on one row, say. The
+        // manager adds the gap around the pane, the title bar, and the window's frame. Called on the
+        // UI thread when the pane floats and hasn't floated before. Return the size the content
+        // wants, not the size it has now (a docked toolbar may be squeezed), or nothing to use the
+        // sizes above. Don't change the layout or call the manager from it. A size that isn't a
+        // positive number counts as nothing; so does an exception, which is logged.
+        std::function<std::optional<winrt::Windows::Foundation::Size>()> floatContentSize;
+
+        // When the pane gives no size above, its first floating window is as big as its docked group
+        // (the title bar takes the tab row's place), never smaller than DockOptions::floatWidth and
+        // floatHeight. Collapsed, or not shown: those sizes. Off: the existing sizes.
+        bool floatAtDockedSize = false;
+
         // The least height the pane's content needs, in effective pixels, below its tab row: its
         // own rows and controls, never the docking library's tab row, which the manager adds once
         // for the group. Unset: the group needs what it does today (GroupMinHeight). Set: a docked
@@ -758,8 +772,9 @@ namespace docking::ui
         Rect MovingBounds(_In_ std::vector<PaneId> const& selection) const;
 
         // What a new floating window for pane can start from: where the pane last floated, and the
-        // size its PaneSpec recommends (FloatPlacement).
-        FloatSources FloatSourcesFor(_In_ PaneId const& pane) const;
+        // size its PaneSpec recommends (FloatPlacement): its content's size, its floatWidth and
+        // floatHeight, or its docked size. May call the pane's floatContentSize.
+        FloatSources FloatSourcesFor(_In_ PaneId const& pane);
         HostWindows PrepareWindows();
         void SyncWindows(_In_ HostWindows added, _In_ bool placeExisting);
         void Build(_Inout_ HostWindow& host);

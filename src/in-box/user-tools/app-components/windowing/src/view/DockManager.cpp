@@ -1046,7 +1046,7 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
-    FloatSources DockManager::FloatSourcesFor(PaneId const& pane) const
+    FloatSources DockManager::FloatSourcesFor(PaneId const& pane)
     {
         FloatSources sources;
 
@@ -1055,12 +1055,66 @@ namespace docking::ui
             sources.remembered = it->second;
         }
 
-        if (auto spec = Pane(pane))
+        auto spec = Pane(pane);
+
+        // A remembered window comes first (FloatPlacement), so the pane isn't asked.
+        if (!spec || (sources.remembered && !sources.remembered->bounds.Empty()))
         {
-            sources.recommendedWidth = spec->floatWidth;
-            sources.recommendedHeight = spec->floatHeight;
+            return sources;
         }
 
+        // Copies: the call below could register the pane again and replace its spec.
+        FloatRequest request;
+        request.width = spec->floatWidth;
+        request.height = spec->floatHeight;
+        bool const docked = spec->floatAtDockedSize;
+        auto const content = spec->floatContentSize;
+
+        if (content)
+        {
+            try
+            {
+                if (auto const size = CallApp(content))
+                {
+                    request.contentWidth = size->Width;
+                    request.contentHeight = size->Height;
+                }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                Trace(std::format(L"{}'s content size for floating failed (0x{:08X}); it floats at its other sizes", pane, static_cast<uint32_t>(wil::ResultFromCaughtException())));
+            }
+        }
+
+        // The frame is measured on the window the pane is in now; a new floating window has the same.
+        FloatChrome chrome;
+        chrome.titleBar = m_sizes.titleBarHeight;
+        chrome.gap = m_appearance.paneSpacing;
+        chrome.leastWidth = m_options.floatWidth;
+        chrome.leastHeight = m_options.floatHeight;
+        auto const place = m_layout.Find(pane);
+        auto const host = place ? Host(place->window) : nullptr;
+        double const scale = host && host->Scale() > 0 ? host->Scale() : 1.0;
+
+        if (auto const window = host ? host->AppWindow() : nullptr)
+        {
+            chrome.frameWidth = std::max(0, window.Size().Width - window.ClientSize().Width) / scale;
+            chrome.frameHeight = std::max(0, window.Size().Height - window.ClientSize().Height) / scale;
+        }
+
+        if (docked && place && !place->collapsed)
+        {
+            if (auto const bounds = MovingBounds({ pane }); !bounds.Empty())
+            {
+                request.dockedWidth = bounds.width / scale;
+                request.dockedHeight = bounds.height / scale;
+            }
+        }
+
+        auto const [width, height] = RecommendedFloatSize(request, chrome);
+        sources.recommendedWidth = width;
+        sources.recommendedHeight = height;
         return sources;
     }
 
