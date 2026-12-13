@@ -402,6 +402,61 @@ namespace settingskit
     }
 
     _Use_decl_annotations_
+    std::vector<PageResult> Catalog::SearchPages(std::wstring_view text) const
+    {
+        auto needle = Trim(text);
+        std::vector<PageResult> pages;
+
+        if (needle.empty())
+        {
+            return pages;
+        }
+
+        for (auto const& tab : m_tabs)
+        {
+            if (auto at = FindIgnoringCase(tab.title, needle); at != std::wstring_view::npos)
+            {
+                pages.push_back({ &tab, at, needle.size() });
+            }
+        }
+
+        return pages;
+    }
+
+    _Use_decl_annotations_
+    std::vector<Found> Catalog::SearchAll(std::wstring_view text) const
+    {
+        auto settings = Search(text);
+        auto pages = SearchPages(text);
+        std::vector<Found> found;
+        found.reserve(settings.size() + pages.size());
+
+        for (auto& setting : settings)
+        {
+            found.emplace_back(std::move(setting));
+        }
+
+        for (auto const& page : pages)
+        {
+            found.emplace_back(page);
+        }
+
+        return found;
+    }
+
+    _Use_decl_annotations_
+    SearchTarget TargetOf(Found const& found)
+    {
+        if (auto page = std::get_if<PageResult>(&found))
+        {
+            return page->tab ? SearchTarget{ page->tab->id, {} } : SearchTarget{};
+        }
+
+        auto result = std::get_if<SearchResult>(&found);
+        return result && result->setting ? SearchTarget{ result->setting->tab, result->setting->id } : SearchTarget{};
+    }
+
+    _Use_decl_annotations_
     size_t FindChoice(std::vector<Choice> const& choices, Value const& value)
     {
         for (size_t i = 0; i < choices.size(); i++)

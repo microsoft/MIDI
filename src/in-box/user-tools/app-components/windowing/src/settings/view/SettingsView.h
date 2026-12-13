@@ -228,7 +228,7 @@ namespace settingskit::ui
         winrt::Microsoft::UI::Xaml::Controls::Primitives::Popup m_resultsPopup{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::StackPanel m_resultRows{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_resultCount{ nullptr };
-        std::vector<SearchResult> m_found;
+        std::vector<Found> m_found;   // settings, then pages found by name
         int m_picked = -1;            // the result Enter goes to
         bool m_searchForOnce = false; // shown by the search button while the setting hides it
         bool m_selecting = false;
