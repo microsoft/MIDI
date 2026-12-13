@@ -402,18 +402,32 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowAddLaneDialog(std::wstring const& trackId, std::function<void(PickedLane const&)> picked)
+    void MainWindow::ShowAddLaneDialog(std::wstring const& trackId, std::function<void(PickedLane const&)> picked, std::optional<seq::EditorContext> invoking)
     {
-        [](winrt::com_ptr<MainWindow> strong, std::wstring trackId, std::function<void(PickedLane const&)> picked) -> winrt::fire_and_forget
+        [](winrt::com_ptr<MainWindow> strong, std::wstring trackId, std::function<void(PickedLane const&)> picked, std::optional<seq::EditorContext> invoking) -> winrt::fire_and_forget
         {
             try
             {
                 auto const song = strong->m_document.Id();
 
-                // A track's lanes, or a clip's, which play on the channel its track keeps.
+                // An editor that asked about another song has nothing to add to this one.
+                if (invoking.has_value() && invoking->Document != song)
+                {
+                    co_return;
+                }
+
+                // A track's lanes, or a clip's, which play on the channel its track keeps: the
+                // asking editor's track when one asked, otherwise the main editor's.
                 auto const track = seq::FindTrack(strong->m_doc, trackId);
                 auto const clip = track == nullptr ? seq::FindClip(strong->m_doc, trackId) : nullptr;
-                auto const player = track != nullptr ? track : strong->EditorTrack();
+                seq::Track const* player = track;
+
+                if (player == nullptr)
+                {
+                    player = invoking.has_value() ?
+                        (invoking->TrackId.empty() ? nullptr : seq::FindTrack(strong->m_doc, invoking->TrackId)) :
+                        strong->EditorTrack();
+                }
 
                 if ((track == nullptr || track->IsFolder) && clip == nullptr)
                 {
@@ -551,8 +565,15 @@ namespace winrt::midisequencer::implementation
                 }
 
                 // A pattern's event lane is made by whoever asked: it's not a lane of automation.
+                // The asking editor checks again that it still shows the same clip on the same
+                // track before it changes anything.
                 if (picked)
                 {
+                    if (invoking.has_value() && strong->m_document.Id() != invoking->Document)
+                    {
+                        co_return;
+                    }
+
                     picked(PickedLane{ target, number, laneChannel, Trim(std::wstring{ name.Text() }).substr(0, 128) });
                     co_return;
                 }
@@ -597,7 +618,7 @@ namespace winrt::midisequencer::implementation
                 });
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to add an automation lane.")
-        }(get_strong(), trackId, std::move(picked));
+        }(get_strong(), trackId, std::move(picked), std::move(invoking));
     }
 
     _Use_decl_annotations_

@@ -582,10 +582,12 @@ namespace winrt::midisequencer::implementation
         edit->SelectedNotesEditor = context.Editor;
         edit->NoteLaneSelected = m_clipLanes.HasSelection();
         edit->PatternLaneId.clear();
+        edit->PatternEventLaneId.clear();
         edit->PatternStep = 0;
         edit->PatternStepOn = false;
         edit->PatternCanAddLane = clip && clip->Pattern && clip->Pattern->Mode == seq::PatternMode::Drums &&
             clip->Pattern->Lanes.size() < seq::MaximumPatternLanes;
+        edit->PatternCanAddEventLane = clip && clip->Pattern && clip->Pattern->EventLanes.size() < seq::MaximumPatternEventLanes;
         edit->PatternIsMelodic = clip && clip->Pattern && clip->Pattern->Mode == seq::PatternMode::Melodic;
         if (clip && clip->Pattern && m_pattern.HasSelection() && m_pattern.SelectedLane() < clip->Pattern->Lanes.size())
         {
@@ -593,6 +595,14 @@ namespace winrt::midisequencer::implementation
             edit->PatternLaneId = lane.Id;
             edit->PatternStep = m_pattern.SelectedStep();
             edit->PatternStepOn = seq::FindStep(lane, edit->PatternStep) != nullptr;
+        }
+        else if (clip && clip->Pattern && m_pattern.HasEventSelection() && m_pattern.SelectedEventLane() < clip->Pattern->EventLanes.size())
+        {
+            // This editor's own event step, never the main editor's.
+            auto const& lane = clip->Pattern->EventLanes[m_pattern.SelectedEventLane()];
+            edit->PatternEventLaneId = lane.Id;
+            edit->PatternStep = m_pattern.SelectedEventStep();
+            edit->PatternStepOn = seq::FindEventStep(lane, edit->PatternStep) != nullptr;
         }
         context.Editing = std::move(edit);
         return context;
@@ -639,6 +649,21 @@ namespace winrt::midisequencer::implementation
         auto edit = std::make_shared<seq::EditCommandContext>(*context.Editing);
         auto const clip = seq::FindClip(App().m_doc, ClipId());
         edit->PatternLaneId = clip && clip->Pattern && lane < clip->Pattern->Lanes.size() ? clip->Pattern->Lanes[lane].Id : L"";
+        // A note lane's menu acts on that lane even while an event step is selected.
+        edit->PatternEventLaneId.clear();
+        context.Editing = std::move(edit);
+        return context;
+    }
+
+    _Use_decl_annotations_
+    seq::CommandContext ClipEditorController::PatternEventLaneContext(size_t lane) const
+    {
+        auto context = CaptureContext();
+        context.Focus = seq::FocusedPart::PatternEditor;
+        auto edit = std::make_shared<seq::EditCommandContext>(*context.Editing);
+        auto const clip = seq::FindClip(App().m_doc, ClipId());
+        edit->PatternLaneId.clear();
+        edit->PatternEventLaneId = clip && clip->Pattern && lane < clip->Pattern->EventLanes.size() ? clip->Pattern->EventLanes[lane].Id : L"";
         context.Editing = std::move(edit);
         return context;
     }

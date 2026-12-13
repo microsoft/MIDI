@@ -364,6 +364,8 @@ A song with event lanes is saved in a newer file format. An older sequencer warn
 
 From the keyboard, press Down from the last drum lane to go to the first event lane. In a melodic pattern, press Page Down. In an event lane, Left and Right move between steps, and Up and Down move between lanes. Space and Enter turn a step on or off, and Delete turns it off. Ctrl+Up and Ctrl+Down change the value of a step that's on, by a percent, a program or a bend step (add Shift for ten). Ctrl+Left and Ctrl+Right nudge it, and Alt+Left and Alt+Right shift the lane. Ctrl+C, Ctrl+V and Ctrl+Shift+V copy and paste, and the menu key or Shift+F10 opens the lane's menu. Each change is one step to undo.
 
+Copy and paste work the same way in a docked or floating editor, and **Edit** > **Copy** and **Paste** do it too. If you haven't copied an event lane, Ctrl+V pastes messages from the clipboard, the same as it does elsewhere. The editor remembers the selected event step when you switch to another tab or to another placement of the same pattern.
+
 ### Humanize patterns and generators
 
 <!-- screenshot needed: the Humanize button at the top of a pattern, with its pop-up open -->

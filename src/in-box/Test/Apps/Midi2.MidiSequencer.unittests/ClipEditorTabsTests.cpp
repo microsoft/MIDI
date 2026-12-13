@@ -6,6 +6,7 @@
 #include "ClipEditorTabs.h"
 #include "AppEditCommand.h"
 #include "HarmonyFollow.h"
+#include "SequencePatternEvents.h"
 
 using namespace midisequencer;
 
@@ -40,6 +41,7 @@ public:
     TEST_METHOD(OpeningOrRetargetingAnotherTabDoesNotReplaceItsNeighborsState);
     TEST_METHOD(ReplacingTheSongInvalidatesTabsEvenWhenIdsRepeat);
     TEST_METHOD(OnlySurvivingSelectedNotesAreRestored);
+    TEST_METHOD(SavedPatternStepsComeBackOnlyToTheirOwnKindOfLane);
     TEST_METHOD(PendingEditsCannotFollowFocusOrAReopenedTab);
     TEST_METHOD(QueuedControlEditsCanFollowEachOtherButNotAnOutsideEdit);
     TEST_METHOD(NotePickerFollowsOnlyItsOwnEditsToTheOriginalTab);
@@ -139,6 +141,65 @@ void ClipEditorTabsTests::OnlySurvivingSelectedNotesAreRestored()
     std::vector<Note> selected{ a, b, a };
     KeepExistingEditorNotes(selected, { c, a });
     VERIFY_IS_TRUE(selected == std::vector<Note>{ a });
+}
+
+void ClipEditorTabsTests::SavedPatternStepsComeBackOnlyToTheirOwnKindOfLane()
+{
+    PatternSettings pattern{};
+    pattern.StepCount = 16;
+    PatternLane kick{};
+    kick.Id = L"kick";
+    PatternLane snare{};
+    snare.Id = L"snare";
+    pattern.Lanes = { kick, snare };
+    auto cutoff = MakePatternEventLane(LaneTarget::Controller, 74, 0, 16);
+    cutoff.Id = L"cutoff";
+    auto bend = MakePatternEventLane(LaneTarget::PitchBend, 0, 0, 16);
+    bend.Id = L"bend";
+    pattern.EventLanes = { cutoff, bend };
+
+    ClipEditorView view{};
+    view.PatternPicked = PatternPick::EventLane;
+    view.PatternLaneId = L"bend";
+    view.Step = 5;
+    auto picked = FindSavedPatternPick(pattern, view);
+    VERIFY_IS_TRUE(picked.Kind == PatternPick::EventLane);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, picked.Lane);
+    VERIFY_ARE_EQUAL(uint16_t{ 5 }, picked.Step);
+
+    // An undo that moved the lane: it's found by its id, not where it was.
+    std::swap(pattern.EventLanes[0], pattern.EventLanes[1]);
+    picked = FindSavedPatternPick(pattern, view);
+    VERIFY_IS_TRUE(picked.Kind == PatternPick::EventLane);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, picked.Lane);
+
+    // A lane's id only counts among lanes of the saved kind.
+    view.PatternLaneId = L"kick";
+    VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+    view.PatternPicked = PatternPick::NoteLane;
+    picked = FindSavedPatternPick(pattern, view);
+    VERIFY_IS_TRUE(picked.Kind == PatternPick::NoteLane);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, picked.Lane);
+    VERIFY_ARE_EQUAL(uint16_t{ 5 }, picked.Step);
+    view.PatternLaneId = L"cutoff";
+    VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+
+    // A step past its lane's own end now restores nothing.
+    view.PatternPicked = PatternPick::EventLane;
+    view.Step = 10;
+    pattern.LanesKeepLength = true;
+    pattern.EventLanes[1].StepCount = 8;
+    VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+    pattern.EventLanes[1].StepCount = 12;
+    VERIFY_ARE_EQUAL(size_t{ 1 }, FindSavedPatternPick(pattern, view).Lane);
+
+    // Nor does a lane that's gone, or a view with nothing picked.
+    pattern.EventLanes.pop_back();
+    VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+    view.PatternPicked = PatternPick::None;
+    view.PatternLaneId = L"snare";
+    view.Step = 0;
+    VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
 }
 
 void ClipEditorTabsTests::PendingEditsCannotFollowFocusOrAReopenedTab()

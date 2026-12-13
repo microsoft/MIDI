@@ -1031,6 +1031,11 @@ namespace winrt::midisequencer::implementation
         // An event lane copied inside the app. It never pastes into a note lane, or the other way.
         std::optional<seq::PatternEventLaneCopy> m_patternEventLaneClipboard{};
 
+        // Copy and paste of an event lane, for the lane the captured context names
+        // (MainWindowPatternEvents.cpp). The shared edit commands and an event lane's menu both use these.
+        seq::CommandResult CopyPatternEventLaneSteps(_In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult PastePatternEventLaneSteps(_In_ bool asNewLane, _In_ seq::CommandContext const& context) noexcept;
+
         void UpdateArpeggiatorRoutes() noexcept;
         std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_opt_ seq::PlayedHarmony const* harmony) noexcept;
         void RecordArpeggiatedNotes() noexcept;
@@ -1066,8 +1071,10 @@ namespace winrt::midisequencer::implementation
             std::wstring Name{};
         };
 
-        // With picked set, the dialog for a clip hands the choice to it instead of adding a lane of automation.
-        void ShowAddLaneDialog(_In_ std::wstring const& trackId, _In_ std::function<void(PickedLane const&)> picked = {});
+        // With picked set, the dialog for a clip hands the choice to it instead of adding a lane of
+        // automation. A clip editor that asks passes its own context: its track, not whichever
+        // editor was used last, decides whether the dialog asks for a channel.
+        void ShowAddLaneDialog(_In_ std::wstring const& trackId, _In_ std::function<void(PickedLane const&)> picked = {}, _In_ std::optional<seq::EditorContext> invoking = std::nullopt);
         seq::CommandResult EditLanes(_In_ std::wstring const& trackId, _In_ std::wstring const& name, _In_ std::function<void(std::vector<seq::AutomationLane>&)> const& edit);
         void RenameLane(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId);
         void ShowLaneRowMenu(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId, _In_ std::optional<seq::LanePoint> addAt, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);

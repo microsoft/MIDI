@@ -156,6 +156,7 @@ namespace winrt::midisequencer::implementation
         void CopyPatternLaneSteps(_In_ size_t lane);
         void PastePatternLaneSteps(_In_ size_t lane, _In_ bool asNewLane);
         seq::CommandContext PatternLaneContext(_In_ size_t lane) const;
+        seq::CommandContext PatternEventLaneContext(_In_ size_t lane) const;
 
         MainWindow* m_owner{};
         bool m_retired{};

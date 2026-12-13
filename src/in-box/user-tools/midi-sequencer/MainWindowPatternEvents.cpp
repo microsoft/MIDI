@@ -145,6 +145,8 @@ namespace winrt::midisequencer::implementation
 
             // The dialog is the one that adds a lane of automation, which hands the choice back
             // instead. It can outlive the clip, so the change waits until it's known to still apply.
+            // It's told which editor asked, so this editor's track decides whether it asks for a
+            // channel, even when another editor was used since.
             auto const later = DeferClipEditorAction();
 
             App().ShowAddLaneDialog(ClipId(), [later](MainWindow::PickedLane const& picked)
@@ -163,7 +165,7 @@ namespace winrt::midisequencer::implementation
                         pattern.EventLanes.push_back(std::move(lane));
                     });
                 });
-            });
+            }, seq::EditorContext{ App().m_document.Id(), ClipId(), TrackId() });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add an event lane.")
     }
@@ -227,30 +229,14 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- copy and paste
 
+    // The keys and the lane's menu capture this editor's context for the lane, then share one path
+    // with the Edit commands, so a docked or floating editor copies and pastes the same way.
     _Use_decl_annotations_
     void ClipEditorController::CopyEventLaneSteps(size_t lane) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(App().m_doc, ClipId());
-
-            if (clip == nullptr || !clip->Pattern.has_value())
-            {
-                return;
-            }
-
-            auto copy = seq::CopyPatternEventLane(*clip->Pattern, lane);
-
-            if (!copy.has_value())
-            {
-                return;
-            }
-
-            auto const name = EventLaneName(copy->Lane);
-
-            // Kept here only: a copy of an event lane never pastes into a note lane.
-            App().m_patternEventLaneClipboard = std::move(copy);
-            App().ShowMessage(res::FormatString(L"PatternStepsCopiedFormat", name));
+            App().CopyPatternEventLaneSteps(PatternEventLaneContext(lane));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the event lane.")
     }
@@ -260,43 +246,108 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const clip = seq::FindClip(App().m_doc, ClipId());
+            App().PastePatternEventLaneSteps(asNewLane, PatternEventLaneContext(lane));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste the event lane.")
+    }
 
-            if (clip == nullptr || !clip->Pattern.has_value() || !App().m_patternEventLaneClipboard.has_value())
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::CopyPatternEventLaneSteps(seq::CommandContext const& context) noexcept
+    {
+        try
+        {
+            auto applicable = CheckEditCommandContext(context, true, false);
+
+            if (!applicable.IsDone())
             {
-                return;
+                return applicable;
             }
 
-            auto const copy = *App().m_patternEventLaneClipboard;
+            auto const clip = seq::FindClip(m_doc, context.Editor->ClipId);
+
+            if (clip == nullptr || !clip->Pattern.has_value())
+            {
+                return seq::CommandNotAvailable(seq::NoClipEditorMessageKey);
+            }
+
+            // Found by id: the lane can have moved since the command was captured.
+            auto const found = FindEventLane(*clip->Pattern, context.Editing->PatternEventLaneId);
+
+            if (found == SIZE_MAX)
+            {
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
+            }
+
+            auto copy = seq::CopyPatternEventLane(*clip->Pattern, found);
+
+            if (!copy.has_value())
+            {
+                return seq::CommandNotAvailable(seq::EditSelectionMessageKey);
+            }
+
+            auto const name = EventLaneName(copy->Lane);
+
+            // Kept here only: a copy of an event lane never pastes into a note lane, and what's on
+            // the Windows clipboard stays as it was.
+            m_patternEventLaneClipboard = std::move(copy);
+            ShowMessage(res::FormatString(L"PatternStepsCopiedFormat", name));
+            return seq::CommandDone();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the event lane.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Copying the event lane threw.");
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::PastePatternEventLaneSteps(bool asNewLane, seq::CommandContext const& context) noexcept
+    {
+        try
+        {
+            auto applicable = CheckEditCommandContext(context, true, false);
+
+            if (!applicable.IsDone())
+            {
+                return applicable;
+            }
+
+            auto const clip = seq::FindClip(m_doc, context.Editor->ClipId);
+            auto const& copied = context.Editing->PatternEventCopy;
+
+            if (!copied.has_value() || clip == nullptr || !clip->Pattern.has_value())
+            {
+                return seq::CommandNotAvailable(seq::PasteFormatMessageKey);
+            }
+
+            auto const laneId = context.Editing->PatternEventLaneId;
+
+            if (FindEventLane(*clip->Pattern, laneId) == SIZE_MAX)
+            {
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
+            }
+
+            auto const copy = *copied;
 
             if (asNewLane)
             {
                 if (clip->Pattern->EventLanes.size() >= seq::MaximumPatternEventLanes)
                 {
-                    App().ShowMessage(res::GetString(L"PatternPasteLaneNoRoom"));
-                    return;
+                    ShowMessage(res::GetString(L"PatternPasteLaneNoRoom"));
+                    return seq::CommandNotAvailable(L"PatternPasteLaneNoRoom");
                 }
 
-                EditPattern(std::wstring{ res::GetString(L"UndoPasteLane") }, [copy](seq::PatternSettings& pattern) { seq::PasteAsNewEventLane(pattern, copy); });
-                return;
+                return EditPattern(std::wstring{ res::GetString(L"UndoPasteLane") },
+                    [copy](seq::PatternSettings& pattern) { seq::PasteAsNewEventLane(pattern, copy); }, context);
             }
 
-            if (lane >= clip->Pattern->EventLanes.size())
-            {
-                return;
-            }
-
-            auto const laneId = clip->Pattern->EventLanes[lane].Id;
-
-            EditPattern(std::wstring{ res::GetString(L"UndoPasteSteps") }, [copy, laneId](seq::PatternSettings& pattern)
+            return EditPattern(std::wstring{ res::GetString(L"UndoPasteSteps") }, [copy, laneId](seq::PatternSettings& pattern)
             {
                 if (auto const found = FindEventLane(pattern, laneId); found != SIZE_MAX)
                 {
                     seq::PasteEventLaneSteps(pattern, found, copy);
                 }
-            });
+            }, context);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to paste the event lane.")
+        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting the event lane threw.");
     }
 
     // ---------------------------------------------------------------- the lane's menu
@@ -355,6 +406,7 @@ namespace winrt::midisequencer::implementation
 
             item.Click([action = std::move(action)](auto&&, auto&&) { action(); });
             menu.Items().Append(item);
+            return item;
         };
 
         add(res::GetString(L"MenuRenamePatternLane"), L"\uE8AC", nullptr, [weak = WeakEditor(), edit, currentName, defaultName]()
@@ -427,45 +479,41 @@ namespace winrt::midisequencer::implementation
 
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
-        // Copies stay inside the app, and an event lane's never pastes into a note lane.
+        // Copies stay inside the app, and an event lane's never pastes into a note lane. These run
+        // the same Edit commands as the keys, for this lane, in this editor.
+        auto const captured = PatternEventLaneContext(laneIndex);
         auto const copied = App().m_patternEventLaneClipboard.has_value();
-
-        add(res::GetString(L"MenuPatternCopySteps"), L"\uE8C8", L"MenuPatternCopyHelp", [later, laneId]()
+        auto const command = [&](wchar_t const* textKey, wchar_t const* helpKey, wchar_t const* glyph, std::wstring id, bool enabled)
         {
-            later([laneId](ClipEditorController& window)
+            auto entry = add(res::GetString(textKey), glyph, helpKey, [weak = WeakEditor(), captured, id]()
             {
-                auto const current = seq::FindClip(window.App().m_doc, window.ClipId());
-
-                if (current != nullptr && current->Pattern.has_value())
+                if (auto view = weak.get())
                 {
-                    if (auto const found = FindEventLane(*current->Pattern, laneId); found != SIZE_MAX)
-                    {
-                        window.CopyEventLaneSteps(found);
-                    }
+                    view->App().InvokeApplicationCommandInContext(id, commandkit::Source::Menu, captured);
                 }
-            });
-        });
+            }, enabled);
 
-        add(res::GetString(L"MenuPatternPasteSteps"), L"\uE77F", L"MenuPatternPasteHelp", [later, laneId]()
-        {
-            later([laneId](ClipEditorController& window)
+            auto keys = App().m_commandRegistry.Effective(id);
+
+            if (keys.empty() && id == L"clipboard.pastePatternSteps")
             {
-                auto const current = seq::FindClip(window.App().m_doc, window.ClipId());
+                keys = App().m_commandRegistry.Effective(L"edit.paste");
+            }
 
-                if (current != nullptr && current->Pattern.has_value())
-                {
-                    if (auto const found = FindEventLane(*current->Pattern, laneId); found != SIZE_MAX)
-                    {
-                        window.PasteEventLaneSteps(found, false);
-                    }
-                }
-            });
-        }, copied);
+            if (!keys.empty())
+            {
+                entry.KeyboardAcceleratorTextOverride(commandkit::DisplayText(keys.front()));
+            }
 
-        add(res::GetString(L"MenuPatternPasteLane"), L"\uE77F", L"MenuPatternPasteLaneHelp", [later]()
-        {
-            later([](ClipEditorController& window) { window.PasteEventLaneSteps(0, true); });
-        }, copied && count < seq::MaximumPatternEventLanes);
+            if (m_owner)
+            {
+                automation::AutomationProperties::SetAutomationId(entry, winrt::hstring{ id + L"@pane.clipEditor:" + ClipId() });
+            }
+        };
+
+        command(L"MenuPatternCopySteps", L"MenuPatternCopyHelp", L"\uE8C8", L"edit.copy", true);
+        command(L"MenuPatternPasteSteps", L"MenuPatternPasteHelp", L"\uE77F", L"clipboard.pastePatternSteps", copied);
+        command(L"MenuPatternPasteLane", L"MenuPatternPasteLaneHelp", L"\uE77F", L"clipboard.pasteAsNewPatternLane", copied && count < seq::MaximumPatternEventLanes);
 
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
@@ -622,6 +670,8 @@ namespace winrt::midisequencer::implementation
 
             // Ctrl+C copies the lane's steps. Ctrl+V pastes them into the selected lane, and
             // Ctrl+Shift+V as a new lane. With nothing copied here, Ctrl+V pastes messages as before.
+            // A docked or floating editor leaves these keys to the shell, which runs the same Edit
+            // commands with this editor's captured event lane (MainWindowEditCommands.cpp).
             if (control && !alt && !m_owner)
             {
                 if (key == VirtualKey::C)
