@@ -25,6 +25,11 @@
 
 #include "MidiAppFileIo.h"
 
+// windows.h makes GetObject a macro for GetObjectW, which hides IJsonValue::GetObject.
+#ifdef GetObject
+#undef GetObject
+#endif
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
