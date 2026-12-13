@@ -907,9 +907,10 @@ void PatternTests::EventStepsPlayTheSameInPieces()
 
 void PatternTests::EventLanesLeaveNotesAlone()
 {
-    auto const plain = PatternSequence(BusyPattern(), 8);
-
+    // One pattern for both renders: a lane's id seeds its chances, and a new pattern gets new ids.
     auto pattern = BusyPattern();
+    auto const plain = PatternSequence(pattern, 8);
+
     pattern.EventLanes = { EventLane(LaneTarget::Controller, 74, 0, { EventOn(0, 1), EventOn(5, 2) }) };
     pattern.EventLanes[0].Steps[1].Chance = 50;
     auto const withEvents = PatternSequence(pattern, 8);
