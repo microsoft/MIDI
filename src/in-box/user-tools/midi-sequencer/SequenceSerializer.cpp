@@ -23,6 +23,8 @@
 #include "SequenceBlockChords.h"
 #include "TrackSound.h"
 
+#include "MidiAppFileIo.h"
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -3362,6 +3364,53 @@ namespace midisequencer
 
         result.SkippedItems = context.Skipped;
         return result;
+    }
+
+    _Use_decl_annotations_
+    SequenceReadResult ReadSequenceBytes(std::span<uint8_t const> bytes, Sequence& sequence, SequenceLimits const& limits)
+    {
+        if (midiapp::StartsWithZipSignature(bytes))
+        {
+            sequence = Sequence{};
+
+            SequenceReadResult result{};
+            result.Status = SequenceReadStatus::NewerFormat;
+            return result;
+        }
+
+        std::string_view utf8{ reinterpret_cast<char const*>(bytes.data()), bytes.size() };
+
+        // A byte order mark is allowed, and ignored.
+        if (utf8.size() >= 3 && static_cast<uint8_t>(utf8[0]) == 0xEF && static_cast<uint8_t>(utf8[1]) == 0xBB && static_cast<uint8_t>(utf8[2]) == 0xBF)
+        {
+            utf8.remove_prefix(3);
+        }
+
+        return ReadSequenceJson(FromUtf8(utf8), sequence, limits);
+    }
+
+    _Use_decl_annotations_
+    std::optional<SequenceReadResult> ReadSequenceFile(std::wstring const& path, uint64_t maximumBytes, Sequence& sequence, SequenceLimits const& limits)
+    {
+        sequence = Sequence{};
+
+        auto const file = midiapp::ReadFileBytes(path, maximumBytes);
+
+        if (file.Succeeded())
+        {
+            return ReadSequenceBytes(file.Bytes, sequence, limits);
+        }
+
+        // Over the limit, or unreadable part way: the first four bytes still say whether it's a
+        // file from a newer version.
+        if (midiapp::FileStartsWithZipSignature(path))
+        {
+            SequenceReadResult result{};
+            result.Status = SequenceReadStatus::NewerFormat;
+            return result;
+        }
+
+        return std::nullopt;
     }
 
     _Use_decl_annotations_
