@@ -186,9 +186,10 @@ namespace midisequencer
     // or clip also sends (WithAutomation): what a loaded file or a route change is warned about.
     std::vector<PatternEventCollision> FindEventCollisions(_In_ Sequence const& sequence);
 
-    // The first collision `after` has that `before` didn't, so only an edit that brings one in is
-    // refused and one that was already there never blocks an unrelated edit. Nothing when the
-    // edit adds none.
+    // The first collision in `after` between two lanes that didn't both send that message from
+    // that track in `before`, so only an edit that brings a lane into a collision is refused.
+    // Lanes are matched by id, so moving or removing lanes that already collided, or an edit
+    // about something else, is never refused. Nothing when the edit adds none.
     std::optional<PatternEventCollision> FindNewEventCollision(
         _In_ Sequence const& sequence,
         _In_ std::wstring_view clipId,

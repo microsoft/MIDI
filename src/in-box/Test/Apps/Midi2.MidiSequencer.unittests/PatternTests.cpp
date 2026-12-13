@@ -1063,6 +1063,60 @@ void PatternTests::OnlyEditsThatAddADuplicateTargetAreRefused()
     VERIFY_ARE_EQUAL(uint8_t{ 5 }, routed[0].Channel);
     VERIFY_ARE_EQUAL(std::wstring{ L"t-1" }, routed[0].TrackId);
     VERIFY_ARE_EQUAL(size_t{ 2 }, EventMessages(sequence, 0, Bar).size());
+
+    // Three lanes that already send one message from the track, and one that sends another. A
+    // warning names each lane with the first earlier lane it matches, so moving lanes or removing
+    // one changes the pairs it names. Neither brings a lane into the collision, so neither is
+    // refused. A lane added or edited to send that message too is.
+    auto const named = [](wchar_t const* id, uint16_t number, uint8_t channel)
+    {
+        auto made = EventLane(LaneTarget::Controller, number, channel, { EventOn(0, 1) });
+        made.Id = id;
+        return made;
+    };
+
+    auto const onlyLanesJoiningAreRefused = [](Sequence const& song, PatternEventLane const& added)
+    {
+        auto const& before = *song.Clips[0].Pattern;
+        auto const& clip = song.Clips[0].Id;
+        VERIFY_ARE_EQUAL(size_t{ 2 }, FindEventCollisions(song).size());
+
+        // a, b, c, other becomes b, c, other, a.
+        auto moved = before;
+        std::rotate(moved.EventLanes.begin(), moved.EventLanes.begin() + 1, moved.EventLanes.end());
+        VERIFY_IS_FALSE(FindNewEventCollision(song, clip, before, moved).has_value());
+
+        auto removed = before;
+        removed.EventLanes.erase(removed.EventLanes.begin());
+        VERIFY_IS_FALSE(FindNewEventCollision(song, clip, before, removed).has_value());
+
+        auto more = moved;
+        more.EventLanes.push_back(added);
+        auto const refusedAdded = FindNewEventCollision(song, clip, before, more);
+        VERIFY_IS_TRUE(refusedAdded.has_value());
+        VERIFY_ARE_EQUAL(added.Id, refusedAdded->SecondLaneId);
+
+        auto joined = moved;
+        std::find_if(joined.EventLanes.begin(), joined.EventLanes.end(), [](PatternEventLane const& lane) { return lane.Id == L"other"; })->Number = 74;
+        auto const refusedJoined = FindNewEventCollision(song, clip, before, joined);
+        VERIFY_IS_TRUE(refusedJoined.has_value());
+        VERIFY_ARE_EQUAL(std::wstring{ L"other" }, refusedJoined->SecondLaneId);
+    };
+
+    auto three = MakeDrumPattern();
+    three.EventLanes = { named(L"a", 74, 1), named(L"b", 74, 1), named(L"c", 74, 1), named(L"other", 10, 1) };
+    auto stored = PatternSequence(three, 1);
+    stored.Tracks[0].Destination.Channel = -1;
+    onlyLanesJoiningAreRefused(stored, named(L"added", 74, 1));
+
+    // The same when it's the track that sends lanes on different channels on one.
+    three.EventLanes = { named(L"a", 74, 1), named(L"b", 74, 2), named(L"c", 74, 3), named(L"other", 10, 4) };
+    auto oneChannel = PatternSequence(three, 1);
+    oneChannel.Tracks[0].Destination.Channel = -1;
+    VERIFY_IS_TRUE(FindEventCollisions(oneChannel).empty());
+
+    oneChannel.Tracks[0].Destination.Channel = 5;
+    onlyLanesJoiningAreRefused(oneChannel, named(L"added", 74, 4));
 }
 
 void PatternTests::EventLanesMatchingAutomationOnlyWarn()
