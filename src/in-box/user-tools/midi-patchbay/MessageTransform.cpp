@@ -509,11 +509,29 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
-    double DisplayFromHundredths(int32_t hundredths, ValueScale scale) noexcept
+    double DisplayFromHundredths(int32_t hundredths, ValueScale scale, int32_t decimals) noexcept
     {
-        return scale == ValueScale::SevenBit
-            ? static_cast<double>(SevenBitFromHundredths(hundredths))
-            : std::clamp(hundredths, 0, FullScaleHundredths) / 100.0;
+        auto const clamped = std::clamp(hundredths, 0, FullScaleHundredths);
+        auto const places = std::clamp(decimals, 0, static_cast<int32_t>(midiapp::MaximumDecimalPlaces));
+
+        double shown{};
+
+        if (scale == ValueScale::SevenBit)
+        {
+            auto const step = SevenBitFromHundredths(clamped);
+
+            shown = clamped == HundredthsFromSevenBit(step)
+                ? static_cast<double>(step)
+                : clamped * 127.0 / FullScaleHundredths;
+        }
+        else
+        {
+            shown = clamped / 100.0;
+        }
+
+        auto const factor = std::pow(10.0, places);
+
+        return std::round(shown * factor) / factor;
     }
 
     _Use_decl_annotations_
@@ -526,7 +544,14 @@ namespace midipatchbay
 
         if (scale == ValueScale::SevenBit)
         {
-            return HundredthsFromSevenBit(static_cast<int32_t>(std::lround(value)));
+            auto const whole = std::round(value);
+
+            if (std::abs(value - whole) < 1e-9)
+            {
+                return HundredthsFromSevenBit(static_cast<int32_t>(std::clamp(whole, 0.0, 127.0)));
+            }
+
+            return std::clamp(static_cast<int32_t>(std::lround(value * FullScaleHundredths / 127.0)), 0, FullScaleHundredths);
         }
 
         return std::clamp(static_cast<int32_t>(std::lround(value * 100.0)), 0, FullScaleHundredths);

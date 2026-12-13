@@ -47,7 +47,6 @@ namespace winrt::midipatchbay::implementation
         using PlaceOf = std::function<patchbay::PartPlace&(patchbay::BlockSettings&)>;
         using ConditionOf = std::function<patchbay::LogicCondition&(patchbay::BlockSettings&)>;
         using UnitOf = std::function<patchbay::LogicUnit&(patchbay::BlockSettings&)>;
-        using ScaleOf = std::function<patchbay::ValueScale&(patchbay::BlockSettings&)>;
 
         controls::ComboBox Choices(
             _In_ winrt::hstring const& header,
@@ -168,7 +167,8 @@ namespace winrt::midipatchbay::implementation
 
             case patchbay::LogicUnit::Value:
                 return patchbay::DisplayFromHundredths(
-                    static_cast<int32_t>((std::min)(number, static_cast<uint32_t>(patchbay::FullScaleHundredths))), scale);
+                    static_cast<int32_t>((std::min)(number, static_cast<uint32_t>(patchbay::FullScaleHundredths))), scale,
+                    patchbay::ShownDecimals());
 
             default:
                 return static_cast<double>(number);
@@ -196,31 +196,13 @@ namespace winrt::midipatchbay::implementation
             }
         }
 
-        // As typed: no thousands separators, so a list of them can be read back.
+        // As typed: no thousands separators, so a list of them can be read back. A value has the
+        // decimal places the High-resolution values setting asks for.
         std::wstring ShownText(_In_ uint32_t number, _In_ patchbay::LogicUnit unit, _In_ patchbay::ValueScale scale)
         {
             wchar_t buffer[32]{};
 
-            if (unit == patchbay::LogicUnit::Value && scale == patchbay::ValueScale::Percent)
-            {
-                swprintf_s(buffer, L"%.2f", Shown(number, unit, scale));
-
-                std::wstring text{ buffer };
-
-                while (!text.empty() && text.back() == L'0')
-                {
-                    text.pop_back();
-                }
-
-                if (!text.empty() && text.back() == L'.')
-                {
-                    text.pop_back();
-                }
-
-                return text;
-            }
-
-            swprintf_s(buffer, L"%.0f", Shown(number, unit, scale));
+            swprintf_s(buffer, L"%.*f", unit == patchbay::LogicUnit::Value ? patchbay::ShownDecimals() : 0, Shown(number, unit, scale));
 
             return buffer;
         }
@@ -241,7 +223,7 @@ namespace winrt::midipatchbay::implementation
             winrt::Windows::Globalization::NumberFormatting::DecimalFormatter formatter{};
 
             formatter.IntegerDigits(1);
-            formatter.FractionDigits(unit == patchbay::LogicUnit::Value && scale == patchbay::ValueScale::Percent ? 2 : 0);
+            formatter.FractionDigits(unit == patchbay::LogicUnit::Value ? patchbay::ShownDecimals() : 0);
             formatter.IsGrouped(false);
 
             box.NumberFormatter(formatter);
@@ -444,40 +426,6 @@ namespace winrt::midipatchbay::implementation
                 });
 
             return box;
-        }
-
-        void AddScaleChoice(
-            _In_ controls::StackPanel const& host,
-            _In_ patchbay::ValueScale scale,
-            _In_ ScaleOf const& pick,
-            _In_ Change const& change,
-            _In_ Refresh const& refresh,
-            _In_ std::wstring const& id)
-        {
-            auto const tag = id + L"Scale";
-
-            auto box = Choices(resources::GetString(L"TransformValueScale"),
-                { resources::GetString(L"TransformValueScaleSevenBit"), resources::GetString(L"TransformValueScalePercent") },
-                scale == patchbay::ValueScale::Percent ? 1 : 0, tag);
-
-            box.SelectionChanged([pick, change, refresh, tag](foundation::IInspectable const& sender, auto&&)
-                {
-                    auto const index = SelectedIndexOf(sender);
-
-                    if (index < 0)
-                    {
-                        return;
-                    }
-
-                    auto const value = index == 1 ? patchbay::ValueScale::Percent : patchbay::ValueScale::SevenBit;
-
-                    if (change([&](patchbay::BlockSettings& s) { pick(s) = value; }))
-                    {
-                        refresh(tag);
-                    }
-                });
-
-            host.Children().Append(box);
         }
 
         // What a tag or a memory holds, which decides how its numbers are shown and compared.
@@ -1411,7 +1359,7 @@ namespace winrt::midipatchbay::implementation
                 auto const isBranch = block.Kind == patchbay::BlockKind::Branch;
                 auto const& subject = isBranch ? settings.Branch.Subject : settings.Switch.Subject;
                 auto const unit = isBranch ? settings.Branch.Unit : settings.Switch.Unit;
-                auto const scale = isBranch ? settings.Branch.Scale : settings.Switch.Scale;
+                auto const scale = patchbay::ShownScale();
 
                 AddSourceControls(host, resources::GetString(isBranch ? L"LogicBranchSubject" : L"LogicSwitchSubject"),
                     subject, false, scale, tags, memories,
@@ -1424,13 +1372,6 @@ namespace winrt::midipatchbay::implementation
                     AddUnitChoice(host, resources::GetString(L"LogicHoldsHeader"), unit, true,
                         [isBranch](patchbay::BlockSettings& s) -> patchbay::LogicUnit& { return isBranch ? s.Branch.Unit : s.Switch.Unit; },
                         change, refresh, L"holds");
-                }
-
-                if (unit == patchbay::LogicUnit::Value)
-                {
-                    AddScaleChoice(host, scale,
-                        [isBranch](patchbay::BlockSettings& s) -> patchbay::ValueScale& { return isBranch ? s.Branch.Scale : s.Switch.Scale; },
-                        change, refresh, L"subject");
                 }
 
                 if (isBranch)
@@ -1598,15 +1539,9 @@ namespace winrt::midipatchbay::implementation
                         change([&](patchbay::BlockSettings& s) { s.SetTag.Tag = name; });
                     }));
 
-                AddSourceControls(host, resources::GetString(L"LogicSetToHeader"), tag.Value, true, tag.Scale, tags, memories,
+                AddSourceControls(host, resources::GetString(L"LogicSetToHeader"), tag.Value, true, patchbay::ShownScale(), tags, memories,
                     [](patchbay::BlockSettings& s) -> patchbay::LogicSource& { return s.SetTag.Value; },
                     change, refresh, L"value");
-
-                if (tag.Value.Kind == patchbay::LogicSourceKind::Number && tag.Value.Unit == patchbay::LogicUnit::Value)
-                {
-                    AddScaleChoice(host, tag.Scale, [](patchbay::BlockSettings& s) -> patchbay::ValueScale& { return s.SetTag.Scale; },
-                        change, refresh, L"value");
-                }
 
                 host.Children().Append(Hint(resources::GetString(L"LogicSetTagHint")));
 
@@ -1712,15 +1647,9 @@ namespace winrt::midipatchbay::implementation
                 switch (memory.Action)
                 {
                 case patchbay::MemoryAction::Set:
-                    AddSourceControls(host, resources::GetString(L"LogicSetToHeader"), memory.Value, true, memory.Scale, tags, memories,
+                    AddSourceControls(host, resources::GetString(L"LogicSetToHeader"), memory.Value, true, patchbay::ShownScale(), tags, memories,
                         [](patchbay::BlockSettings& s) -> patchbay::LogicSource& { return s.SetMemory.Value; },
                         change, refresh, L"value");
-
-                    if (memory.Value.Kind == patchbay::LogicSourceKind::Number && memory.Value.Unit == patchbay::LogicUnit::Value)
-                    {
-                        AddScaleChoice(host, memory.Scale, [](patchbay::BlockSettings& s) -> patchbay::ValueScale& { return s.SetMemory.Scale; },
-                            change, refresh, L"value");
-                    }
                     break;
 
                 case patchbay::MemoryAction::Toggle:
@@ -1729,21 +1658,15 @@ namespace winrt::midipatchbay::implementation
                         [](patchbay::BlockSettings& s) -> patchbay::LogicUnit& { return s.SetMemory.Unit; },
                         change, refresh, L"holds");
 
-                    if (memory.Unit == patchbay::LogicUnit::Value)
-                    {
-                        AddScaleChoice(host, memory.Scale, [](patchbay::BlockSettings& s) -> patchbay::ValueScale& { return s.SetMemory.Scale; },
-                            change, refresh, L"holds");
-                    }
+                    auto first = UnitBox(resources::GetString(L"LogicToggleFirst"), memory.First, memory.Unit, patchbay::ShownScale(), L"first");
+                    auto second = UnitBox(resources::GetString(L"LogicToggleSecond"), memory.Second, memory.Unit, patchbay::ShownScale(), L"second");
 
-                    auto first = UnitBox(resources::GetString(L"LogicToggleFirst"), memory.First, memory.Unit, memory.Scale, L"first");
-                    auto second = UnitBox(resources::GetString(L"LogicToggleSecond"), memory.Second, memory.Unit, memory.Scale, L"second");
-
-                    OnUnitBoxChanged(first, memory.Unit, memory.Scale, [change](uint32_t stored)
+                    OnUnitBoxChanged(first, memory.Unit, patchbay::ShownScale(), [change](uint32_t stored)
                         {
                             change([stored](patchbay::BlockSettings& s) { s.SetMemory.First = stored; });
                         });
 
-                    OnUnitBoxChanged(second, memory.Unit, memory.Scale, [change](uint32_t stored)
+                    OnUnitBoxChanged(second, memory.Unit, patchbay::ShownScale(), [change](uint32_t stored)
                         {
                             change([stored](patchbay::BlockSettings& s) { s.SetMemory.Second = stored; });
                         });
@@ -1763,12 +1686,12 @@ namespace winrt::midipatchbay::implementation
 
                     auto const unit = memory.Unit == patchbay::LogicUnit::Value ? patchbay::LogicUnit::Number : memory.Unit;
 
-                    auto lowest = UnitBox(resources::GetString(L"LogicStepLowest"), memory.Lowest, unit, memory.Scale, L"lowest");
-                    auto highest = UnitBox(resources::GetString(L"LogicStepHighest"), memory.Highest, unit, memory.Scale, L"highest");
+                    auto lowest = UnitBox(resources::GetString(L"LogicStepLowest"), memory.Lowest, unit, patchbay::ShownScale(), L"lowest");
+                    auto highest = UnitBox(resources::GetString(L"LogicStepHighest"), memory.Highest, unit, patchbay::ShownScale(), L"highest");
 
                     for (auto const low : { true, false })
                     {
-                        OnUnitBoxChanged(low ? lowest : highest, unit, memory.Scale, [change, refresh, low](uint32_t stored)
+                        OnUnitBoxChanged(low ? lowest : highest, unit, patchbay::ShownScale(), [change, refresh, low](uint32_t stored)
                             {
                                 auto const changed = change([low, stored](patchbay::BlockSettings& s)
                                     {
@@ -1819,15 +1742,9 @@ namespace winrt::midipatchbay::implementation
                     [](patchbay::BlockSettings& s) -> patchbay::PartPlace& { return s.PutValue.Target; },
                     change, refresh, L"target");
 
-                AddSourceControls(host, resources::GetString(L"LogicPutWhatHeader"), put.Value, true, put.Scale, tags, memories,
+                AddSourceControls(host, resources::GetString(L"LogicPutWhatHeader"), put.Value, true, patchbay::ShownScale(), tags, memories,
                     [](patchbay::BlockSettings& s) -> patchbay::LogicSource& { return s.PutValue.Value; },
                     change, refresh, L"value");
-
-                if (put.Value.Kind == patchbay::LogicSourceKind::Number && put.Value.Unit == patchbay::LogicUnit::Value)
-                {
-                    AddScaleChoice(host, put.Scale, [](patchbay::BlockSettings& s) -> patchbay::ValueScale& { return s.PutValue.Scale; },
-                        change, refresh, L"value");
-                }
 
                 auto keepOut = Check(resources::GetString(L"LogicKeepOutWhenEmpty"), put.KeepsOutWhenEmpty);
                 keepOut.Tag(winrt::box_value(winrt::hstring{ L"keepOut" }));
@@ -1881,7 +1798,7 @@ namespace winrt::midipatchbay::implementation
                 };
 
             // A memory lasts while the app runs, so it has a value to show even when the patch is off.
-            auto const addMemory = [&](std::wstring const& name, patchbay::LogicUnit unit, patchbay::ValueScale scale)
+            auto const addMemory = [&](std::wstring const& name, patchbay::LogicUnit unit)
                 {
                     if (name.empty())
                     {
@@ -1891,7 +1808,7 @@ namespace winrt::midipatchbay::implementation
                     auto const value = engine.MemoryValue(m_patchKey, name);
 
                     add(resources::FormatString(L"LogicMemoryNowFormat", name,
-                        value.has_value() ? patchbay::DescribeLogicValue(*value, unit, scale) : resources::GetString(L"LogicValueEmpty")));
+                        value.has_value() ? patchbay::DescribeLogicValue(*value, unit) : resources::GetString(L"LogicValueEmpty")));
                 };
 
             // How a source's value reads, for a memory it names.
@@ -1910,16 +1827,15 @@ namespace winrt::midipatchbay::implementation
                 auto const isBranch = block->Kind == patchbay::BlockKind::Branch;
                 auto const& subject = isBranch ? settings.Branch.Subject : settings.Switch.Subject;
                 auto const unit = isBranch ? settings.Branch.Unit : settings.Switch.Unit;
-                auto const scale = isBranch ? settings.Branch.Scale : settings.Switch.Scale;
 
                 if (auto const last = engine.LastTestedValue(m_patchKey + L'|' + blockId))
                 {
-                    add(resources::FormatString(L"LogicLastTestedFormat", patchbay::DescribeLogicValue(*last, unit, scale)));
+                    add(resources::FormatString(L"LogicLastTestedFormat", patchbay::DescribeLogicValue(*last, unit)));
                 }
 
                 if (subject.Kind == patchbay::LogicSourceKind::Memory)
                 {
-                    addMemory(subject.Name, unit, scale);
+                    addMemory(subject.Name, unit);
                 }
 
                 break;
@@ -1930,22 +1846,21 @@ namespace winrt::midipatchbay::implementation
                 auto const& memory = settings.SetMemory;
 
                 addMemory(memory.Memory,
-                    memory.Action == patchbay::MemoryAction::Set ? unitOf(memory.Value) : memory.Unit,
-                    memory.Scale);
+                    memory.Action == patchbay::MemoryAction::Set ? unitOf(memory.Value) : memory.Unit);
                 break;
             }
 
             case patchbay::BlockKind::SetTag:
                 if (settings.SetTag.Value.Kind == patchbay::LogicSourceKind::Memory)
                 {
-                    addMemory(settings.SetTag.Value.Name, patchbay::LogicUnit::Number, settings.SetTag.Scale);
+                    addMemory(settings.SetTag.Value.Name, patchbay::LogicUnit::Number);
                 }
                 break;
 
             case patchbay::BlockKind::PutValue:
                 if (settings.PutValue.Value.Kind == patchbay::LogicSourceKind::Memory)
                 {
-                    addMemory(settings.PutValue.Value.Name, patchbay::UnitOfPart(settings.PutValue.Target.Part), settings.PutValue.Scale);
+                    addMemory(settings.PutValue.Value.Name, patchbay::UnitOfPart(settings.PutValue.Target.Part));
                 }
                 break;
 

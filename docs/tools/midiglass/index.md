@@ -28,9 +28,9 @@ Windows MIDI Glass opens to the **library**, where all your layouts are.
 6. **Appearance and settings** sets the app's light or dark theme and its window background, and turns **AI assistant** on or off.
 7. **The status bar** shows how many layouts you have and where they're saved. The chip on the right says whether the MIDI service is running.
 
-**High-resolution values**, under **Appearance and settings** in the library or editor, offers **0-127 (two decimal places)** and **0-100% (two decimal places)**. The default is 0-127. The choice updates MIDI 2.0 values in the Sending list, including messages already there, and normalized control readouts in open editors and running layouts. Explicitly configured control units and MIDI 1.0 message values stay unchanged. It doesn't change sent messages, raw hex, or saved layouts.
+**High-resolution values**, under **Appearance and settings** in the library or editor, offers **0-100%**, **0-127**, and **Raw values**. The default is 0-100% with two decimal places. For 0-100% and 0-127 you can also pick 0 to 4 decimal places. **Raw values** shows the exact whole number that was sent, grouped the way your region groups digits. The choice updates MIDI 2.0 values in the Sending list, including messages already there, and normalized control readouts in open editors and running layouts. Explicitly configured control units and MIDI 1.0 message values stay unchanged, and MIDI 1.0 values are always whole numbers from 0 to 127. It doesn't change sent messages, raw hex, or saved layouts.
 
-**Default for these MIDI apps** sets the shared choice for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a format just for Glass. Changes apply here right away. Other open apps use a new shared default after you restart them.
+**Default for these MIDI apps** sets the shared choices for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a range and decimal places just for Glass. Changes apply here right away. Other open apps use a new shared default after you restart them.
 
 ### Make your first layout
 

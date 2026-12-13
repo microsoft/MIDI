@@ -27,10 +27,11 @@ namespace midipatchbay
         Fixed = 3,
     };
 
-    // How a value that is really a fraction of full scale is shown and typed. MIDI 2.0 carries
-    // velocity in sixteen bits, so a percentage is what the number actually means, but plenty of
-    // devices assign a meaning to each of the 128 MIDI 1.0 steps and those customers need to type
-    // the step.
+    // The two ways a value that is really a fraction of full scale is shown and typed: 0-127 or
+    // 0-100. MIDI 2.0 carries velocity in sixteen bits, so a percentage is what the number actually
+    // means, but plenty of devices assign a meaning to each of the 128 MIDI 1.0 steps. What a
+    // customer sees follows the shared High-resolution values setting (see ShownScale). The scale
+    // a step saves is only kept so files stay compatible; it no longer decides what is shown.
     enum class ValueScale : int32_t
     {
         SevenBit = 0,
@@ -60,8 +61,10 @@ namespace midipatchbay
     int32_t HundredthsFromSevenBit(_In_ int32_t value) noexcept;
     int32_t SevenBitFromHundredths(_In_ int32_t hundredths) noexcept;
 
-    // What a stored value looks like in the scale the customer chose, and back again.
-    double DisplayFromHundredths(_In_ int32_t hundredths, _In_ ValueScale scale) noexcept;
+    // What a stored value looks like in the scale the customer chose, and back again. Decimals
+    // round what is shown; a stored MIDI 1.0 step always reads as that step. Typing a whole number
+    // in 0-127 gives that MIDI 1.0 step, and anything else is kept to the hundredth of a percent.
+    double DisplayFromHundredths(_In_ int32_t hundredths, _In_ ValueScale scale, _In_ int32_t decimals) noexcept;
     int32_t HundredthsFromDisplay(_In_ double value, _In_ ValueScale scale) noexcept;
 
     // How a controller or aftertouch value rises from the bottom of its range to the top.

@@ -36,4 +36,7 @@ public:
     TEST_METHOD(OnlyTheRightChangesRestartAGenerator);
     TEST_METHOD(AnAnnotationIsOnlyText);
     TEST_METHOD(AnnotationTextAndColorAreCleanedUp);
+    TEST_METHOD(OlderStepsShowTheChosenRangeAndDecimals);
+    TEST_METHOD(AMidi1StepReadsAsItselfInEveryDecimalChoice);
+    TEST_METHOD(TypedValuesComeBackAsTheyWereTyped);
 };

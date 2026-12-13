@@ -412,12 +412,6 @@ namespace winrt::midipatchbay::implementation
 
                 body.Children().Append(action);
 
-                auto scale = Choices(resources::GetString(L"TransformValueScale"),
-                    { resources::GetString(L"TransformValueScaleSevenBit"), resources::GetString(L"TransformValueScalePercent") },
-                    range.Scale == patchbay::ValueScale::Percent ? 1 : 0);
-
-                body.Children().Append(scale);
-
                 controls::Grid boxes{};
                 boxes.ColumnSpacing(8);
                 boxes.ColumnDefinitions().Append(controls::ColumnDefinition{});
@@ -442,12 +436,14 @@ namespace winrt::midipatchbay::implementation
                             return;
                         }
 
-                        auto const isPercent = velocities.Scale == patchbay::ValueScale::Percent;
+                        auto const scale = patchbay::ShownScale();
+                        auto const decimals = patchbay::ShownDecimals();
+                        auto const isPercent = scale == patchbay::ValueScale::Percent;
 
                         winrt::Windows::Globalization::NumberFormatting::DecimalFormatter formatter{};
 
                         formatter.IntegerDigits(1);
-                        formatter.FractionDigits(isPercent ? 2 : 0);
+                        formatter.FractionDigits(decimals);
                         formatter.IsGrouped(false);
 
                         strong->m_updatingStepSettings = true;
@@ -457,7 +453,7 @@ namespace winrt::midipatchbay::implementation
                         {
                             box.NumberFormatter(formatter);
                             box.Maximum(isPercent ? 100.0 : 127.0);
-                            box.Value(patchbay::DisplayFromHundredths(hundredths, velocities.Scale));
+                            box.Value(patchbay::DisplayFromHundredths(hundredths, scale, decimals));
                         }
 
                         strong->m_updatingStepSettings = false;
@@ -478,31 +474,11 @@ namespace winrt::midipatchbay::implementation
 
                             change([low, value](patchbay::BlockSettings& s)
                                 {
-                                    auto const hundredths = patchbay::HundredthsFromDisplay(value, s.Velocities.Scale);
+                                    auto const hundredths = patchbay::HundredthsFromDisplay(value, patchbay::ShownScale());
                                     (low ? s.Velocities.LowestHundredths : s.Velocities.HighestHundredths) = hundredths;
                                 });
                         });
                 }
-
-                scale.SelectionChanged([change, applyScale](foundation::IInspectable const& sender, auto&&)
-                    {
-                        auto const list = sender.try_as<controls::RadioButtons>();
-
-                        if (list == nullptr || list.SelectedIndex() < 0)
-                        {
-                            return;
-                        }
-
-                        auto const percent = list.SelectedIndex() == 1;
-
-                        if (auto const changed = change([percent](patchbay::BlockSettings& s)
-                            {
-                                s.Velocities.Scale = percent ? patchbay::ValueScale::Percent : patchbay::ValueScale::SevenBit;
-                            }))
-                        {
-                            applyScale(changed->Velocities);
-                        }
-                    });
 
                 body.Children().Append(Hint(resources::GetString(L"FilterSectionVelocitiesHint")));
 

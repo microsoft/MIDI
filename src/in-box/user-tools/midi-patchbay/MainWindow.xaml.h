@@ -263,7 +263,6 @@ namespace winrt::midipatchbay::implementation
         // ---- step settings that change messages, in MainWindowTransforms.cpp ----
         void PrepareTransformRows() noexcept;
         void BuildTransformSections() noexcept;
-        void BuildValueScaleSection() noexcept;
         void BuildVelocitySection() noexcept;
 
         // ---- generators, in MainWindowGenerators.cpp ----
@@ -562,7 +561,6 @@ namespace winrt::midipatchbay::implementation
         {
             std::wstring Name{};
             ::midipatchbay::LogicUnit Unit{ ::midipatchbay::LogicUnit::Number };
-            ::midipatchbay::ValueScale Scale{ ::midipatchbay::ValueScale::SevenBit };
             controls::TextBlock Text{ nullptr };
         };
 

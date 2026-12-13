@@ -10,6 +10,7 @@
 
 #include "ProcessingBlock.h"
 
+#include <cmath>
 #include <set>
 #include <string>
 #include <vector>
@@ -1065,4 +1066,70 @@ void ProcessingBlockTests::AnnotationTextAndColorAreCleanedUp()
     auto const edges = BlockSettingsFromJson(BlockKind::Annotation, json::JsonObject::Parse(LR"({"fontSize":8,"fontFamily":"Segoe Print"})"));
     VERIFY_ARE_EQUAL(MinimumAnnotationFontSize, edges.Annotation.FontSize);
     VERIFY_ARE_EQUAL(std::wstring{ L"Segoe Print" }, edges.Annotation.FontFamily);
+}
+
+void ProcessingBlockTests::OlderStepsShowTheChosenRangeAndDecimals()
+{
+    auto const near = [](double expected, double actual) { return std::abs(expected - actual) < 1e-9; };
+
+    // 0-100 reads straight off the stored hundredths and stops at the decimals asked for.
+    VERIFY_IS_TRUE(near(50.0, DisplayFromHundredths(5000, ValueScale::Percent, 2)));
+    VERIFY_IS_TRUE(near(63.52, DisplayFromHundredths(6352, ValueScale::Percent, 2)));
+    VERIFY_IS_TRUE(near(63.5, DisplayFromHundredths(6352, ValueScale::Percent, 1)));
+    VERIFY_IS_TRUE(near(64.0, DisplayFromHundredths(6352, ValueScale::Percent, 0)));
+
+    // 0-127 is the same value on the other scale: half way is 63.5, and no decimals rounds it.
+    VERIFY_IS_TRUE(near(63.5, DisplayFromHundredths(5000, ValueScale::SevenBit, 2)));
+    VERIFY_IS_TRUE(near(64.0, DisplayFromHundredths(5000, ValueScale::SevenBit, 0)));
+    VERIFY_IS_TRUE(near(127.0, DisplayFromHundredths(FullScaleHundredths, ValueScale::SevenBit, 2)));
+    VERIFY_IS_TRUE(near(0.0127, DisplayFromHundredths(1, ValueScale::SevenBit, 4)));
+
+    // A choice of decimals that makes no sense is held to what the shared setting allows.
+    VERIFY_IS_TRUE(near(63.52, DisplayFromHundredths(6352, ValueScale::Percent, 99)));
+    VERIFY_IS_TRUE(near(0.0, DisplayFromHundredths(-5, ValueScale::SevenBit, -3)));
+}
+
+void ProcessingBlockTests::AMidi1StepReadsAsItselfInEveryDecimalChoice()
+{
+    // The hundredths a MIDI 1.0 step is stored as are not an exact fraction of 127, so working the
+    // number out would read step 2 as 1.99. A stored step reads as the step.
+    for (int32_t step = 0; step <= 127; step++)
+    {
+        auto const hundredths = HundredthsFromSevenBit(step);
+
+        for (int32_t decimals = 0; decimals <= 4; decimals++)
+        {
+            VERIFY_ARE_EQUAL(static_cast<double>(step), DisplayFromHundredths(hundredths, ValueScale::SevenBit, decimals));
+        }
+    }
+}
+
+void ProcessingBlockTests::TypedValuesComeBackAsTheyWereTyped()
+{
+    auto const near = [](double expected, double actual) { return std::abs(expected - actual) < 1e-9; };
+
+    // A whole number in 0-127 is a MIDI 1.0 step, exactly as it always was.
+    for (int32_t step = 0; step <= 127; step++)
+    {
+        VERIFY_ARE_EQUAL(HundredthsFromSevenBit(step), HundredthsFromDisplay(static_cast<double>(step), ValueScale::SevenBit));
+    }
+
+    // Anything between two steps is kept to the hundredth of a percent the step stores.
+    VERIFY_ARE_EQUAL(5000, HundredthsFromDisplay(63.5, ValueScale::SevenBit));
+    VERIFY_IS_TRUE(near(63.5, DisplayFromHundredths(HundredthsFromDisplay(63.5, ValueScale::SevenBit), ValueScale::SevenBit, 2)));
+    VERIFY_ARE_EQUAL(6300, HundredthsFromDisplay(80.01, ValueScale::SevenBit));
+
+    // Every percentage with two decimals survives the trip, so the setting can change both ways.
+    for (int32_t hundredths = 0; hundredths <= FullScaleHundredths; hundredths++)
+    {
+        auto const shown = DisplayFromHundredths(hundredths, ValueScale::Percent, 2);
+
+        VERIFY_ARE_EQUAL(hundredths, HundredthsFromDisplay(shown, ValueScale::Percent));
+    }
+
+    // Nothing typed can leave the range or break the value.
+    VERIFY_ARE_EQUAL(FullScaleHundredths, HundredthsFromDisplay(500.0, ValueScale::Percent));
+    VERIFY_ARE_EQUAL(FullScaleHundredths, HundredthsFromDisplay(500.0, ValueScale::SevenBit));
+    VERIFY_ARE_EQUAL(0, HundredthsFromDisplay(-4.5, ValueScale::SevenBit));
+    VERIFY_ARE_EQUAL(0, HundredthsFromDisplay(std::nan(""), ValueScale::Percent));
 }

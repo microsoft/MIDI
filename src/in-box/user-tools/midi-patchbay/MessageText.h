@@ -28,8 +28,18 @@ namespace midipatchbay
     // One line for the inspector, for example "Channels 1, 2 - no clock - notes C2 to C6".
     winrt::hstring SummarizeFilter(_In_ MessageFilter const& filter) noexcept;
 
-    // "72" or "56.69%", for a summary line.
-    winrt::hstring DescribeScaledValue(_In_ int32_t hundredths, _In_ ValueScale scale) noexcept;
+    // The older steps show and read their values the way the shared High-resolution values setting
+    // says: 0-100 or 0-127, with its decimal places. Raw values read as 0-127 here, because these
+    // steps hold fractions of full scale rather than a count. The scale each step saves stays in
+    // its file so an older build still reads it, and none of this looks at it.
+    ValueScale ShownScale() noexcept;
+
+    // The decimal places that go with ShownScale(). Percent stops at two, which is as fine as
+    // the steps store it, and a 0-127 value read as Raw is whole.
+    int32_t ShownDecimals() noexcept;
+
+    // "72.00" or "56.69%", for a summary line, the way ShownScale() and ShownDecimals() say.
+    winrt::hstring DescribeScaledValue(_In_ int32_t hundredths) noexcept;
 
     std::wstring DescribeHighResolutionValue(_In_ uint32_t raw, _In_ uint32_t maximum);
 
@@ -110,23 +120,22 @@ namespace midipatchbay
 
     // A number in its unit: "C4", "64" or "50.39%", and for a channel or a group "Channel 2" on its
     // own or "2" after a word that already says what it is.
-    winrt::hstring DescribeUnitNumber(_In_ uint32_t number, _In_ LogicUnit unit, _In_ ValueScale scale, _In_ bool standalone) noexcept;
+    winrt::hstring DescribeUnitNumber(_In_ uint32_t number, _In_ LogicUnit unit, _In_ bool standalone) noexcept;
 
     // Where a value comes from: "Velocity", the tag "Played on", the memory "Scene", "Channel 2".
-    winrt::hstring DescribeLogicSource(_In_ LogicSource const& source, _In_ ValueScale scale) noexcept;
+    winrt::hstring DescribeLogicSource(_In_ LogicSource const& source) noexcept;
 
     // "100 or more", "C3 to B4", "Empty". Standalone reads on its own, as a way's label.
     winrt::hstring DescribeCondition(
         _In_ LogicCondition const& condition,
         _In_ LogicUnit unit,
-        _In_ ValueScale scale,
         _In_ bool standalone) noexcept;
 
     // The label on one way out of a Branch or a Switch: "Yes", "Channel 2", "Anything else".
     winrt::hstring DescribeWay(_In_ BlockKind kind, _In_ BlockSettings const& settings, _In_ int32_t way) noexcept;
 
     // A tag or memory as it is now, for the inspector: "Empty", "Channel 2", "64".
-    winrt::hstring DescribeLogicValue(_In_ LogicValue const& value, _In_ LogicUnit unit, _In_ ValueScale scale) noexcept;
+    winrt::hstring DescribeLogicValue(_In_ LogicValue const& value, _In_ LogicUnit unit) noexcept;
 
     // ---- game controllers, in ControllerText.cpp ----
 

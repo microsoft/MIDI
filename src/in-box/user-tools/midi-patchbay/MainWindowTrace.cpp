@@ -101,7 +101,7 @@ namespace winrt::midipatchbay::implementation
 
             auto const value = [&message](patchbay::MessagePart part)
                 {
-                    return patchbay::DescribeLogicValue(PartOf(message, part), patchbay::LogicUnit::Value, patchbay::ValueScale::SevenBit);
+                    return patchbay::DescribeLogicValue(PartOf(message, part), patchbay::LogicUnit::Value);
                 };
 
             auto const whole = [&message](patchbay::MessagePart part)
@@ -676,7 +676,7 @@ namespace winrt::midipatchbay::implementation
             for (auto const& [name, memory] : step.Memories)
             {
                 add(resources::FormatString(L"LogicMemoryNowFormat", name,
-                    patchbay::DescribeLogicValue(memory, patchbay::LogicUnit::Number, patchbay::ValueScale::SevenBit)));
+                    patchbay::DescribeLogicValue(memory, patchbay::LogicUnit::Number)));
             }
 
             TraceBar().Message(winrt::hstring{ text });

@@ -186,6 +186,22 @@ namespace midiapp
         return valuenumbers::Localize(std::format(L"{:.{}f}", 1.0, decimals), decimals, localeName);
     }
 
+    // A number that is already in its shown range, for apps that keep their own values and work
+    // out the number themselves.
+    inline std::wstring FormatDecimalNumber(
+        _In_ double value,
+        _In_ int32_t decimals,
+        _In_opt_z_ wchar_t const* localeName = LOCALE_NAME_USER_DEFAULT)
+    {
+        if (!std::isfinite(value) || value < 0.0)
+        {
+            throw std::invalid_argument("Invalid MIDI value.");
+        }
+
+        decimals = std::clamp(decimals, 0, MaximumDecimalPlaces);
+        return valuenumbers::Localize(std::format(L"{:.{}f}", value, decimals), decimals, localeName);
+    }
+
     // The app supplies any localized unit suffix after formatting the number. A fraction has no
     // count to show, so Raw reads as 0-127, the same as it does for a number typed into a box.
     inline std::wstring FormatValueFraction(

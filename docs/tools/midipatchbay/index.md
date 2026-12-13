@@ -206,7 +206,7 @@ To turn note 27 on channel 3 into control change 27 with a value of 50 on channe
 - **Send nothing**, for a DAW button that only wants the press.
 - **Toggle**. One press sends the "on" message, the next press sends the "off" one, and letting go sends nothing. That turns a pad into a latching switch.
 
-**A controller as a button.** A control change, pitch bend, or pressure usually moves smoothly. Under **Interpret as**, pick **A button** to treat it as one. **Pressed at** and above counts as pressed, and anything below it counts as let go. Only a change from one to the other sends anything, so a sustain pedal can play a note. **Pressed at** is shown in the step's **Value format**, as 0 to 127 or as a percentage.
+**A controller as a button.** A control change, pitch bend, or pressure usually moves smoothly. Under **Interpret as**, pick **A button** to treat it as one. **Pressed at** and above counts as pressed, and anything below it counts as let go. Only a change from one to the other sends anything, so a sustain pedal can play a note. **Pressed at** is shown the way **High-resolution values** is set in the app's settings.
 
 **Something that never lets go.** A program change, a timing clock, Start, Continue, Stop, or a value read as **Continuous value**, has no release. When a row turns one into a note, the note off is sent right after the note on, so no note is left sounding.
 
@@ -224,11 +224,17 @@ What the message converter can't do:
 - **No math.** It copies a number or a value, or sends one you pick. It doesn't add an offset or squeeze a range. To reshape a value, add a **Control change values** step after it.
 - **A message keeps its group.** To move it to another group, add a **Group mapper**.
 
-### Showing values as 0 to 127 or as a percentage
+### How values are shown
 
-MIDI 2.0 carries velocity in sixteen bits and controller values in thirty-two, so a percentage is what those values really mean, and that's how Windows MIDI Patchbay stores them. But plenty of controllers give each of the 128 MIDI 1.0 steps its own meaning, such as a pad color, and typing 0.79% when you mean step 1 is no fun.
+MIDI 2.0 carries velocity in sixteen bits and controller values in thirty-two, so a share of the whole range is what those values really mean, and that's how Windows MIDI Patchbay stores them. But plenty of controllers give each of the 128 MIDI 1.0 steps its own meaning, such as a pad color, and typing 0.79% when you mean step 1 is no fun.
 
-So the settings for the velocity rescaler, the aftertouch rescaler, and control change values steps start with a choice: **0 to 127** or **Percentage**. The value is the same either way; only the way you type it changes. A patch saved before this choice existed opens as 0 to 127, because that's all it could have meant. A new step starts as a percentage.
+So there is one choice for the whole app, and every step follows it. It's **High-resolution values**, under **Appearance and settings**. The velocity rescaler, the aftertouch rescaler, control change values, the controller and message converter steps, the logic steps, and the velocity filter all show and read their values the way it says. See [Watching a connection](#watching-a-connection) for what the choice offers.
+
+- With **0-100%**, you type a percentage, like 63.52.
+- With **0-127**, you type a number on the MIDI 1.0 scale. A whole number is that exact MIDI 1.0 step. Type 63.5 for the middle.
+- With **Raw values**, these steps show 0-127 as whole numbers. They hold a share of the range rather than a count, so there's no raw number to show.
+
+Steps remember a value to one hundredth of a percent. That is about 0.013 on the 0-127 scale, so a value you type with more precision is rounded to the nearest one. The choice of decimal places only changes how the number is shown. Changing it never changes a patch. A patch saved before this choice existed opens the same way, and an older version of the app still reads the files these steps save.
 
 ### MIDI 2.0 notes that carry an exact pitch
 
@@ -566,9 +572,15 @@ A trace doesn't run generators, and it doesn't wait for a message throttler. Wha
 
 Right-click a connection and select **Watch messages**, or select it and press **Ctrl+M**. A small window opens and lists every message that goes along that connection, as it goes. It shows the time, the message in hex with its name, its channel (1–16) for channel voice messages, and a description. Messages from **Trace messages…** show up there too, marked **Test**, so you can watch a test without a device plugged in.
 
-Under **Appearance and settings**, **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear. The default is **0-127 (two decimal places)**; you can choose **0-100% (two decimal places)** instead. Traffic windows, copied descriptions, traces, and live value readouts use this preference. MIDI 1.0 traffic rows keep their whole-number values. Controller numbers, note numbers, relative controller changes, and note attributes keep their own units. Raw hex, routed messages, saved patches, and the units you choose when editing a step do not change.
+Under **Appearance and settings**, **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear, and how the number boxes in the steps show them.
 
-**Default for these MIDI apps** sets the shared choice for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a format just for Patchbay. Changes apply here right away. Other open apps use a new shared default after you restart them.
+- **0-100%** is the default. It shows a percentage.
+- **0-127** shows the same value on the MIDI 1.0 scale.
+- **Raw values** shows the exact whole number that was sent, such as 4,294,967,295 for a full 32-bit value. The digits are grouped the way your region groups them. It's the best choice when you're debugging.
+
+For **0-100%** and **0-127**, a second choice sets the decimal places, from 0 to 4. The default is 2. MIDI 1.0 values are 7 bits, so they always show as whole numbers from 0 to 127 whatever you pick. Traffic windows, copied descriptions, traces, live value readouts, and the number boxes in the steps use this preference. Controller numbers, note numbers, relative controller changes, and note attributes keep their own units. Raw hex, routed messages, and saved patches do not change.
+
+**Default for these MIDI apps** sets the shared choices for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a range and decimal places just for Patchbay. Changes apply here right away. Other open apps use a new shared default after you restart them.
 
 Right-click a step or an endpoint and select **Watch output** to watch all of its connections out at once. That window has a **Destination** column, so you can tell where each message went.
 

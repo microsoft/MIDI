@@ -627,18 +627,6 @@
   <data name="TransformSectionVelocityHint" xml:space="preserve">
     <value>Only note on messages are touched. A MIDI 1.0 note on with velocity zero is a note off, so it is always left alone.</value>
   </data>
-  <data name="TransformValueScale" xml:space="preserve">
-    <value>Value format</value>
-  </data>
-  <data name="TransformValueScaleSevenBit" xml:space="preserve">
-    <value>0 to 127</value>
-  </data>
-  <data name="TransformValueScalePercent" xml:space="preserve">
-    <value>Percentage</value>
-  </data>
-  <data name="TransformValueScaleHint" xml:space="preserve">
-    <value>Applies to velocity, aftertouch and controller values. MIDI 2.0 carries velocity in sixteen bits and controller values in thirty-two, so a percentage is what the number really means. Pick 0 to 127 when your instrument gives each of those 128 steps its own meaning, such as a pad color. The value is the same either way; only the way you type it changes.</value>
-  </data>
   <data name="TransformCurveUnchanged" xml:space="preserve">
     <value>Unchanged</value>
   </data>
@@ -746,11 +734,6 @@
   </data>
   <data name="TransformNoteTo" xml:space="preserve">
     <value>To note</value>
-  </data>
-  <!-- A percentage with two decimal places. {0} is the whole part and {1} the hundredths, so a
-       language that writes 56,69 changes the separator here. -->
-  <data name="TransformPercentFormat" xml:space="preserve">
-    <value>{0}.{1:02}%</value>
   </data>
 
   <!-- Control change values and aftertouch. Both use the same editor. -->
@@ -1779,9 +1762,6 @@
     <value>Slows messages down for a device that loses data when a lot arrives at once.</value>
   </data>
   <!-- What a block does right now, in one short line under its name on the canvas. -->
-  <data name="BlockWholePercentFormat" xml:space="preserve">
-    <value>{0}%</value>
-  </data>
   <data name="BlockDescNothing" xml:space="preserve">
     <value>Changes nothing</value>
   </data>

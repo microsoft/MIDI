@@ -32,16 +32,14 @@ namespace winrt::midipatchbay::implementation
         using patchbay::parts::Heading;
         using patchbay::parts::Hint;
 
-        // How a memory's value reads: the way the first step that sets it reads it, so a memory
-        // that holds a program change shows a program number.
+        // How a memory's value reads: the unit of the first step that sets it, so a memory that
+        // holds a program change shows a program number.
         void ValueLookOf(
             _In_ patchbay::PatchDocument const& patch,
             _In_ patchbay::LogicNameUse const& use,
-            _Out_ patchbay::LogicUnit& unit,
-            _Out_ patchbay::ValueScale& scale) noexcept
+            _Out_ patchbay::LogicUnit& unit) noexcept
         {
             unit = patchbay::LogicUnit::Number;
-            scale = patchbay::ValueScale::SevenBit;
 
             for (auto const& blockId : use.SetBy)
             {
@@ -54,8 +52,6 @@ namespace winrt::midipatchbay::implementation
 
                 auto const& memory = block->Settings.SetMemory;
                 auto const& source = memory.Value;
-
-                scale = memory.Scale;
 
                 if (memory.Action != patchbay::MemoryAction::Set)
                 {
@@ -285,7 +281,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     LogicNameValueLine line{};
                     line.Name = use.Name;
-                    ValueLookOf(*patch, use, line.Unit, line.Scale);
+                    ValueLookOf(*patch, use, line.Unit);
 
                     line.Text = controls::TextBlock{};
                     line.Text.FontSize(12);
@@ -360,7 +356,7 @@ namespace winrt::midipatchbay::implementation
                 auto const value = engine.MemoryValue(m_patchKey, line.Name);
 
                 auto const text = resources::FormatString(L"LogicNamesValueFormat",
-                    value.has_value() ? patchbay::DescribeLogicValue(*value, line.Unit, line.Scale) : resources::GetString(L"LogicValueEmpty"));
+                    value.has_value() ? patchbay::DescribeLogicValue(*value, line.Unit) : resources::GetString(L"LogicValueEmpty"));
 
                 // Only when it changed, so a screen reader isn't told the same thing again.
                 if (line.Text.Text() != text)

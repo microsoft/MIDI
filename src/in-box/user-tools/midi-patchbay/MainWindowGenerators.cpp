@@ -233,8 +233,18 @@ namespace winrt::midipatchbay::implementation
 
                 auto const addEnd = [weak, &row](winrt::hstring const& header, int32_t hundredths, bool isLowest)
                     {
-                        auto box = GeneratorNumberBox(header, 0, 100,
-                            patchbay::DisplayFromHundredths(hundredths, patchbay::ValueScale::Percent));
+                        auto const scale = patchbay::ShownScale();
+                        auto const decimals = patchbay::ShownDecimals();
+
+                        auto box = GeneratorNumberBox(header, 0, scale == patchbay::ValueScale::Percent ? 100 : 127,
+                            patchbay::DisplayFromHundredths(hundredths, scale, decimals));
+
+                        winrt::Windows::Globalization::NumberFormatting::DecimalFormatter formatter{};
+
+                        formatter.IntegerDigits(1);
+                        formatter.FractionDigits(decimals);
+                        formatter.IsGrouped(false);
+                        box.NumberFormatter(formatter);
 
                         box.ValueChanged([weak, isLowest](auto&&, controls::NumberBoxValueChangedEventArgs const& args)
                             {
@@ -246,7 +256,7 @@ namespace winrt::midipatchbay::implementation
                                 }
 
                                 auto const value = std::clamp(
-                                    patchbay::HundredthsFromDisplay(args.NewValue(), patchbay::ValueScale::Percent),
+                                    patchbay::HundredthsFromDisplay(args.NewValue(), patchbay::ShownScale()),
                                     0, patchbay::FullScaleHundredths);
 
                                 (isLowest ? s->m_editingSettings.Lfo.LowestHundredths : s->m_editingSettings.Lfo.HighestHundredths) = value;
