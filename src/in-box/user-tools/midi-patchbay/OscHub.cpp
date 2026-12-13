@@ -13,6 +13,7 @@
 #include "OscTime.h"
 #include "OscVirtualDevice.h"
 #include "StringResources.h"
+#include "UmpMessageFacts.h"
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -81,17 +82,6 @@ namespace midipatchbay
         // it from sending.
         constexpr int TcpReadsPerWake = 16;
         constexpr size_t TcpReadBytes = 64 * 1024;
-
-        uint8_t UmpWords(_In_ uint32_t firstWord) noexcept
-        {
-            switch (firstWord >> 28)
-            {
-            case 0x0: case 0x1: case 0x2: case 0x6: case 0x7: return 1;
-            case 0x3: case 0x4: case 0x8: case 0x9: case 0xA: return 2;
-            case 0xB: case 0xC: return 3;
-            default: return 4;
-            }
-        }
 
         // IPv4 addresses arrive on an IPv6 socket as ::ffff:a.b.c.d. Compared, shown and sent to
         // as IPv4.
@@ -864,7 +854,14 @@ namespace midipatchbay
 
             while (position < wordCount)
             {
-                position += UmpWords(messages[position]);
+                auto const length = midiapp::UmpMessageFacts::WordCount(messages[position]);
+
+                if (length == 0)
+                {
+                    return FALSE;
+                }
+
+                position += length;
             }
 
             return position == wordCount ? TRUE : FALSE;
@@ -902,9 +899,9 @@ namespace midipatchbay
 
                     while (position < wordCount)
                     {
-                        auto const length = UmpWords(messages[position]);
+                        auto const length = midiapp::UmpMessageFacts::WordCount(messages[position]);
 
-                        if (position + length > wordCount)
+                        if (length == 0 || position + length > wordCount)
                         {
                             break;
                         }

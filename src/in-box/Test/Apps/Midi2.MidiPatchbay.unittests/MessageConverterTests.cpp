@@ -517,6 +517,14 @@ void MessageConverterTests::AMessageKeepsItsGroup()
 
     VERIFY_IS_TRUE(KeptOut(stream.Run(Midi1(5, NoteOn, 0, 60, 90))));
 
+    // A type the spec reserves has no group either.
+    typed.To.WordCount = 1;
+    typed.To.Words = { 0x60000000u, 0, 0, 0 };
+
+    Converter reserved{ With({ typed }) };
+
+    VERIFY_IS_TRUE(KeptOut(reserved.Run(Midi1(5, NoteOn, 0, 60, 90))));
+
     typed.To.WordCount = 1;
     typed.To.Words = { 0x40903C00u, 0, 0, 0 };
 

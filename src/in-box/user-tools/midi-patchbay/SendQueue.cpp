@@ -11,6 +11,9 @@
 
 #include "SendQueue.h"
 
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
+
 #include <algorithm>
 
 #include <ump_helpers.h>
@@ -67,7 +70,7 @@ namespace midipatchbay
 
         while (wholeWords < wordCount)
         {
-            uint32_t const length = internal::GetUmpLengthInMidiWordsFromFirstWord(words[wholeWords]);
+            uint32_t const length = midiapp::UmpMessageFacts::WordCount(words[wholeWords]);
 
             if (length == 0 || wholeWords + length > wordCount)
             {
@@ -164,7 +167,7 @@ namespace midipatchbay
             while (run.WordCount > 0)
             {
                 auto const firstWord = m_words[m_readIndex];
-                uint32_t const length = internal::GetUmpLengthInMidiWordsFromFirstWord(firstWord);
+                uint32_t const length = midiapp::UmpMessageFacts::WordCount(firstWord);
 
                 if (length == 0 || length > run.WordCount)
                 {
@@ -297,7 +300,7 @@ namespace midipatchbay
 
             while (position < end)
             {
-                uint32_t const length = internal::GetUmpLengthInMidiWordsFromFirstWord(m_words[position]);
+                uint32_t const length = midiapp::UmpMessageFacts::WordCount(m_words[position]);
 
                 if (length == 0 || position + length > end)
                 {
@@ -329,7 +332,7 @@ namespace midipatchbay
 
             while (read < end)
             {
-                uint32_t const length = internal::GetUmpLengthInMidiWordsFromFirstWord(m_words[read]);
+                uint32_t const length = midiapp::UmpMessageFacts::WordCount(m_words[read]);
 
                 if (m_pruner.IsPruned(index))
                 {

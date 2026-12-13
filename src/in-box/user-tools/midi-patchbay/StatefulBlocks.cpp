@@ -10,6 +10,9 @@
 #include "StatefulBlocks.h"
 #include "SpinGuard.h"
 
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -782,9 +785,7 @@ namespace midipatchbay
 
         auto const word = words[0];
         auto const type = MessageType(word);
-
-        // Utility and stream messages have no group.
-        auto const hasGroup = type != 0x0 && type != 0xF;
+        auto const hasGroup = midiapp::UmpMessageFacts::HasGroup(word);
 
         if (Group >= 0 && (!hasGroup || GroupOf(word) != static_cast<uint8_t>(Group)))
         {

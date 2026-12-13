@@ -9,6 +9,7 @@
 #include "OscVirtualDevice.h"
 #include "OscText.h"
 #include "StringResources.h"
+#include "UmpMessageFacts.h"
 
 #include <winrt/Windows.Devices.Midi2.Transports.Virtual.h>
 
@@ -109,17 +110,6 @@ namespace midipatchbay
                 {
                     return candidate;
                 }
-            }
-        }
-
-        uint8_t UmpWords(_In_ uint32_t firstWord) noexcept
-        {
-            switch (firstWord >> 28)
-            {
-            case 0x0: case 0x1: case 0x2: case 0x6: case 0x7: return 1;
-            case 0x3: case 0x4: case 0x8: case 0x9: case 0xA: return 2;
-            case 0xB: case 0xC: return 3;
-            default: return 4;
             }
         }
 
@@ -237,9 +227,9 @@ namespace midipatchbay
 
                     while (position < wordCount)
                     {
-                        auto const length = UmpWords(words[position]);
+                        auto const length = midiapp::UmpMessageFacts::WordCount(words[position]);
 
-                        if (position + length > wordCount)
+                        if (length == 0 || position + length > wordCount)
                         {
                             break;
                         }

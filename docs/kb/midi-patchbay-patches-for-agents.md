@@ -779,7 +779,7 @@ foreach ($b in (Get-List $patch.blocks)) {
                     $words = Get-List $rowTo.messageWords
                     $sizes = 1, 1, 1, 2, 2, 4, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4
                     if ($words.Count -lt 1 -or $words.Count -gt 4 -or ($words | Where-Object { -not (Test-Number $_) -or -not (Test-Range $_ 0 4294967295) -or $_ -ne [Math]::Floor($_) })) { $problems.Add("$toWhere sends words, but messageWords isn't a list of 1 to 4 whole numbers from 0 to 4294967295. JSON has no hex, so write each word as an ordinary number.") }
-                    elseif ([int]([uint32]$words[0] -shr 28) -in 0, 15) { $problems.Add("$toWhere sends a message type that has no group, so it sends nothing.") }
+                    elseif ([int]([uint32]$words[0] -shr 28) -notin 1, 2, 3, 4, 5, 13) { $problems.Add("$toWhere sends a message type that has no group, so it sends nothing.") }
                     elseif ($words.Count -ne $sizes[[int]([uint32]$words[0] -shr 28)]) { $problems.Add("$toWhere has $($words.Count) messageWords, but its message type takes $($sizes[[int]([uint32]$words[0] -shr 28)]), so it sends nothing.") }
                 }
                 elseif ($null -ne $rowTo.messageWords) { $problems.Add("$toWhere has messageWords, which only words uses, so they're ignored.") }
@@ -2003,7 +2003,7 @@ And a `to`, which is what it sends instead. It's the message of a [controller bu
 - A note always goes out at velocity 1 or more, so it's never read as a note off.
 - A row that sends a note with `"release": "nothing"` leaves the note playing. That suits a drum machine that ignores note offs, and nothing else.
 - A message that matches a row but has nothing to send, such as letting go with `"release": "nothing"`, is kept out.
-- `messageWords` must be one whole message that has a group, as many words as its message type takes. It gets the group of the message it replaces. Otherwise the row sends nothing.
+- `messageWords` must be one whole message that has a group, as many words as its message type takes. Message types 1, 2, 3, 4, 5 and D have a group. It gets the group of the message it replaces. Otherwise the row sends nothing.
 - `next` and `previous` keep one place in the range for each group and channel. Every row in the step shares it, so one row can go up and another down.
 
 For example, note 27 on channel 3 becomes control change 27 at 50 on channel 4, and letting go sends 0. The sustain pedal plays note 36, on the channel it came in on:

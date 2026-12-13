@@ -202,6 +202,24 @@ void StatefulBlockTests::AGateCanMatchExactWords()
     trigger.WordCount = 2;
 
     VERIFY_IS_FALSE(trigger.Matches(group5.Words.data(), group5.Count));
+
+    // A type the spec reserves has no group: a Group setting never matches it, and its bits
+    // 27-24 are compared like the rest of the word.
+    uint32_t const reserved[]{ 0x65123456u };
+
+    trigger.WordCount = 1;
+    trigger.Words[0] = 0x65123456u;
+
+    VERIFY_IS_TRUE(trigger.Matches(reserved, 1));
+
+    trigger.Words[0] = 0x60123456u;
+
+    VERIFY_IS_FALSE(trigger.Matches(reserved, 1));
+
+    trigger.Words[0] = 0x65123456u;
+    trigger.Group = 5;
+
+    VERIFY_IS_FALSE(trigger.Matches(reserved, 1));
 }
 
 void StatefulBlockTests::AParameterFilterJudgesMidi2ByItsAddress()

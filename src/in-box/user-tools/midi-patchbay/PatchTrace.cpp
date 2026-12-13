@@ -10,6 +10,9 @@
 #include "RouteGraph.h"
 #include "StatefulBlocks.h"
 
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
+
 #include <algorithm>
 #include <cwctype>
 #include <memory>
@@ -435,12 +438,9 @@ namespace midipatchbay
             return copy;
         }
 
-        // Utility and stream messages have no group.
-        auto const type = copy.Words[0] >> 28;
-
-        if (type != 0x0 && type != 0xF)
+        if (midiapp::UmpMessageFacts::HasGroup(copy.Words[0]))
         {
-            copy.Words[0] = (copy.Words[0] & 0xF0FFFFFFu) | (static_cast<uint32_t>(group & 0x0F) << 24);
+            copy.Words[0] = midiapp::UmpMessageFacts::WithGroupIndex(copy.Words[0], static_cast<uint8_t>(group & 0x0F));
         }
 
         return copy;

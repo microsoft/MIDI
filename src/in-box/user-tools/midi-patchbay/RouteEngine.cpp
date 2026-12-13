@@ -15,6 +15,7 @@
 #include "ControllerStepRunner.h"
 #include "LfoMessageGenerator.h"
 #include "TimeCodeGenerator.h"
+#include "UmpMessageFacts.h"
 
 #include <midi_timestamp.h>
 #include <ump_helpers.h>
@@ -593,7 +594,7 @@ namespace midipatchbay
 
             while (position < taken)
             {
-                auto const length = internal::GetUmpLengthInMidiWordsFromFirstWord(m_buffer[position]);
+                auto const length = midiapp::UmpMessageFacts::WordCount(m_buffer[position]);
 
                 if (length == 0 || length > MaximumWordsPerUmp || position + length > taken)
                 {
@@ -679,7 +680,7 @@ namespace midipatchbay
 
             while (position < wordCount)
             {
-                auto const length = internal::GetUmpLengthInMidiWordsFromFirstWord(messages[position]);
+                auto const length = midiapp::UmpMessageFacts::WordCount(messages[position]);
 
                 if (length == 0 || length > MaximumWordsPerUmp || position + length > wordCount)
                 {
@@ -1521,6 +1522,13 @@ namespace midipatchbay
 
             m_signature = graph.Signature;
             SetLastError({});
+
+            // Every step reads its message facts from this table, so it's made before anything
+            // can arrive. Only the first call asks the SDK.
+            if (!midiapp::UmpMessageFacts::Initialize())
+            {
+                MIDIAPP_LOG_WARNING(L"The SDK couldn't say how UMP message types are laid out, so no message can be routed.");
+            }
 
             // OSC connections listen whether or not anything is wired to them yet, so what arrives
             // shows up while the patch is being set up. Each is ready before a link can open it.

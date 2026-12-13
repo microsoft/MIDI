@@ -12,13 +12,11 @@
 #include "RouteGraph.h"
 #include "TextMatch.h"
 
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
+
 #include <algorithm>
 #include <unordered_set>
-
-// Uses PVOID and UNREFERENCED_PARAMETER, so it comes after windows.h.
-#include <ump_helpers.h>
-
-namespace internal = ::WindowsMidiServicesInternal;
 
 namespace midipatchbay
 {
@@ -42,7 +40,7 @@ namespace midipatchbay
         // song position.
         bool IsClockMessage(_In_ uint32_t word) noexcept
         {
-            if ((word >> 28) != static_cast<uint32_t>(UmpMessageType::System))
+            if (midiapp::UmpMessageFacts::MessageType(word) != static_cast<uint8_t>(UmpMessageType::System))
             {
                 return false;
             }
@@ -1109,9 +1107,9 @@ namespace midipatchbay
             auto const& leaf = graph.Leaves[stage.Index];
 
             // Messages into one group take that group, whatever group they came from.
-            if (leaf.DestinationGroupIndex != AllGroups && internal::MessageHasGroupField(copy[0]))
+            if (leaf.DestinationGroupIndex != AllGroups && midiapp::UmpMessageFacts::HasGroup(copy[0]))
             {
-                copy[0] = internal::GetFirstWordWithNewGroup(copy[0], static_cast<uint8_t>(leaf.DestinationGroupIndex));
+                copy[0] = midiapp::UmpMessageFacts::WithGroupIndex(copy[0], static_cast<uint8_t>(leaf.DestinationGroupIndex));
             }
         }
 
@@ -1251,19 +1249,20 @@ namespace midipatchbay
         uint8_t wordCount,
         RouteSink& sink) noexcept
     {
-        if (words == nullptr || wordCount == 0 || !internal::MessageHasGroupField(words[0]))
+        if (words == nullptr || wordCount == 0 || !midiapp::UmpMessageFacts::HasGroup(words[0]))
         {
             return;
         }
 
-        if (root.SourceGroupIndex != AllGroups &&
-            root.SourceGroupIndex != static_cast<int32_t>(internal::GetGroupIndexFromFirstWord(words[0])))
+        auto const group = midiapp::UmpMessageFacts::GroupIndex(words[0]);
+
+        if (root.SourceGroupIndex != AllGroups && root.SourceGroupIndex != static_cast<int32_t>(group))
         {
             return;
         }
 
         // Answers go back on the group the question came in on, whatever the patch does to it.
-        ReturnPath const from{ root.ReplyLeaf, static_cast<uint8_t>(internal::GetGroupIndexFromFirstWord(words[0]) & 0x0F) };
+        ReturnPath const from{ root.ReplyLeaf, group };
 
         RunEdge(graph, root.Edge, words, wordCount, sink, from);
     }

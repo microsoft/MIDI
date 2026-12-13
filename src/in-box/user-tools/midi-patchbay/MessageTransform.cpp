@@ -9,6 +9,7 @@
 
 #include "MessageTransform.h"
 #include "HighResolutionValue.h"
+#include "UmpMessageFacts.h"
 
 #include <algorithm>
 #include <cmath>
@@ -728,7 +729,7 @@ namespace midipatchbay
             return;
         }
 
-        auto const messageType = static_cast<uint8_t>((words[0] >> 28) & 0x0F);
+        auto const messageType = midiapp::UmpMessageFacts::MessageType(words[0]);
 
         auto const isMidi1 = messageType == static_cast<uint8_t>(UmpMessageType::Midi1ChannelVoice);
         auto const isMidi2 = messageType == static_cast<uint8_t>(UmpMessageType::Midi2ChannelVoice);
