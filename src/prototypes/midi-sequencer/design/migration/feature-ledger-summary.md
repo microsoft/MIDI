@@ -49,9 +49,9 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 850 |
+| not yet checked | 851 |
 | checked in old UI | 0 |
-| checked in new UI | 6 |
+| checked in new UI | 5 |
 | not applicable | 0 |
 
 ## Command IDs
