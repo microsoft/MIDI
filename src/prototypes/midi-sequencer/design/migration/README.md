@@ -8,14 +8,14 @@ The base was the `dec-2026-work` branch at commit `423fe43517b13bc607f2c03414c44
 
 | File | What it is | Made by |
 | --- | --- | --- |
-| [contracts.md](contracts.md) | The infrastructure rules accepted and frozen for step 1: pane IDs, command shape and results, selection, object lifetimes, song switching, the edit history, keyboard order, AutomationId rules and file ownership. Per-feature command IDs stay candidates until mapped to canonical operations. Stage view F11/Esc is still pending Pete's decision. | By hand |
+| [contracts.md](contracts.md) | The infrastructure rules accepted and frozen for step 1: pane IDs, command shape and results, selection, object lifetimes, song switching, the edit history, keyboard order, AutomationId rules and file ownership. Per-feature command IDs stay candidates until mapped to canonical operations. The Stage view F11 and Esc behavior is accepted, and section 7.1 records it. | By hand |
 | [feature-ledger.csv](feature-ledger.csv) | One row for each thing the Sequencer can do today, with the old entry point, the song operation, the proposed command ID, the pane or menu, undo and saving behavior, owner and evidence status. | The script, plus the curated rows |
 | [feature-ledger-summary.md](feature-ledger-summary.md) | Row counts by family, kind, owner and command domain, plus anything the script could not place. | The script |
 | [partial-ownership.md](partial-ownership.md) | Which session owns each `MainWindow*.cpp` file. Exceptions that let one session change a few lines in another's file are in section 9.1 of [contracts.md](contracts.md). | The script, from `ledger-map.psd1` |
 | [code-event-inventory.csv](code-event-inventory.csv) | Every event handler the script found in code that XAML cannot see (menus and gestures built in code). It is the list the hand rows were checked against. | The script |
 | [ledger-map.psd1](ledger-map.psd1) | The rules the script uses: which family, owner and pane each source file belongs to, and which key tables to read. | By hand |
 | [ledger-curated.csv](ledger-curated.csv) | Rows the script cannot see (drag gestures, startup and shutdown, the remote-control map, key rules), and corrections to generated rows. | By hand |
-| [ledger-evidence.csv](ledger-evidence.csv) | Where a row's behavior was checked after the move. Empty at step 0. Every row says "not yet checked" until a line is added here. | By hand, steps 1 to 4 |
+| [ledger-evidence.csv](ledger-evidence.csv) | Where a row's behavior was checked after the move. Empty at step 0. Every row says "not yet checked" until a line is added here. A line says "checked in new UI" only when accepted checks on a named build saw the row's whole operation work through the entry points it names. Touch or pen input and Narrator announcements are the only parts that can be left out, and the reference says so when they are. Otherwise the line keeps "not yet checked", and its reference starts with "Partly checked" and says what was and wasn't seen. Builds and unit tests don't count. | By hand, steps 1 to 4 |
 | [New-FeatureLedger.ps1](New-FeatureLedger.ps1) | The script that makes the ledger. | By hand |
 | [baseline-test-results.md](baseline-test-results.md) | The Sequencer unit tests before any change: 724 passed, 0 failed, and the 3 tests that were skipped on purpose. | By hand |
 | [performance-baseline.md](performance-baseline.md) | How startup time, memory and responsiveness are measured, with the consent steps. | By hand |
@@ -63,7 +63,7 @@ Pete chose to let step 1 start before the live speed and memory baseline is meas
 
 What the exception allows: source-only work in step 1. Code can be changed and compiled. It doesn't allow running the app, the unit tests or any tool. Every run still needs a yes from Pete just before, for that one run.
 
-What it doesn't change: the live baseline is still owed. It hasn't passed, and it hasn't been waived. It stays an open gate for feature parity, so the new layout can't be called as fast as the old one until the preserved build and the migrated build have both been measured on the same PC. The Stage view keys (F11 and Esc) and the per-feature command IDs are still open too, as [contracts.md](contracts.md) says.
+What it doesn't change: the live baseline is still owed. It hasn't passed, and it hasn't been waived. It stays an open gate for feature parity, so the new layout can't be called as fast as the old one until the preserved build and the migrated build have both been measured on the same PC. Per-feature command IDs that aren't mapped yet are still candidates too, as [contracts.md](contracts.md) says.
 
 ## Where this lives
 

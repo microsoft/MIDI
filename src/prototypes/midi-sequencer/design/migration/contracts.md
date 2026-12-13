@@ -789,8 +789,8 @@ The initial MCP policy is narrower than the script policy: `sequence.inspect`, `
 ## 10. Decisions still open
 
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.
-- **Placement ID runtime verification (C, step 1).** The implementation and focused test sources are integrated from C's accepted foundation. Placement IDs stay out of serialization and value equality, and creation paths assign them before undo snapshots. The authored cases cover copying, cross-track movement, delete/undo/redo, and song switching. Execution remains paused, so runtime verification is still pending.
-- **Checking the connected focus adapter (B, pending).** The source activation candidate enables root-aware effective-key routing and retires the legacy accelerators only after Start succeeds. The key cases in section 7, including Stage, Learn-Escape and floating-root F7/F8, still need approved runtime checks.
+- **Placement ID runtime verification (C, step 1).** The implementation and focused test sources are integrated from C's accepted foundation. Placement IDs stay out of serialization and value equality, and creation paths assign them before undo snapshots. The authored cases cover copying, cross-track movement, delete/undo/redo, and song switching. They now run in the full Sequencer unit-test pass, which passed 1000 of 1000 on x64 at `a26699e0f`. Nobody has checked the effect on screen separately.
+- **Checking the connected focus adapter (B, pending).** The source activation candidate enables root-aware effective-key routing and retires the legacy accelerators only after Start succeeds. The key cases in section 7, including Stage, Learn-Escape and floating-root F7/F8, still need approved runtime checks. Pete has checked F11 in a floating Stage on a second monitor; the ledger row `key:F11` says what's left.
 - Transport has no family of its own in the F01 to F27 list, so its rows are filed under F06 and F27.
 - Docking default keys that collide with documented shortcuts are recorded at step 2.
 - Per-feature command IDs stay candidates until their owners map them (section 3.1).
