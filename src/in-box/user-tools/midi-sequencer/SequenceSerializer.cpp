@@ -128,6 +128,7 @@ namespace midisequencer
         constexpr wchar_t KeyNotes[] = L"notes";
         constexpr wchar_t KeyEvents[] = L"events";
         constexpr wchar_t KeyLanes[] = L"lanes";
+        constexpr wchar_t KeyEventLanes[] = L"eventLanes";
         constexpr wchar_t KeyLanesOpen[] = L"lanesOpen";
         constexpr wchar_t KeyTarget[] = L"target";
         constexpr wchar_t KeyNumber[] = L"number";
@@ -1051,8 +1052,10 @@ namespace midisequencer
             return ClipKind::Notes;
         }
 
-        // "firstPass", "notFirstPass", or "1:2" for the first pass of every two.
-        void ParseCondition(_In_ std::wstring_view text, _Inout_ PatternStep& step) noexcept
+        // "firstPass", "notFirstPass", or "1:2" for the first pass of every two. For a note step
+        // and an event step alike.
+        template <typename Step>
+        void ParseCondition(_In_ std::wstring_view text, _Inout_ Step& step) noexcept
         {
             step.Condition = StepCondition::Always;
 
@@ -1165,6 +1168,138 @@ namespace midisequencer
             }
 
             return true;
+        }
+
+        // [index, value] or [index, value, { options }]. The value is the 32 bits the lane's message
+        // sends, whatever the target.
+        bool ReadEventStep(_In_ ReadContext const& context, _In_ mjson::IJsonValue const& value, _Out_ PatternEventStep& step)
+        {
+            step = PatternEventStep{};
+
+            if (!IsType(value, mjson::JsonValueType::Array))
+            {
+                return false;
+            }
+
+            auto const fields = value.GetArray();
+
+            if (fields.Size() < 2 || !IsType(fields.GetAt(0), mjson::JsonValueType::Number) || !IsType(fields.GetAt(1), mjson::JsonValueType::Number))
+            {
+                return false;
+            }
+
+            auto const index = fields.GetAt(0).GetNumber();
+            auto const raw = fields.GetAt(1).GetNumber();
+
+            if (!std::isfinite(index) || index < 0 || index >= MaximumPatternSteps || !std::isfinite(raw))
+            {
+                return false;
+            }
+
+            step.Index = static_cast<uint16_t>(index);
+            step.Value = static_cast<uint32_t>(std::clamp(std::round(raw), 0.0, 4294967295.0));
+
+            if (fields.Size() >= 3 && IsType(fields.GetAt(2), mjson::JsonValueType::Object))
+            {
+                auto const options = fields.GetAt(2).GetObject();
+
+                step.Chance = static_cast<uint8_t>(ReadInteger(options, KeyChance, 100, 0, 100));
+                ParseCondition(ReadRawString(options, KeyCondition).value_or(L""), step);
+
+                if (auto const nudge = ReadNumber(options, KeyNudge); nudge.has_value())
+                {
+                    step.Nudge = static_cast<int16_t>(std::clamp(std::round(*nudge * context.TickScale), -32768.0, 32767.0));
+                }
+            }
+
+            return true;
+        }
+
+        // A pattern's event lanes. A lane whose target this version doesn't know can't be sent, so
+        // it's left out, as an automation lane's is.
+        void ReadEventLanes(_Inout_ ReadContext& context, _In_ mjson::JsonObject const& object, _Inout_ PatternSettings& pattern)
+        {
+            auto const lanes = ReadArray(object, KeyEventLanes);
+
+            if (lanes == nullptr)
+            {
+                return;
+            }
+
+            for (auto const& value : lanes)
+            {
+                if (!IsType(value, mjson::JsonValueType::Object) || pattern.EventLanes.size() >= MaximumPatternEventLanes)
+                {
+                    ++context.Skipped;
+                    continue;
+                }
+
+                auto const laneObject = value.GetObject();
+                auto const targetText = ReadRawString(laneObject, KeyTarget).value_or(L"");
+                auto const target = std::find_if(LaneTargetNames.begin(), LaneTargetNames.end(),
+                    [&targetText](auto const& entry) { return targetText == entry.second; });
+
+                if (target == LaneTargetNames.end())
+                {
+                    ++context.Skipped;
+                    continue;
+                }
+
+                PatternEventLane lane{};
+                lane.Id = ReadText(laneObject, KeyId, 128);
+                lane.Name = ReadText(laneObject, KeyName, context.Limits.MaximumTextLength);
+                lane.Target = target->first;
+                lane.Channel = static_cast<uint8_t>(ReadInteger(laneObject, KeyChannel, 0, 0, 15));
+
+                if (lane.Target == LaneTarget::Controller)
+                {
+                    lane.Number = static_cast<uint16_t>(ReadInteger(laneObject, KeyNumber, 0, 0, 127));
+                }
+                else if (lane.Target == LaneTarget::Registered || lane.Target == LaneTarget::Assignable)
+                {
+                    auto const bank = ReadInteger(laneObject, KeyBank, 0, 0, 127);
+                    auto const index = ReadInteger(laneObject, KeyIndex, 0, 0, 127);
+                    lane.Number = static_cast<uint16_t>(bank * 128 + index);
+                }
+
+                lane.StepCount = static_cast<uint16_t>(ReadInteger(laneObject, KeyStepCount, pattern.StepCount, 1, MaximumPatternSteps));
+                lane.Muted = ReadBool(laneObject, KeyMute, false);
+                lane.PushInTicks = ReadRawString(laneObject, KeyPushUnit).value_or(L"") == ValueTicks;
+
+                if (auto const push = ReadNumber(laneObject, KeyPush); push.has_value())
+                {
+                    auto const most = static_cast<double>(lane.PushInTicks ? MaximumLanePushTicks : MaximumLanePushMs);
+                    auto const scaled = lane.PushInTicks ? *push * context.TickScale : *push;
+                    lane.Push = static_cast<int16_t>(std::clamp(std::round(scaled), -most, most));
+                }
+
+                lane.Swing = static_cast<uint8_t>(ReadInteger(laneObject, KeySwing, 0, 0, MaximumSwing));
+
+                if (auto const ticks = ReadNumber(laneObject, KeyStepTicks); ticks.has_value())
+                {
+                    lane.StepTicks = std::clamp<int64_t>(ScaleTick(context, *ticks), 0, TicksPerQuarterNote * 4);
+                }
+
+                if (auto const steps = ReadArray(laneObject, KeySteps); steps != nullptr)
+                {
+                    for (auto const& entry : steps)
+                    {
+                        PatternEventStep step{};
+
+                        if (lane.Steps.size() >= MaximumPatternSteps || !ReadEventStep(context, entry, step))
+                        {
+                            ++context.Skipped;
+                            continue;
+                        }
+
+                        lane.Steps.push_back(step);
+                    }
+                }
+
+                lane.Unknown = UnknownKeys(laneObject, { KeyId, KeyName, KeyTarget, KeyNumber, KeyBank, KeyIndex, KeyChannel, KeyStepCount,
+                    KeyMute, KeySteps, KeyPush, KeyPushUnit, KeySwing, KeyStepTicks });
+                pattern.EventLanes.push_back(std::move(lane));
+            }
         }
 
         HumanizeAmount ReadHumanize(_In_ mjson::JsonObject const& object)
@@ -1287,7 +1422,9 @@ namespace midisequencer
                 }
             }
 
-            pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes,
+            ReadEventLanes(context, object, pattern);
+
+            pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes, KeyEventLanes,
                 KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeySwingEvery, KeyGraceMs, KeyGraceVelocity, KeyGroove, KeyGrooveAmount,
                 KeyGrooveClip, KeyGhostVelocity, KeyAccentAmount, KeyAccentRowAmount, KeyFillEvery, KeyAccentRow, KeySlideStyle, KeySlideMs, KeySlideBendRange });
             return pattern;
@@ -2414,7 +2551,8 @@ namespace midisequencer
             out += L"]";
         }
 
-        std::wstring ConditionText(_In_ PatternStep const& step)
+        template <typename Step>
+        std::wstring ConditionText(_In_ Step const& step)
         {
             switch (step.Condition)
             {
@@ -2462,6 +2600,101 @@ namespace midisequencer
 
             text += L"]";
             return text;
+        }
+
+        // [index, value], with an object of the settings that aren't the defaults after them.
+        std::wstring EventStepText(_In_ PatternEventStep const& step)
+        {
+            std::wstring text{ L"[" };
+            AppendInteger(text, step.Index);
+            text += L", ";
+            AppendInteger(text, step.Value);
+
+            std::wstring options{ L"{" };
+            Members members{ options, 0, true };
+
+            if (step.Chance != 100) members.Integer(KeyChance, step.Chance);
+            if (step.Condition != StepCondition::Always) members.Text(KeyCondition, ConditionText(step));
+            if (step.Nudge != 0) members.Integer(KeyNudge, step.Nudge);
+
+            members.Close();
+
+            if (options != L"{}")
+            {
+                text += L", ";
+                text += options;
+            }
+
+            text += L"]";
+            return text;
+        }
+
+        // Only when a pattern has event lanes, so a pattern without them is written as it always was.
+        // depth is the indent of the line the "settings" key is on.
+        void WriteEventLanes(_Inout_ Members& members, _Inout_ std::wstring& out, _In_ std::vector<PatternEventLane> const& lanes, _In_ int32_t depth)
+        {
+            members.Key(KeyEventLanes);
+            out += L"[";
+
+            for (size_t i = 0; i < lanes.size(); ++i)
+            {
+                auto const& lane = lanes[i];
+
+                out += i == 0 ? L"\n" : L",\n";
+                AppendIndent(out, depth + 2);
+                out += L"{";
+
+                Members laneMembers{ out, depth + 2, false };
+                laneMembers.Text(KeyId, lane.Id);
+
+                if (!lane.Name.empty())
+                {
+                    laneMembers.Text(KeyName, lane.Name);
+                }
+
+                laneMembers.Text(KeyTarget, LaneTargetText(lane.Target));
+
+                if (lane.Target == LaneTarget::Controller)
+                {
+                    laneMembers.Integer(KeyNumber, lane.Number);
+                }
+                else if (lane.Target == LaneTarget::Registered || lane.Target == LaneTarget::Assignable)
+                {
+                    laneMembers.Integer(KeyBank, lane.Number >> 7);
+                    laneMembers.Integer(KeyIndex, lane.Number & 0x7F);
+                }
+
+                laneMembers.Integer(KeyChannel, lane.Channel);
+                laneMembers.Integer(KeyStepCount, lane.StepCount);
+
+                if (lane.Muted) laneMembers.Bool(KeyMute, true);
+                if (lane.Push != 0) laneMembers.Integer(KeyPush, lane.Push);
+                if (lane.PushInTicks) laneMembers.Text(KeyPushUnit, ValueTicks);
+                if (lane.Swing != 0) laneMembers.Integer(KeySwing, lane.Swing);
+                if (lane.StepTicks > 0) laneMembers.Integer(KeyStepTicks, lane.StepTicks);
+
+                std::wstring steps{ L"[" };
+
+                for (size_t s = 0; s < lane.Steps.size(); ++s)
+                {
+                    steps += s == 0 ? L" " : L", ";
+                    steps += EventStepText(lane.Steps[s]);
+                }
+
+                steps += lane.Steps.empty() ? L"]" : L" ]";
+                laneMembers.Raw(KeySteps, steps);
+
+                laneMembers.Unknown(lane.Unknown);
+                laneMembers.Close();
+            }
+
+            if (!lanes.empty())
+            {
+                out += L"\n";
+                AppendIndent(out, depth + 1);
+            }
+
+            out += L"]";
         }
 
         // Only what isn't the default, so a file without Humanize is written as it was.
@@ -2580,6 +2813,11 @@ namespace midisequencer
             }
 
             out += L"]";
+
+            if (!pattern.EventLanes.empty())
+            {
+                WriteEventLanes(members, out, pattern.EventLanes, depth);
+            }
 
             members.Unknown(pattern.Unknown);
             members.Close();
@@ -3189,8 +3427,8 @@ namespace midisequencer
         ReadContext context{};
         context.Limits = limits;
 
-        auto const fileVersion = ReadInteger(root, KeyFileVersion, CurrentFileVersion, 1, 0xFFFF);
-        result.FromNewerVersion = fileVersion > static_cast<int64_t>(CurrentFileVersion);
+        auto const fileVersion = ReadInteger(root, KeyFileVersion, BaseFileVersion, 1, 0xFFFF);
+        result.FromNewerVersion = fileVersion > static_cast<int64_t>(MaximumReadableFileVersion);
         sequence.FileVersion = static_cast<uint32_t>(fileVersion);
 
         // Ticks are kept at 960 per quarter note. A file written at another resolution, by hand
@@ -3434,7 +3672,7 @@ namespace midisequencer
         out += L"{";
 
         Members root{ out, 0, false };
-        root.Integer(KeyFileVersion, sequence.FileVersion < CurrentFileVersion ? CurrentFileVersion : sequence.FileVersion);
+        root.Integer(KeyFileVersion, FileVersionToWrite(sequence));
 
         if (!sequence.Name.empty())
         {

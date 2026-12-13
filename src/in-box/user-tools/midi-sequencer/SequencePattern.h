@@ -80,6 +80,15 @@ namespace midisequencer
         _In_ uint64_t pass = 0,
         _In_ uint8_t fillEvery = 4) noexcept;
 
+    // The same for a step of a pattern's event lane (SequencePatternEvents.h), which draws its own chances.
+    bool StepPlaysOnPass(
+        _In_ PatternEventStep const& step,
+        _In_ uint32_t clipSeed,
+        _In_ std::wstring_view laneId,
+        _In_ uint64_t lanePass,
+        _In_ uint64_t pass = 0,
+        _In_ uint8_t fillEvery = 4) noexcept;
+
     // Each note one pass of a pattern plays that starts inside [fromTick, toTick), in step order.
     // The pass starts at passStart and is cut off at passEnd. With applyChance off, every step
     // that could play does, with its chance kept on the note, which is what drawing and Make

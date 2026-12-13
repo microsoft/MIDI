@@ -8,6 +8,7 @@
 #include "SequencePattern.h"
 #include "SequenceHumanize.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 
@@ -43,7 +44,9 @@ namespace midisequencer
             return hash;
         }
 
-        bool ConditionHolds(_In_ PatternStep const& step, _In_ uint64_t lanePass, _In_ uint64_t pass, _In_ uint8_t fillEvery) noexcept
+        // Both kinds of step have a condition, and an Every of Of.
+        template<typename Step>
+        bool ConditionHolds(_In_ Step const& step, _In_ uint64_t lanePass, _In_ uint64_t pass, _In_ uint8_t fillEvery) noexcept
         {
             switch (step.Condition)
             {
@@ -103,6 +106,32 @@ namespace midisequencer
         {
             auto const reach = stepTicks / 2;
             return std::clamp<int64_t>(nudge, -reach, reach);
+        }
+
+        // Whether a step's condition and chance let it play on a pass. The salt keeps the two kinds of
+        // lane from drawing the same chances, even if a note lane and an event lane share an id.
+        template<typename Step>
+        bool StepPlays(_In_ Step const& step, _In_ uint32_t clipSeed, _In_ std::wstring_view laneId, _In_ uint64_t lanePass, _In_ uint64_t pass, _In_ uint8_t fillEvery, _In_ uint64_t salt) noexcept
+        {
+            if (!ConditionHolds(step, lanePass, pass, fillEvery))
+            {
+                return false;
+            }
+
+            if (step.Chance >= 100)
+            {
+                return true;
+            }
+
+            if (step.Chance == 0)
+            {
+                return false;
+            }
+
+            auto const mixed = Mix((static_cast<uint64_t>(clipSeed) << 32) ^ Mix(lanePass) ^ HashText(laneId) ^ salt ^
+                (static_cast<uint64_t>(step.Index) * 0x9E3779B97F4A7C15ull));
+
+            return mixed % 100 < step.Chance;
         }
     }
 
@@ -176,6 +205,7 @@ namespace midisequencer
         NormalizePatternTiming(pattern);
         NormalizePatternDynamics(pattern);
         NormalizePatternSlide(pattern);
+        NormalizePatternEvents(pattern);
 
         for (auto& lane : pattern.Lanes)
         {
@@ -256,8 +286,9 @@ namespace midisequencer
         }
 
         auto const before = pattern.StepCount;
+        auto const eventsFilled = EventLanesFillingPass(pattern);
         pattern.StepCount = count;
-
+        FollowPatternStepCount(pattern, before, eventsFilled);
         for (size_t i = 0; i < pattern.Lanes.size(); ++i)
         {
             auto& lane = pattern.Lanes[i];
@@ -359,25 +390,13 @@ namespace midisequencer
     _Use_decl_annotations_
     bool StepPlaysOnPass(PatternStep const& step, uint32_t clipSeed, std::wstring_view laneId, uint64_t lanePass, uint64_t pass, uint8_t fillEvery) noexcept
     {
-        if (!ConditionHolds(step, lanePass, pass, fillEvery))
-        {
-            return false;
-        }
+        return StepPlays(step, clipSeed, laneId, lanePass, pass, fillEvery, 0);
+    }
 
-        if (step.Chance >= 100)
-        {
-            return true;
-        }
-
-        if (step.Chance == 0)
-        {
-            return false;
-        }
-
-        auto const mixed = Mix((static_cast<uint64_t>(clipSeed) << 32) ^ Mix(lanePass) ^ HashText(laneId) ^
-            (static_cast<uint64_t>(step.Index) * 0x9E3779B97F4A7C15ull));
-
-        return mixed % 100 < step.Chance;
+    _Use_decl_annotations_
+    bool StepPlaysOnPass(PatternEventStep const& step, uint32_t clipSeed, std::wstring_view laneId, uint64_t lanePass, uint64_t pass, uint8_t fillEvery) noexcept
+    {
+        return StepPlays(step, clipSeed, laneId, lanePass, pass, fillEvery, 0x51ED270B1F0A3C95ull);
     }
 
     _Use_decl_annotations_
@@ -706,13 +725,15 @@ namespace midisequencer
     {
         limit = std::max<uint64_t>(1, limit);
 
-        auto cycle = static_cast<uint64_t>(std::clamp<uint16_t>(pattern.StepCount, 1, MaximumPatternSteps));
+        auto const stepCount = static_cast<uint64_t>(std::clamp<uint16_t>(pattern.StepCount, 1, MaximumPatternSteps));
+        auto cycle = stepCount;
 
-        for (auto const& lane : pattern.Lanes)
+        // Folds one lane, a note lane or an event lane, into the cycle. False once it passes limit.
+        auto const fold = [&](auto const& lane)
         {
             if (lane.Steps.empty())
             {
-                continue;
+                return true;
             }
 
             auto laneCycle = static_cast<uint64_t>(LaneStepCount(pattern, lane));
@@ -736,12 +757,23 @@ namespace midisequencer
             // with a step size of its own fits a different number of steps into each pass.
             auto const perPass = std::max<uint64_t>(1, LaneStepsPerPass(pattern, lane));
             auto const turns = laneCycle / std::gcd(laneCycle, perPass);
-            auto const stepCount = static_cast<uint64_t>(std::clamp<uint16_t>(pattern.StepCount, 1, MaximumPatternSteps));
             laneCycle = turns > limit / stepCount ? limit + 1 : turns * stepCount;
 
             cycle = CappedLcm(cycle, laneCycle, limit);
+            return cycle <= limit;
+        };
 
-            if (cycle > limit)
+        for (auto const& lane : pattern.Lanes)
+        {
+            if (!fold(lane))
+            {
+                return limit;
+            }
+        }
+
+        for (auto const& lane : pattern.EventLanes)
+        {
+            if (!fold(lane))
             {
                 return limit;
             }
@@ -750,7 +782,6 @@ namespace midisequencer
         // Fills come round every FillEvery passes of the pattern.
         if (withConditions && PatternHasFills(pattern))
         {
-            auto const stepCount = static_cast<uint64_t>(std::clamp<uint16_t>(pattern.StepCount, 1, MaximumPatternSteps));
             cycle = CappedLcm(cycle, stepCount * std::clamp(pattern.FillEvery, MinimumFillEvery, MaximumFillEvery), limit);
         }
 
@@ -819,6 +850,10 @@ namespace midisequencer
                     notes.Events.push_back(event);
                 }
             }
+
+            // The event lanes' messages are written out with their chances worked out, since an
+            // event can't keep a chance.
+            ForEachPatternEvent(pattern, start, start + passLength, pass, start, start + passLength, addEvent, humanize);
         }
 
         // The clip's own lanes went round with each pass, so they're written out once per pass.

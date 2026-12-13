@@ -36,12 +36,25 @@ namespace midisequencer
         NoteOn = 2,
     };
 
+    // Where a rendered message came from, for the few things that treat a source differently.
+    // Every producer but the one below is Legacy, and plays and sorts exactly as it always did.
+    enum class RenderedOrigin : uint8_t
+    {
+        Legacy = 0,
+
+        // A step of a pattern's event lane (SequencePatternEvents.h). Playback leaves it out of
+        // chase, so a jump into the middle of a pattern only plays event steps still to come, and
+        // it goes after the other messages at its tick but before the note ons.
+        PatternEventStep = 1,
+    };
+
     struct RenderedMessage
     {
         int64_t Tick{ 0 };
         std::array<uint32_t, 4> Words{};
         uint8_t WordCount{ 0 };
         RenderedKind Kind{ RenderedKind::Other };
+        RenderedOrigin Origin{ RenderedOrigin::Legacy };
 
         // Played by an arpeggiator from the keys held, which recording keeps instead of the keys.
         bool Arpeggiated{ false };
@@ -54,6 +67,19 @@ namespace midisequencer
         // arpeggiator: a new chord from the keyboard ends it early (design section 69).
         bool ReadsChords{ false };
     };
+
+    // The order messages are sent in at one tick: by tick, then note offs, other messages and note
+    // ons, and among the other messages the legacy ones before a pattern's event steps. Equal
+    // messages keep the order they were rendered in, so sort with a stable sort.
+    inline bool RenderedBefore(RenderedMessage const& a, RenderedMessage const& b) noexcept
+    {
+        if (a.Tick != b.Tick)
+        {
+            return a.Tick < b.Tick;
+        }
+
+        return a.Kind != b.Kind ? a.Kind < b.Kind : a.Origin < b.Origin;
+    }
 
     // A file can place a one-tick looping clip for a billion ticks. One render stops here rather
     // than running the PC out of memory; real sequences are far below it.
@@ -178,6 +204,15 @@ namespace midisequencer
 
     // The MIDI 2.0 message that sets a lane to a value, on group 0 and the lane's channel.
     void BuildLaneMessage(_In_ AutomationLane const& lane, _In_ uint32_t value, _Out_writes_(2) uint32_t* words) noexcept;
+
+    // The same for any target: a controller or a parameter's number, a channel and a 32-bit value.
+    // A program's value is the scaled-up one, and goes out as 7 bits.
+    void BuildTargetMessage(
+        _In_ LaneTarget target,
+        _In_ uint16_t number,
+        _In_ uint8_t channelNumber,
+        _In_ uint32_t value,
+        _Out_writes_(2) uint32_t* words) noexcept;
 
     // Where the track's last placement ends. 0 for a track with nothing on its timeline.
     int64_t TrackEndTick(_In_ Sequence const& sequence, _In_ Track const& track) noexcept;

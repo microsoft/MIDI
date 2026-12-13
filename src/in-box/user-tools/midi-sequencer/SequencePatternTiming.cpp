@@ -8,6 +8,7 @@
 #include "SequencePatternTiming.h"
 #include "SequenceHumanize.h"
 #include "SequencePattern.h"
+#include "SequencePatternEvents.h"
 #include "NoteTools.h"
 
 #include <algorithm>
@@ -118,6 +119,7 @@ namespace midisequencer
             filled[i] = LaneHasOwnStepSize(pattern, lane) && lane.StepCount == StepsFillingPass(pattern, LaneStepTicks(pattern, lane));
         }
 
+        auto const eventsFilled = EventLanesFillingPass(pattern);
         pattern.StepTicks = stepTicks;
 
         for (size_t i = 0; i < pattern.Lanes.size(); ++i)
@@ -134,6 +136,8 @@ namespace midisequencer
                 lane.StepCount = StepsFillingPass(pattern, LaneStepTicks(pattern, lane));
             }
         }
+
+        FollowPatternStepTicks(pattern, stepTicks, eventsFilled);
     }
 
     _Use_decl_annotations_
@@ -342,6 +346,13 @@ namespace midisequencer
             anyGrace = anyGrace || std::any_of(lane.Steps.begin(), lane.Steps.end(), [](PatternStep const& step) { return step.Grace != StepGrace::None; });
         }
 
+        // An event lane is pushed the same way, and its steps have no graces.
+        for (auto const& lane : pattern.EventLanes)
+        {
+            anyPush = anyPush || lane.Push != 0;
+            anyMs = anyMs || (lane.Push != 0 && !lane.PushInTicks);
+        }
+
         if ((anyMs || anyGrace) && m_song != nullptr && !m_song->Tempo.empty())
         {
             m_tempo.emplace(m_song->Tempo);
@@ -413,12 +424,18 @@ namespace midisequencer
     _Use_decl_annotations_
     int64_t PatternTimer::Push(PatternLane const& lane, int64_t tick) const noexcept
     {
-        if (lane.Push == 0)
+        return Push(lane.Push, lane.PushInTicks, tick);
+    }
+
+    _Use_decl_annotations_
+    int64_t PatternTimer::Push(int16_t push, bool inTicks, int64_t tick) const noexcept
+    {
+        if (push == 0)
         {
             return 0;
         }
 
-        auto const ticks = lane.PushInTicks ? static_cast<int64_t>(lane.Push) : TicksForMs(tick, static_cast<double>(lane.Push));
+        auto const ticks = inTicks ? static_cast<int64_t>(push) : TicksForMs(tick, static_cast<double>(push));
         return std::clamp<int64_t>(ticks, -MaximumPushTicks, MaximumPushTicks);
     }
 
