@@ -34,6 +34,15 @@ namespace midiscript
         // The midi.declare settings this engine applies (Bindings::Declare).
         constexpr std::string_view EngineDeclareSettings[]{ "outputs", "fullScale", "velocityZeroIsNoteOff" };
 
+        // A Debug build of QuickJS-ng uses about 7 times the stack for each call that a Release
+        // build does, so Limits.StackBytes would refuse ordinary scripts. Release builds, which
+        // are what ships, use the limit as it is.
+#ifdef _DEBUG
+        constexpr size_t DebugStackFactor{ 8 };
+#else
+        constexpr size_t DebugStackFactor{ 1 };
+#endif
+
         consteval bool EngineAppliesEveryDeclareSetting()
         {
             for (auto const& setting : catalog::DeclareSettings)
@@ -390,7 +399,7 @@ namespace midiscript
         }
 
         JS_SetRuntimeOpaque(m_runtime, this);
-        JS_SetMaxStackSize(m_runtime, m_env.Limits.StackBytes);
+        JS_SetMaxStackSize(m_runtime, m_env.Limits.StackBytes * DebugStackFactor);
         JS_UpdateStackTop(m_runtime);
         JS_SetInterruptHandler(m_runtime, Bindings::Interrupt, this);
 
