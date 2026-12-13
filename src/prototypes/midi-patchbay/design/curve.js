@@ -225,12 +225,12 @@
 
                 const text = percent ? tick + "%" : String(tick);
 
-                label(svg, px(v), mt + gh + 14, text, "middle");
-                label(svg, ml - 6, py(v) + 3.5, text, "end");
+                label(svg, px(v), mt + gh + (compact ? 14 : 17), text, "middle");
+                label(svg, ml - (compact ? 8 : 10), py(v) + 3.5, text, "end");
             }
 
-            label(svg, ml + gw, mt + gh + 28, "In", "end", "rgba(255,255,255,.7)", 11);
-            label(svg, ml + 2, mt - 4, "Out", "start", "rgba(255,255,255,.7)", 11);
+            label(svg, ml + gw, mt + gh + (compact ? 28 : 31), "In", "end", "rgba(255,255,255,.7)", 11);
+            label(svg, ml + 2, mt - 6, "Out", "start", "rgba(255,255,255,.7)", 11);
         } else {
             make("line", { x1: px(63.5), y1: mt, x2: px(63.5), y2: mt + gh, stroke: "rgba(255,255,255,.06)" }, svg);
             make("line", { x1: ml, y1: py(63.5), x2: ml + gw, y2: py(63.5), stroke: "rgba(255,255,255,.06)" }, svg);
@@ -269,8 +269,8 @@
                 const x = px(at);
                 const y = py(evalAt(other.points, at));
 
-                make("circle", { cx: x, cy: y, r: 8.5, fill: "#2B2B2B", stroke: other.color, "stroke-width": 1.4, opacity: .85 }, svg);
-                label(svg, x, y + 3.6, other.label, "middle", other.color, 10.5).setAttribute("font-weight", "600");
+                make("rect", { x: x - 10, y: y - 21, width: 20, height: 15, rx: 7.5, fill: "#2B2B2B", stroke: other.color, "stroke-width": 1.4, opacity: .85 }, svg);
+                label(svg, x, y - 10, other.label, "middle", other.color, 10.5).setAttribute("font-weight", "600");
             }
         }
 
@@ -292,8 +292,8 @@
             const x = px(at);
             const y = py(evalAt(points, at));
 
-            make("circle", { cx: x, cy: y, r: 8.5, fill: "#2B2B2B", stroke: color, "stroke-width": 1.8 }, svg);
-            label(svg, x, y + 3.6, host.dataset.label, "middle", color, 10.5).setAttribute("font-weight", "600");
+            make("rect", { x: x - 10, y: y - 21, width: 20, height: 15, rx: 7.5, fill: "#2B2B2B", stroke: color, "stroke-width": 1.8 }, svg);
+            label(svg, x, y - 10, host.dataset.label, "middle", color, 10.5).setAttribute("font-weight", "600");
         }
 
         // Guides from the selected point to both axes.

@@ -27,8 +27,8 @@ $sizes = @{
     '9-curve-dialog' = @(1304, 1304)
     '10-curve-two-keys' = @(1304, 1204)
     '11-curve-in-patch' = @(1724, 1130)
-    '12-curve-controllers' = @(1304, 1384)
-    '13-curve-points-and-presets' = @(1304, 1310)
+    '12-curve-controllers' = @(1304, 1449)
+    '13-curve-points-and-presets' = @(1304, 1998)
     'index'        = @(1100, 760)
 }
 

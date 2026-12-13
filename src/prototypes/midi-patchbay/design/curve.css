@@ -10,8 +10,9 @@
 .backdrop { flex: 1; position: relative; background: linear-gradient(160deg, #262626, #1F1F1F); }
 
 .twocols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.mainrow { display: grid; grid-template-columns: 520px 1fr; gap: 16px; align-items: start; }
+.mainrow { display: grid; grid-template-columns: 520px 1fr; gap: 16px; align-items: stretch; }
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stack > .dlg-card:last-child { flex: 1; }
 
 .dlg-card .row { display: flex; align-items: center; gap: 10px; }
 .dlg-card .row .spacer { flex: 1; }
@@ -87,3 +88,16 @@
 .menu-demo { position: absolute; z-index: 70; width: 232px; }
 
 .pin.i { background: #666; }
+
+.sechead { font-size: 17px; font-weight: 600; margin: 10px 0 0 0; }
+.secsub { font-size: 13px; color: var(--text2); line-height: 1.5; margin: -6px 0 2px 0; max-width: 1040px; }
+.cellgraph { position: relative; }
+.cellgraph .flyout { position: absolute; width: 226px; z-index: 5; }
+.menu-item .chk { color: var(--accent); font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
+.menu-item.off { color: var(--text3); }
+.flyout.wide { position: static; width: 100%; }
+.flyout.wide .menu-head { padding-top: 12px; }
+.flyout.wide .presetgrid { padding: 6px 14px 12px 14px; }
+.flyout.wide .menu-item { height: 32px; }
+.presetgrid .preset .cv { margin: 0 auto; }
+.preset b { font-weight: 600; color: var(--text); font-size: 12px; }
