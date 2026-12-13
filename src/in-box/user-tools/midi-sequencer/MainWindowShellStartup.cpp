@@ -194,7 +194,9 @@ namespace winrt::midisequencer::implementation
         add(L"pane.mixer", std::wstring{ res::GetString(L"ShellMixerTitle") }, true, false);
         add(L"pane.eventList", std::wstring{ res::GetString(L"EventListTitle") }, true, false);
         add(L"pane.stage", std::wstring{ res::GetString(L"StageViewName") }, true, false);
+#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         add(L"pane.script", std::wstring{ res::GetString(L"ScriptPaneTitle") }, true, false);
+#endif
         add(L"pane.effects", std::wstring{ res::GetString(L"EffectsPaneTitle") }, true, false);
     }
 
@@ -211,7 +213,9 @@ namespace winrt::midisequencer::implementation
             return content;
         }
         if (id == L"pane.stage") { return CreateStagePane(); }
+#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         if (id == L"pane.script") { return CreateScriptPane(); }
+#endif
         if (id == L"pane.effects") { return CreateEffectsPane(); }
         THROW_HR_IF(E_INVALIDARG, id != L"bar.toolbar" && id != L"pane.arrangement");
         auto const panel = id == L"bar.toolbar" ? TransportBar() : ArrangeGrid();

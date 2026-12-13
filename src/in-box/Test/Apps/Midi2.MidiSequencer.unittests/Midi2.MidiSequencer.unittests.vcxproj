@@ -57,6 +57,9 @@
   </ImportGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
+  <!-- The app's choice of optional features, so these tests check the same build. CommandScriptTests
+       test the shared script adapter itself and stay whichever way it's set. -->
+  <Import Project="..\..\..\user-tools\midi-sequencer\SequencerFeatures.props" />
   <Import Project="..\..\..\user-tools\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Label="Vcpkg">

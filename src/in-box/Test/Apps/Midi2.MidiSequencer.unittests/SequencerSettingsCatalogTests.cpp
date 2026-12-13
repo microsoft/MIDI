@@ -77,13 +77,20 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { settingsids::StudioSetupTab, settingsids::MidiArea, settingsids::StudioSetupPage },
         { settingsids::ClockTab, settingsids::MidiArea, settingsids::ClockPage },
         { settingsids::AssistantTab, settingsids::AssistanceArea, L"" },
-        { settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage } })
+#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
+        { settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage },
+#endif
+    })
     {
         auto const tab = catalog.FindTab(id);
         VERIFY_IS_NOT_NULL(tab);
         VERIFY_ARE_EQUAL(std::wstring{ area }, tab->area);
         VERIFY_ARE_EQUAL(std::wstring{ custom }, tab->custom);
     }
+#ifndef MIDISEQUENCER_SCRIPTS_AND_MCP
+    // SequencerFeatures.props leaves MCP out of this build, so Settings has no page for it.
+    VERIFY_IS_NULL(catalog.FindTab(settingsids::McpTab));
+#endif
 
     size_t rows{ 0 };
     for (auto const& definition : AppearanceSettingsCatalog())

@@ -21,6 +21,7 @@ public:
 
     TEST_METHOD(EachResultSaysWhatHappened);
     TEST_METHOD(MappedIdsAreUniqueAndFound);
+    TEST_METHOD(ScriptCommandsFollowTheFeatureSwitch);
     TEST_METHOD(UndoAndRedoWaitForAGesture);
     TEST_METHOD(OpeningASongDoesntWaitForAGesture);
     TEST_METHOD(SongCommandsNeedASong);

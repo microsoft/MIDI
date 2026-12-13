@@ -85,7 +85,8 @@
   </PropertyGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
-  <Import Project="..\app-components\scripting\CommandScript.props" />
+  <Import Project="SequencerFeatures.props" />
+  <Import Project="..\app-components\scripting\CommandScript.props" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
   <PropertyGroup Label="UserMacros" />
   <!-- libmidi2 translates MIDI 1.0 messages to MIDI 2.0 for clip file export -->
   <PropertyGroup Label="Vcpkg">
@@ -363,8 +364,8 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
-    <ClCompile Include="AppMcpSettings.cpp" />
-    <ClCompile Include="MainWindowMcp.cpp" />
+    <ClCompile Include="AppMcpSettings.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+    <ClCompile Include="MainWindowMcp.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
     <ClCompile Include="SequencerAutomation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -641,7 +642,7 @@
     <ClCompile Include="ClipEditorStatusHints.cpp" />
     <ClInclude Include="StatusHints.h" />
     <ClCompile Include="MainWindowShellPalette.cpp" />
-    <ClCompile Include="MainWindowScript.cpp" />
+    <ClCompile Include="MainWindowScript.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
     <ClCompile Include="SequencerControlRow.cpp" />
     <ClCompile Include="MainWindowShellAppearance.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
@@ -1034,12 +1035,12 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
-    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe">
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe" Condition="'$(SequencerScriptsAndMcp)' == 'true'">
       <DestinationFolders>$(OutDir)</DestinationFolders>
       <DeploymentContent>true</DeploymentContent>
     </CopyFileToFolders>
     <ProjectReference Include="$(CommandKitProject)" />
-    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj">
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj" Condition="'$(SequencerScriptsAndMcp)' == 'true'">
       <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>
