@@ -572,6 +572,27 @@ namespace winrt::midisequencer::implementation
             auto const& entry = target->Entry;
             auto const name = FileStem(entry.Path);
 
+            // A song from a newer version can't be opened, so the song that's open isn't saved or
+            // put away for it. A song read ahead was readable.
+            if (!(keep->Preload != nullptr && keep->Preload->Ready && seq::SameSequencePath(keep->Preload->Path, entry.Path)))
+            {
+                auto newer{ false };
+                auto const newerPath = entry.Path;
+
+                co_await ::midisequencer::RunOnBackgroundAsync([&]()
+                {
+                    newer = midiapp::FileStartsWithZipSignature(newerPath);
+                });
+
+                if (!target->Resolve(*this)) { co_return; }
+
+                if (newer)
+                {
+                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", name));
+                    co_return;
+                }
+            }
+
             // The sequence open now is saved, or the person says not to, or nothing happens.
             if (!co_await KeepWorkBeforeSwitchAsync(target) || !target->Resolve(*this))
             {
@@ -627,15 +648,14 @@ namespace winrt::midisequencer::implementation
 
                 co_await ::midisequencer::RunOnBackgroundAsync([&]()
                 {
-                    auto file = midiapp::ReadFileBytes(path, MaximumSequenceBytes);
+                    // A file from a newer version is recognized even when it's too big to read.
+                    auto const parsed = seq::ReadSequenceFile(path, MaximumSequenceBytes, doc);
 
-                    if (!file.Succeeded())
+                    if (parsed.has_value())
                     {
-                        return;
+                        result = *parsed;
+                        read = true;
                     }
-
-                    result = seq::ReadSequenceJson(TextFromBytes(file.Bytes), doc);
-                    read = true;
                 });
 
                 if (!target->Resolve(*this))
@@ -1003,14 +1023,16 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                auto file = midiapp::ReadFileBytes(path, MaximumSequenceBytes);
+                // A file from a newer version reads as not succeeding, so nothing is kept for it and
+                // nothing is said until the song is asked for.
+                auto const parsed = seq::ReadSequenceFile(path, MaximumSequenceBytes, doc);
 
-                if (!file.Succeeded())
+                if (!parsed.has_value())
                 {
                     return;
                 }
 
-                result = seq::ReadSequenceJson(TextFromBytes(file.Bytes), doc);
+                result = *parsed;
                 read = true;
             });
 
