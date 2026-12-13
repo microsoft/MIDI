@@ -181,7 +181,7 @@ namespace midiscript
 
         StepState State() const noexcept;
 
-        // The script ran out of memory and is waiting for Restart.
+        // The script ran out of memory and is waiting for Reload.
         bool ReloadPending() const noexcept;
 
         Counters GetCounters() const noexcept;
