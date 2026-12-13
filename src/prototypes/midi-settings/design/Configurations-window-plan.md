@@ -31,7 +31,7 @@ This plan is for whoever builds the window. It covers what was decided, what's i
 
 ## The package file
 
-A `.midiconfigpack` is a zip file written with `ZipWriter` and read with `ZipReader` from `src/in-box/user-tools/midi-app-shared/ZipArchive.h`, the same code MIDI Glass and MIDI Sequencer use. `ZipWriter` writes beside the final name and renames it when it's finished, so a failed save never leaves half a file.
+A `.midiconfigpack` is a zip file written with `ZipWriter` and read with `ZipReader` from `src/in-box/user-tools/app-components/midi-app-shared/ZipArchive.h`, the same code MIDI Glass and MIDI Sequencer use. `ZipWriter` writes beside the final name and renames it when it's finished, so a failed save never leaves half a file.
 
 | Entry | What's in it |
 | --- | --- |

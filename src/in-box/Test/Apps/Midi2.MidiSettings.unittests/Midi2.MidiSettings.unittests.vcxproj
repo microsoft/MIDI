@@ -69,7 +69,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-settings;$(ProjectDir)..\..\..\user-tools\midi-settings\config-engine;$(ProjectDir)..\..\..\user-tools\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-settings;$(ProjectDir)..\..\..\user-tools\midi-settings\config-engine;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8</AdditionalOptions>
     </ClCompile>
     <Link>
@@ -114,9 +114,9 @@
     <ClInclude Include="..\..\..\user-tools\midi-settings\config-engine\ImportPlan.h" />
     <ClInclude Include="..\..\..\user-tools\midi-settings\config-engine\ImportApply.h" />
     <ClInclude Include="..\..\..\user-tools\midi-settings\config-engine\ConfigShare.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\Deflate.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ZipArchive.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppUtf8.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiAppUtf8.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
@@ -137,8 +137,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-settings\config-engine\ImportPlan.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-settings\config-engine\ImportApply.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-settings\config-engine\ConfigShare.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\Deflate.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ZipArchive.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

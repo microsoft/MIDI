@@ -64,7 +64,7 @@
   <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='ARM64'">
     <VcpkgTriplet>arm64-windows</VcpkgTriplet>
   </PropertyGroup>
-  <Import Project="..\..\..\user-tools\midi-script\MidiScript.props" />
+  <Import Project="..\..\..\user-tools\app-components\midi-script\MidiScript.props" />
   <PropertyGroup>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\tests\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
@@ -107,7 +107,7 @@
     <ClInclude Include="EngineTests.h" />
     <ClInclude Include="ConformanceRunner.h" />
     <ClInclude Include="ConformanceTests.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\UmpMessageFacts.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\UmpMessageFacts.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
@@ -116,10 +116,10 @@
     <ClCompile Include="EngineTests.cpp" />
     <ClCompile Include="ConformanceRunner.cpp" />
     <ClCompile Include="ConformanceTests.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpMessageFacts.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\UmpMessageFacts.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <CopyFileToFolders Include="..\..\..\user-tools\midi-script\conformance\*.json;..\..\..\user-tools\midi-script\conformance\*.js">
+    <CopyFileToFolders Include="..\..\..\user-tools\app-components\midi-script\conformance\*.json;..\..\..\user-tools\app-components\midi-script\conformance\*.js">
       <DestinationFolders>$(OutDir)MidiScriptConformance</DestinationFolders>
     </CopyFileToFolders>
   </ItemGroup>

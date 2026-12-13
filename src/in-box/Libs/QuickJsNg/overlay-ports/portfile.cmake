@@ -1,5 +1,5 @@
 # Overlay of the vcpkg quickjs-ng port, pinned to 0.18.0 for the MIDI Script engine
-# (src/in-box/user-tools/midi-script). The registry baseline this repository uses has 0.15.1.
+# (src/in-box/user-tools/app-components/midi-script). The registry baseline this repository uses has 0.15.1.
 # Apart from the version and the hash, this is the registry port unchanged.
 #
 # The MIDI Script engine needs the library only, built static and without the "libc" feature,

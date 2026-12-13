@@ -106,12 +106,12 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Midl>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir)..\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
     </Midl>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -153,29 +153,29 @@
     <ClInclude Include="CalcHistory.h" />
     <ClInclude Include="CardBuilder.h" />
     <ClInclude Include="MessagePanel.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppBackgroundWork.h" />
-    <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppFileIo.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppUtf8.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppCommandLine.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
-    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
-    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
-    <ClInclude Include="..\midi-app-shared\NavIcons.h" />
-    <ClInclude Include="..\midi-app-shared\NavIconPictures.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppBackgroundWork.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SingleInstance.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppStartup.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppFileIo.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppUtf8.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppCommandLine.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppTelemetry.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NavIcons.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NavIconPictures.h" />
     <ClInclude Include="FifthsWheel.h" />
     <ClInclude Include="FretboardView.h" />
     <ClInclude Include="ChordPictures.h" />
-    <ClInclude Include="..\midi-app-shared\StringInstruments.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\StringInstruments.h" />
     <ClInclude Include="MidiOutput.h" />
     <ClInclude Include="OutputPicker.h" />
-    <ClInclude Include="..\midi-app-shared\MidiEndpointHelpers.h" />
-    <ClInclude Include="..\midi-app-shared\MidiServiceAvailability.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiEndpointHelpers.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiServiceAvailability.h" />
     <ClInclude Include="CalcMessages.h" />
     <ClInclude Include="UmpFieldCatalog.h" />
-    <ClInclude Include="..\midi-app-shared\MonitorLauncher.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MonitorLauncher.h" />
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
     </ClInclude>
@@ -183,23 +183,23 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClInclude>
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
-    <ClInclude Include="..\midi-app-shared\LiveRegion.h" />
-    <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
-    <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
-    <ClInclude Include="..\midi-app-shared\ChoiceList.h" />
-    <ClInclude Include="..\midi-app-shared\ChoiceProperty.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
-    <ClInclude Include="..\midi-app-shared\WindowChrome.h" />
-    <ClInclude Include="..\midi-app-shared\AppearanceFlyout.h" />
-    <ClInclude Include="..\midi-app-shared\PopupBackdrop.h" />
-    <ClInclude Include="..\midi-app-shared\SpinButtons.h" />
-    <ClInclude Include="..\midi-app-shared\UmpPrimerLink.h" />
-    <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
-    <ClInclude Include="..\midi-app-shared\TapTempo.h" />
-    <ClInclude Include="..\midi-app-shared\ChordTheory.h" />
-    <ClInclude Include="..\midi-app-shared\ThemeBrushes.h" />
-    <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\LiveRegion.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PreviewBuild.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NamedChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChoiceList.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChoiceProperty.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppSettings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\WindowChrome.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\UmpPrimerLink.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\UmpDescriber.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\TapTempo.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ThemeBrushes.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -208,23 +208,23 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
-    <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiAppBackgroundWork.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\SingleInstance.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppStrings.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="CalcText.cpp" />
     <ClCompile Include="CalcHistory.cpp" />
     <ClCompile Include="CardBuilder.cpp" />
     <ClCompile Include="MessagePanel.cpp" />
-    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleC.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
-    <ClCompile Include="..\midi-app-shared\NavIcons.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\NavIcons.cpp" />
     <ClCompile Include="MidiOutput.cpp" />
     <ClCompile Include="OutputPicker.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiEndpointHelpers.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiServiceAvailability.cpp" />
-    <ClCompile Include="..\midi-app-shared\MonitorLauncher.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiEndpointHelpers.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiServiceAvailability.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MonitorLauncher.cpp" />
     <!-- the math is plain C++ and also compiled by Midi2.MidiMultitool.unittests -->
     <ClCompile Include="CalcTempo.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -247,16 +247,16 @@
     <ClCompile Include="UmpFieldCatalog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\UmpProtocolTranslation.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\UmpProtocolTranslation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClInclude Include="..\midi-app-shared\UmpProtocolTranslation.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\UmpProtocolTranslation.h" />
     <None Include="vcpkg.json" />
     <None Include="vcpkg-configuration.json" />
-    <ClCompile Include="..\midi-app-shared\ChannelVoiceWords.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ChannelVoiceWords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClInclude Include="..\midi-app-shared\ChannelVoiceWords.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChannelVoiceWords.h" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
@@ -314,26 +314,26 @@
     <ClCompile Include="MainWindowStrings.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\StringInstruments.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\StringInstruments.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />
-    <ClCompile Include="..\midi-app-shared\WindowChrome.cpp" />
-    <ClCompile Include="..\midi-app-shared\ThemeBrushes.cpp" />
-    <ClCompile Include="..\midi-app-shared\AppearanceFlyout.cpp" />
-    <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
-    <ClCompile Include="..\midi-app-shared\TapTempo.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\NamedChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppSettings.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\WindowChrome.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ThemeBrushes.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\AppearanceFlyout.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\UmpDescriber.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\TapTempo.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\ChordTheory.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ChordTheory.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Midl Include="..\midi-app-shared\MidiAppShared.idl" />
+    <Midl Include="..\app-components\midi-app-shared\MidiAppShared.idl" />
     <Midl Include="MainWindow.idl">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Midl>

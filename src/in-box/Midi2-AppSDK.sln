@@ -201,7 +201,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SoundFontSynthEngine", "use
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Midi2.MidiSoundModule.unittests", "Test\Apps\Midi2.MidiSoundModule.unittests\Midi2.MidiSoundModule.unittests.vcxproj", "{A31B0A52-F740-4FF6-AD2E-09E9548DFDDC}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "midicrashhandler", "user-tools\midi-crash-handler\midicrashhandler.vcxproj", "{6121B8E4-0E1E-45E8-A264-258B899C387E}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "midicrashhandler", "user-tools\app-components\midi-crash-handler\midicrashhandler.vcxproj", "{6121B8E4-0E1E-45E8-A264-258B899C387E}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "app-components", "app-components", "{73E2E479-E259-473C-996C-841BB7F09378}"
 EndProject

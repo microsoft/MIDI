@@ -38,13 +38,13 @@
     <ClCompile Include="LatencyProbe.cpp" />
     <ClCompile Include="LatencyReportWriter.cpp" />
     <ClCompile Include="LatencyTraceSession.cpp" />
-    <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />
-    <ClCompile Include="..\midi-app-shared\WindowChrome.cpp" />
-    <ClCompile Include="..\midi-app-shared\AppearanceFlyout.cpp" />
-    <ClCompile Include="..\midi-app-shared\Deflate.cpp" />
-    <ClCompile Include="..\midi-app-shared\ZipArchive.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\NamedChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppSettings.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\WindowChrome.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\AppearanceFlyout.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\Deflate.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ZipArchive.cpp" />
     <ClCompile Include="..\mididiag\mididiag_report_parser.cpp" />
     <ClCompile Include="..\mididiag\mididiag_driver_checks.cpp" />
     <ClCompile Include="..\mididiag\mididiag_system_checks.cpp" />
@@ -81,18 +81,18 @@
     <ClInclude Include="LatencyProbe.h" />
     <ClInclude Include="LatencyReportWriter.h" />
     <ClInclude Include="LatencyTraceSession.h" />
-    <ClInclude Include="..\midi-app-shared\ChoiceList.h" />
-    <ClInclude Include="..\midi-app-shared\ChoiceProperty.h" />
-    <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
-    <ClInclude Include="..\midi-app-shared\WindowChrome.h" />
-    <ClInclude Include="..\midi-app-shared\AppearanceFlyout.h" />
-    <ClInclude Include="..\midi-app-shared\PopupBackdrop.h" />
-    <ClInclude Include="..\midi-app-shared\SpinButtons.h" />
-    <ClInclude Include="..\midi-app-shared\Deflate.h" />
-    <ClInclude Include="..\midi-app-shared\ZipArchive.h" />
-    <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChoiceList.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChoiceProperty.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NamedChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppSettings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\WindowChrome.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\Deflate.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ZipArchive.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
     <ClInclude Include="..\mididiag\mididiag_report_parser.h" />
     <ClInclude Include="..\mididiag\mididiag_driver_checks.h" />
     <ClInclude Include="..\mididiag\mididiag_system_checks.h" />
@@ -102,7 +102,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Midl Include="..\midi-app-shared\MidiAppShared.idl" />
+    <Midl Include="..\app-components\midi-app-shared\MidiAppShared.idl" />
     <Midl Include="TroubleshooterItems.idl" />
   </ItemGroup>
   <ItemGroup>

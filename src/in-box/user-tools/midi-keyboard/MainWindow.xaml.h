@@ -15,7 +15,7 @@
 #include "KeyboardLayout.h"
 #include "MidiCiPresence.h"
 #include "MidiCiProgramList.h"
-#include "../midi-app-shared/MidiCiDrumNoteMapQuery.h"
+#include "../app-components/midi-app-shared/MidiCiDrumNoteMapQuery.h"
 #include "MidiOutput.h"
 
 namespace winrt::midikeyboard::implementation

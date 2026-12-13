@@ -69,7 +69,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-glass\document;$(ProjectDir)..\..\..\user-tools\midi-glass\thumbnail;$(ProjectDir)..\..\..\user-tools\midi-glass\binding;$(ProjectDir)..\..\..\user-tools\midi-glass\runtime;$(ProjectDir)..\..\..\user-tools\midi-glass\surface;$(ProjectDir)..\..\..\user-tools\midi-glass\editor;$(ProjectDir)..\..\..\user-tools\midi-glass\sync;$(ProjectDir)..\..\..\user-tools\midi-app-shared;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-glass\document;$(ProjectDir)..\..\..\user-tools\midi-glass\thumbnail;$(ProjectDir)..\..\..\user-tools\midi-glass\binding;$(ProjectDir)..\..\..\user-tools\midi-glass\runtime;$(ProjectDir)..\..\..\user-tools\midi-glass\surface;$(ProjectDir)..\..\..\user-tools\midi-glass\editor;$(ProjectDir)..\..\..\user-tools\midi-glass\sync;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8</AdditionalOptions>
     </ClCompile>
     <Link>
@@ -124,7 +124,7 @@
     <ClInclude Include="ZipArchiveTests.h" />
     <ClInclude Include="TestLayoutFiles.h" />
     <!-- shared by source with midiglass, so the document layer is tested exactly as it ships -->
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\..\..\user-tools\midi-glass\document\JsonText.h" />
     <ClInclude Include="..\..\..\user-tools\midi-glass\document\LayoutModel.h" />
     <ClInclude Include="..\..\..\user-tools\midi-glass\document\LayoutSerializer.h" />
@@ -161,15 +161,15 @@
     <ClInclude Include="..\..\..\user-tools\midi-glass\editor\EditorController.h" />
     <ClInclude Include="..\..\..\user-tools\midi-glass\editor\RepeatPlan.h" />
     <ClInclude Include="..\..\..\user-tools\midi-glass\editor\UndoStack.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\EndpointMatch.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\LfoWave.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ChannelVoiceWords.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ContentProvenance.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\Deflate.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ZipArchive.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ContentPack.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppFileIo.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppUtf8.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\EndpointMatch.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChannelVoiceWords.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ContentProvenance.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ContentPack.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiAppFileIo.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiAppUtf8.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
@@ -202,7 +202,7 @@
     <ClCompile Include="SysExReviewTests.cpp" />
     <ClCompile Include="ZipArchiveTests.cpp" />
     <ClCompile Include="TestLayoutFiles.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MiddleC.cpp">
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MiddleC.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-glass\document\JsonText.cpp" />
@@ -253,18 +253,18 @@
     <ClCompile Include="FretboardTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\RepeatPlan.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\UndoStack.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\EndpointMatch.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\LfoWave.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ChannelVoiceWords.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ContentProvenance.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\Deflate.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ZipArchive.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ContentPack.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\DeviceLinkFrames.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\DeviceLinkIdentity.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\DeviceLinkChannel.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\DeviceLinkPairing.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\PairedDevices.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\EndpointMatch.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChannelVoiceWords.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ContentProvenance.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ContentPack.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\DeviceLinkFrames.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\DeviceLinkIdentity.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\DeviceLinkChannel.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\DeviceLinkPairing.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\PairedDevices.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\sync\SyncFileIndex.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\sync\SyncPack.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\sync\SyncMemory.cpp" />

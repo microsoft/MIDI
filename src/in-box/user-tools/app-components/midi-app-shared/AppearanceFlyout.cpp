@@ -8,7 +8,7 @@
 #include "pch.h"
 #include "AppearanceFlyout.h"
 #include "MidiAppStrings.h"
-#include "../app-components/screen-color/ScreenColorButton.h"
+#include "../screen-color/ScreenColorButton.h"
 #include "ChoiceList.h"
 #include "PopupBackdrop.h"
 

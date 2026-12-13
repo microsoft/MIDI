@@ -9,7 +9,7 @@
 // The MIDI-CI presence is shared with MIDI Sequencer, in midi-app-shared. This one says it's
 // MIDI Keyboard, with the keyboard's own model number.
 
-#include "../midi-app-shared/MidiCiAppPresence.h"
+#include "../app-components/midi-app-shared/MidiCiAppPresence.h"
 
 #include <MidiDefs.h>
 

@@ -96,11 +96,11 @@ An app can set the optional `EventListCallbacks::AttachActionHelp` to attach its
 There is no `.props` file and no MSBuild import. Each app's `.vcxproj` lists these files with
 explicit relative paths, so any build system that reads the project can see them:
 
-1. `<ClCompile Include="..\midi-app-shared\*.cpp" />` — compile the shared sources.
-2. `<ClInclude Include="..\midi-app-shared\*.h" />`
-3. `<Midl Include="..\midi-app-shared\MidiAppShared.idl" />` — the shared runtime classes have to
+1. `<ClCompile Include="..\app-components\midi-app-shared\*.cpp" />` — compile the shared sources.
+2. `<ClInclude Include="..\app-components\midi-app-shared\*.h" />`
+3. `<Midl Include="..\app-components\midi-app-shared\MidiAppShared.idl" />` — the shared runtime classes have to
    land in **the app's own winmd**.
-4. Add `$(ProjectDir)` and `$(ProjectDir)..\midi-app-shared` to `AdditionalIncludeDirectories`
+4. Add `$(ProjectDir)` and `$(ProjectDir)..\app-components\midi-app-shared` to `AdditionalIncludeDirectories`
    for both `ClCompile` and `Midl`. `$(ProjectDir)` is needed because the shared `.cpp` files
    include the *app's* `pch.h`.
 5. The app's `pch.h` must include `<winrt/MidiAppShared.h>`, `<microsoft.ui.xaml.window.h>` and

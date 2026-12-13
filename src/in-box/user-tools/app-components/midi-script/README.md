@@ -2,9 +2,9 @@
 
 This folder is the shared engine that runs MIDI Scripts: small JavaScript programs that read, change and send UMP messages as they pass through an app. Windows MIDI Patchbay hosts it first, then Windows MIDI Sequencer, then Windows MIDI Glass. Every host builds the same source, so a script behaves the same in each one.
 
-The rules live in the contract, [MIDI-Script-contract.md](../../../prototypes/midi-script/design/MIDI-Script-contract.md). This file says how the code is laid out and how to use it. When the code and the contract disagree, one of them is wrong: fix it, don't pick one.
+The rules live in the contract, [MIDI-Script-contract.md](../../../../prototypes/midi-script/design/MIDI-Script-contract.md). This file says how the code is laid out and how to use it. When the code and the contract disagree, one of them is wrong: fix it, don't pick one.
 
-The engine is QuickJS-ng 0.18.0, pinned by the overlay port in [`src/in-box/Libs/QuickJsNg/overlay-ports`](../../Libs/QuickJsNg/overlay-ports) and built without its `libc` feature, so a script gets no files, timers or network.
+The engine is QuickJS-ng 0.18.0, pinned by the overlay port in [`src/in-box/Libs/QuickJsNg/overlay-ports`](../../../Libs/QuickJsNg/overlay-ports) and built without its `libc` feature, so a script gets no files, timers or network.
 
 ## What's here
 
@@ -63,7 +63,7 @@ Once a version is released, a name or number in the catalog never changes meanin
 
 ## Tests
 
-The tests are in [`src/in-box/Test/Apps/Midi2.MidiScript.unittests`](../../Test/Apps/Midi2.MidiScript.unittests). They're TAEF tests, in three groups:
+The tests are in [`src/in-box/Test/Apps/Midi2.MidiScript.unittests`](../../../Test/Apps/Midi2.MidiScript.unittests). They're TAEF tests, in three groups:
 
 - **Core tests** check the pure code: fields, kinds, scales, variables, the token scan, the note tracker and the console.
 - **Engine tests** check the real QuickJS engine with real time: the interrupt stopping `while (true) {}`, the memory limit and the reload after it, the stack limit, the globals a script gets, and the step's states.

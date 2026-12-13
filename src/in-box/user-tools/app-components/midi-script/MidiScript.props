@@ -15,7 +15,7 @@
   <PropertyGroup>
     <MidiScriptImported>true</MidiScriptImported>
     <MidiScriptDir>$(MSBuildThisFileDirectory)</MidiScriptDir>
-    <VcpkgAdditionalInstallOptions>$(VcpkgAdditionalInstallOptions) --overlay-ports="$(MSBuildThisFileDirectory)..\..\Libs\QuickJsNg\overlay-ports"</VcpkgAdditionalInstallOptions>
+    <VcpkgAdditionalInstallOptions>$(VcpkgAdditionalInstallOptions) --overlay-ports="$(MSBuildThisFileDirectory)..\..\..\Libs\QuickJsNg\overlay-ports"</VcpkgAdditionalInstallOptions>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>

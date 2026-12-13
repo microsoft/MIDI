@@ -9,7 +9,7 @@
 #include "SettingsAppLauncher.h"
 #include "SingleInstance.h"
 
-#include "..\midi-settings\settings_app_launch_defs.h"
+#include "..\..\midi-settings\settings_app_launch_defs.h"
 
 #include <pathcch.h>
 #include <shlobj.h>

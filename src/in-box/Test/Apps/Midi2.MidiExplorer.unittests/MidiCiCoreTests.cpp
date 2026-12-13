@@ -73,7 +73,7 @@ namespace
 
     std::wstring const& BuiltInText()
     {
-        static std::wstring const text = ReadUtf8(SourceRoot() / L"user-tools" / L"midi-app-shared" / L"MidiCiCatalog.json");
+        static std::wstring const text = ReadUtf8(SourceRoot() / L"user-tools" / L"app-components" / L"midi-app-shared" / L"MidiCiCatalog.json");
         return text;
     }
 
@@ -1438,7 +1438,7 @@ void MidiCiCoreTests::BodyDecodesNamedEncoding()
 void MidiCiCoreTests::SysExIdListReadsShippedCopy()
 {
     midiapp::MidiSysExIdList list{};
-    VERIFY_IS_TRUE(list.Load(ReadUtf8(SourceRoot() / L"user-tools" / L"midi-app-shared" / L"MidiSysExIds.json")));
+    VERIFY_IS_TRUE(list.Load(ReadUtf8(SourceRoot() / L"user-tools" / L"app-components" / L"midi-app-shared" / L"MidiSysExIds.json")));
     VERIFY_IS_GREATER_THAN(list.Count(), static_cast<size_t>(500));
     VERIFY_ARE_EQUAL(static_cast<size_t>(10), list.Retrieved().size());
 

@@ -6,7 +6,7 @@
 // ============================================================================
 
 #include "pch.h"
-#include "..\midi-app-shared\CrashHandlerRegistration.h"
+#include "..\app-components\midi-app-shared\CrashHandlerRegistration.h"
 
 namespace
 {

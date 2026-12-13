@@ -31,21 +31,21 @@
     <ClCompile Include="MessageRowPanel.cpp" />
     <ClCompile Include="MidiMessageViewModel.cpp" />
     <ClCompile Include="MonitorColumn.cpp" />
-    <ClCompile Include="..\midi-app-shared\MiddleC.cpp" />
-    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
-    <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiCiCatalog.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiCiFieldCodec.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiSysEx7Assembler.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleC.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\NamedChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\UmpDescriber.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiCatalog.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiFieldCodec.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiSysEx7Assembler.cpp" />
     <ClCompile Include="MonitorCapabilityInquiry.cpp" />
-    <ClCompile Include="..\midi-app-shared\MessageFilter.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />
-    <ClCompile Include="..\midi-app-shared\WindowChrome.cpp" />
-    <ClCompile Include="..\midi-app-shared\ThemeBrushes.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiEndpointHelpers.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiServiceAvailability.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MessageFilter.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppSettings.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\WindowChrome.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ThemeBrushes.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiEndpointHelpers.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiServiceAvailability.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -66,32 +66,32 @@
     <ClInclude Include="MessageRowPanel.h" />
     <ClInclude Include="MidiMessageViewModel.h" />
     <ClInclude Include="MonitorColumn.h" />
-    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
-    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
-    <ClInclude Include="..\midi-app-shared\ChoiceList.h" />
-    <ClInclude Include="..\midi-app-shared\ChoiceProperty.h" />
-    <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
-    <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
-    <ClInclude Include="..\midi-app-shared\MidiCiCatalog.h" />
-    <ClInclude Include="..\midi-app-shared\MidiCiFieldCodec.h" />
-    <ClInclude Include="..\midi-app-shared\MidiSysEx7Assembler.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChoiceList.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChoiceProperty.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NamedChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\UmpDescriber.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiCatalog.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiFieldCodec.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiSysEx7Assembler.h" />
     <ClInclude Include="MonitorCapabilityInquiry.h" />
-    <ClInclude Include="..\midi-app-shared\MessageFilter.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
-    <ClInclude Include="..\midi-app-shared\WindowChrome.h" />
-    <ClInclude Include="..\midi-app-shared\ThemeBrushes.h" />
-    <ClInclude Include="..\midi-app-shared\PopupBackdrop.h" />
-    <ClInclude Include="..\midi-app-shared\SpinButtons.h" />
-    <ClInclude Include="..\midi-app-shared\MidiEndpointHelpers.h" />
-    <ClInclude Include="..\midi-app-shared\MidiServiceAvailability.h" />
-    <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MessageFilter.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppSettings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\WindowChrome.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ThemeBrushes.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiEndpointHelpers.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiServiceAvailability.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
     <ClInclude Include="resource.h">
       <Filter>Resources</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Midl Include="..\midi-app-shared\MidiAppShared.idl" />
+    <Midl Include="..\app-components\midi-app-shared\MidiAppShared.idl" />
     <Midl Include="MonitorTypes.idl" />
   </ItemGroup>
   <ItemGroup>
@@ -117,7 +117,7 @@
     <ResourceCompile Include="Resources.rc">
       <Filter>Resources</Filter>
     </ResourceCompile>
-    <None Include="..\midi-app-shared\MidiCiCatalog.json">
+    <None Include="..\app-components\midi-app-shared\MidiCiCatalog.json">
       <Filter>Resources</Filter>
     </None>
   </ItemGroup>

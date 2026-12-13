@@ -9,7 +9,7 @@
 // The program list query is shared with MIDI Sequencer, in midi-app-shared. These names keep the
 // keyboard's own code as it was.
 
-#include "../midi-app-shared/MidiCiProgramListQuery.h"
+#include "../app-components/midi-app-shared/MidiCiProgramListQuery.h"
 
 namespace midikeyboard
 {
