@@ -7646,6 +7646,10 @@ Other events it plays: {2}</value>
   <data name="MenuPatternCopyHelp" xml:space="preserve">
     <value>Copies this lane's steps so you can paste them into another lane or another pattern. A text picture of the lane goes on the Windows clipboard too.</value>
   </data>
+  <data name="MenuPatternEventLaneCopyHelp" xml:space="preserve">
+    <value>Copies this lane's steps so you can paste them into another lane or another pattern.</value>
+    <comment>Help for Copy steps in an event lane's menu. An event lane's copy stays inside the app, so nothing goes on the Windows clipboard.</comment>
+  </data>
   <data name="MenuPatternCopyKeys" xml:space="preserve">
     <value>Ctrl+C</value>
     <comment>Shown in the menu next to the item.</comment>

@@ -512,7 +512,7 @@ namespace winrt::midisequencer::implementation
             }
         };
 
-        command(L"MenuPatternCopySteps", L"MenuPatternCopyHelp", L"\uE8C8", L"edit.copy", true);
+        command(L"MenuPatternCopySteps", L"MenuPatternEventLaneCopyHelp", L"\uE8C8", L"edit.copy", true);
         command(L"MenuPatternPasteSteps", L"MenuPatternPasteHelp", L"\uE77F", L"clipboard.pastePatternSteps", copied);
         command(L"MenuPatternPasteLane", L"MenuPatternPasteLaneHelp", L"\uE77F", L"clipboard.pasteAsNewPatternLane", copied && count < seq::MaximumPatternEventLanes);
 
