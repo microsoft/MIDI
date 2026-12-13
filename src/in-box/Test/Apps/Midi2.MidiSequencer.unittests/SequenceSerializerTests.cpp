@@ -242,7 +242,7 @@ void SequenceSerializerTests::EventLanesNeedTheirOwnFileVersion()
     VERIFY_IS_FALSE(result.FromNewerVersion);
     VERIFY_ARE_EQUAL(size_t{ 1 }, result.SkippedItems);
 
-    auto const& lanes = sequence.Clips[0].Pattern.EventLanes;
+    auto const& lanes = sequence.Clips[0].Pattern->EventLanes;
     VERIFY_ARE_EQUAL(size_t{ 1 }, lanes.size());
     VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Controller), static_cast<int>(lanes[0].Target));
     VERIFY_ARE_EQUAL(uint16_t{ 74 }, lanes[0].Number);
@@ -263,7 +263,7 @@ void SequenceSerializerTests::EventLanesNeedTheirOwnFileVersion()
     auto const again = ReadOrFail(written);
     VERIFY_ARE_EQUAL(written, WriteSequenceJson(again));
 
-    sequence.Clips[0].Pattern.EventLanes.clear();
+    sequence.Clips[0].Pattern->EventLanes.clear();
     VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(sequence));
     VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(sequence));
 

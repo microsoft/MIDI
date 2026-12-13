@@ -17,6 +17,7 @@
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
