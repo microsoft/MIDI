@@ -32,14 +32,14 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 5 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | F25 | Clipboard | 35 | 1 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
-| F27 | Application behavior | 96 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 50 |
-| Total | | 851 | 122 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 167 |
+| F27 | Application behavior | 97 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 51 |
+| Total | | 852 | 122 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 168 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 98 |
+| B | Shell and integration | 99 |
 | C | Application and commands | 348 |
 | D | Settings and shortcuts | 71 |
 | E | Clip editors | 252 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 851 |
+| not yet checked | 852 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -61,7 +61,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | Source | Rows |
 | --- | ---: |
 | auto | 614 |
-| curated | 94 |
+| curated | 95 |
 | mapped | 143 |
 
 | Mapped ID | Operation | Rows |
