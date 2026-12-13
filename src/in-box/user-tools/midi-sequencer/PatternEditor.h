@@ -172,6 +172,10 @@ namespace midisequencer
         bool HasEventSelection() const noexcept;
         bool HasAnySelection() const noexcept { return HasSelection() || HasEventSelection(); }
         size_t SelectedEventLane() const noexcept { return m_selectedEventLane; }
+        std::wstring_view SelectedEventLaneId() const noexcept
+        {
+            return m_selectedEventLane < m_eventLaneIds.size() ? std::wstring_view{ m_eventLaneIds[m_selectedEventLane] } : std::wstring_view{};
+        }
         uint16_t SelectedEventStep() const noexcept { return m_selectedEventStep; }
         void SelectEvent(_In_ size_t lane, _In_ uint16_t step) noexcept;
 
@@ -335,6 +339,8 @@ namespace midisequencer
         // The selected event step. Only one of the note step and the event step is selected.
         size_t m_selectedEventLane{ SIZE_MAX };
         uint16_t m_selectedEventStep{ 0 };
+        // Retained independently of m_clip, which can be replaced or moved by undo.
+        std::vector<std::wstring> m_eventLaneIds{};
 
         // An event step's value when a drag began, and as it's dragged: the whole 32 bits.
         uint32_t m_eventStartValue{ 0 };

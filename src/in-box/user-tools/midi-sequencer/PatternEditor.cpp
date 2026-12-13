@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "MiddleC.h"
 #include "PatternEditor.h"
+#include "ClipEditorTabs.h"
 #include "NoteSpelling.h"
 #include "SequencePatternTiming.h"
 
@@ -80,6 +81,10 @@ namespace midisequencer
     {
         // Compared by id: the pointer can be left dangling when the clip list grows.
         auto const changed = clip == nullptr || clip->Id != m_clipId;
+        ClipEditorView selectedEvent{};
+        selectedEvent.PatternPicked = PatternPick::EventLane;
+        selectedEvent.PatternLaneId = SelectedEventLaneId();
+        selectedEvent.Step = m_selectedEventStep;
 
         m_clip = clip != nullptr && clip->Pattern.has_value() ? clip : nullptr;
         m_clipId = m_clip != nullptr ? m_clip->Id : std::wstring{};
@@ -100,9 +105,12 @@ namespace midisequencer
             m_selectedLane = SIZE_MAX;
         }
 
-        if (m_clip == nullptr || (m_selectedEventLane != SIZE_MAX && m_selectedEventLane >= m_clip->Pattern->EventLanes.size()))
+        m_selectedEventLane = !changed && m_clip != nullptr ?
+            FindSavedPatternPick(*m_clip->Pattern, selectedEvent).Lane : SIZE_MAX;
+        m_eventLaneIds.clear();
+        if (m_clip != nullptr)
         {
-            m_selectedEventLane = SIZE_MAX;
+            for (auto const& lane : m_clip->Pattern->EventLanes) { m_eventLaneIds.push_back(lane.Id); }
         }
     }
 

@@ -42,6 +42,7 @@ public:
     TEST_METHOD(ReplacingTheSongInvalidatesTabsEvenWhenIdsRepeat);
     TEST_METHOD(OnlySurvivingSelectedNotesAreRestored);
     TEST_METHOD(SavedPatternStepsComeBackOnlyToTheirOwnKindOfLane);
+    TEST_METHOD(PatternEditorKeepsItsViewAndDialogOriginAcrossOtherEditors);
     TEST_METHOD(PendingEditsCannotFollowFocusOrAReopenedTab);
     TEST_METHOD(QueuedControlEditsCanFollowEachOtherButNotAnOutsideEdit);
     TEST_METHOD(NotePickerFollowsOnlyItsOwnEditsToTheOriginalTab);
@@ -162,25 +163,30 @@ void ClipEditorTabsTests::SavedPatternStepsComeBackOnlyToTheirOwnKindOfLane()
     view.PatternPicked = PatternPick::EventLane;
     view.PatternLaneId = L"bend";
     view.Step = 5;
+    view.StepPickedByKeys = true;
     auto picked = FindSavedPatternPick(pattern, view);
     VERIFY_IS_TRUE(picked.Kind == PatternPick::EventLane);
     VERIFY_ARE_EQUAL(size_t{ 1 }, picked.Lane);
     VERIFY_ARE_EQUAL(uint16_t{ 5 }, picked.Step);
+    VERIFY_IS_TRUE(picked.StepPickedByKeys);
 
     // An undo that moved the lane: it's found by its id, not where it was.
     std::swap(pattern.EventLanes[0], pattern.EventLanes[1]);
     picked = FindSavedPatternPick(pattern, view);
     VERIFY_IS_TRUE(picked.Kind == PatternPick::EventLane);
     VERIFY_ARE_EQUAL(size_t{ 0 }, picked.Lane);
+    VERIFY_IS_TRUE(picked.StepPickedByKeys);
 
     // A lane's id only counts among lanes of the saved kind.
     view.PatternLaneId = L"kick";
     VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+    VERIFY_IS_FALSE(FindSavedPatternPick(pattern, view).StepPickedByKeys);
     view.PatternPicked = PatternPick::NoteLane;
     picked = FindSavedPatternPick(pattern, view);
     VERIFY_IS_TRUE(picked.Kind == PatternPick::NoteLane);
     VERIFY_ARE_EQUAL(size_t{ 0 }, picked.Lane);
     VERIFY_ARE_EQUAL(uint16_t{ 5 }, picked.Step);
+    VERIFY_IS_TRUE(picked.StepPickedByKeys);
     view.PatternLaneId = L"cutoff";
     VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
 
@@ -190,16 +196,90 @@ void ClipEditorTabsTests::SavedPatternStepsComeBackOnlyToTheirOwnKindOfLane()
     pattern.LanesKeepLength = true;
     pattern.EventLanes[1].StepCount = 8;
     VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+    VERIFY_IS_FALSE(FindSavedPatternPick(pattern, view).StepPickedByKeys);
     pattern.EventLanes[1].StepCount = 12;
     VERIFY_ARE_EQUAL(size_t{ 1 }, FindSavedPatternPick(pattern, view).Lane);
 
     // Nor does a lane that's gone, or a view with nothing picked.
     pattern.EventLanes.pop_back();
     VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+    VERIFY_IS_FALSE(FindSavedPatternPick(pattern, view).StepPickedByKeys);
     view.PatternPicked = PatternPick::None;
     view.PatternLaneId = L"snare";
     view.Step = 0;
     VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+
+    view.PatternPicked = PatternPick::NoteLane;
+    view.StepPickedByKeys = false;
+    VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::NoteLane);
+    VERIFY_IS_FALSE(FindSavedPatternPick(pattern, view).StepPickedByKeys);
+    view.PatternLaneId.clear();
+    pattern.Lanes[0].Id.clear();
+    VERIFY_IS_TRUE(FindSavedPatternPick(pattern, view).Kind == PatternPick::None);
+}
+
+void ClipEditorTabsTests::PatternEditorKeepsItsViewAndDialogOriginAcrossOtherEditors()
+{
+    auto song = Song();
+    auto& patternClip = song.Clips[1];
+    patternClip.Kind = ClipKind::Pattern;
+    patternClip.Pattern.emplace();
+    auto& pattern = *patternClip.Pattern;
+    auto event = MakePatternEventLane(LaneTarget::Controller, 74, 3, 16);
+    event.Id = L"cutoff";
+    pattern.EventLanes = { event };
+    song.Tracks[0].Destination.Channel = -1;
+    song.Tracks[0].Timeline.push_back({ L"pattern", 0, 0, 3 });
+    song.Tracks[0].Timeline.push_back({ L"pattern", 960, 0, 4 });
+    song.Tracks[1].Destination.Channel = 5;
+    song.Tracks[1].Timeline.push_back({ L"notes", 0, 0, 5 });
+
+    ClipEditorTabs tabs{};
+    tabs.Reset(10);
+    VERIFY_IS_TRUE(tabs.Open(song, { 10, L"pattern", L"a", 3 }) == StaleReason::None);
+    auto const origin = tabs.Capture(10, L"pattern");
+    ClipEditorInteraction dialog{ 20 };
+    auto& view = tabs.Find(10, L"pattern")->View;
+    view.PatternPicked = PatternPick::EventLane;
+    view.PatternLaneId = event.Id;
+    view.Step = 7;
+    view.StepPickedByKeys = true;
+
+    // The add-lane dialog uses this captured editor, not the other editor's forced channel.
+    VERIFY_IS_TRUE(tabs.Open(song, { 10, L"notes", L"b", 5 }) == StaleReason::None);
+    auto const other = tabs.Capture(10, L"notes");
+    VERIFY_ARE_EQUAL(int8_t{ -1 }, FindTrack(song, origin.Context.TrackId)->Destination.Channel);
+    VERIFY_ARE_EQUAL(int8_t{ 5 }, FindTrack(song, other.Context.TrackId)->Destination.Channel);
+    VERIFY_IS_TRUE(dialog.Check(tabs.Check(origin, 10, L"pattern"), 20) == StaleReason::None);
+    VERIFY_IS_TRUE(dialog.Check(tabs.Check(origin, 10, L"pattern"), 21) == StaleReason::VersionChanged);
+    VERIFY_IS_TRUE(dialog.Check(tabs.Check(origin, 11, L"pattern"), 20) == StaleReason::DocumentChanged);
+
+    // Opening another occurrence preserves the view but invalidates the earlier dialog.
+    VERIFY_IS_TRUE(tabs.Open(song, { 10, L"pattern", L"a", 4 }) == StaleReason::None);
+    VERIFY_IS_TRUE(dialog.Check(tabs.Check(origin, 10, L"pattern"), 20) == StaleReason::VersionChanged);
+    auto const retargeted = tabs.Capture(10, L"pattern");
+    auto picked = FindSavedPatternPick(pattern, view);
+    VERIFY_IS_TRUE(picked.Kind == PatternPick::EventLane);
+    VERIFY_ARE_EQUAL(uint16_t{ 7 }, picked.Step);
+    VERIFY_IS_TRUE(picked.StepPickedByKeys);
+
+    song.Tracks[1].Timeline.push_back(song.Tracks[0].Timeline.back());
+    song.Tracks[0].Timeline.pop_back();
+    tabs.Reconcile(10, song);
+    VERIFY_IS_TRUE(dialog.Check(tabs.Check(retargeted, 10, L"pattern"), 20) == StaleReason::TrackChanged);
+    auto const moved = tabs.ReconciledPane(retargeted);
+    VERIFY_IS_TRUE(moved.Retire && moved.Replacement.has_value());
+    VERIFY_ARE_EQUAL(std::wstring{ L"b" }, moved.Replacement->Context.TrackId);
+    picked = FindSavedPatternPick(pattern, tabs.Find(10, L"pattern")->View);
+    VERIFY_IS_TRUE(picked.Kind == PatternPick::EventLane && picked.StepPickedByKeys);
+
+    // A closed and reopened editor must not inherit a pending dialog or its old selection.
+    VERIFY_IS_TRUE(tabs.Close(10, L"pattern"));
+    VERIFY_IS_TRUE(tabs.Open(song, moved.Replacement->Context) == StaleReason::None);
+    VERIFY_IS_TRUE(dialog.Check(tabs.Check(*moved.Replacement, 10, L"pattern"), 20) == StaleReason::ObjectGone);
+    picked = FindSavedPatternPick(pattern, tabs.Find(10, L"pattern")->View);
+    VERIFY_IS_TRUE(picked.Kind == PatternPick::None);
+    VERIFY_IS_FALSE(picked.StepPickedByKeys);
 }
 
 void ClipEditorTabsTests::PendingEditsCannotFollowFocusOrAReopenedTab()

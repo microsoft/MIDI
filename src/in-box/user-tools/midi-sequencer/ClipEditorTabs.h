@@ -187,6 +187,7 @@ namespace midisequencer
         PatternPick Kind{ PatternPick::None };
         size_t Lane{ SIZE_MAX };
         uint16_t Step{};
+        bool StepPickedByKeys{};
     };
 
     // Looks for the saved lane by its id among lanes of the saved kind only. A lane that's gone, or

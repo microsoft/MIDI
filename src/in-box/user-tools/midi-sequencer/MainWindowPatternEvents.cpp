@@ -143,16 +143,17 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // The dialog is the one that adds a lane of automation, which hands the choice back
-            // instead. It can outlive the clip, so the change waits until it's known to still apply.
-            // It's told which editor asked, so this editor's track decides whether it asks for a
-            // channel, even when another editor was used since.
+            // Keep the originating editor and routing context across the dialog and queued edit.
             auto const later = DeferClipEditorAction();
+            auto const checkTarget = CheckClipEditorDialog(false);
+            auto const target = App().m_clipEditors.Capture(App().m_document.Id(), ClipId());
 
-            App().ShowAddLaneDialog(ClipId(), [later](MainWindow::PickedLane const& picked)
+            App().ShowAddLaneDialog(ClipId(), [later, checkTarget](MainWindow::PickedLane const& picked)
             {
-                later([picked](ClipEditorController& window)
+                if (!checkTarget()) { return; }
+                later([picked, checkTarget](ClipEditorController& window)
                 {
+                    if (!checkTarget()) { return; }
                     window.EditPattern(std::wstring{ res::GetString(L"UndoAddEventLane") }, [picked](seq::PatternSettings& pattern)
                     {
                         if (pattern.EventLanes.size() >= seq::MaximumPatternEventLanes)
@@ -165,7 +166,7 @@ namespace winrt::midisequencer::implementation
                         pattern.EventLanes.push_back(std::move(lane));
                     });
                 });
-            }, seq::EditorContext{ App().m_document.Id(), ClipId(), TrackId() });
+            }, target.Context);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add an event lane.")
     }
