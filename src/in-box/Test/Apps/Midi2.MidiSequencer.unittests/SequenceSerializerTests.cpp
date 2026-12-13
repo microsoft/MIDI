@@ -31,7 +31,7 @@ namespace
     }
 
     // A file's bytes: the text as UTF-8, with a byte order mark or without.
-    std::vector<uint8_t> Utf8Bytes(std::wstring const& text, bool byteOrderMark)
+    std::vector<uint8_t> Utf8Bytes(_In_ std::wstring const& text, _In_ bool byteOrderMark)
     {
         std::vector<uint8_t> bytes{};
 
@@ -48,7 +48,7 @@ namespace
     }
 
     // A zip starts with "PK", 3, 4. A newer version saves some sequences as one.
-    std::vector<uint8_t> ZipBytes(size_t size)
+    std::vector<uint8_t> ZipBytes(_In_ size_t size)
     {
         std::vector<uint8_t> bytes(size, 0);
         bytes[0] = 0x50;
@@ -91,14 +91,14 @@ namespace
             }
         }
 
-        ScratchFolder(ScratchFolder const&) = delete;
-        ScratchFolder& operator=(ScratchFolder const&) = delete;
+        ScratchFolder(_In_ ScratchFolder const&) = delete;
+        ScratchFolder& operator=(_In_ ScratchFolder const&) = delete;
 
         bool Created() const noexcept { return m_created; }
 
-        std::wstring Path(std::wstring const& name) const { return (m_root / name).wstring(); }
+        std::wstring Path(_In_ std::wstring const& name) const { return (m_root / name).wstring(); }
 
-        bool Write(std::wstring const& name, std::vector<uint8_t> const& bytes) const
+        bool Write(_In_ std::wstring const& name, _In_ std::vector<uint8_t> const& bytes) const
         {
             std::ofstream file{ m_root / name, std::ios::binary };
             file.write(reinterpret_cast<char const*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
