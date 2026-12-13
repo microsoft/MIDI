@@ -1097,7 +1097,7 @@ You can change a note's time, channel, note, velocity and length, a controller's
 
 ## Your sequence files
 
-Sequences are saved as `.midisequence` files in **Documents &rsaquo; MIDI Sequences**. A sequence that has been saved once saves itself again as you work, and when you close it. To save only when you choose **Save**, open **Edit** &rsaquo; **Settings**, select **Files and saving** &rsaquo; **Saving**, and turn off **Save automatically**. Closing then asks about unsaved changes. A file from a newer version of the app opens, but it can't be saved over, because it might hold settings this version doesn't know about. Use **Save as** to keep a copy.
+Sequences are saved as `.midisequence` files in **Documents &rsaquo; MIDI Sequences**. A sequence that has been saved once saves itself again as you work, and when you close it. To save only when you choose **Save**, open **Edit** &rsaquo; **Settings**, select **Files and saving** &rsaquo; **Saving**, and turn off **Save automatically**. Closing then asks about unsaved changes. A file from a newer version of the app opens, but it can't be saved over, because it might hold settings this version doesn't know about. Use **Save as** to keep a copy. A newer version can also save a sequence that this version can't open at all. Opening it says so, and updating Windows MIDI Sequencer opens it.
 
 To open a sequence you've used before, select **File**, then **Open recent**, or press Ctrl+Shift+O. It lists the last 100 sequences you opened or saved, newest first. Type in the box at the top to find one by its name or folder.
 

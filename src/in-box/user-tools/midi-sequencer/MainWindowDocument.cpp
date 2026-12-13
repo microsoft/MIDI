@@ -343,9 +343,12 @@ namespace winrt::midisequencer::implementation
 
             if (fromFile && !result.Succeeded())
             {
-                ShowMessage(res::FormatString(L"OpenNotASequenceFormat", FileStem(path)));
+                // A file from a newer version has its own message and its own command failure, so
+                // a caller can tell it from a file that isn't a sequence.
+                auto const newer = result.Status == seq::SequenceReadStatus::NewerFormat;
+                ShowMessage(res::FormatString(newer ? L"NewerSequenceFileOneFormat" : L"OpenNotASequenceFormat", FileStem(path)));
 
-                auto failed = seq::CommandFailed(L"CommandFailedOpen", L"read status " + std::to_wstring(static_cast<int>(result.Status)));
+                auto failed = seq::CommandFailed(newer ? L"CommandFailedOpenNewerFormat" : L"CommandFailedOpen", L"read status " + std::to_wstring(static_cast<int>(result.Status)));
                 MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"song.switch", failed).c_str());
                 return failed;
             }
@@ -598,7 +601,6 @@ namespace winrt::midisequencer::implementation
 
             seq::Sequence doc{};
             seq::SequenceReadResult result{};
-            bool read{ false };
             bool parsed{ false };
 
             // Taken before the read, so that when it's done this open can tell whether it may
@@ -608,24 +610,14 @@ namespace winrt::midisequencer::implementation
             // Read and parsed away from the window, because a sequence file can be large
             co_await ::midisequencer::RunOnBackgroundAsync([&]()
             {
-                auto file = midiapp::ReadFileBytes(path, MaximumSequenceFileBytes);
-                read = file.Succeeded();
+                // A file from a newer version is recognized even when it's too big to read.
+                auto const read = seq::ReadSequenceFile(path, MaximumSequenceFileBytes, doc);
 
-                if (!read)
+                if (read.has_value())
                 {
-                    return;
+                    result = *read;
+                    parsed = true;
                 }
-
-                std::string_view utf8{ reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() };
-
-                // A byte order mark is allowed, and ignored.
-                if (utf8.size() >= 3 && static_cast<uint8_t>(utf8[0]) == 0xEF && static_cast<uint8_t>(utf8[1]) == 0xBB && static_cast<uint8_t>(utf8[2]) == 0xBF)
-                {
-                    utf8.remove_prefix(3);
-                }
-
-                result = seq::ReadSequenceJson(seq::FromUtf8(utf8), doc);
-                parsed = true;
             });
 
             // The window may have closed while the file was read.
@@ -636,8 +628,9 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            // A parse that threw leaves a result that looks like a success, so it's checked apart
-            if (!read || !parsed)
+            // A file that couldn't be read, or a parse that threw, leaves a result that looks like
+            // a success, so it's checked apart
+            if (!parsed)
             {
                 ShowMessage(res::FormatString(L"OpenFailedFormat", FileStem(path)));
                 complete(seq::CommandFailed(L"CommandFailedOpen", L"The sequence could not be read or parsed."));
