@@ -998,6 +998,7 @@ namespace midisequencer::settingspages
             buttons.Children().Append(change);
             buttons.Children().Append(m_usualFolder);
             folder.Children().Append(buttons);
+            folder.Children().Append(Text(L"PerformanceFolderFallbackHelp"));
             Track(AppearanceSetting::PerformanceFolder, change);
             m_panel.Children().Append(folder);
 

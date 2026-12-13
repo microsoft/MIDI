@@ -9366,6 +9366,9 @@ Other events it plays: {2}</value>
   <data name="PerformanceFolderDefault" xml:space="preserve">
     <value>Use the usual folder</value>
   </data>
+  <data name="PerformanceFolderFallbackHelp" xml:space="preserve">
+    <value>If the folder you chose isn't there when a recording is saved, such as a drive that's been unplugged, the recording goes to the usual folder instead.</value>
+  </data>
   <data name="PerformanceFormatTitle" xml:space="preserve">
     <value>Kind of file</value>
   </data>
