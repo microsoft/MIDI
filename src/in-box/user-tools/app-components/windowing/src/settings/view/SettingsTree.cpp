@@ -296,9 +296,9 @@ namespace settingskit::ui
         bool searching = m_search && !std::wstring(m_search.Text()).empty();
         std::map<std::wstring, size_t> counts;
 
-        for (auto const& result : m_found)
+        for (auto const& found : m_found)
         {
-            if (auto tab = catalog.FindTab(result.setting->tab))
+            if (auto tab = catalog.FindTab(TargetOf(found).tab))
             {
                 counts[tab->area]++;
 

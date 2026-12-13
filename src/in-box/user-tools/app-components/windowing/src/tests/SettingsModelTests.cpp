@@ -255,6 +255,59 @@ public:
         VERIFY_ARE_EQUAL(size_t{ 0 }, f.catalog.Search(L"nothing like this").size());
     }
 
+    TEST_METHOD(SearchFindsPagesByNameAfterTheSettings)
+    {
+        // A page the app draws itself, with no settings of its own, is found by its name.
+        Fixture f;
+        VERIFY_IS_TRUE(f.catalog.AddTab({ L"view.sync", L"view", L"Clock and sync", L"", L"clock" }));
+        auto sync = f.catalog.FindTab(L"view.sync");
+        VERIFY_ARE_EQUAL(size_t{ 0 }, f.catalog.Search(L"Clock and sync").size());
+
+        auto pages = f.catalog.SearchPages(L"  clock AND sync ");
+        VERIFY_ARE_EQUAL(size_t{ 1 }, pages.size());
+        VERIFY_ARE_EQUAL(sync, pages[0].tab);
+        VERIFY_ARE_EQUAL(size_t{ 0 }, pages[0].start);
+        VERIFY_ARE_EQUAL(size_t{ 14 }, pages[0].length);
+
+        pages = f.catalog.SearchPages(L"SYNC");
+        VERIFY_ARE_EQUAL(size_t{ 1 }, pages.size());
+        VERIFY_ARE_EQUAL(size_t{ 10 }, pages[0].start);
+        VERIFY_ARE_EQUAL(size_t{ 4 }, pages[0].length);
+
+        // Picking it goes to the page, with no setting to mark.
+        auto found = f.catalog.SearchAll(L"Clock and sync");
+        VERIFY_ARE_EQUAL(size_t{ 1 }, found.size());
+        VERIFY_IS_TRUE(std::holds_alternative<PageResult>(found[0]));
+        auto target = TargetOf(found[0]);
+        VERIFY_ARE_EQUAL(std::wstring(L"view.sync"), target.tab);
+        VERIFY_IS_TRUE(target.setting.empty());
+
+        // The settings keep their places, and the pages that match come after them.
+        auto settings = f.catalog.Search(L"grid");
+        auto grid = f.catalog.SearchAll(L"grid");
+        VERIFY_ARE_EQUAL(size_t{ 2 }, settings.size());
+        VERIFY_ARE_EQUAL(size_t{ 3 }, grid.size());
+
+        for (size_t i = 0; i < settings.size(); i++)
+        {
+            auto result = std::get_if<SearchResult>(&grid[i]);
+            VERIFY_IS_NOT_NULL(result);
+            VERIFY_ARE_EQUAL(settings[i].setting, result->setting);
+        }
+
+        VERIFY_ARE_EQUAL(f.catalog.FindTab(L"editing.grid"), std::get<PageResult>(grid[2]).tab);
+        target = TargetOf(grid[0]);
+        VERIFY_ARE_EQUAL(std::wstring(L"editing.grid"), target.tab);
+        VERIFY_ARE_EQUAL(std::wstring(L"editing.gridSize"), target.setting);
+
+        // A result with nothing behind it goes nowhere.
+        VERIFY_IS_TRUE(TargetOf(Found{}).tab.empty());
+        VERIFY_IS_TRUE(TargetOf(Found{ PageResult{} }).tab.empty());
+
+        VERIFY_ARE_EQUAL(size_t{ 0 }, f.catalog.SearchAll(L"   ").size());
+        VERIFY_ARE_EQUAL(size_t{ 0 }, f.catalog.SearchAll(L"nothing like this").size());
+    }
+
     TEST_METHOD(PathsIgnoreCaseAndSpaces)
     {
         Fixture f;

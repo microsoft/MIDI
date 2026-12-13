@@ -23,6 +23,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace settingskit
@@ -107,6 +108,25 @@ namespace settingskit
         size_t length = 0;
     };
 
+    // A page found by its name. A page the app draws itself may have no settings for search to
+    // find, so its name is how search gets there.
+    struct PageResult
+    {
+        Tab const* tab = nullptr;
+        size_t start = 0;     // where in the tab's title
+        size_t length = 0;
+    };
+
+    // One thing a search found: a setting, or a page.
+    using Found = std::variant<SearchResult, PageResult>;
+
+    // Where a search result goes: the tab to show, and the setting to mark there (empty for a page).
+    struct SearchTarget
+    {
+        std::wstring tab;
+        std::wstring setting;
+    };
+
     class Catalog
     {
     public:
@@ -138,6 +158,13 @@ namespace settingskit
         // in a setting's list; in catalog order within each. Ignores case. Empty text finds nothing.
         std::vector<SearchResult> Search(_In_ std::wstring_view text) const;
 
+        // Every tab whose title matches, in catalog order. Ignores case. Empty text finds nothing.
+        std::vector<PageResult> SearchPages(_In_ std::wstring_view text) const;
+
+        // What the Settings window lists: Search's settings in its order, then SearchPages' pages,
+        // so a page found by its name never moves a setting from its place.
+        std::vector<Found> SearchAll(_In_ std::wstring_view text) const;
+
     private:
         // Deques, so pointers handed out stay good when more are added (an app may add settings
         // after its panes are registered).
@@ -145,6 +172,10 @@ namespace settingskit
         std::deque<Tab> m_tabs;
         std::deque<Setting> m_settings;
     };
+
+    // Where a found setting or page goes: its tab, and for a setting, the setting itself. Empty
+    // when the result has no setting or page.
+    SearchTarget TargetOf(_In_ Found const& found);
 
     // What FindChoice and FindFont return when nothing holds the value.
     inline constexpr size_t NoChoice = static_cast<size_t>(-1);

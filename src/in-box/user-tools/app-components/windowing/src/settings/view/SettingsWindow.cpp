@@ -488,7 +488,11 @@ namespace settingskit::ui
         // changes, without announcing (only typing announces the count).
         if (m_search && !std::wstring(m_search.Text()).empty() && !m_resultsQueued)
         {
-            bool shown = std::any_of(m_found.begin(), m_found.end(), [&id](auto const& r) { return r.setting->id == id; });
+            bool shown = std::any_of(m_found.begin(), m_found.end(), [&id](auto const& found)
+                {
+                    auto result = std::get_if<SearchResult>(&found);
+                    return result && result->setting && result->setting->id == id;
+                });
 
             if (shown)
             {

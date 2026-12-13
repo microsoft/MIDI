@@ -9,7 +9,9 @@
 // search box, the window's options), the search button that takes its place when the box is hidden,
 // and Undo and Redo. Typing drops a results list under the box: a count, each result's name with the
 // match bold and underlined, its path and value now, and why it was found when the match isn't in
-// its name. Up and Down pick one, Enter goes to it, Esc clears.
+// its name. Pages whose names match come after the settings, with "Page" where a setting shows its
+// value, so a page with no settings of its own can still be found. Up and Down pick one, Enter goes
+// to it, Esc clears.
 
 #include "pch.h"
 #include "SettingsView.h"
@@ -522,14 +524,25 @@ namespace settingskit::ui
         auto& catalog = *m_host.catalog;
         auto& store = *m_host.store;
         std::wstring searched(m_search.Text());
-        m_found = catalog.Search(searched);
+        m_found = catalog.SearchAll(searched);
         m_resultRows.Children().Clear();
+        bool pagesFound = false;
+
+        // Names a result's row, makes a click on it go where Enter would, and lists it.
+        auto addRow = [this](controls::Grid const& row, std::wstring const& spoken, std::wstring const& id, size_t index)
+            {
+                automation::AutomationProperties::SetName(row, spoken);
+                parts::SetAutomationId(row, id);
+                row.PointerPressed([this, index](auto&&, input::PointerRoutedEventArgs const& args)
+                    {
+                        PickResult(index);
+                        args.Handled(true);
+                    });
+                m_resultRows.Children().Append(row);
+            };
 
         for (size_t i = 0; i < m_found.size(); i++)
         {
-            auto const& result = m_found[i];
-            auto const& s = *result.setting;
-
             controls::Grid row;
             row.ColumnSpacing(14);
             row.RowSpacing(1);
@@ -548,6 +561,35 @@ namespace settingskit::ui
                 rd.Height(xaml::GridLengthHelper::Auto());
                 row.RowDefinitions().Append(rd);
             }
+
+            // A page found by its name: its name, "Page" where a setting shows its value, and the
+            // page's path, as a setting's row shows the path of the page it's on.
+            if (auto page = std::get_if<PageResult>(&m_found[i]))
+            {
+                pagesFound = true;
+                auto const& tab = *page->tab;
+
+                auto name = MakeText(*this, L"", StylePart::Text);
+                parts::SetMarked(name, tab.title, page->start, page->length);
+                row.Children().Append(name);
+
+                auto kind = MakeText(*this, text::Get(L"PageResult"), StylePart::Subtle);
+                controls::Grid::SetColumn(kind, 1);
+                controls::Grid::SetRowSpan(kind, 2);
+                row.Children().Append(kind);
+
+                auto pagePath = catalog.PathOf(tab);
+                auto path = MakeText(*this, pagePath, StylePart::Subtle);
+                path.FontSize(11);
+                controls::Grid::SetRow(path, 1);
+                row.Children().Append(path);
+
+                addRow(row, text::Format(L"ResultPage", { tab.title, pagePath }), parts::AutomationId(L"SettingsSearchPageResult", { tab.id }), i);
+                continue;
+            }
+
+            auto const& result = std::get<SearchResult>(m_found[i]);
+            auto const& s = *result.setting;
 
             auto name = MakeText(*this, L"", StylePart::Text);
             parts::SetMarked(name, s.label, result.match == SearchResult::Match::Name ? result.start : std::wstring::npos, result.length);
@@ -620,26 +662,25 @@ namespace settingskit::ui
                 spoken = text::Format(L"ResultName", { s.label, tabPath, described });
             }
 
-            automation::AutomationProperties::SetName(row, spoken);
-            parts::SetAutomationId(row, parts::AutomationId(L"SettingsSearchResult", { s.id }));
-            row.PointerPressed([this, i](auto&&, input::PointerRoutedEventArgs const& args)
-                {
-                    PickResult(i);
-                    args.Handled(true);
-                });
-            m_resultRows.Children().Append(row);
+            addRow(row, spoken, parts::AutomationId(L"SettingsSearchResult", { s.id }), i);
         }
 
         bool searching = !searched.empty();
         m_picked = m_found.empty() ? -1 : 0;
         MarkPicked();
-        auto count = m_found.empty() ? text::Get(L"NoSettingsFound") : text::FormatCount(L"SettingCountOne", L"SettingCountMany", m_found.size());
+
+        // Counted as settings, or as results when a page is among them.
+        auto count = m_found.empty() ? text::Get(L"NoSettingsFound")
+            : pagesFound ? text::FormatCount(L"ResultCountOne", L"ResultCountMany", m_found.size())
+            : text::FormatCount(L"SettingCountOne", L"SettingCountMany", m_found.size());
         m_resultCount.Text(count);
         ShowResults(searching && m_search.FocusState() != xaml::FocusState::Unfocused);
 
         if (searching && announce)
         {
-            m_host.dock->Announce(m_found.empty() ? count : text::FormatCount(L"SettingsFoundOne", L"SettingsFoundMany", m_found.size()));
+            m_host.dock->Announce(m_found.empty() ? count
+                : pagesFound ? text::FormatCount(L"ResultsFoundOne", L"ResultsFoundMany", m_found.size())
+                : text::FormatCount(L"SettingsFoundOne", L"SettingsFoundMany", m_found.size()));
         }
 
         FillTree();
@@ -690,7 +731,7 @@ namespace settingskit::ui
         }
 
         ShowResults(false);
-        auto setting = m_found[index].setting;
-        GoTo(setting->tab, setting->id);
+        auto target = TargetOf(m_found[index]);
+        GoTo(target.tab, target.setting);
     }
 }
