@@ -46,6 +46,19 @@ A row whose command ID is mapped gets the source `mapped`. That means the ID was
 
 When a handler, menu item, setting, key or resource string is added to the Sequencer, run the script and commit the changed files with the code.
 
+## Combined-source build, December 13, 2026
+
+Source `c174a8c2eed33a40efbaea9f1b6a04f4d3636faf`, tree `4f6e67b75ca2ff9f46ebd3fb36ca192e044a8968`, passed both Release builds through the Sequencer target in `Midi2-AppSDK.sln`, with project references enabled.
+
+| Platform | Exit code | Warnings | Errors | Sequencer EXE SHA256 |
+| --- | ---: | ---: | ---: | --- |
+| x64 | 0 | 0 | 0 | `559958FF2DC7CAAD52E83E66262C73ECC8352BE60E4D35EA0922A9A4238522A7` |
+| ARM64 | 0 | 0 | 0 | `3319E844D8D339E36920D63A34CBDF0F36D2CF2BB289F6166E33C0D6C128CA49` |
+
+All three compiler commands per platform used `/W4 /WX`. The MCP bridge references received `Release|x64` and `Release|ARM64`; each app copy matched its project output. Both PRI files have SHA256 `01EB82113250D35EC873A477DECC8A2EB4E3192BA7EFAEC0962F2CE87AD67CA0`. Their six resource maps matched the committed resources, including both newer-file warning strings and all six page-search strings.
+
+This is build evidence only. No tests or app runs were part of these builds, and this combined candidate has no runtime acceptance. Earlier source-specific checks, including the partial C11 result and the independent warning startup check in the ledger, are separate. This is not a release and does not satisfy the requirement to ship the compatibility warning before scripting.
+
 ## Measuring speed and memory
 
 Read [performance-baseline.md](performance-baseline.md) first. No baseline numbers exist yet. Each invocation starts the Sequencer once and plays the sample sequence out loud through the General MIDI Synth for about 20 seconds. There is no batch, retry or `-Runs` option. Three measurements require three separate invocations with distinct labels and fresh just-in-time approval before each launch. It refuses settings that could add another MIDI message destination or input; the procedure explains the limits of that source-based check.
