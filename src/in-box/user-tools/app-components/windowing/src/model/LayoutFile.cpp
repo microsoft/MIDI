@@ -261,11 +261,37 @@ namespace docking
         }
 
         JsonArray windows;
+        if (!layout.moveUnits.empty())
+        {
+            JsonArray units;
+            for (auto const& [owner, members] : layout.moveUnits)
+            {
+                JsonObject unit;
+                unit.SetNamedValue(L"owner", JsonValue::CreateStringValue(owner));
+                JsonArray panes;
+                for (auto const& pane : members) { panes.Append(JsonValue::CreateStringValue(pane)); }
+                unit.SetNamedValue(L"members", panes);
+                units.Append(unit);
+            }
+            o.SetNamedValue(L"moveUnits", units);
+        }
         if (!layout.showSingleTab.empty())
         {
             JsonArray panes;
             for (auto const& pane : layout.showSingleTab) { panes.Append(JsonValue::CreateStringValue(pane)); }
             o.SetNamedValue(L"showSingleTab", panes);
+        }
+        if (!layout.lastFloating.empty())
+        {
+            JsonArray remembered;
+            for (auto const& [pane, placement] : layout.lastFloating)
+            {
+                JsonObject item;
+                item.SetNamedValue(L"pane", JsonValue::CreateStringValue(pane));
+                item.SetNamedValue(L"placement", PlacementToJson(placement));
+                remembered.Append(item);
+            }
+            o.SetNamedValue(L"lastFloating", remembered);
         }
 
         for (auto const& w : layout.Windows())
@@ -607,6 +633,50 @@ namespace docking
             }
         }
 
+        if (o.HasKey(L"moveUnits"))
+        {
+            for (auto const& value : o.GetNamedArray(L"moveUnits"))
+            {
+                if (value.ValueType() != JsonValueType::Object) { return fail(L"a move unit isn't an object"); }
+                auto const unit = value.GetObject();
+                PaneId const owner{ unit.GetNamedString(L"owner") };
+                auto [entry, added] = layout.moveUnits.try_emplace(owner);
+                if (!added || owner.empty()) { return fail(L"a move unit owner is empty or repeated"); }
+                for (auto const& member : unit.GetNamedArray(L"members"))
+                {
+                    if (member.ValueType() != JsonValueType::String || member.GetString().empty() ||
+                        !entry->second.emplace(member.GetString()).second)
+                    {
+                        return fail(L"a move unit member is invalid or repeated");
+                    }
+                }
+            }
+            if (!layout.MoveUnitsAreValid(&why)) { return fail(why); }
+        }
+
+        if (o.HasKey(L"lastFloating"))
+        {
+            if (o.GetNamedValue(L"lastFloating").ValueType() != JsonValueType::Array)
+            {
+                return fail(L"the panes' last floating windows aren't an array");
+            }
+            for (auto const& value : o.GetNamedArray(L"lastFloating"))
+            {
+                if (value.ValueType() != JsonValueType::Object) { return fail(L"a pane's last floating window is invalid"); }
+                auto const item = value.GetObject();
+                if (!item.HasKey(L"pane") || item.GetNamedValue(L"pane").ValueType() != JsonValueType::String ||
+                    !item.HasKey(L"placement") || item.GetNamedValue(L"placement").ValueType() != JsonValueType::Object ||
+                    !ClosedPlacementIsValid(item.GetNamedObject(L"placement")))
+                {
+                    return fail(L"a pane's last floating window is invalid");
+                }
+                PaneId pane{ item.GetNamedString(L"pane") };
+                if (pane.empty() || !layout.lastFloating.emplace(pane, PlacementFromJson(item.GetNamedObject(L"placement"))).second)
+                {
+                    return fail(L"a pane's last floating window is invalid");
+                }
+            }
+        }
         return layout;
     }
 

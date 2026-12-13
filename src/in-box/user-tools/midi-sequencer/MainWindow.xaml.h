@@ -13,8 +13,11 @@
 #include "ClipEditorController.h"
 
 #include "AppCommandBindings.h"
+#include "CommandScript.h"
+#include "WrapRow.h"
 #include "AppEditCommand.h"
 #include "AppDocument.h"
+#include "DeviceMasterVolume.h"
 #include "AppSelection.h"
 #include "AppSettings.h"
 #include "AppearanceSettings.h"
@@ -109,6 +112,7 @@ namespace midisequencer
     class SequencerShortcutStore;
     class SettingsStatePage;
     class SettingsStateContent;
+    struct McpState;
 }
 
 namespace winrt::midisequencer::implementation
@@ -310,6 +314,8 @@ namespace winrt::midisequencer::implementation
         void ConfigureShellAppearanceHistory(_Inout_ docking::ui::DockOptions& options);
         xaml::UIElement CreateShellFixedPane(_In_ std::wstring const& id);
         xaml::UIElement CreateShellToolbarHost();
+        // The toolbar on one row, for a first floating window that fits it (PaneSpec::floatContentSize).
+        std::optional<foundation::Size> ShellToolbarFloatSize();
         void SetUpShellToolbarRows();
         void QueueShellToolbarRows(_In_ bool force = false) noexcept;
         void BeginShellShutdown() noexcept;
@@ -331,6 +337,11 @@ namespace winrt::midisequencer::implementation
         // The command palette (MainWindowShellPalette.cpp). It lists and runs commands in the
         // context they were opened from, not the palette's own search box.
         seq::CommandResult ShowCommandPalette(_In_ seq::CommandContext const& context);
+        void ShowScriptEditor(_In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
+        xaml::UIElement CreateScriptPane();
+        winrt::fire_and_forget RunScript();
+        void RefreshScriptUi() noexcept;
+        void CloseScriptUi() noexcept;
         void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
@@ -430,6 +441,14 @@ namespace winrt::midisequencer::implementation
         void InitializeShellSettings();
         std::shared_ptr<seq::AppearanceSettingsAdapter> AcquireShellSettingsAdapter();
         void InitializeShellSettingsWindow();
+        void InitializeMcp();
+        void StartMcp() noexcept;
+        void SetMcpEnabled(_In_ bool enabled, _In_ bool persist = true);
+        void TickMcp() noexcept;
+        void ShowNextMcpPrompt() noexcept;
+        void CloseMcp() noexcept;
+        void ReportMcpProblem(_In_ std::wstring_view key) noexcept;
+        std::shared_ptr<settingskit::ui::CustomTab> MakeMcpSettingsPage(_Inout_ settingskit::ui::SettingsPage& page);
         void InitializeShellShortcuts();
         xaml::UIElement CreateShellShortcutsPane();
         void ReportShellShortcutProblem() noexcept;
@@ -440,6 +459,8 @@ namespace winrt::midisequencer::implementation
         // settings.open: opens the Settings window, or brings it forward with its tree focused; while
         // the window already has the keys, closes it (SettingsWindow::Open with nothing given).
         seq::CommandResult ToggleShellSettings() noexcept;
+        xaml::UIElement CreateShellSettingsButton();
+        seq::CommandResult ShowShellSettings() noexcept;
         // Opens the Settings window at one of its tabs, or brings it forward there with the tab's
         // pane focused (MainWindowSettingsStatePages.cpp).
         seq::CommandResult OpenShellSettingsTab(_In_z_ wchar_t const* tab) noexcept;
@@ -855,6 +876,8 @@ namespace winrt::midisequencer::implementation
         void ShowMixer(_In_ bool show) noexcept;
         void RebuildMixer() noexcept;
         void RefreshMixer() noexcept;
+        void RefreshDeviceMasters();
+        std::vector<seq::DeviceMasterTarget> CurrentDeviceMasterTargets();
         void UpdateMixer(_In_ int64_t tick) noexcept;
         xaml::UIElement MakeMixerStrip(_In_ seq::Track const& track);
         std::optional<uint32_t> MixerValue(_In_ seq::Track const& track, _In_ uint8_t controller, _In_ int64_t tick, _Out_ bool& followsLane) const;
@@ -1356,13 +1379,14 @@ namespace winrt::midisequencer::implementation
         void UpdateStageSlots() noexcept;
 
         // ---- performance effects (MainWindowEffects.cpp, design section 74) ----
-        // The buttons, in the stage view's strip and the transport's flyout. Each is held by the
+        // The buttons, in the stage view's strip and the effects pane. Each is held by the
         // pointer, or by Space or Enter (byKey); a screen reader's Invoke turns it on until it's
         // invoked again. HoldEffect is what every place that holds one calls.
         void FillStageEffectsStrip();
+        xaml::UIElement CreateEffectsPane();
         controls::Button MakeEffectButton(_In_ seq::PerformanceEffect effect, _In_ seq::EffectSource source, _In_ bool forStage);
-        void HoldEffectButton(_In_ size_t index, _In_ bool held, _In_ bool byKey) noexcept;
-        void InvokeEffectButton(_In_ size_t index) noexcept;
+        void HoldEffectButton(_In_ size_t index, _In_ controls::Button const& expected, _In_ bool held, _In_ bool byKey) noexcept;
+        void InvokeEffectButton(_In_ size_t index, _In_ controls::Button const& expected) noexcept;
         void HoldEffect(_In_ seq::PerformanceEffect effect, _In_ seq::EffectSource source, _In_ bool held) noexcept;
         void ReleaseEffects(_In_ seq::EffectSource source) noexcept;
         void UpdateEffectButtons() noexcept;
@@ -1719,6 +1743,7 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
+        std::shared_ptr<seq::McpState> m_mcp{};
         // After the registry, so they go first: the attachments, then the hints, then the registry.
         std::shared_ptr<commandkit::ActionHints> m_actionHints{};
         std::vector<docking::ui::ActionHintAttachment> m_actionHintAttachments{};
@@ -1767,6 +1792,16 @@ namespace winrt::midisequencer::implementation
         seq::ShellCommandTargets m_shellCommandTargets{};
         std::unique_ptr<seq::NativeTextCommands> m_nativeTextCommands{};
         std::unique_ptr<seq::ShellInformationCommands> m_shellInformationCommands{};
+        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
+        std::wstring m_scriptSource{};
+        std::wstring m_scriptTranscript{};
+        bool m_scriptAllowEdits{ false };
+        uint64_t m_scriptViewGeneration{};
+        winrt::weak_ref<controls::TextBox> m_scriptSourceBox{};
+        winrt::weak_ref<controls::TextBox> m_scriptOutputBox{};
+        winrt::weak_ref<controls::CheckBox> m_scriptEditChoice{};
+        winrt::weak_ref<controls::Button> m_scriptStartButton{};
+        winrt::weak_ref<controls::Button> m_scriptStopButton{};
         std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as
@@ -2047,6 +2082,9 @@ namespace winrt::midisequencer::implementation
 
         std::vector<MixerControl> m_mixerControls{};
         std::vector<MixerStripView> m_mixerStrips{};
+        seq::DeviceMasterVolume m_deviceMasters{};
+        controls::Grid m_deviceMastersPanel{ nullptr };
+        uint64_t m_deviceMastersGeneration{};
         std::vector<std::wstring> m_mixerTrackIds{};
         bool m_mixerUpdating{ false };
 
@@ -2174,7 +2212,8 @@ namespace winrt::midisequencer::implementation
         seq::HeldSwitches m_heldSolos{};
         std::vector<MomentaryButton> m_momentaryButtons{};
         std::vector<EffectButton> m_effectButtons{};
-        controls::Flyout m_effectsFlyout{ nullptr };
+        std::shared_ptr<commandkit::ui::WrapRow> m_effectsWrap{};
+        uint64_t m_effectsViewGeneration{};
 
         // The transpose source (MainWindowTransposeSource.cpp, design section 67). The route and
         // Learn's sources and token are read on the service's thread under m_inputLock; the rest is

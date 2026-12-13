@@ -632,6 +632,7 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
         { L"edit.selectAll", L"Ctrl+A" }, { L"arrange.deleteSelection", L"Delete" },
         { L"eventlist.eventList", L"Ctrl+E" }, { L"stage.stageView", L"F11" },
         { L"settings.open", L"Ctrl+Comma" }, { L"app.onlineHelp", L"F1" },
+        { L"app.commandPalette", L"Ctrl+Shift+P" },
         { L"transport.playStop", L"Space" }, { L"transport.stop", L"Num 0" },
         { L"transport.stepBarBack", L"Num -" }, { L"transport.stepBarForward", L"Num +" },
         { L"record.record", L"Num *" }, { L"tempo.loop", L"Num /" } })
@@ -680,10 +681,24 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
     VERIFY_ARE_EQUAL(std::wstring{ dockingDefaults[0].first }, registered.at(sequencerCount)->id);
     for (auto const& conflict : registry.FindConflicts())
     {
+        VERIFY_IS_TRUE(conflict.commandId != L"app.commandPalette" &&
+            conflict.otherCommandId != L"app.commandPalette", conflict.reason.c_str());
         if (conflict.kind != commandkit::Conflict::Kind::App) { continue; }
         bool const firstDocking = conflict.commandId.starts_with(L"window.");
         bool const secondDocking = conflict.otherCommandId.starts_with(L"window.");
         VERIFY_IS_TRUE(firstDocking == secondDocking, conflict.reason.c_str());
+    }
+    KeyChord const paletteKey{ 'P', true, true, false, false };
+    for (auto const area : { FocusArea::Main, FocusArea::EventList, FocusArea::StagePane })
+    {
+        for (auto const part : { FocusedPart::Other, FocusedPart::Text, FocusedPart::OwnKeys,
+            FocusedPart::PageKeys, FocusedPart::Timeline, FocusedPart::Launcher,
+            FocusedPart::ClipEditor, FocusedPart::PatternEditor, FocusedPart::TrackFlag })
+        {
+            auto const expected = area == FocusArea::StagePane ? KeyRoute::StageLeavesOut :
+                part == FocusedPart::Text ? KeyRoute::FocusedPart : KeyRoute::Shortcut;
+            VERIFY_IS_TRUE(RouteKey({ area, part, true }, paletteKey) == expected);
+        }
     }
     registry.SetOverride(L"edit.redo", { Keys(L"Ctrl+Shift+Q") });
     auto const saved = registry.OverridesToJson();
@@ -771,6 +786,232 @@ void SequencerShortcutsTests::StatusBarFocusKeysFollowTheirCommands()
     VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+Tab")) == StatusBarKeyUse::Switcher);
     VERIFY_IS_TRUE(commands.Ran.empty());
     VERIFY_IS_TRUE(commands.Docking.empty());
+}
+
+namespace
+{
+    // The pane menu and the group menu at their default keys (DockCommands.cpp in the windowing
+    // library, lines 782 and 783), running a stand-in that notes the command, like the other
+    // docking stand-ins in StatusBarCommands.
+    void AddPaneMenuCommands(_Inout_ StatusBarCommands& commands)
+    {
+        for (auto const& [id, keys] : { std::pair{ L"window.paneMenu", L"Alt+Minus" }, { L"window.groupMenu", L"Shift+Alt+Minus" } })
+        {
+            commandkit::CommandInfo info{};
+            info.id = id;
+            info.name = id;
+            info.defaults.push_back(Keys(keys));
+            VERIFY_IS_TRUE(commands.Registry.Register(std::move(info),
+                std::function<void()>{ [&commands, id = std::wstring{ id }] { commands.Docking.push_back(id); } }));
+        }
+    }
+
+    KeyChord RoutedChord(_In_ commandkit::KeyChord const& chord) noexcept
+    {
+        return KeyChord{ chord.key, (chord.modifiers & commandkit::Ctrl) != 0, (chord.modifiers & commandkit::Shift) != 0,
+            (chord.modifiers & commandkit::Alt) != 0, (chord.modifiers & commandkit::Win) != 0 };
+    }
+
+    KeyRoute ShellRoute(_In_ commandkit::CommandRegistry const& registry, _In_ FocusedPart part,
+        _In_ commandkit::KeyChord chord, _In_ FocusArea area = FocusArea::Main)
+    {
+        return RouteShellKey(registry, FocusState{ area, part, false }, chord);
+    }
+}
+
+void SequencerShortcutsTests::PaneMenuKeysOpenTheirMenusFromABox()
+{
+    StatusBarCommands commands{};
+    AddPaneMenuCommands(commands);
+    auto& registry = commands.Registry;
+    auto const paneMenu = Chord(L"Alt+Minus");
+    auto const groupMenu = Chord(L"Shift+Alt+Minus");
+
+    // A box takes every key, so these two never left it.
+    VERIFY_IS_TRUE(RouteKey({ FocusArea::Main, FocusedPart::Text, false }, RoutedChord(paneMenu)) == KeyRoute::FocusedPart);
+    VERIFY_IS_TRUE(RouteKey({ FocusArea::Main, FocusedPart::Text, false }, RoutedChord(groupMenu)) == KeyRoute::FocusedPart);
+
+    // Now they go on to the registry, which runs the menu commands as it does outside a box.
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, paneMenu) == KeyRoute::Shortcut);
+    VERIFY_IS_TRUE(registry.HandleKey(paneMenu, { L"pane:pane.script" }) == commandkit::KeyResult::Handled);
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, groupMenu) == KeyRoute::Shortcut);
+    VERIFY_IS_TRUE(registry.HandleKey(groupMenu, { L"pane:pane.script" }) == commandkit::KeyResult::Handled);
+    VERIFY_IS_TRUE((commands.Docking == std::vector<std::wstring>{ L"window.paneMenu", L"window.groupMenu" }));
+    VERIFY_IS_TRUE(commands.Ran.empty());
+
+    // The Event list's boxes work the same, and the Stage view still leaves out every key but its own.
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, paneMenu, FocusArea::EventList) == KeyRoute::Shortcut);
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, paneMenu, FocusArea::StagePane) == KeyRoute::StageLeavesOut);
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Other, paneMenu, FocusArea::StagePane) == KeyRoute::StageLeavesOut);
+}
+
+void SequencerShortcutsTests::BoxesAndPartsKeepEveryOtherKey()
+{
+    StatusBarCommands commands{};
+    AddPaneMenuCommands(commands);
+    auto& registry = commands.Registry;
+
+    // Typing, editing, the app's keys and the other docking keys stay with a box. So do F7 and F8
+    // with a modifier: only the plain keys are the footswitch.
+    for (auto const keys : { L"A", L"Minus", L"Shift+Minus", L"Ctrl+Minus", L"Space", L"Delete", L"Home", L"Enter", L"Tab", L"Esc",
+        L"Ctrl+Z", L"Ctrl+Shift+P", L"Alt+A", L"Alt+F4", L"Alt+Enter", L"F6", L"Ctrl+Tab", L"Ctrl+F4", L"Ctrl+Page Down",
+        L"Shift+F7", L"Ctrl+F8", L"Alt+F7", L"Shift+Alt+F8" })
+    {
+        VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, Chord(keys)) == KeyRoute::FocusedPart, keys);
+    }
+
+    // The Ctrl and Alt keys together are AltGr on many keyboards. The Windows key isn't for typing, but
+    // isn't the menu's either.
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, Chord(L"Ctrl+Alt+Minus")) == KeyRoute::FocusedPart);
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, commandkit::KeyChord{ VK_OEM_MINUS, commandkit::Alt | commandkit::Win }) ==
+        KeyRoute::FocusedPart);
+
+    // The footswitch steps the setlist from a box in every area, as before. With a modifier the
+    // keys aren't the footswitch: the Stage view leaves them out and a box keeps them.
+    for (auto const area : { FocusArea::Main, FocusArea::EventList, FocusArea::StagePane })
+    {
+        for (auto const keys : { L"F7", L"F8" })
+        {
+            VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, Chord(keys), area) == KeyRoute::SetlistStep, keys);
+        }
+        for (auto const keys : { L"Shift+F7", L"Ctrl+F8", L"Alt+F7", L"Shift+Alt+F8" })
+        {
+            auto const chord = Chord(keys);
+            VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, chord, area) ==
+                (area == FocusArea::StagePane ? KeyRoute::StageLeavesOut : KeyRoute::FocusedPart), keys);
+            VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, chord, area) ==
+                RouteKey({ area, FocusedPart::Text, false }, RoutedChord(chord)), keys);
+        }
+    }
+
+    // Only a box changes. Every other part, and the Stage view and the Event list, route as RouteKey says.
+    for (auto const area : { FocusArea::Main, FocusArea::EventList, FocusArea::StagePane })
+    {
+        for (auto const part : { FocusedPart::Other, FocusedPart::OwnKeys, FocusedPart::PageKeys, FocusedPart::Timeline,
+            FocusedPart::Launcher, FocusedPart::ClipEditor, FocusedPart::PatternEditor, FocusedPart::StagePad, FocusedPart::TrackFlag })
+        {
+            for (auto const keys : { L"Alt+Minus", L"Shift+Alt+Minus", L"Space", L"Enter", L"Delete", L"Ctrl+Z", L"A", L"F7", L"F8",
+                L"Shift+F7", L"Ctrl+F8", L"Alt+F7", L"Shift+Alt+F8" })
+            {
+                auto const chord = Chord(keys);
+                VERIFY_IS_TRUE(ShellRoute(registry, part, chord, area) == RouteKey({ area, part, false }, RoutedChord(chord)), keys);
+            }
+        }
+    }
+
+    // The Event list keeps the keys it uses for itself, even from a menu command's key.
+    registry.SetOverride(L"window.paneMenu", { Keys(L"Alt+Enter") });
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, Chord(L"Alt+Enter"), FocusArea::EventList) == KeyRoute::FocusedPart);
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, Chord(L"Alt+Enter"), FocusArea::Main) == KeyRoute::Shortcut);
+}
+
+void SequencerShortcutsTests::PaneMenuKeysFollowSavedChangesAndOtherCommands()
+{
+    StatusBarCommands commands{};
+    AddPaneMenuCommands(commands);
+    auto& registry = commands.Registry;
+    auto const inBox = [&](std::wstring_view keys) { return ShellRoute(registry, FocusedPart::Text, Chord(keys)); };
+
+    // A saved change moves the key: the new one leaves the box, and the old one stays in it.
+    registry.SetOverride(L"window.paneMenu", { Keys(L"Alt+K") });
+    VERIFY_IS_TRUE(inBox(L"Alt+K") == KeyRoute::Shortcut);
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::FocusedPart);
+    VERIFY_IS_TRUE(registry.HandleKey(Chord(L"Alt+K"), {}) == commandkit::KeyResult::Handled);
+    VERIFY_IS_TRUE((commands.Docking == std::vector<std::wstring>{ L"window.paneMenu" }));
+    registry.ClearOverride(L"window.paneMenu");
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::Shortcut);
+
+    // A command with no shortcut leaves its old key to the box.
+    registry.SetOverride(L"window.groupMenu", {});
+    VERIFY_IS_TRUE(inBox(L"Shift+Alt+Minus") == KeyRoute::FocusedPart);
+    registry.ClearOverride(L"window.groupMenu");
+    VERIFY_IS_TRUE(inBox(L"Shift+Alt+Minus") == KeyRoute::Shortcut);
+
+    // A key that types or edits stays with the box, even when a menu command has it. Outside a box
+    // the same key still opens the menu.
+    for (auto const keys : { L"M", L"Shift+M", L"Space", L"Ctrl+M", L"Ctrl+Alt+M" })
+    {
+        registry.SetOverride(L"window.paneMenu", { Keys(keys) });
+        VERIFY_IS_TRUE(inBox(keys) == KeyRoute::FocusedPart, keys);
+        VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Other, Chord(keys)) == KeyRoute::Shortcut, keys);
+    }
+
+    // A two-key shortcut works outside a box only.
+    registry.SetOverride(L"window.paneMenu", { Keys(L"Alt+M, X") });
+    VERIFY_IS_TRUE(inBox(L"Alt+M") == KeyRoute::FocusedPart);
+    registry.ClearOverride(L"window.paneMenu");
+
+    // Another command on the key keeps it in the box, in any scope and as the start of a two-key shortcut.
+    Add(registry, L"test.scoped", L"Alt+Minus", L"pane:pane.arrangement");
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::FocusedPart);
+    VERIFY_IS_TRUE(registry.Unregister(L"test.scoped"));
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::Shortcut);
+    Add(registry, L"test.twoKeys", L"Alt+Minus, X");
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::FocusedPart);
+    VERIFY_IS_TRUE(registry.Unregister(L"test.twoKeys"));
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::Shortcut);
+
+    // While the registry captures keys or waits for a second key, the box keeps the key.
+    registry.SetKeyCapture([](commandkit::KeyChord) {});
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::FocusedPart);
+    registry.SetKeyCapture({});
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::Shortcut);
+    registry.SetOverride(L"eventlist.eventList", { Keys(L"Ctrl+K, Ctrl+E") });
+    VERIFY_IS_TRUE(registry.HandleKey(Chord(L"Ctrl+K"), {}) == commandkit::KeyResult::Waiting);
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::FocusedPart);
+    registry.CancelPending();
+    VERIFY_IS_TRUE(inBox(L"Alt+Minus") == KeyRoute::Shortcut);
+
+    // A menu command that works in one scope only isn't trusted to run from here.
+    commandkit::CommandRegistry scoped{};
+    Add(scoped, L"window.paneMenu", L"Alt+Minus", L"pane:pane.arrangement");
+    VERIFY_IS_TRUE(ShellRoute(scoped, FocusedPart::Text, Chord(L"Alt+Minus")) == KeyRoute::FocusedPart);
+}
+
+void SequencerShortcutsTests::NativeBoxAltKeysStayWithTheBoxEvenWhenSaved()
+{
+    StatusBarCommands commands{};
+    AddPaneMenuCommands(commands);
+    auto& registry = commands.Registry;
+
+    // The Alt keys a text box, a rich text box or a combo box uses itself: Backspace undoes, and
+    // with Shift redoes; the number pad's digits and plus start typing a character by its code, and
+    // the digits 0 to 9 and A to F finish a hexadecimal one; X turns a code into its character; Up
+    // and Down open and close a combo box's list. A combo box is a box (FocusedPart::Text) too.
+    commandkit::KeyChord const native[]{
+        { VK_BACK, commandkit::Alt }, { VK_BACK, commandkit::Alt | commandkit::Shift },
+        { VK_NUMPAD0, commandkit::Alt }, { VK_NUMPAD5, commandkit::Alt }, { VK_NUMPAD9, commandkit::Alt | commandkit::Shift },
+        { VK_ADD, commandkit::Alt }, { VK_ADD, commandkit::Alt | commandkit::Shift },
+        { '0', commandkit::Alt }, { '9', commandkit::Alt }, { 'A', commandkit::Alt }, { 'F', commandkit::Alt | commandkit::Shift },
+        { 'X', commandkit::Alt },
+        { VK_UP, commandkit::Alt }, { VK_DOWN, commandkit::Alt }, { VK_DOWN, commandkit::Alt | commandkit::Shift },
+    };
+    for (auto const id : { L"window.paneMenu", L"window.groupMenu" })
+    {
+        for (auto const& chord : native)
+        {
+            auto const shortcut = commandkit::Shortcut{ { chord } };
+            auto const text = L"key " + std::to_wstring(chord.key) + L", modifiers " + std::to_wstring(chord.modifiers);
+            registry.SetOverride(id, { shortcut });
+
+            // The box keeps the key. The saved shortcut is untouched and still opens the menu outside a box.
+            VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, chord) == KeyRoute::FocusedPart, text.c_str());
+            VERIFY_IS_TRUE(registry.Effective(id) == std::vector{ shortcut }, text.c_str());
+            VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Other, chord) == KeyRoute::Shortcut, text.c_str());
+            VERIFY_IS_TRUE(registry.HandleKey(chord, {}) == commandkit::KeyResult::Handled, text.c_str());
+        }
+        registry.ClearOverride(id);
+    }
+    VERIFY_ARE_EQUAL(size_t{ std::size(native) } * 2, commands.Docking.size());
+
+    // With the saved keys cleared, the defaults work in a box again, and so does a saved key no control uses.
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, Chord(L"Alt+Minus")) == KeyRoute::Shortcut);
+    VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, Chord(L"Shift+Alt+Minus")) == KeyRoute::Shortcut);
+    for (auto const keys : { L"Alt+K", L"Alt+M", L"Shift+Alt+P", L"Alt+F9" })
+    {
+        registry.SetOverride(L"window.paneMenu", { Keys(keys) });
+        VERIFY_IS_TRUE(ShellRoute(registry, FocusedPart::Text, Chord(keys)) == KeyRoute::Shortcut, keys);
+    }
 }
 
 void SequencerShortcutsTests::StoreRoundTripsAndResets()

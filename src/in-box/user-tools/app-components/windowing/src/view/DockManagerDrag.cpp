@@ -8,10 +8,11 @@
 // Dragging: reordering tabs, tearing a tab or group off into a floating window, and docking a
 // floating window by dropping it on a guide.
 //
-// A tear-off makes the floating window under the pointer at once and hands the drag to Windows'
-// own move loop (the one you get by dragging a title bar), so moving a window to another
-// monitor, snapping, and Esc all behave as Windows users expect. While Windows moves the window,
-// HostWindow passes on WM_MOVING and the guides follow the pointer; WM_EXITSIZEMOVE is the drop.
+// A tear-off makes the floating window under the pointer at once; a drag that moves a whole
+// floating window takes that window. The manager then moves the window with the pointer itself
+// (DragTick) until the button comes up, and Esc puts back what the drag moved. A floating window
+// dragged by its title bar uses Windows' own move loop instead, with Windows' own Esc: HostWindow
+// passes on WM_MOVING and the guides follow the pointer; WM_EXITSIZEMOVE is the drop.
 
 #include "pch.h"
 #include "DockManager.h"
@@ -448,20 +449,31 @@ namespace docking::ui
         WindowId from = place->window;
         auto host = Host(from);
         double scale = host->Scale();
-        Rect groupRect = host->groups.contains(d.group) ? host->ScreenRect(host->groups[d.group]->root) : Rect{ 0, 0, 520, 380 };
+        auto const selection = wholeGroup ? m_layout.FindNode(d.group)->panes : std::vector<PaneId>{ d.pane };
+        Rect groupRect = MovingBounds(selection);
+        if (groupRect.Empty()) { groupRect = Rect{ 0, 0, 520, 380 }; }
         int width = std::clamp(groupRect.width, static_cast<int>(320 * scale), static_cast<int>(900 * scale));
         int height = std::clamp(groupRect.height + static_cast<int>(32 * scale), static_cast<int>(240 * scale), static_cast<int>(700 * scale));
         POINT cursor{};
         GetCursorPos(&cursor);
         POINT grab{ static_cast<LONG>(90 * scale), static_cast<LONG>(16 * scale) };
 
-        auto window = m_layout.Window(from);
-        bool alone = !window->isMain && (wholeGroup ? window->root->id == d.group : m_layout.Panes(from).size() == 1);
+        bool const alone = m_layout.DragMovesWholeWindow(d.pane, wholeGroup);
         WindowId moving = from;
 
         if (!alone)
         {
-            Placement placement = NewFloatPlacement(cursor, width, height, grab);
+            // At the size the pane last floated at, or the size it recommends; the pointer holds it.
+            PaneId key = d.pane;
+            if (auto const* node = wholeGroup ? m_layout.FindNode(d.group) : nullptr; node && node->ActivePane())
+            {
+                key = *node->ActivePane();
+            }
+            Placement placement = FloatPlacement(FloatSourcesFor(key), NewFloatPlacement(cursor, width, height, grab), Monitors(), true);
+            // The pointer holds the window 90 epx along its title bar, so it's never so small that the
+            // pointer is off it. A long, narrow size a pane recommends (a toolbar) stays long and narrow.
+            placement.bounds.width = std::max(placement.bounds.width, static_cast<int32_t>(2 * grab.x));
+            placement.bounds.height = std::max(placement.bounds.height, static_cast<int32_t>(2 * m_sizes.titleBarHeight * scale));
             Layout before = Snapshot();
             Layout layout = before;
             moving = wholeGroup ? layout.FloatGroup(d.group, placement) : layout.Float(d.pane, placement);
@@ -502,8 +514,25 @@ namespace docking::ui
             return;
         }
 
-        movingHost->Show(true);
         HWND hwnd = movingHost->Hwnd();
+
+        // A floating window the drag moves whole goes back here if Esc ends the drag (EndDrag).
+        // Without it, Esc couldn't undo the move, so the window doesn't move.
+        if (!d.tornOff)
+        {
+            RECT before{};
+
+            if (!LOG_IF_WIN32_BOOL_FALSE(GetWindowRect(hwnd, &before)))
+            {
+                Trace(std::format(L"window {} not moved: where it was is unknown", moving));
+                m_drag.reset();
+                return;
+            }
+
+            d.putBack = Rect{ before.left, before.top, before.right - before.left, before.bottom - before.top };
+        }
+
+        movingHost->Show(true);
 
         // Move the torn-off window with the pointer until the button comes up. WinUI's pointer
         // input doesn't go through the thread's message queue, so Windows' own move loop
@@ -769,11 +798,15 @@ namespace docking::ui
         auto queue = host->Window().DispatcherQueue();
         Trace(std::format(L"drop window {}: hot guide={} same place={} pointer moved={}", window, d->hot.has_value(), sameRect, cursorMoved));
 
-        // Esc puts a torn-off pane back. Windows' move loop says so by putting the window back
-        // where it started; the pointer drag says so directly.
-        if (canceled ? *canceled : (sameRect && cursorMoved))
+        // Esc puts back what the drag moved: a torn-off pane, or a floating window the drag moved
+        // whole. Windows' move loop says so by putting the window back where it started; the
+        // pointer drag says so directly.
+        DragEnd const end = HowDragEnds({ .movedByManager = canceled.has_value(), .escape = canceled.value_or(false),
+            .tornOff = d->tornOff, .backWhereItStarted = sameRect, .pointerMoved = cursorMoved });
+
+        if (end != DragEnd::Drop)
         {
-            if (d->tornOff)
+            if (end == DragEnd::PutTornOffBack)
             {
                 PaneId pane = d->pane;
                 bool group = d->wholeGroup;
@@ -786,11 +819,28 @@ namespace docking::ui
                                 auto history = m_history;
                                 if (auto previous = history.Undo(Snapshot()))
                                 {
+                                    // The torn-off window never came to rest, so it isn't where its
+                                    // panes last floated: they keep what they remembered before.
+                                    auto const remembered = previous->lastFloating;
+                                    auto const torn = m_layout.Panes(window);
+
                                     // Refused: the torn-off window stays where it is.
                                     if (!CommitLayout(std::move(*previous), std::move(history), false, DockTransitionKind::Drag))
                                     {
                                         KeepFloating(window, true, group, pane);
                                         return;
+                                    }
+
+                                    for (auto const& p : torn)
+                                    {
+                                        if (auto it = remembered.find(p); it != remembered.end())
+                                        {
+                                            m_layout.lastFloating[p] = it->second;
+                                        }
+                                        else
+                                        {
+                                            m_layout.lastFloating.erase(p);
+                                        }
                                     }
 
                                     // Only the pressed opening, not a later one of the same id.
@@ -802,6 +852,21 @@ namespace docking::ui
                                 }
                             });
                     });
+            }
+            else if (end == DragEnd::PutWindowBack)
+            {
+                // The drag changed nothing in the layout, so there's nothing to undo or save: the
+                // window goes back where it was, and the layout records where it is. BeginTearOff
+                // doesn't move a window without its place to go back to.
+                bool const back = d->putBack && host->PutBack(*d->putBack);
+                Trace(std::format(L"window {} {}", window, back ? L"put back where it was" : L"not put back"));
+                m_layout.SetPlacement(window, NormalPlacement(window, *host));
+
+                // Only once it's back, and only the pressed opening, not a later one of the same id.
+                if (back && d->opening.Unchanged())
+                {
+                    Announce(text::Format(L"MoveCanceledBack", { PaneTitle(d->pane) }));
+                }
             }
 
             return;
@@ -823,6 +888,14 @@ namespace docking::ui
         // Dock after the move loop has fully ended; docking closes this window.
         queue.TryEnqueue([=, this, busy = HoldWork()]
             {
+                // Where the dragged window rested before this drag, kept before Snapshot reads the
+                // drop: that's where its panes last floated. A torn-off window never rested.
+                std::optional<Placement> resting;
+                if (auto const* w = m_layout.Window(window); w && !tornOff && !w->placement.bounds.Empty())
+                {
+                    resting = w->placement;
+                }
+
                 Layout before = Snapshot();
                 auto groups = m_layout.Groups(window);
                 PaneId focus = !groups.empty() && groups.front()->ActivePane() ? *groups.front()->ActivePane() : PaneId{};
@@ -855,6 +928,17 @@ namespace docking::ui
                 if (!done)
                 {
                     return;
+                }
+
+                if (resting)
+                {
+                    for (auto const& p : before.Panes(window))
+                    {
+                        if (auto now = after.Find(p); !now || now->window != window)
+                        {
+                            after.lastFloating[p] = *resting;
+                        }
+                    }
                 }
 
                 bool docked = SyncChange(DockTransitionKind::Drag,

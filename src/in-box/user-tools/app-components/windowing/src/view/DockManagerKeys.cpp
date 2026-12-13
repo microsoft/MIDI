@@ -201,7 +201,7 @@ namespace docking::ui
             return true;
         }
 
-        // A torn-off window following the pointer: Esc puts it back on the next drag tick.
+        // A window following the pointer: Esc puts it back on the next drag tick.
         if (down && key == VirtualKey::Escape && m_drag && m_drag->polled)
         {
             m_drag->escapePressed = true;
@@ -272,7 +272,7 @@ namespace docking::ui
     // -------------------------------------------------------------------- pane menu
 
     _Use_decl_annotations_
-    void DockManager::ShowPaneMenu(PaneId const& pane, bool wholeGroup)
+    void DockManager::ShowPaneMenu(PaneId const& pane, bool wholeGroup, xaml::UIElement const& clicked, std::optional<foundation::Point> const& at)
     {
         auto place = m_layout.Find(pane);
 
@@ -571,6 +571,16 @@ namespace docking::ui
         }
 
         automation::AutomationProperties::SetName(menu, text::Format(L"MenuFor", { what }));
+
+        // A right-click opens the menu where the pointer is.
+        if (clicked && at)
+        {
+            primitives::FlyoutShowOptions options;
+            options.Position(*at);
+            menu.ShowAt(clicked, options);
+            return;
+        }
+
         xaml::FrameworkElement anchor = !view ? edgeTab->get_strong().as<xaml::FrameworkElement>() :
             wholeGroup ? view->menu.as<xaml::FrameworkElement>() : view->strip->tabs[place->index].as<xaml::FrameworkElement>();
 

@@ -57,6 +57,7 @@
   </ImportGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
+  <Import Project="..\..\..\user-tools\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Label="Vcpkg">
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
@@ -125,6 +126,7 @@
     <ClInclude Include="TransposeStepsTests.h" />
     <ClInclude Include="SceneThenTests.h" />
     <ClInclude Include="StageViewTests.h" />
+    <ClInclude Include="ThirdPartyNoticesTests.h" />
     <ClInclude Include="PerformanceEffectsTests.h" />
     <ClInclude Include="LiveTempoTests.h" />
     <ClInclude Include="SetlistTests.h" />
@@ -241,7 +243,9 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransposeSteps.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SceneThen.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StageView.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\ThirdPartyNotices.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\DeviceMasterVolume.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\LiveTempo.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\MuteGroups.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceStates.h" />
@@ -305,6 +309,7 @@
     <ClCompile Include="TransposeStepsTests.cpp" />
     <ClCompile Include="SceneThenTests.cpp" />
     <ClCompile Include="StageViewTests.cpp" />
+    <ClCompile Include="ThirdPartyNoticesTests.cpp" />
     <ClCompile Include="PerformanceEffectsTests.cpp" />
     <ClCompile Include="LiveTempoTests.cpp" />
     <ClCompile Include="SetlistTests.cpp" />
@@ -368,6 +373,9 @@
     </ClCompile>
     <ClCompile Include="SequencerLayoutTests.cpp" />
     <ClCompile Include="AppCommandTests.cpp" />
+    <ClCompile Include="CommandScriptTests.cpp" />
+    <ClCompile Include="DeviceMasterVolumeTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\DeviceMasterVolume.cpp" />
     <ClCompile Include="AppSettingsCommandTests.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -417,6 +425,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommand.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencerAutomation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppSettingsCommand.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -460,6 +469,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\KeepPlayedNotes.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SceneThen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StageView.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ThirdPartyNotices.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineSceneThen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineFreeze.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineEffects.cpp" />

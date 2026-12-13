@@ -58,6 +58,9 @@
         @{ Stem = '^ShellInformationCommands$';                            Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help' }
         @{ Stem = '^(ShellCommandTargets|ShellSettingsJournal)$';           Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
         @{ Stem = '^SequencerLayout$';                                     Family = 'F27'; Owner = 'B'; Pane = 'Main menu: View > Layouts' }
+        @{ Stem = '^(MainWindowMcp|AppMcpSettings|SequencerAutomation)$';     Family = 'F27'; Owner = 'B'; Pane = 'Settings: Assistance > MCP clients' }
+        @{ Stem = '^MainWindowScript$';                                   Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Edit > Run script' }
+        @{ Stem = '^ThirdPartyNotices$';                                   Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help > About' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting|PaneContentHost)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
         # C: application and commands
@@ -110,7 +113,7 @@
         @{ Stem = '^(MainWindowLyrics|Lyrics|LyricData|ArrangeRendererLyrics)$'; Family = 'F23'; Owner = 'E'; Pane = 'Arrangement: lyrics row' }
 
         # F: mixer, event list and Stage view
-        @{ Stem = '^(MainWindow(Mixer|MixerOffset|MixerStrip)|MixerSlots)$'; Family = 'F15'; Owner = 'F'; Pane = 'MIDI Mixer tab' }
+        @{ Stem = '^(MainWindow(Mixer|MixerOffset|MixerStrip)|MixerSlots|DeviceMasterVolume)$'; Family = 'F15'; Owner = 'F'; Pane = 'MIDI Mixer tab' }
         @{ Stem = '^(MainWindowEventList|SequenceEventList)$';              Family = 'F24'; Owner = 'F'; Pane = 'Event list pane' }
         @{ Stem = '^(MainWindow(Stage(Pane)?|Setlist)|StageView|Setlist)$';  Family = 'F21'; Owner = 'F'; Pane = 'Stage view pane' }
         @{ Stem = '^(MainWindow(Transpose|Intensity|MuteGroups|LiveTempo|Effects|PerformanceStates|SceneThen|LiveControls)|LiveTranspose|TransposeSteps|Intensity|LiveTempo|MuteGroups|PerformanceEffects|PerformanceStates|SceneThen|LiveControls)$'; Family = 'F20'; Owner = 'F'; Pane = 'MIDI Mixer tab and Stage view pane' }
@@ -305,6 +308,8 @@
         'studio.setTransposeSource' = 'MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls'
         'harmony.askAssistant' = 'MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off'
         'arrange.launcher' = 'MainWindow::SetLauncherVisible sets this window''s Launcher toolbar button, scene header and columns and the ShowLauncher app setting; On picks a side, otherwise it toggles; refused during a drag'
-        'app.commandPalette' = 'MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; no default key'
+        'app.commandPalette' = 'MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; Ctrl+Shift+P by default'
+        'script.run' = 'MainWindow::ShowScriptEditor opens or focuses pane.script; its Run action uses a bounded CommandScript and the existing typed request policy in the captured document'
+        'script.stop' = 'MainWindow::RunApplicationCommand calls CommandScript::Cancel; completed edits remain, and a busy command may finish'
     }
 }

@@ -166,6 +166,27 @@
   <data name="FileCouldntOpen" xml:space="preserve"><value>the file couldn't be opened</value></data>
   <data name="FileNotUtf8" xml:space="preserve"><value>the file isn't UTF-8 text</value></data>
 
+  <data name="McpParseError" xml:space="preserve"><value>The MCP message isn't a supported JSON object.</value></data>
+  <data name="McpInvalidRequest" xml:space="preserve"><value>The JSON-RPC request is invalid.</value></data>
+  <data name="McpInvalidParams" xml:space="preserve"><value>The MCP request has missing or invalid arguments.</value></data>
+  <data name="McpMethodNotFound" xml:space="preserve"><value>This MCP method isn't supported.</value></data>
+  <data name="McpInternalError" xml:space="preserve"><value>The app couldn't process this MCP request.</value></data>
+  <data name="McpMetadataRequired" xml:space="preserve"><value>Include the protocol version and client capabilities in the request metadata.</value></data>
+  <data name="McpUnsupportedVersion" xml:space="preserve"><value>This MCP protocol version isn't supported.</value></data>
+  <data name="McpNotInitialized" xml:space="preserve"><value>Complete the initialize handshake, or include the required current-version metadata.</value></data>
+  <data name="McpAlreadyInitialized" xml:space="preserve"><value>This connection has already started initialization.</value></data>
+  <data name="McpIdentityRequired" xml:space="preserve"><value>Include clientInfo with the client's name and version so the app can ask for approval.</value></data>
+  <data name="McpDisabled" xml:space="preserve"><value>MCP access is turned off in the app's Settings.</value></data>
+  <data name="McpConsentDenied" xml:space="preserve"><value>This client doesn't have permission to control the app.</value></data>
+  <data name="McpConsentTimedOut" xml:space="preserve"><value>No one answered the app's approval request within 60 seconds.</value></data>
+  <data name="McpConsentUnavailable" xml:space="preserve"><value>The app can't ask for this client's approval right now.</value></data>
+  <data name="McpConsentSaveFailed" xml:space="preserve"><value>The app couldn't save this client's approval. Access wasn't granted.</value></data>
+  <data name="McpEligibilityRequired" xml:space="preserve"><value>The app hasn't verified that this command is read-only or supports undo.</value></data>
+  <data name="McpDuplicateId" xml:space="preserve"><value>This request ID is already in use.</value></data>
+  <data name="McpTooManyRequests" xml:space="preserve"><value>Too many MCP requests are waiting. Wait for one to finish.</value></data>
+  <data name="McpResponseTooLarge" xml:space="preserve"><value>The command's response exceeds the MCP message limit.</value></data>
+  <data name="McpUnknownTool" xml:space="preserve"><value>No registered MCP tool has this exact name.</value></data>
+
   <!-- Key names as people read them. Shortcuts are saved with the English names, whatever these say. -->
   <data name="ShortcutTwoChords" xml:space="preserve"><value>{0}, {1}</value><comment>A two-key shortcut, like "Ctrl+K, Ctrl+M".</comment></data>
   <data name="ShortcutModifier" xml:space="preserve"><value>{0}+{1}</value><comment>A modifier key held with another key, like "Ctrl+M".</comment></data>

@@ -28,6 +28,10 @@ public:
     TEST_METHOD(StockSequencerAndDockingDefaultsDoNotConflict);
     TEST_METHOD(StatusBarKeysMatchTheWholePendingShortcut);
     TEST_METHOD(StatusBarFocusKeysFollowTheirCommands);
+    TEST_METHOD(PaneMenuKeysOpenTheirMenusFromABox);
+    TEST_METHOD(BoxesAndPartsKeepEveryOtherKey);
+    TEST_METHOD(PaneMenuKeysFollowSavedChangesAndOtherCommands);
+    TEST_METHOD(NativeBoxAltKeysStayWithTheBoxEvenWhenSaved);
     TEST_METHOD(StoreRoundTripsAndResets);
     TEST_METHOD(StoreKeepsAnUnreadableFile);
     TEST_METHOD(StoreKeepsAFileItCantCheck);

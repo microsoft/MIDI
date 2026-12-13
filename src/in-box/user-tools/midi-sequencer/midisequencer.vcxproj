@@ -85,6 +85,7 @@
   </PropertyGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
+  <Import Project="..\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <!-- libmidi2 translates MIDI 1.0 messages to MIDI 2.0 for clip file export -->
   <PropertyGroup Label="Vcpkg">
@@ -149,6 +150,7 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="AppSettings.h" />
+    <ClInclude Include="SequencerAutomation.h" />
     <ClInclude Include="ArrangeLayout.h" />
     <ClInclude Include="ArrangeRenderer.h" />
     <ClInclude Include="GeneratorView.h" />
@@ -180,10 +182,12 @@
     <ClInclude Include="TransposeSteps.h" />
     <ClInclude Include="SceneThen.h" />
     <ClInclude Include="StageView.h" />
+    <ClInclude Include="ThirdPartyNotices.h" />
     <ClInclude Include="LiveControls.h" />
     <ClInclude Include="GeneratorControls.h" />
     <ClInclude Include="PerformanceRecorder.h" />
     <ClInclude Include="PerformanceEffects.h" />
+    <ClInclude Include="DeviceMasterVolume.h" />
     <ClInclude Include="LiveTempo.h" />
     <ClInclude Include="MuteGroups.h" />
     <ClInclude Include="PerformanceStates.h" />
@@ -357,6 +361,11 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
+    <ClCompile Include="AppMcpSettings.cpp" />
+    <ClCompile Include="MainWindowMcp.cpp" />
+    <ClCompile Include="SequencerAutomation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="ArrangeRenderer.cpp" />
     <ClCompile Include="GeneratorView.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppBackgroundWork.cpp" />
@@ -485,6 +494,9 @@
     <ClCompile Include="MainWindowArrangeDrag.cpp" />
     <ClCompile Include="MainWindowMixer.cpp" />
     <ClCompile Include="MainWindowMixerStrip.cpp" />
+    <ClCompile Include="DeviceMasterVolume.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MainWindowDevices.cpp" />
     <ClCompile Include="MainWindowStudio.cpp" />
     <ClCompile Include="MainWindowPorts.cpp" />
@@ -619,6 +631,7 @@
     <ClCompile Include="ClipEditorStatusHints.cpp" />
     <ClInclude Include="StatusHints.h" />
     <ClCompile Include="MainWindowShellPalette.cpp" />
+    <ClCompile Include="MainWindowScript.cpp" />
     <ClCompile Include="SequencerControlRow.cpp" />
     <ClCompile Include="MainWindowShellAppearance.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
@@ -714,6 +727,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="StageView.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ThirdPartyNotices.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineSceneThen.cpp">
@@ -964,6 +980,27 @@
     <None Include="Themes\tactile.json" />
     <None Include="Themes\aluminum.json" />
     <None Include="Themes\vellum.json" />
+    <!-- Notices\ThirdPartyNotices.txt is generated from the rest by New-ThirdPartyNotices.ps1. -->
+    <None Include="Notices\ThirdPartyNotices.txt" />
+    <None Include="Notices\notices.json" />
+    <None Include="Notices\New-ThirdPartyNotices.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Licenses for Microsoft libraries in the app. Help > About doesn't list them, so they're
+         installed as files instead, in the Tools folder's Licenses folder. notices.json lists them
+         under redistributed, and New-ThirdPartyNotices.ps1 -Check fails if this list differs. -->
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.CppWinRT.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.ImplementationLibrary.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Web.WebView2.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
   </ItemGroup>
   <ItemGroup>
     <None Include="vcpkg.json" />
@@ -987,7 +1024,16 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
     <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj">
+      <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="$(DockingModelProject)" />
     <ProjectReference Include="$(DockingViewProject)" />
     <ProjectReference Include="$(SettingsModelProject)" />

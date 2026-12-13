@@ -184,6 +184,10 @@ namespace docking::ui
 
     controls::FontIcon MakeIcon(_In_ wchar_t const* glyph, _In_ double size = 12);
 
+    // Where a context request came from, relative to element: the pointer for a right-click or a
+    // press and hold, or nothing for Shift+F10 and the Menu key.
+    std::optional<foundation::Point> ContextPoint(_In_ xaml::UIElement const& element, _In_ input::ContextRequestedEventArgs const& args);
+
     // An edge as commands write it (Left, Right, Top, Bottom), and as a collapsed-panes strip is named.
     wchar_t const* EdgeName(_In_ Side edge);
     std::wstring EdgeLabel(_In_ Side edge);

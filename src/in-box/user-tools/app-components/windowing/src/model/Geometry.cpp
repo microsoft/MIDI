@@ -41,6 +41,23 @@ namespace docking
             double dy = (a.y + a.height / 2.0) - (b.y + b.height / 2.0);
             return std::sqrt(dx * dx + dy * dy);
         }
+
+        // A scaled size in physical pixels: at least 1, and well inside what a Rect holds, whatever
+        // a layout file said.
+        int32_t PixelSize(_In_ double value)
+        {
+            if (!(value >= 1.0))
+            {
+                return 1;
+            }
+
+            return static_cast<int32_t>(std::lround(std::min(value, 1000000.0)));
+        }
+
+        // The least window FitToMonitors and ResetPlacement make, in physical pixels, when the work
+        // area has room for it.
+        constexpr int32_t LeastWidth = 200;
+        constexpr int32_t LeastHeight = 120;
     }
 
     _Use_decl_annotations_
@@ -232,8 +249,8 @@ namespace docking
             b.y = work.y + (work.height - b.height) / 2;
         }
 
-        b.width = std::clamp(b.width, std::min(200, work.width), work.width);
-        b.height = std::clamp(b.height, std::min(120, work.height), work.height);
+        b.width = std::clamp(b.width, std::min(LeastWidth, work.width), work.width);
+        b.height = std::clamp(b.height, std::min(LeastHeight, work.height), work.height);
         b.x = std::clamp(b.x, work.x, work.Right() - b.width);
         b.y = std::clamp(b.y, work.y, work.Bottom() - b.height);
         result.bounds = b;
@@ -244,5 +261,119 @@ namespace docking
         }
 
         return result;
+    }
+
+    _Use_decl_annotations_
+    Placement FloatPlacement(FloatSources const& sources, Placement const& start, std::vector<MonitorInfo> const& monitors, bool followsPointer)
+    {
+        double const startDpi = start.dpi > 0 ? start.dpi : 96.0;
+
+        // A size at start's place, fitted on the screen. A window that follows the pointer stays
+        // where the pointer holds it, so only its size is fitted.
+        auto sized = [&](double width, double height)
+        {
+            Placement placement = start;
+            placement.maximized = false;
+            placement.bounds.width = PixelSize(width);
+            placement.bounds.height = PixelSize(height);
+            Placement fitted = FitToMonitors(placement, monitors);
+
+            if (followsPointer)
+            {
+                fitted.bounds.x = start.bounds.x;
+                fitted.bounds.y = start.bounds.y;
+            }
+
+            return fitted;
+        };
+
+        if (sources.remembered && !sources.remembered->bounds.Empty())
+        {
+            Placement const& remembered = *sources.remembered;
+
+            if (!followsPointer)
+            {
+                bool moved = false;
+                Placement fitted = FitToMonitors(remembered, monitors, &moved);
+
+                if (!moved)
+                {
+                    fitted.maximized = false;
+                    return fitted;
+                }
+            }
+
+            double const scale = remembered.dpi > 0 ? startDpi / remembered.dpi : 1.0;
+            return sized(remembered.bounds.width * scale, remembered.bounds.height * scale);
+        }
+
+        if (sources.recommendedWidth > 0 && sources.recommendedHeight > 0)
+        {
+            double const scale = startDpi / 96.0;
+            return sized(sources.recommendedWidth * scale, sources.recommendedHeight * scale);
+        }
+
+        return start;
+    }
+
+    _Use_decl_annotations_
+    std::pair<int32_t, int32_t> RecommendedFloatSize(FloatRequest const& request, FloatChrome const& chrome)
+    {
+        // Far bigger than any screen: FloatPlacement fits the window on one.
+        auto const usable = [](double value) { return std::isfinite(value) && value > 0; };
+        auto const whole = [](double value) { return static_cast<int32_t>(std::clamp(std::ceil(value), 1.0, 32767.0)); };
+
+        if (usable(request.contentWidth) && usable(request.contentHeight))
+        {
+            return { whole(request.contentWidth + 2 * chrome.gap + chrome.frameWidth),
+                whole(request.contentHeight + 2 * chrome.gap + chrome.titleBar + chrome.frameHeight) };
+        }
+
+        if (request.width > 0 && request.height > 0)
+        {
+            return { request.width, request.height };
+        }
+
+        if (usable(request.dockedWidth) && usable(request.dockedHeight))
+        {
+            return { std::max(whole(request.dockedWidth + chrome.frameWidth), chrome.leastWidth),
+                std::max(whole(request.dockedHeight + chrome.frameHeight), chrome.leastHeight) };
+        }
+
+        return { 0, 0 };
+    }
+
+    _Use_decl_annotations_
+    Placement ResetPlacement(std::vector<MonitorInfo> const& monitors, int32_t width, int32_t height, int32_t cascade, int32_t step)
+    {
+        MonitorInfo home{ L"", Rect{ 0, 0, 1920, 1080 }, Rect{ 0, 0, 1920, 1080 }, 96, true };
+
+        if (!monitors.empty())
+        {
+            auto const primary = std::ranges::find_if(monitors, [](MonitorInfo const& m) { return m.primary; });
+            home = primary != monitors.end() ? *primary : monitors.front();
+        }
+
+        Rect work = home.work.Empty() ? home.rect : home.work;
+
+        if (work.Empty())
+        {
+            work = Rect{ 0, 0, 1920, 1080 };
+        }
+
+        double const scale = home.dpi > 0 ? home.dpi / 96.0 : 1.0;
+        int32_t const w = std::clamp(PixelSize(width * scale), std::min(LeastWidth, work.width), work.width);
+        int32_t const h = std::clamp(PixelSize(height * scale), std::min(LeastHeight, work.height), work.height);
+        int32_t const offset = static_cast<int32_t>(std::lround(std::clamp(static_cast<double>(cascade) * step, 0.0, 100000.0) * scale));
+
+        Placement placement;
+        placement.monitor = home.name;
+        placement.monitorRect = home.rect;
+        placement.dpi = home.dpi > 0 ? home.dpi : 96;
+        placement.bounds.width = w;
+        placement.bounds.height = h;
+        placement.bounds.x = std::clamp(work.x + (work.width - w) / 2 + offset, work.x, work.Right() - w);
+        placement.bounds.y = std::clamp(work.y + (work.height - h) / 2 + offset, work.y, work.Bottom() - h);
+        return placement;
     }
 }

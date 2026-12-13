@@ -66,7 +66,8 @@ namespace docking::ui
 
     _Use_decl_annotations_
     HostWindow::HostWindow(DockManager* manager, WindowId id, bool isMain, xaml::UIElement titleContent,
-        xaml::Window existingWindow, controls::Panel contentHost, HostAppearanceAttacher const& attachAppearance, bool namePlate) :
+        xaml::Window existingWindow, controls::Panel contentHost, HostAppearanceAttacher const& attachAppearance, bool namePlate,
+        xaml::UIElement trailingContent) :
         m_manager(manager), m_id(id), m_isMain(isMain), m_borrowed(existingWindow != nullptr),
         m_applicationAppearance(static_cast<bool>(attachAppearance)), m_contentHost(contentHost)
     {
@@ -243,6 +244,7 @@ namespace docking::ui
         titleButtons.Orientation(controls::Orientation::Horizontal);
         titleButtons.Spacing(2);
         controls::Grid::SetColumn(titleButtons, 4);
+        if (trailingContent) { titleButtons.Children().Append(trailingContent); }
         m_paneMenu = controls::Button();
         m_paneMenu.Style(DockStyle(L"DockIconButton"));
         m_paneMenu.Width(32);
@@ -739,6 +741,59 @@ namespace docking::ui
                 presenter.Restore();
             }
         }
+    }
+
+    _Use_decl_annotations_
+    bool HostWindow::PlaceRestored(Placement const& placement)
+    {
+        auto const presenter = Presenter(m_appWindow);
+
+        if (!presenter || placement.bounds.Empty())
+        {
+            return false;
+        }
+
+        if (presenter.State() != uiwin::OverlappedPresenterState::Restored)
+        {
+            presenter.Restore(false);
+        }
+
+        winrt::Windows::Graphics::RectInt32 const bounds{ placement.bounds.x, placement.bounds.y, placement.bounds.width, placement.bounds.height };
+        auto const current = uiwin::DisplayArea::GetFromWindowId(m_appWindow.Id(), uiwin::DisplayAreaFallback::Nearest);
+        auto const target = uiwin::DisplayArea::GetFromRect(bounds, uiwin::DisplayAreaFallback::Nearest);
+
+        if (current && target && current.DisplayId().Value != target.DisplayId().Value)
+        {
+            constexpr int32_t crossing = 200;
+            m_appWindow.MoveAndResize(winrt::Windows::Graphics::RectInt32{ bounds.X, bounds.Y, std::min(bounds.Width, crossing), std::min(bounds.Height, crossing) });
+        }
+
+        m_appWindow.MoveAndResize(bounds);
+        return true;
+    }
+
+    _Use_decl_annotations_
+    bool HostWindow::PutBack(Rect const& bounds)
+    {
+        if (!m_hwnd || bounds.Empty())
+        {
+            return false;
+        }
+
+        // SetWindowPos, as the drag moved it, so a maximized window stays maximized.
+        UINT const flags = SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
+        RECT const target{ bounds.x, bounds.y, bounds.Right(), bounds.Bottom() };
+        bool crossed = true;
+
+        if (MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST) != MonitorFromRect(&target, MONITOR_DEFAULTTONEAREST))
+        {
+            constexpr int32_t crossing = 200;
+            crossed = LOG_IF_WIN32_BOOL_FALSE(SetWindowPos(m_hwnd, nullptr, bounds.x, bounds.y, std::min(bounds.width, crossing), std::min(bounds.height, crossing), flags)) != FALSE;
+        }
+
+        // Even if crossing failed, the window still goes as near its old place as it can.
+        bool const placed = LOG_IF_WIN32_BOOL_FALSE(SetWindowPos(m_hwnd, nullptr, bounds.x, bounds.y, bounds.width, bounds.height, flags)) != FALSE;
+        return crossed && placed;
     }
 
     Placement HostWindow::CurrentPlacement() const

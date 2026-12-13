@@ -56,4 +56,22 @@ namespace docking
 
         return state.windowFilled ? EscapeOwner::LeaveFill : EscapeOwner::Nobody;
     }
+
+    _Use_decl_annotations_
+    DragEnd HowDragEnds(DragEndState const& state)
+    {
+        bool const canceled = state.movedByManager ? state.escape : (state.backWhereItStarted && state.pointerMoved);
+
+        if (!canceled)
+        {
+            return DragEnd::Drop;
+        }
+
+        if (state.tornOff)
+        {
+            return DragEnd::PutTornOffBack;
+        }
+
+        return state.movedByManager ? DragEnd::PutWindowBack : DragEnd::AlreadyBack;
+    }
 }

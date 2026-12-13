@@ -276,6 +276,12 @@ namespace midisequencer
         std::wstring WindowingAppearance() const;
         void WindowingAppearance(_In_ std::wstring const& value) const;
 
+        // Permissions use checked storage and never enter the edit journal.
+        bool McpEnabled() const;
+        void McpEnabled(_In_ bool enabled) const;
+        std::wstring McpApprovals() const;
+        void McpApprovals(_In_ std::wstring const& value) const;
+
         // UI-thread notification after the main window has applied the settings. True means
         // theme resource keys changed, not just the colors of the existing brushes.
         winrt::event<winrt::delegate<bool>> AppearanceApplied;
@@ -295,6 +301,7 @@ namespace midisequencer
 
     private:
         AppSettings() noexcept;
+        static constexpr wchar_t SettingsKeyPath[]{ LR"(Software\Microsoft\Windows MIDI Services\Tools\midisequencer)" };
 
         bool m_metronomeEnabled{ false };
         bool m_metronomeOnlyWhileRecording{ false };

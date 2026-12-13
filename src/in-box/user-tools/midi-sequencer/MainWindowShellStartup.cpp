@@ -109,6 +109,12 @@ namespace winrt::midisequencer::implementation
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
             return window->CreateShellTitleContent();
         };
+        options.mainTitleTrailingContent = [weak = get_weak()]() -> xaml::UIElement
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+            return window->CreateShellSettingsButton();
+        };
         // The file and app name stand apart from the menus, on a plate the color of a selected tab.
         options.mainTitleNamePlate = true;
         options.floatingTitleContent = [weak = get_weak()](docking::DockWindow const& host) -> xaml::UIElement
@@ -167,6 +173,18 @@ namespace winrt::midisequencer::implementation
                 THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
                 return seq::HostPaneContent(window->CreateShellFixedPane(id), winrt::hstring{ id });
             };
+            // The toolbar first floats in a long, narrow window that fits its controls on one row,
+            // and Arrangement at its docked size, never smaller than the usual floating size.
+            if (id == L"bar.toolbar")
+            {
+                pane.floatContentSize = [weak = get_weak()]() -> std::optional<foundation::Size>
+                {
+                    auto const window = weak.get();
+                    if (!window || window->m_closing) { return std::nullopt; }
+                    return window->ShellToolbarFloatSize();
+                };
+            }
+            pane.floatAtDockedSize = id == L"pane.arrangement";
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());
         };
@@ -176,6 +194,8 @@ namespace winrt::midisequencer::implementation
         add(L"pane.mixer", std::wstring{ res::GetString(L"ShellMixerTitle") }, true, false);
         add(L"pane.eventList", std::wstring{ res::GetString(L"EventListTitle") }, true, false);
         add(L"pane.stage", std::wstring{ res::GetString(L"StageViewName") }, true, false);
+        add(L"pane.script", std::wstring{ res::GetString(L"ScriptPaneTitle") }, true, false);
+        add(L"pane.effects", std::wstring{ res::GetString(L"EffectsPaneTitle") }, true, false);
     }
 
     _Use_decl_annotations_
@@ -191,6 +211,8 @@ namespace winrt::midisequencer::implementation
             return content;
         }
         if (id == L"pane.stage") { return CreateStagePane(); }
+        if (id == L"pane.script") { return CreateScriptPane(); }
+        if (id == L"pane.effects") { return CreateEffectsPane(); }
         THROW_HR_IF(E_INVALIDARG, id != L"bar.toolbar" && id != L"pane.arrangement");
         auto const panel = id == L"bar.toolbar" ? TransportBar() : ArrangeGrid();
         uint32_t index{};

@@ -419,10 +419,10 @@ namespace docking::ui
 
         SetSelected(false);
 
-        ContextRequested([m = manager, p = pane](auto&&, input::ContextRequestedEventArgs const& args)
+        ContextRequested([m = manager, p = pane](xaml::UIElement const& sender, input::ContextRequestedEventArgs const& args)
             {
                 args.Handled(true);
-                m->ShowPaneMenu(p, false);
+                m->ShowPaneMenu(p, false, sender, ContextPoint(sender, args));
             });
     }
 
@@ -1031,5 +1031,18 @@ namespace docking::ui
         case Side::Top: return text::Format(L"WhereAlongTop", { window });
         default: return text::Format(L"WhereAlongBottom", { window });
         }
+    }
+
+    _Use_decl_annotations_
+    std::optional<foundation::Point> ContextPoint(xaml::UIElement const& element, input::ContextRequestedEventArgs const& args)
+    {
+        foundation::Point point{};
+
+        if (element && args.TryGetPosition(element, point))
+        {
+            return point;
+        }
+
+        return std::nullopt;
     }
 }

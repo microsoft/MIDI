@@ -341,6 +341,9 @@ namespace docking
         outside = other.outside;
         closedHints = other.closedHints;
         showSingleTab = other.showSingleTab;
+        moveUnits = other.moveUnits;
+        lastFloating = other.lastFloating;
+        m_moveUnitDefinitions = other.m_moveUnitDefinitions;
         m_nextNode = other.m_nextNode;
         m_nextWindow = other.m_nextWindow;
         m_windows.clear();
@@ -920,6 +923,7 @@ namespace docking
         }
 
         std::erase_if(m_windows, [](auto const& w) { return !w->isMain && !w->root; });
+        TrimMoveUnits();
     }
 
     // ------------------------------------------------------------------ Layout: operations
@@ -927,6 +931,10 @@ namespace docking
     _Use_decl_annotations_
     bool Layout::Dock(PaneId const& pane, NodeId targetGroup, Side side)
     {
+        if (UsesMoveUnit({ pane }))
+        {
+            return MoveSelection({ pane }, targetGroup, NoWindow, side, nullptr) != NoWindow;
+        }
         auto place = Find(pane);
         auto target = FindNode(targetGroup);
 
@@ -959,6 +967,10 @@ namespace docking
             return false;
         }
 
+        if (UsesMoveUnit(source->panes))
+        {
+            return MoveSelection(source->panes, targetGroup, NoWindow, side, nullptr) != NoWindow;
+        }
         auto payload = TakeGroup(sourceGroup);
         InsertAt(std::move(payload), targetGroup, side);
         Tidy();
@@ -977,6 +989,10 @@ namespace docking
             return false;
         }
 
+        if (UsesMoveUnit(Panes(source)))
+        {
+            return MoveSelection(Panes(source), targetGroup, NoWindow, side, nullptr) != NoWindow;
+        }
         auto payload = TakeWindowRoot(source);
         InsertAt(std::move(payload), targetGroup, side);
         Tidy();
@@ -986,6 +1002,10 @@ namespace docking
     _Use_decl_annotations_
     bool Layout::DockToEdge(PaneId const& pane, WindowId target, Side side)
     {
+        if (UsesMoveUnit({ pane }))
+        {
+            return side != Side::Center && MoveSelection({ pane }, NoNode, target, side, nullptr) != NoWindow;
+        }
         auto place = Find(pane);
         auto window = Window(target);
 
@@ -1018,6 +1038,10 @@ namespace docking
             return false;
         }
 
+        if (UsesMoveUnit(source->panes))
+        {
+            return MoveSelection(source->panes, NoNode, target, side, nullptr) != NoWindow;
+        }
         auto payload = TakeGroup(sourceGroup);
         InsertAtEdge(std::move(payload), target, side);
         Tidy();
@@ -1034,6 +1058,10 @@ namespace docking
             return false;
         }
 
+        if (UsesMoveUnit(Panes(source)))
+        {
+            return MoveSelection(Panes(source), NoNode, target, side, nullptr) != NoWindow;
+        }
         auto payload = TakeWindowRoot(source);
         InsertAtEdge(std::move(payload), target, side);
         Tidy();
@@ -1043,6 +1071,10 @@ namespace docking
     _Use_decl_annotations_
     WindowId Layout::Float(PaneId const& pane, Placement const& placement)
     {
+        if (UsesMoveUnit({ pane }))
+        {
+            return MoveSelection({ pane }, NoNode, NoWindow, Side::Center, &placement);
+        }
         auto place = Find(pane);
 
         if (!place)
@@ -1075,6 +1107,10 @@ namespace docking
             return NoWindow;
         }
 
+        if (UsesMoveUnit(group->panes))
+        {
+            return MoveSelection(group->panes, NoNode, NoWindow, Side::Center, &placement);
+        }
         auto window = Window(windowId);
 
         if (!window->isMain && window->root.get() == group)
@@ -1086,6 +1122,121 @@ namespace docking
         auto payload = TakeGroup(groupId);
         Tidy();
         return AddFloatingWindow(std::move(payload), placement);
+    }
+
+    _Use_decl_annotations_
+    void Layout::RememberFloating(Layout const& before)
+    {
+        for (auto const& [pane, placement] : before.lastFloating)
+        {
+            lastFloating[pane] = placement;
+        }
+
+        for (auto const& window : before.m_windows)
+        {
+            if (window->isMain || window->placement.bounds.Empty())
+            {
+                continue;
+            }
+
+            for (auto const& pane : before.Panes(window->id))
+            {
+                auto now = Find(pane);
+
+                if (!now || now->window != window->id)
+                {
+                    lastFloating[pane] = window->placement;
+                }
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    PaneId Layout::SizingPane(std::vector<PaneId> const& panes) const
+    {
+        if (panes.size() == 1)
+        {
+            return panes.front();
+        }
+
+        for (auto const& pane : panes)
+        {
+            auto const unit = moveUnits.find(pane);
+
+            if (unit != moveUnits.end() && std::ranges::all_of(panes, [&](PaneId const& other)
+                {
+                    return other == pane || unit->second.contains(other);
+                }))
+            {
+                return pane;
+            }
+        }
+
+        return {};
+    }
+
+    _Use_decl_annotations_
+    void Layout::ResetWindowPlaces(Placement const& main, std::function<Placement(PaneId const&, size_t)> const& place)
+    {
+        lastFloating.clear();
+        size_t index = 0;
+        std::map<WindowId, Placement> open;
+
+        for (auto& window : m_windows)
+        {
+            window->placement = window->isMain ? main : place(SizingPane(Panes(window->id)), index++);
+            window->placement.maximized = false;
+
+            if (!window->isMain)
+            {
+                open[window->id] = window->placement;
+            }
+        }
+
+        // The panes closed from each window that's gone, in the order closedHints has them. A hint
+        // with no window of its own (from a file) is a window by itself.
+        std::vector<std::pair<WindowId, std::vector<PaneId>>> closed;
+
+        for (auto& [pane, hint] : closedHints)
+        {
+            if (!hint.floating)
+            {
+                continue;
+            }
+
+            WindowId const from = hint.window;
+
+            if (auto const still = open.find(from); still != open.end())
+            {
+                hint.floating->placement = still->second;
+                continue;
+            }
+
+            auto const same = std::ranges::find_if(closed, [from](auto const& entry)
+                {
+                    return from != NoWindow && entry.first == from;
+                });
+
+            if (same != closed.end())
+            {
+                same->second.push_back(pane);
+            }
+            else
+            {
+                closed.push_back({ from, { pane } });
+            }
+        }
+
+        for (auto const& entry : closed)
+        {
+            Placement placement = place(SizingPane(entry.second), index++);
+            placement.maximized = false;
+
+            for (auto const& pane : entry.second)
+            {
+                closedHints[pane].floating->placement = placement;
+            }
+        }
     }
 
     _Use_decl_annotations_
@@ -1163,6 +1314,17 @@ namespace docking
     bool Layout::Forget(PaneId const& pane)
     {
         bool changed = showSingleTab.erase(pane) != 0;
+        changed = lastFloating.erase(pane) != 0 || changed;
+        changed = moveUnits.erase(pane) != 0 || changed;
+        changed = m_moveUnitDefinitions.erase(pane) != 0 || changed;
+        for (auto& [owner, members] : moveUnits)
+        {
+            changed = members.erase(pane) != 0 || changed;
+        }
+        for (auto& [owner, eligible] : m_moveUnitDefinitions)
+        {
+            changed = eligible.erase(pane) != 0 || changed;
+        }
 
         if (Contains(pane))
         {
@@ -1248,13 +1410,59 @@ namespace docking
     }
 
     _Use_decl_annotations_
-    bool Layout::Open(PaneId const& pane, std::function<bool(Layout&, PaneId const&)> const& fallback)
+    bool Layout::Open(PaneId const& pane, std::function<bool(Layout&, PaneId const&)> const& fallback, bool preferDefaultPlace)
     {
         if (Contains(pane))
         {
             return Activate(pane);
         }
 
+        bool opened = false;
+        if (preferDefaultPlace)
+        {
+            if (!fallback) { throw std::invalid_argument("Opening requires a default placement"); }
+            if (!fallback(*this, pane)) { return false; }
+            Tidy();
+            opened = Contains(pane);
+            if (opened) { closedHints.erase(pane); }
+        }
+        else
+        {
+            opened = OpenRemembered(pane, fallback);
+        }
+        if (opened && m_moveUnitDefinitions.contains(pane))
+        {
+            ConfigureMoveUnits(m_moveUnitDefinitions);
+        }
+        return opened;
+    }
+
+    _Use_decl_annotations_
+    bool Layout::OpenRemembered(PaneId const& pane, std::function<bool(Layout&, PaneId const&)> const& fallback)
+    {
+        for (auto const& [owner, members] : moveUnits)
+        {
+            auto const home = Find(owner);
+            if (!home || !members.contains(pane)) { continue; }
+            auto const saved = closedHints.find(pane);
+            auto const neighbor = saved == closedHints.end() ? std::optional<PanePlace>{} : Find(saved->second.nextTo);
+            bool const validNeighbor = neighbor && neighbor->window == home->window &&
+                (saved->second.nextTo == owner || members.contains(saved->second.nextTo));
+            if (!validNeighbor)
+            {
+                closedHints.erase(pane);
+                if (fallback && fallback(*this, pane))
+                {
+                    Tidy();
+                    return Contains(pane);
+                }
+                auto const group = AttachedGroup(owner);
+                if (group != NoNode) { return AddTab(pane, group); }
+                // OpenBeside detaches a closed unit pane as an explicit dock would, but this return belongs to the unit.
+                return OpenBeside(pane, owner, Side::Right) && AttachToMoveUnit(owner, pane);
+            }
+            break;
+        }
         auto hintIt = closedHints.find(pane);
 
         if (hintIt != closedHints.end())
@@ -1340,7 +1548,19 @@ namespace docking
             return Activate(pane);
         }
 
+        if (place && UsesMoveUnit({ pane }))
+        {
+            if (there->collapsed) { return false; }
+            return MoveSelection({ pane }, there->group, NoWindow, side, nullptr, share) != NoWindow;
+        }
         closedHints.erase(pane);
+        // A closed move-unit pane at an explicit target follows the move rules.
+        bool const closedUnit = !place && UsesMoveUnit({ pane });
+        PaneId joinOwner;
+        if (closedUnit && (side == Side::Center || there->collapsed))
+        {
+            joinOwner = SoleMoveUnitOwner(there->group, { pane });
+        }
         auto payload = place ? TakePane(pane) : MakeGroup({ pane });
 
         if (there->collapsed)
@@ -1348,6 +1568,7 @@ namespace docking
             auto group = FindNode(there->group);
             group->panes.push_back(pane);
             group->active = group->panes.size() - 1;
+            if (closedUnit) { JoinMoveUnit(pane, joinOwner); }
             Tidy();
             return true;
         }
@@ -1370,6 +1591,7 @@ namespace docking
         }
 
         Activate(pane);
+        if (closedUnit) { JoinMoveUnit(pane, joinOwner); }
         Tidy();
         return true;
     }
@@ -1736,6 +1958,17 @@ namespace docking
         std::set<PaneId> seen;
         std::erase_if(closedHints, [&](auto const& entry) { return !knownSet.contains(entry.first); });
         std::erase_if(showSingleTab, [&](PaneId const& pane) { return !knownSet.contains(pane); });
+        std::erase_if(lastFloating, [&](auto const& entry) { return !knownSet.contains(entry.first); });
+        std::erase_if(moveUnits, [&](auto const& entry) { return !knownSet.contains(entry.first); });
+        std::erase_if(m_moveUnitDefinitions, [&](auto const& entry) { return !knownSet.contains(entry.first); });
+        for (auto& [owner, members] : moveUnits)
+        {
+            std::erase_if(members, [&](auto const& pane) { return !knownSet.contains(pane); });
+        }
+        for (auto& [owner, eligible] : m_moveUnitDefinitions)
+        {
+            std::erase_if(eligible, [&](auto const& pane) { return !knownSet.contains(pane); });
+        }
 
         std::function<void(Node&)> prune = [&](Node& node)
         {
@@ -1895,11 +2128,39 @@ namespace docking
             }
         }
 
+        if (ok)
+        {
+            ok = MoveUnitsAreValid(&why);
+        }
         if (!ok && problem)
         {
             *problem = why;
         }
 
         return ok;
+    }
+
+    _Use_decl_annotations_
+    std::vector<PaneId> ReturnClosedPanes(Layout& layout, std::vector<std::pair<PaneId, ReturnOffer>> const& offers)
+    {
+        std::vector<PaneId> back;
+
+        for (auto const& [pane, offer] : offers)
+        {
+            if (!offer || layout.Contains(pane))
+            {
+                continue;
+            }
+
+            Layout attempt = layout;
+
+            if (offer(attempt, pane) && attempt.Contains(pane))
+            {
+                layout = std::move(attempt);
+                back.push_back(pane);
+            }
+        }
+
+        return back;
     }
 }

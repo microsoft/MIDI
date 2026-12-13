@@ -206,6 +206,40 @@ public:
         VERIFY_ARE_EQUAL(500, layout.Window(floating)->placement.bounds.x);
     }
 
+    TEST_METHOD(HeaderlessNavigationCanFloatAfterSettingsPagesTearOut)
+    {
+        for (auto const wholeGroup : { false, true })
+        {
+            Layout layout;
+            layout.SetMainRoot(Layout::MakeGroup({ L"sequence" }));
+            std::vector<std::unique_ptr<Node>> settings;
+            settings.push_back(Layout::MakeGroup({ L"settings:tree" }));
+            settings.push_back(Layout::MakeGroup({ L"settings:first", L"settings:second", L"settings:third" }));
+            auto const host = layout.AddFloatingWindow(
+                Layout::MakeSplit(Orientation::Horizontal, std::move(settings), { 1, 3 }), At(100, 100));
+            VERIFY_IS_TRUE(layout.DockWindowInto(host, GroupOf(layout, L"sequence"), Side::Right));
+            VerifyTidy(layout);
+            auto const pages = wholeGroup ? layout.FloatGroup(GroupOf(layout, L"settings:first"), At(200, 200)) :
+                layout.Float(L"settings:first", At(200, 200));
+            VERIFY_ARE_NOT_EQUAL(NoWindow, pages);
+            VERIFY_ARE_EQUAL(MainId(layout), layout.Find(L"settings:tree")->window);
+            auto const pagePanes = layout.Panes(pages);
+            auto const secondHost = layout.Find(L"settings:second")->window;
+            auto const tree = layout.Float(L"settings:tree", At(300, 300));
+            VERIFY_ARE_NOT_EQUAL(NoWindow, tree);
+            VERIFY_ARE_NOT_EQUAL(pages, tree);
+            VERIFY_IS_TRUE(layout.Panes(tree) == std::vector<PaneId>{ L"settings:tree" });
+            VERIFY_IS_TRUE(layout.Panes(pages) == pagePanes);
+            VERIFY_ARE_EQUAL(secondHost, layout.Find(L"settings:second")->window);
+            VERIFY_ARE_EQUAL(MainId(layout), layout.Find(L"sequence")->window);
+            VERIFY_ARE_EQUAL(size_t{ 5 }, layout.AllPanes().size());
+            auto const windows = layout.Windows().size();
+            VERIFY_ARE_EQUAL(tree, layout.Float(L"settings:tree", At(400, 400)));
+            VERIFY_ARE_EQUAL(windows, layout.Windows().size());
+            VerifyTidy(layout);
+        }
+    }
+
     TEST_METHOD(FloatingWindowsDockInsideThemselves)
     {
         auto layout = Sample();
@@ -548,6 +582,25 @@ public:
         VERIFY_IS_TRUE(WhoGetsEscape(held) == EscapeOwner::Popup);
     }
 
+    TEST_METHOD(EscPutsBackWhatTheDragMoved)
+    {
+        // The manager's own drag: Esc puts back a floating window it moved whole (the Settings grip,
+        // or a window's only tab or whole group), and a torn-off window goes back as its panes.
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .escape = true }) == DragEnd::PutWindowBack);
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .escape = true, .tornOff = true }) == DragEnd::PutTornOffBack);
+
+        // Letting go without Esc drops it, even back where it started.
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true }) == DragEnd::Drop);
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .backWhereItStarted = true, .pointerMoved = true }) == DragEnd::Drop);
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .tornOff = true, .backWhereItStarted = true, .pointerMoved = true }) == DragEnd::Drop);
+
+        // Windows' move loop shows Esc by putting the window back where it started after the
+        // pointer moved, so nothing is left to put back. A click, or a real move, drops.
+        VERIFY_IS_TRUE(HowDragEnds({ .backWhereItStarted = true, .pointerMoved = true }) == DragEnd::AlreadyBack);
+        VERIFY_IS_TRUE(HowDragEnds({ .backWhereItStarted = true }) == DragEnd::Drop);
+        VERIFY_IS_TRUE(HowDragEnds({ .pointerMoved = true }) == DragEnd::Drop);
+    }
+
     TEST_METHOD(ReconcileDropsUnknownPanes)
     {
         auto layout = Sample();
@@ -564,6 +617,109 @@ public:
         copy.Dock(L"browser", GroupOf(copy, L"tracks"), Side::Center);
         VERIFY_ARE_NOT_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"tracks"));
         VERIFY_ARE_EQUAL(GroupOf(copy, L"browser"), GroupOf(copy, L"tracks"));
+    }
+
+    TEST_METHOD(APaneRemembersTheFloatingWindowItLeaves)
+    {
+        auto layout = Sample();
+        auto const floating = layout.Float(L"markers", At(500, 200));
+        VERIFY_IS_TRUE(layout.Dock(L"assets", GroupOf(layout, L"markers"), Side::Center));
+        auto const where = layout.Window(floating)->placement;
+        VERIFY_IS_FALSE(where.bounds.Empty());
+
+        // One pane leaving: only that pane remembers the window.
+        auto docked = layout;
+        VERIFY_IS_TRUE(docked.Dock(L"markers", GroupOf(docked, L"tracks"), Side::Center));
+        docked.RememberFloating(layout);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, docked.lastFloating.size());
+        VERIFY_IS_TRUE(docked.lastFloating.at(L"markers") == where);
+
+        auto closed = layout;
+        VERIFY_IS_TRUE(closed.Close(L"assets"));
+        closed.RememberFloating(layout);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, closed.lastFloating.size());
+        VERIFY_IS_TRUE(closed.lastFloating.at(L"assets") == where);
+
+        // The whole window going, by closing or docking it: every pane in it remembers.
+        auto gone = layout;
+        VERIFY_IS_TRUE(gone.CloseWindow(floating));
+        gone.RememberFloating(layout);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, gone.lastFloating.size());
+        VERIFY_IS_TRUE(gone.lastFloating.at(L"markers") == where);
+        VERIFY_IS_TRUE(gone.lastFloating.at(L"assets") == where);
+
+        auto into = layout;
+        VERIFY_IS_TRUE(into.DockWindowInto(floating, GroupOf(into, L"tracks"), Side::Right));
+        into.RememberFloating(layout);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, into.lastFloating.size());
+        VERIFY_IS_TRUE(into.lastFloating.at(L"assets") == where);
+
+        // Into another floating window: it remembers the one it left, not the one it joined.
+        auto const other = layout.Float(L"browser", At(900, 400));
+        auto moved = layout;
+        VERIFY_IS_TRUE(moved.Dock(L"markers", GroupOf(moved, L"browser"), Side::Center));
+        moved.RememberFloating(layout);
+        VerifyTidy(moved);
+        VERIFY_ARE_EQUAL(other, moved.Find(L"markers")->window);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, moved.lastFloating.size());
+        VERIFY_IS_TRUE(moved.lastFloating.at(L"markers") == where);
+    }
+
+    TEST_METHOD(OnlyLeavingAPlacedFloatingWindowIsRemembered)
+    {
+        auto layout = Sample();
+        auto const floating = layout.Float(L"markers", At(500, 200));
+        VERIFY_ARE_NOT_EQUAL(NoWindow, layout.Float(L"assets", Placement{}));
+
+        auto after = layout;
+        VERIFY_IS_TRUE(after.Dock(L"browser", GroupOf(after, L"tracks"), Side::Center));
+        VERIFY_ARE_NOT_EQUAL(NoWindow, after.Float(L"outline", At(0, 0)));
+        VERIFY_IS_TRUE(after.Dock(L"assets", GroupOf(after, L"editor"), Side::Center));
+        after.RememberFloating(layout);
+
+        // Moving within the main window, leaving it, and leaving a window that was never placed.
+        VERIFY_ARE_EQUAL(floating, after.Find(L"markers")->window);
+        VERIFY_IS_TRUE(after.lastFloating.empty());
+    }
+
+    TEST_METHOD(TheNewestMemoryWins)
+    {
+        auto newer = Sample();
+        newer.lastFloating[L"tracks"] = At(2, 2);
+        newer.lastFloating[L"browser"] = At(3, 3);
+        auto older = Sample();
+        older.lastFloating[L"tracks"] = At(1, 1);
+        older.lastFloating[L"editor"] = At(4, 4);
+
+        // Undo, redo, and switching layouts go from the current layout to another one, and what
+        // the current one remembers is newer.
+        older.RememberFloating(newer);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, older.lastFloating.size());
+        VERIFY_IS_TRUE(older.lastFloating.at(L"tracks") == At(2, 2));
+        VERIFY_IS_TRUE(older.lastFloating.at(L"browser") == At(3, 3));
+        VERIFY_IS_TRUE(older.lastFloating.at(L"editor") == At(4, 4));
+
+        Layout assigned;
+        assigned = older;
+        VERIFY_IS_TRUE(assigned.lastFloating == older.lastFloating);
+        Layout const constructed = older;
+        VERIFY_IS_TRUE(constructed.lastFloating == older.lastFloating);
+    }
+
+    TEST_METHOD(ForgettingOrNotKnowingAPaneDropsItsMemory)
+    {
+        auto layout = Sample();
+        layout.lastFloating[L"tracks"] = At(1, 1);
+        layout.lastFloating[L"gone"] = At(2, 2);
+        layout.lastFloating[L"navigator"] = At(3, 3);
+
+        VERIFY_IS_TRUE(layout.Forget(L"gone"));
+        VERIFY_IS_FALSE(layout.lastFloating.contains(L"gone"));
+        VERIFY_IS_FALSE(layout.Forget(L"gone"));
+
+        layout.Reconcile({ L"tracks", L"editor", L"assets", L"markers", L"browser", L"outline" });
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.lastFloating.size());
+        VERIFY_IS_TRUE(layout.lastFloating.contains(L"tracks"));
     }
 
     TEST_METHOD(UndoAndRedo)
@@ -657,6 +813,189 @@ public:
         VERIFY_ARE_EQUAL(3, steps);
         VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
         VERIFY_ARE_EQUAL(size_t{ 5 }, layout.AllPanes().size());
+    }
+
+    TEST_METHOD(AWindowTakesItsSizeFromItsOnlyPaneOrItsMoveUnitsOwner)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.SizingPane({ L"tracks" }) == L"tracks");
+        VERIFY_IS_TRUE(layout.SizingPane({}).empty());
+        VERIFY_IS_TRUE(layout.SizingPane({ L"browser", L"outline" }).empty());
+
+        // Settings' navigation and its pages: the owner sizes the window, wherever it is in the list.
+        layout.moveUnits[L"browser"] = { L"outline", L"assets" };
+        VERIFY_IS_TRUE(layout.SizingPane({ L"outline", L"browser" }) == L"browser");
+        VERIFY_IS_TRUE(layout.SizingPane({ L"browser", L"outline", L"assets" }) == L"browser");
+
+        // A pane outside the unit, or members without their owner: no one pane sizes the window.
+        VERIFY_IS_TRUE(layout.SizingPane({ L"browser", L"outline", L"markers" }).empty());
+        VERIFY_IS_TRUE(layout.SizingPane({ L"outline", L"assets" }).empty());
+    }
+
+    TEST_METHOD(ResettingWindowPlacesForgetsWhereEveryWindowWas)
+    {
+        auto layout = Sample();
+        Placement lost = At(-3000, -2000);
+        lost.maximized = true;
+        VERIFY_IS_TRUE(layout.SetPlacement(MainId(layout), lost));
+        auto const first = layout.Float(L"markers", At(-5000, 100));
+        auto const second = layout.Float(L"browser", At(9000, 9000));
+        VERIFY_IS_TRUE(layout.Dock(L"outline", GroupOf(layout, L"browser"), Side::Center));
+        VERIFY_IS_TRUE(layout.SetName(second, L"Library"));
+        VERIFY_IS_TRUE(layout.SetPinned(second, true));
+        Placement big = At(7000, 7000);
+        big.maximized = true;
+        VERIFY_IS_TRUE(layout.SetPlacement(second, big));
+        layout.lastFloating[L"tracks"] = At(-800, -600);
+        layout.lastFloating[L"assets"] = At(-900, -700);
+        auto const before = layout;
+
+        Placement main = At(100, 100);
+        main.maximized = true;
+        std::vector<std::pair<PaneId, size_t>> asked;
+        layout.ResetWindowPlaces(main, [&](PaneId const& sizing, size_t index)
+            {
+                asked.emplace_back(sizing, index);
+                Placement p = At(10 * static_cast<int>(index), 20);
+                p.maximized = true;
+                return p;
+            });
+
+        // Each open floating window is asked for once, in order: Markers sizes its own window, and
+        // Browser and Outline don't belong together, so neither sizes theirs.
+        VERIFY_IS_TRUE((asked == std::vector<std::pair<PaneId, size_t>>{ { L"markers", size_t{ 0 } }, { L"", size_t{ 1 } } }));
+        VERIFY_IS_TRUE(layout.lastFloating.empty());
+        VERIFY_IS_TRUE(layout.MainWindow()->placement == At(100, 100));
+        VERIFY_IS_TRUE(layout.Window(first)->placement == At(0, 20));
+        VERIFY_IS_TRUE(layout.Window(second)->placement == At(10, 20));
+
+        // Nothing else changes: every pane is where it was, and the windows keep their names and pins.
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.AllPanes() == before.AllPanes());
+
+        for (auto const& pane : before.AllPanes())
+        {
+            auto const was = before.Find(pane);
+            auto const now = layout.Find(pane);
+            VERIFY_ARE_EQUAL(was->window, now->window);
+            VERIFY_ARE_EQUAL(was->group, now->group);
+            VERIFY_ARE_EQUAL(was->index, now->index);
+        }
+
+        VERIFY_ARE_EQUAL(before.Windows().size(), layout.Windows().size());
+        VERIFY_IS_TRUE(layout.Window(second)->name == L"Library");
+        VERIFY_IS_TRUE(layout.Window(second)->pinned);
+        VERIFY_IS_FALSE(layout.Window(first)->pinned);
+    }
+
+    TEST_METHOD(ResettingWindowPlacesMovesWhereClosedPanesOpenAgain)
+    {
+        auto layout = Sample();
+        auto const kept = layout.Float(L"markers", At(-5000, 100));
+        VERIFY_IS_TRUE(layout.Dock(L"assets", GroupOf(layout, L"markers"), Side::Center));
+        VERIFY_IS_TRUE(layout.Close(L"assets"));
+        auto const gone = layout.Float(L"browser", At(9000, 9000));
+        VERIFY_IS_TRUE(layout.Dock(L"outline", GroupOf(layout, L"browser"), Side::Center));
+        VERIFY_IS_TRUE(layout.SetName(gone, L"Library"));
+        VERIFY_IS_TRUE(layout.SetPinned(gone, true));
+        VERIFY_IS_TRUE(layout.CloseWindow(gone));
+        auto const alone = layout.Float(L"editor", At(-7000, -7000));
+        VERIFY_IS_TRUE(layout.Close(L"editor"));
+        VERIFY_IS_TRUE(layout.Window(alone) == nullptr);
+        layout.closedHints[L"spare"] = ClosedHint{ MainId(layout), L"tracks", Side::Left, std::nullopt };
+        auto const before = layout.closedHints;
+
+        std::vector<std::pair<PaneId, size_t>> asked;
+        layout.ResetWindowPlaces(At(100, 100), [&](PaneId const& sizing, size_t index)
+            {
+                asked.emplace_back(sizing, index);
+                Placement p = At(10 * static_cast<int>(index), 20);
+                p.maximized = true;
+                return p;
+            });
+
+        // The open window first, then one place for each closed window, however many panes it held.
+        VERIFY_IS_TRUE((asked == std::vector<std::pair<PaneId, size_t>>{ { L"markers", size_t{ 0 } }, { L"", size_t{ 1 } }, { L"editor", size_t{ 2 } } }));
+        VERIFY_IS_TRUE(layout.Window(kept)->placement == At(0, 20));
+        VERIFY_IS_TRUE(layout.closedHints.at(L"assets").floating->placement == At(0, 20));
+        VERIFY_IS_TRUE(layout.closedHints.at(L"browser").floating->placement == At(10, 20));
+        VERIFY_IS_TRUE(layout.closedHints.at(L"outline").floating->placement == At(10, 20));
+        VERIFY_IS_TRUE(layout.closedHints.at(L"editor").floating->placement == At(20, 20));
+        VERIFY_IS_FALSE(layout.closedHints.at(L"spare").floating.has_value());
+
+        // Where each pane goes back to, and the window's name and pin, stay.
+        VERIFY_ARE_EQUAL(before.size(), layout.closedHints.size());
+
+        for (auto const& [pane, hint] : before)
+        {
+            auto const& now = layout.closedHints.at(pane);
+            VERIFY_ARE_EQUAL(hint.window, now.window);
+            VERIFY_IS_TRUE(hint.nextTo == now.nextTo);
+            VERIFY_IS_TRUE(hint.side == now.side);
+            VERIFY_ARE_EQUAL(hint.floating.has_value(), now.floating.has_value());
+
+            if (hint.floating)
+            {
+                VERIFY_IS_TRUE(hint.floating->name == now.floating->name);
+                VERIFY_ARE_EQUAL(hint.floating->pinned, now.floating->pinned);
+            }
+        }
+
+        // Opening them again uses the new places.
+        VERIFY_IS_TRUE(layout.Open(L"editor"));
+        VERIFY_IS_TRUE(layout.Window(layout.Find(L"editor")->window)->placement == At(20, 20));
+        VERIFY_IS_TRUE(layout.Open(L"browser"));
+        auto const library = layout.Window(layout.Find(L"browser")->window);
+        VERIFY_IS_TRUE(library->placement == At(10, 20));
+        VERIFY_IS_TRUE(library->name == L"Library");
+        VERIFY_IS_TRUE(library->pinned);
+        VerifyTidy(layout);
+    }
+
+    TEST_METHOD(ResettingWindowPlacesReachesEveryUndoAndRedoStep)
+    {
+        auto layout = Sample();
+        LayoutHistory history;
+        history.Push(layout);
+        auto const floating = layout.Float(L"markers", At(-5000, 100));
+        history.Push(layout);
+        layout.lastFloating[L"tracks"] = At(-800, -600);
+        VERIFY_IS_TRUE(layout.SetPlacement(floating, At(-6000, 100)));
+        history.Push(layout);
+        VERIFY_IS_TRUE(layout.Dock(L"browser", GroupOf(layout, L"tracks"), Side::Center));
+        layout = *history.Undo(layout);
+
+        auto const place = [](PaneId const&, size_t index) { return At(10 * static_cast<int>(index), 20); };
+        history.ResetWindowPlaces(At(100, 100), place);
+        layout.ResetWindowPlaces(At(100, 100), place);
+
+        // Redo keeps its step's own change, with its windows in their new places.
+        layout = *history.Redo(layout);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"tracks"));
+        VERIFY_IS_TRUE(layout.lastFloating.empty());
+        VERIFY_IS_TRUE(layout.MainWindow()->placement == At(100, 100));
+        VERIFY_IS_TRUE(layout.Window(floating)->placement == At(0, 20));
+
+        // Every undo step is still there, and none of them remembers an old place.
+        int steps = 0;
+
+        while (history.CanUndo())
+        {
+            layout = *history.Undo(layout);
+            VerifyTidy(layout);
+            VERIFY_IS_TRUE(layout.lastFloating.empty());
+            VERIFY_IS_TRUE(layout.MainWindow()->placement == At(100, 100));
+
+            for (auto const& w : layout.Windows())
+            {
+                VERIFY_IS_TRUE(w->isMain || w->placement == At(0, 20));
+            }
+
+            ++steps;
+        }
+
+        VERIFY_ARE_EQUAL(3, steps);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
     }
 
     // Thousands of random operations: after each one the tree must be tidy, and no pane may be

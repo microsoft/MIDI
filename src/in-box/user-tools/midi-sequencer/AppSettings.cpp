@@ -20,8 +20,6 @@ namespace midisequencer
 {
     namespace
     {
-        constexpr wchar_t SettingsKeyPath[] = LR"(Software\Microsoft\Windows MIDI Services\Tools\midisequencer)";
-
         constexpr wchar_t ValueMetronomeEnabled[] = L"MetronomeEnabled";
         constexpr wchar_t ValueMetronomeOnlyWhileRecording[] = L"MetronomeOnlyWhileRecording";
         constexpr wchar_t ValueMetronomeEndpointId[] = L"MetronomeEndpointId";

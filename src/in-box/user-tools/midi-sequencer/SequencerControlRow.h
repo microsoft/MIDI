@@ -26,6 +26,10 @@ namespace midisequencer
         void SetSpacing(_In_ double spacing);
         void Arrange(_In_ double width, _In_ bool force);
 
+        // The size, in epx, of every shown group side by side on one row, as each one measures
+        // with all the room it wants. Doesn't move the groups between rows.
+        winrt::Windows::Foundation::Size OneRowSize() const;
+
     private:
         void Rebuild();
         void Watch(_In_ winrt::Microsoft::UI::Xaml::FrameworkElement const& group);

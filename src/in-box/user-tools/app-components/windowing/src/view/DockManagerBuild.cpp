@@ -282,7 +282,7 @@ namespace docking::ui
             view->SetFocused(false);
 
             // A headerless pane alone in a docked group has no tab row; its own content can start a
-            // tab drag (OnTabPointerPressed), Alt+Minus opens its menu, and the group carries its name.
+            // tab drag (OnTabPointerPressed), context requests and Alt+Minus open its menu.
             if (node.panes.size() == 1 && !m_layout.IsCollapsed(id))
             {
                 if (auto spec = Pane(node.panes.front()); spec && spec->headerless)
@@ -292,6 +292,16 @@ namespace docking::ui
                     automation::AutomationProperties::SetName(view->root, PaneTitle(node.panes.front()));
                     automation::AutomationProperties::SetLandmarkType(view->root, peers::AutomationLandmarkType::Custom);
                     automation::AutomationProperties::SetLocalizedLandmarkType(view->root, text::Get(L"PaneLandmarkType"));
+                    view->root.ContextRequested([this, alive = std::weak_ptr{ m_alive }, pane = node.panes.front()]
+                        (xaml::UIElement const& sender, input::ContextRequestedEventArgs const& args)
+                        {
+                            if (alive.expired() || args.Handled()) { return; }
+                            Guarded(L"headerless pane menu", [&]
+                                {
+                                    args.Handled(true);
+                                    ShowPaneMenu(pane, false, sender, ContextPoint(sender, args));
+                                });
+                        });
                 }
             }
             xaml::UIElement result = view->root;

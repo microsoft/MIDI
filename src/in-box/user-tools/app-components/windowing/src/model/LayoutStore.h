@@ -70,7 +70,8 @@ namespace docking
         std::optional<Layout> Load(_In_ LayoutEntry const& entry, _Out_opt_ std::wstring* error = nullptr) const;
 
         // Saves to the user's folder. A user layout with the same name is replaced; a stock
-        // layout's name can't be used.
+        // layout's name can't be used. It doesn't keep where closed panes were or where panes last
+        // floated: those belong to the arrangement in use (SaveLast), not to a named layout.
         std::optional<LayoutEntry> Save(_In_ std::wstring const& name, _In_ Layout const& layout, _Out_opt_ std::wstring* error = nullptr);
         bool Delete(_In_ LayoutEntry const& entry);
         std::optional<LayoutEntry> Rename(_In_ LayoutEntry const& entry, _In_ std::wstring const& newName, _Out_opt_ std::wstring* error = nullptr);

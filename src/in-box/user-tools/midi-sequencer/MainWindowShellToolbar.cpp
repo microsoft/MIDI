@@ -12,6 +12,12 @@
 
 namespace winrt::midisequencer::implementation
 {
+    namespace
+    {
+        // The toolbar's grip, beside its control rows, in epx.
+        constexpr double ToolbarGripWidth = 18;
+    }
+
     // The main window's title bar (DockOptions::mainTitleContent): the menus, then Undo and Redo.
     // The buttons are the ones in MainWindow.xaml, so UpdateUndoButtons still enables them, dims
     // them when there's nothing to undo or redo, and names the step in their tooltips.
@@ -36,6 +42,37 @@ namespace winrt::midisequencer::implementation
         return content;
     }
 
+    xaml::UIElement MainWindow::CreateShellSettingsButton()
+    {
+        controls::Button button;
+        button.Style(xaml::Application::Current().Resources().Lookup(winrt::box_value(L"DockIconButton")).as<xaml::Style>());
+        button.Width(32);
+        button.Height(28);
+        controls::FontIcon glyph;
+        glyph.Glyph(L"\uE713");
+        glyph.FontSize(14);
+        button.Content(glyph);
+        auto const name = ::midisequencer::resources::GetString(L"ShellSettingsButtonName");
+        automation::AutomationProperties::SetName(button, name);
+        automation::AutomationProperties::SetAutomationId(button, L"SettingsTitleButton");
+        controls::ToolTipService::SetToolTip(button, winrt::box_value(name));
+        button.Click([weak = get_weak(), expected = std::weak_ptr{ m_dockManager }](auto&&, auto&&) noexcept
+        {
+            try
+            {
+                if (auto window = weak.get(); window && !window->m_closing && window->IsShellManager(expected))
+                {
+                    if (!window->ShowShellSettings().IsDone() && !window->m_closing)
+                    {
+                        window->ShowMessage(::midisequencer::resources::GetString(L"ShellHostUnavailable"));
+                    }
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show Settings from the title bar.")
+        });
+        return button;
+    }
+
     xaml::UIElement MainWindow::CreateShellToolbarHost()
     {
         if (!m_transportRow) { SetUpShellToolbarRows(); }
@@ -49,7 +86,7 @@ namespace winrt::midisequencer::implementation
         host.ColumnDefinitions().Append(controls::ColumnDefinition{});
 
         controls::Grid handle;
-        handle.Width(18);
+        handle.Width(ToolbarGripWidth);
         handle.Background(media::SolidColorBrush{ winrt::Microsoft::UI::Colors::Transparent() });
         handle.IsTabStop(true);
         handle.UseSystemFocusVisuals(true);
@@ -95,13 +132,17 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to finish moving the toolbar.")
         });
-        handle.ContextRequested([current](auto const&, input::ContextRequestedEventArgs const& args) noexcept
+        handle.ContextRequested([current](xaml::UIElement const& sender, input::ContextRequestedEventArgs const& args) noexcept
         {
             try
             {
                 if (auto window = current())
                 {
-                    window->m_dockManager->ShowPaneMenu(L"bar.toolbar", false);
+                    // A right-click opens the menu at the pointer; Shift+F10 opens it at the toolbar.
+                    foundation::Point point{};
+                    std::optional<foundation::Point> at;
+                    if (args.TryGetPosition(sender, point)) { at = point; }
+                    window->m_dockManager->ShowPaneMenu(L"bar.toolbar", false, sender, at);
                     args.Handled(true);
                 }
             }
@@ -111,6 +152,20 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetColumn(TransportBar(), 1);
         host.Children().Append(TransportBar());
         return host;
+    }
+
+    std::optional<foundation::Size> MainWindow::ShellToolbarFloatSize()
+    {
+        if (m_closing || !m_transportRow) { return std::nullopt; }
+        auto const row = m_transportRow->OneRowSize();
+        if (!(row.Width > 0) || !(row.Height > 0)) { return std::nullopt; }
+        // The grip, then the transport bar with every control group on one row inside its border and padding.
+        auto const bar = TransportBar();
+        auto const padding = bar.Padding();
+        auto const border = bar.BorderThickness();
+        auto const width = ToolbarGripWidth + border.Left + padding.Left + row.Width + padding.Right + border.Right;
+        auto const height = std::max(bar.MinHeight(), border.Top + padding.Top + row.Height + padding.Bottom + border.Bottom);
+        return foundation::Size{ static_cast<float>(std::ceil(width)), static_cast<float>(std::ceil(height)) };
     }
 
     void MainWindow::SetUpShellToolbarRows()

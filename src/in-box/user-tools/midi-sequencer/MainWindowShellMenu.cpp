@@ -28,9 +28,24 @@ namespace winrt::midisequencer::implementation
             std::optional<seq::CommandContext> Context{};
             std::vector<std::pair<std::wstring, winrt::weak_ref<controls::MenuFlyoutItemBase>>> Items{};
             std::vector<ShellMenuPaneToggle> PaneToggles{};
+            // Commands the docking library registers, which AppCommand.cpp doesn't map.
+            std::vector<std::pair<std::wstring, winrt::weak_ref<controls::MenuFlyoutItem>>> RegistryItems{};
             size_t VisibleMenus{};
             uint64_t VisibilityEpoch{};
         };
+
+        // A command's keys as a menu shows them: "Ctrl+S", or alternatives joined.
+        std::wstring ShortcutHint(_In_ std::vector<commandkit::Shortcut> const& keys)
+        {
+            std::wstring hint{};
+            for (auto const& key : keys)
+            {
+                auto const text = commandkit::DisplayText(key);
+                hint = hint.empty() ? text : std::wstring{ ::midisequencer::resources::FormatString(
+                    L"ShellShortcutAlternatives", hint, text) };
+            }
+            return hint;
+        }
 
         bool IsMenuFocus(_In_ foundation::IInspectable const& focused)
         {
@@ -89,14 +104,7 @@ namespace winrt::midisequencer::implementation
                     if (!ready) { continue; }
 
                     auto const name = window->m_applicationCommands->Name(id, *state->Context);
-                    auto const keys = window->m_commandRegistry.Effective(id);
-                    std::wstring hint{};
-                    for (auto const& key : keys)
-                    {
-                        auto const text = commandkit::DisplayText(key);
-                        hint = hint.empty() ? text : std::wstring{ ::midisequencer::resources::FormatString(
-                            L"ShellShortcutAlternatives", hint, text) };
-                    }
+                    std::wstring hint = ShortcutHint(window->m_commandRegistry.Effective(id));
                     if (hint.empty() && id == L"file.closeWindow")
                     {
                         hint = commandkit::DisplayText(commandkit::KeyChord{ VK_F4, commandkit::Alt });
@@ -133,6 +141,21 @@ namespace winrt::midisequencer::implementation
                     }
                     toggle.IsChecked(ready && window->IsShellPaneOpen(entry.Pane));
                 }
+                for (auto const& [id, reference] : state->RegistryItems)
+                {
+                    auto const item = reference.get();
+                    if (!item) { continue; }
+                    auto const info = window && !window->m_closing ? window->m_commandRegistry.Find(id) : nullptr;
+                    auto const why = info ? window->m_commandRegistry.WhyNot(id) :
+                        std::wstring{ ::midisequencer::resources::GetString(L"ShellHostUnavailable") };
+                    item.IsEnabled(why.empty());
+                    auto const reason = winrt::hstring{ why };
+                    controls::ToolTipService::SetToolTip(item, why.empty() ? nullptr : winrt::box_value(reason));
+                    xaml::Automation::AutomationProperties::SetHelpText(item, reason);
+                    if (!info) { continue; }
+                    item.Text(info->name);
+                    item.KeyboardAcceleratorTextOverride(ShortcutHint(window->m_commandRegistry.Effective(id)));
+                }
             }
             catch (...)
             {
@@ -147,6 +170,11 @@ namespace winrt::midisequencer::implementation
                 {
                     try { if (auto const item = entry.Item.get()) { item.IsEnabled(false); } }
                     MIDIAPP_CATCH_AND_LOG(L"Unable to disable a pane menu item after a refresh failure.")
+                }
+                for (auto const& entry : state->RegistryItems)
+                {
+                    try { if (auto const item = entry.second.get()) { item.IsEnabled(false); } }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to disable a menu item after a refresh failure.")
                 }
             }
         };
@@ -239,6 +267,30 @@ namespace winrt::midisequencer::implementation
                 else { items.Append(controls::MenuFlyoutSeparator{}); }
             }
         };
+        // A command the docking library registers: it runs through the command registry, and takes
+        // its name, keys and reason from there. Named on the first refresh.
+        auto const makeRegistryItem = [weak, state, refresh](std::wstring const& id) -> controls::MenuFlyoutItemBase
+        {
+            controls::MenuFlyoutItem command{};
+            command.IsEnabled(false);
+            command.Click([weak, refresh, id](auto const&, auto const&) noexcept
+            {
+                try
+                {
+                    if (auto const window = weak.get(); window && !window->m_closing)
+                    {
+                        commandkit::RunOptions options{};
+                        options.source = commandkit::Source::Menu;
+                        window->m_commandRegistry.Start(id, std::move(options));
+                    }
+                    refresh();
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to run a menu command.")
+            });
+            xaml::Automation::AutomationProperties::SetAutomationId(command, id + L"@menu.main");
+            state->RegistryItems.emplace_back(id, winrt::make_weak(command));
+            return command;
+        };
         // A pane in the View menu is checked while it's open. Choosing it opens it, closes it, or,
         // for one that can't be closed, brings it forward. One with a command of its own keeps that
         // command's name, shortcut, enablement and ID; the others are named for the pane.
@@ -303,7 +355,7 @@ namespace winrt::midisequencer::implementation
             L"clipboard.pasteMessages", L"clipboard.pasteHooktheory", L"clipboard.pasteChords",
             L"clipboard.pastePatternSteps", L"clipboard.pasteAsNewPatternLane" });
         edit.Items().Append(paste);
-        addItems(edit.Items(), { L"", L"settings.open" });
+        addItems(edit.Items(), { L"", L"script.run", L"script.stop", L"", L"settings.open" });
 
         auto const sequence = addMenu(L"CommandGroupSequence", L"menu.sequence@menu.main", L"ShellSequenceAccessKey");
         addItems(sequence.Items(), { L"harmony.keyAndChords", L"harmony.askAssistant", L"lyrics.editLyrics", L"remote.remoteControl",
@@ -335,6 +387,9 @@ namespace winrt::midisequencer::implementation
         xaml::Automation::AutomationProperties::SetAutomationId(load, L"menu.loadLayout@menu.main");
         layouts.Items().Append(load);
         addItems(layouts.Items(), { L"layout.reset" });
+        // Next to Reset to default layout: this one leaves the panes where they are and brings the
+        // windows back onto the screen.
+        layouts.Items().Append(makeRegistryItem(L"window.resetPlacements"));
         view.Items().Append(layouts);
         auto const refreshLayouts = [weak, state, target = winrt::make_weak(load)]() noexcept
         {

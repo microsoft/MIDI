@@ -94,8 +94,14 @@ namespace docking::ui
 
         // No tab row while this pane is alone in a docked group (a one-line command bar, say).
         // Its content can start a tab drag by calling OnTabPointerPressed, Moved, and Released;
-        // Alt+Minus opens its menu, and screen readers read the group as a pane with its title.
+        // Context requests not handled by a child, and Alt+Minus, open its pane menu. Screen
+        // readers read the group as a pane with its title.
         bool headerless = false;
+
+        // Optional owner of an explicitly associated set of panes. Moving this pane moves its
+        // attached members; moving a member or page group alone detaches that selection. A
+        // center drop into an attached group reattaches eligible members. Empty: ordinary pane.
+        std::set<PaneId> moveUnitMembers;
 
         // Return true while the pane's content uses Esc itself (to cancel its own drag or close its
         // own search box, say). Esc then goes to the content instead of restoring a filled window.
@@ -109,12 +115,51 @@ namespace docking::ui
         // decide (a tab in the main window's first group).
         std::function<bool(Layout&, PaneId const&)> defaultPlace;
 
+        // For closed panes, use defaultPlace instead of a saved hint when the pane opens by itself
+        // (OpenPane, or OpenPaneBeside with no open target). A valid explicit target still decides
+        // where it goes. The callback must place the pane; false refuses the opening, and since it may
+        // already have changed the layout, DockManager discards that candidate. Open panes still
+        // move normally. Unset: keep the ordinary saved-place behavior.
+        bool preferDefaultPlace = false;
+
+        // Puts the pane back somewhere when someone closes it, instead of leaving it closed: a page
+        // torn off a settings window can go back beside its navigation, say. Called after every way
+        // the user closes the pane that mayClose lists, in the same change as the close, so it's one
+        // undo step. It gets a copy of the layout without the pane: open the pane in it and return
+        // true, or return false to leave the pane closed. A false answer or an exception discards
+        // the copy, so nothing it changed stays. Not called when the pane didn't close, or when the
+        // app closes it (Layout::Close in ChangeLayout, RetirePane). Unset: closing closes.
+        std::function<bool(Layout&, PaneId const&)> returnOnClose;
+
         // A bar (a toolbar, a transport): while it's alone in a docked group, it's as tall as its
         // content in a split above or below other panes, and as wide as its content in a split beside
         // them, and the others share the rest. A split made only of bars fits its content the same
         // way; along its own length (bars side by side in a row) they share it by weight. Use it
         // with a headerless pane whose content has a natural size.
         bool bar = false;
+
+        // The size, in effective pixels, of a floating window for this pane that Float, Float group,
+        // or tearing its tab off makes before the pane has ever floated. For a pane with
+        // moveUnitMembers, it's the size of the window that holds its whole unit. 0 (either one):
+        // the window starts at DockOptions::floatWidth and floatHeight, or for a move unit or a
+        // tear-off, at the shape the pane had docked. Once the pane has floated, a new floating
+        // window for it goes back where its last one was, at that size (Layout::lastFloating).
+        int floatWidth = 0;
+        int floatHeight = 0;
+
+        // Instead of floatWidth and floatHeight, the size of the pane's own content, in effective
+        // pixels, so its first floating window fits it: a toolbar's controls on one row, say. The
+        // manager adds the gap around the pane, the title bar, and the window's frame. Called on the
+        // UI thread when the pane floats and hasn't floated before. Return the size the content
+        // wants, not the size it has now (a docked toolbar may be squeezed), or nothing to use the
+        // sizes above. Don't change the layout or call the manager from it. A size that isn't a
+        // positive number counts as nothing; so does an exception, which is logged.
+        std::function<std::optional<winrt::Windows::Foundation::Size>()> floatContentSize;
+
+        // When the pane gives no size above, its first floating window is as big as its docked group
+        // (the title bar takes the tab row's place), never smaller than DockOptions::floatWidth and
+        // floatHeight. Collapsed, or not shown: those sizes. Off: the existing sizes.
+        bool floatAtDockedSize = false;
 
         // The least height the pane's content needs, in effective pixels, below its tab row: its
         // own rows and controls, never the docking library's tab row, which the manager adds once
@@ -185,6 +230,10 @@ namespace docking::ui
         // alone or as a child of a panel given here, is fitted to the title bar's height and font.
         std::function<winrt::Microsoft::UI::Xaml::UIElement()> mainTitleContent;
 
+        // Optional controls at the right of the main title bar, before the lock and pin buttons.
+        // Uses the same lifetime and native hit testing as mainTitleContent.
+        std::function<winrt::Microsoft::UI::Xaml::UIElement()> mainTitleTrailingContent;
+
         // Puts the main window's icon and name on a plate the color of a selected tab, with a
         // divider between it and the title content, so the name stands apart from the menus. The
         // menu side curves like the window's top-left corner, and is square when the window's
@@ -215,6 +264,11 @@ namespace docking::ui
 
         // After any change the user makes to the arrangement (not after ApplyLayout).
         std::function<void()> layoutChanged;
+
+        // After Reset window positions and sizes (ResetWindowPlacements), following layoutChanged, so the
+        // app can forget window places it keeps itself, such as the main window's place from its last
+        // run. Must not change the layout or destroy the manager.
+        std::function<void()> windowPlacesReset;
 
         // The main window is closing; the app should save and exit. Must not destroy the manager.
         std::function<void()> mainWindowClosing;
@@ -411,6 +465,17 @@ namespace docking::ui
         bool Undo();
         bool Redo();
 
+        // Reset window positions and sizes (window.resetPlacements): a recovery for a window that's
+        // off the screen or can't be reached. Forgets where every window was (Layout::ResetWindowPlaces)
+        // and brings every window back now: out of minimized or maximized, the main window at its first
+        // size in the middle of the primary monitor, and each floating window at the size its pane
+        // recommends, else floatWidth by floatHeight, stepped down from the middle so their title bars
+        // show. Undo and redo steps forget the old places too, so neither puts a window back where it
+        // was lost. Panes stay docked, floating or closed. A window another presenter owns (full screen,
+        // say) is left as it is. False while the layout is changing, a drag or a keyboard move is
+        // running, or the main window is closing; nothing changes then.
+        bool ResetWindowPlacements();
+
         // Several changes to the layout as one step: one rebuild of the windows, one undo step, and
         // one announcement. A settings window can swap an area's tabs this way; doing it a pane at a time rebuilt
         // every window for each pane (about 2 seconds for an area).
@@ -461,7 +526,11 @@ namespace docking::ui
         void FocusNextGroup(_In_ bool backwards);
         void NextTab(_In_ bool backwards);
         void ShowSwitcher(_In_ bool backwards);
-        void ShowPaneMenu(_In_ PaneId const& pane, _In_ bool wholeGroup);
+        // With the element that was clicked and a point in it (a right-click), the menu opens at that
+        // point; otherwise (the keyboard, a menu button) it opens at the pane's tab, menu button, or
+        // headerless pane.
+        void ShowPaneMenu(_In_ PaneId const& pane, _In_ bool wholeGroup, _In_opt_ winrt::Microsoft::UI::Xaml::UIElement const& clicked = nullptr,
+            _In_ std::optional<winrt::Windows::Foundation::Point> const& at = std::nullopt);
         void StartKeyboardMove(_In_ PaneId const& pane, _In_ bool wholeGroup);
 
         // Says something to screen readers, from the focused window.
@@ -698,6 +767,11 @@ namespace docking::ui
         // `op` changed nothing or the app refused the transition. hideSlide: the slid-out pane
         // slides away with it.
         bool Change(_In_ std::function<bool(Layout&)> const& op, _In_ std::wstring const& announce, _In_ PaneId const& focusAfter = {}, _In_ bool hideSlide = false);
+
+        // A close the user asked for: Change(close, closed, focusAfter), then in that same change each
+        // pane of `closing` that closed is offered to its PaneSpec::returnOnClose. When one goes back,
+        // the announcement says where it went.
+        bool CloseChange(_In_ std::vector<PaneId> const& closing, _In_ std::function<bool(Layout&)> const& close, _In_ std::wstring const& closed, _In_ PaneId const& focusAfter = {});
         // OpenPaneBeside's change itself, which window.dock makes.
         bool OpenBesideNow(_In_ PaneId const& pane, _In_ PaneId const& target, _In_ Side side, _In_ double share);
 
@@ -710,6 +784,23 @@ namespace docking::ui
         // pane if it stays collapsed), and false means refused or another change is running.
         bool SyncChange(_In_ DockTransitionKind kind, _In_ std::function<std::pair<Layout, PaneId>()> const& proposed, _In_ std::function<void()> const& commit);
         void Sync(_In_ bool placeExisting = false);
+        void PrepareMoveUnits(_Inout_ Layout& layout) const;
+        Rect MovingBounds(_In_ std::vector<PaneId> const& selection) const;
+
+        // What a new floating window for pane can start from: where the pane last floated, and the
+        // size its PaneSpec recommends (FloatPlacement): its content's size, its floatWidth and
+        // floatHeight, or its docked size. May call the pane's floatContentSize.
+        FloatSources FloatSourcesFor(_In_ PaneId const& pane);
+
+        // The size pane's PaneSpec recommends for a floating window, in effective pixels
+        // (RecommendedFloatSize), or 0 by 0. allowDocked false leaves out floatAtDockedSize. May call
+        // the pane's floatContentSize.
+        std::pair<int32_t, int32_t> RecommendedSizeFor(_In_ PaneId const& pane, _In_ bool allowDocked);
+
+        // The main window's size, in effective pixels, the first time it opens and after Reset window
+        // positions and sizes.
+        static constexpr int32_t MainWindowWidth = 1440;
+        static constexpr int32_t MainWindowHeight = 900;
         HostWindows PrepareWindows();
         void SyncWindows(_In_ HostWindows added, _In_ bool placeExisting);
         void Build(_Inout_ HostWindow& host);

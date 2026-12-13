@@ -76,7 +76,8 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { settingsids::DefaultOutputTab, settingsids::MidiArea, settingsids::DefaultOutputPage },
         { settingsids::StudioSetupTab, settingsids::MidiArea, settingsids::StudioSetupPage },
         { settingsids::ClockTab, settingsids::MidiArea, settingsids::ClockPage },
-        { settingsids::AssistantTab, settingsids::AssistanceArea, L"" } })
+        { settingsids::AssistantTab, settingsids::AssistanceArea, L"" },
+        { settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage } })
     {
         auto const tab = catalog.FindTab(id);
         VERIFY_IS_NOT_NULL(tab);
@@ -102,6 +103,10 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
     }
     VERIFY_ARE_EQUAL(AppearanceSettingsCatalog().size(), rows);
     VERIFY_ARE_EQUAL(rows, SettingCount(catalog));
+    for (auto const setting : catalog.All())
+    {
+        VERIFY_IS_TRUE(setting->tab != settingsids::McpTab);
+    }
 
     // Defaults match AppSettings' and middle C's own.
     VERIFY_IS_TRUE(catalog.Find(L"settings.style")->defaultValue == Value(L"night-drive"));
@@ -149,7 +154,8 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
 void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
 {
     for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"SettingsTabWindow", L"AlwaysOnTopName", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom",
-        L"StudioDialogTitle", L"ClockDialogTitle", L"PerformanceSettingsTitle", L"PerformanceFolderTitle", L"PerformanceFormatClip" })
+        L"StudioDialogTitle", L"ClockDialogTitle", L"PerformanceSettingsTitle", L"PerformanceFolderTitle", L"PerformanceFormatClip",
+        L"SettingsTabMcp" })
     {
         settingskit::Catalog catalog{};
         auto const localize = [missing](std::wstring_view key)

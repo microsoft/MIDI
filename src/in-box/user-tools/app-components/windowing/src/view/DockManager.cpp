@@ -352,6 +352,7 @@ namespace docking::ui
             }
 
             xaml::UIElement titleContent{ nullptr };
+            xaml::UIElement trailingContent{ nullptr };
 
             // The title content and the host appearance attacher are app code.
             auto calling = CallingApp();
@@ -364,10 +365,14 @@ namespace docking::ui
             {
                 titleContent = m_options.floatingTitleContent(*w);
             }
+            if (w->isMain && m_options.mainTitleTrailingContent)
+            {
+                trailingContent = m_options.mainTitleTrailingContent();
+            }
 
             auto host = std::make_unique<HostWindow>(this, w->id, w->isMain, titleContent,
                 w->isMain ? m_options.mainWindow : nullptr, w->isMain ? m_options.mainContentHost : nullptr,
-                m_options.attachHostAppearance, w->isMain && m_options.mainTitleNamePlate);
+                m_options.attachHostAppearance, w->isMain && m_options.mainTitleNamePlate, trailingContent);
             Placement placement = w->placement;
 
             if (placement.bounds.Empty())
@@ -392,8 +397,8 @@ namespace docking::ui
                 }
 
                 double scale = monitor.dpi / 96.0;
-                int width = static_cast<int>((w->isMain ? 1440 : m_options.floatWidth) * scale);
-                int height = static_cast<int>((w->isMain ? 900 : m_options.floatHeight) * scale);
+                int width = static_cast<int>((w->isMain ? MainWindowWidth : m_options.floatWidth) * scale);
+                int height = static_cast<int>((w->isMain ? MainWindowHeight : m_options.floatHeight) * scale);
                 Rect work = monitor.work.Empty() ? Rect{ 0, 0, 1920, 1080 } : monitor.work;
                 width = std::min(width, work.width);
                 height = std::min(height, work.height);
@@ -409,6 +414,24 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
+    void DockManager::PrepareMoveUnits(Layout& layout) const
+    {
+        std::map<PaneId, std::set<PaneId>> definitions;
+        for (auto const& [id, spec] : m_panes)
+        {
+            if (!spec.moveUnitMembers.empty())
+            {
+                auto& eligible = definitions[id];
+                for (auto const& pane : spec.moveUnitMembers)
+                {
+                    if (m_panes.contains(pane)) { eligible.insert(pane); }
+                }
+            }
+        }
+        layout.ConfigureMoveUnits(definitions);
+    }
+
+    _Use_decl_annotations_
     bool DockManager::CommitLayout(Layout layout, LayoutHistory history, bool placeExisting, DockTransitionKind kind, bool hideSlide)
     {
         if (m_syncing || m_transitions.Running())
@@ -416,9 +439,14 @@ namespace docking::ui
             throw winrt::hresult_error(E_ILLEGAL_METHOD_CALL);
         }
 
+        // Where panes floated is kept through every commit (undo, redo, a layout), and a pane that
+        // leaves a floating window remembers it.
+        layout.RememberFloating(m_layout);
+
         // A withdrawn pane that isn't open stays closed whatever the layout says (an undo step, a
         // saved layout). One withdrawn while this commit runs is withheld instead (RetirePane).
         m_registrations.StripWithdrawn(layout, m_layout);
+        PrepareMoveUnits(layout);
         m_inFlight = m_registrations.Stage(m_layout, layout);
         m_syncing = true;
         auto finished = wil::scope_exit([this]
@@ -760,6 +788,7 @@ namespace docking::ui
         Layout before = Snapshot();
         Layout layout = before;
         bool changed = false;
+        PrepareMoveUnits(layout);
 
         {
             auto calling = HoldWork();
@@ -815,7 +844,8 @@ namespace docking::ui
         }
 
         auto fallback = spec->defaultPlace;
-        return Change([&](Layout& l) { auto calling = CallingApp(); return l.Open(pane, fallback); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
+        bool const preferDefaultPlace = spec->preferDefaultPlace;
+        return Change([&](Layout& l) { auto calling = CallingApp(); return l.Open(pane, fallback, preferDefaultPlace); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
     }
 
     _Use_decl_annotations_
@@ -842,7 +872,7 @@ namespace docking::ui
             }
         }
 
-        bool done = Change([&](Layout& l) { return l.Close(pane); }, text::Format(L"NameClosed", { PaneTitle(pane) }), next);
+        bool done = CloseChange({ pane }, [&](Layout& l) { return l.Close(pane); }, text::Format(L"NameClosed", { PaneTitle(pane) }), next);
 
         if (done && next.empty())
         {
@@ -855,6 +885,87 @@ namespace docking::ui
         }
 
         return done;
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::CloseChange(std::vector<PaneId> const& closing, std::function<bool(Layout&)> const& close, std::wstring const& closed, PaneId const& focusAfter)
+    {
+        // Copies: the app could register a pane again and replace its spec. A failure counts as a
+        // refusal, so the close still happens.
+        std::vector<std::pair<PaneId, ReturnOffer>> offers;
+
+        for (auto const& pane : closing)
+        {
+            if (auto spec = Pane(pane); spec && spec->returnOnClose)
+            {
+                offers.emplace_back(pane, [this, returnOnClose = spec->returnOnClose](Layout& l, PaneId const& p)
+                    {
+                        try
+                        {
+                            auto calling = CallingApp();
+                            return returnOnClose(l, p);
+                        }
+                        catch (...)
+                        {
+                            LOG_CAUGHT_EXCEPTION();
+                            Trace(std::format(L"{} stays closed: putting it back failed (0x{:08X})", p, static_cast<uint32_t>(wil::ResultFromCaughtException())));
+                            return false;
+                        }
+                    });
+            }
+        }
+
+        if (offers.empty())
+        {
+            return Change(close, closed, focusAfter);
+        }
+
+        size_t closedCount = 0;
+        std::vector<PaneId> back;
+        bool done = Change([&](Layout& l)
+            {
+                if (!close(l))
+                {
+                    return false;
+                }
+
+                closedCount = static_cast<size_t>(std::count_if(closing.begin(), closing.end(), [&](auto const& p) { return !l.Contains(p); }));
+                back = ReturnClosedPanes(l, offers);
+                return true;
+            }, {}, focusAfter);
+
+        if (!done)
+        {
+            return false;
+        }
+
+        // Where the panes that went back are now, by window. When all of them went back, that's all
+        // there is to say.
+        std::map<WindowId, std::wstring> names;
+
+        for (auto const& pane : back)
+        {
+            if (auto place = m_layout.Find(pane))
+            {
+                auto& list = names[place->window];
+                list = list.empty() ? PaneTitle(pane) : text::Format(L"NameList", { list, PaneTitle(pane) });
+            }
+        }
+
+        std::wstring words = !back.empty() && back.size() == closedCount ? std::wstring{} : closed;
+
+        for (auto const& [window, list] : names)
+        {
+            auto went = text::Format(L"NameWentBack", { list, WindowName(window) });
+            words = words.empty() ? went : text::Format(L"AnnouncementList", { words, went });
+        }
+
+        if (!words.empty())
+        {
+            Announce(words);
+        }
+
+        return true;
     }
 
     _Use_decl_annotations_
@@ -879,7 +990,7 @@ namespace docking::ui
             }
         }
 
-        return Change([&](Layout& l)
+        return CloseChange(others, [&](Layout& l)
             {
                 bool any = false;
 
@@ -911,6 +1022,114 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
+    Rect DockManager::MovingBounds(std::vector<PaneId> const& selection) const
+    {
+        Rect bounds;
+        for (auto const& pane : m_layout.MovingPanes(selection))
+        {
+            auto place = m_layout.Find(pane);
+            auto host = place ? Host(place->window) : nullptr;
+            if (!host || place->collapsed || !host->groups.contains(place->group)) { continue; }
+            auto const rect = host->ScreenRect(host->groups.at(place->group)->root);
+            if (bounds.Empty()) { bounds = rect; }
+            else
+            {
+                int32_t const right = std::max(bounds.Right(), rect.Right());
+                int32_t const bottom = std::max(bounds.Bottom(), rect.Bottom());
+                bounds.x = std::min(bounds.x, rect.x);
+                bounds.y = std::min(bounds.y, rect.y);
+                bounds.width = right - bounds.x;
+                bounds.height = bottom - bounds.y;
+            }
+        }
+        return bounds;
+    }
+
+    _Use_decl_annotations_
+    FloatSources DockManager::FloatSourcesFor(PaneId const& pane)
+    {
+        FloatSources sources;
+
+        if (auto it = m_layout.lastFloating.find(pane); it != m_layout.lastFloating.end())
+        {
+            sources.remembered = it->second;
+        }
+
+        // A remembered window comes first (FloatPlacement), so the pane isn't asked.
+        if (!Pane(pane) || (sources.remembered && !sources.remembered->bounds.Empty()))
+        {
+            return sources;
+        }
+
+        auto const [width, height] = RecommendedSizeFor(pane, true);
+        sources.recommendedWidth = width;
+        sources.recommendedHeight = height;
+        return sources;
+    }
+
+    _Use_decl_annotations_
+    std::pair<int32_t, int32_t> DockManager::RecommendedSizeFor(PaneId const& pane, bool allowDocked)
+    {
+        auto spec = Pane(pane);
+
+        if (!spec)
+        {
+            return { 0, 0 };
+        }
+
+        // Copies: the call below could register the pane again and replace its spec.
+        FloatRequest request;
+        request.width = spec->floatWidth;
+        request.height = spec->floatHeight;
+        bool const docked = allowDocked && spec->floatAtDockedSize;
+        auto const content = spec->floatContentSize;
+
+        if (content)
+        {
+            try
+            {
+                if (auto const size = CallApp(content))
+                {
+                    request.contentWidth = size->Width;
+                    request.contentHeight = size->Height;
+                }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                Trace(std::format(L"{}'s content size for floating failed (0x{:08X}); it floats at its other sizes", pane, static_cast<uint32_t>(wil::ResultFromCaughtException())));
+            }
+        }
+
+        // The frame is measured on the window the pane is in now; a new floating window has the same.
+        FloatChrome chrome;
+        chrome.titleBar = m_sizes.titleBarHeight;
+        chrome.gap = m_appearance.paneSpacing;
+        chrome.leastWidth = m_options.floatWidth;
+        chrome.leastHeight = m_options.floatHeight;
+        auto const place = m_layout.Find(pane);
+        auto const host = place ? Host(place->window) : nullptr;
+        double const scale = host && host->Scale() > 0 ? host->Scale() : 1.0;
+
+        if (auto const window = host ? host->AppWindow() : nullptr)
+        {
+            chrome.frameWidth = std::max(0, window.Size().Width - window.ClientSize().Width) / scale;
+            chrome.frameHeight = std::max(0, window.Size().Height - window.ClientSize().Height) / scale;
+        }
+
+        if (docked && place && !place->collapsed)
+        {
+            if (auto const bounds = MovingBounds({ pane }); !bounds.Empty())
+            {
+                request.dockedWidth = bounds.width / scale;
+                request.dockedHeight = bounds.height / scale;
+            }
+        }
+
+        return RecommendedFloatSize(request, chrome);
+    }
+
+    _Use_decl_annotations_
     bool DockManager::FloatPane(PaneId const& pane)
     {
         auto place = m_layout.Find(pane);
@@ -924,14 +1143,31 @@ namespace docking::ui
         auto host = Host(place->window);
         POINT at{ 200, 200 };
         double scale = host ? host->Scale() : 1.0;
-
-        if (host && host->groups.contains(place->group))
+        auto const moving = m_layout.MovingPanes({ pane });
+        if (moving.size() > 1 && !m_layout.Window(place->window)->isMain &&
+            moving.size() == m_layout.Panes(place->window).size())
         {
-            auto r = host->ScreenRect(host->groups[place->group]->root);
-            at = POINT{ r.x + static_cast<LONG>(40 * scale), r.y + static_cast<LONG>(40 * scale) };
+            FocusPane(pane);
+            return true;
         }
 
-        auto placement = NewFloatPlacement(at, static_cast<int>(m_options.floatWidth * scale), static_cast<int>(m_options.floatHeight * scale), POINT{ 0, 0 });
+        auto const bounds = MovingBounds({ pane });
+        if (!bounds.Empty())
+        {
+            at = POINT{ bounds.x + static_cast<LONG>(40 * scale), bounds.y + static_cast<LONG>(40 * scale) };
+        }
+
+        int const width = moving.size() > 1 && !bounds.Empty() ? bounds.width : static_cast<int>(m_options.floatWidth * scale);
+        int const height = moving.size() > 1 && !bounds.Empty() ? bounds.height + static_cast<int>(32 * scale) : static_cast<int>(m_options.floatHeight * scale);
+        auto placement = NewFloatPlacement(at, width, height, POINT{ 0, 0 });
+
+        // A new window goes back where the pane last floated, or starts at the size it recommends.
+        // A pane alone in its floating window keeps that window.
+        if (m_layout.Window(place->window)->isMain || moving.size() != m_layout.Panes(place->window).size())
+        {
+            placement = FloatPlacement(FloatSourcesFor(pane), placement, Monitors());
+        }
+
         return Change([&](Layout& l) { return l.Float(pane, placement) != NoWindow; }, text::Format(L"PaneInOwnWindow", { PaneTitle(pane) }), pane);
     }
 
@@ -965,6 +1201,14 @@ namespace docking::ui
         PaneId active = *node->ActivePane();
         std::wstring name = GroupName(group);
         auto placement = NewFloatPlacement(at, static_cast<int>(m_options.floatWidth * scale), static_cast<int>(m_options.floatHeight * scale), POINT{ 0, 0 });
+
+        // A new window goes back where its showing pane last floated, or starts at the size that
+        // pane recommends. A group that's a floating window's whole tree keeps that window.
+        if (auto w = m_layout.Window(window); w && (w->isMain || w->root.get() != node))
+        {
+            placement = FloatPlacement(FloatSourcesFor(active), placement, Monitors());
+        }
+
         return Change([&](Layout& l) { return l.FloatGroup(group, placement) != NoWindow; }, text::Format(L"GroupInOwnWindow", { name }), active);
     }
 
@@ -1280,6 +1524,109 @@ namespace docking::ui
         }
 
         Announce(text::Get(L"LayoutChangeRedone"));
+        return true;
+    }
+
+    bool DockManager::ResetWindowPlacements()
+    {
+        if (!m_started || m_closeMain || m_syncing || m_transitions.Running() || m_drag || m_keyMove ||
+            std::ranges::any_of(m_hosts, [](auto const& entry) { return entry.second->moving || entry.second->closing; }))
+        {
+            return false;
+        }
+
+        auto const monitors = EnumerateMonitors();
+        Placement const main = ResetPlacement(monitors, MainWindowWidth, MainWindowHeight);
+        int32_t const step = std::max(16, static_cast<int32_t>(std::lround(m_sizes.titleBarHeight)));
+
+        // The sizes come first, from copies: a pane's floatContentSize is app code, so it isn't called
+        // while the layout and its history change.
+        std::map<PaneId, std::pair<int32_t, int32_t>> sizes;
+        auto const note = [&sizes](PaneId const& sizing, size_t) { sizes.try_emplace(sizing); return Placement{}; };
+        Layout notedLayout = m_layout;
+        notedLayout.ResetWindowPlaces(main, note);
+        LayoutHistory notedHistory = m_history;
+        notedHistory.ResetWindowPlaces(main, note);
+
+        for (auto& [pane, size] : sizes)
+        {
+            size = pane.empty() ? std::pair<int32_t, int32_t>{ 0, 0 } : RecommendedSizeFor(pane, false);
+
+            if (size.first <= 0 || size.second <= 0)
+            {
+                size = { m_options.floatWidth, m_options.floatHeight };
+            }
+        }
+
+        auto const place = [&](PaneId const& sizing, size_t index)
+        {
+            auto const found = sizes.find(sizing);
+            auto const size = found != sizes.end() ? found->second : std::pair<int32_t, int32_t>{ m_options.floatWidth, m_options.floatHeight };
+            return ResetPlacement(monitors, size.first, size.second, static_cast<int32_t>(index % 10), step);
+        };
+
+        m_layout.ResetWindowPlaces(main, place);
+        m_history.ResetWindowPlaces(main, place);
+
+        // The main window first, so floating windows it hid when it was minimized come back with it.
+        std::vector<std::pair<HostWindow*, int64_t>> floating;
+
+        for (auto const& w : m_layout.Windows())
+        {
+            auto const host = Host(w->id);
+
+            if (!host)
+            {
+                continue;
+            }
+
+            try
+            {
+                bool const placed = host->PlaceRestored(w->placement);
+
+                if (!w->isMain)
+                {
+                    host->hiddenWithMain = false;
+
+                    if (!host->IsVisible())
+                    {
+                        host->Show(false);
+                    }
+
+                    if (placed)
+                    {
+                        floating.emplace_back(host, static_cast<int64_t>(w->placement.bounds.width) * w->placement.bounds.height);
+                    }
+                }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                Trace(std::format(L"Window {} couldn't be reset (0x{:08X})", w->id, static_cast<uint32_t>(wil::ResultFromCaughtException())));
+            }
+        }
+
+        // Floating windows go above the main window without taking focus, the biggest lowest, so
+        // none is out of sight behind another.
+        std::ranges::stable_sort(floating, std::greater{}, [](auto const& entry) { return entry.second; });
+
+        for (auto const& [host, area] : floating)
+        {
+            SetWindowPos(host->Hwnd(), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+
+        Announce(text::Get(L"WindowPlacementsReset"));
+
+        if (m_options.layoutChanged)
+        {
+            CallApp(m_options.layoutChanged);
+        }
+
+        if (m_options.windowPlacesReset)
+        {
+            CallApp(m_options.windowPlacesReset);
+        }
+
         return true;
     }
 

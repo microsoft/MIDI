@@ -8,6 +8,9 @@
 #include "pch.h"
 #include "ShellInformationCommands.h"
 #include "StringResources.h"
+#include "ThirdPartyNotices.h"
+#include "DialogSizing.h"
+#include "resource.h"
 
 namespace midisequencer
 {
@@ -25,6 +28,65 @@ namespace midisequencer
     namespace
     {
         constexpr wchar_t HelpUrl[]{ L"https://microsoft.github.io/MIDI/tools/midisequencer/" };
+
+        // The notices scroll on their own, inside content no bigger than this, so the app
+        // information above them stays in view.
+        constexpr double AboutContentWidth{ 640.0 };
+        constexpr double AboutContentMaxHeight{ 600.0 };
+
+        // A card holding the notices. Its scroller takes focus, so the arrow and page keys scroll
+        // the notices, and the text can be selected and copied.
+        constexpr wchar_t NoticesXaml[]{ LR"(<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="4">
+    <ScrollViewer MaxHeight="260"
+                  Padding="12,8"
+                  IsTabStop="True"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <TextBlock FontFamily="Cascadia Mono, Consolas"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   IsTextSelectionEnabled="True" />
+    </ScrollViewer>
+</Border>)" };
+
+        // The heading and card for the notices built into the app, or for why they can't be shown.
+        void AddNotices(_In_ controls::StackPanel const& panel)
+        {
+            auto const headingText = resources::GetString(L"ShellAboutNoticesHeading");
+
+            controls::TextBlock heading{};
+            heading.Text(headingText);
+            heading.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+            heading.TextWrapping(xaml::TextWrapping::Wrap);
+            heading.Margin(xaml::Thickness{ 0, 8, 0, 0 });
+            xaml::Automation::AutomationProperties::SetHeadingLevel(heading, xaml::Automation::Peers::AutomationHeadingLevel::Level2);
+            panel.Children().Append(heading);
+
+            auto const card = xaml::Markup::XamlReader::Load(NoticesXaml).as<controls::Border>();
+            auto const scroller = card.Child().as<controls::ScrollViewer>();
+            auto const text = scroller.Content().as<controls::TextBlock>();
+            xaml::Automation::AutomationProperties::SetAutomationId(scroller, L"ApplicationAboutNotices");
+            xaml::Automation::AutomationProperties::SetName(scroller, headingText);
+            xaml::Automation::AutomationProperties::SetAutomationId(text, L"ApplicationAboutNoticesText");
+
+            auto const notices = LoadThirdPartyNotices(nullptr, IDR_THIRD_PARTY_NOTICES);
+            if (SUCCEEDED(notices.Error))
+            {
+                text.Text(notices.Text);
+            }
+            else
+            {
+                LOG_HR_MSG(notices.Error, "The third-party notices built into the app couldn't be read.");
+                text.Text(resources::FormatString(L"ShellAboutNoticesUnavailable",
+                    std::format(L"0x{:08X}", static_cast<uint32_t>(notices.Error))));
+            }
+
+            panel.Children().Append(card);
+        }
 
         void CompleteAfterException(
             _In_ CommandCompletion const& complete,
@@ -120,13 +182,22 @@ namespace midisequencer
             text.TextWrapping(xaml::TextWrapping::Wrap);
             xaml::Automation::AutomationProperties::SetAutomationId(text, L"ApplicationAboutText");
 
+            controls::StackPanel panel{};
+            panel.Spacing(8);
+            panel.Children().Append(text);
+            AddNotices(panel);
+
+            auto const space = midiapp::DialogContentSpace(root);
             controls::ScrollViewer scroller{};
-            scroller.Content(text);
+            scroller.Content(panel);
+            scroller.Width((std::min)(AboutContentWidth, static_cast<double>(space.Width)));
+            scroller.MaxHeight((std::min)(AboutContentMaxHeight, static_cast<double>(space.Height)));
             scroller.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);
             scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
 
             controls::ContentDialog dialog{};
             dialog.XamlRoot(root);
+            midiapp::LetDialogGrow(dialog);
             dialog.Title(winrt::box_value(resources::GetString(L"ShellAboutTitle")));
             dialog.Content(scroller);
             dialog.CloseButtonText(resources::GetString(L"DialogClose"));

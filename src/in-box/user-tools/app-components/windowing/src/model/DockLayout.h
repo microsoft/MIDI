@@ -180,6 +180,45 @@ namespace docking
         // Panes for which Restore layout was chosen while alone in a floating window.
         std::set<PaneId> showSingleTab;
 
+        // Explicit attachments, not inferred from a window or a pane-name prefix. Closed
+        // members retain their attachment. An empty entry also records a deliberate separation.
+        std::map<PaneId, std::set<PaneId>> moveUnits;
+
+        // Where each pane's floating window was when the pane last left one (docked, closed, or
+        // moved to another window), so floating the pane again can put it back there.
+        std::map<PaneId, Placement> lastFloating;
+
+        // For a change from `before` to this layout: keeps every memory `before` has (they're the
+        // newest, so undo, redo, and switching layouts don't take one back), then remembers the
+        // floating window of each pane that's no longer in it. The main window isn't floating.
+        void RememberFloating(_In_ Layout const& before);
+
+        // The pane a floating window holding `panes` takes its size from when nothing about the window
+        // is remembered: the one pane, or the owner of a move unit (moveUnits) that holds every other
+        // pane, as Settings' navigation holds its pages. Empty when there's no such pane, such as two
+        // panes that don't belong together.
+        PaneId SizingPane(_In_ std::vector<PaneId> const& panes) const;
+
+        // Reset window positions and sizes, in the model: forgets where every window was. lastFloating
+        // is emptied, the main window gets `main`, and each floating window gets place(sizing, n): the
+        // pane it takes its size from (SizingPane, maybe empty) and its number, counting from 0. Open
+        // floating windows come first, in the order Windows() has them. Then comes each window that
+        // closed panes open in again (ClosedHint::floating), once for all the panes closed from it; a
+        // closed pane whose window is still open gets that window's place. Panes stay where they are,
+        // docked, floating or closed, and windows keep their names and pins. No window stays maximized.
+        void ResetWindowPlaces(_In_ Placement const& main, _In_ std::function<Placement(PaneId const& sizing, size_t index)> const& place);
+
+        // Registration data isn't serialized. Only an intact, dedicated legacy host can be
+        // adopted when there is no saved entry; ambiguous layouts keep their panes independent.
+        void ConfigureMoveUnits(_In_ std::map<PaneId, std::set<PaneId>> const& definitions);
+        bool AttachToMoveUnit(_In_ PaneId const& owner, _In_ PaneId const& pane);
+        bool IsMoveUnitMember(_In_ PaneId const& owner, _In_ PaneId const& pane) const;
+        std::vector<PaneId> MovingPanes(_In_ std::vector<PaneId> const& selection) const;
+        // A tab/group drag can move this floating host without changing the layout.
+        bool DragMovesWholeWindow(_In_ PaneId const& pane, _In_ bool wholeGroup) const;
+        NodeId AttachedGroup(_In_ PaneId const& owner) const;
+        bool MoveUnitsAreValid(_Out_opt_ std::wstring* problem = nullptr) const;
+
         // ---- building
 
         static std::unique_ptr<Node> MakeGroup(_In_ std::vector<PaneId> panes, _In_ size_t active = 0);
@@ -246,7 +285,12 @@ namespace docking
         // Opens a pane where it last was. If there's nowhere sensible, `fallback` decides
         // (it should call Dock/AddTab itself); with no fallback it becomes a tab of the main
         // window's first group, or the main window's whole tree when that's empty.
-        bool Open(_In_ PaneId const& pane, _In_ std::function<bool(Layout&, PaneId const&)> const& fallback = {});
+        // With preferDefaultPlace, a closed pane uses fallback instead of its hint; an already-open
+        // pane is only activated. fallback may have changed this layout (opened an owner, expanded a
+        // group) by the time it returns false or throws, and Open doesn't undo that: the caller must
+        // discard this layout, as DockManager does by editing a copy.
+        bool Open(_In_ PaneId const& pane, _In_ std::function<bool(Layout&, PaneId const&)> const& fallback = {},
+            _In_ bool preferDefaultPlace = false);
         bool AddTab(_In_ PaneId const& pane, _In_ NodeId group);
 
         // Opens a pane beside another pane, or moves it there when it's open already: on `side`
@@ -255,6 +299,8 @@ namespace docking
         // means half. When the target isn't open (or is the pane itself), the pane opens as Open
         // would with `fallback`, or just becomes the active tab when it's open already. Nothing
         // docks beside a collapsed group, so a target there gets the pane as a tab in its group.
+        // A closed move-unit pane follows the move rules at a valid target: it detaches, and a
+        // center drop (or a collapsed target) joins the one unit whose group it lands in.
         // True when the pane is open afterward.
         bool OpenBeside(_In_ PaneId const& pane, _In_ PaneId const& target, _In_ Side side, _In_ double share = 0, _In_ std::function<bool(Layout&, PaneId const&)> const& fallback = {});
 
@@ -294,6 +340,17 @@ namespace docking
         std::vector<std::unique_ptr<docking::DockWindow>> m_windows;
         NodeId m_nextNode = 1;
         WindowId m_nextWindow = 1;
+        std::map<PaneId, std::set<PaneId>> m_moveUnitDefinitions;
+
+        bool OpenRemembered(_In_ PaneId const& pane, _In_ std::function<bool(Layout&, PaneId const&)> const& fallback);
+        bool UsesMoveUnit(_In_ std::vector<PaneId> const& selection) const;
+        // The one owner whose owner or member is in `group` outside `moving`; empty when none or several.
+        PaneId SoleMoveUnitOwner(_In_ NodeId group, _In_ std::set<PaneId> const& moving) const;
+        // After a closed pane opens at an explicit target: detaches it, then attaches it to `owner`.
+        void JoinMoveUnit(_In_ PaneId const& pane, _In_ PaneId const& owner);
+        WindowId MoveSelection(_In_ std::vector<PaneId> const& selection, _In_ NodeId targetGroup,
+            _In_ WindowId targetWindow, _In_ Side side, _In_opt_ Placement const* floating, _In_ double share = 0);
+        void TrimMoveUnits();
 
         void AssignIds(_Inout_ Node& node);
         void Tidy();
@@ -310,4 +367,15 @@ namespace docking
 
     Orientation OrientationFor(_In_ Side side);
     bool IsBefore(_In_ Side side);
+
+    // A pane someone closed, offered back to the app (PaneSpec::returnOnClose): given a copy of the
+    // layout without the pane, it opens the pane there and returns true, or returns false to leave
+    // the pane closed.
+    using ReturnOffer = std::function<bool(Layout&, PaneId const&)>;
+
+    // After a close: offers each pane that `layout` no longer has to its offer, in order, each on a
+    // copy of the layout. The copy replaces `layout` only when the offer returns true and the pane
+    // is open in it, so a refusal, or an offer that throws, leaves only the close. Returns the panes
+    // that went back.
+    std::vector<PaneId> ReturnClosedPanes(_Inout_ Layout& layout, _In_ std::vector<std::pair<PaneId, ReturnOffer>> const& offers);
 }

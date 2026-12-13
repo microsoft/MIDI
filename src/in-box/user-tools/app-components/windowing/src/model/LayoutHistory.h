@@ -90,6 +90,19 @@ namespace docking
             return changed;
         }
 
+        // Reset window positions and sizes in every remembered layout (Layout::ResetWindowPlaces), so
+        // undo and redo can't put a window back where it was forgotten. Every step stays.
+        void ResetWindowPlaces(_In_ Placement const& main, _In_ std::function<Placement(PaneId const& sizing, size_t index)> const& place)
+        {
+            for (auto* steps : { &m_undo, &m_redo })
+            {
+                for (auto& layout : *steps)
+                {
+                    layout.ResetWindowPlaces(main, place);
+                }
+            }
+        }
+
     private:
         size_t m_limit;
         std::deque<Layout> m_undo;

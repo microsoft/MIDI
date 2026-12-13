@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "AppCommand.h"
+#include "SequencerAutomation.h"
 #include "CommandRegistry.h"
 
 #include <algorithm>
@@ -415,10 +416,13 @@ namespace midisequencer
             CommandInfo{ .Id = L"arrange.launcher", .Scope = CommandScope::Window, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::SetLauncherShown, .NameKey = L"CommandNameLauncher", .FullNameKey = L"CommandFullNameLauncher", .GroupKey = L"CommandGroupView",
                 .AcceptsOn = true },
-            // No default key: which key opens it is still to be chosen.
             CommandInfo{ .Id = L"app.commandPalette", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowCommandPalette, .NameKey = L"CommandNameCommandPalette", .FullNameKey = L"CommandFullNameCommandPalette", .GroupKey = L"CommandGroupView",
-                .HasDialog = true },
+                .HasDialog = true, .DefaultKey = { 'P', commandkit::Ctrl | commandkit::Shift } },
+            CommandInfo{ .Id = L"script.run", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::RunCommandScript, .NameKey = L"ScriptRunTitle", .GroupKey = L"CommandGroupEdit", .HasDialog = true },
+            CommandInfo{ .Id = L"script.stop", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::StopCommandScript, .NameKey = L"ScriptStopTitle", .GroupKey = L"CommandGroupEdit" },
         };
     }
 
@@ -569,7 +573,8 @@ namespace midisequencer
         }
 
         // AcceptsPath covers files and settings.set and settings.reset, which take a setting's path.
-        if (command.Operation == ApplicationCommand::None || command.HasDialog || command.ReplacesSong ||
+        if (command.Operation == ApplicationCommand::None || command.Operation == ApplicationCommand::StopCommandScript ||
+            command.HasDialog || command.ReplacesSong ||
             command.AcceptsPath || ReachesOutside(command.Operation))
         {
             return L"CommandRequestNever";
@@ -601,6 +606,11 @@ namespace midisequencer
         };
         policy.allow = [level, text](commandkit::CommandInfo const& info)
         {
+            if (info.id == SequenceInspectionCommandId)
+            {
+                if (info.hasDialog || info.changesProject) { return text(L"CommandRequestNever"); }
+                return level == RequestLevel::List ? text(L"CommandRequestListOnly") : std::wstring{};
+            }
             auto const command = FindCommand(info.id);
             auto const key = command ? RequestRefusalKey(*command, level) : std::wstring_view{ L"CommandRequestNever" };
             return key.empty() ? std::wstring{} : text(key);

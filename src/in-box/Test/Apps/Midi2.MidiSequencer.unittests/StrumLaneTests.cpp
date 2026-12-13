@@ -51,6 +51,7 @@ void StrumLaneTests::PaintAndTypingSetOneStepAndKeepTheLength()
     VERIFY_ARE_EQUAL(static_cast<int32_t>(L'-'), static_cast<int32_t>(StrokeForTyped(L'.').value_or(L'?')));
     VERIFY_IS_FALSE(StrokeForTyped(L'q').has_value());
     VERIFY_IS_FALSE(StrokeForTyped(L'5').has_value());
+    VERIFY_IS_FALSE(StrokeForTyped(L'\x10').has_value());
 
     // Steps come and go one at a time, never below one or past the most a pattern has.
     VERIFY_ARE_EQUAL(std::wstring{ L"D--U" }, InsertStrumStep(L"D-U", 1));

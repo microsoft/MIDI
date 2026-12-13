@@ -6,7 +6,7 @@ The owner is the session that moves the behavior in that file to the new design.
 
 | Owner | Role | Files | Handler rows |
 | --- | --- | ---: | ---: |
-| B | Shell and integration | 26 | 5 |
+| B | Shell and integration | 28 | 5 |
 | C | Application and commands | 41 | 50 |
 | D | Settings and shortcuts | 8 | 2 |
 | E | Clip editors | 39 | 48 |
@@ -20,7 +20,9 @@ The owner is the session that moves the behavior in that file to the new design.
 | MainWindowArrangeStatusHints.cpp | F27 Application behavior | Shell: contextual status help |
 | MainWindowDialogs.cpp | F27 Application behavior | Shell: window |
 | MainWindowKeyRouting.cpp | F27 Application behavior | Shell: window |
+| MainWindowMcp.cpp | F27 Application behavior | Settings: Assistance > MCP clients |
 | MainWindowPlates.cpp | F27 Application behavior | Shell: window |
+| MainWindowScript.cpp | F27 Application behavior | Main menu: Edit > Run script |
 | MainWindowShellAppearance.cpp | F27 Application behavior | Shell: window |
 | MainWindowShellClose.cpp | F27 Application behavior | Shell: window |
 | MainWindowShellCommands.cpp | F27 Application behavior | Shell: window |
@@ -170,9 +172,9 @@ The owner is the session that moves the behavior in that file to the new design.
 
 A model, engine or helper file belongs to the same owner as the feature it serves.
 
-- **B**: App.xaml.cpp, ClipEditorStatusHints.cpp, CommandLineOptions.cpp, NativeTextCommands.cpp, PaneContentHost.cpp, SequencerLayout.cpp, ShellCommandTargets.cpp, ShellInformationCommands.cpp, ShellSettingsJournal.cpp, ThemePalette.cpp, WrapPanel.cpp, main.cpp, pch.cpp
+- **B**: App.xaml.cpp, AppMcpSettings.cpp, ClipEditorStatusHints.cpp, CommandLineOptions.cpp, NativeTextCommands.cpp, PaneContentHost.cpp, SequencerAutomation.cpp, SequencerLayout.cpp, ShellCommandTargets.cpp, ShellInformationCommands.cpp, ShellSettingsJournal.cpp, ThemePalette.cpp, ThirdPartyNotices.cpp, WrapPanel.cpp, main.cpp, pch.cpp
 - **C**: AppCommand.cpp, AppCommandBindings.cpp, AppDocument.cpp, AppEditCommand.cpp, AppSelection.cpp, AppSettingsCommand.cpp, ArrangeLayout.cpp, ArrangeRenderer.cpp, ArrangeRendererHarmony.cpp, ArrangeRendererMeter.cpp, ArrangeRendererParts.cpp, CaptureImport.cpp, ChordClipboard.cpp, ClipIcons.cpp, ClipSelection.cpp, DawProject.cpp, DeviceChoice.cpp, DeviceProperties.cpp, EditJournal.cpp, EndpointDirectory.cpp, GlassLayoutWriter.cpp, Harmony.cpp, HarmonyFollow.cpp, HarmonySong.cpp, HarmonySuggest.cpp, HooktheoryPaste.cpp, KeepPlayedNotes.cpp, LiveChords.cpp, MessageTranslation.cpp, Midi2ProtocolUpgrade.cpp, MidiClipFile.cpp, MusicXmlExport.cpp, MusicXmlImport.cpp, PerformanceRecorder.cpp, PlacementIdentity.cpp, PlaybackEngine.cpp, PlaybackEngineKeepNotes.cpp, PreviewVoices.cpp, RecentSequences.cpp, RecordingTake.cpp, RemoteControl.cpp, RemoteEndpoint.cpp, SampleSequence.cpp, SequenceCounts.cpp, SequenceMerge.cpp, SequenceModel.cpp, SequenceProvenance.cpp, SequenceRender.cpp, SequenceSerializer.cpp, SequenceUndo.cpp, SessionEngineOutput.cpp, SongSwitch.cpp, SourceMonitor.cpp, StandardMidiFileBridge.cpp, TimelineBar.cpp, TimelineBarHost.cpp, TimelineView.cpp, TrackSound.cpp, TransportSteps.cpp
 - **D**: AppAppearanceSettings.cpp, AppSettings.cpp, AppearanceSettings.cpp, PageSettingsJournal.cpp, SequencerHostAppearance.cpp, SequencerSettingsCatalog.cpp, SequencerSettingsPages.cpp, SequencerShortcuts.cpp, SettingsStatePage.cpp, StudioSetup.cpp, TransposeSource.cpp
 - **E**: ArrangeRendererLyrics.cpp, BeatDetect.cpp, ClipEditorController.cpp, ClipEditorTabs.cpp, ClipEditorWidgets.cpp, ClipLaneStrip.cpp, GeneratorControls.cpp, GeneratorDrawings.cpp, GeneratorEvolve.cpp, GeneratorKinds.cpp, GeneratorLearn.cpp, GeneratorLife.cpp, GeneratorListen.cpp, GeneratorParts.cpp, GeneratorStreams.cpp, GeneratorView.cpp, LyricData.cpp, Lyrics.cpp, NoteClipboard.cpp, NoteExpression.cpp, NoteFieldText.cpp, NoteSpelling.cpp, NoteTools.cpp, PatternEditor.cpp, PatternEditorDynamics.cpp, PatternEditorTiming.cpp, PatternTemplates.cpp, PianoRoll.cpp, PianoRollPlayed.cpp, RollView.cpp, SequenceArpeggiator.cpp, SequenceBlockChords.cpp, SequenceEdits.cpp, SequenceGenerator.cpp, SequenceHumanize.cpp, SequencePattern.cpp, SequencePatternDynamics.cpp, SequencePatternSlide.cpp, SequencePatternTiming.cpp, SequenceStrum.cpp, StrumLane.cpp
-- **F**: Intensity.cpp, LiveControls.cpp, LiveTempo.cpp, LiveTranspose.cpp, MuteGroups.cpp, PerformanceEffects.cpp, PerformanceStates.cpp, PlaybackEngineEffects.cpp, PlaybackEngineFreeze.cpp, PlaybackEngineLiveChords.cpp, PlaybackEngineLiveTempo.cpp, PlaybackEngineSceneThen.cpp, SceneThen.cpp, SequenceEventList.cpp, Setlist.cpp, StageView.cpp, TransposeSteps.cpp
+- **F**: DeviceMasterVolume.cpp, Intensity.cpp, LiveControls.cpp, LiveTempo.cpp, LiveTranspose.cpp, MuteGroups.cpp, PerformanceEffects.cpp, PerformanceStates.cpp, PlaybackEngineEffects.cpp, PlaybackEngineFreeze.cpp, PlaybackEngineLiveChords.cpp, PlaybackEngineLiveTempo.cpp, PlaybackEngineSceneThen.cpp, SceneThen.cpp, SequenceEventList.cpp, Setlist.cpp, StageView.cpp, TransposeSteps.cpp
 

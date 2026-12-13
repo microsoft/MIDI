@@ -83,6 +83,13 @@
     <ClInclude Include="ActionHints.h" />
     <ClInclude Include="CommandPalette.h" />
     <ClInclude Include="CommandRequests.h" />
+    <ClInclude Include="McpConsent.h" />
+    <ClInclude Include="McpControl.h" />
+    <ClInclude Include="McpProtocol.h" />
+    <ClInclude Include="McpProtocolNames.h" />
+    <ClInclude Include="McpMessages.h" />
+    <ClInclude Include="McpPipe.h" />
+    <ClInclude Include="McpDispatch.h" />
     <ClInclude Include="AppResources.h" />
     <ClInclude Include="Shortcuts.h" />
     <ClInclude Include="CommandKitText.h" />
@@ -99,6 +106,12 @@
     <ClCompile Include="ActionHints.cpp" />
     <ClCompile Include="CommandPalette.cpp" />
     <ClCompile Include="CommandRequests.cpp" />
+    <ClCompile Include="McpConsent.cpp" />
+    <ClCompile Include="McpControl.cpp" />
+    <ClCompile Include="McpProtocol.cpp" />
+    <ClCompile Include="McpMessages.cpp" />
+    <ClCompile Include="McpPipe.cpp" />
+    <ClCompile Include="McpDispatch.cpp" />
     <ClCompile Include="Shortcuts.cpp" />
     <ClCompile Include="CommandRegistry.cpp" />
     <ClCompile Include="Conflicts.cpp" />

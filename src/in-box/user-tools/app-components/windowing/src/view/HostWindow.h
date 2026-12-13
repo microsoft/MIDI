@@ -30,7 +30,8 @@ namespace docking::ui
     public:
         HostWindow(_In_ DockManager* manager, _In_ WindowId id, _In_ bool isMain, _In_ xaml::UIElement titleContent,
             _In_ xaml::Window existingWindow = nullptr, _In_ controls::Panel contentHost = nullptr,
-            _In_ HostAppearanceAttacher const& attachAppearance = {}, _In_ bool namePlate = false);
+            _In_ HostAppearanceAttacher const& attachAppearance = {}, _In_ bool namePlate = false,
+            _In_ xaml::UIElement trailingContent = nullptr);
         ~HostWindow();
 
         HostWindow(HostWindow const&) = delete;
@@ -56,6 +57,19 @@ namespace docking::ui
         void SetFilledPane(_In_ PaneId const& pane, _In_ std::wstring const& title);
         xaml::FrameworkElement PaneMenuButton() const { return m_paneMenu; }
         void Place(_In_ Placement const& placement);
+
+        // Reset window positions and sizes: out of minimized or maximized without taking focus, then
+        // moved to placement's bounds. A window bound for another monitor crosses small and takes its
+        // size there, so Windows doesn't rescale the size for the monitor it left. False, with nothing
+        // changed, while another presenter (full screen, say) owns the window's rectangle.
+        bool PlaceRestored(_In_ Placement const& placement);
+
+        // Esc ended a drag that moved this window whole: back to bounds, its rectangle before the
+        // drag, still maximized or not as it was, without taking focus. Coming back from another
+        // monitor, it crosses small and takes its size there, so Windows doesn't rescale the size
+        // for the monitor it left. True once it's back. False if there's no window or rectangle, or
+        // if a move failed, with Windows' error logged.
+        bool PutBack(_In_ Rect const& bounds);
         Placement CurrentPlacement() const;
         double Scale() const;
         bool IsMinimized() const;

@@ -60,7 +60,13 @@ namespace midisequencer
 
         uint64_t DroppedCount() const noexcept { return m_dropped.load(); }
 
+        // An explicit device control must not follow a saved alias to another prepared device.
+        void SendToResolvedEndpoint(_In_ EndpointRef const& endpoint, _In_ std::wstring const& expectedDeviceId,
+            _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount);
+
     private:
+        void SendCore(_In_ EndpointRef const& endpoint, _In_ std::wstring const& expectedDeviceId,
+            _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
         std::wstring Resolve(_In_ EndpointRef const& endpoint) const;
 
         winrt::Windows::Devices::Midi2::MidiSession m_session{ nullptr };

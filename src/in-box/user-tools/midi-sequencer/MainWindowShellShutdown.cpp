@@ -44,6 +44,7 @@ namespace winrt::midisequencer::implementation
         auto saved = SaveShellLayout(ShellLayoutSaveReason::FinalClose);
         ReportShellDialogResult(saved);
         m_closing = true;
+        CloseMcp();
         try
         {
             if (m_sequencerSettingsPages) { m_sequencerSettingsPages->Shutdown(); }
@@ -96,6 +97,7 @@ namespace winrt::midisequencer::implementation
     void MainWindow::CloseShellCommandUi() noexcept
     {
         CloseStatusHints();
+        CloseScriptUi();
         if (m_shellInformationCommands) { m_shellInformationCommands->Close(); }
         if (m_nativeTextCommands) { m_nativeTextCommands->Clear(); }
     }

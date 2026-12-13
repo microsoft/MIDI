@@ -111,6 +111,7 @@ namespace docking::ui
         bool polled = false;
         bool escapePressed = false; // Esc came as a key event; a quick tap can fall between two polls
         POINT grab{};
+        std::optional<Rect> putBack; // a floating window it moves whole: where it was, for Esc
         int ticks = 0;
         std::vector<DragTarget> targets;
         std::optional<Guide> hot;

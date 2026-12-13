@@ -425,6 +425,7 @@ namespace docking
         Layout copy = layout;
         copy.name = name;
         copy.closedHints.clear();
+        copy.lastFloating.clear();
         fs::path path = m_user / FileNameFor(name);
 
         if (auto existing = FindByName(name); existing && !existing->stock)

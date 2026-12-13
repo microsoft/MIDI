@@ -133,6 +133,12 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     media::SolidColorBrush MainWindow::HeaderBackground(seq::ArrangeRow const& row) const
     {
+        if (row.Kind == seq::ArrangeRowKind::Lane)
+        {
+            auto parent = row;
+            parent.Kind = seq::ArrangeRowKind::Track;
+            return HeaderBackground(parent);
+        }
         // A style that draws the headers draws them behind the row (PlateHeaderRow).
         if ((row.Kind == seq::ArrangeRowKind::Track || row.Kind == seq::ArrangeRowKind::Folder || row.Kind == seq::ArrangeRowKind::Tempo) && HeadersPlated())
         {
@@ -1554,9 +1560,15 @@ namespace winrt::midisequencer::implementation
             columns.Append(column);
         };
 
-        // strip, indent (to line up under the track's name), name, value, add
-        addColumn(Pixels(4));
-        addColumn(Pixels(14.0 * static_cast<double>(row.Depth) + 22.0));
+        auto capWidth = 4.0;
+        if (auto const theme = m_headerPlates.Theme(); theme && theme->HasPart(L"header.cap"))
+        {
+            auto const cap = theme->Part(L"header.cap", {}, theme->TrackColor(track->Color));
+            capWidth = cap->Width.value_or(4.0) + cap->Margin[1] + cap->Margin[3];
+        }
+        // Keep the track's nesting and device-picture space, then indent the child by 16 pixels.
+        auto const indent = row.Depth > 0 ? 14.0 * static_cast<double>(row.Depth) - 6.0 : 0.0;
+        addColumn(Pixels(capWidth + indent + 76.0));
         addColumn(Star());
         addColumn(Auto());
         addColumn(Auto());
@@ -1567,10 +1579,12 @@ namespace winrt::midisequencer::implementation
             grid.Children().Append(element);
         };
 
-        shapes::Rectangle strip{};
-        strip.Fill(BrushFor(seq::FromRgb(track->Color)));
-        strip.Opacity(0.35);
-        place(strip, 0);
+        PlateHeaderRow(row, track, grid, nullptr, {}, nullptr);
+        shapes::Rectangle shade{};
+        shade.Fill(BrushFor(seq::Rgba(0, 0, 0, m_palette.Light ? 0.06 : 0.14)));
+        shade.IsHitTestVisible(false);
+        controls::Grid::SetColumnSpan(shade, 4);
+        grid.Children().Append(shade);
 
         controls::StackPanel info{};
         info.VerticalAlignment(xaml::VerticalAlignment::Center);
@@ -1578,6 +1592,7 @@ namespace winrt::midisequencer::implementation
         controls::TextBlock name{};
         name.Text(winrt::hstring{ LaneName(lane) });
         name.FontSize(12);
+        name.Foreground(BrushFor(m_palette.Text2));
         name.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
         name.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
         name.TextWrapping(xaml::TextWrapping::NoWrap);
@@ -1598,7 +1613,7 @@ namespace winrt::midisequencer::implementation
 
         info.Children().Append(sub);
 
-        place(info, 2);
+        place(info, 1);
 
         // The value at the playhead, in a chip like the comps'.
         controls::Grid chip{};
@@ -1621,7 +1636,7 @@ namespace winrt::midisequencer::implementation
         value.HorizontalAlignment(xaml::HorizontalAlignment::Center);
         value.Foreground(BrushFor(m_palette.Text2));
         chip.Children().Append(value);
-        place(chip, 3);
+        place(chip, 2);
 
         m_laneChips.push_back(LaneChip{ track->Id, lane.Id, value });
 
@@ -1647,7 +1662,7 @@ namespace winrt::midisequencer::implementation
             if (auto strong = weak.get()) { strong->ShowAddLaneDialog(id); }
         });
 
-        place(add, 4);
+        place(add, 3);
 
         grid.Tapped([weak = get_weak(), id = track->Id](auto&&, input::TappedRoutedEventArgs const& args)
         {

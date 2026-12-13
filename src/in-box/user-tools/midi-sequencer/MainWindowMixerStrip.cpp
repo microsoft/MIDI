@@ -31,8 +31,8 @@ namespace winrt::midisequencer::implementation
         constexpr double StripWidth = 112.0;
         constexpr double SmallKnobSize = 24.0;
         constexpr double PanKnobSize = 34.0;
-        constexpr double CapWidth = 28.0;
-        constexpr double CapHeight = 15.0;
+        constexpr double CapWidth = 30.0;
+        constexpr double CapHeight = 34.0;
         constexpr double FaderMargin = 4.0;
         constexpr int32_t MeterSegments = 24;
 
@@ -142,8 +142,8 @@ namespace winrt::midisequencer::implementation
                 look.Track = Rgba(0, 0, 0, 0.12);
                 look.Groove = Rgba(0, 0, 0, 0.16);
                 look.GrooveRim = Rgba(0, 0, 0, 0.10);
-                look.CapTop = FromRgb(0xFFFFFF);
-                look.CapBottom = FromRgb(0xDADADA);
+                look.CapTop = FromRgb(0xBDBDBD);
+                look.CapBottom = FromRgb(0x909090);
                 look.CapRim = Rgba(0, 0, 0, 0.35);
                 look.CapLine = FromRgb(0x1A1A1A);
                 look.Tick = Rgba(0, 0, 0, 0.25);
@@ -165,10 +165,10 @@ namespace winrt::midisequencer::implementation
             look.Track = Rgba(255, 255, 255, 0.13);
             look.Groove = Rgba(0, 0, 0, 0.40);
             look.GrooveRim = Rgba(255, 255, 255, 0.10);
-            look.CapTop = FromRgb(0x6A6A6A);
-            look.CapBottom = FromRgb(0x3E3E3E);
+            look.CapTop = FromRgb(0xA8A8A8);
+            look.CapBottom = FromRgb(0x747474);
             look.CapRim = Rgba(0, 0, 0, 0.55);
-            look.CapLine = Rgba(255, 255, 255, 0.85);
+            look.CapLine = FromRgb(0x242424);
             look.Tick = Rgba(255, 255, 255, 0.28);
             look.TickStrong = Rgba(255, 255, 255, 0.55);
             look.Lcd = Rgba(0, 0, 0, 0.32);
@@ -537,16 +537,37 @@ namespace winrt::midisequencer::implementation
             cap.RenderTransform(shift);
 
             shapes::Rectangle face{};
-            face.RadiusX(3);
-            face.RadiusY(3);
+            face.RadiusX(2);
+            face.RadiusY(2);
             face.Fill(TopToBottom(look.CapTop, look.CapBottom));
             face.Stroke(Brush(look.CapRim));
             face.StrokeThickness(1);
             cap.Children().Append(face);
 
+            for (auto const top : { true, false })
+            {
+                shapes::Rectangle bevel{};
+                bevel.Height(2);
+                bevel.Margin(xaml::Thickness{ 2, 2, 2, 2 });
+                bevel.VerticalAlignment(top ? xaml::VerticalAlignment::Top : xaml::VerticalAlignment::Bottom);
+                bevel.Fill(Brush(top ? seq::Rgba(255, 255, 255, 0.45) : seq::Rgba(0, 0, 0, 0.30)));
+                cap.Children().Append(bevel);
+            }
+            for (auto const offset : { -9.0, -6.0, 6.0, 9.0 })
+            {
+                shapes::Rectangle grip{};
+                grip.Height(1);
+                grip.Margin(xaml::Thickness{ 5, 0, 5, 0 });
+                grip.VerticalAlignment(xaml::VerticalAlignment::Center);
+                grip.Fill(Brush(seq::Rgba(0, 0, 0, 0.22)));
+                media::TranslateTransform move{};
+                move.Y(offset);
+                grip.RenderTransform(move);
+                cap.Children().Append(grip);
+            }
             shapes::Rectangle line{};
-            line.Height(1.4);
-            line.Margin(xaml::Thickness{ 4, 0, 4, 0 });
+            line.Height(2);
+            line.Margin(xaml::Thickness{ 2, 0, 2, 0 });
             line.VerticalAlignment(xaml::VerticalAlignment::Center);
             line.Fill(Brush(look.CapLine));
             cap.Children().Append(line);

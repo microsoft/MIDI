@@ -31,6 +31,8 @@
 //             "floating":{"name":"Meters","pinned":true,"placement":{ ... }}}]
 // A closed pane's "window" is a one-based index in "windows", or a shared reference greater than
 // that array's size when the host was removed. Zero means no host. "floating" is optional.
+// "lastFloating": [{"pane":"meter","placement":{ ... }}] is optional too: where each pane's
+// floating window was when the pane last left one, so floating the pane again puts it back.
 // Old readers ignore these entries; files without them keep the usual Open fallback.
 
 #pragma once

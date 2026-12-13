@@ -33,6 +33,8 @@ IDR_THEME_TACTILE RCDATA "Themes\\tactile.json"
 IDR_THEME_ALUMINUM RCDATA "Themes\\aluminum.json"
 IDR_THEME_VELLUM RCDATA "Themes\\vellum.json"
 
+IDR_THIRD_PARTY_NOTICES RCDATA "Notices\\ThirdPartyNotices.txt"
+
 STRINGTABLE
 BEGIN
     IDS_SEQUENCE_FILE_TYPE  "Windows MIDI Sequencer sequence"

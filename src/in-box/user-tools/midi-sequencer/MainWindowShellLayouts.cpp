@@ -20,7 +20,7 @@ namespace winrt::midisequencer::implementation
         auto const owner = get_strong();
         THROW_HR_IF(RO_E_CLOSED, m_closing);
         THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !store || m_shellLayoutStore || m_dockManager ||
-            options.layoutChanged || options.mainWindowClosing);
+            options.layoutChanged || options.mainWindowClosing || options.windowPlacesReset);
 
         // Keep the first read's policy for this window's lifetime, even if preparation fails.
         m_shellLayoutStore = std::move(store);
@@ -51,6 +51,19 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_CATCH_AND_LOG(L"Unable to report a pane layout save result.")
         };
         options.layoutChanged = [save]() noexcept { save(ShellLayoutSaveReason::Change); };
+        // Reset window positions and sizes: the main window's place from the last run goes too, so
+        // the next start doesn't bring back the place that was lost. The layout was saved just before.
+        options.windowPlacesReset = [weak = get_weak()]() noexcept
+        {
+            try
+            {
+                if (auto window = weak.get(); window && !window->m_closing && !window->m_shellChromeDetached)
+                {
+                    window->m_chrome.SavePlacement();
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to save the main window's place after resetting window positions.")
+        };
         options.mainWindowClosing = [weak = get_weak()]() noexcept
         {
             if (auto window = weak.get()) { window->BeginShellShutdown(); }

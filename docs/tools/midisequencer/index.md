@@ -97,16 +97,18 @@ Once a track has a sound, the second line of its header shows it after the devic
 
 The toolbar starts above **Arrangement**, with the clip editors below it. Each clip you open gets its own tab. Open the same clip again to return to its tab. Select **MIDI Mixer** on the toolbar to add the mixer to the bottom group. To see the mixer and an editor at the same time, move one beside the other or into its own window.
 
-- **Float a pane.** Right-click its tab and select **Float**. You can move its window to another screen.
+- **Float a pane.** Right-click its tab and select **Float**. If it has no header, such as the Settings navigation or toolbar, right-click inside the pane or press Shift+F10. The menu opens where you right-click. Controls with their own menu keep it. You can move the floating window to another screen. A pane you've floated before goes back to where its window was, at the same size. If that screen isn't connected anymore, only the size comes back. The first time, Settings floats at its usual size, the toolbar in a long, narrow window that fits all its controls on one row, and **Arrangement** at the size it has in the main window, but never smaller than other floating panes start.
+- **Move Settings together.** Drag the grip above the Settings navigation, or select its Float button, to move navigation and its attached pages together. Drag a page tab or page-group header to move only those pages. Open separate pages stay separate, even in the same window. Drop a page onto an attached page group's tabs to join it again. If you close a separate page, it goes straight back beside navigation, so it doesn't disappear. If navigation shows a different area, the page comes back when you pick its area. Docking it to a place you choose puts it there instead.
 - **Show or hide a single tab.** A pane on its own, including Stage view, fills its floating window without changing the window size. To show its tab, open the pane menu in the title bar and select **Restore layout**. Select **Fill window** to hide the tab again. The layout remembers your choice for that pane. Adding another tab shows the tab row.
-- **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes.
-- **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
+- **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes. If you change your mind while a window follows the pointer, press Esc before you let go. Everything goes back where it was.
+- **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. It works from a text box too, such as the output in the Script pane. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
 - **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list** and **Stage view**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
 - **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.
+- **Get a lost window back.** If a window is off the screen or you can't reach it, select **View**, then **Layouts**, then **Reset window positions and sizes**. You can also open the command palette, type *reset window*, and press Enter. Every window comes back onto your main screen at its usual size, including Settings and the main window. Your panes stay where they are, docked or floating. The sequencer also forgets where the windows were, so they don't go back there the next time you start it, and a pane you float again opens at its usual size. It has no shortcut, but you can give it one in **Settings > Keyboard shortcuts**.
 
 ### Command palette
 
-The command palette finds any command by name, so you don't have to know which menu it's in. Select **View**, then **Command palette**. Type part of a name, such as *score* or *save*, then press Enter or select the command. Up and Down move through the list, and Esc closes it. Each command shows its full name, where it lives, and its keys. A dimmed command can't run right now: select it to find out why. The command runs in the pane you opened the palette from, so Copy copies what you had selected there, not the palette's text. The palette has no key of its own yet. You can give it one in **Settings > Keyboard shortcuts**.
+The command palette finds any command by name, so you don't have to know which menu it's in. Select **View**, then **Command palette**, or press Ctrl+Shift+P in a sequence pane. Type part of a name, such as *score* or *save*, then press Enter or select the command. Up and Down move through the list, and Esc closes it. Each command shows its full name, where it lives, and its keys. A dimmed command can't run right now: select it to find out why. The command runs in the pane you opened the palette from, so Copy copies what you had selected there, not the palette's text. The shortcut leaves typing boxes and the Stage view alone. You can change it in **Settings > Keyboard shortcuts**.
 
 The sequencer remembers where you put your panes. It saves places for clip editors, not the clips themselves. To change how much room each part of the arrangement gets:
 
@@ -136,7 +138,7 @@ The switch at the bar's left end changes it to a plain scroll bar. Right-click t
 
 ### Choose a style
 
-Select **Edit**, then **Settings** (Ctrl+Comma by default). Settings opens in a floating window, so you can keep your sequence in view. Under **Appearance**, select **Style and color** and pick a style. Each one comes in light and dark, following the theme you choose there.
+Select **Edit**, then **Settings** (Ctrl+Comma by default), or select the gear at the right of the title bar. Settings starts in a floating window, so you can keep your sequence in view. If you dock or close it, reopening keeps its saved place. The gear brings an open Settings window forward, or focuses its navigation if you docked it. It never closes Settings. Under **Appearance**, select **Style and color** and pick a style. Each one comes in light and dark, following the theme you choose there.
 
 To match a color on your screen, turn on the custom window color and select the eyedropper. Click the color on any monitor, or press Esc to keep your current color.
 
@@ -725,9 +727,19 @@ With the stage view in focus, F11 switches its window to full screen. If it's do
 
 The stage view uses the window's style and theme. In high contrast, the pads use your high contrast colors, and the playing pad is highlighted.
 
+### Output masters
+
+The MIDI Mixer has an **Output masters** section after the track and sequence strips. It lists each output port or group the sequence currently uses. Tracks on the same port share one master. Enter a percentage in **Requested volume** to request a MIDI master-volume change for that port. This does not change any track's volume or expression.
+
+The chord output is included only when **Play chords** is on and the row has visible chords. Enabled metronome, clock and time code outputs are included too. A device used only for input has no master.
+
+Each master starts at **Unknown**. A number means only the last value you requested in this app session, not a reading or confirmation from the device. It is not saved with the song or settings, cannot be undone, and is not recorded as automation. Opening the mixer, changing songs, reconnecting a device or closing the app sends no master-volume change.
+
+This sends standard MIDI Device Control to the selected port only. The General MIDI Synth supports it, but other devices may ignore it. A device may apply it to its whole sound engine, including other groups and other apps using it. It is not an audio mixer control.
+
 ### Performance effects
 
-Hold a button while the music plays and the music changes. Let go and it goes back to where the song is now. The buttons are along the bottom of the stage view, and in a small pop-up from the **Effects** button (a lightning bolt) next to the transpose button in the transport.
+Hold a button while the music plays and the music changes. Let go and it goes back to where the song is now. The buttons are along the bottom of the stage view, and in the **Performance effects** pane opened by the **Effects** button (a lightning bolt) next to the transpose button in the transport. The pane starts floating. You can resize or dock it, and its buttons wrap to fit. Select **Effects** again to return to the same pane. Closing or moving it releases any physical holds started there.
 
 <!-- screenshot needed: the stage view's effects strip under the pads, with Repeat 1/8 held and showing its accent edge -->
 
@@ -1095,6 +1107,8 @@ You can change a note's time, channel, note, velocity and length, a controller's
 
 **Clip sources** lists every clip and how it began: recorded, drawn, generated, or imported. An imported clip keeps the name of its file and the file's copyright notice, which matters before you share or sell music that uses someone else's work.
 
+**Help** &rsaquo; **About Windows MIDI Sequencer** is about the app, not your sequence. It lists the open-source software built into the Sequencer, with each one's full license, under **Third-party notices**.
+
 ## Your sequence files
 
 Sequences are saved as `.midisequence` files in **Documents &rsaquo; MIDI Sequences**. A sequence that has been saved once saves itself again as you work, and when you close it. To save only when you choose **Save**, open **Edit** &rsaquo; **Settings**, select **Files and saving** &rsaquo; **Saving**, and turn off **Save automatically**. Closing then asks about unsaved changes. A file from a newer version of the app opens, but it can't be saved over, because it might hold settings this version doesn't know about. Use **Save as** to keep a copy.
@@ -1106,6 +1120,65 @@ To open a sequence you've used before, select **File**, then **Open recent**, or
 - A sequence that was moved, renamed or deleted shows **Not found**. Open it from its new place with **Open…**, and it's back on the list.
 
 The list and your pins are kept for your Windows account on this PC, not in the sequence files. Sharing a sequence doesn't share them.
+
+## Connect an MCP client
+
+Model Context Protocol (MCP) lets another app, such as an AI assistant, ask Sequencer to read the open song or make supported edits. **Access starts off.** Sequencer doesn't connect to an AI service itself. The client you choose controls where any data it reads goes.
+
+Open **Edit** &rsaquo; **Settings**, then **Assistance** &rsaquo; **MCP clients**. Turn on **Allow MCP connections for this Windows user**. Only programs running as your Windows user can connect. This isn't a network listener.
+
+Configure your MCP client to launch `MidiAppMcpBridge.exe`, from the folder that contains `midisequencer.exe`, with the two arguments `--app` and `midi-sequencer`. The Settings page shows the full command for your copy. Keep Sequencer open first. The bridge doesn't start the app or turn access on.
+
+Only one copy of Sequencer for your Windows user controls MCP access and saved approvals, even when access is off. Use Settings in that copy to change them. Other copies show a read-only reason and can't load or change approvals. To use MCP in a different copy, close the others, then close and reopen that copy. It reloads the saved settings before accepting connections.
+
+For a client that uses an `mcpServers` configuration, the entry looks like this. Replace the example path with the path shown in Settings:
+
+```json
+{
+  "mcpServers": {
+    "midi-sequencer": {
+      "command": "C:\\path\\to\\MidiAppMcpBridge.exe",
+      "args": ["--app", "midi-sequencer"]
+    }
+  }
+}
+```
+
+The first request from a new client asks for approval in Sequencer. **Allow this client** saves approval for its reported name, version and bridge/host details. **Deny**, closing the prompt, or leaving it unanswered for 60 seconds refuses access. A changed client version or host asks again. Client names and host details can be imitated by another program running as you; approval isn't proof of identity.
+
+Use **Revoke access** beside a client, or **Clear all saved approvals**, to remove permission. Revoking disconnects current clients; other saved approvals remain unless you clear them all. Turning the switch off closes connections but keeps saved approvals. Permissions aren't saved in a song and can't be changed with Undo. If saving fails, the page says what wasn't saved and how to recover.
+
+### What a client can do
+
+The tool list comes from Sequencer's command registry. This first version exposes only these commands:
+
+| Tool | What it does |
+| --- | --- |
+| `sequence.inspect` | Read the song's name, identity and version, track/clip/scene counts, current selection, read-only state, and Undo/Redo availability. |
+| `edit.undo`, `edit.redo` | Use the app's edit history. |
+| `track.addTrack` | Add a track. |
+| `edit.duplicate`, `edit.delete` | Duplicate or delete in the current editing context. |
+| `arrange.deleteSelection` | Delete the arrangement's current selection. |
+| `harmony.keyAndChords` | Show or hide the Key and chords row. |
+
+Edits use the same Undo history as your own edits. Commands for opening dialogs, starting playback, managing devices, or replacing the song are unavailable, as are commands without checked Undo support. Edits and Undo can still affect playback if the song is playing. Other registry commands aren't promised by this first release. Editing requests are refused while you're typing in a text control or making a drag edit.
+
+Selection-based edits use the app's current selection when the command starts, after approval. They don't lock the selection you had when the client connected. The target is a decimal document ID, not a document version or a selection ID. Clients should echo `com.microsoft.commandkit/target` from the tool list in each call's metadata. A song switch while approval is pending then rejects the old request instead of editing the new song. Without that metadata, the request uses the song open when it arrives.
+
+The bridge uses newline-delimited UTF-8 on standard input and output. It supports the [MCP 2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28) and the [2025-11-25 initialization flow](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle). A tool call returns the shared command result in both `structuredContent` and text. Canceling a request doesn't roll back an edit that already happened. A command already running can finish, but no late reply is sent.
+
+## Run a script
+
+Choose **Edit > Run script…** and paste JavaScript you trust. The Script pane starts floating and can be resized or docked. Opening it again returns to the same pane. A script can control playback and change the view. To let it change notes or other song data too, check **Let this script edit the song** for this run. Choose **Run**. You can stop it with the pane's **Stop script** button or **Edit > Stop script**. The output shows the commands it ran, the text it printed, and any errors. Moving or closing the pane keeps its text, output and running script for this app session. Switching songs or closing the app stops the script; changes already made stay in the song.
+
+Use `midi.list()` to get the commands this run can use and their argument types. Put `yield` before `midi.run()` so the script waits for the command's result before continuing. For example, this turns on the clip launcher and prints whether the command finished:
+
+```js
+const reply = yield midi.run("arrange.launcher", { on: true });
+midi.print(reply.status === "done" ? "Launcher on" : reply.error.message);
+```
+
+Scripts can't read files, open dialogs, use the network, or start programs. They aren't for playing notes on a timer. Each command keeps its usual Undo behavior: stopping a script doesn't undo earlier edits, stop playback, or take back a command that's already busy. The runner stops a script after 32 commands, 10 seconds in total, or 200 milliseconds without giving control back. Each run has its own 16 MiB JavaScript heap.
 
 ## Key commands
 
@@ -1138,6 +1211,7 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Ctrl+Y or Ctrl+Shift+Z | Redo | Everywhere |
 | Ctrl+A | Select all in the part you're editing | Text boxes, arrangement, clip editor and Key and chords row |
 | Ctrl+Comma | Open Settings or bring it forward. Press it in the floating Settings window to close it | Outside the Stage view |
+| Ctrl+Shift+P | Open the command palette | Sequence panes, except typing boxes and the Stage view |
 | F1 | Open this guide | Outside the Stage view |
 | Alt+F4 | Close the active window. Closing the main window exits the app | Native Windows shortcut |
 | Ctrl+T | Add a track | Everywhere |
@@ -1196,7 +1270,7 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Space, with no pad picked | Play, or stop if it's playing | Stage view |
 | F11 | Switch the stage window in or out of full screen | Stage view |
 | Esc | Leave full screen, or hide the pane if it's not full screen | Stage view |
-| Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Effects pop-up |
+| Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Performance effects pane |
 | Enter, on a track's M or S | Press quickly to mute or solo it. Hold it down to mute or solo it only while it's held. Space plays and stops there, as everywhere | Track list and the MIDI Mixer |
 | Arrow keys, Page Up, Page Down, Home or End, on Intensity or Variation | Move it a little, a lot, or to the bottom or top | Stage view and the MIDI Mixer |
 | V | Use the Select tool | Clip editor |

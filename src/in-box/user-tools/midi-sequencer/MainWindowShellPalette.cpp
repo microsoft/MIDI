@@ -7,7 +7,9 @@
 
 // The command palette (View > Command palette…, app.commandPalette): find any command by name and
 // run it. The list and the view are shared (CommandKit's CommandPalette.h, ShortcutsView's
-// CommandPaletteView.h). This file decides what's listed, and runs the choice.
+// CommandPaletteView.h). This file decides what's listed, and runs the choice. It lists the commands
+// AppCommand.cpp maps, and the few the docking library registers that PaletteListsRegistryCommand
+// names, such as Reset window positions and sizes.
 //
 // The palette is opened from somewhere: a pane, a selection, a text box. That place is the
 // context the command was started with, and the palette keeps it. Whether each command can run
@@ -44,6 +46,13 @@ namespace winrt::midisequencer::implementation
                 return true;
             }
         }
+
+        // Commands the docking library registers that the palette lists too, though AppCommand.cpp
+        // doesn't map them. They run through the command registry.
+        bool PaletteListsRegistryCommand(_In_ std::wstring const& id)
+        {
+            return id == L"window.resetPlacements";
+        }
     }
 
     _Use_decl_annotations_
@@ -61,7 +70,7 @@ namespace winrt::midisequencer::implementation
         query.include = [](commandkit::CommandInfo const& info)
         {
             auto const command = seq::FindCommand(info.id);
-            return command != nullptr && PaletteLists(*command);
+            return command != nullptr ? PaletteLists(*command) : PaletteListsRegistryCommand(info.id);
         };
         query.whyNot = [weak, captured](commandkit::CommandInfo const& info) -> std::wstring
         {
@@ -69,6 +78,10 @@ namespace winrt::midisequencer::implementation
             if (!window || window->m_closing || !window->m_applicationCommands)
             {
                 return std::wstring{ res::GetString(seq::CanceledMessageKey(seq::CanceledReason::Closing)) };
+            }
+            if (!seq::FindCommand(info.id))
+            {
+                return window->m_commandRegistry.WhyNot(info.id);
             }
             auto const enabled = window->m_applicationCommands->Enablement(info.id, *captured);
             return enabled.Enabled ? std::wstring{} : std::wstring{ res::GetString(enabled.ReasonKey) };
@@ -86,7 +99,16 @@ namespace winrt::midisequencer::implementation
             if (!window || window->m_closing) { return; }
             try
             {
-                window->InvokeApplicationCommandInContext(id, commandkit::Source::Line, *captured);
+                if (!seq::FindCommand(id) && PaletteListsRegistryCommand(id))
+                {
+                    commandkit::RunOptions options{};
+                    options.source = commandkit::Source::Line;
+                    window->m_commandRegistry.Start(id, std::move(options));
+                }
+                else
+                {
+                    window->InvokeApplicationCommandInContext(id, commandkit::Source::Line, *captured);
+                }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to run a command from the command palette.")
         };

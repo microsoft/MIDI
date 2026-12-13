@@ -14,6 +14,7 @@
 #include "PlacementIdentity.h"
 #include "ResourceCopyPath.h"
 #include "SequenceEdits.h"
+#include "SequencerAutomation.h"
 #include "Strings.h"
 
 #include <algorithm>
@@ -1115,8 +1116,7 @@ void AppCommandTests::LauncherIsOneStateForMenuButtonAndKey()
 
 void AppCommandTests::CommandPaletteRunsWhereItWasOpened()
 {
-    // View > Command palette… has no key until one is chosen. It asks the person, so a script
-    // can't open it.
+    // The palette asks the person, so a script can't open it.
     auto const& info = Command(L"app.commandPalette");
     VERIFY_IS_TRUE(info.Operation == ApplicationCommand::ShowCommandPalette);
     VERIFY_IS_TRUE(info.Scope == CommandScope::Window);
@@ -1124,7 +1124,8 @@ void AppCommandTests::CommandPaletteRunsWhereItWasOpened()
     VERIFY_IS_FALSE(info.ReplacesSong);
     VERIFY_IS_TRUE(info.HasDialog);
     VERIFY_IS_TRUE(info.GroupKey == std::wstring_view{ L"CommandGroupView" });
-    VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
+    commandkit::KeyChord const paletteKey{ 'P', commandkit::Ctrl | commandkit::Shift };
+    VERIFY_IS_TRUE(info.DefaultKey == paletteKey);
     VERIFY_IS_TRUE(info.AlternateDefaultKey == commandkit::KeyChord{});
     VERIFY_IS_FALSE(UsesShellCommand(info.Operation, WithSong()));
 
@@ -1135,7 +1136,7 @@ void AppCommandTests::CommandPaletteRunsWhereItWasOpened()
     auto const registered = registry.Find(L"app.commandPalette");
     VERIFY_IS_NOT_NULL(registered);
     VERIFY_IS_TRUE(registered->hasDialog);
-    VERIFY_IS_TRUE(registered->defaults.empty());
+    VERIFY_IS_TRUE(registered->defaults == std::vector{ commandkit::Shortcut{ { paletteKey } } });
 
     // While it's open, focus is in its search box. The palette was opened from somewhere else,
     // and that's the context it gets, as a menu item does.
@@ -1150,7 +1151,7 @@ void AppCommandTests::CommandPaletteRunsWhereItWasOpened()
 
 void AppCommandTests::RequestsStayInsideTheWindow()
 {
-    // Nothing listens for requests yet. This is the policy whatever adds a way in will use.
+    // The shared request policy remains stricter than interactive command routing.
     auto const refusal = [](wchar_t const* id, RequestLevel level) { return std::wstring{ RequestRefusalKey(Command(id), level) }; };
     VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestListOnly"), refusal(L"transport.playStop", RequestLevel::List));
     VERIFY_ARE_EQUAL(std::wstring{}, refusal(L"transport.playStop", RequestLevel::Play));
@@ -1256,6 +1257,89 @@ void AppCommandTests::RequestsStayInsideTheWindow()
     run = start(LR"({"format": 1, "target": "song:2", "steps": [{"command": "transport.stop"}]})");
     VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
     VERIFY_ARE_EQUAL(before + 4, host.Requests.size());
+}
+
+void AppCommandTests::McpRequiresVerifiedUndoAndLeavesTypingAlone()
+{
+    CommandHost host;
+    commandkit::CommandRegistry registry;
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    auto context = WithSong();
+    auto const text = [](std::wstring_view key) { return std::wstring{ key }; };
+    auto const target = [&] { return std::to_wstring(context.Document); };
+    auto const policy = MakeMcpRequestPolicy(target, [&] { return context; }, text);
+    std::set<std::wstring> const supported{
+        L"edit.undo", L"edit.redo", L"track.addTrack", L"edit.duplicate",
+        L"edit.delete", L"arrange.deleteSelection", L"harmony.keyAndChords" };
+    for (auto const* command : registry.Commands())
+    {
+        VERIFY_IS_TRUE(policy.allow(*command).empty() == supported.contains(command->id), command->id.c_str());
+    }
+    commandkit::CommandInfo unknown;
+    unknown.id = L"unknown.mutation";
+    unknown.changesProject = false;
+    VERIFY_IS_FALSE(policy.allow(unknown).empty());
+    commandkit::CommandInfo inspect;
+    inspect.id = SequenceInspectionCommandId;
+    context.Focus = FocusedPart::Text;
+    VERIFY_IS_TRUE(policy.allow(inspect).empty());
+    for (auto const& id : supported)
+    {
+        VERIFY_ARE_EQUAL(std::wstring{ L"McpTypingHasFocus" }, policy.allow(*registry.Find(id)));
+    }
+    context.Focus = FocusedPart::Timeline;
+    context.GestureActive = true;
+    VERIFY_ARE_EQUAL(std::wstring{ GestureMessageKey }, policy.allow(*registry.Find(L"edit.undo")));
+    VERIFY_IS_TRUE(policy.allow(inspect).empty());
+    inspect.hasDialog = true;
+    VERIFY_IS_FALSE(policy.allow(inspect).empty());
+    inspect.hasDialog = false;
+    inspect.changesProject = true;
+    VERIFY_IS_FALSE(policy.allow(inspect).empty());
+    VERIFY_IS_FALSE(MakeRequestPolicy(RequestLevel::Play, target, text).allow(inspect).empty());
+    inspect.changesProject = false;
+    VERIFY_IS_FALSE(MakeRequestPolicy(RequestLevel::List, target, text).allow(inspect).empty());
+    VERIFY_IS_TRUE(MakeRequestPolicy(RequestLevel::Play, target, text).allow(inspect).empty());
+    VERIFY_IS_TRUE(MakeRequestPolicy(RequestLevel::Edit, target, text).allow(inspect).empty());
+}
+
+void AppCommandTests::SequenceInspectionUsesSharedRequestResults()
+{
+    commandkit::CommandRegistry registry;
+    SequenceInspection snapshot{
+        .Document = Open, .Version = UINT64_MAX, .Name = L"Quoted \"song\" \u266a",
+        .Tracks = 3, .Clips = 7, .Scenes = 2, .SelectedPlacements = 4,
+        .SelectedTrack = L"track-2", .ReadOnly = true, .CanUndo = true, .CanRedo = false };
+    auto const text = [](std::wstring_view key) { return std::wstring{ key }; };
+    VERIFY_IS_TRUE(RegisterSequenceInspection(registry, [&] { return snapshot; }, text));
+    auto const policy = MakeRequestPolicy(RequestLevel::Play,
+        [&] { return std::to_wstring(snapshot.Document); }, text);
+    commandkit::Request request;
+    request.target = std::to_wstring(Open);
+    request.steps.push_back({ SequenceInspectionCommandId, {} });
+    auto run = commandkit::RequestRun::Start(registry, request, policy, commandkit::Source::Script);
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, run->Steps().size());
+    auto const& value = run->Steps().front().result;
+    VERIFY_ARE_EQUAL(size_t{ 10 }, value.AsRecord().size());
+    VERIFY_ARE_EQUAL(std::to_wstring(Open), value.Field(L"target").AsText());
+    VERIFY_ARE_EQUAL(std::wstring{ L"18446744073709551615" }, value.Field(L"documentVersion").AsText());
+    VERIFY_ARE_EQUAL(snapshot.Name, value.Field(L"name").AsText());
+    VERIFY_IS_TRUE(value.Field(L"trackCount").GetKind() == commandkit::Value::Kind::Int);
+    VERIFY_ARE_EQUAL(int64_t{ 3 }, value.Field(L"trackCount").AsInt());
+    VERIFY_ARE_EQUAL(int64_t{ 7 }, value.Field(L"clipCount").AsInt());
+    VERIFY_ARE_EQUAL(int64_t{ 2 }, value.Field(L"sceneCount").AsInt());
+    VERIFY_ARE_EQUAL(std::wstring{ L"track-2" }, value.Field(L"selection").Field(L"trackId").AsText());
+    VERIFY_ARE_EQUAL(int64_t{ 4 }, value.Field(L"selection").Field(L"placementCount").AsInt());
+    VERIFY_IS_TRUE(value.Field(L"readOnly").AsBool());
+    VERIFY_IS_TRUE(value.Field(L"canUndo").AsBool());
+    VERIFY_IS_FALSE(value.Field(L"canRedo").AsBool());
+    snapshot.Document = Open + 1;
+    run = commandkit::RequestRun::Start(registry, request, policy, commandkit::Source::Api);
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::WrongTarget);
+    snapshot.Document = NoDocument;
+    VERIFY_ARE_EQUAL(std::wstring{ NoSongMessageKey }, registry.WhyNot(SequenceInspectionCommandId));
 }
 
 void AppCommandTests::AboutKeepsItsCapturedHost()
@@ -1838,6 +1922,7 @@ void AppCommandTests::DocumentedKeysUseOnlyEffectiveBindings()
         { L"tempo.tapTempo", { 'T', commandkit::None }, ApplicationCommand::TapTempo },
         { L"transport.positionDisplay", { 'G', commandkit::Ctrl }, ApplicationCommand::ShowPositionEntry },
         { L"track.addTrack", { 'T', commandkit::Ctrl }, ApplicationCommand::AddTrack },
+        { L"app.commandPalette", { 'P', commandkit::Ctrl | commandkit::Shift }, ApplicationCommand::ShowCommandPalette },
         { L"arrange.deleteSelection", { 0x2e, commandkit::None }, ApplicationCommand::DeleteArrangementSelection },
         { L"edit.duplicate", { 'D', commandkit::Ctrl }, ApplicationCommand::Duplicate },
         { L"clipboard.pasteAsNewPatternLane", { 'V', commandkit::Ctrl | commandkit::Shift }, ApplicationCommand::PasteAsNewPatternLane },

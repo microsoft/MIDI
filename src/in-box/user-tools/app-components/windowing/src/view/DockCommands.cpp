@@ -473,7 +473,7 @@ namespace docking::ui
         }
 
         std::wstring name = GroupName(group);
-        return Change([&](Layout& l)
+        return CloseChange(closable, [&](Layout& l)
             {
                 bool any = false;
 
@@ -490,7 +490,7 @@ namespace docking::ui
     bool DockManager::CloseFloatingWindow(WindowId window)
     {
         std::wstring name = WindowName(window);
-        return Change([&](Layout& l) { return l.CloseWindow(window); }, text::Format(L"NameClosed", { name }));
+        return CloseChange(m_layout.Panes(window), [&](Layout& l) { return l.CloseWindow(window); }, text::Format(L"NameClosed", { name }));
     }
 
     _Use_decl_annotations_
@@ -784,6 +784,19 @@ namespace docking::ui
         simple(L"window.keyboardMove", text::Get(L"WindowKeyboardMoveName"), L"MovePaneWithTheKeyboard", text::Get(L"GroupWindowPanes"), text::Get(L"WindowKeyboardMoveDescription"), {}, false, [this] { StartKeyboardMove(m_focusedPane, false); });
         simple(L"window.undoLayout", text::Get(L"WindowUndoLayoutName"), L"UndoLayoutChange", text::Get(L"GroupWindowLayouts"), text::Get(L"WindowUndoLayoutDescription"), {}, false, [this] { Undo(); });
         simple(L"window.redoLayout", text::Get(L"WindowRedoLayoutName"), L"RedoLayoutChange", text::Get(L"GroupWindowLayouts"), text::Get(L"WindowRedoLayoutDescription"), {}, false, [this] { Redo(); });
+
+        // No default key: a recovery command, reached from the command palette or a menu, and the
+        // user can give it one.
+        withParams(L"window.resetPlacements", text::Get(L"WindowResetPlacementsName"), L"ResetWindowPositionsAndSizes", text::Get(L"GroupWindowLayouts"), text::Get(L"WindowResetPlacementsDescription"), {}, false, {},
+            [this](commandkit::Context& c) -> commandkit::Task
+            {
+                if (!ResetWindowPlacements())
+                {
+                    c.Fail(text::Get(L"WindowPlacementsCantReset"));
+                }
+
+                co_return {};
+            });
 
         // ---- moves a mouse can make, with the same arguments
         withParams(L"window.moveTab", text::Get(L"WindowMoveTabName"), L"MoveTab", text::Get(L"GroupWindowTabs"), text::Get(L"WindowMoveTabDescription"), {}, false,

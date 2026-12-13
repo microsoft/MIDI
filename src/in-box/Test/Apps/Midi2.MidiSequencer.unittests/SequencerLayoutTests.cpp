@@ -66,6 +66,31 @@ void SequencerLayoutTests::FixedPanesUseTheirDefaultHosts()
     VERIFY_IS_TRUE(missingFixed.IsTidy());
 }
 
+void SequencerLayoutTests::ToolsFloatFirstAndRetainTheirDockedPlacement()
+{
+    for (auto const& pane : { L"pane.script", L"pane.effects" })
+    {
+        auto layout = MakeDefaultSequencerLayout(false);
+        VERIFY_IS_FALSE(layout.Contains(pane));
+        VERIFY_IS_TRUE(layout.Open(pane, PlaceFixedSequencerPane));
+        auto const floating = layout.Find(pane)->window;
+        VERIFY_ARE_NOT_EQUAL(layout.MainWindow()->id, floating);
+        VERIFY_IS_TRUE(layout.Open(pane, PlaceFixedSequencerPane));
+        VERIFY_ARE_EQUAL(floating, layout.Find(pane)->window);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+        VERIFY_IS_TRUE(layout.OpenBeside(pane, L"pane.arrangement", docking::Side::Right));
+        auto const group = layout.Find(pane)->group;
+        auto saved = MakeStoredSequencerLayout(layout);
+        VERIFY_ARE_EQUAL(group, saved.Find(pane)->group);
+        VERIFY_IS_TRUE(saved.Close(pane));
+        VERIFY_IS_TRUE(saved.Open(pane, PlaceFixedSequencerPane));
+        VERIFY_ARE_EQUAL(saved.MainWindow()->id, saved.Find(pane)->window);
+        VERIFY_IS_TRUE(saved.Contains(pane));
+        VERIFY_IS_TRUE(saved.Open(pane, PlaceFixedSequencerPane));
+        VERIFY_IS_TRUE(saved.IsTidy());
+    }
+}
+
 void SequencerLayoutTests::EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout()
 {
     docking::Layout live{};
@@ -149,6 +174,24 @@ void SequencerLayoutTests::ReferencesDoNotRetainDocumentIds()
     VERIFY_IS_TRUE(stored.closedHints.at(L"pane.stage").nextTo.empty());
     VERIFY_ARE_EQUAL(size_t{ 3 }, live.closedHints.size());
     VERIFY_ARE_EQUAL(size_t{ 4 }, live.MainWindow()->collapsed.front().beside.size());
+}
+
+void SequencerLayoutTests::EditorsDoNotKeepWhereTheyLastFloated()
+{
+    docking::Layout live{};
+    live.SetMainRoot(docking::Layout::MakeGroup({ L"pane.clipEditor:first", L"pane.arrangement" }));
+    docking::Placement placement{};
+    placement.bounds = { 200, 100, 900, 600 };
+    live.lastFloating[L"pane.clipEditor:first"] = placement;
+    live.lastFloating[L"pane.clipEditorSlot:saved"] = placement;
+    live.lastFloating[L"pane.mixer"] = placement;
+    live.lastFloating[L"settings:tree"] = placement;
+
+    auto const stored = MakeStoredSequencerLayout(live);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, stored.lastFloating.size());
+    VERIFY_IS_TRUE(stored.lastFloating.at(L"pane.mixer") == placement);
+    VERIFY_IS_TRUE(stored.lastFloating.at(L"settings:tree") == placement);
+    VERIFY_ARE_EQUAL(size_t{ 4 }, live.lastFloating.size());
 }
 
 void SequencerLayoutTests::SlotsSurviveSavingAgain()

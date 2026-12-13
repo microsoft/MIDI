@@ -338,6 +338,8 @@ namespace midisequencer
         // Shows or hides the arrangement's clip launcher in this window.
         SetLauncherShown,
         ShowCommandPalette,
+        RunCommandScript,
+        StopCommandScript,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
@@ -428,7 +430,8 @@ namespace midisequencer
 
     // The policy for a sender at this level. A request must name the target currentTarget gives
     // when it's checked, which can't be empty, and may run only what RequestRefusalKey allows. A
-    // command that isn't in this catalog, such as a pane command, is refused. currentTarget is
+    // command that isn't in this catalog, such as a pane command, is refused, except for the
+    // read-only sequence.inspect command at Play and Edit levels. currentTarget is
     // called before the first step and again before each later one, so a request stops if the
     // song changes while one of its steps waits. text turns a resource key into words.
     commandkit::RequestPolicy MakeRequestPolicy(

@@ -111,6 +111,7 @@ namespace winrt::midisequencer::implementation
             auto const window = weak.get();
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing || !window->m_sequencerSettingsPages);
             if (auto state = window->MakeSettingsStatePage(page)) { return state; }
+            if (auto mcp = window->MakeMcpSettingsPage(page)) { return mcp; }
             return window->m_sequencerSettingsPages->MakeCustomTab(page);
         };
         host.makePane = [weak](settingskit::Tab const& tab) -> xaml::UIElement
@@ -234,6 +235,27 @@ namespace winrt::midisequencer::implementation
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || m_dockManager.get() != manager);
         }
+    }
+
+    seq::CommandResult MainWindow::ShowShellSettings() noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const manager = m_dockManager;
+            auto const settings = m_settingsWindow;
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!manager || !settings) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            if (!settings->IsOpen()) { return ToggleShellSettings(); }
+            manager->FocusPane(L"settings:tree");
+            if (m_closing || manager != m_dockManager || settings != m_settingsWindow)
+            {
+                return seq::CommandCanceled(seq::CanceledReason::Superseded);
+            }
+            return seq::CommandDone();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring Settings forward.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The Settings pane could not be shown.");
     }
 
     seq::CommandResult MainWindow::ToggleShellSettings() noexcept

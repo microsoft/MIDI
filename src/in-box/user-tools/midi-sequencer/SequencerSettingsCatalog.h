@@ -49,6 +49,8 @@ namespace midisequencer
         inline constexpr wchar_t StudioSetupTab[]{ L"midi.studioSetup" };
         inline constexpr wchar_t ClockTab[]{ L"midi.clock" };
         inline constexpr wchar_t AssistantTab[]{ L"assistance.assistant" };
+        inline constexpr wchar_t McpTab[]{ L"assistance.mcp" };
+        inline constexpr wchar_t McpPage[]{ L"app.mcpPermissions" };
 
         // Tab::custom values. The app draws these tabs itself; with no drawing, the window lists
         // the tab's settings.

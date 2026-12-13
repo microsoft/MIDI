@@ -85,7 +85,9 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="SettingsParts.h" />
     <ClInclude Include="SettingsTitleLayout.h" />
+    <ClInclude Include="SettingsPaneLayout.h" />
     <ClInclude Include="SettingsView.h" />
+    <ClInclude Include="McpSettingsView.h" />
     <ClInclude Include="SettingsViewText.h" />
   </ItemGroup>
   <ItemGroup>
@@ -96,6 +98,7 @@
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SettingsPage.cpp" />
+    <ClCompile Include="McpSettingsView.cpp" />
     <ClCompile Include="SettingsParts.cpp" />
     <ClCompile Include="SettingsSearch.cpp" />
     <ClCompile Include="SettingsTree.cpp" />
