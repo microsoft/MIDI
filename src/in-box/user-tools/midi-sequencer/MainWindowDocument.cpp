@@ -646,22 +646,25 @@ namespace winrt::midisequencer::implementation
 
         try
         {
-            auto prepared = PrepareSongTransition();
-            if (!prepared.IsDone())
-            {
-                complete(std::move(prepared));
-                co_return;
-            }
-
             auto const extension = std::filesystem::path{ path }.extension().wstring();
 
             if (_wcsicmp(extension.c_str(), L".midisequence") != 0)
             {
                 // A MIDI file from Explorer: a new sequence made from it.
+                auto prepared = PrepareSongTransition();
+                if (!prepared.IsDone())
+                {
+                    complete(std::move(prepared));
+                    co_return;
+                }
+
                 ImportFile(path, complete);
                 co_return;
             }
 
+            // A sequence file is read before the song that's open is touched: pending edits are
+            // finished only after the read says the file can replace it (below), so a file from a
+            // newer version changes nothing.
             seq::Sequence doc{};
             seq::SequenceReadResult result{};
             bool parsed{ false };
