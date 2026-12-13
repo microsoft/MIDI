@@ -44,5 +44,7 @@ public:
     TEST_METHOD(EventLanesRoundTripThroughTheFile);
     TEST_METHOD(MakeNotesCarriesTheEventMessages);
     TEST_METHOD(OnlyEditsThatAddADuplicateTargetAreRefused);
+    TEST_METHOD(EventLanesMatchingAutomationOnlyWarn);
+    TEST_METHOD(MusicXmlReportsEventStepsAsLeftOut);
     TEST_METHOD(EventLaneEditsUndoAndFollowTheStepCount);
 };

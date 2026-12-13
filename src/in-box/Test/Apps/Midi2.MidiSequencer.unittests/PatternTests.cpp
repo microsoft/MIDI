@@ -8,6 +8,7 @@
 #include "PatternTests.h"
 #include "SequenceTestData.h"
 
+#include "MusicXmlExport.h"
 #include "SequenceEdits.h"
 #include "SequencePattern.h"
 #include "SequencePatternEvents.h"
@@ -1061,6 +1062,64 @@ void PatternTests::OnlyEditsThatAddADuplicateTargetAreRefused()
     VERIFY_ARE_EQUAL(uint8_t{ 5 }, routed[0].Channel);
     VERIFY_ARE_EQUAL(std::wstring{ L"t-1" }, routed[0].TrackId);
     VERIFY_ARE_EQUAL(size_t{ 2 }, EventMessages(sequence, 0, Bar).size());
+}
+
+void PatternTests::EventLanesMatchingAutomationOnlyWarn()
+{
+    auto pattern = MakeDrumPattern();
+    pattern.EventLanes = { EventLane(LaneTarget::Controller, 74, 1, { EventOn(0, 1) }) };
+
+    auto sequence = PatternSequence(pattern, 1);
+    auto const clipId = sequence.Clips[0].Id;
+    sequence.Tracks[0].Destination.Channel = -1;
+
+    auto lane = MakeLane(LaneTarget::Controller, 74, 2);
+    lane.Id = L"auto-1";
+    lane.Points = { LanePoint{ 0, 0x10000000, false } };
+    sequence.Tracks[0].Lanes.push_back(lane);
+
+    // Another channel isn't the same message, and a lane without points sends nothing.
+    VERIFY_IS_TRUE(FindEventCollisions(sequence).empty());
+
+    sequence.Tracks[0].Lanes[0].Channel = 1;
+    sequence.Tracks[0].Lanes.push_back(MakeLane(LaneTarget::Controller, 74, 1));
+
+    auto const warned = FindEventCollisions(sequence);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, warned.size());
+    VERIFY_IS_TRUE(warned[0].WithAutomation);
+    VERIFY_ARE_EQUAL(std::wstring{ L"auto-1" }, warned[0].SecondLaneId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-1" }, warned[0].TrackId);
+    VERIFY_ARE_EQUAL(uint8_t{ 1 }, warned[0].Channel);
+
+    // The clip's own automation counts too, and nothing mutes the event or the lane: both play.
+    sequence.Tracks[0].Lanes.clear();
+    sequence.Clips[0].Lanes.push_back(lane);
+    sequence.Clips[0].Lanes[0].Channel = 1;
+    VERIFY_ARE_EQUAL(size_t{ 1 }, FindEventCollisions(sequence).size());
+    VERIFY_IS_FALSE(EventMessages(sequence, 0, Bar).empty());
+
+    // An edit is never refused for it.
+    auto edited = *sequence.Clips[0].Pattern;
+    edited.EventLanes[0].Steps[0].Value = 5;
+    VERIFY_IS_FALSE(FindNewEventCollision(sequence, clipId, *sequence.Clips[0].Pattern, edited).has_value());
+
+    // A muted event lane sends nothing, so there's nothing to warn about.
+    sequence.Clips[0].Pattern->EventLanes[0].Muted = true;
+    VERIFY_IS_TRUE(FindEventCollisions(sequence).empty());
+}
+
+void PatternTests::MusicXmlReportsEventStepsAsLeftOut()
+{
+    auto pattern = MakeDrumPattern();
+    pattern.EventLanes = { EventLane(LaneTarget::Controller, 74, 0, { EventOn(0, 1), EventOn(4, 2) }) };
+
+    auto const exported = ExportMusicXml(PatternSequence(pattern, 1), {}, MusicXmlText{});
+    VERIFY_IS_TRUE(exported.Succeeded);
+
+    // A score has no controllers: each step is one message left out, and the notes still go out.
+    auto const noEvents = ExportMusicXml(PatternSequence(MakeDrumPattern(), 1), {}, MusicXmlText{});
+    VERIFY_ARE_EQUAL(noEvents.LeftOut.SkippedMessages + 2, exported.LeftOut.SkippedMessages);
+    VERIFY_IS_TRUE(exported.LeftOut.Any());
 }
 
 void PatternTests::EventLaneEditsUndoAndFollowTheStepCount()

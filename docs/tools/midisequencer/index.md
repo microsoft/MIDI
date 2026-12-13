@@ -340,6 +340,30 @@ Select or right-click a lane's name to open its menu. With a step selected, Shif
 
 Copy steps also puts a text picture of the lane on the clipboard, which you can paste into a message. The sequencer doesn't read that text back.
 
+### Event lanes: controllers, bend and programs
+
+<!-- screenshot needed: a drum pattern with two event lanes under the drum lanes (a CC 74 lane and a pitch bend lane) with value bars in the steps, the + Add an event lane row, and the step settings showing a value -->
+
+A pattern can change more than notes. An **event lane** is a row of steps under the note lanes. Each step that's on sends one message, such as a controller value, a pitch bend, a channel pressure, or a program change. Use them for a filter that opens on a beat, a bend on the last step, or a program change at the start of a bar. The notes and their lanes aren't changed. A pattern can have event lanes and no note lanes at all.
+
+- **To add a lane**, select **+ Add an event lane** under the lanes. Pick **Control change (CC)**, **Pitch bend**, **Channel pressure**, **Program change**, **Registered parameter** or **Assignable parameter**, and what it changes. A name is optional. The channel box shows when the track keeps each message's own channel.
+- **To turn a step on**, pick **Draw** and click it. It starts in the middle of the range. A program step starts at program 1. With **Erase**, a click turns it off.
+- **To set a value**, drag up or down on a step that's on. The bar in the cell is as tall as the value. Or select the step and type it in the step settings: a percent, plus or minus 100 for pitch bend, or a program from 1 to 128, the same as in automation lanes.
+- **The step settings** also have **Chance (%)**, **Condition** and **Nudge (ticks)**. They work the way they do for a note step.
+- **The lane's header** shows its name, what it sends and its length. Select **M** to mute it. Select or right-click the name for its menu: **Rename lane…**, **Lane timing…**, **Mute lane**, shift, reverse, clear, copy and paste, **Steps**, move up and down, and delete. A copy of an event lane only pastes into an event lane, never into a note lane.
+
+Each step sends its message once, where it lands after the pattern's swing and groove, the lane's push and the step's nudge. There's no length, velocity, ratchet or flam, and Humanize leaves event steps alone, so a controller change plays exactly where you drew it. When an event and a note land on the very same tick, the event goes first. Event steps play the same every time, because chance comes from the clip's seed.
+
+A value stays until something else changes it: another event step, the matching automation lane when it changes, or when the automation starts again at the start of a clip, a jump or a loop. If a track or a clip has an automation lane that sends the same message on the same channel, the sequencer warns you. Both still play.
+
+Two event lanes in one pattern can't send the same message on the same channel from one track. A change that would do that is refused, and the message names the lane. A track that sets every message to one channel can make two lanes the same. If your song already has that, or a file or a track change makes it, the sequencer warns you once and plays both lanes, in the order they're listed. Nothing else is blocked.
+
+When you start playing in the middle of a song, event steps from before that point aren't sent. Playback doesn't catch the device up on them. **Make notes** and Standard MIDI File and MIDI clip file export keep event messages. A MusicXML file has no controllers, so the export leaves them out and counts them in its report.
+
+A song with event lanes is saved in a newer file format. An older sequencer warns that the song is from a newer version, and doesn't know what event lanes are. A starter template keeps a pattern's event lanes when you replace its steps.
+
+From the keyboard, press Down from the last drum lane to go to the first event lane. In a melodic pattern, press Page Down. In an event lane, Left and Right move between steps, and Up and Down move between lanes. Space and Enter turn a step on or off, and Delete turns it off. Ctrl+Up and Ctrl+Down change the value of a step that's on, by a percent, a program or a bend step (add Shift for ten). Ctrl+Left and Ctrl+Right nudge it, and Alt+Left and Alt+Right shift the lane. Ctrl+C, Ctrl+V and Ctrl+Shift+V copy and paste, and the menu key or Shift+F10 opens the lane's menu. Each change is one step to undo.
+
 ### Humanize patterns and generators
 
 <!-- screenshot needed: the Humanize button at the top of a pattern, with its pop-up open -->

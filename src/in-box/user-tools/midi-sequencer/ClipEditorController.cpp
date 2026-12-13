@@ -812,7 +812,7 @@ namespace winrt::midisequencer::implementation
             {
                 if (view->Root() == content && !view->m_retired && m_clipEditors.FindTarget(view->m_target))
                 {
-                    seq::FocusState focus{ seq::FocusArea::Main, view->Focus(), view->m_patternStepByKeys && view->m_pattern.HasSelection() };
+                    seq::FocusState focus{ seq::FocusArea::Main, view->Focus(), view->m_patternStepByKeys && view->m_pattern.HasAnySelection() };
                     return !seq::WindowHandlesKey(seq::RouteKey(focus, { static_cast<uint32_t>(key), control }));
                 }
             }

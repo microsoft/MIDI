@@ -569,6 +569,8 @@
     </ClCompile>
     <ClCompile Include="MainWindowPatternTiming.cpp" />
     <ClCompile Include="PatternEditorTiming.cpp" />
+    <ClCompile Include="PatternEditorEvents.cpp" />
+    <ClCompile Include="MainWindowPatternEvents.cpp" />
     <ClCompile Include="SequencePatternDynamics.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

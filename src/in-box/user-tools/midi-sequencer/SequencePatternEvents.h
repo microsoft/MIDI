@@ -39,6 +39,14 @@ namespace midisequencer
     // parameter's bank * 128 + index, and 0 for the targets that have none.
     uint16_t EventLaneNumber(_In_ LaneTarget target, _In_ uint16_t number) noexcept;
 
+    // A lane's value as people see and type it: percent, plus or minus from the center for pitch
+    // bend, and the program counted from 1. The automation lanes and the event lanes share these,
+    // so a program is always the scaled-up 32-bit value of its 7-bit number.
+    double LaneValueToUnits(_In_ LaneTarget target, _In_ uint32_t value) noexcept;
+
+    // The value for units someone typed, or nothing when they're out of range.
+    std::optional<uint32_t> UnitsToLaneValue(_In_ LaneTarget target, _In_ double units) noexcept;
+
     // An empty lane for a target, with a new id.
     PatternEventLane MakePatternEventLane(_In_ LaneTarget target, _In_ uint16_t number, _In_ uint8_t channel, _In_ uint16_t stepCount);
 
@@ -55,6 +63,10 @@ namespace midisequencer
     uint16_t LaneStepCount(_In_ PatternSettings const& pattern, _In_ PatternEventLane const& lane) noexcept;
     uint64_t LaneStepsPerPass(_In_ PatternSettings const& pattern, _In_ PatternEventLane const& lane) noexcept;
     uint8_t LaneSwing(_In_ PatternSettings const& pattern, _In_ PatternEventLane const& lane) noexcept;
+
+    // Gives an event lane a step size of its own, or the pattern's with 0, as SetLaneStepTicks
+    // does for a drum lane. A lane whose steps filled the pass before still does after.
+    void SetEventLaneStepTicks(_Inout_ PatternSettings& pattern, _In_ size_t lane, _In_ int64_t stepTicks) noexcept;
 
     // A new number of steps or step size for the pattern, for its event lanes: they follow the
     // way a drum lane does. Called by SetPatternStepCount and SetPatternStepTicks with the lanes'
@@ -153,6 +165,12 @@ namespace midisequencer
         uint16_t Number{ 0 };
         uint8_t Channel{ 0 };
 
+        // Set when SecondLaneId is an automation lane of the track or the clip that sends the same
+        // thing as the event lane FirstLaneId, rather than another event lane. Both play, and the
+        // event's value holds until that automation next changes it or sends it again. This is
+        // only ever reported by FindEventCollisions: no edit is refused for it.
+        bool WithAutomation{ false };
+
         bool operator==(PatternEventCollision const&) const = default;
     };
 
@@ -164,7 +182,8 @@ namespace midisequencer
         _In_ std::wstring_view clipId,
         _In_ PatternSettings const& pattern);
 
-    // Every collision in the sequence: what a loaded file or a route change is warned about.
+    // Every collision in the sequence, and every event lane that sends what automation of its track
+    // or clip also sends (WithAutomation): what a loaded file or a route change is warned about.
     std::vector<PatternEventCollision> FindEventCollisions(_In_ Sequence const& sequence);
 
     // The first collision `after` has that `before` didn't, so only an edit that brings one in is

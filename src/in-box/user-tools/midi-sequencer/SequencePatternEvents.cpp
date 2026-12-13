@@ -36,10 +36,11 @@ namespace midisequencer
 
         // The words that say what a lane sends once a track's destination has set the group and the
         // channel. The value doesn't matter: only the first word names the target.
-        uint32_t SentWord(_In_opt_ TrackDestination const* destination, _In_ PatternEventLane const& lane) noexcept
+        uint32_t SentWord(_In_opt_ TrackDestination const* destination, _In_ LaneTarget target, _In_ uint16_t number, _In_ uint8_t channel) noexcept
         {
             ClipEvent event{};
-            BuildEventMessage(lane, 0, event);
+            event.WordCount = 2;
+            BuildTargetMessage(target, number, channel, 0, event.Words.data());
 
             if (destination != nullptr)
             {
@@ -47,6 +48,96 @@ namespace midisequencer
             }
 
             return event.Words[0];
+        }
+
+        uint32_t SentWord(_In_opt_ TrackDestination const* destination, _In_ PatternEventLane const& lane) noexcept
+        {
+            return SentWord(destination, lane.Target, lane.Number, lane.Channel);
+        }
+
+        // The tracks that play a clip, from their timelines or their slots.
+        std::vector<Track const*> TracksPlaying(_In_ Sequence const& sequence, _In_ std::wstring_view clipId)
+        {
+            std::vector<Track const*> tracks{};
+
+            ForEachTrack(sequence, [&](Track const& track, size_t)
+            {
+                if (track.IsFolder)
+                {
+                    return true;
+                }
+
+                auto const uses = std::any_of(track.Timeline.begin(), track.Timeline.end(), [clipId](Placement const& placement) { return placement.ClipId == clipId; }) ||
+                    std::any_of(track.Slots.begin(), track.Slots.end(), [clipId](std::wstring const& slot) { return slot == clipId; });
+
+                if (uses)
+                {
+                    tracks.push_back(&track);
+                }
+
+                return true;
+            });
+
+            return tracks;
+        }
+
+        // An event lane against automation of its track or its clip that sends the same message, as
+        // one track hears them. Both play, so this is only for a warning.
+        void CollectAutomationOverlaps(
+            _In_ Clip const& clip,
+            _In_opt_ Track const* track,
+            _Inout_ std::vector<PatternEventCollision>& collisions)
+        {
+            auto const destination = track != nullptr ? &track->Destination : nullptr;
+
+            for (auto const& event : clip.Pattern->EventLanes)
+            {
+                if (event.Muted)
+                {
+                    continue;
+                }
+
+                auto const word = SentWord(destination, event);
+
+                auto const compare = [&](AutomationLane const& lane)
+                {
+                    // A lane without points sends nothing for an event to disagree with.
+                    if (lane.Points.empty() || SentWord(destination, lane.Target, lane.Number, lane.Channel) != word)
+                    {
+                        return;
+                    }
+
+                    PatternEventCollision overlap{};
+
+                    if (track != nullptr)
+                    {
+                        overlap.TrackId = track->Id;
+                        overlap.TrackName = track->Name;
+                    }
+
+                    overlap.ClipId = clip.Id;
+                    overlap.FirstLaneId = event.Id;
+                    overlap.SecondLaneId = lane.Id;
+                    overlap.WithAutomation = true;
+                    overlap.Target = event.Target;
+                    overlap.Number = event.Number;
+                    overlap.Channel = static_cast<uint8_t>((word >> 16) & 0x0F);
+                    collisions.push_back(std::move(overlap));
+                };
+
+                if (track != nullptr)
+                {
+                    for (auto const& lane : track->Lanes)
+                    {
+                        compare(lane);
+                    }
+                }
+
+                for (auto const& lane : clip.Lanes)
+                {
+                    compare(lane);
+                }
+            }
         }
 
         // Lane against lane, as one track hears them. Each lane is named with the first earlier one
@@ -110,6 +201,53 @@ namespace midisequencer
             return a.Id == b.Id && a.Name == b.Name && a.Target == b.Target && a.Number == b.Number && a.Channel == b.Channel &&
                 a.StepCount == b.StepCount && a.Muted == b.Muted && a.Push == b.Push && a.PushInTicks == b.PushInTicks &&
                 a.Swing == b.Swing && a.StepTicks == b.StepTicks && a.Steps == b.Steps;
+        }
+    }
+
+    _Use_decl_annotations_
+    double LaneValueToUnits(LaneTarget target, uint32_t value) noexcept
+    {
+        switch (target)
+        {
+        case LaneTarget::Program:
+            return static_cast<double>(ScaleDown(value, 32, 7) + 1);
+
+        case LaneTarget::PitchBend:
+            return (static_cast<double>(value) - 2147483648.0) / (value >= 0x80000000u ? 2147483647.0 : 2147483648.0) * 100.0;
+
+        default:
+            return static_cast<double>(value) / 4294967295.0 * 100.0;
+        }
+    }
+
+    _Use_decl_annotations_
+    std::optional<uint32_t> UnitsToLaneValue(LaneTarget target, double units) noexcept
+    {
+        switch (target)
+        {
+        case LaneTarget::Program:
+            if (!(units >= 1.0 && units <= 128.0))
+            {
+                return std::nullopt;
+            }
+
+            return ScaleUp(static_cast<uint32_t>(std::lround(units)) - 1, 7, 32);
+
+        case LaneTarget::PitchBend:
+            if (!(units >= -100.0 && units <= 100.0))
+            {
+                return std::nullopt;
+            }
+
+            return static_cast<uint32_t>(std::clamp<long long>(std::llround(2147483648.0 + units / 100.0 * (units >= 0 ? 2147483647.0 : 2147483648.0)), 0, 0xFFFFFFFFLL));
+
+        default:
+            if (!(units >= 0.0 && units <= 100.0))
+            {
+                return std::nullopt;
+            }
+
+            return static_cast<uint32_t>(std::llround(units / 100.0 * 4294967295.0));
         }
     }
 
@@ -242,6 +380,25 @@ namespace midisequencer
     uint8_t LaneSwing(PatternSettings const& pattern, PatternEventLane const& lane) noexcept
     {
         return std::clamp(lane.Swing != 0 ? lane.Swing : pattern.Swing, MinimumSwing, MaximumSwing);
+    }
+
+    _Use_decl_annotations_
+    void SetEventLaneStepTicks(PatternSettings& pattern, size_t lane, int64_t stepTicks) noexcept
+    {
+        if (lane >= pattern.EventLanes.size())
+        {
+            return;
+        }
+
+        auto& edited = pattern.EventLanes[lane];
+        auto const filled = LaneStepCount(pattern, edited) == StepsFillingPass(pattern, LaneStepTicks(pattern, edited));
+
+        edited.StepTicks = stepTicks <= 0 || stepTicks == pattern.StepTicks ? 0 : std::clamp<int64_t>(stepTicks, 1, LongestStepTicks);
+
+        if (filled)
+        {
+            edited.StepCount = StepsFillingPass(pattern, LaneStepTicks(pattern, edited));
+        }
     }
 
     _Use_decl_annotations_
@@ -721,24 +878,11 @@ namespace midisequencer
 
         auto placed = false;
 
-        ForEachTrack(sequence, [&](Track const& track, size_t)
+        for (auto const track : TracksPlaying(sequence, clipId))
         {
-            if (track.IsFolder)
-            {
-                return true;
-            }
-
-            auto const uses = std::any_of(track.Timeline.begin(), track.Timeline.end(), [clipId](Placement const& placement) { return placement.ClipId == clipId; }) ||
-                std::any_of(track.Slots.begin(), track.Slots.end(), [clipId](std::wstring const& slot) { return slot == clipId; });
-
-            if (uses)
-            {
-                placed = true;
-                CollectCollisions(pattern, clipId, &track, collisions);
-            }
-
-            return true;
-        });
+            placed = true;
+            CollectCollisions(pattern, clipId, track, collisions);
+        }
 
         // A clip no track plays yet is compared as it's stored.
         if (!placed)
@@ -756,10 +900,25 @@ namespace midisequencer
 
         for (auto const& clip : sequence.Clips)
         {
-            if (clip.Pattern.has_value() && clip.Pattern->EventLanes.size() > 1)
+            if (!clip.Pattern.has_value() || clip.Pattern->EventLanes.empty())
             {
-                auto found = FindPatternEventCollisions(sequence, clip.Id, *clip.Pattern);
-                collisions.insert(collisions.end(), std::make_move_iterator(found.begin()), std::make_move_iterator(found.end()));
+                continue;
+            }
+
+            auto found = FindPatternEventCollisions(sequence, clip.Id, *clip.Pattern);
+            collisions.insert(collisions.end(), std::make_move_iterator(found.begin()), std::make_move_iterator(found.end()));
+
+            // Automation that sends the same thing is a warning as well, never a reason to refuse an edit.
+            auto const tracks = TracksPlaying(sequence, clip.Id);
+
+            if (tracks.empty())
+            {
+                CollectAutomationOverlaps(clip, nullptr, collisions);
+            }
+
+            for (auto const track : tracks)
+            {
+                CollectAutomationOverlaps(clip, track, collisions);
             }
         }
 

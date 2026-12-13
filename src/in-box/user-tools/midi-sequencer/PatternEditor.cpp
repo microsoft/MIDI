@@ -88,6 +88,7 @@ namespace midisequencer
         if (changed)
         {
             m_selectedLane = SIZE_MAX;
+            m_selectedEventLane = SIZE_MAX;
             m_gesture = Gesture::None;
             m_scrollY = 0;
             m_scrollX = 0;
@@ -97,6 +98,11 @@ namespace midisequencer
         if (m_clip != nullptr && m_selectedLane != SIZE_MAX && m_selectedLane >= m_clip->Pattern->Lanes.size())
         {
             m_selectedLane = SIZE_MAX;
+        }
+
+        if (m_clip == nullptr || (m_selectedEventLane != SIZE_MAX && m_selectedEventLane >= m_clip->Pattern->EventLanes.size()))
+        {
+            m_selectedEventLane = SIZE_MAX;
         }
     }
 
@@ -138,6 +144,12 @@ namespace midisequencer
             columns = std::max(columns, static_cast<uint16_t>(std::clamp(own, 1.0, 256.0)));
         }
 
+        for (auto const& lane : pattern.EventLanes)
+        {
+            auto const own = std::ceil(static_cast<double>(LaneStepCount(pattern, lane)) * EventLaneColumns(lane) - 0.001);
+            columns = std::max(columns, static_cast<uint16_t>(std::clamp(own, 1.0, 256.0)));
+        }
+
         return columns;
     }
 
@@ -148,9 +160,8 @@ namespace midisequencer
             return 0;
         }
 
-        // Drums: a row for each lane, the accent row, and the row that adds a lane. Melodic: note,
-        // accent, slide.
-        return Melodic() ? 3 : m_clip->Pattern->Lanes.size() + 2;
+        // The note rows, then a row for each event lane and the row that adds one.
+        return BaseRowCount() + EventLaneCount() + 1;
     }
 
     _Use_decl_annotations_
@@ -159,6 +170,11 @@ namespace midisequencer
         if (m_clip == nullptr)
         {
             return LaneHeight;
+        }
+
+        if (row >= BaseRowCount())
+        {
+            return row < BaseRowCount() + EventLaneCount() ? LaneHeight : SmallRowHeight;
         }
 
         if (Melodic())
@@ -305,6 +321,7 @@ namespace midisequencer
     {
         m_selectedLane = lane;
         m_selectedStep = step;
+        m_selectedEventLane = SIZE_MAX;
 
         // A melodic step turned on next gets the note of the one picked.
         if (Melodic() && lane < m_clip->Pattern->Lanes.size())
@@ -511,6 +528,9 @@ namespace midisequencer
                     ds.FillRoundedRectangle(Rect{ 8.0f, y - 1.0f, std::max(0.0f, width - 16.0f), 2.0f }, 1.0f, 1.0f, colors.Accent);
                 }
             }
+
+            // The event lanes, and the row that adds one.
+            DrawEventRows(ds);
 
             layer.Close();
         }
@@ -745,6 +765,12 @@ namespace midisequencer
                 continue;
             }
 
+            // The event lanes, and the row that adds one (PatternEditorEvents.cpp).
+            if (row >= BaseRowCount())
+            {
+                return EventRowHit(point, row - BaseRowCount());
+            }
+
             if (!melodic && row == pattern.Lanes.size())
             {
                 return AccentRowHit(point);
@@ -862,6 +888,12 @@ namespace midisequencer
             return *handled;
         }
 
+        // An event lane's step or name (PatternEditorEvents.cpp).
+        if (auto const handled = PressEvents(point, hit, rightButton); handled.has_value())
+        {
+            return *handled;
+        }
+
         // A drum lane's name: let go where it was pressed, it's a click, and dragged up or down,
         // the lane moves.
         if (hit.Target == PatternTarget::LaneName && !rightButton && !Melodic())
@@ -914,6 +946,11 @@ namespace midisequencer
         if (m_gesture == Gesture::DrawVelocity)
         {
             return MoveVelocityDraw(point);
+        }
+
+        if (m_gesture == Gesture::EventStep || m_gesture == Gesture::EventValue)
+        {
+            return MoveEvents(point);
         }
 
         if (m_gesture == Gesture::LanePress || m_gesture == Gesture::LaneMove)
@@ -982,6 +1019,18 @@ namespace midisequencer
         if (m_gesture == Gesture::AccentRow || m_gesture == Gesture::DrawVelocity)
         {
             return FinishDynamics();
+        }
+
+        if (m_gesture == Gesture::EventStep || m_gesture == Gesture::EventValue)
+        {
+            return FinishEvents();
+        }
+
+        // A click on an event lane's name is let go of by the window, which opens the lane's menu.
+        if (m_gesture == Gesture::EventLanePress)
+        {
+            m_gesture = Gesture::None;
+            return std::nullopt;
         }
 
         auto const gesture = m_gesture;
