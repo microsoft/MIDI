@@ -246,6 +246,22 @@ To draw velocities as a straight line, hold Ctrl and drag across the velocity la
 
 When two notes with the same number overlap on one channel, the bar shows a warning you can select to fix them. Most instruments stop the sound at the first note off, so the second note gets cut short.
 
+### How velocities are shown
+
+A note keeps its velocity as a 16-bit number, so it can be any of 65,535 steps instead of MIDI 1.0's 127. **High-resolution values** picks how that number is shown. It's in Settings, under **Editing and display** &rsaquo; **Note names**. Windows MIDI Glass, Windows MIDI Patchbay and Windows MIDI Monitor use the same choice.
+
+- **0-100%**, the starting choice, shows a percentage, like 61.04%.
+- **0-127** shows the same velocity on the MIDI 1.0 scale, like 77.52. A whole number from 1 to 127 that you type here plays as that exact MIDI 1.0 velocity.
+- **Raw values** shows the exact 16-bit number, like 40,000, with the digits grouped the way your region groups them. It's handy when you're debugging.
+
+For 0-100% and 0-127 you can also pick 0 to 4 decimal places. The default is 2. **Default for these MIDI apps** changes the choice for every app that uses it, and **In this app** picks one just for the sequencer. Other open apps use a new default after you restart them.
+
+The choice changes the piano roll's velocity lane, the velocities in the note details beside the piano roll, and a pattern step's **Velocity** box. It only changes how the number looks. Your sequence files keep every velocity exactly as it was, and looking at a velocity never changes it. A velocity only changes when you type a new one, and then it's rounded to the nearest of the 65,535 steps. It can't go below the quietest step, so typing 0 gives the quietest velocity.
+
+If you picked a **Value format** in an earlier version of the sequencer, the first time this version starts it moves your pick to **In this app**. MIDI 2.0 becomes **Raw values**, MIDI 1.0 becomes **0-127** with no decimal places, and Percent becomes **0-100%** with the default's decimal places.
+
+Some places still use their own units: the event list and **Change selected notes** use 1 to 127, and the velocity settings in generators and the **Velocity** tool use a percent.
+
 ### Automation inside a clip
 
 <!-- screenshot needed: a notes clip in the editor with a lane under the piano roll, a few points on it, and the + Lane button -->

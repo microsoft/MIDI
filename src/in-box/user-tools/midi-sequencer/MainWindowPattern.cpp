@@ -19,6 +19,9 @@
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
 #include "StringResources.h"
+#include "VelocityValues.h"
+
+#include <winrt/Windows.Globalization.NumberFormatting.h>
 
 namespace res = ::midisequencer::resources;
 
@@ -26,6 +29,17 @@ namespace winrt::midisequencer::implementation
 {
     namespace
     {
+        // A velocity box shows exactly the decimal places the High-resolution values setting
+        // asks for, so the box and the note details read the same.
+        winrt::Windows::Globalization::NumberFormatting::DecimalFormatter VelocityFormatter(_In_ int32_t decimals)
+        {
+            winrt::Windows::Globalization::NumberFormatting::DecimalFormatter formatter{};
+            formatter.IntegerDigits(1);
+            formatter.FractionDigits(decimals);
+            formatter.IsGrouped(false);
+            return formatter;
+        }
+
         // The General MIDI drum map names notes 35 to 81.
         constexpr uint8_t FirstDrumName = 35;
         constexpr uint8_t LastDrumName = 81;
@@ -481,32 +495,18 @@ namespace winrt::midisequencer::implementation
                 return box;
             };
 
-            // Velocity, the way values are shown elsewhere.
-            auto const display = seq::AppSettings::Current().ValuesAs();
-
-            switch (display)
-            {
-            case seq::ValueDisplay::Midi1:
-                numberBox(res::GetString(L"PatternVelocity7"), 1, 127, seq::ScaleDown(step->Velocity, 16, 7), 1, [](seq::PatternStep& edited, double value)
+            // Velocity, in the unit the High-resolution values setting shows it in. Only what's
+            // typed is converted, so a velocity that's only shown keeps its count.
+            auto const format = midiapp::valuedisplay::Format();
+            auto const unit = seq::VelocityBoxFor(format);
+            auto const velocityHeader = format.Scale == midiapp::ValueDisplayScale::Raw ? L"PatternVelocity16"
+                : format.Scale == midiapp::ValueDisplayScale::SevenBit ? L"PatternVelocity7" : L"PatternVelocityPercent";
+            auto const velocity = numberBox(res::GetString(velocityHeader), unit.Minimum, unit.Maximum,
+                seq::ShownVelocity(step->Velocity, format), unit.SmallChange, [format](seq::PatternStep& edited, double value)
                 {
-                    edited.Velocity = static_cast<uint16_t>(seq::ScaleUp(static_cast<uint32_t>(std::clamp(std::lround(value), 1L, 127L)), 7, 16));
+                    edited.Velocity = seq::VelocityFromShown(value, format);
                 });
-                break;
-
-            case seq::ValueDisplay::Percent:
-                numberBox(res::GetString(L"PatternVelocityPercent"), 0.1, 100, std::round(step->Velocity * 1000.0 / 65535.0) / 10.0, 1, [](seq::PatternStep& edited, double value)
-                {
-                    edited.Velocity = static_cast<uint16_t>(std::clamp(std::lround(value * 65535.0 / 100.0), 1L, 65535L));
-                });
-                break;
-
-            default:
-                numberBox(res::GetString(L"PatternVelocity16"), 1, 65535, step->Velocity, 256, [](seq::PatternStep& edited, double value)
-                {
-                    edited.Velocity = static_cast<uint16_t>(std::clamp(std::lround(value), 1L, 65535L));
-                });
-                break;
-            }
+            velocity.NumberFormatter(VelocityFormatter(unit.Decimals));
 
             // Normal, accent or ghost (MainWindowPatternDynamics.cpp).
             AddStepDynamicsSettings(*step, section, stepEdit);

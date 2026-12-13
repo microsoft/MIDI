@@ -318,7 +318,6 @@ namespace winrt::midisequencer::implementation
         {
             m_editorPlates.Add(toggle, L"button.subtle", OnStates());
         }
-        m_editorPlates.Add(ui.ValuesAsCombo, L"field");
         m_noteToolPlates.Attach(ui.NoteToolbar, 0);
         if (m_owner) { UseAutoHeightPlateSurface(ui.NoteToolbar, m_noteToolPlates, 2, xaml::Thickness{ -12, 0, -12, 0 }); }
         else { SpanAll(m_noteToolPlates.Surface(), 2, xaml::Thickness{ -12, 0, -12, 0 }); }

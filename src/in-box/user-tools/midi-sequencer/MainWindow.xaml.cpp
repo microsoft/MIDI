@@ -176,11 +176,6 @@ namespace winrt::midisequencer::implementation
                 }
 
                 SnapCombo().SelectedIndex(selected);
-
-                midiapp::AppendChoice(ValuesAsCombo().Items(), res::GetString(L"ValuesMidi2"));
-                midiapp::AppendChoice(ValuesAsCombo().Items(), res::GetString(L"ValuesMidi1"));
-                midiapp::AppendChoice(ValuesAsCombo().Items(), res::GetString(L"ValuesPercent"));
-                ValuesAsCombo().SelectedIndex(static_cast<int32_t>(settings.ValuesAs()));
             }
 
             LauncherToggle().IsChecked(settings.ShowLauncher());
@@ -193,12 +188,11 @@ namespace winrt::midisequencer::implementation
 
             m_roll.SetPalette(&m_palette);
             m_roll.SetSnap(settings.SnapTicks());
-            m_roll.SetValuesAs(settings.ValuesAs());
 
             seq::RollStrings strings{};
             strings.Velocity = res::GetString(L"LaneVelocity");
-            strings.Midi2Velocity = res::GetString(L"LaneVelocity16");
-            strings.Midi1Velocity = res::GetString(L"LaneVelocity7");
+            strings.RawVelocity = res::GetString(L"LaneVelocity16");
+            strings.SevenBitVelocity = res::GetString(L"LaneVelocity7");
             strings.PercentVelocity = res::GetString(L"LaneVelocityPercent");
             strings.EmptyClip = res::GetString(L"EditorNoClip");
             strings.CopyNotes = res::GetString(L"UndoCopyNotes");

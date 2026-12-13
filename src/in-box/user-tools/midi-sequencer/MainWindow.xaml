@@ -1622,8 +1622,6 @@
                         <Button x:Name="PatternMakeNotesButton" x:Uid="PatternMakeNotesButton" Style="{StaticResource SubtleSmallButtonStyle}" Click="OnPatternMakeNotesClick" />
                         <Rectangle x:Name="EditorSeparator2" Width="1" Height="22" Margin="4,0,4,0" Fill="{ThemeResource SeqDividerBrush}" />
                     </StackPanel>
-                    <TextBlock x:Name="ValuesAsLabel" x:Uid="ShowValuesAsLabel" Style="{StaticResource TransportLabelStyle}" />
-                    <ComboBox x:Name="ValuesAsCombo" x:Uid="ValuesAsCombo" Style="{StaticResource SmallComboStyle}" Width="150" SelectionChanged="OnValuesAsChanged" />
                     <Button x:Name="EditorCloseButton" x:Uid="EditorCloseButton" Width="28" Height="28" Padding="0"
                             Background="Transparent" BorderBrush="Transparent" Click="OnEditorCloseClick">
                         <FontIcon Glyph="&#xE711;" FontSize="11" />

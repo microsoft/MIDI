@@ -266,6 +266,9 @@
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValue.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValuePanel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValueSettings.h" />
     <ClInclude Include="..\app-components\midi-app-shared\EventListRows.h" />
     <ClInclude Include="..\app-components\midi-app-shared\EventListWindow.h" />
     <ClInclude Include="..\app-components\midi-app-shared\UmpDescriber.h" />
@@ -275,6 +278,7 @@
     <ClInclude Include="SequencePatternEvents.h" />
     <ClInclude Include="SequencePatternSlide.h" />
     <ClInclude Include="NoteSpelling.h" />
+    <ClInclude Include="VelocityValues.h" />
     <ClInclude Include="NoteFieldText.h" />
     <ClInclude Include="GeneratorParts.h" />
     <ClInclude Include="StrumLane.h" />
@@ -408,6 +412,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\HighResolutionValuePanel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\HighResolutionValueSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\FrameTicker.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\ChordTheory.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -589,6 +597,9 @@
     <ClCompile Include="MainWindowPatternSlide.cpp" />
     <ClCompile Include="PatternEditorDynamics.cpp" />
     <ClCompile Include="NoteSpelling.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="VelocityValues.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="NoteFieldText.cpp">

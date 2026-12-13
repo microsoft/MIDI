@@ -68,8 +68,6 @@ namespace winrt::midisequencer::implementation
         PatternVaryButton = window.PatternVaryButton();
         PatternMakeNotesButton = window.PatternMakeNotesButton();
         EditorSeparator2 = window.EditorSeparator2();
-        ValuesAsLabel = window.ValuesAsLabel();
-        ValuesAsCombo = window.ValuesAsCombo();
         EditorCloseButton = window.EditorCloseButton();
         EditorBody = window.EditorBody();
         EditorInspectorColumn = window.EditorInspectorColumn();
@@ -184,8 +182,6 @@ namespace winrt::midisequencer::implementation
         PatternVaryButton = find(L"PatternVaryButton").as<controls::Button>();
         PatternMakeNotesButton = find(L"PatternMakeNotesButton").as<controls::Button>();
         EditorSeparator2 = find(L"EditorSeparator2").as<shapes::Rectangle>();
-        ValuesAsLabel = find(L"ValuesAsLabel").as<controls::TextBlock>();
-        ValuesAsCombo = find(L"ValuesAsCombo").as<controls::ComboBox>();
         EditorCloseButton = find(L"EditorCloseButton").as<controls::Button>();
         EditorBody = find(L"EditorBody").as<controls::Grid>();
         EditorInspectorColumn = EditorBody.ColumnDefinitions().GetAt(1);
@@ -269,7 +265,6 @@ namespace winrt::midisequencer::implementation
         PatternTemplatesMenu.Opening([weak](auto const& sender, auto const& args) { if (auto view = weak.get()) { view->OnPatternTemplatesOpening(sender, args); } });
         PatternVaryButton.Click([weak](auto const& sender, auto const& args) { if (auto view = weak.get()) { view->OnPatternVaryClick(sender, args); } });
         PatternMakeNotesButton.Click([weak](auto const& sender, auto const& args) { if (auto view = weak.get()) { view->OnPatternMakeNotesClick(sender, args); } });
-        ValuesAsCombo.SelectionChanged([weak](auto const& sender, auto const& args) { if (auto view = weak.get()) { view->OnValuesAsChanged(sender, args); } });
         EditorCloseButton.Click([weak](auto const& sender, auto const& args) { if (auto view = weak.get()) { view->OnEditorCloseClick(sender, args); } });
         EditorQuantizeButton.Click([weak](auto const& sender, auto const& args) { if (auto view = weak.get()) { view->OnEditorQuantizeClick(sender, args); } });
         NoteStrumToggle.Click([weak](auto const& sender, auto const& args) { if (auto view = weak.get()) { view->OnNoteStrumToggleClick(sender, args); } });

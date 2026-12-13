@@ -9,6 +9,8 @@
 #include "AppSettings.h"
 #include "AppearanceSettings.h"
 #include "MiddleC.h"
+// The shared High-resolution values setting, without losing the GetObject the Json code here needs.
+#include "VelocityValues.h"
 
 #include "MidiTimeCode.h"
 
@@ -48,7 +50,6 @@ namespace midisequencer
         constexpr wchar_t ValueEditorHeight[] = L"EditorHeight";
         constexpr wchar_t ValueHeaderWidth[] = L"HeaderWidth";
         constexpr wchar_t ValueLauncherWidth[] = L"LauncherWidth";
-        constexpr wchar_t ValueValuesAs[] = L"ValuesAs";
         constexpr wchar_t ValueNoteNames[] = L"NoteNames";
     constexpr wchar_t ValueNoteNamesCustomFlats[] = L"NoteNamesCustomFlats";
         constexpr wchar_t ValueLastFolder[] = L"LastFolder";
@@ -402,6 +403,58 @@ namespace midisequencer
         {
             return bars == 1 || bars == 2 || bars == 4 || bars == 8 || bars == 16;
         }
+
+        // The old Value format, read without a default so a missing one can be told apart. A
+        // value of another type was never a choice, so it's passed on as a number that isn't one.
+        std::optional<uint32_t> ReadOldValueFormat(_In_z_ wchar_t const* keyPath) noexcept
+        {
+            DWORD type{};
+            DWORD value{};
+            DWORD size{ sizeof(value) };
+            auto const status = ::RegGetValueW(HKEY_CURRENT_USER, keyPath, OldValueFormatName,
+                RRF_RT_ANY | RRF_NOEXPAND, &type, &value, &size);
+
+            if (status == ERROR_SUCCESS && type == REG_DWORD && size == sizeof(value))
+            {
+                return value;
+            }
+
+            if (status == ERROR_SUCCESS || status == ERROR_MORE_DATA)
+            {
+                return UINT32_MAX;
+            }
+
+            // Missing, or unreadable just now: it's left for the next start.
+            return std::nullopt;
+        }
+
+        // Velocities are shown the way the High-resolution values setting says, which this app
+        // shares with Glass, Patchbay and Monitor. The first time this build runs, the Value
+        // format the app saved before moves into the app's own choice there.
+        void StartValueDisplay(_In_z_ wchar_t const* keyPath) noexcept
+        {
+            try
+            {
+                // A choice that couldn't be read can't be compared with the old one.
+                if (FAILED(LOG_IF_FAILED(midiapp::valuedisplay::Initialize(keyPath))))
+                {
+                    return;
+                }
+
+                OldValueFormatMove move{};
+                move.SetOverride = [](midiapp::ValueDisplayScale scale) { return midiapp::valuedisplay::SetOverride(scale); };
+                move.SetOverrideDecimalPlaces = [](int32_t places) { return midiapp::valuedisplay::SetOverrideDecimalPlaces(places); };
+                move.DeleteOld = [keyPath]()
+                {
+                    auto const status = ::RegDeleteKeyValueW(HKEY_CURRENT_USER, keyPath, OldValueFormatName);
+                    return status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND ? S_OK : HRESULT_FROM_WIN32(status);
+                };
+
+                auto const hasOverride = midiapp::valuedisplay::Current().Override.State != midiapp::valuedisplay::ValueState::Missing;
+                LOG_IF_FAILED(MoveOldValueFormat(ReadOldValueFormat(keyPath), hasOverride, move));
+            }
+            CATCH_LOG();
+        }
     }
 
     AppSettings::AppSettings() noexcept :
@@ -428,6 +481,7 @@ namespace midisequencer
     {
         LoadShared();
         midiapp::middlec::Initialize(SettingsKeyPath);
+        StartValueDisplay(SettingsKeyPath);
 
         m_metronomeEnabled = ReadDword(ValueMetronomeEnabled, 0) != 0;
         m_metronomeOnlyWhileRecording = ReadDword(ValueMetronomeOnlyWhileRecording, 0) != 0;
@@ -468,9 +522,6 @@ namespace midisequencer
         m_editorHeight = std::clamp(static_cast<double>(ReadDword(ValueEditorHeight, 300)), 120.0, 2000.0);
         m_headerWidth = std::clamp(static_cast<double>(ReadDword(ValueHeaderWidth, static_cast<uint32_t>(DefaultHeaderWidth))), MinimumHeaderWidth, MaximumHeaderWidth);
         m_launcherWidth = std::clamp(static_cast<double>(ReadDword(ValueLauncherWidth, static_cast<uint32_t>(DefaultLauncherWidth))), MinimumLauncherWidth, MaximumLauncherWidth);
-
-        auto const valuesAs = ReadDword(ValueValuesAs, 0);
-        m_valuesAs = valuesAs <= 2 ? static_cast<ValueDisplay>(valuesAs) : ValueDisplay::Midi2;
 
         m_noteNames = NoteSpellingFromNumber(ReadDword(ValueNoteNames, 0));
         SetNoteSpelling(m_noteNames);
@@ -706,12 +757,6 @@ namespace midisequencer
     {
         m_launcherWidth = std::clamp(value, MinimumLauncherWidth, MaximumLauncherWidth);
         WriteDword(ValueLauncherWidth, static_cast<uint32_t>(std::lround(m_launcherWidth)));
-    }
-
-    void AppSettings::ValuesAs(ValueDisplay value) noexcept
-    {
-        m_valuesAs = value;
-        WriteDword(ValueValuesAs, static_cast<uint32_t>(value));
     }
 
     _Use_decl_annotations_

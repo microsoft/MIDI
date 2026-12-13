@@ -195,12 +195,11 @@ namespace winrt::midisequencer::implementation
         seq::TraceOperation(L"clip.editor.initialize", L"configureRoll");
         m_roll.SetPalette(&App().m_palette);
         m_roll.SetSnap(seq::AppSettings::Current().SnapTicks());
-        m_roll.SetValuesAs(seq::AppSettings::Current().ValuesAs());
         m_clipLanes.SetPalette(&App().m_palette);
         seq::RollStrings strings{};
         strings.Velocity = res::GetString(L"LaneVelocity");
-        strings.Midi2Velocity = res::GetString(L"LaneVelocity16");
-        strings.Midi1Velocity = res::GetString(L"LaneVelocity7");
+        strings.RawVelocity = res::GetString(L"LaneVelocity16");
+        strings.SevenBitVelocity = res::GetString(L"LaneVelocity7");
         strings.PercentVelocity = res::GetString(L"LaneVelocityPercent");
         strings.EmptyClip = res::GetString(L"EditorNoClip");
         strings.CopyNotes = res::GetString(L"UndoCopyNotes");
@@ -214,11 +213,6 @@ namespace winrt::midisequencer::implementation
         InitializeGeneratorEditor();
         seq::TraceOperation(L"clip.editor.initialize", L"configureControls");
         AttachGeneratorControllerMenu(Widgets().GeneratorStepSizeCombo, seq::GeneratorControlRate);
-        for (auto key : { L"ValuesMidi2", L"ValuesMidi1", L"ValuesPercent" })
-        {
-            midiapp::AppendChoice(Widgets().ValuesAsCombo.Items(), res::GetString(key));
-        }
-        Widgets().ValuesAsCombo.SelectedIndex(static_cast<int32_t>(seq::AppSettings::Current().ValuesAs()));
         seq::TraceOperation(L"clip.editor.initialize", L"restoreView");
         RestoreClipEditorView();
         seq::TraceOperation(L"clip.editor.initialize", L"bindEvents");

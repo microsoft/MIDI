@@ -30,8 +30,8 @@ namespace midisequencer
     struct RollStrings
     {
         winrt::hstring Velocity{};
-        winrt::hstring Midi2Velocity{};     // "16-bit"
-        winrt::hstring Midi1Velocity{};     // "7-bit"
+        winrt::hstring RawVelocity{};       // "16-bit"
+        winrt::hstring SevenBitVelocity{};  // "0 to 127"
         winrt::hstring PercentVelocity{};   // "Percent"
         winrt::hstring EmptyClip{};         // shown over an empty clip
         winrt::hstring CopyNotes{};         // the undo step of a Ctrl+drag, which copies
@@ -56,7 +56,6 @@ namespace midisequencer
         void SetStrings(_In_ RollStrings strings) { m_strings = std::move(strings); }
         void SetSnap(_In_ int64_t ticks) noexcept { m_snap = ticks; }
         void SetTool(_In_ RollTool tool) noexcept { m_tool = tool; }
-        void SetValuesAs(_In_ ValueDisplay value) noexcept { m_valuesAs = value; }
 
         // Notes other tracks play at the same time, from the clip's start, drawn faintly behind
         // its own. Only to look at: they can't be picked or moved.
@@ -278,7 +277,6 @@ namespace midisequencer
         int64_t m_songStart{ 0 };
         RollStrings m_strings{};
         RollTool m_tool{ RollTool::Draw };
-        ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
         int64_t m_snap{ 240 };
         int64_t m_playhead{ -1 };
 

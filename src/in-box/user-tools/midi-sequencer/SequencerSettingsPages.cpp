@@ -12,6 +12,7 @@
 #include "StringResources.h"
 #include "ChoiceList.h"
 #include "AppearanceFlyout.h"
+#include "HighResolutionValuePanel.h"
 #include "MiddleC.h"
 #include "NoteSpelling.h"
 #include "ThemeDefinition.h"
@@ -799,6 +800,18 @@ namespace midisequencer::settingspages
             m_middleCSaveFailure = Warning();
             m_middleCSaveFailure.Severity(controls::InfoBarSeverity::Error);
             m_panel.Children().Append(m_middleCSaveFailure);
+
+            // How velocities are shown is the High-resolution values setting, shared with the
+            // other MIDI apps. The panel saves its own choices, so Undo in Settings leaves them.
+            auto values = midiapp::MakeHighResolutionValuePanel(
+                [](std::wstring_view key) { return res::GetString(key); },
+                [weak = m_state]()
+                {
+                    auto const state = weak.lock();
+                    if (state && !state->Closed && state->Host.ValueFormatChanged) { state->Host.ValueFormatChanged(); }
+                });
+            values.as<xaml::FrameworkElement>().HorizontalAlignment(xaml::HorizontalAlignment::Left);
+            m_panel.Children().Append(values);
         }
 
         void BuildOutput()

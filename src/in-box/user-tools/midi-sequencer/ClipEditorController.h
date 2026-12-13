@@ -124,8 +124,8 @@ namespace winrt::midisequencer::implementation
         bool m_refreshAfterField{};
         bool m_waitingForEditorSize{ true };
         std::optional<uint64_t> m_selectionVersion;
-        bool m_syncingValuesAs{};
-        void ApplyValuesAs(_In_ seq::ValueDisplay value);
+        // After the High-resolution values setting changes.
+        void RedrawValues();
         void SelectNotes(_In_ std::vector<seq::Note> notes);
         struct SliderEdit
         {

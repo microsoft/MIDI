@@ -946,6 +946,8 @@ namespace winrt::midisequencer::implementation
         bool ClipEditorHasPendingWords(_In_ bool changedOnly = false) const;
         void RefreshEditor() noexcept;
         void InvalidateEditor() noexcept;
+        // The High-resolution values setting changed: this window's editor and every pane show it.
+        void RedrawValuesEverywhere() noexcept;
         bool SelectEditedNotes(_In_ std::wstring const& clipId, _In_ std::vector<seq::Note> notes, _In_opt_ seq::EditCommandContext const* editing);
         void SelectNoteInOpenEditors(_In_ std::wstring clipId, _In_ seq::Note note);
         std::optional<seq::CommandContext> ReadClipEditorPaneContext(_In_ xaml::FrameworkElement const& content) const;

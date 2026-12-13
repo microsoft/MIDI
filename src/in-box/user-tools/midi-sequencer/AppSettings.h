@@ -59,13 +59,8 @@ namespace midisequencer
     // Where MIDI Time Code goes, and the device whose clock the sequencer follows: TimeCodeSetting
     // and FollowClockSetting, in ClockSync.h.
 
-    // How values are shown in the editors. The file always holds MIDI 2.0 resolution.
-    enum class ValueDisplay : uint32_t
-    {
-        Midi2 = 0,      // 16-bit velocity, 32-bit controllers
-        Midi1 = 1,      // 0 to 127
-        Percent = 2,
-    };
+    // How velocities are shown is the High-resolution values setting this app shares with the
+    // other MIDI apps (HighResolutionValueSettings.h), started in Load. See VelocityValues.h.
 
     // Settings that belong to this PC rather than to a sequence, because they name a device or
     // describe how this person likes to work.
@@ -179,9 +174,6 @@ namespace midisequencer
         static constexpr double DefaultLauncherWidth = 500.0;
         static constexpr double MinimumLauncherWidth = 120.0;
         static constexpr double MaximumLauncherWidth = 4000.0;
-
-        ValueDisplay ValuesAs() const noexcept { return m_valuesAs; }
-        void ValuesAs(ValueDisplay value) noexcept;
 
         // How note, chord and key names are spelled: follow the key (the default), always sharps
         // or always flats. Setting it also tells NoteSpelling.h, so every name follows at once.
@@ -334,7 +326,6 @@ namespace midisequencer
         double m_editorHeight{ 300 };
         double m_headerWidth{ DefaultHeaderWidth };
         double m_launcherWidth{ DefaultLauncherWidth };
-        ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
         NoteSpelling m_noteNames{ NoteSpelling::FollowKey };
         uint8_t m_customBlackKeys{ CommonBlackKeys };
         std::wstring m_lastFolder{};

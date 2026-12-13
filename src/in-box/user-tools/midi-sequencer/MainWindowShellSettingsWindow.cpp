@@ -96,6 +96,10 @@ namespace winrt::midisequencer::implementation
             }
             return window->PickPerformanceFolder(root, chosen);
         };
+        pages.ValueFormatChanged = [weak]() noexcept
+        {
+            if (auto const window = weak.get(); window && !window->m_closing) { window->RedrawValuesEverywhere(); }
+        };
         m_sequencerSettingsPages = std::make_unique<seq::SequencerSettingsPages>(std::move(pages));
 
         auto const expected = std::make_shared<std::weak_ptr<settingskit::ui::SettingsWindow>>();

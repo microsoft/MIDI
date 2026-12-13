@@ -55,7 +55,6 @@ namespace winrt::midisequencer::implementation
         auto header = seq::TakeControlChildren(ui.EditorHeaderLeft);
         auto right = seq::TakeControlChildren(ui.EditorHeaderRight);
         if (!header.empty()) { GroupRange(header, header.front(), ui.EditorClipName, 8); }
-        GroupLabel(right, ui.ValuesAsCombo);
         header.insert(header.end(), right.begin(), right.end());
         ui.EditorHeader.Children().Clear();
         ui.EditorHeader.ColumnDefinitions().Clear();

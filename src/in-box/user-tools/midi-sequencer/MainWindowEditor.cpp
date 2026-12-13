@@ -10,6 +10,7 @@
 #include "ClipEditorWidgets.h"
 
 #include "StringResources.h"
+#include "VelocityValues.h"
 
 #include <limits>
 
@@ -23,31 +24,12 @@ namespace winrt::midisequencer::implementation
         constexpr double MinimumArrangeHeight = 220.0;
         constexpr auto DoubleClickTime = std::chrono::milliseconds{ 450 };
 
-        // "41,287 (63%)": the value as stored or as MIDI 1.0, with how loud that is.
-        std::wstring VelocityText(uint16_t velocity, seq::ValueDisplay display)
+        // "41,287", "80.01" or "63.00%": a velocity the way the High-resolution values setting
+        // shows it. Only the text changes, never the velocity.
+        std::wstring VelocityText(_In_ uint16_t velocity)
         {
-            auto const percent = static_cast<int32_t>(std::lround(static_cast<double>(velocity) * 100.0 / 65535.0));
-
-            switch (display)
-            {
-            case seq::ValueDisplay::Midi1:
-                return std::format(L"{} ({}%)", seq::ScaleDown(velocity, 16, 7), percent);
-
-            case seq::ValueDisplay::Percent:
-                return std::format(L"{:.1f}%", static_cast<double>(velocity) * 100.0 / 65535.0);
-
-            default:
-            {
-                auto digits = std::to_wstring(velocity);
-
-                for (auto at = static_cast<int32_t>(digits.size()) - 3; at > 0; at -= 3)
-                {
-                    digits.insert(static_cast<size_t>(at), 1, L',');
-                }
-
-                return std::format(L"{} ({}%)", digits, percent);
-            }
-            }
+            auto const shown = seq::ShowHighResolutionValue(velocity, seq::VelocityMaximum, midiapp::valuedisplay::Format());
+            return shown.PercentSign ? std::wstring{ res::FormatString(L"HighResolutionPercentFormat", shown.Number) } : shown.Number;
         }
     }
 
@@ -351,10 +333,6 @@ namespace winrt::midisequencer::implementation
             Widgets().EditorInspector.Visibility(visible(!generator));
             Widgets().EditorInspectorColumn.Width(xaml::GridLength{ generator ? 0.0 : 236.0, xaml::GridUnitType::Pixel });
 
-            // Their headers are full. Their inspectors still show velocity the way chosen here.
-            Widgets().ValuesAsLabel.Visibility(visible(!pattern && !generator));
-            Widgets().ValuesAsCombo.Visibility(visible(!pattern && !generator));
-
             if (m_editorCanvas != nullptr)
             {
                 automation::AutomationProperties::SetName(m_editorCanvas, res::GetString(pattern ? L"PatternCanvasName" : L"EditorCanvasName"));
@@ -419,7 +397,6 @@ namespace winrt::midisequencer::implementation
             auto const body = Widgets().NoteInspectorBody;
             body.Children().Clear();
 
-            auto const display = seq::AppSettings::Current().ValuesAs();
             auto const& selection = m_roll.Selection();
 
             // Positions in the song, as the roll's ruler counts them.
@@ -484,8 +461,8 @@ namespace winrt::midisequencer::implementation
                 }
                 addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(App().m_doc.Meter, songStart + note.Tick));
                 addRow(res::GetString(L"NoteFieldLength"), seq::LengthLabel(note.Length));
-                addRow(res::GetString(L"NoteFieldVelocity"), VelocityText(note.Velocity, display));
-                addRow(res::GetString(L"NoteFieldRelease"), VelocityText(note.ReleaseVelocity, display));
+                addRow(res::GetString(L"NoteFieldVelocity"), VelocityText(note.Velocity));
+                addRow(res::GetString(L"NoteFieldRelease"), VelocityText(note.ReleaseVelocity));
                 addRow(res::GetString(L"NoteFieldChannel"), std::to_wstring(static_cast<uint32_t>(note.Channel) + 1));
                 addRow(res::GetString(L"NoteFieldChance"), std::to_wstring(note.Chance) + L"%");
 
@@ -519,7 +496,7 @@ namespace winrt::midisequencer::implementation
             addRow(res::GetString(L"NoteFieldRange"), seq::NoteLabel(lowest) + L" \u2013 " + seq::NoteLabel(highest));
             addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(App().m_doc.Meter, songStart + start));
             addRow(res::GetString(L"NoteFieldLength"), seq::LengthLabel(end - start));
-            addRow(res::GetString(L"NoteFieldVelocity"), quietest == loudest ? VelocityText(quietest, display) : VelocityText(quietest, display) + L" \u2013 " + VelocityText(loudest, display));
+            addRow(res::GetString(L"NoteFieldVelocity"), quietest == loudest ? VelocityText(quietest) : VelocityText(quietest) + L" \u2013 " + VelocityText(loudest));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected notes.")
     }
@@ -1186,36 +1163,22 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
     }
 
-    _Use_decl_annotations_
-    void ClipEditorController::OnValuesAsChanged(foundation::IInspectable const&, controls::SelectionChangedEventArgs const&)
+    void ClipEditorController::RedrawValues()
     {
-        try
-        {
-            auto const index = Widgets().ValuesAsCombo.SelectedIndex();
-
-            if (index < 0 || m_syncingValuesAs)
-            {
-                return;
-            }
-
-            auto const value = static_cast<seq::ValueDisplay>(index);
-            seq::AppSettings::Current().ValuesAs(value);
-            App().ApplyValuesAs(value);
-            App().ForEachClipEditorPane([value](auto& pane) { pane.ApplyValuesAs(value); });
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to change how values are shown.")
-    }
-
-    _Use_decl_annotations_
-    void ClipEditorController::ApplyValuesAs(seq::ValueDisplay value)
-    {
-        m_syncingValuesAs = true;
-        auto reset = wil::scope_exit([this]() noexcept { m_syncingValuesAs = false; });
-        Widgets().ValuesAsCombo.SelectedIndex(static_cast<int32_t>(value));
-        m_roll.SetValuesAs(value);
+        // The text and boxes are made again in the new format. No note or step changes.
         if (EditorShowsPattern()) { UpdatePatternInspector(); }
         else { UpdateNoteInspector(); }
         InvalidateEditor();
+    }
+
+    void MainWindow::RedrawValuesEverywhere() noexcept
+    {
+        try
+        {
+            RedrawValues();
+            ForEachClipEditorPane([](ClipEditorController& pane) { pane.RedrawValues(); });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show values the new way in the open clip editors.")
     }
 
     _Use_decl_annotations_

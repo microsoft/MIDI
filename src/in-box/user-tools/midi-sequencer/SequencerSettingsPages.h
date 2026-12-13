@@ -40,6 +40,9 @@ namespace midisequencer
         // usual one). nullopt when the person cancels or the window is closing.
         std::function<std::optional<std::wstring>(
             winrt::Microsoft::UI::Xaml::XamlRoot const&, std::wstring const&)> PickPerformanceFolder;
+        // The High-resolution values setting changed, so everything that shows a velocity is drawn
+        // again. The setting has already saved the choice.
+        std::function<void()> ValueFormatChanged;
     };
 
     namespace settingspages { struct State; }

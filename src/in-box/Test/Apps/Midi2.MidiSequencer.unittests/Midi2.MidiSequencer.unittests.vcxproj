@@ -170,6 +170,8 @@
     <ClInclude Include="PatternTimingTests.h" />
     <ClInclude Include="PatternDynamicsTests.h" />
     <ClInclude Include="NoteSpellingTests.h" />
+    <ClInclude Include="VelocityValuesTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\VelocityValues.h" />
     <ClInclude Include="NoteFieldTests.h" />
     <ClInclude Include="StrumLaneTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StrumLane.h" />
@@ -353,6 +355,8 @@
     <ClCompile Include="PatternTimingTests.cpp" />
     <ClCompile Include="PatternDynamicsTests.cpp" />
     <ClCompile Include="NoteSpellingTests.cpp" />
+    <ClCompile Include="VelocityValuesTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\VelocityValues.cpp" />
     <ClCompile Include="NoteFieldTests.cpp" />
     <ClCompile Include="StrumLaneTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MiddleC.cpp">

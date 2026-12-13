@@ -72,8 +72,6 @@ namespace winrt::midisequencer::implementation
         controls::Button PatternVaryButton{ nullptr };
         controls::Button PatternMakeNotesButton{ nullptr };
         shapes::Rectangle EditorSeparator2{ nullptr };
-        controls::TextBlock ValuesAsLabel{ nullptr };
-        controls::ComboBox ValuesAsCombo{ nullptr };
         controls::Button EditorCloseButton{ nullptr };
         controls::Grid EditorBody{ nullptr };
         controls::ColumnDefinition EditorInspectorColumn{ nullptr };
