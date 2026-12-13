@@ -573,8 +573,8 @@ namespace winrt::midisequencer::implementation
             auto const name = FileStem(entry.Path);
 
             // A song from a newer version can't be opened, so the song that's open isn't saved or
-            // put away for it. A song read ahead was readable.
-            if (!(keep->Preload != nullptr && keep->Preload->Ready && seq::SameSequencePath(keep->Preload->Path, entry.Path)))
+            // put away for it. The file's first bytes are read every time, even when the song was
+            // read ahead, because it may have been replaced since.
             {
                 auto newer{ false };
                 auto const newerPath = entry.Path;
@@ -666,6 +666,13 @@ namespace winrt::midisequencer::implementation
                 if (!read)
                 {
                     ShowMessage(res::FormatString(L"SetlistSongOpenFailedFormat", name));
+                    co_return;
+                }
+
+                // It became one from a newer version after its first bytes were checked.
+                if (result.Status == seq::SequenceReadStatus::NewerFormat)
+                {
+                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", name));
                     co_return;
                 }
             }
