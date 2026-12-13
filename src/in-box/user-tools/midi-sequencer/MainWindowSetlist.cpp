@@ -651,7 +651,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // The sequence open now is saved, or the person says not to, or nothing happens.
-            auto const dirtyBefore = m_dirty;
+            auto const savedBefore = m_savedAt;
 
             if (!co_await KeepWorkBeforeSwitchAsync(target) || !target->Resolve(*this))
             {
@@ -671,10 +671,11 @@ namespace winrt::midisequencer::implementation
             // What a performance being recorded still has goes in with the song it was played on.
             DrainPerformance();
 
-            if (dirtyBefore && !m_path.empty() && seq::SameSequencePath(m_path, entry.Path))
+            if (m_savedAt != savedBefore && !m_path.empty() && seq::SameSequencePath(m_path, entry.Path))
             {
-                // The song asked for is the one just saved, so the file isn't as it was read. What
-                // was written is this version's own format.
+                // A save wrote the song asked for while the person was asked, so its file isn't as
+                // it was read. What was written is this version's own format. When nothing was
+                // written, what was read is what opens.
                 if (keep->Preload == ahead)
                 {
                     keep->Preload.reset();
