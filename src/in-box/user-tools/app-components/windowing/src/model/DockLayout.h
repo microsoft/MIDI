@@ -352,4 +352,15 @@ namespace docking
 
     Orientation OrientationFor(_In_ Side side);
     bool IsBefore(_In_ Side side);
+
+    // A pane someone closed, offered back to the app (PaneSpec::returnOnClose): given a copy of the
+    // layout without the pane, it opens the pane there and returns true, or returns false to leave
+    // the pane closed.
+    using ReturnOffer = std::function<bool(Layout&, PaneId const&)>;
+
+    // After a close: offers each pane that `layout` no longer has to its offer, in order, each on a
+    // copy of the layout. The copy replaces `layout` only when the offer returns true and the pane
+    // is open in it, so a refusal, or an offer that throws, leaves only the close. Returns the panes
+    // that went back.
+    std::vector<PaneId> ReturnClosedPanes(_Inout_ Layout& layout, _In_ std::vector<std::pair<PaneId, ReturnOffer>> const& offers);
 }

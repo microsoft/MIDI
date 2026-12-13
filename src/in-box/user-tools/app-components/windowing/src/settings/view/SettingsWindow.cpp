@@ -212,11 +212,18 @@ namespace settingskit::ui
                     return page->MakeRoot();
                 };
 
-                // Closing ends a page's separation. Reopening returns it beside navigation.
+                // Opening a closed page puts it beside navigation. Closing a page torn off from Settings
+                // puts it back there at once while navigation shows its area, behind the tab showing;
+                // otherwise it comes back when its area is picked. With Settings closed, or navigation
+                // collapsed to an edge, it stays closed.
                 spec.preferDefaultPlace = true;
                 spec.defaultPlace = [placeTree](docking::Layout& layout, docking::PaneId const& pane)
                 {
                     return OpenSettingsPane(layout, TreePane, pane, TabsWeight, placeTree);
+                };
+                spec.returnOnClose = [this, pageArea = tab->area](docking::Layout& layout, docking::PaneId const& pane)
+                {
+                    return pageArea == m_area && ReturnSettingsPane(layout, TreePane, pane, TabsWeight);
                 };
                 dock.RegisterPane(std::move(spec));
             }

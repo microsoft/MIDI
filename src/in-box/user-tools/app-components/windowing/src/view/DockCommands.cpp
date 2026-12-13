@@ -473,7 +473,7 @@ namespace docking::ui
         }
 
         std::wstring name = GroupName(group);
-        return Change([&](Layout& l)
+        return CloseChange(closable, [&](Layout& l)
             {
                 bool any = false;
 
@@ -490,7 +490,7 @@ namespace docking::ui
     bool DockManager::CloseFloatingWindow(WindowId window)
     {
         std::wstring name = WindowName(window);
-        return Change([&](Layout& l) { return l.CloseWindow(window); }, text::Format(L"NameClosed", { name }));
+        return CloseChange(m_layout.Panes(window), [&](Layout& l) { return l.CloseWindow(window); }, text::Format(L"NameClosed", { name }));
     }
 
     _Use_decl_annotations_

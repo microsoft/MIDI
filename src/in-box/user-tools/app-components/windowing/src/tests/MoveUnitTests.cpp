@@ -80,6 +80,15 @@ namespace
         return layout.Open(pane, SettingsDefault(), true);
     }
 
+    // What a Settings page registers as PaneSpec::returnOnClose, past its area check.
+    ReturnOffer ReturnToSettings()
+    {
+        return [](Layout& candidate, PaneId const& page)
+        {
+            return settingskit::ui::ReturnSettingsPane(candidate, Tree, page, .764);
+        };
+    }
+
     // a266 format-1 shapes, without moveUnits; the two closed area pages have chained hints.
     Layout LegacySettings(_In_ bool closed)
     {
@@ -643,6 +652,118 @@ public:
         VERIFY_ARE_EQUAL(size_t{ 1 }, both.Window(host)->collapsed.size());
         VERIFY_IS_TRUE(both.IsMoveUnitMember(Tree, Fourth));
         Tidy(both);
+    }
+
+    TEST_METHOD(ClosingATornOffPageReturnsItBesideNavigation)
+    {
+        auto layout = SettingsLayout();
+        auto const settings = layout.Find(Tree)->window;
+        Placement torn = Position();
+        torn.bounds = { 1200, 300, 420, 520 };
+        auto const separate = layout.Float(First, torn);
+        VERIFY_ARE_NOT_EQUAL(NoWindow, separate);
+        VERIFY_IS_FALSE(layout.IsMoveUnitMember(Tree, First));
+        auto const before = layout;
+        VERIFY_IS_TRUE(layout.CloseWindow(separate));
+        VERIFY_IS_FALSE(layout.Contains(First));
+
+        auto const back = ReturnClosedPanes(layout, { { First, ReturnToSettings() } });
+        VERIFY_ARE_EQUAL(size_t{ 1 }, back.size());
+        VERIFY_ARE_EQUAL(PaneId{ First }, back.front());
+        VERIFY_ARE_EQUAL(settings, layout.Find(First)->window);
+        VERIFY_ARE_EQUAL(Group(layout, Second), Group(layout, First));
+        VERIFY_ARE_NOT_EQUAL(Group(layout, Tree), Group(layout, First));
+        VERIFY_IS_TRUE(layout.IsMoveUnitMember(Tree, First));
+        VERIFY_ARE_EQUAL(PaneId{ Second }, *layout.FindNode(Group(layout, Second))->ActivePane());
+        VERIFY_IS_FALSE(layout.closedHints.contains(First));
+        VERIFY_IS_TRUE(layout.Window(separate) == nullptr);
+        Tidy(layout);
+
+        // The commit remembers the window the page left, so floating it again goes back there.
+        layout.RememberFloating(before);
+        VERIFY_IS_TRUE(layout.lastFloating.contains(First));
+        VERIFY_ARE_EQUAL(torn.bounds.x, layout.lastFloating.at(First).bounds.x);
+        VERIFY_ARE_EQUAL(torn.bounds.width, layout.lastFloating.at(First).bounds.width);
+        VERIFY_ARE_EQUAL(torn.bounds.height, layout.lastFloating.at(First).bounds.height);
+
+        // Two pages torn off together go back together; the first one back makes the page group
+        // beside navigation and stays the tab showing.
+        auto both = SettingsLayout();
+        auto const group = both.FloatGroup(Group(both, First), torn);
+        VERIFY_ARE_NOT_EQUAL(NoWindow, group);
+        VERIFY_IS_FALSE(both.IsMoveUnitMember(Tree, First));
+        VERIFY_IS_FALSE(both.IsMoveUnitMember(Tree, Second));
+        VERIFY_IS_TRUE(both.CloseWindow(group));
+        auto const returned = ReturnClosedPanes(both, { { First, ReturnToSettings() }, { Second, ReturnToSettings() } });
+        VERIFY_ARE_EQUAL(size_t{ 2 }, returned.size());
+        VERIFY_ARE_EQUAL(both.Find(Tree)->window, both.Find(First)->window);
+        VERIFY_ARE_EQUAL(Group(both, First), Group(both, Second));
+        VERIFY_ARE_NOT_EQUAL(Group(both, Tree), Group(both, First));
+        VERIFY_IS_TRUE(both.IsMoveUnitMember(Tree, First));
+        VERIFY_IS_TRUE(both.IsMoveUnitMember(Tree, Second));
+        VERIFY_ARE_EQUAL(PaneId{ First }, *both.FindNode(Group(both, First))->ActivePane());
+        Tidy(both);
+    }
+
+    TEST_METHOD(PagesStayClosedWhenAttachedOrNavigationIsGoneOrCollapsed)
+    {
+        auto expectClosed = [](Layout& layout, PaneId const& page)
+        {
+            VERIFY_IS_FALSE(layout.Contains(page));
+            auto const closed = ToJson(layout);
+            VERIFY_IS_TRUE(ReturnClosedPanes(layout, { { page, ReturnToSettings() } }).empty());
+            VERIFY_IS_FALSE(layout.Contains(page));
+            VERIFY_ARE_EQUAL(closed, ToJson(layout));
+            Tidy(layout);
+        };
+
+        // Closed while attached: the user closed it in Settings, so it stays closed.
+        auto attached = SettingsLayout();
+        VERIFY_IS_TRUE(attached.Close(First));
+        VERIFY_IS_TRUE(attached.IsMoveUnitMember(Tree, First));
+        expectClosed(attached, First);
+
+        // Settings closed first.
+        auto gone = SettingsLayout();
+        auto const pageWindow = gone.Float(First, Position());
+        VERIFY_IS_TRUE(gone.CloseWindow(gone.Find(Tree)->window));
+        VERIFY_IS_TRUE(gone.CloseWindow(pageWindow));
+        expectClosed(gone, First);
+
+        // Navigation collapsed to an edge: picking the area brings the page back later.
+        auto collapsed = SettingsLayout();
+        auto const separate = collapsed.Float(First, Position());
+        VERIFY_IS_TRUE(collapsed.DockWindowToEdge(collapsed.Find(Tree)->window, collapsed.MainWindow()->id, Side::Right));
+        VERIFY_IS_TRUE(collapsed.Collapse(Group(collapsed, Tree), Side::Right));
+        VERIFY_IS_TRUE(collapsed.CloseWindow(separate));
+        expectClosed(collapsed, First);
+    }
+
+    TEST_METHOD(ReturnOffersWorkOnACopy)
+    {
+        auto layout = SettingsLayout();
+        auto const separate = layout.Float(First, Position());
+        VERIFY_IS_TRUE(layout.CloseWindow(separate));
+        auto const closed = ToJson(layout);
+
+        // Changes made before a refusal, a failure, or an answer that didn't open the pane are dropped.
+        auto refuses = [](Layout& candidate, PaneId const&) { candidate.Close(L"mixer"); return false; };
+        auto throws = [](Layout& candidate, PaneId const&) -> bool { candidate.Close(L"mixer"); throw std::runtime_error("offer failed"); };
+        auto claims = [](Layout& candidate, PaneId const&) { candidate.Close(L"mixer"); return true; };
+        VERIFY_IS_TRUE(ReturnClosedPanes(layout, { { First, refuses } }).empty());
+        VERIFY_ARE_EQUAL(closed, ToJson(layout));
+        VERIFY_THROWS(ReturnClosedPanes(layout, { { First, throws } }), std::runtime_error);
+        VERIFY_ARE_EQUAL(closed, ToJson(layout));
+        VERIFY_IS_TRUE(ReturnClosedPanes(layout, { { First, claims } }).empty());
+        VERIFY_ARE_EQUAL(closed, ToJson(layout));
+
+        // A pane that's still open, or has no offer, isn't offered.
+        bool asked = false;
+        auto counts = [&asked](Layout&, PaneId const&) { asked = true; return false; };
+        VERIFY_IS_TRUE(ReturnClosedPanes(layout, { { Second, counts }, { First, ReturnOffer{} } }).empty());
+        VERIFY_IS_FALSE(asked);
+        VERIFY_ARE_EQUAL(closed, ToJson(layout));
+        Tidy(layout);
     }
 
     TEST_METHOD(ExplicitTargetBeatsReturnToSettingsForAClosedPage)

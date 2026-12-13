@@ -95,6 +95,8 @@
   <data name="PaneCantBeClosed" xml:space="preserve"><value>{0} can't be closed</value><comment>{0} is the pane's title.</comment></data>
   <data name="NameClosed" xml:space="preserve"><value>{0} closed</value><comment>{0} is the name of the pane, group, or window that closed.</comment></data>
   <data name="OtherTabsClosed" xml:space="preserve"><value>Other tabs closed</value></data>
+  <data name="NameWentBack" xml:space="preserve"><value>{0} went back to the {1}</value><comment>Said when panes someone closed go back where they belong instead, such as a settings page going back beside its navigation. {0} is the pane's title, or the titles of the panes, {1} is the name of the window they're in now, such as "Main window" or "Settings window".</comment></data>
+  <data name="AnnouncementList" xml:space="preserve"><value>{0}. {1}</value><comment>Joins two announcements into one. {0} is the first, {1} is the next.</comment></data>
   <data name="PaneInOwnWindow" xml:space="preserve"><value>{0} is in its own window</value><comment>{0} is the pane's title.</comment></data>
   <data name="GroupInOwnWindow" xml:space="preserve"><value>{0} are in their own window</value><comment>{0} is the names of the panes in the group.</comment></data>
   <data name="MovedWhere" xml:space="preserve"><value>{0} moved {1}</value><comment>{0} is what moved (a pane's title, or the names of the panes in a group), {1} is where it went, such as "left of Explorer, Main window".</comment></data>

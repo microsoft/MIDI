@@ -108,7 +108,7 @@ A settings page's lists (a setting's choices, a number's sizes, and the fonts) h
 
 The navigation pane has a **Move Settings together** grip and a **Float Settings and its attached pages** button. They move navigation with its attached pages, not every Settings pane in the same window. Drag a page tab or page-group header to move just that selection. A center drop back onto an attached page group joins it again. Layout files and layout history keep these attachments. An ambiguous older layout stays as it was rather than claiming its separate pages.
 
-If you close a separate Settings page, reopening returns it beside navigation, joining its page group when there is one. Pages that are still open separately stay separate. Opening a page from the generic pane menu follows the same rule and reopens navigation if needed. A Dock command that names a place puts the page there instead.
+If you close a separate Settings page while navigation shows that page's area, it goes straight back beside navigation, joining its page group when there is one, behind the page that's showing. If navigation shows another area, or is collapsed, the page comes back the same way when you pick its area. Closing a page that's attached to navigation closes it, and closing Settings closes its pages. Pages that are still open separately stay separate. Opening a page from the generic pane menu follows the same rule and reopens navigation if needed. A Dock command that names a place puts the page there instead.
 
 The grip's AutomationId is `SettingsMoveTogetherGrip`; the Float button's is `SettingsFloatTogether`. Both have localized names. The headerless pane menu remains available, and child controls keep their own context menus.
 

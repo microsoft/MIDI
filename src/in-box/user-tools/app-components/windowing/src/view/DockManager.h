@@ -122,6 +122,15 @@ namespace docking::ui
         // move normally. Unset: keep the ordinary saved-place behavior.
         bool preferDefaultPlace = false;
 
+        // Puts the pane back somewhere when someone closes it, instead of leaving it closed: a page
+        // torn off a settings window can go back beside its navigation, say. Called after every way
+        // the user closes the pane that mayClose lists, in the same change as the close, so it's one
+        // undo step. It gets a copy of the layout without the pane: open the pane in it and return
+        // true, or return false to leave the pane closed. A false answer or an exception discards
+        // the copy, so nothing it changed stays. Not called when the pane didn't close, or when the
+        // app closes it (Layout::Close in ChangeLayout, RetirePane). Unset: closing closes.
+        std::function<bool(Layout&, PaneId const&)> returnOnClose;
+
         // A bar (a toolbar, a transport): while it's alone in a docked group, it's as tall as its
         // content in a split above or below other panes, and as wide as its content in a split beside
         // them, and the others share the rest. A split made only of bars fits its content the same
@@ -728,6 +737,11 @@ namespace docking::ui
         // `op` changed nothing or the app refused the transition. hideSlide: the slid-out pane
         // slides away with it.
         bool Change(_In_ std::function<bool(Layout&)> const& op, _In_ std::wstring const& announce, _In_ PaneId const& focusAfter = {}, _In_ bool hideSlide = false);
+
+        // A close the user asked for: Change(close, closed, focusAfter), then in that same change each
+        // pane of `closing` that closed is offered to its PaneSpec::returnOnClose. When one goes back,
+        // the announcement says where it went.
+        bool CloseChange(_In_ std::vector<PaneId> const& closing, _In_ std::function<bool(Layout&)> const& close, _In_ std::wstring const& closed, _In_ PaneId const& focusAfter = {});
         // OpenPaneBeside's change itself, which window.dock makes.
         bool OpenBesideNow(_In_ PaneId const& pane, _In_ PaneId const& target, _In_ Side side, _In_ double share);
 

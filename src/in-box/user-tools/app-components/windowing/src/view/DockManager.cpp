@@ -872,7 +872,7 @@ namespace docking::ui
             }
         }
 
-        bool done = Change([&](Layout& l) { return l.Close(pane); }, text::Format(L"NameClosed", { PaneTitle(pane) }), next);
+        bool done = CloseChange({ pane }, [&](Layout& l) { return l.Close(pane); }, text::Format(L"NameClosed", { PaneTitle(pane) }), next);
 
         if (done && next.empty())
         {
@@ -885,6 +885,87 @@ namespace docking::ui
         }
 
         return done;
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::CloseChange(std::vector<PaneId> const& closing, std::function<bool(Layout&)> const& close, std::wstring const& closed, PaneId const& focusAfter)
+    {
+        // Copies: the app could register a pane again and replace its spec. A failure counts as a
+        // refusal, so the close still happens.
+        std::vector<std::pair<PaneId, ReturnOffer>> offers;
+
+        for (auto const& pane : closing)
+        {
+            if (auto spec = Pane(pane); spec && spec->returnOnClose)
+            {
+                offers.emplace_back(pane, [this, returnOnClose = spec->returnOnClose](Layout& l, PaneId const& p)
+                    {
+                        try
+                        {
+                            auto calling = CallingApp();
+                            return returnOnClose(l, p);
+                        }
+                        catch (...)
+                        {
+                            LOG_CAUGHT_EXCEPTION();
+                            Trace(std::format(L"{} stays closed: putting it back failed (0x{:08X})", p, static_cast<uint32_t>(wil::ResultFromCaughtException())));
+                            return false;
+                        }
+                    });
+            }
+        }
+
+        if (offers.empty())
+        {
+            return Change(close, closed, focusAfter);
+        }
+
+        size_t closedCount = 0;
+        std::vector<PaneId> back;
+        bool done = Change([&](Layout& l)
+            {
+                if (!close(l))
+                {
+                    return false;
+                }
+
+                closedCount = static_cast<size_t>(std::count_if(closing.begin(), closing.end(), [&](auto const& p) { return !l.Contains(p); }));
+                back = ReturnClosedPanes(l, offers);
+                return true;
+            }, {}, focusAfter);
+
+        if (!done)
+        {
+            return false;
+        }
+
+        // Where the panes that went back are now, by window. When all of them went back, that's all
+        // there is to say.
+        std::map<WindowId, std::wstring> names;
+
+        for (auto const& pane : back)
+        {
+            if (auto place = m_layout.Find(pane))
+            {
+                auto& list = names[place->window];
+                list = list.empty() ? PaneTitle(pane) : text::Format(L"NameList", { list, PaneTitle(pane) });
+            }
+        }
+
+        std::wstring words = !back.empty() && back.size() == closedCount ? std::wstring{} : closed;
+
+        for (auto const& [window, list] : names)
+        {
+            auto went = text::Format(L"NameWentBack", { list, WindowName(window) });
+            words = words.empty() ? went : text::Format(L"AnnouncementList", { words, went });
+        }
+
+        if (!words.empty())
+        {
+            Announce(words);
+        }
+
+        return true;
     }
 
     _Use_decl_annotations_
@@ -909,7 +990,7 @@ namespace docking::ui
             }
         }
 
-        return Change([&](Layout& l)
+        return CloseChange(others, [&](Layout& l)
             {
                 bool any = false;
 

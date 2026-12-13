@@ -72,6 +72,22 @@ namespace settingskit::ui
         return PlaceSettingsPane(layout, owner, pane, pageShare);
     }
 
+    // A page someone just closed, back beside the owner (PaneSpec::returnOnClose): only a page that
+    // was torn off, while the owner is open and not collapsed. A page closed while attached stays
+    // closed. The page group keeps showing the tab it showed.
+    inline bool ReturnSettingsPane(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& owner,
+        _In_ docking::PaneId const& pane, _In_ double pageShare)
+    {
+        auto const home = layout.Find(owner);
+        if (!home || home->collapsed || layout.Contains(pane) || layout.IsMoveUnitMember(owner, pane)) { return false; }
+        auto const group = SettingsPageGroup(layout, owner);
+        auto const node = group == docking::NoNode ? nullptr : layout.FindNode(group);
+        auto const shown = node && node->ActivePane() ? std::optional<docking::PaneId>(*node->ActivePane()) : std::nullopt;
+        if (!PlaceSettingsPane(layout, owner, pane, pageShare)) { return false; }
+        if (shown) { layout.Activate(*shown); }
+        return true;
+    }
+
     inline bool ShowSettingsPanes(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& owner,
         _In_ std::vector<docking::PaneId> const& wanted, _In_ docking::PaneId const& active, _In_ double pageShare)
     {

@@ -2051,4 +2051,28 @@ namespace docking
 
         return ok;
     }
+
+    _Use_decl_annotations_
+    std::vector<PaneId> ReturnClosedPanes(Layout& layout, std::vector<std::pair<PaneId, ReturnOffer>> const& offers)
+    {
+        std::vector<PaneId> back;
+
+        for (auto const& [pane, offer] : offers)
+        {
+            if (!offer || layout.Contains(pane))
+            {
+                continue;
+            }
+
+            Layout attempt = layout;
+
+            if (offer(attempt, pane) && attempt.Contains(pane))
+            {
+                layout = std::move(attempt);
+                back.push_back(pane);
+            }
+        }
+
+        return back;
+    }
 }
