@@ -59,6 +59,14 @@ All three compiler commands per platform used `/W4 /WX`. The MCP bridge referenc
 
 This is build evidence only. No tests or app runs were part of these builds, and this combined candidate has no runtime acceptance. Earlier source-specific checks, including the partial C11 result and the independent warning startup check in the ledger, are separate. This is not a release and does not satisfy the requirement to ship the compatibility warning before scripting.
 
+### Folder-help increment
+
+Source `92c23c8753c96cf9b2194fb920b886fa05368953` passed a later Release x64 solution build with zero warnings or errors. Its single `SequencerSettingsPages.cpp` compile used `/W4 /WX /MP4`. The bridge received `Release|x64`, and its app copy matched the project output. All six resource maps matched; the only added resource was the exact `PerformanceFolderFallbackHelp` sentence.
+
+The EXE SHA256 is `42B9F4E374C22D2C922B722253A362307316BFF65231A77C2D0D2A3ED6CA7F40`; the PRI SHA256 is `2B173D2FA146C2D89A396FDC0E54F36D58039F75EF218C53EAD455C7F07A0BA4`.
+
+This text describes a missing chosen folder, not an unwritable existing folder. ARM64 for this increment and the text's visual layout and wrapping remain unverified. No tests or app runs were part of this build, and no broader acceptance is claimed.
+
 ## Measuring speed and memory
 
 Read [performance-baseline.md](performance-baseline.md) first. No baseline numbers exist yet. Each invocation starts the Sequencer once and plays the sample sequence out loud through the General MIDI Synth for about 20 seconds. There is no batch, retry or `-Runs` option. Three measurements require three separate invocations with distinct labels and fresh just-in-time approval before each launch. It refuses settings that could add another MIDI message destination or input; the procedure explains the limits of that source-based check.
