@@ -105,6 +105,8 @@
   <ItemGroup>
     <ClInclude Include="CoreTests.h" />
     <ClInclude Include="EngineTests.h" />
+    <ClInclude Include="ConformanceRunner.h" />
+    <ClInclude Include="ConformanceTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\UmpMessageFacts.h" />
   </ItemGroup>
   <ItemGroup>
@@ -112,7 +114,14 @@
     <ClCompile Include="MessageTests.cpp" />
     <ClCompile Include="CoreTests.cpp" />
     <ClCompile Include="EngineTests.cpp" />
+    <ClCompile Include="ConformanceRunner.cpp" />
+    <ClCompile Include="ConformanceTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpMessageFacts.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <CopyFileToFolders Include="..\..\..\user-tools\midi-script\conformance\*.json;..\..\..\user-tools\midi-script\conformance\*.js">
+      <DestinationFolders>$(OutDir)MidiScriptConformance</DestinationFolders>
+    </CopyFileToFolders>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

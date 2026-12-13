@@ -1,0 +1,10 @@
+{
+  "script": "load-setting-v2.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "In version 1, a v2 setting such as clock isn't a setting yet",
+      "loadError": "clock isn't a midi.declare setting"
+    }
+  ]
+}

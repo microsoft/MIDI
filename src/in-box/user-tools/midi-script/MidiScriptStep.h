@@ -50,6 +50,9 @@ namespace midiscript
 
     // Where a step's messages go. Called with the step's lock held, on the thread that called
     // the step, so it must be quick, must not throw, and must never call back into this step.
+    //
+    // timestamp is the incoming message's, for a forward or a pass-through (section 15.9). The
+    // note offs the host sends itself carry 0, which Windows MIDI Services sends right away.
     class IStepOutput
     {
     public:
@@ -58,6 +61,7 @@ namespace midiscript
             _In_ uint32_t output,
             _In_reads_(wordCount) uint32_t const* words,
             _In_ uint8_t wordCount,
+            _In_ uint64_t timestamp,
             _In_reads_opt_(runCount) VariableValue const* run,
             _In_ size_t runCount) noexcept = 0;
 
@@ -166,10 +170,12 @@ namespace midiscript
         void Stop() noexcept;
 
         // Runs the script for one message. run has one value for each of the host's run names,
-        // in order. Deliveries happen before this returns.
+        // in order. Every message the call forwards carries timestamp (section 15.9). Deliveries
+        // happen before this returns.
         MessageResult OnMessage(
             _In_reads_(wordCount) uint32_t const* words,
             _In_ uint8_t wordCount,
+            _In_ uint64_t timestamp,
             _In_reads_opt_(runCount) VariableValue const* run,
             _In_ size_t runCount) noexcept;
 
@@ -205,8 +211,8 @@ namespace midiscript
         void FailStartLocked(_In_ TextId id) noexcept;
         void EndNotesLocked() noexcept;
         void RetireLocked() noexcept;
-        void DeliverPassThrough(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_reads_opt_(runCount) VariableValue const* run, _In_ size_t runCount) noexcept;
-        void RunLocked(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_reads_opt_(runCount) VariableValue const* run, _In_ size_t runCount, _Inout_ MessageResult& result) noexcept;
+        void DeliverPassThrough(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ uint64_t timestamp, _In_reads_opt_(runCount) VariableValue const* run, _In_ size_t runCount) noexcept;
+        void RunLocked(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ uint64_t timestamp, _In_reads_opt_(runCount) VariableValue const* run, _In_ size_t runCount, _Inout_ MessageResult& result) noexcept;
         bool BreakerTrips(_In_ uint64_t now) noexcept;
         void SetLastErrorLocked(_In_ std::wstring const& text) noexcept;
 

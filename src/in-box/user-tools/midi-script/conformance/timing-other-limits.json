@@ -1,0 +1,38 @@
+{
+  "script": "timing.js",
+  "host": "patchbay",
+  "names": { "run": ["octave"], "shared": ["calls"] },
+  "timeoutUs": 20000,
+  "loadTimeoutUs": 50000,
+  "breaker": { "count": 2, "windowUs": 100000 },
+  "cases": [
+    {
+      "name": "With a 20,000 us timeout, a call at 12,000 is slow but finishes normally",
+      "in": [ { "words": ["40903C00", "C0000000"], "elapsedUs": 12000 } ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"] } ],
+      "counters": { "slow": 1 },
+      "errors": { "count": 0 }
+    },
+    {
+      "name": "With a 20,000 us timeout, a call at 20,000 times out",
+      "in": [ { "words": ["40903C00", "C0000000"], "elapsedUs": 20000 } ],
+      "out": [],
+      "errors": { "count": 1, "last": "time limit" }
+    },
+    {
+      "name": "A breaker of 2 within 100,000 us turns the step off at the second timeout",
+      "in": [
+        { "words": ["40B00700", "80000000"], "elapsedUs": 20000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 20000 },
+        { "words": ["40903E00", "C0000000"] }
+      ],
+      "out": [],
+      "counters": { "turnedOff": 1 }
+    },
+    {
+      "name": "A 50,000 us load limit refuses top-level code that takes 50,001",
+      "loadUs": 50001,
+      "loadError": "top-level code"
+    }
+  ]
+}

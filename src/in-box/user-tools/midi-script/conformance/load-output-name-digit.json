@@ -1,0 +1,10 @@
+{
+  "script": "load-output-name-digit.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "An output name can't start with a digit",
+      "loadError": "isn't a valid output name"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "script": "declare-rules.js",
+  "host": "patchbay",
+  "outputs": ["notes", "rest"],
+  "cases": [
+    {
+      "name": "Changing the list or the settings after declare changes nothing, and declare returns undefined",
+      "in": [ { "words": ["40900000", "C0000000"] } ],
+      "out": [ { "output": "rest", "words": ["40900000", "00010000"] } ]
+    },
+    {
+      "name": "An output can be named or numbered in a test",
+      "in": [ { "words": ["40900000", "C0000000"] } ],
+      "out": [ { "output": 1, "words": ["40900000", "00010000"] } ]
+    },
+    {
+      "name": "fullScale: undefined leaves fullScale off, and velocityZeroIsNoteOff: undefined leaves it on",
+      "in": [ { "words": ["20900200"] } ],
+      "out": [ { "output": "rest", "words": ["20900200"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "midi.declare in a call is an error",
+      "in": [ { "words": ["40900100", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "only in top-level code" }
+    }
+  ]
+}

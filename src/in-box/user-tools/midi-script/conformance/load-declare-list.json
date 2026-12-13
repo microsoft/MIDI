@@ -1,0 +1,10 @@
+{
+  "script": "load-declare-list.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "midi.declare takes one plain object, not a list",
+      "loadError": "takes one object"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "script": "load-declare-null.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "midi.declare(null) is a load error",
+      "loadError": "takes one object"
+    }
+  ]
+}

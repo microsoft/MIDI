@@ -1,0 +1,149 @@
+{
+  "script": "host-objects.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "Writing a name that isn't there on m is ignored and counted",
+      "in": [ { "words": ["40900000", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900000", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Writing a name that isn't there on m.raw is ignored and counted",
+      "in": [ { "words": ["40900100", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900100", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Writing a name that isn't there on outputs is ignored and counted",
+      "in": [ { "words": ["40900200", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900200", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Writing a name that isn't there on run is ignored and counted",
+      "in": [ { "words": ["40900300", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900300", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Writing a name that isn't there on shared is ignored and counted",
+      "in": [ { "words": ["40900400", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900400", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Writing a name that isn't there on host is ignored and counted",
+      "in": [ { "words": ["40900500", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900500", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Writing a name that isn't there on a message the script made is ignored and counted",
+      "in": [ { "words": ["40900600", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900600", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Writing over a method is ignored and counted",
+      "in": [ { "words": ["40900700", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900700", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Writing a read-only field is ignored and counted",
+      "in": [ { "words": ["40900800", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900800", "C0000000"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "Reading a name that isn't there gives undefined, and isn't counted",
+      "in": [ { "words": ["40900900", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900900", "00010000"] } ],
+      "counters": { "ignored": 0 }
+    },
+    {
+      "name": "Writing past the end of m.words does nothing, and isn't counted",
+      "in": [ { "words": ["40900A00", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900A00", "C0000000"] } ],
+      "counters": { "ignored": 0 }
+    },
+    {
+      "name": "In checking mode, writing a name that isn't there on m is an error that names it",
+      "checking": true,
+      "in": [ { "words": ["40900000", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "velcity" }
+    },
+    {
+      "name": "In checking mode, the same on m.raw",
+      "checking": true,
+      "in": [ { "words": ["40900100", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "velcity" }
+    },
+    {
+      "name": "In checking mode, the same on outputs",
+      "checking": true,
+      "in": [ { "words": ["40900200", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "notThere" }
+    },
+    {
+      "name": "In checking mode, the same on run",
+      "checking": true,
+      "in": [ { "words": ["40900300", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "notThere" }
+    },
+    {
+      "name": "In checking mode, the same on shared",
+      "checking": true,
+      "in": [ { "words": ["40900400", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "notThere" }
+    },
+    {
+      "name": "In checking mode, the same on host",
+      "checking": true,
+      "in": [ { "words": ["40900500", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "notThere" }
+    },
+    {
+      "name": "In checking mode, the same on a message the script made",
+      "checking": true,
+      "in": [ { "words": ["40900600", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "velcity" }
+    },
+    {
+      "name": "In checking mode, writing over a method is an error",
+      "checking": true,
+      "in": [ { "words": ["40900700", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "getBits" }
+    },
+    {
+      "name": "In checking mode, writing a read-only field is an error",
+      "checking": true,
+      "in": [ { "words": ["40900800", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "wordCount is read-only" }
+    },
+    {
+      "name": "In checking mode, reading a name that isn't there is an error",
+      "checking": true,
+      "in": [ { "words": ["40900900", "C0000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "velcity" }
+    },
+    {
+      "name": "In checking mode, writing past the end of m.words still does nothing",
+      "checking": true,
+      "in": [ { "words": ["40900A00", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40900A00", "C0000000"] } ],
+      "errors": { "count": 0 }
+    }
+  ]
+}

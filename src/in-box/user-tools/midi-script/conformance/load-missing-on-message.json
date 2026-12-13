@@ -1,0 +1,10 @@
+{
+  "script": "load-missing-on-message.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "A script without onMessage is a load error",
+      "loadError": "needs a function onMessage"
+    }
+  ]
+}

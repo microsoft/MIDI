@@ -334,13 +334,13 @@ namespace midiscript
             m_lastError.clear();
         }
 
-            // The lock is released before the copies are freed: they're declared before it.
+        // The lock is released before the copies are freed: they're declared before it.
     }
 
     // ------------------------------------------------------------------------ messages
 
     _Use_decl_annotations_
-    MessageResult Step::OnMessage(uint32_t const* words, uint8_t wordCount, VariableValue const* run, size_t runCount) noexcept
+    MessageResult Step::OnMessage(uint32_t const* words, uint8_t wordCount, uint64_t timestamp, VariableValue const* run, size_t runCount) noexcept
     {
         MessageResult result{};
 
@@ -363,18 +363,18 @@ namespace midiscript
         case StepState::Running:
             if (m_instance && runCount == m_instance->RunCount())
             {
-                RunLocked(words, wordCount, run, runCount, result);
+                RunLocked(words, wordCount, timestamp, run, runCount, result);
             }
             else
             {
-                DeliverPassThrough(words, wordCount, run, runCount);
+                DeliverPassThrough(words, wordCount, timestamp, run, runCount);
             }
             break;
 
         case StepState::Loading:
         case StepState::TurnedOff:
             // Handled as decision 4 says for an error, but not counted as one.
-            DeliverPassThrough(words, wordCount, run, runCount);
+            DeliverPassThrough(words, wordCount, timestamp, run, runCount);
             break;
 
         default:
@@ -387,7 +387,7 @@ namespace midiscript
     }
 
     _Use_decl_annotations_
-    void Step::RunLocked(uint32_t const* words, uint8_t wordCount, VariableValue const* run, size_t runCount, MessageResult& result) noexcept
+    void Step::RunLocked(uint32_t const* words, uint8_t wordCount, uint64_t timestamp, VariableValue const* run, size_t runCount, MessageResult& result) noexcept
     {
         auto& instance = *m_instance;
         CallResult const call = instance.OnMessage(words, wordCount, run, runCount);
@@ -412,7 +412,7 @@ namespace midiscript
             {
                 auto const& forward = instance.Forward(index);
                 instance.Notes().Observe(forward.Output, forward.Words.data());
-                m_services.Output->Deliver(ForwardFrom::Script, forward.Output, forward.Words.data(), forward.WordCount, instance.ForwardRun(index), instance.RunCount());
+                m_services.Output->Deliver(ForwardFrom::Script, forward.Output, forward.Words.data(), forward.WordCount, timestamp, instance.ForwardRun(index), instance.RunCount());
             }
 
             return;
@@ -423,7 +423,7 @@ namespace midiscript
         result.Outcome = MessageOutcome::Failed;
         m_counters.Errors++;
         SetLastErrorLocked(instance.LastError());
-        DeliverPassThrough(words, wordCount, run, runCount);
+        DeliverPassThrough(words, wordCount, timestamp, run, runCount);
 
         if (call.Status != CallStatus::TimedOut && call.Status != CallStatus::OutOfMemory)
         {
@@ -452,11 +452,11 @@ namespace midiscript
     }
 
     _Use_decl_annotations_
-    void Step::DeliverPassThrough(uint32_t const* words, uint8_t wordCount, VariableValue const* run, size_t runCount) noexcept
+    void Step::DeliverPassThrough(uint32_t const* words, uint8_t wordCount, uint64_t timestamp, VariableValue const* run, size_t runCount) noexcept
     {
         if (m_settings.OnError == OnError::PassThrough && m_services.Output != nullptr)
         {
-            m_services.Output->Deliver(ForwardFrom::PassThrough, 0, words, wordCount, run, runCount);
+            m_services.Output->Deliver(ForwardFrom::PassThrough, 0, words, wordCount, timestamp, run, runCount);
         }
     }
 
@@ -476,7 +476,7 @@ namespace midiscript
         m_instance->Notes().EndAll([&](uint32_t outputIndex, std::array<uint32_t, message::WordsPerMessage> const& words) noexcept
             {
                 uint8_t const count = message::WordCount(words[0]);
-                output.Deliver(ForwardFrom::Host, outputIndex, words.data(), count == 0 ? static_cast<uint8_t>(1) : count, nullptr, 0);
+                output.Deliver(ForwardFrom::Host, outputIndex, words.data(), count == 0 ? static_cast<uint8_t>(1) : count, 0, nullptr, 0);
             });
 
         m_callThread.store(previous, std::memory_order_relaxed);

@@ -1,0 +1,10 @@
+{
+  "script": "load-velocity-zero-string.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "Nothing is converted: \"true\" is an error",
+      "loadError": "velocityZeroIsNoteOff has to be true or false"
+    }
+  ]
+}

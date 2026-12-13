@@ -1,0 +1,10 @@
+{
+  "script": "load-output-name-long.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "An output name has 32 characters at most",
+      "loadError": "isn't a valid output name"
+    }
+  ]
+}

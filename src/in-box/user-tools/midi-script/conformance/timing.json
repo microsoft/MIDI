@@ -1,0 +1,140 @@
+{
+  "script": "timing.js",
+  "host": "patchbay",
+  "names": { "run": ["octave"], "shared": ["calls"] },
+  "cases": [
+    {
+      "name": "A call of 100 us gives no warning",
+      "in": [ { "words": ["40903C00", "C0000000"], "elapsedUs": 100 } ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"] } ],
+      "counters": { "slow": 0 },
+      "errors": { "count": 0 }
+    },
+    {
+      "name": "A call of 101 us counts as slow",
+      "in": [ { "words": ["40903C00", "C0000000"], "elapsedUs": 101 } ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"] } ],
+      "counters": { "slow": 1 },
+      "errors": { "count": 0 }
+    },
+    {
+      "name": "A call of 250 us keeps its forwards and its run values, and has no error",
+      "in": [ { "words": ["40903C00", "C0000000"], "elapsedUs": 250 } ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"], "run": { "octave": 3 } } ],
+      "counters": { "slow": 1 },
+      "errors": { "count": 0 }
+    },
+    {
+      "name": "A call that reaches the 10,000 us timeout is an error and loses its forwards, but its change to shared stays",
+      "in": [ { "words": ["40903C00", "C0000000"], "elapsedUs": 10000 } ],
+      "out": [],
+      "sharedAfter": { "calls": 1 },
+      "counters": { "turnedOff": 0 },
+      "errors": { "count": 1, "last": "time limit" }
+    },
+    {
+      "name": "A let variable keeps the change a timed-out call made",
+      "in": [
+        { "words": ["40903C00", "C0000000"], "elapsedUs": 10000 },
+        { "words": ["40903C00", "C0000000"] }
+      ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"] } ],
+      "sharedAfter": { "calls": 2 }
+    },
+    {
+      "name": "With passThrough, a timed-out call's message goes on with its original words, run values and timestamp",
+      "onError": "passThrough",
+      "in": [ { "words": ["40903C00", "C0000000"], "run": { "octave": 1 }, "timestamp": 42, "elapsedUs": 10000 } ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"], "from": "passThrough", "run": { "octave": 1 }, "timestamp": 42 } ]
+    },
+    {
+      "name": "Three timeouts within 1,000,000 us turn the step off: the host ends its notes, and the next message doesn't reach the script",
+      "in": [
+        { "words": ["40903C00", "C0000000"] },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40903E00", "C0000000"] }
+      ],
+      "out": [
+        { "output": 0, "words": ["40903C00", "C0000000"] },
+        { "output": 0, "words": ["40803C00", "80000000"], "from": "host" }
+      ],
+      "sharedAfter": { "calls": 4 },
+      "counters": { "turnedOff": 1 },
+      "errors": { "count": 3 }
+    },
+    {
+      "name": "With passThrough, a step the breaker turned off passes messages on",
+      "onError": "passThrough",
+      "in": [
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40903E00", "C0000000"], "run": { "octave": 1 } }
+      ],
+      "out": [
+        { "output": 0, "words": ["40B00700", "80000000"], "from": "passThrough" },
+        { "output": 0, "words": ["40B00700", "80000000"], "from": "passThrough" },
+        { "output": 0, "words": ["40B00700", "80000000"], "from": "passThrough" },
+        { "output": 0, "words": ["40903E00", "C0000000"], "from": "passThrough", "run": { "octave": 1 } }
+      ],
+      "sharedAfter": { "calls": 3 },
+      "counters": { "turnedOff": 1 }
+    },
+    {
+      "name": "Turning the step back on lets messages reach the script again",
+      "in": [
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "turnOn": true },
+        { "words": ["40903E00", "C0000000"] }
+      ],
+      "out": [
+        { "output": 0, "words": ["40903E00", "C0000000"] }
+      ],
+      "sharedAfter": { "calls": 1 }
+    },
+    {
+      "name": "Two timeouts, then a wait of more than 1,000,000 us, then a third, don't turn the step off",
+      "in": [
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "wait": 1000001 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40903E00", "C0000000"] }
+      ],
+      "out": [
+        { "output": 0, "words": ["40903E00", "C0000000"] }
+      ],
+      "counters": { "turnedOff": 0 },
+      "errors": { "count": 3 }
+    },
+    {
+      "name": "A restart starts the breaker over",
+      "in": [
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "restart": true },
+        { "words": ["40B00700", "80000000"], "elapsedUs": 10000 },
+        { "words": ["40903E00", "C0000000"] }
+      ],
+      "out": [
+        { "output": 0, "words": ["40903E00", "C0000000"] }
+      ],
+      "counters": { "turnedOff": 0 }
+    },
+    {
+      "name": "Top-level code inside its time limit loads",
+      "loadUs": 99999,
+      "in": [ { "words": ["40903C00", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"] } ]
+    },
+    {
+      "name": "Top-level code past its time limit is a load error",
+      "loadUs": 100001,
+      "loadError": "top-level code"
+    }
+  ]
+}

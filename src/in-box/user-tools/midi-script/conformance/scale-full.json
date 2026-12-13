@@ -1,0 +1,58 @@
+{
+  "script": "scale-full.js",
+  "host": "patchbay",
+  "checking": true,
+  "names": {
+    "run": ["level"],
+    "shared": ["level", "read", "atSeven", "sameAsValue", "sameAsController"]
+  },
+  "cases": [
+    {
+      "name": "With fullScale, a velocity stored from a MIDI 1.0 note reads at 16 bits and matches a MIDI 1.0 note's velocity",
+      "shared": { "level": { "raw": 64, "range": 127, "kind": "velocity" } },
+      "in": [ { "words": ["20903C40"] } ],
+      "sharedAfter": { "read": 32768, "atSeven": 64, "sameAsValue": 1 }
+    },
+    {
+      "name": "With fullScale, a velocity stored from a MIDI 2.0 note matches a MIDI 1.0 note's velocity directly",
+      "shared": { "level": { "raw": 32768, "range": 65535, "kind": "velocity" } },
+      "in": [ { "words": ["20903C40"] } ],
+      "sharedAfter": { "read": 32768, "sameAsValue": 1 }
+    },
+    {
+      "name": "With fullScale, a velocity matches a MIDI 2.0 note's velocity directly",
+      "shared": { "level": { "raw": 64, "range": 127, "kind": "velocity" } },
+      "in": [ { "words": ["40903C00", "80000000"] } ],
+      "sharedAfter": { "read": 32768, "sameAsValue": 1 }
+    },
+    {
+      "name": "With fullScale, a scaled controller value reads at 32 bits",
+      "shared": { "level": { "raw": 64, "range": 127, "kind": "value" } },
+      "in": [ { "words": ["20B00740"] } ],
+      "sharedAfter": { "read": 2147483648, "sameAsValue": 1, "sameAsController": 0 }
+    },
+    {
+      "name": "With fullScale, a plain controller number is still plain",
+      "shared": { "level": 7 },
+      "in": [ { "words": ["20B00740"] } ],
+      "sharedAfter": { "read": 7, "sameAsController": 1 }
+    },
+    {
+      "name": "With fullScale, a percent reads on the 32-bit scale",
+      "shared": { "level": { "raw": 5000, "range": 10000, "kind": "percent" } },
+      "in": [ { "words": ["20B00740"] } ],
+      "sharedAfter": { "read": 2147483648 }
+    },
+    {
+      "name": "With fullScale, unset still reads as undefined, and zero as 0",
+      "shared": { "level": 0 },
+      "in": [ { "words": ["20903C40"] } ],
+      "sharedAfter": { "read": 0, "sameAsValue": 0 }
+    },
+    {
+      "name": "With fullScale, a forward keeps a run value's scale and kind",
+      "in": [ { "words": ["20B00740"], "run": { "level": { "raw": 64, "range": 127, "kind": "velocity" } } } ],
+      "out": [ { "output": 0, "words": ["20B00740"], "run": { "level": { "raw": 64, "range": 127, "kind": "velocity" } } } ]
+    }
+  ]
+}

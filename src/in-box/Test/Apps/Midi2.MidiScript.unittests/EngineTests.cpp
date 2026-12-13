@@ -90,6 +90,7 @@ namespace
         ForwardFrom From{ ForwardFrom::Script };
         uint32_t Output{ 0 };
         std::vector<uint32_t> Words{};
+        uint64_t Timestamp{ 0 };
         std::vector<VariableValue> Run{};
     };
 
@@ -101,12 +102,13 @@ namespace
             _In_ uint32_t output,
             _In_reads_(wordCount) uint32_t const* words,
             _In_ uint8_t wordCount,
+            _In_ uint64_t timestamp,
             _In_reads_opt_(runCount) VariableValue const* run,
             _In_ size_t runCount) noexcept override
         {
             try
             {
-                Delivery delivery{ from, output, std::vector<uint32_t>(words, words + wordCount), {} };
+                Delivery delivery{ from, output, std::vector<uint32_t>(words, words + wordCount), timestamp, {} };
 
                 if (run != nullptr)
                 {
@@ -217,9 +219,9 @@ namespace
             return loaded;
         }
 
-        MessageResult Send(_In_ Ump const& message, _In_ std::vector<VariableValue> const& run = {})
+        MessageResult Send(_In_ Ump const& message, _In_ std::vector<VariableValue> const& run = {}, _In_ uint64_t timestamp = 0)
         {
-            auto const result = Engine->OnMessage(message.Words.data(), message.Count, run.empty() ? nullptr : run.data(), run.size());
+            auto const result = Engine->OnMessage(message.Words.data(), message.Count, timestamp, run.empty() ? nullptr : run.data(), run.size());
 
             if (result.Outcome == MessageOutcome::Failed)
             {
@@ -875,14 +877,17 @@ function onMessage(m) {
 }
 )"));
 
-    VerifyOutcome(MessageOutcome::Ran, h.Send(Midi2NoteOn(0, 0, 60), { variables::FromNumber(2) }));
+    VerifyOutcome(MessageOutcome::Ran, h.Send(Midi2NoteOn(0, 0, 60), { variables::FromNumber(2) }, 5000));
     VERIFY_ARE_EQUAL(size_t{ 2 }, h.Output.Deliveries.size());
 
-    // Each forward carries the words and the run values as they were when it was made.
+    // Each forward carries the words and the run values as they were when it was made, and the
+    // timestamp of the message that started the call.
     VERIFY_ARE_EQUAL(0x40903C00u, h.Output.Deliveries[0].Words[0]);
     VERIFY_IS_TRUE(h.Output.Deliveries[0].Run == std::vector<VariableValue>{ variables::FromNumber(3) });
     VERIFY_ARE_EQUAL(0x40900100u, h.Output.Deliveries[1].Words[0]);
     VERIFY_IS_TRUE(h.Output.Deliveries[1].Run == std::vector<VariableValue>{ variables::FromNumber(4) });
+    VERIFY_ARE_EQUAL(uint64_t{ 5000 }, h.Output.Deliveries[0].Timestamp);
+    VERIFY_ARE_EQUAL(uint64_t{ 5000 }, h.Output.Deliveries[1].Timestamp);
 
     // The host has to give every run value it names.
     VerifyOutcome(MessageOutcome::NotRunning, h.Send(Midi2NoteOn(0, 0, 60)));
@@ -911,7 +916,7 @@ function onMessage(m) {
         VERIFY_IS_TRUE(h.Load(throws));
 
         auto const original = Midi2NoteOn(1, 0, 60);
-        VerifyOutcome(MessageOutcome::Failed, h.Send(original, { variables::FromNumber(2) }));
+        VerifyOutcome(MessageOutcome::Failed, h.Send(original, { variables::FromNumber(2) }, 7000));
         VerifyHas(h.Engine->LastError(), L"stop");
         VERIFY_ARE_EQUAL(uint64_t{ 1 }, h.Engine->GetCounters().Errors);
 
@@ -930,6 +935,7 @@ function onMessage(m) {
         VERIFY_ARE_EQUAL(0u, passed.Output);
         VERIFY_IS_TRUE(passed.Words == std::vector<uint32_t>(original.Words.begin(), original.Words.begin() + original.Count));
         VERIFY_IS_TRUE(passed.Run == std::vector<VariableValue>{ variables::FromNumber(2) });
+        VERIFY_ARE_EQUAL(uint64_t{ 7000 }, passed.Timestamp);
     }
 }
 
@@ -957,10 +963,11 @@ function onMessage(m) {
             VERIFY_ARE_EQUAL(size_t{ 2 }, ended.Words.size());
             VERIFY_ARE_EQUAL(Midi2NoteOff(2, 3, note).Words[0], ended.Words[0]);
             VERIFY_IS_TRUE(ended.Run.empty());
+            VERIFY_ARE_EQUAL(uint64_t{ 0 }, ended.Timestamp);
         };
 
     // Routing starts again: the old copy's note ends, as it sent it.
-    VerifyOutcome(MessageOutcome::Ran, h.Send(Midi2NoteOn(2, 3, 60)));
+    VerifyOutcome(MessageOutcome::Ran, h.Send(Midi2NoteOn(2, 3, 60), {}, 9000));
     VERIFY_ARE_EQUAL(0x42934800u, h.Output.Deliveries.back().Words[0]);
     VERIFY_IS_TRUE(h.Engine->Restart());
     VERIFY_ARE_EQUAL(size_t{ 2 }, h.Output.Deliveries.size());
@@ -1008,7 +1015,7 @@ void EngineTests::ACallInsideACallIsRefused()
         {
             // None of these may hang: the delivery runs with the step's lock held.
             auto const again = Midi2NoteOn(0, 0, 61);
-            inner = h.Engine->OnMessage(again.Words.data(), again.Count, nullptr, 0);
+            inner = h.Engine->OnMessage(again.Words.data(), again.Count, 0, nullptr, 0);
             state = h.Engine->State();
             restarted = h.Engine->Restart();
             static_cast<void>(h.Engine->GetCounters());

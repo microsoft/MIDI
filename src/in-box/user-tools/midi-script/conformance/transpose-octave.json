@@ -1,0 +1,117 @@
+{
+  "script": "transpose-octave.js",
+  "host": "patchbay",
+  "checking": false,
+  "cases": [
+    {
+      "name": "A note on and its note off both go up an octave",
+      "in": [
+        { "words": ["40903C00", "C0000000"] },
+        { "words": ["40803C00", "80000000"] }
+      ],
+      "out": [
+        { "output": 0, "words": ["40904800", "C0000000"] },
+        { "output": 0, "words": ["40804800", "80000000"] }
+      ]
+    },
+    {
+      "name": "Note 115 is the highest that moves (to 127)",
+      "in": [ { "words": ["40907300", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40907F00", "C0000000"] } ]
+    },
+    {
+      "name": "Note 116 would pass 127: its note on and note off are both dropped",
+      "in": [
+        { "words": ["40907400", "C0000000"] },
+        { "words": ["40807400", "80000000"] }
+      ],
+      "out": []
+    },
+    {
+      "name": "A MIDI 1.0 note on with velocity 0 is a note off, so it moves too",
+      "in": [ { "words": ["20903C00"] } ],
+      "out": [ { "output": 0, "words": ["20904800"] } ]
+    },
+    {
+      "name": "Other messages pass through unchanged",
+      "in": [ { "words": ["40B00700", "80000000"] } ],
+      "out": [ { "output": 0, "words": ["40B00700", "80000000"] } ]
+    },
+    {
+      "name": "Every forward carries the timestamp of the message that started the call",
+      "in": [ { "words": ["40903C00", "C0000000"], "timestamp": 123456789 } ],
+      "out": [ { "output": 0, "words": ["40904800", "C0000000"], "timestamp": 123456789 } ]
+    },
+    {
+      "name": "A restart ends the note the old copy started",
+      "in": [
+        { "words": ["40903C00", "C0000000"] },
+        { "restart": true },
+        { "words": ["40803C00", "80000000"] }
+      ],
+      "out": [
+        { "output": 0, "words": ["40904800", "C0000000"] },
+        { "output": 0, "words": ["40804800", "80000000"], "from": "host", "timestamp": 0 },
+        { "output": 0, "words": ["40804800", "80000000"] }
+      ]
+    },
+    {
+      "name": "A stop ends the note the script started, on its group and channel",
+      "in": [
+        { "words": ["42933C00", "C0000000"] },
+        { "stop": true }
+      ],
+      "out": [
+        { "output": 0, "words": ["42934800", "C0000000"] },
+        { "output": 0, "words": ["42834800", "80000000"], "from": "host" }
+      ]
+    },
+    {
+      "name": "A MIDI 1.0 note is ended with a MIDI 1.0 note off",
+      "in": [
+        { "words": ["20903C64"] },
+        { "stop": true }
+      ],
+      "out": [
+        { "output": 0, "words": ["20904864"] },
+        { "output": 0, "words": ["20804840"], "from": "host" }
+      ]
+    },
+    {
+      "name": "A note the script ended itself isn't ended again",
+      "in": [
+        { "words": ["40903C00", "C0000000"] },
+        { "words": ["40803C00", "80000000"] },
+        { "stop": true }
+      ],
+      "out": [
+        { "output": 0, "words": ["40904800", "C0000000"] },
+        { "output": 0, "words": ["40804800", "80000000"] }
+      ]
+    },
+    {
+      "name": "An edit ends the old copy's notes, and the new script takes over",
+      "in": [
+        { "words": ["40903C00", "C0000000"] },
+        { "edit": "forward-all.js" },
+        { "words": ["40803C00", "80000000"] }
+      ],
+      "out": [
+        { "output": 0, "words": ["40904800", "C0000000"] },
+        { "output": 0, "words": ["40804800", "80000000"], "from": "host" },
+        { "output": 0, "words": ["40803C00", "80000000"] }
+      ]
+    },
+    {
+      "name": "After a stop and a restart, messages reach the script again",
+      "in": [
+        { "stop": true },
+        { "restart": true },
+        { "words": ["40903C00", "C0000000"] }
+      ],
+      "out": [
+        { "output": 0, "words": ["40904800", "C0000000"] }
+      ]
+    }
+  ]
+}

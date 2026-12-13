@@ -1,0 +1,46 @@
+{
+  "script": "accent-every-100th.js",
+  "host": "patchbay",
+  "names": { "shared": ["noteOnCount"] },
+  "checking": true,
+  "cases": [
+    {
+      "name": "The 100th note on is played at full velocity",
+      "shared": { "noteOnCount": 98 },
+      "in": [
+        { "words": ["40903C00", "40000000"], "timestamp": 1000 },
+        { "words": ["40903E00", "40000000"], "timestamp": 1010 }
+      ],
+      "out": [
+        { "output": 0, "words": ["40903C00", "40000000"], "timestamp": 1000 },
+        { "output": 0, "words": ["40903E00", "FFFF0000"], "timestamp": 1010 }
+      ],
+      "sharedAfter": { "noteOnCount": 100 },
+      "counters": { "ignored": 0, "refused": 0 }
+    },
+    {
+      "name": "Counting starts at 1 when nothing has set the count",
+      "in": [ { "words": ["40903C00", "40000000"] } ],
+      "out": [ { "output": 0, "words": ["40903C00", "40000000"] } ],
+      "sharedAfter": { "noteOnCount": 1 }
+    },
+    {
+      "name": "In MIDI 1.0 the top velocity is 127",
+      "shared": { "noteOnCount": 99 },
+      "in": [ { "words": ["20903C40"] } ],
+      "out": [ { "output": 0, "words": ["20903C7F"] } ],
+      "sharedAfter": { "noteOnCount": 100 }
+    },
+    {
+      "name": "shared keeps its value through a restart",
+      "shared": { "noteOnCount": 5 },
+      "in": [
+        { "words": ["40903C00", "40000000"] },
+        { "restart": true },
+        { "words": ["40803C00", "40000000"] },
+        { "words": ["40903C00", "40000000"] }
+      ],
+      "sharedAfter": { "noteOnCount": 7 }
+    }
+  ]
+}
