@@ -31,7 +31,6 @@ namespace midisequencer
                 if (value.Document == NoDocument)
                 {
                     context.Withdraw(text(NoSongMessageKey));
-                    co_return commandkit::Value{};
                 }
                 co_return commandkit::Record{
                     { L"target", std::to_wstring(value.Document) },
