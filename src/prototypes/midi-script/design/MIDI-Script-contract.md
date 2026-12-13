@@ -6,7 +6,7 @@
 
 **What it covers.** One small scripting contract for changing MIDI 1.0 and MIDI 2.0 messages (Universal MIDI Packets, UMP) in real time. The first home is the script step in Windows MIDI Patchbay. Windows MIDI Sequencer comes next. Windows MIDI Glass and other hosts come later.
 
-**What it doesn't cover.** How a patch or sequence file stores a script (that belongs in each app's own guide). The editor. Delayed sends. A purpose-built engine (section 17 explains how this contract keeps that door open).
+**What it doesn't cover.** How a patch or sequence file stores a script. That belongs in each app's own guide, and [MIDI-Script-file-format.md](MIDI-Script-file-format.md) sets it out for Patchbay and the Sequencer. The editor. Delayed sends. A purpose-built engine (section 17 explains how this contract keeps that door open).
 
 **Versions.** v1 is version 1, the first one. v2 comes next, and v3 after that. Each section says which one it is.
 
@@ -1855,7 +1855,11 @@ Required contract cases also cover: every type and status in section 15.13; ever
 
 ## 17. How this gets built
 
-**First version.** QuickJS-ng in the host, with five pieces. The API catalog comes first, because the others are made from it:
+**First version.** QuickJS-ng in the host, with five pieces. The API catalog comes first, because the others are made from it.
+
+**Which QuickJS-ng.** Version 0.18.0, the latest release, and the one every measurement in this document used. The copy of vcpkg in this repository has a `quickjs-ng` port, but it's version 0.15.1, so pin 0.18.0 with an overlay port, the way LibMidi2 pins its own (`src/in-box/Libs/LibMidi2/overlay-ports`). Build it as a static library without its `libc` feature, which adds files, timers and other things a script must not have (section 15.8). QuickJS-ng is MIT licensed. Add it to `NOTICE.md` when it first ships. Moving to a newer release later means running the engine tests and the speed measurements again.
+
+The five pieces:
 
 1. The API catalog, `midi-script-api.json` (section 15.17).
 2. A native message object. Its accessors run C++ that works directly on the host's words, with no allocation (prototype: about 160 ns a message).
