@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="curve.css">
 <script src="mock2.js" defer></script>
 <script src="curve.js" defer></script>
+<style>
+    .window.dlgwin.tall { height: 1090px; }
+</style>
 </head>
 <body>
 <div class="page rc">
@@ -38,8 +41,8 @@
             <div class="seg small full"><div class="sel">Note velocity</div><div>Control change</div><div>Pressure</div></div>
           </div>
           <div class="dlg-card">
-            <div class="h">Value format</div>
-            <div class="seg small full"><div class="sel">0 to 127</div><div>Percentage</div></div>
+            <div class="h">How values are shown</div>
+            <div class="hint">This follows the <b>High-resolution values</b> setting, now <b data-unit></b>. <span class="lnk">Change it in Settings</span>. The step doesn't keep a choice of its own.</div>
           </div>
         </div>
 
@@ -62,10 +65,10 @@
             </div>
 
             <div class="row">
-              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to whole steps</div></div>
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to MIDI 1.0 steps</div></div>
               <div class="check on"><div class="cb">&#xE73E;</div><div>Show what I play</div></div>
             </div>
-            <div class="hint">Listening to Impact LX Mini, through the Message type filter. The last note was played at <b>52</b> and leaves at <b><span data-eval="cv-main:52"></span></b>. Nothing is sent on while you listen.</div>
+            <div class="hint">Listening to Impact LX Mini, through the Message type filter, which sends MIDI 2.0 velocity. The last note was played at <b data-val="52"></b> and leaves at <b><span data-eval="cv-main:52"></span></b>. Nothing is sent on while you listen. A MIDI 1.0 note shows whole steps, such as 52.</div>
           </div>
 
           <div class="stack">
@@ -81,8 +84,8 @@
             <div class="dlg-card">
               <div class="curvehead"><div class="h">Selected point</div><div class="hint">3 of 5</div></div>
               <div class="numrow">
-                <div><div class="ilabel">In</div><div class="numbox">64<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
-                <div><div class="ilabel">Out</div><div class="numbox">92<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">In</div><div class="numbox"><span data-pt="cv-main:2:in"></span><div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">Out</div><div class="numbox"><span data-pt="cv-main:2:out"></span><div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
               </div>
               <div>
                 <div class="ilabel" style="margin-bottom:4px">The line at this point is</div>
@@ -98,16 +101,16 @@
             <div class="dlg-card" style="gap:4px">
               <div class="curvehead"><div class="h">All points</div><span class="gl" style="font-family:'Segoe Fluent Icons','Segoe MDL2 Assets';color:var(--text3);font-size:12px">&#xE70D;</span></div>
               <div class="pt head"><div>#</div><div>In</div><div>Out</div><div>Line</div></div>
-              <div class="pt"><div>1</div><div>0</div><div>0</div><div class="ty"><i class="typeico c"></i>Corner</div></div>
-              <div class="pt"><div>2</div><div>24</div><div>46</div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
-              <div class="pt sel"><div>3</div><div>64</div><div>92</div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
-              <div class="pt"><div>4</div><div>100</div><div>116</div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
-              <div class="pt"><div>5</div><div>127</div><div>127</div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt"><div>1</div><div data-pt="cv-main:0:in"></div><div data-pt="cv-main:0:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt"><div>2</div><div data-pt="cv-main:1:in"></div><div data-pt="cv-main:1:out"></div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
+              <div class="pt sel"><div>3</div><div data-pt="cv-main:2:in"></div><div data-pt="cv-main:2:out"></div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
+              <div class="pt"><div>4</div><div data-pt="cv-main:3:in"></div><div data-pt="cv-main:3:out"></div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
+              <div class="pt"><div>5</div><div data-pt="cv-main:4:in"></div><div data-pt="cv-main:4:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
             </div>
           </div>
         </div>
 
-        <div class="summarybar">A note played at 40 leaves at <b><span data-eval="cv-main:40"></span></b>, and one played at 100 leaves at <b><span data-eval="cv-main:100"></span></b>. A note at full strength stays at 127. Velocity 0 is a note off, so it is never changed. Only note on messages are touched.</div>
+        <div class="summarybar">A note played at <span data-val="40"></span> leaves at <b><span data-eval="cv-main:40"></span></b>, and one played at <span data-val="100"></span> leaves at <b><span data-eval="cv-main:100"></span></b>. A note at full strength, <span data-val="127"></span>, stays there. A MIDI 1.0 note gets a whole step: 40 leaves at <b><span data-eval="cv-main:40:whole"></span></b>. Velocity 0 is a note off, so it is never changed. Only note on messages are touched.</div>
       </div>
       <div class="dlg-foot">
         <div class="btn accent">Apply</div>
@@ -122,7 +125,7 @@
   <div class="n"><div class="pin i">i</div><div><b>Add, move, remove.</b> Double-click empty graph to add a point where you click. Drag a point to move it, and double-click one to remove it. A point can't pass its neighbors, so the curve always goes forward. The first and last points keep their place on the left and right edge.</div></div>
   <div class="n"><div class="pin i">i</div><div><b>Show what I play.</b> The faint bars are how hard your last 200 notes were, so you can see where your playing actually sits and put points there. The orange dot is the last note and where it came out. It listens to what feeds this step, the way Learn does, and never sends anything on.</div></div>
   <div class="n"><div class="pin i">i</div><div><b>Squares and circles.</b> A square is a corner: straight lines meet at it. A circle is smooth: the line bends gently through it and never goes past its own points. Handles, for pulling a line by hand, are in comp 13.</div></div>
-  <div class="n"><div class="pin i">i</div><div><b>Keyboard and screen readers.</b> Tab moves between points. Arrow keys move one step, Shift+arrow ten. Delete removes a point and Insert adds one halfway to the next. The All points list and the In and Out boxes do the same job, and Narrator reads each point as "Point 3 of 5, in 64, out 92".</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Keyboard and screen readers.</b> Tab moves between points. Arrow keys move one step, Shift+arrow ten. Delete removes a point and Insert adds one halfway to the next. The All points list and the In and Out boxes do the same job, and Narrator reads each point as "Point 3 of 5, in <span data-pt="cv-main:2:in"></span>, out <span data-pt="cv-main:2:out"></span>".</div></div>
   <div class="n"><div class="pin i">i</div><div><b>The sentence at the bottom is worked out from the curve.</b> It always says what two real notes do, so a curve that is drawn badly reads badly.</div></div>
   <div class="n"><div class="pin i">i</div><div><b>Heavier touch and Lighter touch are curves.</b> They are exact presets under Start from&hellip;. Today's Velocity rescaler keeps working, and any patch that uses it opens unchanged.</div></div>
 </div>

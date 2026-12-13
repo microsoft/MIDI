@@ -46,20 +46,20 @@
     <div class="cv" data-size="380" data-selected="1" data-color="#60CDFF"
          data-points='[[0,0,"c"],[40,96,"h",[-20,-30,87,14]],[127,127,"c"]]'></div>
     <div class="t">A handle stops at the next point</div>
-    <div class="d">Pulled as far right as it will go, the handle sits on the next point's input value, 127 here, and can't pass it. It can still move up and down. This is what keeps the curve from folding back on itself.</div>
+    <div class="d">Pulled as far right as it will go, the handle sits on the next point's input value, <span data-val="127"></span> here, and can't pass it. It can still move up and down. This is what keeps the curve from folding back on itself.</div>
   </div>
   <div class="cmpcell">
     <div class="cv" data-size="380" data-selected="1" data-color="#60CDFF"
          data-points='[[0,0,"c"],[64,64,"h",[-30,-10,30,90]],[127,127,"c"]]'></div>
     <div class="t">A handle stays on the graph</div>
-    <div class="d">Pulled too high, the handle stops at the top edge, 127. A curve can't ask for a value that doesn't exist, so nothing has to be limited later when the messages are sent.</div>
+    <div class="d">Pulled too high, the handle stops at the top edge, <span data-val="127"></span>. A curve can't ask for a value that doesn't exist, so nothing has to be limited later when the messages are sent.</div>
   </div>
   <div class="cmpcell">
     <div class="cellgraph">
-      <div class="cv" data-size="380" data-selected="1" data-color="#60CDFF"
+      <div class="cv" id="cv-menu" data-size="380" data-selected="1" data-color="#60CDFF"
            data-points='[[0,0,"c"],[40,96,"s"],[127,127,"c"]]'></div>
-      <div class="flyout" style="left:158px; top:108px;">
-        <div class="menu-head">Point 2 &middot; In 40 &middot; Out 96</div>
+      <div class="flyout" style="left:146px; top:108px; width:236px;">
+        <div class="menu-head">Point 2 &middot; In <span data-pt="cv-menu:1:in"></span> &middot; Out <span data-pt="cv-menu:1:out"></span></div>
         <div class="menu-item"><span class="typeico c" style="color:var(--text2)"></span>Corner</div>
         <div class="menu-item hovered"><span class="typeico s" style="color:var(--text2)"></span>Smooth<span class="spacer"></span><span class="chk">&#xE73E;</span></div>
         <div class="menu-item"><span class="typeico h" style="color:var(--text2)"></span>Handles</div>
@@ -86,11 +86,11 @@
       </div>
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,0,"h",[0,0,42.33,0]],[127,127,"h",[-42.33,-84.67,0,0]]]'></div>
-        <b>Heavier touch</b><span class="f">in&sup2; &divide; 127</span>
+        <b>Heavier touch</b><span class="f">in &times; in</span>
       </div>
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,0,"h",[0,0,0,42.33]],[127,127,"h",[-84.67,-42.33,0,0]]]'></div>
-        <b>Lighter touch</b><span class="f">&radic;(in &times; 127)</span>
+        <b>Lighter touch</b><span class="f">&radic;in</span>
       </div>
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,0,"h",[0,0,40,0]],[127,127,"h",[-40,0,0,0]]]'></div>
@@ -98,14 +98,14 @@
       </div>
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,127,"c"],[127,0,"c"]]'></div>
-        <b>Invert</b><span class="f">127 &minus; in</span>
+        <b>Invert</b><span class="f">1 &minus; in</span>
       </div>
     </div>
     <div class="menu-head">Limits</div>
     <div class="presetgrid">
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,40,"c"],[127,100,"c"]]'></div>
-        <b>Narrow range</b><span class="f">40 to 100</span>
+        <b>Narrow range</b><span class="f">smaller span</span>
       </div>
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,0,"c"],[32,10,"c"],[96,117,"c"],[127,127,"c"]]'></div>
@@ -113,15 +113,15 @@
       </div>
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,100,"c"],[127,100,"c"]]'></div>
-        <b>Fixed</b><span class="f">out = 100</span>
+        <b>Fixed</b><span class="f">one value</span>
       </div>
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,0,"c"],[10,0,"c"],[117,127,"c"],[127,127,"c"]]'></div>
-        <b>Trim the ends</b><span class="f">10&ndash;117 &rarr; 0&ndash;127</span>
+        <b>Trim the ends</b><span class="f">stretch the middle</span>
       </div>
       <div class="preset">
         <div class="cv" data-mini="1" data-size="96" data-color="#60CDFF" data-points='[[0,0,"c"],[63,0,"c"],[64,127,"c"],[127,127,"c"]]'></div>
-        <b>Switch at 64</b><span class="f">off, then on</span>
+        <b>Switch at halfway</b><span class="f">off, then on</span>
       </div>
     </div>
     <div class="menu-sep"></div>
@@ -133,13 +133,13 @@
     <div class="cv" id="cv-heavy" data-size="330" data-selected="0" data-color="#60CDFF" data-hist="2,5,9,12,14,12,9,6,4,3,2,1,1,0,0,0"
          data-points='[[0,0,"h",[0,0,42.33,0]],[127,127,"h",[-42.33,-84.67,0,0]]]'></div>
     <div class="t">Heavier touch, opened as points</div>
-        <div class="d">Two end points, each with a handle. The first is selected here, so its handle is the one showing. A note played at 64 leaves at <b style="color:var(--text2)"><span data-eval="cv-heavy:64"></span></b>, and one at 100 leaves at <b style="color:var(--text2)"><span data-eval="cv-heavy:100"></span></b>. These match the formula for Heavier touch at every velocity from 0 to 127.</div>
+        <div class="d">Two end points, each with a handle. The first is selected here, so its handle is the one showing. A note played at <span data-val="64"></span> leaves at <b style="color:var(--text2)"><span data-eval="cv-heavy:64"></span></b>, and one at <span data-val="100"></span> leaves at <b style="color:var(--text2)"><span data-eval="cv-heavy:100"></span></b>. These match the formula for Heavier touch at every MIDI 1.0 step from 0 to 127.</div>
   </div>
 </div>
 
 <div class="notes">
   <div class="n"><div class="pin i">i</div><div><b>Handles stay out of the way.</b> They only appear on a point you have set to Handles, so most people never meet them. Corner and Smooth do almost everything, and Smooth needs no dragging at all.</div></div>
-  <div class="n"><div class="pin i">i</div><div><b>Two limits.</b> A handle can't go past the neighboring point's input, and can't go above 127 or below 0. Between them, any curve you draw can be used as it is.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Two limits.</b> A handle can't go past the neighboring point's input, and can't go above the top of the graph or below the bottom. Between them, any curve you draw can be used as it is.</div></div>
   <div class="n"><div class="pin i">i</div><div><b>Heavier touch and Lighter touch are exact.</b> Each is two end points and two handles one third of the way along.   Checked against the formula, the two agree at every velocity from 0 to 127.</div></div>
   <div class="n"><div class="pin i">i</div><div><b>Save and open is a question for you.</b> Copying the step already carries a curve between patches. A saved curve file would let you share one. It is shown here so you can say yes or no.</div></div>
 </div>

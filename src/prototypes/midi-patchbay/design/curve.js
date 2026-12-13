@@ -10,12 +10,16 @@
 // neighboring point's input value, and can't leave 0 to 127, so the curve is always a function
 // of the input and always stays inside the graph.
 //
-// Other data attributes: data-mode ("127" or "percent"), data-selected (a point index),
-// data-others (JSON: [{points, color, label}]), data-hist (comma list of bar heights), data-live
-// (an input value), data-tip (a point index, draws the drag tooltip), data-color, data-label,
-// data-compact, data-mini, data-fill.
+// Other data attributes: data-selected (a point index), data-others (JSON: [{points, color,
+// label}]), data-hist (comma list of bar heights), data-live (an input value), data-livewhole
+// (the live message is MIDI 1.0, so its readout is whole numbers), data-tip (a point index, draws
+// the drag tooltip), data-color, data-label, data-compact, data-mini, data-fill.
 //
-// <span data-eval="cv-main:64"></span> is replaced by what that curve gives for input 64.
+// Every number the comps print follows the app's High-resolution values setting (0 to 127 or
+// 0 to 100%, two decimal places). The page address chooses it: add ?values=percent. See fmt().
+//
+// <span data-eval="cv-main:64"></span> is replaced by what that curve gives for input 64. Also
+// data-val and data-pt, described above fillEvaluations().
 
 (function () {
     "use strict";
@@ -37,6 +41,19 @@
     }
 
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    // The app's "High-resolution values" setting: 0 to 127, or 0 to 100%, two decimal places either
+    // way. Add ?values=percent to a page's address to see it the other way. A MIDI 1.0 message has
+    // only 128 steps, so its readouts are whole numbers on either setting, as in traffic windows.
+    const SHOW_PERCENT = new URLSearchParams(window.location.search).get("values") === "percent";
+
+    function fmt(value, whole) {
+        if (whole) {
+            return String(Math.round(value));
+        }
+
+        return SHOW_PERCENT ? (value / 127 * 100).toFixed(2) + "%" : value.toFixed(2);
+    }
 
     // The tangent at each point for "smooth" points: Fritsch and Butland's weighted harmonic mean
     // of the two neighboring slopes, and zero at a peak or a valley, which is what keeps a
@@ -181,7 +198,7 @@
         const size = parseFloat(host.dataset.size || "300");
         const mini = host.dataset.mini === "1";
         const compact = host.dataset.compact === "1";
-        const percent = host.dataset.mode === "percent";
+        const percent = SHOW_PERCENT;
         const color = host.dataset.color || "#60CDFF";
         const points = JSON.parse(host.dataset.points);
         const others = host.dataset.others ? JSON.parse(host.dataset.others) : [];
@@ -358,9 +375,7 @@
         // The drag tooltip.
         if (host.dataset.tip !== undefined && !mini) {
             const p = points[parseInt(host.dataset.tip, 10)];
-            const text = percent
-                ? `In ${(p[0] / 127 * 100).toFixed(0)}% · Out ${(p[1] / 127 * 100).toFixed(0)}%`
-                : `In ${Math.round(p[0])} · Out ${Math.round(p[1])}`;
+            const text = `In ${fmt(p[0])} · Out ${fmt(p[1])}`;
             const w = text.length * 6.4 + 16;
             const x = clamp(px(p[0]) - w - 12, ml + 2, ml + gw - w - 2);
             const y = clamp(py(p[1]) - 32, mt + 2, mt + gh - 30);
@@ -381,9 +396,8 @@
             make("line", { x1: ml, y1: y, x2: x, y2: y, stroke: hot, "stroke-dasharray": "3 3", opacity: .85 }, svg);
             make("circle", { cx: x, cy: y, r: 6, fill: hot, stroke: "#1C1C1C", "stroke-width": 1.5 }, svg);
 
-            const text = percent
-                ? `In ${(inValue / 127 * 100).toFixed(0)}% → Out ${(outValue / 127 * 100).toFixed(0)}%`
-                : `In ${Math.round(inValue)} → Out ${Math.round(outValue)}`;
+            const whole = host.dataset.livewhole === "1";
+            const text = `In ${fmt(inValue, whole)} → Out ${fmt(outValue, whole)}`;
             const w = text.length * 6.2 + 16;
             const bx = clamp(x + 12, ml + 2, ml + gw - w - 2);
             const by = clamp(y + 14, mt + 2, mt + gh - 26);
@@ -440,14 +454,34 @@
         }
     }
 
+    // Text that has to agree with a curve, in whichever unit the app is set to:
+    //   data-eval="cv-main:64"        what the curve gives for an input of 64 (add :whole for MIDI 1.0)
+    //   data-val="64"                 the number 64 itself, as the setting shows it (add :whole)
+    //   data-pt="cv-main:2:in"        input (or :out) of point 2, counting from 0
     function fillEvaluations() {
         document.querySelectorAll("[data-eval]").forEach(span => {
-            const [id, input] = span.dataset.eval.split(":");
-            const host = document.getElementById(id);
-            const points = JSON.parse(host.dataset.points);
-            const value = evalAt(points, parseFloat(input));
+            const [id, input, whole] = span.dataset.eval.split(":");
+            const points = JSON.parse(document.getElementById(id).dataset.points);
 
-            span.textContent = host.dataset.mode === "percent" ? Math.round(value / 127 * 100) + "%" : String(Math.round(value));
+            span.textContent = fmt(evalAt(points, parseFloat(input)), whole === "whole");
+        });
+
+        document.querySelectorAll("[data-val]").forEach(span => {
+            const [value, whole] = span.dataset.val.split(":");
+
+            span.textContent = fmt(parseFloat(value), whole === "whole");
+        });
+
+        document.querySelectorAll("[data-pt]").forEach(span => {
+            const [id, index, side, whole] = span.dataset.pt.split(":");
+            const points = JSON.parse(document.getElementById(id).dataset.points);
+
+            span.textContent = fmt(points[parseInt(index, 10)][side === "in" ? 0 : 1], whole === "whole");
+        });
+
+        // The setting's name for the choice, as the Settings page words it.
+        document.querySelectorAll("[data-unit]").forEach(span => {
+            span.textContent = SHOW_PERCENT ? "0-100% (two decimal places)" : "0-127 (two decimal places)";
         });
     }
 

@@ -11,7 +11,8 @@ This is for whoever decides whether to build it, and for whoever builds it. It a
 3. **Each point is a corner, smooth, or has handles.** Corner and smooth need no dragging beyond the point itself. Handles are there for people who want to pull the line by hand, and they are held inside two limits so a curve can never break.
 4. **One step can hold several curves**, each for some of the notes or controllers. The usual example is one curve for the white keys and another for the black keys.
 5. **Nothing that works today changes.** Velocity rescaler, Aftertouch rescaler and CC values stay as they are, and patches that use them open the same way. Heavier touch and Lighter touch become presets of the new step, and they are exact.
-6. **The same drawing control and the same engine are shared with MIDI Sequencer**, which can use them later as an input curve on a track.
+6. **Numbers follow the app's High-resolution values setting**, 0-127 or 0-100% with two decimal places, the one Glass, Patchbay and Monitor already share (a default for all, and a choice for each app). The step has no Value format choice of its own.
+7. **The same drawing control and the same engine are shared with MIDI Sequencer**, which can use them later as an input curve on a track.
 
 ## What a customer showed us
 
@@ -37,6 +38,8 @@ That is enough for "a bit heavier", and it isn't enough for "my soft playing is 
 | [12. Controllers](12-curve-controllers.html) | The same step reshaping a controller. Pick the controller with Learn, and four everyday fixes: a backwards pedal, a pedal that never reaches the ends, a wheel that is too strong and a jumpy bottom end. |
 | [13. Points, handles and presets](13-curve-points-and-presets.html) | The three kinds of point close up, the two handle limits, the right-click menu, and the Start from list. |
 
+Every number on pages 9 to 13 follows the High-resolution values setting. Pages open with 0-127. Add `?values=percent` to a page's address to see the same page in percentages, or open the `-percent` pictures in `shots` (for example [9 in percentages](9-curve-dialog.html?values=percent)).
+
 ## How it works
 
 ### The curve
@@ -53,14 +56,14 @@ Two limits keep any curve usable. A handle can't go past the next or previous po
 
 A curve may have at most 32 points, and a step at most 8 curves. Those are generous, and keep the graph and the engine small.
 
-Points snap to whole steps (on by default). In 0 to 127 mode that is whole numbers, and in Percentage mode it is whole percents. Hold Alt while dragging to move freely.
+Points snap to MIDI 1.0 steps (on by default), whichever way values are shown. Turn snapping off, or hold Alt while dragging, to place a point anywhere. See How values are shown.
 
 ### Adding, moving and removing
 
 - Double-click empty graph to add a point there. Double-click a point to remove it.
 - Drag to move. A point can't pass its neighbors.
 - Tab moves from point to point. Arrow keys move the point one step, and Shift with an arrow moves ten. Delete removes it. Insert adds one halfway to the next point.
-- The **In** and **Out** boxes and the **All points** table do the same job with numbers. Narrator reads a point as "Point 3 of 5, in 64, out 92".
+- The **In** and **Out** boxes and the **All points** table do the same job with numbers. Narrator reads a point as "Point 3 of 5, in 64.00, out 92.00", or "in 50.39%, out 72.44%" when values are shown as percentages.
 - Right-click a point to pick Corner, Smooth or Handles, add a point after it, or remove it.
 
 ### Several curves in one step
@@ -75,6 +78,19 @@ A step starts with one curve for everything. **Add curve** adds another. Each cu
 
 When this is on, the editor listens to whatever feeds the step. It draws faint bars for the last 200 values, and an orange dot where the last message came in and where it left. Dragging a point near the bars is how you tune a curve to your own playing. It never sends anything on while you listen. If nothing feeds the step yet, the editor says so, in the same words the Learn button uses.
 
+### How values are shown
+
+The curve doesn't have a unit of its own. It follows the **High-resolution values** setting that Glass, Patchbay and Monitor already share: **0-127 (two decimal places)** or **0-100% (two decimal places)**. That setting has a default for all of these apps (`DefaultHighResolutionValueScale` under the per-user `Tools` key) and an optional choice for just one app (`OverrideHighResolutionValueScale` under the app's own key), the same way Middle C works. Patchbay reads it with `midiapp::valuedisplay::Scale()` and formats numbers with `FormatHighResolutionValue`, so the curve editor does too, and its numbers match what the traffic windows show. The dialog has no Value format choice of its own. It has a line that says which setting is in use and where to change it (Appearance and settings, High-resolution values).
+
+- **On the graph:** the axis labels are 0, 32, 64, 96 and 127, or 0%, 25%, 50%, 75% and 100%. The grid lines are in the same places either way, so a curve looks the same whichever way it is labeled.
+- **In every number you can read or type:** the drag tooltip, the In and Out boxes, the All points table, the orange dot's bubble, and the sentence at the bottom. They show two decimal places, such as `64.00` or `50.39%`, because a point can sit between two MIDI 1.0 steps. Typing takes the same unit.
+- **A MIDI 1.0 message** has only 128 steps, so its readout is a whole number, as MIDI 1.0 rows are in the traffic windows. A MIDI 2.0 message shows two decimal places.
+- **Words that carry a number are unit-free** where they can be: the presets are named Heavier touch, Lighter touch and Switch at halfway, not Switch at 64.
+- **Nothing stored changes.** The patch always holds the same fractions, so changing the setting never changes what a patch does. It also means the existing rule in the docs still holds for everything else: raw hex, routed messages and saved patches don't change.
+- **Snap to MIDI 1.0 steps** snaps to the 128 steps whichever way values are shown, so a point lands where a MIDI 1.0 device can also send it. In percentages those steps read as 0.00%, 0.79%, 1.57% and so on.
+
+Today's steps keep a unit of their own for the numbers you type into them, saved in the patch. The curve is a deliberate difference: a picture's labels should follow the person, not each step. See the open questions.
+
 ### What each kind of value does
 
 - **Note velocity.** Only Note On messages change. A MIDI 1.0 Note On with velocity 0 is a Note Off, so it is never touched, and a MIDI 1.0 result is never lower than 1. A MIDI 2.0 Note On may have velocity 0, and it is not a Note Off, so a curve can bring a velocity down to 0. This matches the rule the Velocity rescaler uses today.
@@ -82,26 +98,24 @@ When this is on, the editor listens to whatever feeds the step. It draws faint b
 - **Pressure.** Channel pressure and key pressure, as for the Aftertouch rescaler.
 - **Pairs of controllers.** In MIDI 1.0 some controllers pair up to make one 14-bit value, such as 1 with 33. Each half is reshaped by itself, which is nearly never what you want, so the step warns when a curve covers one half and not the other.
 
-The Value format choice (0 to 127, or Percentage) changes only what is shown on the graph and in the boxes. It doesn't change what is stored.
-
 ### The presets
 
-Start from&hellip; lists shapes that open as ordinary points. They don't link back to a preset, so there is nothing to keep in step.
+Start from&hellip; lists shapes that open as ordinary points. They don't link back to a preset, so there is nothing to keep in step. In the formulas, `in` is the value as a fraction of full scale, from 0 to 1.
 
 | Preset | What it does |
 | --- | --- |
 | Straight | Output equals input. |
-| Heavier touch | `in² ÷ 127`. Two end points with a handle on each. |
-| Lighter touch | `√(in × 127)`. Two end points with a handle on each. |
+| Heavier touch | `in × in`. Two end points with a handle on each. |
+| Lighter touch | `√in`. Two end points with a handle on each. |
 | S curve | Soft at both ends. |
-| Invert | `127 − in`. |
-| Narrow range | 40 to 100, as the Velocity rescaler's minimum and maximum do. |
+| Invert | `1 − in`. |
+| Narrow range | Soft playing is raised and loud playing is held down, as the Velocity rescaler's minimum and maximum do. It opens from 40 to 100 on the 0 to 127 scale. |
 | Wider range | More spread between soft and loud. |
 | Fixed | One value for everything. |
-| Trim the ends | 10 to 117 fills 0 to 127. For a pedal that doesn't reach the ends. |
-| Switch at 64 | Off below 64 and on from 64. |
+| Trim the ends | The middle is stretched to fill the whole range. For a pedal that doesn't reach the ends. |
+| Switch at halfway | Off below the middle and on from the middle. |
 
-Heavier touch and Lighter touch are exact. A Bezier segment from (0, 0) to (127, 127) with its handles one third of the way along gives `in² ÷ 127` for one and `√(in × 127)` for the other. The comps' script checked both against the formulas at every value from 0 to 127. The largest difference was zero.
+Heavier touch and Lighter touch are exact. A Bezier segment from the bottom left to the top right with its handles one third of the way along gives `in × in` for one and `√in` for the other. The comps' script checked both against the formulas at every MIDI 1.0 step from 0 to 127. The largest difference was zero.
 
 ## Where it goes in the app
 
@@ -145,7 +159,7 @@ Points are stored as percentages, the way the existing steps store their ranges,
 ## Accessibility
 
 - Every point can be reached and moved from the keyboard, and the In and Out boxes do the same job with numbers.
-- The graph has a plain-words description that is worked out from the curve, such as "A note played at 40 leaves at 66." The sentence at the bottom of comp 9 is that text.
+- The graph has a plain-words description that is worked out from the curve, such as "A note played at 40.00 leaves at 67.42." The sentence at the bottom of comp 9 is that text, in whichever unit the app is set to.
 - Color is never the only clue. Curves have numbers, points have shapes, and the live dot has a label.
 - Tab enters the graph. Arrow keys and Tab then move among the points, not around the window.
 - A picker list always holds named choices with real values, never plain strings, so two entries that read the same can't hang UI Automation.
@@ -158,6 +172,7 @@ MIDI Sequencer has nothing like this today. The pieces are shared, so adding it 
 - **Where it applies:** on the way in from the device, after clock handling, Learn and transposing, and before the echo, the recording, Capture and the arpeggiators. So what you hear while you play is what is recorded.
 - **Undo:** the setting is an ordinary track edit, so it goes through the same undo as other Track setup changes.
 - **Same editor:** the Track setup page uses the same editor control and the same engine as Patchbay, with the same points, handles and presets. There is no second set of curves to learn.
+- **Numbers follow the Sequencer's own Value format.** The Sequencer doesn't use the shared High-resolution values setting yet. It has its own **Value format** in the clip editor (MIDI 2.0 16-bit, MIDI 1.0 0 to 127, or Percent), saved in its own settings, with no shared default. The curve uses that choice, so there is one place to set it. MIDI 1.0 shows whole numbers, MIDI 2.0 shows 0 to 127 with two decimal places because a count up to 65,535 isn't a useful number to read on a graph, and Percent shows percentages. If the Sequencer later moves to the shared setting, the curve changes with it and nothing else does.
 - **A second use, for existing notes:** a **Reshape velocity&hellip;** tool in the piano roll that applies a curve to the selected notes. It uses the same control and is a separate piece of work.
 
 ## What this design does not include
@@ -171,7 +186,7 @@ MIDI Sequencer has nothing like this today. The pieces are shared, so adding it 
 ## Phases
 
 1. **The engine.** Pure code in `midi-app-shared` with tests: the curve, the compiled forms, the velocity rules, and the 128-entry table checked against the formulas. The file format, and the patch guide and its checker.
-2. **The editor control.** Points, corner and smooth, snapping, the keyboard and UI Automation support, the points table.
+2. **The editor control.** Points, corner and smooth, snapping to MIDI 1.0 steps, the keyboard and UI Automation support, the points table, and every number read through the shared value formatter so it follows the High-resolution values setting.
 3. **The step in Patchbay.** The palette tile, the card thumbnail, the inspector, the dialog, and Start from&hellip;.
 4. **Several curves and Show what I play.** Scopes for notes and controllers, Learn, and the live dot with the histogram.
 5. **Handles.** The third kind of point, the two limits, and the right-click menu.
@@ -189,3 +204,5 @@ Phases 1 to 3 give a useful first release with one curve. Phase 4 matters for th
 5. **Saving a curve to a file and opening one.** Comp 13 shows Save this curve and Open a saved curve so you can say yes or no. Copying the step already carries a curve between patches. I'd leave it out for now.
 6. **Turning an old step into a curve.** A button on Velocity rescaler and CC values that says "Edit as curve" would open the same shape as points. It is possible, because every setting those steps have can be drawn. It is also a way for people to lose their link to the simple controls, so I'd wait.
 7. **MIDI Sequencer: per track or per source.** I'd do it per track, the way `KeepNotes` works.
+8. **Should the existing steps follow the High-resolution values setting too?** Today Velocity rescaler, CC values and the others each keep their own unit for the numbers you type, saved in the patch, and the docs say those units don't change with the setting. The curve follows the setting instead, so the same patch reads in the person's own unit. I'd leave the old steps alone for now, and look at them once the curve has been tried.
+9. **Should the Sequencer move to the shared setting?** It has its own Value format today, with a third choice (the raw 16-bit count) that the shared setting doesn't have. The curve works either way, so this can wait.

@@ -3,9 +3,11 @@
 #
 #   pwsh -File check.ps1            every page
 #   pwsh -File check.ps1 -Page 2    pages whose name starts with 2
+#   pwsh -File check.ps1 -Page 9 -Percent   the same, with values shown as percentages
 
 param(
     [string] $Page = '',
+    [switch] $Percent,
     [string] $Edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
     [string] $EdgeProfile = (Join-Path $env:TEMP 'midi-patchbay-comps-edge-profile')
 )
@@ -17,7 +19,7 @@ foreach ($file in Get-ChildItem $PSScriptRoot -Filter '*.html' | Sort-Object Nam
         continue
     }
 
-    $url = 'file:///' + ($file.FullName -replace '\\', '/') + '?check'
+    $url = 'file:///' + ($file.FullName -replace '\\', '/') + '?check' + $(if ($Percent) { '&values=percent' } else { '' })
 
     $dom = & $Edge --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 `
         "--user-data-dir=$EdgeProfile" '--window-size=1800,1400' --virtual-time-budget=3000 --dump-dom $url 2>$null | Out-String

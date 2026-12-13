@@ -9,14 +9,14 @@
 <script src="mock2.js" defer></script>
 <script src="curve.js" defer></script>
 <style>
-    .window.dlgwin.tall { height: 1305px; }
+    .window.dlgwin.tall { height: 1310px; }
     .mainrow { grid-template-columns: 476px 1fr; }
 </style>
 </head>
 <body>
 <div class="page rc">
 
-<div class="caption-above"><b>12. The same step, reshaping a controller.</b> An expression pedal that only reaches 10 to 117. The curve is flat at both ends, so the pedal still covers the whole range. Controller 11 is selected, and controller 1 has a curve of its own.</div>
+<div class="caption-above"><b>12. The same step, reshaping a controller.</b> An expression pedal that stops short of both ends of its range. The curve is flat at both ends, so the pedal still covers the whole range. Controller 11 is selected, and controller 1 has a curve of its own.</div>
 
 <div class="window dlgwin tall">
   <div class="titlebar">
@@ -42,8 +42,8 @@
             <div class="seg small full"><div>Note velocity</div><div class="sel">Control change</div><div>Pressure</div></div>
           </div>
           <div class="dlg-card">
-            <div class="h">Value format</div>
-            <div class="seg small full"><div class="sel">0 to 127</div><div>Percentage</div></div>
+            <div class="h">How values are shown</div>
+            <div class="hint">This follows the <b>High-resolution values</b> setting, now <b data-unit></b>. <span class="lnk">Change it in Settings</span>. A MIDI 1.0 controller shows whole steps.</div>
           </div>
         </div>
 
@@ -54,7 +54,7 @@
               <div class="btn small"><span class="gl">&#xE8FD;</span>Start from&hellip;<span class="gl chev">&#xE70D;</span></div>
             </div>
 
-            <div class="cv" id="cv-main" data-size="440" data-selected="1" data-live="63"
+            <div class="cv" id="cv-main" data-size="440" data-selected="1" data-live="63" data-livewhole="1"
                  data-hist="0,0,0,1,3,5,7,8,9,9,8,8,7,7,6,6,5,5,4,4,3,3,3,2,2,2,1,1,0,0,0,0"
                  data-points='[[0,0,"c"],[10,0,"c"],[117,127,"c"],[127,127,"c"]]'></div>
 
@@ -66,10 +66,10 @@
             </div>
 
             <div class="row">
-              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to whole steps</div></div>
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to MIDI 1.0 steps</div></div>
               <div class="check on"><div class="cb">&#xE73E;</div><div>Show what I play</div></div>
             </div>
-            <div class="hint">Listening to Expression Pedal. It now reads <b>63</b> and sends <b><span data-eval="cv-main:63"></span></b>.</div>
+            <div class="hint">Listening to Expression Pedal, which sends MIDI 1.0. It now reads <b data-val="63:whole"></b> and sends <b><span data-eval="cv-main:63:whole"></span></b>. A MIDI 2.0 controller shows two decimal places.</div>
           </div>
 
           <div class="stack">
@@ -96,8 +96,8 @@
             <div class="dlg-card">
               <div class="curvehead"><div class="h">Selected point</div><div class="hint">2 of 4</div></div>
               <div class="numrow">
-                <div><div class="ilabel">In</div><div class="numbox">10<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
-                <div><div class="ilabel">Out</div><div class="numbox">0<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">In</div><div class="numbox"><span data-pt="cv-main:1:in"></span><div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">Out</div><div class="numbox"><span data-pt="cv-main:1:out"></span><div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
               </div>
               <div>
                 <div class="ilabel" style="margin-bottom:4px">The line at this point is</div>
@@ -108,10 +108,10 @@
             <div class="dlg-card" style="gap:4px">
               <div class="curvehead"><div class="h">All points</div></div>
               <div class="pt head"><div>#</div><div>In</div><div>Out</div><div>Line</div></div>
-              <div class="pt"><div>1</div><div>0</div><div>0</div><div class="ty"><i class="typeico c"></i>Corner</div></div>
-              <div class="pt sel"><div>2</div><div>10</div><div>0</div><div class="ty"><i class="typeico c"></i>Corner</div></div>
-              <div class="pt"><div>3</div><div>117</div><div>127</div><div class="ty"><i class="typeico c"></i>Corner</div></div>
-              <div class="pt"><div>4</div><div>127</div><div>127</div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt"><div>1</div><div data-pt="cv-main:0:in"></div><div data-pt="cv-main:0:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt sel"><div>2</div><div data-pt="cv-main:1:in"></div><div data-pt="cv-main:1:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt"><div>3</div><div data-pt="cv-main:2:in"></div><div data-pt="cv-main:2:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt"><div>4</div><div data-pt="cv-main:3:in"></div><div data-pt="cv-main:3:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
             </div>
           </div>
         </div>
@@ -138,7 +138,7 @@
           </div>
         </div>
 
-        <div class="summarybar">A pedal reading 63 sends <b><span data-eval="cv-main:63"></span></b>. Anything below 10 sends 0, and anything above 117 sends 127, so the pedal covers the whole range. Controller 1 has its own curve, so the mod wheel is reshaped separately.</div>
+        <div class="summarybar">A pedal reading <span data-val="63:whole"></span> sends <b><span data-eval="cv-main:63:whole"></span></b>. Anything below <span data-val="10:whole"></span> sends 0, and anything above <span data-val="117:whole"></span> sends 127, so the pedal covers the whole range. A MIDI 2.0 pedal gets the same curve at full resolution. Controller 1 has its own curve, so the mod wheel is reshaped separately.</div>
       </div>
       <div class="dlg-foot">
         <div class="btn accent">Apply</div>

@@ -38,8 +38,8 @@
             <div class="seg small full"><div class="sel">Note velocity</div><div>Control change</div><div>Pressure</div></div>
           </div>
           <div class="dlg-card">
-            <div class="h">Value format</div>
-            <div class="seg small full"><div class="sel">0 to 127</div><div>Percentage</div></div>
+            <div class="h">How values are shown</div>
+            <div class="hint">This follows the <b>High-resolution values</b> setting, now <b data-unit></b>. <span class="lnk">Change it in Settings</span>.</div>
           </div>
         </div>
 
@@ -61,7 +61,7 @@
             </div>
 
             <div class="row">
-              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to whole steps</div></div>
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to MIDI 1.0 steps</div></div>
               <div class="check on"><div class="cb">&#xE73E;</div><div>Show the other curves</div></div>
               <div class="check"><div class="cb"></div><div>Show what I play</div></div>
             </div>
@@ -99,14 +99,14 @@
             <div class="dlg-card">
               <div class="curvehead"><div class="h">Selected point</div><div class="hint">2 of 4</div></div>
               <div class="numrow">
-                <div><div class="ilabel">In</div><div class="numbox">30<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
-                <div><div class="ilabel">Out</div><div class="numbox">52<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">In</div><div class="numbox"><span data-pt="cv-main:1:in"></span><div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">Out</div><div class="numbox"><span data-pt="cv-main:1:out"></span><div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="summarybar">Black keys: a note played at 30 leaves at <b><span data-eval="cv-black:30"></span></b>. White keys: a note played at 30 leaves at <b><span data-eval="cv-white:30"></span></b>. Every note on a key that no curve covers goes through unchanged, and so does velocity 0, which is a note off.</div>
+        <div class="summarybar">Black keys: a note played at <span data-val="30"></span> leaves at <b><span data-eval="cv-black:30"></span></b>. White keys: a note played at <span data-val="30"></span> leaves at <b><span data-eval="cv-white:30"></span></b>. Every note on a key that no curve covers goes through unchanged, and so does velocity 0, which is a note off.</div>
       </div>
       <div class="dlg-foot">
         <div class="btn accent">Apply</div>

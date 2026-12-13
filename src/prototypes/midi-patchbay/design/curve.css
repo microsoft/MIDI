@@ -89,6 +89,8 @@
 
 .pin.i { background: #666; }
 
+.dlg-card .lnk { color: var(--accent); }
+
 .sechead { font-size: 17px; font-weight: 600; margin: 10px 0 0 0; }
 .secsub { font-size: 13px; color: var(--text2); line-height: 1.5; margin: -6px 0 2px 0; max-width: 1040px; }
 .cellgraph { position: relative; }
