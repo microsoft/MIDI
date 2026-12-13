@@ -219,6 +219,67 @@ void SequenceSerializerTests::ANewerFileIsFlagged()
     VERIFY_IS_FALSE(result.FromNewerVersion);
 }
 
+void SequenceSerializerTests::EventLanesNeedTheirOwnFileVersion()
+{
+    SequenceReadResult result{};
+
+    // Nothing that needs version 2 in it: the file stays at 1, so an older build can still read it.
+    Sequence plain{};
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(plain));
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(plain));
+    VERIFY_IS_TRUE(Contains(WriteSequenceJson(plain), L"\"fileVersion\": 1"));
+
+    // An event lane in a pattern needs 2. An empty list of lanes doesn't.
+    auto const text = std::wstring{ LR"({ "fileVersion": 1, "tracks": [ { "id": "t-1", "kind": "track", "name": "Keys", "slots": [ "c-1" ] } ],
+  "clips": [ { "id": "c-1", "kind": "pattern", "name": "Beat", "length": 3840, "loop": true, "settings": {
+    "mode": "drums", "stepCount": 16, "eventLanes": [
+      { "id": "e-1", "name": "Cutoff", "target": "controller", "number": 74, "channel": 2, "futureKey": [1, 2],
+        "steps": [ [0, 1073741824], [8, 2147483648, { "chance": 40, "condition": "1:2", "nudge": 5 }] ] },
+      { "id": "e-2", "target": "arbitraryMessage", "steps": [ [0, 1] ] }
+    ] } } ] })" };
+
+    auto sequence = ReadOrFail(text, &result);
+    VERIFY_IS_FALSE(result.FromNewerVersion);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, result.SkippedItems);
+
+    auto const& lanes = sequence.Clips[0].Pattern.EventLanes;
+    VERIFY_ARE_EQUAL(size_t{ 1 }, lanes.size());
+    VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Controller), static_cast<int>(lanes[0].Target));
+    VERIFY_ARE_EQUAL(uint16_t{ 74 }, lanes[0].Number);
+    VERIFY_ARE_EQUAL(uint8_t{ 2 }, lanes[0].Channel);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, lanes[0].Steps.size());
+    VERIFY_ARE_EQUAL(uint32_t{ 2147483648u }, lanes[0].Steps[1].Value);
+    VERIFY_ARE_EQUAL(uint8_t{ 40 }, lanes[0].Steps[1].Chance);
+    VERIFY_ARE_EQUAL(int16_t{ 5 }, lanes[0].Steps[1].Nudge);
+
+    VERIFY_ARE_EQUAL(PatternEventLanesFileVersion, MinimumFileVersion(sequence));
+
+    auto const written = WriteSequenceJson(sequence);
+    VERIFY_IS_TRUE(Contains(written, L"\"fileVersion\": 2"));
+    VERIFY_IS_TRUE(Contains(written, L"\"futureKey\""));
+    VERIFY_IS_FALSE(Contains(written, L"arbitraryMessage"));
+
+    // The lane comes back as it went out.
+    auto const again = ReadOrFail(written);
+    VERIFY_ARE_EQUAL(written, WriteSequenceJson(again));
+
+    sequence.Clips[0].Pattern.EventLanes.clear();
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(sequence));
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(sequence));
+
+    // A file read at a higher version keeps it on a save, whatever the content needs.
+    sequence.FileVersion = MaximumReadableFileVersion + 3;
+    VERIFY_ARE_EQUAL(MaximumReadableFileVersion + 3, FileVersionToWrite(sequence));
+    VERIFY_IS_TRUE(Contains(WriteSequenceJson(sequence), std::format(L"\"fileVersion\": {}", MaximumReadableFileVersion + 3)));
+
+    // What this build holds isn't "from a newer version". What's past it is.
+    ReadOrFail(std::format(L"{{ \"fileVersion\": {}, \"tracks\": [] }}", MaximumReadableFileVersion), &result);
+    VERIFY_IS_FALSE(result.FromNewerVersion);
+
+    ReadOrFail(std::format(L"{{ \"fileVersion\": {}, \"tracks\": [] }}", MaximumReadableFileVersion + 1), &result);
+    VERIFY_IS_TRUE(result.FromNewerVersion);
+}
+
 void SequenceSerializerTests::ANewerFormatIsRecognizedFromItsFirstBytes()
 {
     Sequence sequence{};

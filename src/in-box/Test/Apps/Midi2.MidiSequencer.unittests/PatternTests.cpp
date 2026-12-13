@@ -10,6 +10,8 @@
 
 #include "SequenceEdits.h"
 #include "SequencePattern.h"
+#include "SequencePatternEvents.h"
+#include "SequencePatternTiming.h"
 #include "SequenceRender.h"
 #include "SequenceSerializer.h"
 #include "SequenceUndo.h"
@@ -143,6 +145,29 @@ namespace
         open.Steps[1].Length = 300;
 
         return pattern;
+    }
+
+    PatternEventStep EventOn(uint16_t index, uint32_t value)
+    {
+        PatternEventStep step{};
+        step.Index = index;
+        step.Value = value;
+        return step;
+    }
+
+    PatternEventLane EventLane(LaneTarget target, uint16_t number, uint8_t channel, std::vector<PatternEventStep> steps)
+    {
+        auto lane = MakePatternEventLane(target, number, channel, 16);
+        lane.Steps = std::move(steps);
+        return lane;
+    }
+
+    // What the pattern's event lanes sent, in the order a render gave it.
+    std::vector<RenderedMessage> EventMessages(Sequence const& sequence, int64_t from, int64_t to)
+    {
+        auto messages = RenderAll(sequence, from, to);
+        std::erase_if(messages, [](RenderedMessage const& message) { return message.Origin != RenderedOrigin::PatternEventStep; });
+        return messages;
     }
 }
 
@@ -726,4 +751,371 @@ void PatternTests::WholeNoteAndTripletStepsLandOnTheirTicks()
     auto const tripletSequence = PatternSequence(triplets, 2);
     VERIFY_ARE_EQUAL(Bar, tripletSequence.Clips[0].Length);
     VERIFY_IS_TRUE((std::vector<int64_t>{ 0, 1280, 2560, Bar, Bar + 1280, Bar + 2560 }) == Ticks(NoteOns(tripletSequence, 0, 2 * Bar)));
+}
+
+void PatternTests::EventStepsSendEachTargetOnce()
+{
+    // Program 11 as the UI counts, which is 10 on the wire and stored scaled up from 7 bits.
+    auto program = EventLane(LaneTarget::Program, 0, 0, {});
+    SetEventStepOn(program, 0, true, ScaleUp(10, 7, 32));
+    SetEventStepOn(program, 4, true, ScaleUp(127, 7, 32));
+
+    auto pattern = MakeDrumPattern();
+    pattern.EventLanes = {
+        EventLane(LaneTarget::Controller, 74, 2, { EventOn(0, 0x40000000), EventOn(4, 0xFFFFFFFF) }),
+        EventLane(LaneTarget::PitchBend, 0, 0, { EventOn(0, 0x80000000), EventOn(4, 0) }),
+        EventLane(LaneTarget::ChannelPressure, 0, 1, { EventOn(0, 0xFFFFFFFF), EventOn(4, 0) }),
+        program,
+        EventLane(LaneTarget::Registered, 3 * 128 + 5, 0, { EventOn(0, 0x12345678), EventOn(4, 0) }),
+        EventLane(LaneTarget::Assignable, 128 + 2, 0, { EventOn(0, 0x01020304), EventOn(4, 0) }),
+    };
+
+    auto const sequence = PatternSequence(pattern, 1);
+    auto const sent = EventMessages(sequence, 0, Bar);
+
+    // Each step sends once, lane by lane at each tick, and a pattern with only event steps has no notes.
+    VERIFY_ARE_EQUAL(size_t{ 12 }, sent.size());
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 0, 0, 0, 0, 0, 0, 960, 960, 960, 960, 960, 960 }) == Ticks(sent));
+    VERIFY_IS_TRUE(NoteOns(sequence, 0, Bar).empty());
+
+    uint32_t const first[6][2]{
+        { 0x40B24A00u, 0x40000000u }, { 0x40E00000u, 0x80000000u }, { 0x40D10000u, 0xFFFFFFFFu },
+        { 0x40C00000u, 0x0A000000u }, { 0x40200305u, 0x12345678u }, { 0x40300102u, 0x01020304u } };
+    uint32_t const second[6][2]{
+        { 0x40B24A00u, 0xFFFFFFFFu }, { 0x40E00000u, 0u }, { 0x40D10000u, 0u },
+        { 0x40C00000u, 0x7F000000u }, { 0x40200305u, 0u }, { 0x40300102u, 0u } };
+
+    for (size_t i = 0; i < 6; ++i)
+    {
+        VERIFY_ARE_EQUAL(uint8_t{ 2 }, sent[i].WordCount);
+        VERIFY_ARE_EQUAL(first[i][0], sent[i].Words[0]);
+        VERIFY_ARE_EQUAL(first[i][1], sent[i].Words[1]);
+        VERIFY_ARE_EQUAL(second[i][0], sent[6 + i].Words[0]);
+        VERIFY_ARE_EQUAL(second[i][1], sent[6 + i].Words[1]);
+    }
+}
+
+void PatternTests::EventOnlyPatternsPlay()
+{
+    auto pattern = MakeDrumPattern();
+    pattern.Lanes.clear();
+    pattern.EventLanes = { EventLane(LaneTarget::Controller, 1, 0, { EventOn(2, 0x10000000) }) };
+
+    auto const sequence = PatternSequence(pattern, 2);
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 2 * Step, Bar + 2 * Step }) == Ticks(EventMessages(sequence, 0, 2 * Bar)));
+}
+
+void PatternTests::EventStepsFollowSwingPushAndNudge()
+{
+    // A lane pushed 30 ticks late, a step 20 early, and a lane pushed and nudged past the pass's end,
+    // which plays at the pass's last tick.
+    auto pattern = MakeDrumPattern();
+    pattern.Swing = 50;
+
+    auto early = EventLane(LaneTarget::Controller, 1, 0, { EventOn(0, 1), EventOn(4, 2) });
+    early.PushInTicks = true;
+    early.Push = 30;
+    early.Steps[1].Nudge = -20;
+
+    auto last = EventLane(LaneTarget::Controller, 2, 0, { EventOn(15, 3) });
+    last.PushInTicks = true;
+    last.Push = MaximumLanePushTicks;
+    last.Steps[0].Nudge = static_cast<int16_t>(Step / 2);
+
+    pattern.EventLanes = { early, last };
+
+    auto const sequence = PatternSequence(pattern, 1);
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 30, 970, Bar - 1 }) == Ticks(EventMessages(sequence, 0, Bar)));
+
+    // Swing delays the odd steps of an event lane as it does a note lane's.
+    auto swung = MakeDrumPattern();
+    swung.Swing = 66;
+    swung.EventLanes = { EventLane(LaneTarget::Controller, 1, 0, { EventOn(1, 1), EventOn(2, 2) }) };
+
+    auto const swungTicks = Ticks(EventMessages(PatternSequence(swung, 1), 0, Bar));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, swungTicks.size());
+    VERIFY_IS_TRUE(swungTicks[0] > Step && swungTicks[0] < 2 * Step);
+    VERIFY_ARE_EQUAL(2 * Step, swungTicks[1]);
+}
+
+void PatternTests::EventsSortBetweenOtherMessagesAndNotes()
+{
+    auto pattern = MakeDrumPattern();
+    pattern.Lanes[0].Steps = { On(0) };
+    pattern.EventLanes = { EventLane(LaneTarget::Controller, 74, 0, { EventOn(0, 0x40000000) }) };
+
+    auto sequence = PatternSequence(pattern, 1);
+    sequence.Clips[0].Events = { testdata::MakeEvent(0, 0x20B00764) };
+    NormalizeSequence(sequence);
+
+    // At one tick: the clip's own message, the event step, then the note. The note's end comes with it.
+    auto all = RenderAll(sequence, 0, 1);
+    std::erase_if(all, [](RenderedMessage const& message) { return message.Kind == RenderedKind::NoteOff; });
+    VERIFY_ARE_EQUAL(size_t{ 3 }, all.size());
+    VERIFY_IS_TRUE(all[0].Kind == RenderedKind::Other && all[0].Origin == RenderedOrigin::Legacy);
+    VERIFY_ARE_EQUAL(0x20B00764u, all[0].Words[0]);
+    VERIFY_IS_TRUE(all[1].Kind == RenderedKind::Other && all[1].Origin == RenderedOrigin::PatternEventStep);
+    VERIFY_ARE_EQUAL(0x40B04A00u, all[1].Words[0]);
+    VERIFY_IS_TRUE(all[2].Kind == RenderedKind::NoteOn);
+}
+
+void PatternTests::EventStepsPlayTheSameInPieces()
+{
+    auto pattern = MakeDrumPattern();
+    pattern.Swing = 60;
+
+    auto cutoff = EventLane(LaneTarget::Controller, 1, 0, { EventOn(0, 1), EventOn(3, 2), EventOn(7, 3), EventOn(15, 4) });
+    cutoff.Push = 20;
+    cutoff.PushInTicks = true;
+    cutoff.Steps[1].Chance = 50;
+    cutoff.Steps[2].Condition = StepCondition::Every;
+    cutoff.Steps[2].Every = 2;
+    cutoff.Steps[2].Of = 2;
+    cutoff.Steps[3].Nudge = 100;
+
+    // A lane with its own step size, so its steps land between the pattern's.
+    auto bend = EventLane(LaneTarget::PitchBend, 0, 1, { EventOn(2, 0x80000000), EventOn(9, 0x10000000) });
+    bend.StepCount = 12;
+    bend.StepTicks = 320;
+    bend.Steps[1].Chance = 60;
+
+    pattern.EventLanes = { cutoff, bend };
+
+    auto const sequence = PatternSequence(pattern, 8);
+    auto const whole = EventMessages(sequence, 0, 8 * Bar);
+
+    // The steps that always play alone make 24, and chance and conditions add to them.
+    VERIFY_IS_TRUE(whole.size() >= 24);
+    VERIFY_IS_TRUE(SameMessages(whole, EventMessages(sequence, 0, 8 * Bar)));
+
+    for (int64_t const window : { int64_t{ 37 }, int64_t{ 240 }, int64_t{ 1001 } })
+    {
+        std::vector<RenderedMessage> pieces{};
+
+        for (int64_t from = 0; from < 8 * Bar; from += window)
+        {
+            RenderTrack(sequence, sequence.Tracks[0], from, std::min(from + window, 8 * Bar), pieces, RenderOptions{});
+        }
+
+        std::erase_if(pieces, [](RenderedMessage const& message) { return message.Origin != RenderedOrigin::PatternEventStep; });
+
+        Log::Comment(String().Format(L"Window %lld: %zu event messages, %zu whole", window, pieces.size(), whole.size()));
+        VERIFY_IS_TRUE(SameMessages(whole, pieces));
+    }
+}
+
+void PatternTests::EventLanesLeaveNotesAlone()
+{
+    auto const plain = PatternSequence(BusyPattern(), 8);
+
+    auto pattern = BusyPattern();
+    pattern.EventLanes = { EventLane(LaneTarget::Controller, 74, 0, { EventOn(0, 1), EventOn(5, 2) }) };
+    pattern.EventLanes[0].Steps[1].Chance = 50;
+    auto const withEvents = PatternSequence(pattern, 8);
+
+    // Everything the note lanes and the clip send comes out exactly as it did.
+    auto const before = RenderAll(plain, 0, 8 * Bar);
+    auto after = RenderAll(withEvents, 0, 8 * Bar);
+    VERIFY_IS_TRUE(before.size() > 100);
+
+    std::erase_if(after, [](RenderedMessage const& message) { return message.Origin == RenderedOrigin::PatternEventStep; });
+    VERIFY_IS_TRUE(SameMessages(before, after));
+    VERIFY_IS_FALSE(EventMessages(withEvents, 0, 8 * Bar).empty());
+}
+
+void PatternTests::EventLanesRoundTripThroughTheFile()
+{
+    // Nothing in the pattern needs the newer version, so it keeps the first.
+    auto const plainText = WriteSequenceJson(PatternSequence(BusyPattern(), 2));
+    VERIFY_IS_TRUE(Contains(plainText, L"\"fileVersion\": 1"));
+    VERIFY_IS_FALSE(Contains(plainText, L"eventLanes"));
+
+    auto program = EventLane(LaneTarget::Program, 0, 3, {});
+    SetEventStepOn(program, 1, true, ScaleUp(10, 7, 32));
+
+    auto pattern = BusyPattern();
+    pattern.EventLanes = {
+        EventLane(LaneTarget::Controller, 74, 2, { EventOn(0, 0x40000000), EventOn(4, 0xFFFFFFFF) }),
+        EventLane(LaneTarget::PitchBend, 0, 0, { EventOn(0, 0x80000000) }),
+        EventLane(LaneTarget::ChannelPressure, 0, 1, { EventOn(7, 0x01000000) }),
+        program,
+        EventLane(LaneTarget::Registered, 3 * 128 + 5, 0, { EventOn(0, 0x12345678) }),
+        EventLane(LaneTarget::Assignable, 128 + 2, 0, { EventOn(2, 0x01020304) }),
+    };
+
+    auto& lane = pattern.EventLanes[0];
+    lane.Name = L"Cutoff";
+    lane.Muted = true;
+    lane.Push = -15;
+    lane.PushInTicks = true;
+    lane.Swing = 62;
+    lane.StepTicks = 320;
+    lane.StepCount = 12;
+    lane.Steps[0].Chance = 40;
+    lane.Steps[1].Condition = StepCondition::Every;
+    lane.Steps[1].Every = 3;
+    lane.Steps[1].Of = 2;
+    lane.Steps[1].Nudge = -30;
+
+    auto const sequence = PatternSequence(pattern, 2);
+    auto const text = WriteSequenceJson(sequence);
+
+    VERIFY_IS_TRUE(Contains(text, L"\"fileVersion\": 2"));
+    VERIFY_IS_TRUE(Contains(text, L"\"eventLanes\""));
+
+    Sequence read{};
+    VERIFY_IS_TRUE(ReadSequenceJson(text, read).Succeeded());
+    VERIFY_ARE_EQUAL(size_t{ 6 }, read.Clips[0].Pattern->EventLanes.size());
+    VERIFY_IS_TRUE(SamePatternEvents(*sequence.Clips[0].Pattern, *read.Clips[0].Pattern));
+    VERIFY_ARE_EQUAL(text, WriteSequenceJson(read));
+
+    // It plays what it did before it was saved, and the note lanes are untouched.
+    VERIFY_IS_TRUE(SameMessages(RenderAll(sequence, 0, 2 * Bar), RenderAll(read, 0, 2 * Bar)));
+}
+
+void PatternTests::MakeNotesCarriesTheEventMessages()
+{
+    auto pattern = MakeDrumPattern();
+    pattern.Lanes[0].Steps = { On(0) };
+
+    auto lane = EventLane(LaneTarget::Controller, 74, 0, { EventOn(0, 0x40000000), EventOn(8, 0xC0000000), EventOn(12, 0x20000000) });
+    lane.Steps[1].Chance = 0;
+    lane.Steps[2].Condition = StepCondition::Every;
+    lane.Steps[2].Every = 2;
+    lane.Steps[2].Of = 2;
+    pattern.EventLanes = { lane };
+
+    auto const sequence = PatternSequence(pattern, 2);
+    auto const notes = MakeNotesFromPattern(sequence.Clips[0], 8 * Bar);
+
+    // Two passes make the every-second-pass step line up. The step that never plays isn't there,
+    // and the one that plays on the second pass only is.
+    VERIFY_ARE_EQUAL(2 * Bar, notes.Length);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, notes.Events.size());
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, notes.Events[0].Tick);
+    VERIFY_ARE_EQUAL(Bar, notes.Events[1].Tick);
+    VERIFY_ARE_EQUAL(Bar + 12 * Step, notes.Events[2].Tick);
+
+    // Placed, the notes clip sends the same messages the pattern did.
+    auto copy = sequence;
+    copy.Clips.push_back(notes);
+    copy.Tracks[0].Timeline = { Placement{ notes.Id, 0, 2 * Bar } };
+
+    auto const others = [](Sequence const& song)
+    {
+        auto messages = RenderAll(song, 0, 2 * Bar);
+        std::erase_if(messages, [](RenderedMessage const& message) { return message.Kind != RenderedKind::Other; });
+        return messages;
+    };
+
+    auto const fromPattern = others(sequence);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, fromPattern.size());
+    VERIFY_IS_TRUE(SameMessages(fromPattern, others(copy)));
+}
+
+void PatternTests::OnlyEditsThatAddADuplicateTargetAreRefused()
+{
+    auto pattern = MakeDrumPattern();
+    pattern.EventLanes = {
+        EventLane(LaneTarget::Controller, 74, 1, { EventOn(0, 1) }),
+        EventLane(LaneTarget::Controller, 74, 2, { EventOn(0, 2) }),
+    };
+
+    auto sequence = PatternSequence(pattern, 1);
+    auto const clipId = sequence.Clips[0].Id;
+
+    // The track keeps each message's own channel, so different channels are different messages.
+    sequence.Tracks[0].Destination.Channel = -1;
+    VERIFY_IS_TRUE(FindEventCollisions(sequence).empty());
+
+    // An edit that gives both lanes the same channel is the one that's refused.
+    auto duplicate = *sequence.Clips[0].Pattern;
+    duplicate.EventLanes[1].Channel = 1;
+
+    auto const refused = FindNewEventCollision(sequence, clipId, *sequence.Clips[0].Pattern, duplicate);
+    VERIFY_IS_TRUE(refused.has_value());
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-1" }, refused->TrackId);
+    VERIFY_ARE_EQUAL(uint16_t{ 74 }, refused->Number);
+    VERIFY_ARE_EQUAL(uint8_t{ 1 }, refused->Channel);
+
+    // Once the song has it, an edit that's about something else isn't refused. Both lanes still play, in order.
+    sequence.Clips[0].Pattern = duplicate;
+    auto unrelated = duplicate;
+    unrelated.EventLanes[0].Steps[0].Value = 5;
+    VERIFY_IS_FALSE(FindNewEventCollision(sequence, clipId, duplicate, unrelated).has_value());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, FindEventCollisions(sequence).size());
+
+    auto const both = EventMessages(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, both.size());
+    VERIFY_ARE_EQUAL(1u, both[0].Words[1]);
+    VERIFY_ARE_EQUAL(2u, both[1].Words[1]);
+
+    // A track that sets every channel to one makes lanes on different channels the same message.
+    // That's a warning, and both lanes still play.
+    sequence.Clips[0].Pattern = pattern;
+    VERIFY_IS_TRUE(FindEventCollisions(sequence).empty());
+
+    sequence.Tracks[0].Destination.Channel = 5;
+    auto const routed = FindEventCollisions(sequence);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, routed.size());
+    VERIFY_ARE_EQUAL(uint8_t{ 5 }, routed[0].Channel);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-1" }, routed[0].TrackId);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, EventMessages(sequence, 0, Bar).size());
+}
+
+void PatternTests::EventLaneEditsUndoAndFollowTheStepCount()
+{
+    auto pattern = MakeDrumPattern();
+    pattern.EventLanes = { EventLane(LaneTarget::Controller, 74, 0, { EventOn(0, 1), EventOn(15, 2) }) };
+
+    auto sequence = PatternSequence(pattern, 1);
+    auto& clip = sequence.Clips[0];
+
+    // A lane that ran the pattern's steps goes on running them, so step 15 stops playing.
+    auto const before = *clip.Pattern;
+    auto after = before;
+    SetPatternStepCount(after, 8);
+    VERIFY_ARE_EQUAL(uint16_t{ 8 }, after.EventLanes[0].StepCount);
+
+    clip.Pattern = after;
+    RefreshPatternPreview(clip);
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 0, 8 * Step }) == Ticks(EventMessages(sequence, 0, 2 * 8 * Step)));
+
+    UndoStack undo{};
+    ChangeList changes{};
+    changes.push_back(MakeClipPatternChange(clip.Id, before, after));
+    undo.Commit(L"Edit pattern", std::move(changes));
+
+    VERIFY_IS_TRUE(undo.Undo(sequence));
+    VERIFY_IS_TRUE(SamePatternEvents(before, *sequence.Clips[0].Pattern));
+    VERIFY_ARE_EQUAL(uint16_t{ 16 }, sequence.Clips[0].Pattern->EventLanes[0].StepCount);
+
+    VERIFY_IS_TRUE(undo.Redo(sequence));
+    VERIFY_IS_TRUE(SamePatternEvents(after, *sequence.Clips[0].Pattern));
+
+    // Shifting wraps steps round the lane and reversing mirrors them.
+    auto tools = before;
+    VERIFY_IS_TRUE(ShiftEventLaneSteps(tools, 0, 1));
+    VERIFY_ARE_EQUAL(uint16_t{ 0 }, tools.EventLanes[0].Steps[0].Index);
+    VERIFY_ARE_EQUAL(2u, tools.EventLanes[0].Steps[0].Value);
+    VERIFY_ARE_EQUAL(uint16_t{ 1 }, tools.EventLanes[0].Steps[1].Index);
+
+    VERIFY_IS_TRUE(ReverseEventLaneSteps(tools, 0));
+    VERIFY_ARE_EQUAL(uint16_t{ 14 }, tools.EventLanes[0].Steps[0].Index);
+    VERIFY_ARE_EQUAL(1u, tools.EventLanes[0].Steps[0].Value);
+    VERIFY_ARE_EQUAL(uint16_t{ 15 }, tools.EventLanes[0].Steps[1].Index);
+
+    // A pasted lane is a lane of its own, with its own id, and a copy never needs a note lane.
+    auto const copied = CopyPatternEventLane(tools, 0);
+    VERIFY_IS_TRUE(copied.has_value());
+    VERIFY_IS_TRUE(PasteAsNewEventLane(tools, *copied));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, tools.EventLanes.size());
+    VERIFY_ARE_NOT_EQUAL(tools.EventLanes[0].Id, tools.EventLanes[1].Id);
+    VERIFY_IS_TRUE(tools.EventLanes[0].Steps == tools.EventLanes[1].Steps);
+
+    // A program step is kept as the scaled-up program it sends, whatever bits it was given.
+    auto programs = MakeDrumPattern();
+    programs.EventLanes = { EventLane(LaneTarget::Program, 0, 0, { EventOn(0, 0x7FFFFFFF) }) };
+    NormalizePattern(programs);
+    VERIFY_ARE_EQUAL(ScaleUp(ScaleDown(0x7FFFFFFFu, 32, 7), 7, 32), programs.EventLanes[0].Steps[0].Value);
 }
