@@ -197,6 +197,14 @@ namespace midisequencer
         {
             choice.Rule = rule;
             choice.Chosen = equals.front();
+
+            // Each one could have been chosen, even a line the language check skipped as the
+            // numbered line. Its diagnostic still says so.
+            for (auto const index : equals)
+            {
+                choice.Status[index] = MusicXmlLyricStatus::NotChosen;
+            }
+
             choice.Status[equals.front()] = MusicXmlLyricStatus::Chosen;
 
             if (equals.size() > 1)
@@ -478,7 +486,9 @@ namespace midisequencer
                 continue;
             }
 
-            auto const guard = choice.Reference == index ? MusicXmlLyricGuard::None : Guard(lyrics[index], reference);
+            // Line 1 itself is checked too, so a line 1 with a language conflict isn't the
+            // numbered line, though the fallback below can still choose it.
+            auto const guard = Guard(lyrics[index], reference);
 
             if (guard == MusicXmlLyricGuard::None)
             {
@@ -501,13 +511,14 @@ namespace midisequencer
             return choice;
         }
 
+        // Every lyric with no time-only, whether or not the language check skipped it above.
         auto const fallBack = [&](std::wstring_view number) -> std::vector<size_t>
         {
             std::vector<size_t> found{};
 
             for (auto const index : open)
             {
-                if (numbers[index] == number && choice.Status[index] != MusicXmlLyricStatus::LanguageGuard)
+                if (numbers[index] == number)
                 {
                     found.push_back(index);
                 }

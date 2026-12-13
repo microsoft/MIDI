@@ -386,6 +386,9 @@ void MusicXmlLyricChoiceTests::TimeOnlyListsFollowTheSchema()
         { L"1 2", {} },
         { L"1,2,", {} },
         { L",1", {} },
+
+        // The pattern allows these. MusicXML's description says ascending, which this app reads
+        // as each time bigger than the one before.
         { L"2,1", {} },
         { L"1,1", {} },
         { L"10,9", {} },
@@ -667,9 +670,73 @@ void MusicXmlLyricChoiceTests::ScopedDefaultsConflictAndMixedTextRuns()
     VerifyChoice(referenceSecond, 0, LyricRule::LineOne, { LyricStatus::Chosen, LyricStatus::LanguageGuard });
     VerifyDiagnostics(referenceSecond.Diagnostics, { { LyricProblem::LanguageGuard, { 1 }, GuardReason::ReferenceConflict } });
 
+    // The first time through, line 1 is checked as the numbered line too. Its conflict keeps it
+    // from being chosen that way, and the fallback to line 1 chooses it.
     auto const referenceFirst = ChooseMusicXmlLyric(referenceConflict, 1);
-    VerifyChoice(referenceFirst, 0, LyricRule::PassNumber, { LyricStatus::Chosen, LyricStatus::NotChosen });
-    VerifyDiagnostics(referenceFirst.Diagnostics, {});
+    VerifyChoice(referenceFirst, 0, LyricRule::LineOne, { LyricStatus::Chosen, LyricStatus::NotChosen });
+    VerifyDiagnostics(referenceFirst.Diagnostics, { { LyricProblem::LanguageGuard, { 0 }, GuardReason::LineConflict } });
+
+    // Two line 1s, the first time through. The first gets its language from entries that
+    // disagree, and the second has its own. As numbered lines, the first fails on its own
+    // conflict and the second on the first's. The fallback to line 1 takes both, tied, and
+    // chooses the first.
+    auto const lineOneLanguages = ReadMusicXmlLyricLanguages(
+    {
+        LanguageDefault(L"1", std::nullopt, L"de"),
+        LanguageDefault(L"1", std::nullopt, L"fr"),
+    });
+
+    auto const lineOneScope = ScopeIndex(lineOneLanguages, LanguageOrigin::Number, L"1", {});
+    VERIFY_IS_TRUE(lineOneScope.has_value());
+
+    std::vector<MusicXmlLyricSource> const lineOnes
+    {
+        { .Id = L"defaulted", .Number = L" 1", .Name = L"verse", .Runs = { TextRun(L"eins") } },
+        { .Id = L"tagged", .Number = L"1", .Runs = { TextRun(L"un", L"fr") } },
+    };
+
+    auto const twoLineOnes = ReadNote(lineOnes, lineOneLanguages);
+    VerifyDiagnostics(twoLineOnes.Diagnostics, { { LyricProblem::LanguageConflict, { 0 }, GuardReason::None, { *lineOneScope } } });
+
+    auto const& defaulted = twoLineOnes.Lyrics[0];
+    VERIFY_ARE_EQUAL(std::wstring{ L"defaulted" }, defaulted.Source.Id);
+    VERIFY_IS_TRUE(defaulted.Source.Number == std::optional<std::wstring>{ L" 1" });
+    VERIFY_IS_TRUE(defaulted.Source.Name == std::optional<std::wstring>{ L"verse" });
+    VERIFY_IS_FALSE(defaulted.Source.Runs[0].Language.has_value());
+    VerifyLanguage(defaulted.Languages[0], LanguageOrigin::Conflict, {}, lineOneScope);
+    VERIFY_IS_TRUE(defaulted.Conflict);
+    VERIFY_IS_TRUE(defaulted.Known.empty());
+
+    auto const& tagged = twoLineOnes.Lyrics[1];
+    VERIFY_ARE_EQUAL(std::wstring{ L"tagged" }, tagged.Source.Id);
+    VERIFY_IS_TRUE(tagged.Source.Runs[0].Language == std::optional<std::wstring>{ L"fr" });
+    VerifyLanguage(tagged.Languages[0], LanguageOrigin::Text, L"fr", std::nullopt);
+    VERIFY_IS_FALSE(tagged.Conflict);
+    VERIFY_IS_TRUE(tagged.Known == std::vector<std::wstring>{ L"fr" });
+
+    // Both entries are kept as written.
+    VERIFY_IS_TRUE(lineOneLanguages.Scopes[*lineOneScope].Defaults == (std::vector<size_t>{ 0, 1 }));
+    VERIFY_ARE_EQUAL(std::wstring{ L"fr" }, lineOneLanguages.Defaults[1].Language);
+
+    auto const lineOneFirst = ChooseMusicXmlLyric(twoLineOnes, 1);
+    VerifyChoice(lineOneFirst, 0, LyricRule::LineOne, { LyricStatus::Chosen, LyricStatus::NotChosen });
+    VERIFY_IS_TRUE(lineOneFirst.Reference == std::optional<size_t>{ 0 });
+    VerifyDiagnostics(lineOneFirst.Diagnostics,
+    {
+        { LyricProblem::LanguageGuard, { 0 }, GuardReason::LineConflict },
+        { LyricProblem::LanguageGuard, { 1 }, GuardReason::ReferenceConflict },
+        { LyricProblem::Tie, { 0, 1 } },
+    });
+
+    VERIFY_ARE_EQUAL(std::wstring{ L"defaulted" }, twoLineOnes.Lyrics[lineOneFirst.Diagnostics[2].Sources[0]].Source.Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"tagged" }, twoLineOnes.Lyrics[lineOneFirst.Diagnostics[2].Sources[1]].Source.Id);
+    VERIFY_IS_TRUE(LegacyChoice(lineOnes, 1) == std::optional<size_t>{ 0 });
+
+    // The second time through there's no line 2, so nothing is checked: the same tie, no guard.
+    auto const lineOneSecond = ChooseMusicXmlLyric(twoLineOnes, 2);
+    VerifyChoice(lineOneSecond, 0, LyricRule::LineOne, { LyricStatus::Chosen, LyricStatus::NotChosen });
+    VerifyDiagnostics(lineOneSecond.Diagnostics, { { LyricProblem::Tie, { 0, 1 } } });
+    VERIFY_IS_TRUE(LegacyChoice(lineOnes, 2) == std::optional<size_t>{ 0 });
 }
 
 void MusicXmlLyricChoiceTests::NameDoesNotInventChorus()

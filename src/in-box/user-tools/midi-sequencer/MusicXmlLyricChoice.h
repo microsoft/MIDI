@@ -16,7 +16,8 @@
 // - A lyric's number tells lines apart, and its name can as well; "verse" and "chorus" are the
 //   usual names.
 // - time-only lists which times through a repeated section a lyric is sung: positive whole
-//   numbers, comma separated (a space may follow each comma), in ascending order.
+//   numbers, comma separated (a space may follow each comma). Its description says they're in
+//   ascending order. Its pattern doesn't check the order.
 // - Each <text> can carry its own xml:lang. An empty xml:lang says there's no language (W3C
 //   xml.xsd). <defaults> can hold <lyric-language> entries, each for a number, a name, both or
 //   neither, giving the language of lyrics that match.
@@ -25,13 +26,17 @@
 // - A <text> with its own xml:lang uses it. Otherwise the most specific <lyric-language> that
 //   matches wins: name and number, then number, then name, then neither. Entries of that kind
 //   that disagree are a conflict. A less specific entry is never used to hide one.
+// - Ascending is read as each time bigger than the one before, so a time out of order or
+//   repeated makes a time-only unreadable.
 // - A time-only that lists this time through wins, whatever its language. When two do, the
 //   first in the file is chosen and both are reported. A time-only that doesn't list this time
 //   through, or can't be read, keeps that lyric out of every choice below.
 // - Otherwise, as the import always has: the line numbered for this time through, then line 1,
-//   then a line with no number. A numbered line is skipped when its known languages differ from
-//   line 1's (or the unnumbered line's, when there's no line 1), or when either has a language
-//   conflict. Lines with no known language are chosen as before.
+//   then a line with no number. A numbered line isn't chosen as the numbered line when its known
+//   languages differ from line 1's (or the unnumbered line's, when there's no line 1), or when
+//   either has a language conflict. Line 1 is checked too. The fallback to line 1 or a line with
+//   no number still includes every line it would have, checked or not. Lines with no known
+//   language are chosen as before.
 // - Names never mean anything here beyond matching a <lyric-language>. A line named "chorus"
 //   isn't sung every time through.
 // - Languages are compared ignoring ASCII case, and nothing else: "en" and "en-US" differ.
@@ -127,8 +132,9 @@ namespace midisequencer
         Absent,
         Valid,
 
-        // Not a list MusicXML allows, or not in ascending order (a time repeated is not
-        // ascending). Kept, never chosen.
+        // Not a list MusicXML's pattern allows, or each time isn't bigger than the one before.
+        // The second is this app's reading of "ascending", not a rule the pattern checks. Kept,
+        // never chosen.
         Malformed,
     };
 
@@ -169,7 +175,8 @@ namespace midisequencer
         // Found each time through. Sources: every lyric equally entitled, first is chosen.
         Tie,
 
-        // Found each time through. Sources: the numbered line that was skipped. Guard: why.
+        // Found each time through. Sources: the line the language check didn't take as the
+        // numbered line. Guard: why. Kept even when the fallback chooses that line after.
         LanguageGuard,
 
         // Found each time through. The note has lyrics, and none is sung this time. Sources:
@@ -254,7 +261,9 @@ namespace midisequencer
         // Its time-only can't be read.
         TimeOnlyMalformed,
 
-        // A numbered line skipped by the language check.
+        // A line the language check didn't take as the numbered line, and that no fallback after
+        // could choose. When a fallback could, it's NotChosen or Chosen like the rest, and its
+        // LanguageGuard diagnostic still says what the check found.
         LanguageGuard,
     };
 
