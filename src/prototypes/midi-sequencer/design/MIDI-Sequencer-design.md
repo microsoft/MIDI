@@ -1112,7 +1112,7 @@ You asked for a scroll bar the app draws itself, probably with the whole timelin
 
 ## 32. Update, October 19: four styles in the app
 
-The theme engine (`src/in-box/user-tools/theme-engine`, its README.md) draws four styles, each light and dark, picked from tiles in **Appearance** that show each style in its own colors:
+The theme engine (`src/in-box/user-tools/app-components/theme-engine`, its README.md) draws four styles, each light and dark, picked from tiles in **Appearance** that show each style in its own colors:
 
 - **Night drive**, the look the app has had, on the window's backdrop (solid, Mica or acrylic). Its theme file reproduces the old palette exactly; a unit test checks it.
 - **Tactile**, the approved Porcelain comp, renamed. One warm gray material, glazed in your window color.

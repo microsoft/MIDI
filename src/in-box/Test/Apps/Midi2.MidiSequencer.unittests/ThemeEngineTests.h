@@ -9,7 +9,7 @@
 
 #include <WexTestClass.h>
 
-// The theme engine (user-tools\theme-engine) and the Sequencer's themes (midi-sequencer\Themes):
+// The theme engine (user-tools\app-components\theme-engine) and the Sequencer's themes (midi-sequencer\Themes):
 // colors worked out the way CSS works them out, theme files checked before they're used, and the
 // look of each built-in theme.
 class ThemeEngineTests : public WEX::TestClass<ThemeEngineTests>

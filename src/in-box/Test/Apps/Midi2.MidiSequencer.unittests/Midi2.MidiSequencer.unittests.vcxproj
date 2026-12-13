@@ -82,7 +82,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-sequencer;$(ProjectDir)..\..\..\user-tools\midi-app-shared;$(ProjectDir)..\..\..\user-tools\theme-engine;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir);$(SettingsModelIncludeDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-sequencer;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\user-tools\app-components\theme-engine;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir);$(SettingsModelIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8 /bigobj</AdditionalOptions>
     </ClCompile>
     <Link>
@@ -160,9 +160,9 @@
     <ClInclude Include="MusicXmlLyricChoiceTests.h" />
     <ClInclude Include="BlockChordsTests.h" />
     <ClInclude Include="EventListTests.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceEventList.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\EventListRows.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\EventListRows.h" />
     <ClInclude Include="HumanizeTests.h" />
     <ClInclude Include="PatternTimingTests.h" />
     <ClInclude Include="PatternDynamicsTests.h" />
@@ -215,7 +215,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\FocusRouting.h" />
     <ClInclude Include="BeatDetectTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\BeatDetect.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\BeatFinder.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\BeatFinder.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\MessageTranslation.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\Midi2ProtocolUpgrade.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PlaybackEngine.h" />
@@ -281,12 +281,12 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransportSteps.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteExpression.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\RollView.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ContentProvenance.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ClockFollower.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiTimeCode.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ChordTheory.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ZipArchive.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\Deflate.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ContentProvenance.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ClockFollower.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
@@ -352,7 +352,7 @@
     <ClCompile Include="NoteSpellingTests.cpp" />
     <ClCompile Include="NoteFieldTests.cpp" />
     <ClCompile Include="StrumLaneTests.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MiddleC.cpp">
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MiddleC.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StrumLane.cpp" />
@@ -391,11 +391,11 @@
     <ClCompile Include="BeatDetectTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MessageTranslation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Midi2ProtocolUpgrade.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.cpp">
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\UmpProtocolTranslation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppUtf8.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\UmpProtocolTranslation.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiAppUtf8.h" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngine.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SessionEngineOutput.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceModel.cpp" />
@@ -460,7 +460,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceMerge.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ClipSelection.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\BeatDetect.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\BeatFinder.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\BeatFinder.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceEdits.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RecordingTake.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RemoteControl.cpp" />
@@ -507,7 +507,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MusicXmlLyricChoice.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceBlockChords.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceEventList.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\EventListRows.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\EventListRows.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceHumanize.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.cpp" />
@@ -520,17 +520,17 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\TransportSteps.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteExpression.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ThemePalette.cpp" />
-    <ClCompile Include="..\..\..\user-tools\theme-engine\ThemeColor.cpp" />
-    <ClCompile Include="..\..\..\user-tools\theme-engine\ThemeSyntax.cpp" />
-    <ClCompile Include="..\..\..\user-tools\theme-engine\ThemeStyle.cpp" />
-    <ClCompile Include="..\..\..\user-tools\theme-engine\ThemeDefinition.cpp" />
-    <ClCompile Include="..\..\..\user-tools\theme-engine\ThemeResolver.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ContentProvenance.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ClockFollower.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiTimeCode.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ChordTheory.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ZipArchive.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\Deflate.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\theme-engine\ThemeColor.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\theme-engine\ThemeSyntax.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\theme-engine\ThemeStyle.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\theme-engine\ThemeDefinition.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\theme-engine\ThemeResolver.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ContentProvenance.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ClockFollower.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />
     <ClCompile Include="..\..\..\Inc\midi_file_sequence.cpp" />
     <ClCompile Include="..\..\..\Inc\midi_file_smf_reader.cpp" />
     <ClCompile Include="..\..\..\Inc\midi_file_smf_writer.cpp" />

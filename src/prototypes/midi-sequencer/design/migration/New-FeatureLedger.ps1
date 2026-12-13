@@ -635,8 +635,8 @@ foreach ($rk in Sort-Ordinal @($resw.Keys)) {
 $settingsSources = @(
     @{ File = 'AppSettings.cpp'; Header = 'AppSettings.h'; Pattern = 'constexpr\s+wchar_t\s+Value(\w+)\[\]\s*=\s*L"(\w+)"' }
 )
-$sharedSettings = Join-Path (Split-Path $SourceRoot -Parent) 'midi-app-shared\MidiAppSettings.cpp'
-$sharedHeader = Join-Path (Split-Path $SourceRoot -Parent) 'midi-app-shared\MidiAppSettings.h'
+$sharedSettings = Join-Path (Split-Path $SourceRoot -Parent) 'app-components\midi-app-shared\MidiAppSettings.cpp'
+$sharedHeader = Join-Path (Split-Path $SourceRoot -Parent) 'app-components\midi-app-shared\MidiAppSettings.h'
 $settingValues = New-Object System.Collections.Generic.List[object]
 foreach ($s in $settingsSources) {
     foreach ($m in [regex]::Matches($text[$s.File], $s.Pattern)) {
