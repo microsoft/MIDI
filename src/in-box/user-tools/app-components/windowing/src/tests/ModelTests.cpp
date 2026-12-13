@@ -582,6 +582,25 @@ public:
         VERIFY_IS_TRUE(WhoGetsEscape(held) == EscapeOwner::Popup);
     }
 
+    TEST_METHOD(EscPutsBackWhatTheDragMoved)
+    {
+        // The manager's own drag: Esc puts back a floating window it moved whole (the Settings grip,
+        // or a window's only tab or whole group), and a torn-off window goes back as its panes.
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .escape = true }) == DragEnd::PutWindowBack);
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .escape = true, .tornOff = true }) == DragEnd::PutTornOffBack);
+
+        // Letting go without Esc drops it, even back where it started.
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true }) == DragEnd::Drop);
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .backWhereItStarted = true, .pointerMoved = true }) == DragEnd::Drop);
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .tornOff = true, .backWhereItStarted = true, .pointerMoved = true }) == DragEnd::Drop);
+
+        // Windows' move loop shows Esc by putting the window back where it started after the
+        // pointer moved, so nothing is left to put back. A click, or a real move, drops.
+        VERIFY_IS_TRUE(HowDragEnds({ .backWhereItStarted = true, .pointerMoved = true }) == DragEnd::AlreadyBack);
+        VERIFY_IS_TRUE(HowDragEnds({ .backWhereItStarted = true }) == DragEnd::Drop);
+        VERIFY_IS_TRUE(HowDragEnds({ .pointerMoved = true }) == DragEnd::Drop);
+    }
+
     TEST_METHOD(ReconcileDropsUnknownPanes)
     {
         auto layout = Sample();

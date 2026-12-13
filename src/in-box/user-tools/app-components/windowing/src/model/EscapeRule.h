@@ -18,7 +18,7 @@ namespace docking
     {
         Switcher,     // the Ctrl+Tab switcher closes
         KeyboardMove, // a keyboard move is canceled
-        Drag,         // a torn-off drag is canceled
+        Drag,         // a drag that moves a window is canceled
         Popup,        // a menu, flyout, or dialog box closes
         SlideOut,     // a slid-out collapsed pane slides away
         Editor,       // a text box, rich edit box, or open or editable combo box has focus
@@ -41,4 +41,27 @@ namespace docking
     };
 
     EscapeOwner WhoGetsEscape(_In_ EscapeState const& state);
+
+    // How a drag that moves a window ends. The manager itself moves a torn-off window, and a
+    // floating window that a drag moves whole (by its only tab, its whole group or a grip such as
+    // Settings'), so it knows when Esc ends the drag. Windows' own move loop (a title bar drag)
+    // says Esc only by putting the window back where it started.
+    enum class DragEnd
+    {
+        Drop,           // docks on the guide under the pointer, or stays floating where it is
+        PutTornOffBack, // Esc: the torn-off panes go back where they were
+        PutWindowBack,  // Esc: the window the manager moved whole goes back where it was
+        AlreadyBack,    // Esc in Windows' move loop: Windows has put the window back
+    };
+
+    struct DragEndState
+    {
+        bool movedByManager = false;     // the manager moved the window, not Windows' move loop
+        bool escape = false;             // the manager's drag: Esc ended it
+        bool tornOff = false;            // the drag made the window
+        bool backWhereItStarted = false; // Windows' move loop: the window ended where it started
+        bool pointerMoved = false;       // Windows' move loop: the pointer moved meanwhile
+    };
+
+    DragEnd HowDragEnds(_In_ DragEndState const& state);
 }

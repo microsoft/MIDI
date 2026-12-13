@@ -201,7 +201,7 @@ namespace docking::ui
             return true;
         }
 
-        // A torn-off window following the pointer: Esc puts it back on the next drag tick.
+        // A window following the pointer: Esc puts it back on the next drag tick.
         if (down && key == VirtualKey::Escape && m_drag && m_drag->polled)
         {
             m_drag->escapePressed = true;

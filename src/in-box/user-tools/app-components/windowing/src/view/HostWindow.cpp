@@ -772,6 +772,30 @@ namespace docking::ui
         return true;
     }
 
+    _Use_decl_annotations_
+    bool HostWindow::PutBack(Rect const& bounds)
+    {
+        if (!m_hwnd || bounds.Empty())
+        {
+            return false;
+        }
+
+        // SetWindowPos, as the drag moved it, so a maximized window stays maximized.
+        UINT const flags = SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
+        RECT const target{ bounds.x, bounds.y, bounds.Right(), bounds.Bottom() };
+        bool crossed = true;
+
+        if (MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST) != MonitorFromRect(&target, MONITOR_DEFAULTTONEAREST))
+        {
+            constexpr int32_t crossing = 200;
+            crossed = LOG_IF_WIN32_BOOL_FALSE(SetWindowPos(m_hwnd, nullptr, bounds.x, bounds.y, std::min(bounds.width, crossing), std::min(bounds.height, crossing), flags)) != FALSE;
+        }
+
+        // Even if crossing failed, the window still goes as near its old place as it can.
+        bool const placed = LOG_IF_WIN32_BOOL_FALSE(SetWindowPos(m_hwnd, nullptr, bounds.x, bounds.y, bounds.width, bounds.height, flags)) != FALSE;
+        return crossed && placed;
+    }
+
     Placement HostWindow::CurrentPlacement() const
     {
         Placement p;

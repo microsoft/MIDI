@@ -8,10 +8,11 @@
 // Dragging: reordering tabs, tearing a tab or group off into a floating window, and docking a
 // floating window by dropping it on a guide.
 //
-// A tear-off makes the floating window under the pointer at once and hands the drag to Windows'
-// own move loop (the one you get by dragging a title bar), so moving a window to another
-// monitor, snapping, and Esc all behave as Windows users expect. While Windows moves the window,
-// HostWindow passes on WM_MOVING and the guides follow the pointer; WM_EXITSIZEMOVE is the drop.
+// A tear-off makes the floating window under the pointer at once; a drag that moves a whole
+// floating window takes that window. The manager then moves the window with the pointer itself
+// (DragTick) until the button comes up, and Esc puts back what the drag moved. A floating window
+// dragged by its title bar uses Windows' own move loop instead, with Windows' own Esc: HostWindow
+// passes on WM_MOVING and the guides follow the pointer; WM_EXITSIZEMOVE is the drop.
 
 #include "pch.h"
 #include "DockManager.h"
@@ -513,8 +514,25 @@ namespace docking::ui
             return;
         }
 
-        movingHost->Show(true);
         HWND hwnd = movingHost->Hwnd();
+
+        // A floating window the drag moves whole goes back here if Esc ends the drag (EndDrag).
+        // Without it, Esc couldn't undo the move, so the window doesn't move.
+        if (!d.tornOff)
+        {
+            RECT before{};
+
+            if (!LOG_IF_WIN32_BOOL_FALSE(GetWindowRect(hwnd, &before)))
+            {
+                Trace(std::format(L"window {} not moved: where it was is unknown", moving));
+                m_drag.reset();
+                return;
+            }
+
+            d.putBack = Rect{ before.left, before.top, before.right - before.left, before.bottom - before.top };
+        }
+
+        movingHost->Show(true);
 
         // Move the torn-off window with the pointer until the button comes up. WinUI's pointer
         // input doesn't go through the thread's message queue, so Windows' own move loop
@@ -780,11 +798,15 @@ namespace docking::ui
         auto queue = host->Window().DispatcherQueue();
         Trace(std::format(L"drop window {}: hot guide={} same place={} pointer moved={}", window, d->hot.has_value(), sameRect, cursorMoved));
 
-        // Esc puts a torn-off pane back. Windows' move loop says so by putting the window back
-        // where it started; the pointer drag says so directly.
-        if (canceled ? *canceled : (sameRect && cursorMoved))
+        // Esc puts back what the drag moved: a torn-off pane, or a floating window the drag moved
+        // whole. Windows' move loop says so by putting the window back where it started; the
+        // pointer drag says so directly.
+        DragEnd const end = HowDragEnds({ .movedByManager = canceled.has_value(), .escape = canceled.value_or(false),
+            .tornOff = d->tornOff, .backWhereItStarted = sameRect, .pointerMoved = cursorMoved });
+
+        if (end != DragEnd::Drop)
         {
-            if (d->tornOff)
+            if (end == DragEnd::PutTornOffBack)
             {
                 PaneId pane = d->pane;
                 bool group = d->wholeGroup;
@@ -830,6 +852,21 @@ namespace docking::ui
                                 }
                             });
                     });
+            }
+            else if (end == DragEnd::PutWindowBack)
+            {
+                // The drag changed nothing in the layout, so there's nothing to undo or save: the
+                // window goes back where it was, and the layout records where it is. BeginTearOff
+                // doesn't move a window without its place to go back to.
+                bool const back = d->putBack && host->PutBack(*d->putBack);
+                Trace(std::format(L"window {} {}", window, back ? L"put back where it was" : L"not put back"));
+                m_layout.SetPlacement(window, NormalPlacement(window, *host));
+
+                // Only once it's back, and only the pressed opening, not a later one of the same id.
+                if (back && d->opening.Unchanged())
+                {
+                    Announce(text::Format(L"MoveCanceledBack", { PaneTitle(d->pane) }));
+                }
             }
 
             return;

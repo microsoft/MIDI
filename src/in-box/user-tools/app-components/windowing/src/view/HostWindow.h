@@ -63,6 +63,13 @@ namespace docking::ui
         // size there, so Windows doesn't rescale the size for the monitor it left. False, with nothing
         // changed, while another presenter (full screen, say) owns the window's rectangle.
         bool PlaceRestored(_In_ Placement const& placement);
+
+        // Esc ended a drag that moved this window whole: back to bounds, its rectangle before the
+        // drag, still maximized or not as it was, without taking focus. Coming back from another
+        // monitor, it crosses small and takes its size there, so Windows doesn't rescale the size
+        // for the monitor it left. True once it's back. False if there's no window or rectangle, or
+        // if a move failed, with Windows' error logged.
+        bool PutBack(_In_ Rect const& bounds);
         Placement CurrentPlacement() const;
         double Scale() const;
         bool IsMinimized() const;

@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "DockLayout.h"
 #include "DockTransition.h"
+#include "EscapeRule.h"
 #include "LayoutFile.h"
 #include "LayoutHistory.h"
 #include "..\settings\view\SettingsPaneLayout.h"
@@ -291,6 +292,32 @@ public:
         VERIFY_ARE_NOT_EQUAL(moved, layout.Find(L"mixer")->window);
         VERIFY_ARE_EQUAL(moved, layout.Find(First)->window);
         VERIFY_IS_TRUE(layout.Find(First)->collapsed);
+        Tidy(layout);
+    }
+
+    TEST_METHOD(EscAfterGripDragPutsTheSettingsWindowBack)
+    {
+        // Navigation with two attached pages, and a third page floating in its own window.
+        auto layout = SettingsLayout();
+        VERIFY_IS_TRUE(OpenPage(layout, Third));
+        auto const settings = layout.Find(Tree)->window;
+        auto const separate = layout.Float(Third, Position());
+        VERIFY_ARE_NOT_EQUAL(settings, separate);
+        auto const before = ToJson(layout);
+
+        // The grip drags navigation as a tab. Its whole window moves, so the manager moves that
+        // window rather than tearing it off, and Esc puts the window back. Nothing in the layout
+        // changes, and the separate page keeps its own window.
+        bool const gripTearsOff = !layout.DragMovesWholeWindow(Tree, false);
+        VERIFY_IS_FALSE(gripTearsOff);
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .escape = true, .tornOff = gripTearsOff }) == DragEnd::PutWindowBack);
+        VERIFY_ARE_EQUAL(before, ToJson(layout));
+        VERIFY_ARE_EQUAL(separate, layout.Find(Third)->window);
+
+        // A page tab dragged out of the attached group tears off, and Esc puts the page back.
+        bool const pageTearsOff = !layout.DragMovesWholeWindow(First, false);
+        VERIFY_IS_TRUE(pageTearsOff);
+        VERIFY_IS_TRUE(HowDragEnds({ .movedByManager = true, .escape = true, .tornOff = pageTearsOff }) == DragEnd::PutTornOffBack);
         Tidy(layout);
     }
 
