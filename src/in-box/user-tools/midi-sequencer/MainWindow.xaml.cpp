@@ -1200,6 +1200,13 @@ namespace winrt::midisequencer::implementation
                     std::wstring const path{ file.Path() };
                     auto const extension = std::filesystem::path{ path }.extension().wstring();
 
+                    if (_wcsicmp(extension.c_str(), L".midisequence") == 0)
+                    {
+                        // A file from a newer version is found before the open song is touched.
+                        OpenChosenSequenceAsync(path);
+                        break;
+                    }
+
                     auto prepared = PrepareSongTransition();
                     if (!prepared.IsDone())
                     {
@@ -1207,22 +1214,7 @@ namespace winrt::midisequencer::implementation
                         co_return;
                     }
 
-                    if (_wcsicmp(extension.c_str(), L".midisequence") == 0)
-                    {
-                        if (CanReplaceDocument())
-                        {
-                            OpenFileAsync(path);
-                        }
-                        else
-                        {
-                            OpenInNewWindow(path);
-                        }
-                    }
-                    else
-                    {
-                        ImportFile(path);
-                    }
-
+                    ImportFile(path);
                     break;
                 }
             }

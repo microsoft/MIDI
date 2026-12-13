@@ -576,6 +576,69 @@ namespace winrt::midisequencer::implementation
         return seq::CommandFailed(L"CommandFailedNewWindow", L"Opening another window threw.");
     }
 
+    // A sequence file the person chose: the Open command, a recent sequence or a drop. A file from
+    // a newer version is found from its first bytes before anything touches the song that's open,
+    // so no pending edit of it is finished and no other window starts. Then pending edits are
+    // finished, and the file opens here or in a window of its own, as it always has.
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::OpenChosenSequenceAsync(std::wstring path, seq::CommandCompletion complete)
+    {
+        auto strong = get_strong();
+
+        try
+        {
+            auto const document = m_document.Id();
+            auto const extension = std::filesystem::path{ path }.extension().wstring();
+
+            if (_wcsicmp(extension.c_str(), L".midisequence") == 0)
+            {
+                auto newer{ false };
+
+                co_await ::midisequencer::RunOnBackgroundAsync([&]()
+                {
+                    newer = midiapp::FileStartsWithZipSignature(path);
+                });
+
+                if (m_closing || document != m_document.Id())
+                {
+                    complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandStale(seq::StaleReason::DocumentChanged));
+                    co_return;
+                }
+
+                if (newer)
+                {
+                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", FileStem(path)));
+
+                    auto failed = seq::CommandFailed(L"CommandFailedOpenNewerFormat", L"The sequence file is from a newer version.");
+                    failed.MessageShown = true;
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"file.open", failed).c_str());
+                    complete(std::move(failed));
+                    co_return;
+                }
+            }
+
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
+                co_return;
+            }
+
+            if (CanReplaceDocument())
+            {
+                OpenFileAsync(path, complete);
+            }
+            else
+            {
+                complete(OpenInNewWindow(path));
+            }
+            co_return;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a chosen sequence file.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Opening the chosen sequence threw."));
+    }
+
     _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::OpenFileAsync(std::wstring path, seq::CommandCompletion complete)
     {

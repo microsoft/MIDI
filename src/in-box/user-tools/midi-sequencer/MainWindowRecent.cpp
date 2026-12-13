@@ -146,21 +146,9 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto prepared = PrepareSongTransition();
-            if (!prepared.IsDone())
-            {
-                complete(std::move(prepared));
-                return;
-            }
-
-            if (CanReplaceDocument())
-            {
-                OpenFileAsync(path, complete);
-            }
-            else
-            {
-                complete(OpenInNewWindow(path));
-            }
+            // A file from a newer version is found before the open song is touched, so this doesn't
+            // finish its pending edits first (OpenChosenSequenceAsync does, once it is known not to be).
+            OpenChosenSequenceAsync(path, complete);
             return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a recent sequence.")

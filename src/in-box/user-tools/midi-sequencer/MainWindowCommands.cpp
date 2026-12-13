@@ -292,6 +292,14 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
+                auto const extension = std::filesystem::path{ path }.extension().wstring();
+                if (_wcsicmp(extension.c_str(), L".midisequence") == 0)
+                {
+                    // Finishing pending edits waits until the file is known not to be from a newer version.
+                    OpenChosenSequenceAsync(std::move(path), complete);
+                    return;
+                }
+
                 auto prepared = PrepareSongTransition();
                 if (!prepared.IsDone())
                 {
@@ -299,19 +307,7 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                auto const extension = std::filesystem::path{ path }.extension().wstring();
-                if (_wcsicmp(extension.c_str(), L".midisequence") != 0)
-                {
-                    ImportFile(path, complete);
-                }
-                else if (CanReplaceDocument())
-                {
-                    OpenFileAsync(std::move(path), complete);
-                }
-                else
-                {
-                    complete(OpenInNewWindow(path));
-                }
+                ImportFile(path, complete);
                 return;
             }
             case seq::ApplicationCommand::OpenRecent:
