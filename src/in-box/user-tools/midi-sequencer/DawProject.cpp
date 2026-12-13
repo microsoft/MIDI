@@ -561,13 +561,18 @@ namespace midisequencer
 
                 ReadScenes(project.Child(L"Scenes"));
 
-                if (m_tooLarge || m_work.Clips.size() > Limits.MaximumClips)
+                if (m_work.Clips.size() > Limits.MaximumClips)
+                {
+                    m_tooLarge = true;
+                }
+
+                FinishTracks(m_work.Tracks);
+
+                if (m_tooLarge)
                 {
                     m_result.Status = DawProjectStatus::TooLarge;
                     return;
                 }
-
-                SizeSlots(m_work.Tracks);
 
                 for (auto& clip : m_work.Clips)
                 {
@@ -913,12 +918,53 @@ namespace midisequencer
                 return track;
             }
 
-            void SizeSlots(_Inout_ std::vector<Track>& tracks)
+            void FinishTracks(_Inout_ std::vector<Track>& tracks)
             {
                 for (auto& track : tracks)
                 {
+                    if (m_tooLarge)
+                    {
+                        return;
+                    }
+
                     track.Slots.resize(m_result.Scenes.size());
-                    SizeSlots(track.Children);
+                    FinishTracks(track.Children);
+
+                    auto const found = m_trackPressure.find(track.Id);
+                    if (found == m_trackPressure.end() || found->second.empty())
+                    {
+                        continue;
+                    }
+
+                    // Track pressure follows the arrangement, not a note clip's loop or its linked
+                    // copies. Place it once, from the first message through the last (inclusive).
+                    auto& events = found->second;
+                    auto const [first, last] = std::minmax_element(events.begin(), events.end(),
+                        [](ClipEvent const& a, ClipEvent const& b) { return a.Tick < b.Tick; });
+                    auto const start = first->Tick;
+                    auto const length = last->Tick - start + 1;
+                    if (length > Limits.MaximumTick || m_work.Clips.size() >= Limits.MaximumClips || track.Timeline.size() >= Limits.MaximumPlacementsPerTrack)
+                    {
+                        m_tooLarge = true;
+                        return;
+                    }
+
+                    Clip clip{};
+                    clip.Id = NewId(L"c");
+                    clip.Name = track.Name;
+                    clip.Length = length;
+                    clip.Loop = false;
+                    clip.Origin = ClipOrigin::Imported;
+                    clip.OriginDetail = m_result.Application;
+                    clip.Events = std::move(events);
+                    for (auto& event : clip.Events)
+                    {
+                        event.Tick -= start;
+                    }
+
+                    auto const next = std::find_if(track.Timeline.begin(), track.Timeline.end(), [start](Placement const& placement) { return placement.Tick > start; });
+                    track.Timeline.insert(next, Placement{ clip.Id, start, 0 });
+                    m_work.Clips.push_back(std::move(clip));
                 }
             }
 
@@ -950,6 +996,11 @@ namespace midisequencer
 
                 for (auto const& child : lanes.Children)
                 {
+                    if (m_tooLarge)
+                    {
+                        return;
+                    }
+
                     auto const childOwner = OwnerOf(child, owner);
 
                     if (child.Name == L"Lanes")
@@ -983,8 +1034,7 @@ namespace midisequencer
                     {
                         std::vector<AutomationLane> lanesRead{};
 
-                        // A track has no messages of its own, so its poly pressure has no place.
-                        ReadPoints(child, unitHere, 0, 0, lanesRead, nullptr);
+                        ReadPoints(child, unitHere, 0, 0, lanesRead, m_trackPressure[track->Id], true);
 
                         for (auto& lane : lanesRead)
                         {
@@ -1325,7 +1375,7 @@ namespace midisequencer
                 }
                 else if (content.Name == L"Points")
                 {
-                    ReadPoints(content, unitHere, offset, base, out.Lanes, &out.Events);
+                    ReadPoints(content, unitHere, offset, base, out.Lanes, out.Events, false);
                 }
                 else if (content.Name == L"Clips")
                 {
@@ -1507,7 +1557,7 @@ namespace midisequencer
             // A timeline of points as ticks and values, time 0 at origin. Base is where on the
             // timeline time 0 is, for points in seconds. A straight line between two points comes
             // in as steps, because messages don't glide.
-            std::vector<std::pair<int64_t, double>> ReadCurve(_In_ XmlNode const& points, _In_ TimeUnit unit, _In_ int64_t origin, _In_ int64_t base)
+            std::vector<std::pair<int64_t, double>> ReadCurve(_In_ XmlNode const& points, _In_ TimeUnit unit, _In_ int64_t origin, _In_ int64_t base, _In_ size_t maximum = Limits.MaximumLanePointsInSequence)
             {
                 struct Read
                 {
@@ -1542,7 +1592,7 @@ namespace midisequencer
 
                 auto const add = [&](int64_t tick, double value)
                 {
-                    if (++m_points > Limits.MaximumLanePointsInSequence)
+                    if (++m_points > Limits.MaximumLanePointsInSequence || curve.size() >= maximum)
                     {
                         m_tooLarge = true;
                         return false;
@@ -1682,9 +1732,8 @@ namespace midisequencer
             }
 
             // Automation a sequence has a lane for: controllers, pitch bend, channel pressure and
-            // program. Values become 32 bits. Poly pressure, which is for one key, becomes messages
-            // in events, when there's a clip to hold them.
-            void ReadPoints(_In_ XmlNode const& points, _In_ TimeUnit unit, _In_ int64_t offset, _In_ int64_t base, _Inout_ std::vector<AutomationLane>& lanes, _Inout_opt_ std::vector<ClipEvent>* events)
+            // program. Values become 32 bits. Poly pressure, which is for one key, becomes messages.
+            void ReadPoints(_In_ XmlNode const& points, _In_ TimeUnit unit, _In_ int64_t offset, _In_ int64_t base, _Inout_ std::vector<AutomationLane>& lanes, _Inout_ std::vector<ClipEvent>& events, _In_ bool onTrack)
             {
                 auto const target = points.Child(L"Target");
                 auto const expression = target != nullptr ? target->Attribute(L"expression") : nullptr;
@@ -1698,20 +1747,35 @@ namespace midisequencer
                 if (*expression == L"polyPressure")
                 {
                     auto const key = Integer(target->Attribute(L"key"));
+                    auto const channelNumber = Integer(target->Attribute(L"channel"));
+                    auto const unitName = points.Attribute(L"unit");
+                    auto const percent = unitName != nullptr && *unitName == L"percent";
 
-                    if (events == nullptr || !key.has_value() || *key < 0 || *key > 127)
+                    // Without an explicit channel and pressure scale, don't guess what a track
+                    // target means. Keep the existing defaults for files with pressure in a clip.
+                    auto const knownChannel = channelNumber.has_value() && *channelNumber >= 0 && *channelNumber <= 15;
+                    auto const knownScale = unitName != nullptr && (percent || *unitName == L"normalized");
+                    if (!key.has_value() || *key < 0 || *key > 127 || (onTrack && (!knownChannel || !knownScale)))
                     {
                         ++m_result.LeftOut.OtherAutomation;
                         return;
                     }
 
-                    auto const channel = static_cast<uint8_t>(std::clamp<int64_t>(Integer(target->Attribute(L"channel")).value_or(0), 0, 15));
-                    auto const unitName = points.Attribute(L"unit");
-                    auto const percent = unitName != nullptr && *unitName == L"percent";
+                    auto const channel = static_cast<uint8_t>(std::clamp<int64_t>(channelNumber.value_or(0), 0, 15));
+                    auto const before = events.size();
+                    auto const maximum = onTrack ? Limits.MaximumEventsPerClip - before : Limits.MaximumLanePointsInSequence;
 
-                    for (auto const& [tick, raw] : ReadCurve(points, UnitOf(points, unit), offset, base))
+                    for (auto const& [tick, raw] : ReadCurve(points, UnitOf(points, unit), offset, base, maximum))
                     {
-                        events->push_back(PerNoteEvent(tick, PolyPressureStatus, channel, static_cast<uint8_t>(*key), 0, ToFullScale(percent ? raw / 100.0 : raw)));
+                        if (!onTrack || tick >= 0)
+                        {
+                            events.push_back(PerNoteEvent(tick, PolyPressureStatus, channel, static_cast<uint8_t>(*key), 0, ToFullScale(percent ? raw / 100.0 : raw)));
+                        }
+                    }
+
+                    if (onTrack && events.size() == before)
+                    {
+                        ++m_result.LeftOut.OtherAutomation;
                     }
 
                     return;
@@ -1895,6 +1959,7 @@ namespace midisequencer
             Sequence m_work{};
             TempoMap m_tempoMap{};
             std::unordered_map<std::wstring, std::wstring> m_trackIds{};
+            std::unordered_map<std::wstring, std::vector<ClipEvent>> m_trackPressure{};
             std::unordered_map<std::wstring, XmlNode const*> m_byId{};
             std::map<std::wstring, std::wstring> m_shared{};
             std::set<XmlNode const*> m_expressions{};

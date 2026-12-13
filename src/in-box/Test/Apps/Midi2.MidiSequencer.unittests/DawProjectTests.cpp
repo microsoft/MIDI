@@ -801,7 +801,8 @@ void DawProjectTests::NoteExpressionsAndPolyPressureComeBackFromARoundTrip()
 void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
 {
     // A note's pitch rises two octaves over a beat, then its pressure comes in. Gain has no
-    // message. Poly pressure in percent on the clip, and on the track, which has no messages.
+    // message. The clip has pressure in percent. The track has its own pressure, played once
+    // even though the note clip loops and is placed twice.
     constexpr std::string_view project = R"xml(<?xml version="1.0" encoding="UTF-8"?>
 <Project version="1.0">
   <Application name="Example DAW" version="1.0"/>
@@ -817,7 +818,7 @@ void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
           <RealPoint time="0" value="1"/>
         </Points>
         <Clips id="cs">
-          <Clip time="0" duration="4" playStart="0">
+          <Clip time="0" duration="8" loopStart="0" loopEnd="4">
             <Lanes id="cl">
               <Notes id="n">
                 <Note time="1" duration="2" channel="3" key="60" vel="0.5">
@@ -844,6 +845,7 @@ void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
               </Points>
             </Lanes>
           </Clip>
+          <Clip time="8" duration="4" loopStart="0" loopEnd="4" reference="cl"/>
         </Clips>
       </Lanes>
     </Lanes>
@@ -854,10 +856,20 @@ void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
     auto const imported = ImportDawProject(Zip(project));
     VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(imported.Status));
     VERIFY_ARE_EQUAL(size_t{ 1 }, imported.LeftOut.NoteExpressions);
-    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.LeftOut.OtherAutomation);
-    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Clips.size());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.OtherAutomation);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, imported.Clips.size());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Tracks.size());
 
-    auto const& events = imported.Clips[0].Events;
+    auto const& placements = imported.Tracks[0].Timeline;
+    VERIFY_ARE_EQUAL(size_t{ 3 }, placements.size());
+    VERIFY_IS_TRUE(placements[0].ClipId == placements[2].ClipId);
+    auto const& events = ClipOf(imported, placements[0].ClipId).Events;
+    auto const& trackPressure = ClipOf(imported, placements[1].ClipId);
+    VERIFY_IS_FALSE(trackPressure.Loop);
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, placements[1].Tick);
+    VERIFY_ARE_EQUAL(Beat * 8, placements[2].Tick);
+    VERIFY_ARE_EQUAL(int64_t{ 1 }, trackPressure.Length);
+    VERIFY_IS_TRUE(trackPressure.Events == std::vector<ClipEvent>{ Wide(0, 0x40A03C00, 0xFFFFFFFF) });
 
     // The range, two octaves, at the start; the climb in steps of a 32nd of a beat; the pressure
     // half a beat in; and the clip's poly pressure on its own key.
@@ -868,6 +880,53 @@ void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat * 2, 0x40633C00, 0xFFFFFFFF)) != events.end());
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat + Beat / 2, 0x40A33C00, 0xBFFFFFFF)) != events.end());
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat * 2, 0x40A33E00, 0x80000000)) != events.end());
+}
+
+void DawProjectTests::TrackPressureKeepsItsKeysAndArrangementTimes()
+{
+    constexpr std::string_view project = R"xml(<Project version="1.0">
+  <Application name="Example DAW" version="1.0"/>
+  <Transport><Tempo unit="bpm" value="120" id="tempo"/></Transport>
+  <Structure>
+    <Track contentType="notes" id="keys" name="Keys"/>
+    <Track contentType="notes" id="other" name="Other"/>
+  </Structure>
+  <Arrangement id="a">
+    <Lanes timeUnit="seconds">
+      <Lanes track="keys">
+        <Points unit="percent"><Target expression="polyPressure" channel="15" key="127"/>
+          <RealPoint time="1.5" value="50"/><RealPoint time="2" value="100"/>
+        </Points>
+        <Points unit="normalized"><Target expression="polyPressure" channel="0" key="0"/>
+          <RealPoint time="1" value="0.25"/>
+        </Points>
+      </Lanes>
+      <Lanes track="other">
+        <Points unit="normalized"><Target expression="polyPressure" channel="0"/><RealPoint time="0" value="1"/></Points>
+        <Points unit="normalized"><Target expression="polyPressure" key="60"/><RealPoint time="0" value="1"/></Points>
+        <Points unit="semitones"><Target expression="polyPressure" channel="0" key="60"/><RealPoint time="0" value="1"/></Points>
+        <Points unit="normalized"><Target expression="polyPressure" channel="0" key="60"/><BoolPoint time="0" value="true"/></Points>
+      </Lanes>
+    </Lanes>
+  </Arrangement>
+</Project>)xml";
+
+    auto const imported = ImportDawProject(Zip(project));
+    VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(imported.Status));
+    VERIFY_ARE_EQUAL(size_t{ 4 }, imported.LeftOut.OtherAutomation);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Clips.size());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, imported.Tracks.size());
+    VERIFY_IS_TRUE(imported.Tracks[1].Timeline.empty());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Tracks[0].Timeline.size());
+    auto const& placement = imported.Tracks[0].Timeline.front();
+    auto const& pressure = ClipOf(imported, placement.ClipId);
+    VERIFY_ARE_EQUAL(Beat * 2, placement.Tick);
+    VERIFY_ARE_EQUAL(Beat * 2 + 1, pressure.Length);
+    VERIFY_IS_TRUE(pressure.Notes.empty());
+    VERIFY_IS_FALSE(pressure.Loop);
+    auto const expected = std::vector<ClipEvent>{ Wide(0, 0x40A00000, 0x40000000),
+        Wide(Beat, 0x40AF7F00, 0x80000000), Wide(Beat * 2, 0x40AF7F00, 0xFFFFFFFF) };
+    VERIFY_IS_TRUE(expected == pressure.Events);
 }
 
 void DawProjectTests::APointThatDoesntSayHowItMovesOnHolds()
