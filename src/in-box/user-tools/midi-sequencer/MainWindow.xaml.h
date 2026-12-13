@@ -56,6 +56,7 @@
 #include "ClipLaneStrip.h"
 #include "PatternEditor.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 #include "SequenceGenerator.h"
 #include "PlaybackEngine.h"
 #include "RecordingTake.h"
@@ -575,6 +576,14 @@ namespace winrt::midisequencer::implementation
         // holds, it logs and shows why nothing changed and returns false (contracts.md section 3.3).
         bool StillApplies(_In_ std::wstring_view commandId, _In_ seq::EditPreconditions const& preconditions, _Out_opt_ seq::CommandResult* result = nullptr) noexcept;
         void DocumentChanged() noexcept;
+
+        // Event lanes of a pattern that send the very same message from one track, once the track's
+        // destination has set the channel (SequencePatternEvents.h), are only a warning: both play.
+        // TakeNewEventCollisions remembers the ones the song has now and returns those it didn't
+        // have before, or all of them for a song that was just opened. ShowEventCollisions says so,
+        // naming the clip, the track and the message.
+        std::vector<seq::PatternEventCollision> TakeNewEventCollisions(_In_ bool opened) noexcept;
+        void ShowEventCollisions(_In_ std::vector<seq::PatternEventCollision> const& collisions) noexcept;
         void Publish() noexcept;
         seq::CommandResult Undo() noexcept;
         seq::CommandResult Redo() noexcept;
@@ -1835,6 +1844,9 @@ namespace winrt::midisequencer::implementation
         seq::UndoStack& m_undo{ m_document.Undo };
         uint64_t& m_version{ m_document.Version };
 
+        // The event lane collisions the song had when they were last checked, so a change only
+        // warns about the ones it made.
+        std::vector<seq::PatternEventCollision> m_eventCollisions{};
         // Opens still reading their file, so the one that finishes can tell whether it may still
         // replace the song, and who's told once it has (SongSwitch.h).
         seq::SongSwitchRequests m_songOpens{};

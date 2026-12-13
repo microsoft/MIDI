@@ -151,6 +151,7 @@ namespace midisequencer
     inline constexpr wchar_t GestureMessageKey[]{ L"CommandNotAvailableGesture" };
     inline constexpr wchar_t AssistantOffMessageKey[]{ L"CommandNotAvailableAssistantOff" };
     inline constexpr wchar_t PlacementIdsFailedMessageKey[]{ L"CommandFailedPlacementIds" };
+    inline constexpr wchar_t PatternEventDuplicateMessageKey[]{ L"CommandFailedPatternEventDuplicate" };
     inline constexpr wchar_t UnexpectedFailureMessageKey[]{ L"CommandFailedUnexpected" };
 
     // One line for the log. Every result but Done is logged with its reason (section 3.3).

@@ -14,6 +14,7 @@
 #include "SequenceHumanize.h"
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
@@ -118,7 +119,7 @@ namespace winrt::midisequencer::implementation
         {
             return a.Mode == b.Mode && a.StepCount == b.StepCount && a.StepTicks == b.StepTicks && a.Swing == b.Swing &&
                 a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && seq::SamePatternTiming(a, b) && seq::SamePatternDynamics(a, b) &&
-                seq::SamePatternSlide(a, b) && SameSteps(a.Lanes, b.Lanes);
+                seq::SamePatternSlide(a, b) && seq::SamePatternEvents(a, b) && SameSteps(a.Lanes, b.Lanes);
         }
 
         controls::TextBlock SmallText(winrt::hstring const& text, media::Brush const& brush)
@@ -685,6 +686,20 @@ namespace winrt::midisequencer::implementation
                 return seq::CommandDone();
             }
 
+            // An edit that makes two event lanes send the same message from one track, after the
+            // track's destination has set the channel, is refused whole. One that was already that
+            // way never stops an unrelated edit.
+            if (auto const duplicate = seq::FindNewEventCollision(m_doc, clipId, *clip->Pattern, after); duplicate.has_value())
+            {
+                seq::AutomationLane target{};
+                target.Target = duplicate->Target;
+                target.Number = duplicate->Number;
+
+                ShowMessage(duplicate->TrackName.empty()
+                    ? res::FormatString(L"PatternEventDuplicateFormat", LaneName(target), duplicate->Channel + 1)
+                    : res::FormatString(L"PatternEventDuplicateOnTrackFormat", LaneName(target), duplicate->Channel + 1, duplicate->TrackName));
+                return seq::CommandFailed(seq::PatternEventDuplicateMessageKey, L"The pattern edit would make two event lanes send the same message.");
+            }
             if (m_readOnly)
             {
                 ShowMessage(res::GetString(L"ReadOnlyEdit"));
@@ -738,6 +753,66 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern.")
         return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Preparing the pattern edit threw.");
+    }
+
+    _Use_decl_annotations_
+    std::vector<seq::PatternEventCollision> MainWindow::TakeNewEventCollisions(bool opened) noexcept
+    {
+        try
+        {
+            auto now = seq::FindEventCollisions(m_doc);
+            std::vector<seq::PatternEventCollision> fresh{};
+
+            for (auto const& collision : now)
+            {
+                if (opened || std::find(m_eventCollisions.begin(), m_eventCollisions.end(), collision) == m_eventCollisions.end())
+                {
+                    fresh.push_back(collision);
+                }
+            }
+
+            m_eventCollisions = std::move(now);
+            return fresh;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the pattern event lanes for collisions.")
+        return {};
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowEventCollisions(std::vector<seq::PatternEventCollision> const& collisions) noexcept
+    {
+        try
+        {
+            if (collisions.empty())
+            {
+                return;
+            }
+
+            auto const describe = [this](seq::PatternEventCollision const& collision)
+            {
+                seq::AutomationLane target{};
+                target.Target = collision.Target;
+                target.Number = collision.Number;
+
+                auto const clip = seq::FindClip(m_doc, collision.ClipId);
+                std::wstring const clipName = clip != nullptr && !clip->Name.empty() ? clip->Name : std::wstring{ res::GetString(L"PatternEventCollisionUnnamedClip") };
+
+                return collision.TrackName.empty()
+                    ? std::wstring{ res::FormatString(L"PatternEventCollisionFormat", clipName, LaneName(target), collision.Channel + 1) }
+                    : std::wstring{ res::FormatString(L"PatternEventCollisionOnTrackFormat", clipName, collision.TrackName, LaneName(target), collision.Channel + 1) };
+            };
+
+            auto text = describe(collisions.front());
+
+            if (collisions.size() > 1)
+            {
+                text = std::wstring{ res::FormatString(L"PatternEventCollisionMoreFormat", text, collisions.size() - 1) };
+            }
+
+            MIDIAPP_LOG_WARNING(text.c_str());
+            ShowMessage(winrt::hstring{ text });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern event lane collisions.")
     }
 
     _Use_decl_annotations_
