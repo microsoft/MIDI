@@ -162,7 +162,10 @@ void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
 {
     for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"SettingsTabWindow", L"AlwaysOnTopName", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom",
         L"StudioDialogTitle", L"ClockDialogTitle", L"PerformanceSettingsTitle", L"PerformanceFolderTitle", L"PerformanceFormatClip",
-        L"SettingsTabMcp" })
+#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
+        L"SettingsTabMcp",
+#endif
+        })
     {
         settingskit::Catalog catalog{};
         auto const localize = [missing](std::wstring_view key)
