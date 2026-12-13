@@ -1152,6 +1152,94 @@ namespace docking
     }
 
     _Use_decl_annotations_
+    PaneId Layout::SizingPane(std::vector<PaneId> const& panes) const
+    {
+        if (panes.size() == 1)
+        {
+            return panes.front();
+        }
+
+        for (auto const& pane : panes)
+        {
+            auto const unit = moveUnits.find(pane);
+
+            if (unit != moveUnits.end() && std::ranges::all_of(panes, [&](PaneId const& other)
+                {
+                    return other == pane || unit->second.contains(other);
+                }))
+            {
+                return pane;
+            }
+        }
+
+        return {};
+    }
+
+    _Use_decl_annotations_
+    void Layout::ResetWindowPlaces(Placement const& main, std::function<Placement(PaneId const&, size_t)> const& place)
+    {
+        lastFloating.clear();
+        size_t index = 0;
+        std::map<WindowId, Placement> open;
+
+        for (auto& window : m_windows)
+        {
+            window->placement = window->isMain ? main : place(SizingPane(Panes(window->id)), index++);
+            window->placement.maximized = false;
+
+            if (!window->isMain)
+            {
+                open[window->id] = window->placement;
+            }
+        }
+
+        // The panes closed from each window that's gone, in the order closedHints has them. A hint
+        // with no window of its own (from a file) is a window by itself.
+        std::vector<std::pair<WindowId, std::vector<PaneId>>> closed;
+
+        for (auto& [pane, hint] : closedHints)
+        {
+            if (!hint.floating)
+            {
+                continue;
+            }
+
+            WindowId const from = hint.window;
+
+            if (auto const still = open.find(from); still != open.end())
+            {
+                hint.floating->placement = still->second;
+                continue;
+            }
+
+            auto const same = std::ranges::find_if(closed, [from](auto const& entry)
+                {
+                    return from != NoWindow && entry.first == from;
+                });
+
+            if (same != closed.end())
+            {
+                same->second.push_back(pane);
+            }
+            else
+            {
+                closed.push_back({ from, { pane } });
+            }
+        }
+
+        for (auto const& entry : closed)
+        {
+            Placement placement = place(SizingPane(entry.second), index++);
+            placement.maximized = false;
+
+            for (auto const& pane : entry.second)
+            {
+                closedHints[pane].floating->placement = placement;
+            }
+        }
+    }
+
+    _Use_decl_annotations_
     void Layout::RecordClosedHint(PaneId const& pane)
     {
         auto place = Find(pane);

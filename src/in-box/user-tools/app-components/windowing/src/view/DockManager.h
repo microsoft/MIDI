@@ -265,6 +265,11 @@ namespace docking::ui
         // After any change the user makes to the arrangement (not after ApplyLayout).
         std::function<void()> layoutChanged;
 
+        // After Reset window positions and sizes (ResetWindowPlacements), following layoutChanged, so the
+        // app can forget window places it keeps itself, such as the main window's place from its last
+        // run. Must not change the layout or destroy the manager.
+        std::function<void()> windowPlacesReset;
+
         // The main window is closing; the app should save and exit. Must not destroy the manager.
         std::function<void()> mainWindowClosing;
 
@@ -459,6 +464,17 @@ namespace docking::ui
         bool MoveTab(_In_ PaneId const& pane, _In_ int delta);
         bool Undo();
         bool Redo();
+
+        // Reset window positions and sizes (window.resetPlacements): a recovery for a window that's
+        // off the screen or can't be reached. Forgets where every window was (Layout::ResetWindowPlaces)
+        // and brings every window back now: out of minimized or maximized, the main window at its first
+        // size in the middle of the primary monitor, and each floating window at the size its pane
+        // recommends, else floatWidth by floatHeight, stepped down from the middle so their title bars
+        // show. Undo and redo steps forget the old places too, so neither puts a window back where it
+        // was lost. Panes stay docked, floating or closed. A window another presenter owns (full screen,
+        // say) is left as it is. False while the layout is changing, a drag or a keyboard move is
+        // running, or the main window is closing; nothing changes then.
+        bool ResetWindowPlacements();
 
         // Several changes to the layout as one step: one rebuild of the windows, one undo step, and
         // one announcement. A settings window can swap an area's tabs this way; doing it a pane at a time rebuilt
@@ -775,6 +791,16 @@ namespace docking::ui
         // size its PaneSpec recommends (FloatPlacement): its content's size, its floatWidth and
         // floatHeight, or its docked size. May call the pane's floatContentSize.
         FloatSources FloatSourcesFor(_In_ PaneId const& pane);
+
+        // The size pane's PaneSpec recommends for a floating window, in effective pixels
+        // (RecommendedFloatSize), or 0 by 0. allowDocked false leaves out floatAtDockedSize. May call
+        // the pane's floatContentSize.
+        std::pair<int32_t, int32_t> RecommendedSizeFor(_In_ PaneId const& pane, _In_ bool allowDocked);
+
+        // The main window's size, in effective pixels, the first time it opens and after Reset window
+        // positions and sizes.
+        static constexpr int32_t MainWindowWidth = 1440;
+        static constexpr int32_t MainWindowHeight = 900;
         HostWindows PrepareWindows();
         void SyncWindows(_In_ HostWindows added, _In_ bool placeExisting);
         void Build(_Inout_ HostWindow& host);

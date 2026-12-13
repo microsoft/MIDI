@@ -785,6 +785,19 @@ namespace docking::ui
         simple(L"window.undoLayout", text::Get(L"WindowUndoLayoutName"), L"UndoLayoutChange", text::Get(L"GroupWindowLayouts"), text::Get(L"WindowUndoLayoutDescription"), {}, false, [this] { Undo(); });
         simple(L"window.redoLayout", text::Get(L"WindowRedoLayoutName"), L"RedoLayoutChange", text::Get(L"GroupWindowLayouts"), text::Get(L"WindowRedoLayoutDescription"), {}, false, [this] { Redo(); });
 
+        // No default key: a recovery command, reached from the command palette or a menu, and the
+        // user can give it one.
+        withParams(L"window.resetPlacements", text::Get(L"WindowResetPlacementsName"), L"ResetWindowPositionsAndSizes", text::Get(L"GroupWindowLayouts"), text::Get(L"WindowResetPlacementsDescription"), {}, false, {},
+            [this](commandkit::Context& c) -> commandkit::Task
+            {
+                if (!ResetWindowPlacements())
+                {
+                    c.Fail(text::Get(L"WindowPlacementsCantReset"));
+                }
+
+                co_return {};
+            });
+
         // ---- moves a mouse can make, with the same arguments
         withParams(L"window.moveTab", text::Get(L"WindowMoveTabName"), L"MoveTab", text::Get(L"GroupWindowTabs"), text::Get(L"WindowMoveTabDescription"), {}, false,
             { paneParam(L"Pane", text::Get(L"WindowMoveTabPanePrompt"), true), [] { auto p = Param(L"To", text::Get(L"WindowMoveTabToPrompt"), ParamKind::Int); p.min = 1; return p; }() },

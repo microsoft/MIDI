@@ -193,6 +193,21 @@ namespace docking
         // floating window of each pane that's no longer in it. The main window isn't floating.
         void RememberFloating(_In_ Layout const& before);
 
+        // The pane a floating window holding `panes` takes its size from when nothing about the window
+        // is remembered: the one pane, or the owner of a move unit (moveUnits) that holds every other
+        // pane, as Settings' navigation holds its pages. Empty when there's no such pane, such as two
+        // panes that don't belong together.
+        PaneId SizingPane(_In_ std::vector<PaneId> const& panes) const;
+
+        // Reset window positions and sizes, in the model: forgets where every window was. lastFloating
+        // is emptied, the main window gets `main`, and each floating window gets place(sizing, n): the
+        // pane it takes its size from (SizingPane, maybe empty) and its number, counting from 0. Open
+        // floating windows come first, in the order Windows() has them. Then comes each window that
+        // closed panes open in again (ClosedHint::floating), once for all the panes closed from it; a
+        // closed pane whose window is still open gets that window's place. Panes stay where they are,
+        // docked, floating or closed, and windows keep their names and pins. No window stays maximized.
+        void ResetWindowPlaces(_In_ Placement const& main, _In_ std::function<Placement(PaneId const& sizing, size_t index)> const& place);
+
         // Registration data isn't serialized. Only an intact, dedicated legacy host can be
         // adopted when there is no saved entry; ambiguous layouts keep their panes independent.
         void ConfigureMoveUnits(_In_ std::map<PaneId, std::set<PaneId>> const& definitions);

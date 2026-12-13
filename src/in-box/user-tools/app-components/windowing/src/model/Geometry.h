@@ -121,4 +121,12 @@ namespace docking
     // around it; else the window size asked for; else the docked group with the frame around it (the
     // title bar takes the tab row's place), at least the least size. 0 by 0 when nothing is asked.
     std::pair<int32_t, int32_t> RecommendedFloatSize(_In_ FloatRequest const& request, _In_ FloatChrome const& chrome);
+
+    // Where Reset window positions and sizes puts a window: `width` by `height` effective pixels in the
+    // middle of the primary monitor's work area (the first monitor when none is primary), moved
+    // `cascade` times `step` effective pixels down and to the right so windows reset together don't
+    // cover each other's title bars, and wholly inside the work area. A size that doesn't fit shrinks to
+    // the work area, and no window is smaller than FitToMonitors allows. Not maximized. With no
+    // monitors, a 1920 by 1080 screen at 96 DPI stands in.
+    Placement ResetPlacement(_In_ std::vector<MonitorInfo> const& monitors, _In_ int32_t width, _In_ int32_t height, _In_ int32_t cascade = 0, _In_ int32_t step = 0);
 }

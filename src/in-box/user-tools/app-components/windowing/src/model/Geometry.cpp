@@ -53,6 +53,11 @@ namespace docking
 
             return static_cast<int32_t>(std::lround(std::min(value, 1000000.0)));
         }
+
+        // The least window FitToMonitors and ResetPlacement make, in physical pixels, when the work
+        // area has room for it.
+        constexpr int32_t LeastWidth = 200;
+        constexpr int32_t LeastHeight = 120;
     }
 
     _Use_decl_annotations_
@@ -244,8 +249,8 @@ namespace docking
             b.y = work.y + (work.height - b.height) / 2;
         }
 
-        b.width = std::clamp(b.width, std::min(200, work.width), work.width);
-        b.height = std::clamp(b.height, std::min(120, work.height), work.height);
+        b.width = std::clamp(b.width, std::min(LeastWidth, work.width), work.width);
+        b.height = std::clamp(b.height, std::min(LeastHeight, work.height), work.height);
         b.x = std::clamp(b.x, work.x, work.Right() - b.width);
         b.y = std::clamp(b.y, work.y, work.Bottom() - b.height);
         result.bounds = b;
@@ -336,5 +341,39 @@ namespace docking
         }
 
         return { 0, 0 };
+    }
+
+    _Use_decl_annotations_
+    Placement ResetPlacement(std::vector<MonitorInfo> const& monitors, int32_t width, int32_t height, int32_t cascade, int32_t step)
+    {
+        MonitorInfo home{ L"", Rect{ 0, 0, 1920, 1080 }, Rect{ 0, 0, 1920, 1080 }, 96, true };
+
+        if (!monitors.empty())
+        {
+            auto const primary = std::ranges::find_if(monitors, [](MonitorInfo const& m) { return m.primary; });
+            home = primary != monitors.end() ? *primary : monitors.front();
+        }
+
+        Rect work = home.work.Empty() ? home.rect : home.work;
+
+        if (work.Empty())
+        {
+            work = Rect{ 0, 0, 1920, 1080 };
+        }
+
+        double const scale = home.dpi > 0 ? home.dpi / 96.0 : 1.0;
+        int32_t const w = std::clamp(PixelSize(width * scale), std::min(LeastWidth, work.width), work.width);
+        int32_t const h = std::clamp(PixelSize(height * scale), std::min(LeastHeight, work.height), work.height);
+        int32_t const offset = static_cast<int32_t>(std::lround(std::clamp(static_cast<double>(cascade) * step, 0.0, 100000.0) * scale));
+
+        Placement placement;
+        placement.monitor = home.name;
+        placement.monitorRect = home.rect;
+        placement.dpi = home.dpi > 0 ? home.dpi : 96;
+        placement.bounds.width = w;
+        placement.bounds.height = h;
+        placement.bounds.x = std::clamp(work.x + (work.width - w) / 2 + offset, work.x, work.Right() - w);
+        placement.bounds.y = std::clamp(work.y + (work.height - h) / 2 + offset, work.y, work.Bottom() - h);
+        return placement;
     }
 }

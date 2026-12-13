@@ -91,6 +91,8 @@
   <data name="MovedNamedWindow" xml:space="preserve"><value>The {0} window</value><comment>In a list of windows that were moved back onto a screen. {0} is the window's name.</comment></data>
   <data name="LayoutReset" xml:space="preserve"><value>Layout reset</value></data>
   <data name="LayoutNamed" xml:space="preserve"><value>Layout {0}</value><comment>Said when a saved layout is put in place. {0} is the layout's name.</comment></data>
+  <data name="WindowPlacementsReset" xml:space="preserve"><value>Window positions and sizes reset</value><comment>Said after Reset window positions and sizes brings every window back onto the screen.</comment></data>
+  <data name="WindowPlacementsCantReset" xml:space="preserve"><value>Window positions and sizes can't be reset while windows are moving or closing. Try again in a moment.</value><comment>Why Reset window positions and sizes didn't run.</comment></data>
   <data name="PaneOpened" xml:space="preserve"><value>{0} opened</value><comment>{0} is the pane's title.</comment></data>
   <data name="PaneCantBeClosed" xml:space="preserve"><value>{0} can't be closed</value><comment>{0} is the pane's title.</comment></data>
   <data name="NameClosed" xml:space="preserve"><value>{0} closed</value><comment>{0} is the name of the pane, group, or window that closed.</comment></data>
@@ -189,6 +191,8 @@
   <data name="WindowUndoLayoutDescription" xml:space="preserve"><value>Undoes the last move, close, or resize of a pane or window.</value></data>
   <data name="WindowRedoLayoutName" xml:space="preserve"><value>Redo layout change</value><comment>The window.redoLayout command's name. Its line name for scripts stays RedoLayoutChange.</comment></data>
   <data name="WindowRedoLayoutDescription" xml:space="preserve"><value>Redoes the layout change you just undid.</value></data>
+  <data name="WindowResetPlacementsName" xml:space="preserve"><value>Reset window positions and sizes</value><comment>The window.resetPlacements command's name. Its line name for scripts stays ResetWindowPositionsAndSizes.</comment></data>
+  <data name="WindowResetPlacementsDescription" xml:space="preserve"><value>Brings every window back onto the screen at its usual size, and forgets where windows were. Use it when a window is off the screen or you can't reach it. Panes stay docked or floating.</value></data>
   <data name="WindowMoveTabName" xml:space="preserve"><value>Move tab</value><comment>The window.moveTab command's name. Its line name for scripts stays MoveTab.</comment></data>
   <data name="WindowMoveTabDescription" xml:space="preserve"><value>Moves a tab to a place in its strip, counting from 1 on the left.</value></data>
   <data name="WindowFloatName" xml:space="preserve"><value>Float pane</value><comment>The window.float command's name. Its line name for scripts stays FloatPane.</comment></data>

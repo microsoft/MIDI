@@ -397,8 +397,8 @@ namespace docking::ui
                 }
 
                 double scale = monitor.dpi / 96.0;
-                int width = static_cast<int>((w->isMain ? 1440 : m_options.floatWidth) * scale);
-                int height = static_cast<int>((w->isMain ? 900 : m_options.floatHeight) * scale);
+                int width = static_cast<int>((w->isMain ? MainWindowWidth : m_options.floatWidth) * scale);
+                int height = static_cast<int>((w->isMain ? MainWindowHeight : m_options.floatHeight) * scale);
                 Rect work = monitor.work.Empty() ? Rect{ 0, 0, 1920, 1080 } : monitor.work;
                 width = std::min(width, work.width);
                 height = std::min(height, work.height);
@@ -1055,19 +1055,33 @@ namespace docking::ui
             sources.remembered = it->second;
         }
 
-        auto spec = Pane(pane);
-
         // A remembered window comes first (FloatPlacement), so the pane isn't asked.
-        if (!spec || (sources.remembered && !sources.remembered->bounds.Empty()))
+        if (!Pane(pane) || (sources.remembered && !sources.remembered->bounds.Empty()))
         {
             return sources;
+        }
+
+        auto const [width, height] = RecommendedSizeFor(pane, true);
+        sources.recommendedWidth = width;
+        sources.recommendedHeight = height;
+        return sources;
+    }
+
+    _Use_decl_annotations_
+    std::pair<int32_t, int32_t> DockManager::RecommendedSizeFor(PaneId const& pane, bool allowDocked)
+    {
+        auto spec = Pane(pane);
+
+        if (!spec)
+        {
+            return { 0, 0 };
         }
 
         // Copies: the call below could register the pane again and replace its spec.
         FloatRequest request;
         request.width = spec->floatWidth;
         request.height = spec->floatHeight;
-        bool const docked = spec->floatAtDockedSize;
+        bool const docked = allowDocked && spec->floatAtDockedSize;
         auto const content = spec->floatContentSize;
 
         if (content)
@@ -1112,10 +1126,7 @@ namespace docking::ui
             }
         }
 
-        auto const [width, height] = RecommendedFloatSize(request, chrome);
-        sources.recommendedWidth = width;
-        sources.recommendedHeight = height;
-        return sources;
+        return RecommendedFloatSize(request, chrome);
     }
 
     _Use_decl_annotations_
@@ -1513,6 +1524,109 @@ namespace docking::ui
         }
 
         Announce(text::Get(L"LayoutChangeRedone"));
+        return true;
+    }
+
+    bool DockManager::ResetWindowPlacements()
+    {
+        if (!m_started || m_closeMain || m_syncing || m_transitions.Running() || m_drag || m_keyMove ||
+            std::ranges::any_of(m_hosts, [](auto const& entry) { return entry.second->moving || entry.second->closing; }))
+        {
+            return false;
+        }
+
+        auto const monitors = EnumerateMonitors();
+        Placement const main = ResetPlacement(monitors, MainWindowWidth, MainWindowHeight);
+        int32_t const step = std::max(16, static_cast<int32_t>(std::lround(m_sizes.titleBarHeight)));
+
+        // The sizes come first, from copies: a pane's floatContentSize is app code, so it isn't called
+        // while the layout and its history change.
+        std::map<PaneId, std::pair<int32_t, int32_t>> sizes;
+        auto const note = [&sizes](PaneId const& sizing, size_t) { sizes.try_emplace(sizing); return Placement{}; };
+        Layout notedLayout = m_layout;
+        notedLayout.ResetWindowPlaces(main, note);
+        LayoutHistory notedHistory = m_history;
+        notedHistory.ResetWindowPlaces(main, note);
+
+        for (auto& [pane, size] : sizes)
+        {
+            size = pane.empty() ? std::pair<int32_t, int32_t>{ 0, 0 } : RecommendedSizeFor(pane, false);
+
+            if (size.first <= 0 || size.second <= 0)
+            {
+                size = { m_options.floatWidth, m_options.floatHeight };
+            }
+        }
+
+        auto const place = [&](PaneId const& sizing, size_t index)
+        {
+            auto const found = sizes.find(sizing);
+            auto const size = found != sizes.end() ? found->second : std::pair<int32_t, int32_t>{ m_options.floatWidth, m_options.floatHeight };
+            return ResetPlacement(monitors, size.first, size.second, static_cast<int32_t>(index % 10), step);
+        };
+
+        m_layout.ResetWindowPlaces(main, place);
+        m_history.ResetWindowPlaces(main, place);
+
+        // The main window first, so floating windows it hid when it was minimized come back with it.
+        std::vector<std::pair<HostWindow*, int64_t>> floating;
+
+        for (auto const& w : m_layout.Windows())
+        {
+            auto const host = Host(w->id);
+
+            if (!host)
+            {
+                continue;
+            }
+
+            try
+            {
+                bool const placed = host->PlaceRestored(w->placement);
+
+                if (!w->isMain)
+                {
+                    host->hiddenWithMain = false;
+
+                    if (!host->IsVisible())
+                    {
+                        host->Show(false);
+                    }
+
+                    if (placed)
+                    {
+                        floating.emplace_back(host, static_cast<int64_t>(w->placement.bounds.width) * w->placement.bounds.height);
+                    }
+                }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                Trace(std::format(L"Window {} couldn't be reset (0x{:08X})", w->id, static_cast<uint32_t>(wil::ResultFromCaughtException())));
+            }
+        }
+
+        // Floating windows go above the main window without taking focus, the biggest lowest, so
+        // none is out of sight behind another.
+        std::ranges::stable_sort(floating, std::greater{}, [](auto const& entry) { return entry.second; });
+
+        for (auto const& [host, area] : floating)
+        {
+            SetWindowPos(host->Hwnd(), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+
+        Announce(text::Get(L"WindowPlacementsReset"));
+
+        if (m_options.layoutChanged)
+        {
+            CallApp(m_options.layoutChanged);
+        }
+
+        if (m_options.windowPlacesReset)
+        {
+            CallApp(m_options.windowPlacesReset);
+        }
+
         return true;
     }
 

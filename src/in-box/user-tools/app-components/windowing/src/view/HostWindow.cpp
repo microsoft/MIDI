@@ -743,6 +743,35 @@ namespace docking::ui
         }
     }
 
+    _Use_decl_annotations_
+    bool HostWindow::PlaceRestored(Placement const& placement)
+    {
+        auto const presenter = Presenter(m_appWindow);
+
+        if (!presenter || placement.bounds.Empty())
+        {
+            return false;
+        }
+
+        if (presenter.State() != uiwin::OverlappedPresenterState::Restored)
+        {
+            presenter.Restore(false);
+        }
+
+        winrt::Windows::Graphics::RectInt32 const bounds{ placement.bounds.x, placement.bounds.y, placement.bounds.width, placement.bounds.height };
+        auto const current = uiwin::DisplayArea::GetFromWindowId(m_appWindow.Id(), uiwin::DisplayAreaFallback::Nearest);
+        auto const target = uiwin::DisplayArea::GetFromRect(bounds, uiwin::DisplayAreaFallback::Nearest);
+
+        if (current && target && current.DisplayId().Value != target.DisplayId().Value)
+        {
+            constexpr int32_t crossing = 200;
+            m_appWindow.MoveAndResize(winrt::Windows::Graphics::RectInt32{ bounds.X, bounds.Y, std::min(bounds.Width, crossing), std::min(bounds.Height, crossing) });
+        }
+
+        m_appWindow.MoveAndResize(bounds);
+        return true;
+    }
+
     Placement HostWindow::CurrentPlacement() const
     {
         Placement p;

@@ -409,6 +409,67 @@ public:
         auto const torn = FloatPlacement(FloatSources{ std::nullopt, width, height }, start, TwoMonitors(), true);
         VERIFY_IS_TRUE(torn.bounds == (Rect{ 2600, 100, 2292, 150 }));
     }
+
+    TEST_METHOD(AResetWindowIsCenteredOnThePrimaryMonitor)
+    {
+        auto const main = ResetPlacement(TwoMonitors(), 1440, 900);
+        VERIFY_IS_TRUE(main.bounds == (Rect{ 560, 246, 1440, 900 }));
+        VERIFY_IS_TRUE(main.monitor == L"\\\\.\\DISPLAY1");
+        VERIFY_IS_TRUE(main.monitorRect == (Rect{ 0, 0, 2560, 1440 }));
+        VERIFY_ARE_EQUAL(96u, main.dpi);
+        VERIFY_IS_FALSE(main.maximized);
+
+        // The primary monitor wins wherever it is in the list, and its scale applies: 800 by 560
+        // is 1200 by 840 at 150%.
+        auto monitors = TwoMonitors();
+        monitors[0].primary = false;
+        monitors[1].primary = true;
+        auto const scaled = ResetPlacement(monitors, 800, 560);
+        VERIFY_IS_TRUE(scaled.bounds == (Rect{ 3240, 276, 1200, 840 }));
+        VERIFY_IS_TRUE(scaled.monitor == L"\\\\.\\DISPLAY2");
+        VERIFY_ARE_EQUAL(144u, scaled.dpi);
+
+        // No primary monitor: the first. No monitors at all: a 1920 by 1080 screen.
+        monitors[1].primary = false;
+        VERIFY_IS_TRUE(ResetPlacement(monitors, 800, 560).monitor == L"\\\\.\\DISPLAY1");
+        auto const none = ResetPlacement({}, 800, 560);
+        VERIFY_IS_TRUE(none.bounds == (Rect{ 560, 260, 800, 560 }));
+        VERIFY_ARE_EQUAL(96u, none.dpi);
+
+        // A monitor that reports no work area uses its whole rectangle.
+        std::vector<MonitorInfo> bare{ MonitorInfo{ L"\\\\.\\DISPLAY9", Rect{ 0, 0, 1024, 768 }, Rect{}, 0, true } };
+        auto const onBare = ResetPlacement(bare, 800, 560);
+        VERIFY_IS_TRUE(onBare.bounds == (Rect{ 112, 104, 800, 560 }));
+        VERIFY_ARE_EQUAL(96u, onBare.dpi);
+    }
+
+    TEST_METHOD(AResetWindowFitsWhollyInsideTheWorkArea)
+    {
+        // Too big: the whole work area. Too small: no smaller than FitToMonitors makes a window.
+        VERIFY_IS_TRUE(ResetPlacement(TwoMonitors(), 4000, 3000).bounds == (Rect{ 0, 0, 2560, 1392 }));
+        VERIFY_IS_TRUE(ResetPlacement(TwoMonitors(), 10, 10).bounds == (Rect{ 1180, 636, 200, 120 }));
+        VERIFY_IS_TRUE(ResetPlacement(TwoMonitors(), 0, -5).bounds == (Rect{ 1180, 636, 200, 120 }));
+
+        // Windows reset together step down and to the right, so each title bar shows.
+        VERIFY_IS_TRUE(ResetPlacement(TwoMonitors(), 800, 560, 2, 32).bounds == (Rect{ 944, 480, 800, 560 }));
+        auto monitors = TwoMonitors();
+        monitors[0].primary = false;
+        monitors[1].primary = true;
+        VERIFY_IS_TRUE(ResetPlacement(monitors, 800, 560, 2, 32).bounds == (Rect{ 3336, 372, 1200, 840 }));
+        VERIFY_IS_TRUE(ResetPlacement(TwoMonitors(), 800, 560, -3, 32) == ResetPlacement(TwoMonitors(), 800, 560));
+
+        // A step that would run off the work area stops at its edge.
+        auto const atEdge = ResetPlacement(TwoMonitors(), 2000, 1300, 9, 32);
+        VERIFY_IS_TRUE(atEdge.bounds == (Rect{ 560, 92, 2000, 1300 }));
+
+        for (int cascade = 0; cascade < 40; ++cascade)
+        {
+            auto const placed = ResetPlacement(TwoMonitors(), 1700, 1100, cascade, 48);
+            VERIFY_IS_TRUE(placed.bounds.x >= 0 && placed.bounds.Right() <= 2560);
+            VERIFY_IS_TRUE(placed.bounds.y >= 0 && placed.bounds.Bottom() <= 1392);
+            VERIFY_IS_FALSE(placed.maximized);
+        }
+    }
 };
 
 class LayoutFileTests : public WEX::TestClass<LayoutFileTests>
