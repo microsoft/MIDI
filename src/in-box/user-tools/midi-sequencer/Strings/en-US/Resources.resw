@@ -7677,6 +7677,65 @@ Other events it plays: {2}</value>
   <data name="PatternPasteLaneNoRoom" xml:space="preserve">
     <value>There's no room for another lane in this pattern.</value>
   </data>
+  <data name="PatternAddEventLane" xml:space="preserve">
+    <value>Add an event lane</value>
+    <comment>The row under a pattern's lanes that adds a lane of controller, pitch bend, pressure or program steps.</comment>
+  </data>
+  <data name="AddEventLaneTitleFormat" xml:space="preserve">
+    <value>Add an event lane to {0}</value>
+    <comment>{0} is the clip's name.</comment>
+  </data>
+  <data name="PatternEventLaneDetailFormat" xml:space="preserve">
+    <value>{0} · {1} steps</value>
+    <comment>Under an event lane's name. {0} is what the lane sends, such as "CC 74" or "CC 74 · Ch 3". {1} is how many steps it has.</comment>
+  </data>
+  <data name="MenuPatternEventLaneMute" xml:space="preserve">
+    <value>Mute lane</value>
+  </data>
+  <data name="UndoAddEventLane" xml:space="preserve">
+    <value>Add event lane</value>
+  </data>
+  <data name="UndoEditEventSteps" xml:space="preserve">
+    <value>Edit event steps</value>
+  </data>
+  <data name="UndoEventStepValue" xml:space="preserve">
+    <value>Change event value</value>
+  </data>
+  <data name="CommandFailedPatternEventDuplicate" xml:space="preserve">
+    <value>Two event lanes in this pattern would send the same message on the same channel, so the change was not made.</value>
+  </data>
+  <data name="PatternEventDuplicateFormat" xml:space="preserve">
+    <value>Two event lanes would both send {0} on channel {1}. The change was not made.</value>
+    <comment>{0} is what the lane sends, such as "CC 74". {1} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventDuplicateOnTrackFormat" xml:space="preserve">
+    <value>Two event lanes would both send {0} on channel {1} from track {2}. The change was not made.</value>
+    <comment>{0} is what the lane sends, such as "CC 74". {1} is the channel, counted from 1. {2} is the track's name.</comment>
+  </data>
+  <data name="PatternEventCollisionUnnamedClip" xml:space="preserve">
+    <value>An unnamed pattern</value>
+    <comment>Stands in for a clip's name in the event lane warnings when the clip has none.</comment>
+  </data>
+  <data name="PatternEventCollisionFormat" xml:space="preserve">
+    <value>{0} sends {1} on channel {2} from two event lanes. Both still play.</value>
+    <comment>{0} is the clip's name. {1} is what the lanes send, such as "CC 74". {2} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventCollisionOnTrackFormat" xml:space="preserve">
+    <value>{0} on track {1} sends {2} on channel {3} from two event lanes. Both still play.</value>
+    <comment>{0} is the clip's name. {1} is the track's name. {2} is what the lanes send, such as "CC 74". {3} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventCollisionAutomationFormat" xml:space="preserve">
+    <value>{0} sends {1} on channel {2}, which automation also sends. Both play, and the event stays until that automation next changes it.</value>
+    <comment>{0} is the clip's name. {1} is what the lane sends, such as "CC 74". {2} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventCollisionAutomationOnTrackFormat" xml:space="preserve">
+    <value>{0} on track {1} sends {2} on channel {3}, which automation also sends. Both play, and the event stays until that automation next changes it.</value>
+    <comment>{0} is the clip's name. {1} is the track's name. {2} is what the lane sends, such as "CC 74". {3} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventCollisionMoreFormat" xml:space="preserve">
+    <value>{0} And {1} more.</value>
+    <comment>{0} is the first warning, which ends in a period. {1} is how many more warnings of this kind there are.</comment>
+  </data>
   <data name="MenuDeleteChords" xml:space="preserve">
     <value>Delete chords</value>
   </data>
