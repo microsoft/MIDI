@@ -63,10 +63,11 @@ namespace midipatchbay
         bool ShowAllFonts() const noexcept { return m_showAllFonts; }
         void ShowAllFonts(_In_ bool value) noexcept;
 
-        ValueScale HighResolutionValueScale() const noexcept
+        // How MIDI 2.0 values, and any other value that is wider than 7 bits, are shown in
+        // traffic windows and readouts: the shared High-resolution values setting.
+        midiapp::valuedisplay::DisplayFormat HighResolutionValueFormat() const noexcept
         {
-            return midiapp::valuedisplay::Scale() == midiapp::ValueDisplayScale::Percent
-                ? ValueScale::Percent : ValueScale::SevenBit;
+            return midiapp::valuedisplay::Format();
         }
 
         // Whether the library shows the patches as a list rather than as tiles.

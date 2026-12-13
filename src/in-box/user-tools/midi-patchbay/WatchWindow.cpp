@@ -1023,10 +1023,10 @@ namespace midipatchbay
                 return;
             }
 
-            auto const scale = AppSettings::Current().HighResolutionValueScale();
-            if (m_valueScale != scale)
+            auto const format = AppSettings::Current().HighResolutionValueFormat();
+            if (m_valueFormat != format)
             {
-                m_valueScale = scale;
+                m_valueFormat = format;
                 auto const scroller = ListScroller();
                 auto const offset = scroller == nullptr ? 0.0 : scroller.VerticalOffset();
                 m_list.ItemsSource(nullptr);

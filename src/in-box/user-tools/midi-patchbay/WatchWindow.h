@@ -13,6 +13,7 @@
 // aren't saved with the patch.
 
 #include "MessageWatch.h"
+#include "HighResolutionValueSettings.h"
 #include "PatchCanvas.h"
 #include "PatchDocument.h"
 #include "PatchTrace.h"
@@ -149,7 +150,7 @@ namespace midipatchbay
         bool m_showActiveSensing{ false };
         bool m_alwaysOnTop{ true };
         bool m_closing{ false };
-        ValueScale m_valueScale{ ValueScale::SevenBit };
+        ::midiapp::valuedisplay::DisplayFormat m_valueFormat{};
 
         // Named parts of the window, found once it is built.
         controls::Grid m_root{ nullptr };

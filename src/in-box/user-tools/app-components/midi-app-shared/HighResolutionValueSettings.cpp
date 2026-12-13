@@ -28,11 +28,41 @@ namespace midiapp::valuedisplay
             return state;
         }
 
-        std::atomic<ValueDisplayScale> g_scale{ ValueDisplayScale::SevenBit };
-
-        HRESULT ReadValue(_In_ std::wstring const& keyPath, _In_z_ wchar_t const* name, _Out_ StoredValue& value) noexcept
+        // The scale in the low byte and the decimal places above it, so a reader never sees one
+        // from before a change and the other from after.
+        uint32_t Pack(_In_ DisplayFormat const& format) noexcept
         {
-            value = {};
+            return static_cast<uint32_t>(format.Scale) | (static_cast<uint32_t>(format.Decimals) << 8);
+        }
+
+        DisplayFormat Unpack(_In_ uint32_t packed) noexcept
+        {
+            return { static_cast<ValueDisplayScale>(packed & 0xFF), static_cast<int32_t>(packed >> 8) };
+        }
+
+        std::atomic<uint32_t> g_format{ Pack(DisplayFormat{}) };
+
+        bool IsKnownScale(_In_ DWORD raw) noexcept
+        {
+            return raw <= static_cast<DWORD>(ValueDisplayScale::Raw);
+        }
+
+        bool IsKnownPlaces(_In_ DWORD raw) noexcept
+        {
+            return raw <= static_cast<DWORD>(MaximumDecimalPlaces);
+        }
+
+        // Missing is fine, and so is a value of the wrong type or size. Those are marked Invalid
+        // so the settings panel can say so, and the readouts use the default.
+        HRESULT ReadDword(
+            _In_ std::wstring const& keyPath,
+            _In_z_ wchar_t const* name,
+            _In_ bool (*isKnown)(DWORD),
+            _Out_ ValueState& state,
+            _Out_ DWORD& value) noexcept
+        {
+            state = ValueState::Missing;
+            value = 0;
             DWORD type{};
             DWORD raw{};
             DWORD size{ sizeof(raw) };
@@ -43,24 +73,53 @@ namespace midiapp::valuedisplay
                 return S_OK;
             }
 
-            value.State = ValueState::Invalid;
-            if (result == ERROR_SUCCESS && type == REG_DWORD && size == sizeof(raw) && raw <= 1)
+            state = ValueState::Invalid;
+            if (result == ERROR_SUCCESS && type == REG_DWORD && size == sizeof(raw) && isKnown(raw))
             {
-                value = { ValueState::Valid, static_cast<ValueDisplayScale>(raw) };
+                state = ValueState::Valid;
+                value = raw;
             }
 
             return result == ERROR_MORE_DATA ? S_OK : HRESULT_FROM_WIN32(result);
         }
 
-        HRESULT WriteValue(_In_ std::wstring const& keyPath, _In_z_ wchar_t const* name,
-            _In_ std::optional<ValueDisplayScale> scale) noexcept
+        HRESULT ReadScale(_In_ std::wstring const& keyPath, _In_z_ wchar_t const* name, _Out_ StoredValue& stored) noexcept
         {
-            if (keyPath.empty() || (scale && static_cast<uint32_t>(*scale) > 1))
+            stored = {};
+            DWORD raw{};
+            auto const result = ReadDword(keyPath, name, IsKnownScale, stored.State, raw);
+            if (stored.State == ValueState::Valid)
+            {
+                stored.Scale = static_cast<ValueDisplayScale>(raw);
+            }
+
+            return result;
+        }
+
+        HRESULT ReadPlaces(_In_ std::wstring const& keyPath, _In_z_ wchar_t const* name, _Out_ StoredDecimals& stored) noexcept
+        {
+            stored = {};
+            DWORD raw{};
+            auto const result = ReadDword(keyPath, name, IsKnownPlaces, stored.State, raw);
+            if (stored.State == ValueState::Valid)
+            {
+                stored.Places = static_cast<int32_t>(raw);
+            }
+
+            return result;
+        }
+
+        HRESULT WriteDword(
+            _In_ std::wstring const& keyPath,
+            _In_z_ wchar_t const* name,
+            _In_ std::optional<DWORD> value) noexcept
+        {
+            if (keyPath.empty())
             {
                 return E_INVALIDARG;
             }
 
-            if (!scale)
+            if (!value)
             {
                 auto const result = ::RegDeleteKeyValueW(HKEY_CURRENT_USER, keyPath.c_str(), name);
                 return result == ERROR_FILE_NOT_FOUND || result == ERROR_PATH_NOT_FOUND ? S_OK : HRESULT_FROM_WIN32(result);
@@ -74,20 +133,26 @@ namespace midiapp::valuedisplay
                 return HRESULT_FROM_WIN32(result);
             }
 
-            DWORD const raw{ static_cast<DWORD>(*scale) };
+            DWORD const raw{ *value };
             result = ::RegSetValueExW(key, name, 0, REG_DWORD, reinterpret_cast<BYTE const*>(&raw), sizeof(raw));
             ::RegCloseKey(key);
             return HRESULT_FROM_WIN32(result);
         }
 
-        HRESULT ChangeValue(_In_ bool isDefault, _In_ std::optional<ValueDisplayScale> scale) noexcept
+        HRESULT ChangeScale(_In_ bool isDefault, _In_ std::optional<ValueDisplayScale> scale) noexcept
         {
+            if (scale && !IsKnownScale(static_cast<DWORD>(*scale)))
+            {
+                return E_INVALIDARG;
+            }
+
             try
             {
                 auto& state = Shared();
                 std::scoped_lock lock{ state.Lock };
-                auto const result = WriteValue(isDefault ? ToolsKeyPath : state.ToolKeyPath,
-                    isDefault ? DefaultValueName : OverrideValueName, scale);
+                auto const result = WriteDword(isDefault ? ToolsKeyPath : state.ToolKeyPath,
+                    isDefault ? DefaultValueName : OverrideValueName,
+                    scale ? std::optional<DWORD>{ static_cast<DWORD>(*scale) } : std::nullopt);
                 if (FAILED(result))
                 {
                     return result;
@@ -95,7 +160,41 @@ namespace midiapp::valuedisplay
 
                 auto& value = isDefault ? state.Values.Default : state.Values.Override;
                 value = scale ? StoredValue{ ValueState::Valid, *scale } : StoredValue{};
-                g_scale.store(state.Values.EffectiveScale(), std::memory_order_relaxed);
+                g_format.store(Pack(state.Values.EffectiveFormat()), std::memory_order_relaxed);
+                return S_OK;
+            }
+            catch (std::bad_alloc const&)
+            {
+                return E_OUTOFMEMORY;
+            }
+            catch (...)
+            {
+                return E_UNEXPECTED;
+            }
+        }
+
+        HRESULT ChangePlaces(_In_ bool isDefault, _In_ std::optional<int32_t> places) noexcept
+        {
+            if (places && (*places < 0 || !IsKnownPlaces(static_cast<DWORD>(*places))))
+            {
+                return E_INVALIDARG;
+            }
+
+            try
+            {
+                auto& state = Shared();
+                std::scoped_lock lock{ state.Lock };
+                auto const result = WriteDword(isDefault ? ToolsKeyPath : state.ToolKeyPath,
+                    isDefault ? DefaultDecimalsValueName : OverrideDecimalsValueName,
+                    places ? std::optional<DWORD>{ static_cast<DWORD>(*places) } : std::nullopt);
+                if (FAILED(result))
+                {
+                    return result;
+                }
+
+                auto& value = isDefault ? state.Values.DefaultDecimals : state.Values.OverrideDecimals;
+                value = places ? StoredDecimals{ ValueState::Valid, *places } : StoredDecimals{};
+                g_format.store(Pack(state.Values.EffectiveFormat()), std::memory_order_relaxed);
                 return S_OK;
             }
             catch (std::bad_alloc const&)
@@ -122,10 +221,22 @@ namespace midiapp::valuedisplay
             auto& state = Shared();
             std::scoped_lock lock{ state.Lock };
             state.ToolKeyPath = toolKeyPath;
-            auto const defaultResult = ReadValue(ToolsKeyPath, DefaultValueName, state.Values.Default);
-            auto const overrideResult = ReadValue(state.ToolKeyPath, OverrideValueName, state.Values.Override);
-            g_scale.store(state.Values.EffectiveScale(), std::memory_order_relaxed);
-            return FAILED(defaultResult) ? defaultResult : overrideResult;
+
+            HRESULT first{ S_OK };
+            auto const keep = [&first](HRESULT result) noexcept
+                {
+                    if (FAILED(result) && SUCCEEDED(first))
+                    {
+                        first = result;
+                    }
+                };
+
+            keep(ReadScale(ToolsKeyPath, DefaultValueName, state.Values.Default));
+            keep(ReadScale(state.ToolKeyPath, OverrideValueName, state.Values.Override));
+            keep(ReadPlaces(ToolsKeyPath, DefaultDecimalsValueName, state.Values.DefaultDecimals));
+            keep(ReadPlaces(state.ToolKeyPath, OverrideDecimalsValueName, state.Values.OverrideDecimals));
+            g_format.store(Pack(state.Values.EffectiveFormat()), std::memory_order_relaxed);
+            return first;
         }
         catch (std::bad_alloc const&)
         {
@@ -144,20 +255,42 @@ namespace midiapp::valuedisplay
         return state.Values;
     }
 
+    DisplayFormat Format() noexcept
+    {
+        return Unpack(g_format.load(std::memory_order_relaxed));
+    }
+
     ValueDisplayScale Scale() noexcept
     {
-        return g_scale.load(std::memory_order_relaxed);
+        return Format().Scale;
+    }
+
+    int32_t DecimalPlaces() noexcept
+    {
+        return Format().Decimals;
     }
 
     _Use_decl_annotations_
     HRESULT SetDefault(std::optional<ValueDisplayScale> scale) noexcept
     {
-        return ChangeValue(true, scale);
+        return ChangeScale(true, scale);
     }
 
     _Use_decl_annotations_
     HRESULT SetOverride(std::optional<ValueDisplayScale> scale) noexcept
     {
-        return ChangeValue(false, scale);
+        return ChangeScale(false, scale);
+    }
+
+    _Use_decl_annotations_
+    HRESULT SetDefaultDecimalPlaces(std::optional<int32_t> places) noexcept
+    {
+        return ChangePlaces(true, places);
+    }
+
+    _Use_decl_annotations_
+    HRESULT SetOverrideDecimalPlaces(std::optional<int32_t> places) noexcept
+    {
+        return ChangePlaces(false, places);
     }
 }

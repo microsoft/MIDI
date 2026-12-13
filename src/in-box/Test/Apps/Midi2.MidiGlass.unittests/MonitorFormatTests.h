@@ -43,6 +43,15 @@ public:
     TEST_METHOD(NormalizedReadoutsKeepTwoDecimalPlaces);
     TEST_METHOD(AnAppOverrideWinsUntilItFollowsTheDefault);
     TEST_METHOD(InvalidChoicesFallBackWithoutHidingTheirState);
+    TEST_METHOD(TheDefaultIsZeroToOneHundredWithTwoDecimalPlaces);
+    TEST_METHOD(DecimalPlacesFollowTheDefaultUntilAnAppChoosesItsOwn);
+    TEST_METHOD(RawValuesAreWholeNumbersGroupedByRegion);
+    TEST_METHOD(DecimalPlacesAreHonoredForBothRanges);
+    TEST_METHOD(SevenBitValuesAreAlwaysWholeNumbers);
+    TEST_METHOD(AFractionHasNoCountSoRawReadsAs0To127);
+    TEST_METHOD(DecimalPlaceChoicesReadLikeTheNumbersTheyMake);
+    TEST_METHOD(AnAppChoiceIsSavedAndReadBackFromItsOwnKey);
+    TEST_METHOD(ASavedValueThatMeansNothingIsMarkedInvalid);
 
     // ---- group and channel ----
 

@@ -1662,9 +1662,9 @@ namespace glass
             return std::to_wstring(value);
         }
 
-        auto const scale = midiapp::valuedisplay::Scale();
-        auto const text = midiapp::FormatValueFraction(position, scale);
-        return scale == midiapp::ValueDisplayScale::Percent
+        auto const format = midiapp::valuedisplay::Format();
+        auto const text = midiapp::FormatValueFraction(position, format.Scale, format.Decimals);
+        return format.Scale == midiapp::ValueDisplayScale::Percent
             ? std::wstring{ ::midiglass::resources::FormatString(L"HighResolutionPercentFormat", text) } : text;
     }
 

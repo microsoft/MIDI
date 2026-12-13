@@ -532,13 +532,6 @@ namespace midipatchbay
         return std::clamp(static_cast<int32_t>(std::lround(value * 100.0)), 0, FullScaleHundredths);
     }
 
-    _Use_decl_annotations_
-    std::wstring FormatHighResolutionValue(uint32_t raw, uint32_t maximum, ValueScale scale)
-    {
-        return midiapp::FormatHighResolutionValue(raw, maximum, scale == ValueScale::Percent
-            ? midiapp::ValueDisplayScale::Percent : midiapp::ValueDisplayScale::SevenBit);
-    }
-
     bool ValueShape::ChangesNothing() const noexcept
     {
         return !Invert &&

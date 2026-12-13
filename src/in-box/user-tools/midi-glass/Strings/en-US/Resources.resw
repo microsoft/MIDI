@@ -7055,17 +7055,20 @@
     <value>High-resolution values</value>
   </data>
   <data name="HighResolutionSevenBit" xml:space="preserve">
-    <value>0-127 (two decimal places)</value>
+    <value>0-127</value>
   </data>
   <data name="HighResolutionPercent" xml:space="preserve">
-    <value>0-100% (two decimal places)</value>
+    <value>0-100%</value>
+  </data>
+  <data name="HighResolutionRaw" xml:space="preserve">
+    <value>Raw values</value>
   </data>
   <data name="SettingHighResolutionValuesHint" xml:space="preserve">
     <value>Choose how MIDI 2.0 messages and normalized control readouts appear. Explicitly configured units, sent messages, and saved layouts stay unchanged.</value>
   </data>
   <data name="HighResolutionPercentFormat" xml:space="preserve">
     <value>{0}%</value>
-    <comment>{0} is the value with two decimal places.</comment>
+    <comment>{0} is the value, with the chosen number of decimal places.</comment>
   </data>
   <data name="HighResolutionDefaultLabel" xml:space="preserve">
     <value>Default for these MIDI apps</value>
@@ -7073,20 +7076,37 @@
   <data name="HighResolutionAppLabel" xml:space="preserve">
     <value>In this app</value>
   </data>
-  <data name="HighResolutionUseDefaultSevenBit" xml:space="preserve">
-    <value>Use default (0-127)</value>
+  <data name="HighResolutionUseDefault" xml:space="preserve">
+    <value>Use default ({0})</value>
+    <comment>{0} is the default range, such as 0-100%.</comment>
   </data>
-  <data name="HighResolutionUseDefaultPercent" xml:space="preserve">
-    <value>Use default (0-100%)</value>
+  <data name="HighResolutionDecimalsDefaultLabel" xml:space="preserve">
+    <value>Decimal places for the default</value>
+  </data>
+  <data name="HighResolutionDecimalsAppLabel" xml:space="preserve">
+    <value>Decimal places in this app</value>
+  </data>
+  <data name="HighResolutionUseDefaultDecimals" xml:space="preserve">
+    <value>Use default ({0})</value>
+    <comment>{0} is a number with that many decimal places, such as 1.00.</comment>
   </data>
   <data name="HighResolutionDefaultHelp" xml:space="preserve">
     <value>Applies to Glass, Patchbay, and Monitor. Other open apps use a new default after you restart them.</value>
   </data>
   <data name="HighResolutionInvalidDefault" xml:space="preserve">
-    <value>The saved default is invalid or unreadable. Using 0-127.</value>
+    <value>The saved default is invalid or unreadable. Using 0-100%.</value>
+  </data>
+  <data name="HighResolutionInvalidDecimalsDefault" xml:space="preserve">
+    <value>The saved default for decimal places is invalid or unreadable. Using 2.</value>
   </data>
   <data name="HighResolutionInvalidOverride" xml:space="preserve">
     <value>This app's saved choice is invalid or unreadable. Using the default.</value>
+  </data>
+  <data name="HighResolutionInvalidDecimalsOverride" xml:space="preserve">
+    <value>This app's saved decimal places are invalid or unreadable. Using the default.</value>
+  </data>
+  <data name="HighResolutionDecimalsHelp" xml:space="preserve">
+    <value>Decimal places apply to 0-127 and 0-100% only. Raw values and MIDI 1.0 values are always whole numbers.</value>
   </data>
   <data name="HighResolutionSaveFailed" xml:space="preserve">
     <value>The choice couldn't be saved. Your previous choice is still in use.</value>

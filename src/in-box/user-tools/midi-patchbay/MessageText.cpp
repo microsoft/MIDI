@@ -218,9 +218,9 @@ namespace midipatchbay
     _Use_decl_annotations_
     std::wstring DescribeHighResolutionValue(uint32_t raw, uint32_t maximum)
     {
-        auto const scale = AppSettings::Current().HighResolutionValueScale();
-        auto const text = FormatHighResolutionValue(raw, maximum, scale);
-        return scale == ValueScale::Percent
+        auto const format = AppSettings::Current().HighResolutionValueFormat();
+        auto const text = midiapp::FormatHighResolutionValue(raw, maximum, format.Scale, format.Decimals);
+        return midiapp::ShowsPercentSign(format.Scale, maximum)
             ? std::wstring{ resources::FormatString(L"HighResolutionPercentFormat", text) }
             : text;
     }

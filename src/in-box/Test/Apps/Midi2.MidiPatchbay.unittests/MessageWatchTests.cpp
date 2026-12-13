@@ -9,6 +9,7 @@
 #include "TestMessages.h"
 
 #include "MessageWatch.h"
+#include "HighResolutionValue.h"
 #include "PatchTrace.h"
 #include "RouteGraph.h"
 
@@ -171,19 +172,24 @@ void MessageWatchTests::ChannelVoiceRowsShowHumanChannelNumbers()
 
 void MessageWatchTests::HighResolutionValuesKeepDecimalStepsOnBothScales()
 {
+    auto const format = [](uint32_t raw, uint32_t maximum, midiapp::ValueDisplayScale scale)
+    {
+        return midiapp::FormatHighResolutionValue(raw, maximum, scale, midiapp::DefaultDecimalPlaces, L"en-US");
+    };
+
     for (auto const maximum : { uint32_t{ UINT16_MAX }, UINT32_MAX })
     {
-        VERIFY_ARE_EQUAL(std::wstring{ L"0.00" }, FormatHighResolutionValue(0, maximum, ValueScale::SevenBit));
-        VERIFY_ARE_EQUAL(std::wstring{ L"127.00" }, FormatHighResolutionValue(maximum, maximum, ValueScale::SevenBit));
-        VERIFY_ARE_EQUAL(std::wstring{ L"63.50" }, FormatHighResolutionValue(maximum / 2 + 1, maximum, ValueScale::SevenBit));
-        VERIFY_ARE_EQUAL(std::wstring{ L"0.00" }, FormatHighResolutionValue(0, maximum, ValueScale::Percent));
-        VERIFY_ARE_EQUAL(std::wstring{ L"100.00" }, FormatHighResolutionValue(maximum, maximum, ValueScale::Percent));
-        VERIFY_ARE_EQUAL(std::wstring{ L"50.00" }, FormatHighResolutionValue(maximum / 2 + 1, maximum, ValueScale::Percent));
+        VERIFY_ARE_EQUAL(std::wstring{ L"0.00" }, format(0, maximum, midiapp::ValueDisplayScale::SevenBit));
+        VERIFY_ARE_EQUAL(std::wstring{ L"127.00" }, format(maximum, maximum, midiapp::ValueDisplayScale::SevenBit));
+        VERIFY_ARE_EQUAL(std::wstring{ L"63.50" }, format(maximum / 2 + 1, maximum, midiapp::ValueDisplayScale::SevenBit));
+        VERIFY_ARE_EQUAL(std::wstring{ L"0.00" }, format(0, maximum, midiapp::ValueDisplayScale::Percent));
+        VERIFY_ARE_EQUAL(std::wstring{ L"100.00" }, format(maximum, maximum, midiapp::ValueDisplayScale::Percent));
+        VERIFY_ARE_EQUAL(std::wstring{ L"50.00" }, format(maximum / 2 + 1, maximum, midiapp::ValueDisplayScale::Percent));
     }
 
     // Distinct high-resolution values must not be reduced to whole MIDI 1.0 steps.
-    VERIFY_ARE_EQUAL(std::wstring{ L"63.51" }, FormatHighResolutionValue(0x80040000u, UINT32_MAX, ValueScale::SevenBit));
-    VERIFY_ARE_EQUAL(std::wstring{ L"50.01" }, FormatHighResolutionValue(0x80040000u, UINT32_MAX, ValueScale::Percent));
+    VERIFY_ARE_EQUAL(std::wstring{ L"63.51" }, format(0x80040000u, UINT32_MAX, midiapp::ValueDisplayScale::SevenBit));
+    VERIFY_ARE_EQUAL(std::wstring{ L"50.01" }, format(0x80040000u, UINT32_MAX, midiapp::ValueDisplayScale::Percent));
 }
 
 void MessageWatchTests::AFullBufferDropsAndCounts()

@@ -899,9 +899,9 @@ namespace winrt::midiglass::implementation
         auto const formatted = glass::DescribeMessage(message.Words, message.WordCount,
             [](uint32_t raw, uint32_t maximum)
             {
-                auto const scale = ::midiapp::valuedisplay::Scale();
-                auto const text = midiapp::FormatHighResolutionValue(raw, maximum, scale);
-                return scale == midiapp::ValueDisplayScale::Percent
+                auto const format = ::midiapp::valuedisplay::Format();
+                auto const text = midiapp::FormatHighResolutionValue(raw, maximum, format.Scale, format.Decimals);
+                return midiapp::ShowsPercentSign(format.Scale, maximum)
                     ? std::wstring{ resources::FormatString(L"HighResolutionPercentFormat", text) } : text;
             });
 

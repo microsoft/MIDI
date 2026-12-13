@@ -255,6 +255,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\UndoStack.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\EndpointMatch.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\HighResolutionValueSettings.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChannelVoiceWords.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ContentProvenance.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />

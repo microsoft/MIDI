@@ -36,8 +36,45 @@ namespace midimultitool::text
             return L".";
         }
 
-        // Spaces and group separators out, so "2,892,714" and "2 892 714" read the same.
-        std::wstring Compact(_In_ std::wstring_view text)
+        // A period is also how a person writes a decimal point, so where the region groups digits
+        // with periods (2.147.483.648), it only counts as grouping when the digits are grouped
+        // the way thousands are.
+        bool IsPeriodGrouped(_In_ std::wstring_view text) noexcept
+        {
+            size_t start{ 0 };
+            bool first{ true };
+
+            while (true)
+            {
+                auto const at = text.find(L'.', start);
+                auto const part = text.substr(start, at == std::wstring_view::npos ? std::wstring_view::npos : at - start);
+
+                if (part.empty() || (first ? part.size() > 3 : part.size() != 3))
+                {
+                    return false;
+                }
+
+                for (auto const c : part)
+                {
+                    if (c < L'0' || c > L'9')
+                    {
+                        return false;
+                    }
+                }
+
+                if (at == std::wstring_view::npos)
+                {
+                    return true;
+                }
+
+                start = at + 1;
+                first = false;
+            }
+        }
+
+        // Spaces and group separators out, so "2,892,714" and "2 892 714" read the same. A whole
+        // number also reads back what the calculator shows in a region that groups with periods.
+        std::wstring Compact(_In_ std::wstring_view text, _In_ bool wholeNumber = false)
         {
             auto const group = GroupSeparator();
             std::wstring result{};
@@ -51,6 +88,11 @@ namespace midimultitool::text
                 }
 
                 result.push_back(c);
+            }
+
+            if (wholeNumber && group == L"." && result.find(L'.') != std::wstring::npos && IsPeriodGrouped(result))
+            {
+                std::erase(result, L'.');
             }
 
             return result;
@@ -94,7 +136,7 @@ namespace midimultitool::text
         {
             try
             {
-                auto compact = Compact(text);
+                auto compact = Compact(text, true);
                 std::wstring_view view{ compact };
 
                 if (view.size() > 2 && view[0] == L'0' && (view[1] == L'x' || view[1] == L'X'))

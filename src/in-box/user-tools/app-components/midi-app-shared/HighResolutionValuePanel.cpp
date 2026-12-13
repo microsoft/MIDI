@@ -17,14 +17,43 @@ namespace midiapp
         namespace xaml = winrt::Microsoft::UI::Xaml;
         namespace controls = xaml::Controls;
 
+        // A choice's value is the registry value it saves, so the order a list shows them in
+        // can change without changing what a choice means. "Use default" has no registry value.
+        constexpr int32_t UseDefaultValue{ -1 };
+
+        struct ScaleChoice
+        {
+            ValueDisplayScale Scale;
+            wchar_t const* Key;
+        };
+
+        constexpr ScaleChoice ScaleChoices[]
+        {
+            { ValueDisplayScale::Percent, L"HighResolutionPercent" },
+            { ValueDisplayScale::SevenBit, L"HighResolutionSevenBit" },
+            { ValueDisplayScale::Raw, L"HighResolutionRaw" },
+        };
+
+        enum class Row
+        {
+            DefaultScale,
+            AppScale,
+            DefaultPlaces,
+            AppPlaces,
+        };
+
         struct PanelState
         {
             std::function<winrt::hstring(std::wstring_view)> GetString{};
             std::function<void()> OnChanged{};
             winrt::weak_ref<controls::ComboBox> DefaultPicker{};
             winrt::weak_ref<controls::ComboBox> AppPicker{};
+            winrt::weak_ref<controls::ComboBox> DefaultPlacesPicker{};
+            winrt::weak_ref<controls::ComboBox> AppPlacesPicker{};
             winrt::weak_ref<controls::InfoBar> DefaultWarning{};
             winrt::weak_ref<controls::InfoBar> AppWarning{};
+            winrt::weak_ref<controls::InfoBar> DefaultPlacesWarning{};
+            winrt::weak_ref<controls::InfoBar> AppPlacesWarning{};
             winrt::weak_ref<controls::InfoBar> SaveFailed{};
             bool Updating{ false };
         };
@@ -38,44 +67,137 @@ namespace midiapp
             }
         }
 
+        void SelectValue(_In_ winrt::weak_ref<controls::ComboBox> const& weak, _In_ int32_t value)
+        {
+            auto const picker = weak.get();
+            if (!picker)
+            {
+                return;
+            }
+
+            auto const items = picker.Items();
+            for (uint32_t i = 0; i < items.Size(); i++)
+            {
+                if (ChoiceValue(items.GetAt(i), INT32_MIN) == value)
+                {
+                    picker.SelectedIndex(static_cast<int32_t>(i));
+                    return;
+                }
+            }
+        }
+
+        // "Use default ({0})" with the current default in place of {0}.
+        winrt::hstring UseDefaultText(_In_ PanelState const& state, _In_ std::wstring_view key, _In_ std::wstring const& current)
+        {
+            std::wstring text{ state.GetString(key) };
+            auto const at = text.find(L"{0}");
+            if (at != std::wstring::npos)
+            {
+                text.replace(at, 3, current);
+            }
+
+            return winrt::hstring{ text };
+        }
+
+        wchar_t const* ScaleKey(_In_ ValueDisplayScale scale)
+        {
+            for (auto const& choice : ScaleChoices)
+            {
+                if (choice.Scale == scale)
+                {
+                    return choice.Key;
+                }
+            }
+
+            return ScaleChoices[0].Key;
+        }
+
+        // The text of the choice the default would pick, such as "0-100%" or "1.00".
+        std::wstring DefaultScaleText(_In_ PanelState const& state, _In_ ValueDisplayScale scale)
+        {
+            return std::wstring{ state.GetString(ScaleKey(scale)) };
+        }
+
         void Refresh(_In_ PanelState& state)
         {
             state.Updating = true;
             auto const done = wil::scope_exit([&state]() noexcept { state.Updating = false; });
             auto const current = valuedisplay::Current();
-            if (auto const picker = state.DefaultPicker.get())
-            {
-                picker.SelectedIndex(static_cast<int32_t>(current.DefaultScale()));
-            }
+            auto const defaultScale = current.DefaultScale();
+            auto const effectiveScale = current.EffectiveScale();
+
+            SelectValue(state.DefaultPicker, static_cast<int32_t>(defaultScale));
             if (auto const picker = state.AppPicker.get())
             {
-                picker.Items().SetAt(0, MakeChoice(state.GetString(current.DefaultScale() == ValueDisplayScale::Percent
-                    ? L"HighResolutionUseDefaultPercent" : L"HighResolutionUseDefaultSevenBit"), 0));
-                picker.SelectedIndex(current.Override.State == valuedisplay::ValueState::Valid
-                    ? 1 + static_cast<int32_t>(current.Override.Scale) : 0);
+                picker.Items().SetAt(0, MakeChoice(UseDefaultText(state, L"HighResolutionUseDefault", DefaultScaleText(state, defaultScale)), UseDefaultValue));
             }
+            SelectValue(state.AppPicker, current.Override.State == valuedisplay::ValueState::Valid
+                ? static_cast<int32_t>(current.Override.Scale) : UseDefaultValue);
+
+            SelectValue(state.DefaultPlacesPicker, current.DefaultPlaces());
+            if (auto const picker = state.DefaultPlacesPicker.get())
+            {
+                picker.IsEnabled(defaultScale != ValueDisplayScale::Raw);
+            }
+            if (auto const picker = state.AppPlacesPicker.get())
+            {
+                picker.Items().SetAt(0, MakeChoice(UseDefaultText(state, L"HighResolutionUseDefaultDecimals",
+                    FormatDecimalPlacesExample(current.DefaultPlaces())), UseDefaultValue));
+                picker.IsEnabled(effectiveScale != ValueDisplayScale::Raw);
+            }
+            SelectValue(state.AppPlacesPicker, current.OverrideDecimals.State == valuedisplay::ValueState::Valid
+                ? current.OverrideDecimals.Places : UseDefaultValue);
+
             ShowWarning(state.DefaultWarning, current.Default.State == valuedisplay::ValueState::Invalid);
             ShowWarning(state.AppWarning, current.Override.State == valuedisplay::ValueState::Invalid);
+            ShowWarning(state.DefaultPlacesWarning, current.DefaultDecimals.State == valuedisplay::ValueState::Invalid);
+            ShowWarning(state.AppPlacesWarning, current.OverrideDecimals.State == valuedisplay::ValueState::Invalid);
         }
 
-        void Picked(_In_ PanelState& state, _In_ bool isDefault)
+        void Picked(_In_ PanelState& state, _In_ Row row)
         {
-            auto const picker = (isDefault ? state.DefaultPicker : state.AppPicker).get();
-            if (state.Updating || !picker || picker.SelectedIndex() < 0)
+            auto const& weak = row == Row::DefaultScale ? state.DefaultPicker
+                : row == Row::AppScale ? state.AppPicker
+                : row == Row::DefaultPlaces ? state.DefaultPlacesPicker : state.AppPlacesPicker;
+            auto const picker = weak.get();
+            if (state.Updating || !picker || !picker.SelectedItem())
             {
                 return;
             }
 
-            auto const before = valuedisplay::Scale();
-            auto const index = picker.SelectedIndex();
-            auto const result = isDefault
-                ? valuedisplay::SetDefault(static_cast<ValueDisplayScale>(index))
-                : valuedisplay::SetOverride(index == 0 ? std::nullopt
-                    : std::optional{ static_cast<ValueDisplayScale>(index - 1) });
+            auto const value = ChoiceValue(picker.SelectedItem(), INT32_MIN);
+            if (value == INT32_MIN)
+            {
+                return;
+            }
+
+            auto const before = valuedisplay::Format();
+            std::optional<int32_t> const chosen = value == UseDefaultValue ? std::nullopt : std::optional{ value };
+            HRESULT result{ E_UNEXPECTED };
+
+            switch (row)
+            {
+            case Row::DefaultScale:
+                result = valuedisplay::SetDefault(static_cast<ValueDisplayScale>(value));
+                break;
+
+            case Row::AppScale:
+                result = valuedisplay::SetOverride(chosen ? std::optional{ static_cast<ValueDisplayScale>(*chosen) } : std::nullopt);
+                break;
+
+            case Row::DefaultPlaces:
+                result = valuedisplay::SetDefaultDecimalPlaces(value);
+                break;
+
+            case Row::AppPlaces:
+                result = valuedisplay::SetOverrideDecimalPlaces(chosen);
+                break;
+            }
+
             LOG_IF_FAILED(result);
             Refresh(state);
             ShowWarning(state.SaveFailed, FAILED(result));
-            if (SUCCEEDED(result) && valuedisplay::Scale() != before && state.OnChanged)
+            if (SUCCEEDED(result) && valuedisplay::Format() != before && state.OnChanged)
             {
                 state.OnChanged();
             }
@@ -107,17 +229,35 @@ namespace midiapp
         heading.Style(xaml::Application::Current().Resources().Lookup(winrt::box_value(L"BodyStrongTextBlockStyle")).as<xaml::Style>());
         xaml::Automation::AutomationProperties::SetHeadingLevel(heading, xaml::Automation::Peers::AutomationHeadingLevel::Level2);
 
-        auto const makePicker = [&](std::wstring_view header, bool useDefault)
+        auto const makeScalePicker = [&](std::wstring_view header, bool useDefault)
             {
                 controls::ComboBox picker{};
                 picker.Header(winrt::box_value(getString(header)));
                 picker.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
                 if (useDefault)
                 {
-                    AppendChoice(picker.Items(), getString(L"HighResolutionUseDefaultSevenBit"));
+                    AppendChoice(picker.Items(), getString(L"HighResolutionUseDefault"), UseDefaultValue);
                 }
-                AppendChoice(picker.Items(), getString(L"HighResolutionSevenBit"));
-                AppendChoice(picker.Items(), getString(L"HighResolutionPercent"));
+                for (auto const& choice : ScaleChoices)
+                {
+                    AppendChoice(picker.Items(), getString(choice.Key), static_cast<int32_t>(choice.Scale));
+                }
+                panel.Children().Append(picker);
+                return picker;
+            };
+        auto const makePlacesPicker = [&](std::wstring_view header, bool useDefault)
+            {
+                controls::ComboBox picker{};
+                picker.Header(winrt::box_value(getString(header)));
+                picker.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+                if (useDefault)
+                {
+                    AppendChoice(picker.Items(), getString(L"HighResolutionUseDefaultDecimals"), UseDefaultValue);
+                }
+                for (int32_t places = 0; places <= MaximumDecimalPlaces; places++)
+                {
+                    AppendChoice(picker.Items(), FormatDecimalPlacesExample(places), places);
+                }
                 panel.Children().Append(picker);
                 return picker;
             };
@@ -131,14 +271,21 @@ namespace midiapp
                 return warning;
             };
 
-        auto const defaultPicker = makePicker(L"HighResolutionDefaultLabel", false);
+        auto const defaultPicker = makeScalePicker(L"HighResolutionDefaultLabel", false);
         state->DefaultPicker = defaultPicker;
+        auto const defaultPlacesPicker = makePlacesPicker(L"HighResolutionDecimalsDefaultLabel", false);
+        state->DefaultPlacesPicker = defaultPlacesPicker;
         state->DefaultWarning = makeWarning(L"HighResolutionInvalidDefault");
+        state->DefaultPlacesWarning = makeWarning(L"HighResolutionInvalidDecimalsDefault");
         text(L"HighResolutionDefaultHelp");
-        auto const appPicker = makePicker(L"HighResolutionAppLabel", true);
+        auto const appPicker = makeScalePicker(L"HighResolutionAppLabel", true);
         state->AppPicker = appPicker;
+        auto const appPlacesPicker = makePlacesPicker(L"HighResolutionDecimalsAppLabel", true);
+        state->AppPlacesPicker = appPlacesPicker;
         state->AppWarning = makeWarning(L"HighResolutionInvalidOverride");
+        state->AppPlacesWarning = makeWarning(L"HighResolutionInvalidDecimalsOverride");
         state->SaveFailed = makeWarning(L"HighResolutionSaveFailed");
+        text(L"HighResolutionDecimalsHelp");
         text(L"SettingHighResolutionValuesHint");
         Refresh(*state);
         ShowWarning(state->SaveFailed, false);
@@ -147,7 +294,7 @@ namespace midiapp
             {
                 try
                 {
-                    Picked(*state, true);
+                    Picked(*state, Row::DefaultScale);
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to change the default value display scale.")
             });
@@ -155,9 +302,25 @@ namespace midiapp
             {
                 try
                 {
-                    Picked(*state, false);
+                    Picked(*state, Row::AppScale);
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to change this app's value display scale.")
+            });
+        defaultPlacesPicker.SelectionChanged([state](auto const&, auto const&)
+            {
+                try
+                {
+                    Picked(*state, Row::DefaultPlaces);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change the default decimal places.")
+            });
+        appPlacesPicker.SelectionChanged([state](auto const&, auto const&)
+            {
+                try
+                {
+                    Picked(*state, Row::AppPlaces);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change this app's decimal places.")
             });
         return panel;
     }
