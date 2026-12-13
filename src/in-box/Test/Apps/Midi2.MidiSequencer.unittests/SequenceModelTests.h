@@ -45,6 +45,10 @@ public:
     TEST_METHOD(ASequenceRoundTrips);
     TEST_METHOD(KeysFromANewerBuildSurvive);
     TEST_METHOD(ANewerFileIsFlagged);
+    TEST_METHOD(ANewerFormatIsRecognizedFromItsFirstBytes);
+    TEST_METHOD(BytesReadTheSameAsText);
+    TEST_METHOD(OtherBytesKeepTheirStatuses);
+    TEST_METHOD(AFileIsReadFromItsPath);
     TEST_METHOD(SomethingElseIsRefused);
     TEST_METHOD(DamagedValuesAreClampedOrSkipped);
     TEST_METHOD(CountsStopAtTheLimits);

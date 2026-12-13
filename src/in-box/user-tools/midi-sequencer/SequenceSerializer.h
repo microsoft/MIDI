@@ -17,6 +17,8 @@
 #include <sal.h>
 
 #include <cstdint>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -30,6 +32,10 @@ namespace midisequencer
         NotJson = 1,
         NotASequence = 2,
         TooLarge = 3,
+
+        // A zip, which a newer version writes (a content pack, midi-app-shared/ContentPack.h).
+        // This version can't read any of it.
+        NewerFormat = 4,
     };
 
     struct SequenceReadResult
@@ -50,6 +56,24 @@ namespace midisequencer
 
     SequenceReadResult ReadSequenceJson(
         _In_ std::wstring_view text,
+        _Out_ Sequence& sequence,
+        _In_ SequenceLimits const& limits = {});
+
+    // What a file holds, as bytes: NewerFormat when they start with the zip signature, otherwise
+    // UTF-8 JSON, with or without a byte order mark, read by ReadSequenceJson. The sequence is
+    // empty unless the read succeeds.
+    SequenceReadResult ReadSequenceBytes(
+        _In_ std::span<uint8_t const> bytes,
+        _Out_ Sequence& sequence,
+        _In_ SequenceLimits const& limits = {});
+
+    // Reads a sequence file the way every open route does. Empty when the file can't be read or
+    // is over maximumBytes, except that a zip is still recognized from its first four bytes
+    // (NewerFormat), because that needs none of the rest. The sequence is empty unless the read
+    // succeeds.
+    std::optional<SequenceReadResult> ReadSequenceFile(
+        _In_ std::wstring const& path,
+        _In_ uint64_t maximumBytes,
         _Out_ Sequence& sequence,
         _In_ SequenceLimits const& limits = {});
 

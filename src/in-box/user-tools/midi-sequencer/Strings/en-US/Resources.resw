@@ -751,6 +751,10 @@
   <data name="OpenNotASequenceFormat" xml:space="preserve">
     <value>{0} isn't a sequence this app can read.</value>
   </data>
+  <data name="NewerSequenceFileOneFormat" xml:space="preserve">
+    <value>"{0}" was made with a newer version of Windows MIDI Sequencer. Update the app to open it.</value>
+    <comment>{0} is the sequence's file name, without the .midisequence extension.</comment>
+  </data>
   <data name="OpenedNewerVersion" xml:space="preserve">
     <value>This sequence was saved by a newer version. You can play and change it, but save it under a new name so nothing the newer version added is lost.</value>
   </data>
@@ -10520,6 +10524,9 @@ Other events it plays: {2}</value>
   </data>
   <data name="CommandFailedOpen" xml:space="preserve">
     <value>The file couldn't be opened.</value>
+  </data>
+  <data name="CommandFailedOpenNewerFormat" xml:space="preserve">
+    <value>The file was made with a newer version of Windows MIDI Sequencer.</value>
   </data>
   <data name="CommandFailedSave" xml:space="preserve">
     <value>The sequence couldn't be saved.</value>

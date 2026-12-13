@@ -91,6 +91,22 @@ namespace winrt::midisequencer::implementation
             return seq::FromUtf8(utf8);
         }
 
+        // One song's file, read on a background thread. A file from a newer version is recognized
+        // even when it's too big to read. False when the file couldn't be read at all.
+        bool ReadSongFile(_In_ std::wstring const& path, _Out_ seq::Sequence& doc, _Out_ seq::SequenceReadResult& result)
+        {
+            result = {};
+            auto const parsed = seq::ReadSequenceFile(path, MaximumSequenceBytes, doc);
+
+            if (!parsed.has_value())
+            {
+                return false;
+            }
+
+            result = *parsed;
+            return true;
+        }
+
         void SetText(_In_ controls::TextBlock const& block, _In_ winrt::hstring const& text)
         {
             if (block != nullptr && block.Text() != text)
@@ -572,7 +588,71 @@ namespace winrt::midisequencer::implementation
             auto const& entry = target->Entry;
             auto const name = FileStem(entry.Path);
 
+            seq::Sequence doc{};
+            seq::SequenceReadResult result{};
+            std::shared_ptr<SetlistWindowState::Preloaded> ahead{};
+
+            // The song is read, or its read-ahead checked, before the song that's open is touched.
+            // One from a newer version can't be opened, so nothing is saved, put away or replaced
+            // for it. What's read here is what opens, so a file changing while the person is asked
+            // about saving doesn't change the answer.
+            if (auto const preload = keep->Preload; preload != nullptr && preload->Ready && seq::SameSequencePath(preload->Path, entry.Path))
+            {
+                // Only while the file is as it was when it was read.
+                std::filesystem::file_time_type writtenAt{};
+                auto there{ false };
+                auto const path = entry.Path;
+
+                co_await ::midisequencer::RunOnBackgroundAsync([&]()
+                {
+                    std::error_code error{};
+                    writtenAt = std::filesystem::last_write_time(std::filesystem::path{ path }, error);
+                    there = !error;
+                });
+
+                if (!target->Resolve(*this)) { co_return; }
+
+                if (there && writtenAt == preload->WrittenAt && keep->Preload == preload)
+                {
+                    ahead = preload;
+                }
+                else if (keep->Preload == preload)
+                {
+                    keep->Preload.reset();
+                }
+            }
+
+            if (ahead == nullptr)
+            {
+                auto read{ false };
+                auto const path = entry.Path;
+
+                co_await ::midisequencer::RunOnBackgroundAsync([&]()
+                {
+                    read = ReadSongFile(path, doc, result);
+                });
+
+                if (!target->Resolve(*this))
+                {
+                    co_return;
+                }
+
+                if (!read)
+                {
+                    ShowMessage(res::FormatString(L"SetlistSongOpenFailedFormat", name));
+                    co_return;
+                }
+
+                if (result.Status == seq::SequenceReadStatus::NewerFormat)
+                {
+                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", name));
+                    co_return;
+                }
+            }
+
             // The sequence open now is saved, or the person says not to, or nothing happens.
+            auto const savedBefore = m_savedAt;
+
             if (!co_await KeepWorkBeforeSwitchAsync(target) || !target->Resolve(*this))
             {
                 co_return;
@@ -591,51 +671,23 @@ namespace winrt::midisequencer::implementation
             // What a performance being recorded still has goes in with the song it was played on.
             DrainPerformance();
 
-            seq::Sequence doc{};
-            seq::SequenceReadResult result{};
-            auto have{ false };
-
-            if (auto const preload = keep->Preload; preload != nullptr && preload->Ready && seq::SameSequencePath(preload->Path, entry.Path))
+            if (m_savedAt != savedBefore && !m_path.empty() && seq::SameSequencePath(m_path, entry.Path))
             {
-                // Only while the file is as it was when it was read.
-                std::filesystem::file_time_type writtenAt{};
-                auto there{ false };
-                auto const path = entry.Path;
-
-                co_await ::midisequencer::RunOnBackgroundAsync([&]()
+                // A save wrote the song asked for while the person was asked, so its file isn't as
+                // it was read. What was written is this version's own format. When nothing was
+                // written, what was read is what opens.
+                if (keep->Preload == ahead)
                 {
-                    std::error_code error{};
-                    writtenAt = std::filesystem::last_write_time(std::filesystem::path{ path }, error);
-                    there = !error;
-                });
-
-                if (!target->Resolve(*this)) { co_return; }
-                if (there && writtenAt == preload->WrittenAt && keep->Preload == preload)
-                {
-                    doc = std::move(preload->Doc);
-                    result = preload->Result;
-                    have = true;
+                    keep->Preload.reset();
                 }
 
-                keep->Preload.reset();
-            }
-
-            if (!have)
-            {
+                ahead.reset();
                 auto read{ false };
                 auto const path = entry.Path;
 
                 co_await ::midisequencer::RunOnBackgroundAsync([&]()
                 {
-                    auto file = midiapp::ReadFileBytes(path, MaximumSequenceBytes);
-
-                    if (!file.Succeeded())
-                    {
-                        return;
-                    }
-
-                    result = seq::ReadSequenceJson(TextFromBytes(file.Bytes), doc);
-                    read = true;
+                    read = ReadSongFile(path, doc, result);
                 });
 
                 if (!target->Resolve(*this))
@@ -647,6 +699,23 @@ namespace winrt::midisequencer::implementation
                 {
                     ShowMessage(res::FormatString(L"SetlistSongOpenFailedFormat", name));
                     co_return;
+                }
+
+                if (result.Status == seq::SequenceReadStatus::NewerFormat)
+                {
+                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", name));
+                    co_return;
+                }
+            }
+
+            if (ahead != nullptr)
+            {
+                doc = std::move(ahead->Doc);
+                result = ahead->Result;
+
+                if (keep->Preload == ahead)
+                {
+                    keep->Preload.reset();
                 }
             }
 
@@ -1003,14 +1072,16 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                auto file = midiapp::ReadFileBytes(path, MaximumSequenceBytes);
+                // A file from a newer version reads as not succeeding, so nothing is kept for it and
+                // nothing is said until the song is asked for.
+                auto const parsed = seq::ReadSequenceFile(path, MaximumSequenceBytes, doc);
 
-                if (!file.Succeeded())
+                if (!parsed.has_value())
                 {
                     return;
                 }
 
-                result = seq::ReadSequenceJson(TextFromBytes(file.Bytes), doc);
+                result = *parsed;
                 read = true;
             });
 
