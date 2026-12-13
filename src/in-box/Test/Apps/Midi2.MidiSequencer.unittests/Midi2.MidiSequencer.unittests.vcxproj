@@ -157,6 +157,7 @@
     <ClInclude Include="HooktheoryPasteTests.h" />
     <ClInclude Include="MusicXmlExportTests.h" />
     <ClInclude Include="MusicXmlImportTests.h" />
+    <ClInclude Include="MusicXmlLyricChoiceTests.h" />
     <ClInclude Include="BlockChordsTests.h" />
     <ClInclude Include="EventListTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\MiddleC.h" />
@@ -266,6 +267,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\HooktheoryPaste.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\MusicXmlExport.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\MusicXmlImport.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\MusicXmlLyricChoice.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceBlockChords.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceHumanize.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.h" />
@@ -341,6 +343,7 @@
     <ClCompile Include="HooktheoryPasteTests.cpp" />
     <ClCompile Include="MusicXmlExportTests.cpp" />
     <ClCompile Include="MusicXmlImportTests.cpp" />
+    <ClCompile Include="MusicXmlLyricChoiceTests.cpp" />
     <ClCompile Include="BlockChordsTests.cpp" />
     <ClCompile Include="EventListTests.cpp" />
     <ClCompile Include="HumanizeTests.cpp" />
@@ -501,6 +504,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HooktheoryPaste.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MusicXmlExport.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MusicXmlImport.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\MusicXmlLyricChoice.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceBlockChords.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceEventList.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\EventListRows.cpp" />
