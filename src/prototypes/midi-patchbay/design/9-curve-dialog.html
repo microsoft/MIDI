@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>MIDI Patchbay response curve - 9 - the dialog</title>
+<link rel="stylesheet" href="mock.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="curve.css">
+<script src="mock2.js" defer></script>
+<script src="curve.js" defer></script>
+</head>
+<body>
+<div class="page rc">
+
+<div class="caption-above"><b>9. The Response curve step, opened.</b> A velocity curve with five points. Soft playing is made louder, hard playing barely changes, and full strength stays full. The third point is selected and is being dragged.</div>
+
+<div class="window dlgwin tall">
+  <div class="titlebar">
+    <img src="appicon.png" alt="">
+    <div class="title">Studio Rig &mdash; Windows MIDI Patchbay</div>
+    <div class="preview-chiclet">PREVIEW</div>
+    <div class="spacer"></div>
+    <div class="caption-btn">&#xE713;</div>
+    <div class="caption-btn">&#xE718;</div>
+    <div class="sys-btns"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+  </div>
+  <div class="backdrop">
+    <div class="scrim"></div>
+
+    <div class="dialog xl">
+      <div class="dlg-body">
+        <h2>Response curve</h2>
+        <div class="dlg-sub">Draws what comes out for each value that goes in. Drag a point to change the curve. Double-click the graph to add a point, and double-click a point to remove it.</div>
+
+        <div class="twocols">
+          <div class="dlg-card">
+            <div class="h">What it reshapes</div>
+            <div class="seg small full"><div class="sel">Note velocity</div><div>Control change</div><div>Pressure</div></div>
+          </div>
+          <div class="dlg-card">
+            <div class="h">Value format</div>
+            <div class="seg small full"><div class="sel">0 to 127</div><div>Percentage</div></div>
+          </div>
+        </div>
+
+        <div class="mainrow">
+          <div class="dlg-card">
+            <div class="curvehead">
+              <div class="h">Curve</div>
+              <div class="btn small"><span class="gl">&#xE8FD;</span>Start from&hellip;<span class="gl chev">&#xE70D;</span></div>
+            </div>
+
+            <div class="cv" id="cv-main" data-size="488" data-selected="2" data-tip="2" data-live="52"
+                 data-hist="0,1,2,4,8,12,16,18,17,14,11,8,6,4,3,2,2,1,1,1,0,1,0,0,0,0,0,0,0,0,0,1"
+                 data-points='[[0,0,"c"],[24,46,"s"],[64,92,"s"],[100,116,"s"],[127,127,"c"]]'></div>
+
+            <div class="legend">
+              <span><i class="sw dash"></i>No change</span>
+              <span><i class="sw" style="border-top-color:#60CDFF"></i>This curve</span>
+              <span><i class="sw bar"></i>Your last 200 notes</span>
+              <span><i class="sw live"></i>The last note</span>
+            </div>
+
+            <div class="row">
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to whole steps</div></div>
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Show what I play</div></div>
+            </div>
+            <div class="hint">Listening to Impact LX Mini, through the Message type filter. The last note was played at <b>52</b> and leaves at <b><span data-eval="cv-main:52"></span></b>. Nothing is sent on while you listen.</div>
+          </div>
+
+          <div class="stack">
+            <div class="dlg-card">
+              <div class="h">Curves in this step</div>
+              <div class="curvechips">
+                <div class="curvechip sel"><i class="cdot" style="background:#60CDFF"></i>All notes<span class="n">5 points</span></div>
+                <div class="curvechip add"><span class="gl">&#xE710;</span>Add curve</div>
+              </div>
+              <div class="hint">One curve reshapes every note. Add another to treat some notes differently, such as the black keys.</div>
+            </div>
+
+            <div class="dlg-card">
+              <div class="curvehead"><div class="h">Selected point</div><div class="hint">3 of 5</div></div>
+              <div class="numrow">
+                <div><div class="ilabel">In</div><div class="numbox">64<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">Out</div><div class="numbox">92<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+              </div>
+              <div>
+                <div class="ilabel" style="margin-bottom:4px">The line at this point is</div>
+                <div class="seg small full"><div>Corner</div><div class="sel">Smooth</div><div>Handles</div></div>
+              </div>
+              <div class="btnrow">
+                <div class="btn"><span class="gl">&#xE710;</span>Add point</div>
+                <div class="btn"><span class="gl">&#xE74D;</span>Remove point</div>
+              </div>
+              <div class="hint">The first and last points slide up and down only, so the curve always covers the whole range.</div>
+            </div>
+
+            <div class="dlg-card" style="gap:4px">
+              <div class="curvehead"><div class="h">All points</div><span class="gl" style="font-family:'Segoe Fluent Icons','Segoe MDL2 Assets';color:var(--text3);font-size:12px">&#xE70D;</span></div>
+              <div class="pt head"><div>#</div><div>In</div><div>Out</div><div>Line</div></div>
+              <div class="pt"><div>1</div><div>0</div><div>0</div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt"><div>2</div><div>24</div><div>46</div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
+              <div class="pt sel"><div>3</div><div>64</div><div>92</div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
+              <div class="pt"><div>4</div><div>100</div><div>116</div><div class="ty"><i class="typeico s"></i>Smooth</div></div>
+              <div class="pt"><div>5</div><div>127</div><div>127</div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="summarybar">A note played at 40 leaves at <b><span data-eval="cv-main:40"></span></b>, and one played at 100 leaves at <b><span data-eval="cv-main:100"></span></b>. A note at full strength stays at 127. Velocity 0 is a note off, so it is never changed. Only note on messages are touched.</div>
+      </div>
+      <div class="dlg-foot">
+        <div class="btn accent">Apply</div>
+        <div class="btn">Reset</div>
+        <div class="btn">Cancel</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="n"><div class="pin i">i</div><div><b>Add, move, remove.</b> Double-click empty graph to add a point where you click. Drag a point to move it, and double-click one to remove it. A point can't pass its neighbors, so the curve always goes forward. The first and last points keep their place on the left and right edge.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Show what I play.</b> The faint bars are how hard your last 200 notes were, so you can see where your playing actually sits and put points there. The orange dot is the last note and where it came out. It listens to what feeds this step, the way Learn does, and never sends anything on.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Squares and circles.</b> A square is a corner: straight lines meet at it. A circle is smooth: the line bends gently through it and never goes past its own points. Handles, for pulling a line by hand, are in comp 13.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Keyboard and screen readers.</b> Tab moves between points. Arrow keys move one step, Shift+arrow ten. Delete removes a point and Insert adds one halfway to the next. The All points list and the In and Out boxes do the same job, and Narrator reads each point as "Point 3 of 5, in 64, out 92".</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>The sentence at the bottom is worked out from the curve.</b> It always says what two real notes do, so a curve that is drawn badly reads badly.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Heavier touch and Lighter touch are curves.</b> They are exact presets under Start from&hellip;. Today's Velocity rescaler keeps working, and any patch that uses it opens unchanged.</div></div>
+</div>
+
+</div>
+</body>
+</html>

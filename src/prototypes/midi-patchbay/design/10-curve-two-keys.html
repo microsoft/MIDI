@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>MIDI Patchbay response curve - 10 - white keys and black keys</title>
+<link rel="stylesheet" href="mock.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="curve.css">
+<script src="mock2.js" defer></script>
+<script src="curve.js" defer></script>
+</head>
+<body>
+<div class="page rc">
+
+<div class="caption-above"><b>10. Two curves in one step.</b> White keys and black keys are often played with different force, so each gets its own curve. The black keys curve is selected, and the white keys curve is drawn faintly behind it for comparison.</div>
+
+<div class="window dlgwin tall">
+  <div class="titlebar">
+    <img src="appicon.png" alt="">
+    <div class="title">Studio Rig &mdash; Windows MIDI Patchbay</div>
+    <div class="preview-chiclet">PREVIEW</div>
+    <div class="spacer"></div>
+    <div class="caption-btn">&#xE713;</div>
+    <div class="caption-btn">&#xE718;</div>
+    <div class="sys-btns"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+  </div>
+  <div class="backdrop">
+    <div class="scrim"></div>
+
+    <div class="dialog xl">
+      <div class="dlg-body">
+        <h2>Response curve</h2>
+        <div class="dlg-sub">Draws what comes out for each value that goes in. Each curve says which notes it reshapes, and a note uses the first curve in the list that covers it.</div>
+
+        <div class="twocols">
+          <div class="dlg-card">
+            <div class="h">What it reshapes</div>
+            <div class="seg small full"><div class="sel">Note velocity</div><div>Control change</div><div>Pressure</div></div>
+          </div>
+          <div class="dlg-card">
+            <div class="h">Value format</div>
+            <div class="seg small full"><div class="sel">0 to 127</div><div>Percentage</div></div>
+          </div>
+        </div>
+
+        <div class="mainrow">
+          <div class="dlg-card">
+            <div class="curvehead">
+              <div class="h">Curve 2: Black keys</div>
+              <div class="btn small"><span class="gl">&#xE8FD;</span>Start from&hellip;<span class="gl chev">&#xE70D;</span></div>
+            </div>
+
+            <div class="cv" id="cv-main" data-size="488" data-selected="1" data-color="#B4A7FF" data-label="2" data-labelat="104"
+                 data-others='[{"points":[[0,0,"c"],[18,8,"s"],[44,58,"s"],[127,127,"c"]],"color":"#60CDFF","label":"1","labelAt":72}]'
+                 data-points='[[0,0,"c"],[30,52,"s"],[78,104,"s"],[127,127,"c"]]'></div>
+
+            <div class="legend">
+              <span><i class="sw dash"></i>No change</span>
+              <span><i class="sw" style="border-top-color:#B4A7FF"></i>Black keys</span>
+              <span><i class="sw" style="border-top-color:#60CDFF;opacity:.55"></i>White keys</span>
+            </div>
+
+            <div class="row">
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to whole steps</div></div>
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Show the other curves</div></div>
+              <div class="check"><div class="cb"></div><div>Show what I play</div></div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="dlg-card">
+              <div class="h">Curves in this step</div>
+              <div class="thumbcard">
+                <div class="cv" id="cv-white" data-mini="1" data-size="64" data-color="#60CDFF"
+                     data-points='[[0,0,"c"],[18,8,"s"],[44,58,"s"],[127,127,"c"]]'></div>
+                <div class="tx"><div class="t1"><i class="cdot" style="background:#60CDFF"></i>1 &middot; White keys</div><div class="t2">The notes on the white keys. 4 points.</div></div>
+                <div class="gl" style="font-family:'Segoe Fluent Icons','Segoe MDL2 Assets';color:var(--text3)">&#xE700;</div>
+              </div>
+              <div class="thumbcard sel">
+                <div class="cv" id="cv-black" data-mini="1" data-size="64" data-color="#B4A7FF"
+                     data-points='[[0,0,"c"],[30,52,"s"],[78,104,"s"],[127,127,"c"]]'></div>
+                <div class="tx"><div class="t1"><i class="cdot" style="background:#B4A7FF"></i>2 &middot; Black keys</div><div class="t2">The notes on the black keys. 4 points.</div></div>
+                <div class="gl" style="font-family:'Segoe Fluent Icons','Segoe MDL2 Assets';color:var(--text3)">&#xE700;</div>
+              </div>
+              <div class="btnrow">
+                <div class="btn"><span class="gl">&#xE710;</span>Add curve</div>
+                <div class="btn"><span class="gl">&#xE74D;</span>Remove curve</div>
+              </div>
+              <div class="hint">A note that no curve covers goes through unchanged.</div>
+            </div>
+
+            <div class="dlg-card">
+              <div class="h">This curve is for</div>
+              <div class="seg small full"><div>All notes</div><div>White keys</div><div class="sel">Black keys</div><div>Pick notes&hellip;</div></div>
+              <div class="kbdwrap"><div class="kbd" data-lit="black"></div></div>
+              <div class="hint">The black keys in every octave. Pick notes opens the same keyboard as the Note filter, for a range, one note or a list.</div>
+            </div>
+
+            <div class="dlg-card">
+              <div class="curvehead"><div class="h">Selected point</div><div class="hint">2 of 4</div></div>
+              <div class="numrow">
+                <div><div class="ilabel">In</div><div class="numbox">30<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">Out</div><div class="numbox">52<div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="summarybar">Black keys: a note played at 30 leaves at <b><span data-eval="cv-black:30"></span></b>. White keys: a note played at 30 leaves at <b><span data-eval="cv-white:30"></span></b>. Every note on a key that no curve covers goes through unchanged, and so does velocity 0, which is a note off.</div>
+      </div>
+      <div class="dlg-foot">
+        <div class="btn accent">Apply</div>
+        <div class="btn">Reset</div>
+        <div class="btn">Cancel</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="n"><div class="pin i">i</div><div><b>One step, several curves.</b> Each curve has its own color, number and name, so color is never the only clue. The drag handle on a curve's card puts it higher or lower in the list. A step holds up to eight curves, and each curve up to 32 points.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>White keys and Black keys are shortcuts.</b> They fill in the same list of notes the Note filter uses, so any set of notes works: an octave of drum pads, or everything above middle C. The matching keys light up as you choose.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Curves cover different notes, so they don't fight.</b> If two curves cover the same note, the one higher in the list wins. The step says so in its summary: "Curve 1 hides part of curve 2".</div></div>
+</div>
+
+</div>
+</body>
+</html>
