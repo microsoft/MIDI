@@ -181,13 +181,16 @@ namespace midisequencer
             }
         }
 
-        // The same collision, whichever of its lanes came first.
-        bool SameCollision(_In_ PatternEventCollision const& a, _In_ PatternEventCollision const& b) noexcept
+        // Whether the lane with this id sends this word from the track. A lane that isn't there
+        // sends nothing.
+        bool LaneSends(
+            _In_ PatternSettings const& pattern,
+            _In_opt_ TrackDestination const* destination,
+            _In_ std::wstring_view laneId,
+            _In_ uint32_t word) noexcept
         {
-            auto const samePair = (a.FirstLaneId == b.FirstLaneId && a.SecondLaneId == b.SecondLaneId) ||
-                (a.FirstLaneId == b.SecondLaneId && a.SecondLaneId == b.FirstLaneId);
-
-            return samePair && a.TrackId == b.TrackId && a.ClipId == b.ClipId && a.Target == b.Target && a.Number == b.Number && a.Channel == b.Channel;
+            auto const found = std::find_if(pattern.EventLanes.begin(), pattern.EventLanes.end(), [laneId](PatternEventLane const& lane) { return lane.Id == laneId; });
+            return found != pattern.EventLanes.end() && SentWord(destination, *found) == word;
         }
 
         void AddToPrint(_Inout_ uint64_t& print, _In_ uint64_t value) noexcept
@@ -928,20 +931,45 @@ namespace midisequencer
     _Use_decl_annotations_
     std::optional<PatternEventCollision> FindNewEventCollision(Sequence const& sequence, std::wstring_view clipId, PatternSettings const& before, PatternSettings const& after)
     {
-        auto const now = FindPatternEventCollisions(sequence, clipId, after);
-
-        if (now.empty())
+        if (after.EventLanes.size() < 2)
         {
             return std::nullopt;
         }
 
-        auto const already = FindPatternEventCollisions(sequence, clipId, before);
+        auto tracks = TracksPlaying(sequence, clipId);
 
-        for (auto const& collision : now)
+        // A clip no track plays yet is compared as it's stored.
+        if (tracks.empty())
         {
-            if (std::none_of(already.begin(), already.end(), [&collision](PatternEventCollision const& known) { return SameCollision(collision, known); }))
+            tracks.push_back(nullptr);
+        }
+
+        for (auto const track : tracks)
+        {
+            auto const destination = track != nullptr ? &track->Destination : nullptr;
+
+            std::vector<PatternEventCollision> now{};
+            CollectCollisions(after, clipId, track, now);
+
+            // A warning names each lane with only the first earlier lane it matches, so which
+            // pair it names changes when lanes move or go. What counts is whether both lanes
+            // already sent this message from this track before the edit.
+            for (auto& collision : now)
             {
-                return collision;
+                auto const second = std::find_if(after.EventLanes.begin(), after.EventLanes.end(),
+                    [&collision](PatternEventLane const& lane) { return lane.Id == collision.SecondLaneId; });
+
+                if (second == after.EventLanes.end())
+                {
+                    continue;
+                }
+
+                auto const word = SentWord(destination, *second);
+
+                if (!LaneSends(before, destination, collision.FirstLaneId, word) || !LaneSends(before, destination, collision.SecondLaneId, word))
+                {
+                    return std::move(collision);
+                }
             }
         }
 
