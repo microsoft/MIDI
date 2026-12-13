@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The MIDI Script engine, shared by source with every app that hosts scripts and with its tests.
+
+  Import it after the vcpkg settings. It adds the engine's sources and include folders, links
+  QuickJS-ng, and adds the overlay that pins QuickJS-ng to the version the engine is tested with
+  (Libs\QuickJsNg\overlay-ports). The project's vcpkg.json lists quickjs-ng with
+  "default-features": false.
+
+  The engine also reads message facts through midi-app-shared\UmpMessageFacts. Most hosts already
+  build UmpMessageFacts.cpp, so this file adds only its folder. A project that doesn't build it
+  has to add it.
+-->
+<Project>
+  <PropertyGroup>
+    <MidiScriptImported>true</MidiScriptImported>
+    <MidiScriptDir>$(MSBuildThisFileDirectory)</MidiScriptDir>
+    <VcpkgAdditionalInstallOptions>$(VcpkgAdditionalInstallOptions) --overlay-ports="$(MSBuildThisFileDirectory)..\..\Libs\QuickJsNg\overlay-ports"</VcpkgAdditionalInstallOptions>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory);$(MSBuildThisFileDirectory)..\midi-app-shared;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>qjs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptCatalog.g.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptTypes.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptScale.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptMessage.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptVariables.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptTokenScan.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptNoteTracker.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptConsole.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)MidiScriptText.h" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptScale.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptMessage.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptVariables.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptTokenScan.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptNoteTracker.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptConsole.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MidiScriptText.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+  </ItemGroup>
+</Project>
