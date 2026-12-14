@@ -183,10 +183,10 @@ namespace midisequencer
         {
             ArrangeRow lyrics{};
             lyrics.Kind = ArrangeRowKind::Lyrics;
-            lyrics.Height = LyricsRowHeight;
+            lyrics.Height = sequence.Lyrics->Translation ? 2 * LyricsRowHeight : LyricsRowHeight;
             lyrics.Pinned = true;
             lyrics.Top = layout.PinnedHeight;
-            layout.PinnedHeight += LyricsRowHeight;
+            layout.PinnedHeight += lyrics.Height;
             layout.Pinned.push_back(lyrics);
         }
 

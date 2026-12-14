@@ -33,6 +33,7 @@ namespace midisequencer
         constexpr wchar_t KeySyllables[] = L"syllables";
         constexpr wchar_t KeyRubyLanguage[] = L"rubyLanguage";
         constexpr wchar_t KeyRuby[] = L"ruby";
+        constexpr wchar_t KeyTranslation[] = L"translation";
 
         constexpr wchar_t EndWord[] = L"word";
         constexpr wchar_t EndLine[] = L"line";
@@ -822,7 +823,8 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    void PlaceLyrics(std::vector<Lyric>& syllables, Sequence const& sequence, std::wstring_view trackId, int64_t fromTick)
+    void PlaceLyrics(std::vector<Lyric>& syllables, Sequence const& sequence, std::wstring_view trackId, int64_t fromTick,
+        std::optional<int64_t> firstWithoutNotes)
     {
         fromTick = std::max<int64_t>(0, fromTick);
 
@@ -834,7 +836,7 @@ namespace midisequencer
         }
 
         size_t next{ 0 };
-        auto tick = fromTick;
+        auto tick = starts.empty() ? std::max(fromTick, firstWithoutNotes.value_or(fromTick)) : fromTick;
 
         for (size_t i = 0; i < syllables.size(); ++i)
         {
@@ -849,6 +851,41 @@ namespace midisequencer
 
             syllables[i].Tick = tick;
         }
+    }
+
+    _Use_decl_annotations_
+    std::vector<Lyric> EditedLyricWords(std::optional<std::wstring_view> text, std::vector<Lyric> const& before,
+        Sequence const& sequence, std::wstring_view trackId, LyricPlacement placement, int64_t beatStart)
+    {
+        auto words = text ? ParseLyricsText(*text, SequenceLimits{}.MaximumLyrics) : before;
+        if (words.empty()) { return words; }
+
+        // A newly added translation starts where the original is sung, even with no note track.
+        auto const& times = before.empty() && sequence.Lyrics ? sequence.Lyrics->Syllables : before;
+        if (placement == LyricPlacement::BeatApart)
+        {
+            for (size_t i = 0; i < words.size(); ++i)
+            {
+                words[i].Tick = beatStart + static_cast<int64_t>(i) * TicksPerQuarterNote;
+            }
+        }
+        else if (placement == LyricPlacement::KeepTimes && !times.empty())
+        {
+            auto const kept = std::min(times.size(), words.size());
+            for (size_t i = 0; i < kept; ++i) { words[i].Tick = times[i].Tick; }
+            if (kept < words.size())
+            {
+                auto tail = words.begin() + static_cast<ptrdiff_t>(kept);
+                std::vector<Lyric> added(tail, words.end());
+                PlaceLyrics(added, sequence, trackId, times.back().Tick + 1, times.back().Tick + TicksPerQuarterNote);
+                std::move(added.begin(), added.end(), tail);
+            }
+        }
+        else
+        {
+            PlaceLyrics(words, sequence, trackId, 0);
+        }
+        return words;
     }
 
     _Use_decl_annotations_
@@ -921,20 +958,14 @@ namespace midisequencer
         return best;
     }
 
-    _Use_decl_annotations_
-    void NormalizeLyrics(LyricsTrack& lyrics, SequenceLimits const& limits)
+    static void NormalizeLyricPart(_Inout_ auto& lyrics, _In_ SequenceLimits const& limits, _In_ size_t maximum)
     {
         lyrics.Language = CleanLanguage(lyrics.Language);
         lyrics.RubyLanguage = CleanLanguage(lyrics.RubyLanguage);
 
-        if (lyrics.TrackId.size() > MaximumTrackIdLength)
+        if (lyrics.Syllables.size() > maximum)
         {
-            lyrics.TrackId.clear();
-        }
-
-        if (lyrics.Syllables.size() > limits.MaximumLyrics)
-        {
-            lyrics.Syllables.resize(limits.MaximumLyrics);
+            lyrics.Syllables.resize(maximum);
         }
 
         for (auto& syllable : lyrics.Syllables)
@@ -954,6 +985,30 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    void NormalizeLyrics(LyricsTrack& lyrics, SequenceLimits const& limits)
+    {
+        if (lyrics.TrackId.size() > MaximumTrackIdLength) { lyrics.TrackId.clear(); }
+        NormalizeLyricPart(lyrics, limits, limits.MaximumLyrics);
+        if (lyrics.Translation)
+        {
+            auto& second = *lyrics.Translation;
+            NormalizeLyricPart(second, limits, limits.MaximumLyrics - lyrics.Syllables.size());
+            if (lyrics.Syllables.empty())
+            {
+                // Removing the first language keeps the other one as the song's only lyrics.
+                lyrics.Language = std::move(second.Language);
+                lyrics.RubyLanguage = std::move(second.RubyLanguage);
+                lyrics.Syllables = std::move(second.Syllables);
+                lyrics.Translation.reset();
+            }
+            else if (second.Syllables.empty())
+            {
+                lyrics.Translation.reset();
+            }
+        }
+    }
+
+    _Use_decl_annotations_
     std::unique_ptr<SequenceChange> MakeLyricsChange(std::optional<LyricsTrack> before, std::optional<LyricsTrack> after)
     {
         auto const cost = [](std::optional<LyricsTrack> const& lyrics)
@@ -962,10 +1017,15 @@ namespace midisequencer
 
             if (lyrics)
             {
-                for (auto const& syllable : lyrics->Syllables)
+                auto const addPart = [&](auto const& part)
                 {
-                    bytes += sizeof(Lyric) + (syllable.Text.size() + syllable.Ruby.size()) * sizeof(wchar_t);
-                }
+                    for (auto const& syllable : part.Syllables)
+                    {
+                        bytes += sizeof(Lyric) + (syllable.Text.size() + syllable.Ruby.size()) * sizeof(wchar_t);
+                    }
+                };
+                addPart(*lyrics);
+                if (lyrics->Translation) { addPart(*lyrics->Translation); }
             }
 
             return bytes;
@@ -1041,6 +1101,18 @@ namespace midisequencer
             [](int64_t value, LyricLine const& line) { return value < line.StartTick; });
 
         return after == lines.begin() ? 0 : static_cast<size_t>(after - lines.begin()) - 1;
+    }
+
+    _Use_decl_annotations_
+    LyricDisplayPosition LyricDisplayAt(std::vector<Lyric> const& syllables, std::vector<LyricLine> const& lines, int64_t tick) noexcept
+    {
+        if (lines.empty() || tick >= lines.back().EndTick) { return {}; }
+        auto const index = LyricLineAtTick(lines, tick);
+        auto const& line = lines[index];
+        auto const first = syllables.begin() + static_cast<ptrdiff_t>(line.First);
+        auto const after = std::upper_bound(first, first + static_cast<ptrdiff_t>(line.Count), tick,
+            [](int64_t value, Lyric const& syllable) { return value < syllable.Tick; });
+        return { index, static_cast<size_t>(after - first) };
     }
 
     // ---- Standard MIDI Files ----
@@ -1272,31 +1344,29 @@ namespace midisequencer
         return packets;
     }
 
-    _Use_decl_annotations_
-    void RenderLyrics(
-        Sequence const& sequence,
-        Track const& track,
-        int64_t fromTick,
-        int64_t toTick,
-        bool sendLanguage,
-        size_t maximum,
-        std::vector<RenderedMessage>& messages)
+    static void RenderLyricPart(
+        _In_ auto const& lyrics,
+        _In_ std::optional<uint8_t> channel,
+        _In_ int64_t fromTick,
+        _In_ int64_t toTick,
+        _In_ bool sendLanguage,
+        _In_ size_t maximum,
+        _Inout_ std::vector<RenderedMessage>& messages)
     {
-        if (!sequence.Lyrics || sequence.Lyrics->TrackId.empty() || sequence.Lyrics->TrackId != track.Id || fromTick >= toTick)
-        {
-            return;
-        }
-
-        auto const& lyrics = *sequence.Lyrics;
         auto const& syllables = lyrics.Syllables;
 
-        auto const add = [&messages, maximum](int64_t tick, std::array<uint32_t, 4> const& words)
+        auto const add = [&messages, channel, maximum](int64_t tick, std::array<uint32_t, 4> const& words)
         {
             if (messages.size() < maximum)
             {
                 RenderedMessage message{};
                 message.Tick = tick;
                 message.Words = words;
+                if (channel)
+                {
+                    // Set both the Flex Data address (channel) and channel number on every packet.
+                    message.Words[0] = (words[0] & ~0x003F0000u) | (static_cast<uint32_t>(*channel) << 16);
+                }
                 message.WordCount = 4;
                 message.Kind = RenderedKind::Other;
                 messages.push_back(message);
@@ -1339,6 +1409,27 @@ namespace midisequencer
             {
                 add(it->Tick, packet);
             }
+        }
+    }
+
+    _Use_decl_annotations_
+    void RenderLyrics(Sequence const& sequence, Track const& track, int64_t fromTick, int64_t toTick,
+        bool sendLanguage, size_t maximum, std::vector<RenderedMessage>& messages)
+    {
+        if (!sequence.Lyrics || sequence.Lyrics->TrackId.empty() || sequence.Lyrics->TrackId != track.Id || fromTick >= toTick)
+        {
+            return;
+        }
+
+        auto const& lyrics = *sequence.Lyrics;
+        if (lyrics.Translation)
+        {
+            RenderLyricPart(lyrics, PrimaryLyricsChannel, fromTick, toTick, sendLanguage, maximum, messages);
+            RenderLyricPart(*lyrics.Translation, TranslationLyricsChannel, fromTick, toTick, sendLanguage, maximum, messages);
+        }
+        else
+        {
+            RenderLyricPart(lyrics, std::nullopt, fromTick, toTick, sendLanguage, maximum, messages);
         }
     }
 
@@ -1402,15 +1493,16 @@ namespace midisequencer
 
     // ---- the sequence file ----
 
-    _Use_decl_annotations_
-    std::wstring LyricsToJsonText(LyricsTrack const& lyrics)
+    static std::wstring WriteLyricPart(_In_ auto const& lyrics, _In_ size_t depth)
     {
         std::wstring out{ L"{" };
         bool first{ true };
+        std::wstring const indent(depth * 2, L' ');
 
         auto const member = [&](std::wstring_view key)
         {
-            out += first ? L"\n    " : L",\n    ";
+            out += first ? L"\n" : L",\n";
+            out += indent + L"  ";
             first = false;
             out += Quote(key);
             out += L": ";
@@ -1428,10 +1520,13 @@ namespace midisequencer
             out += Quote(lyrics.RubyLanguage);
         }
 
-        if (!lyrics.TrackId.empty())
+        if constexpr (requires { lyrics.TrackId; })
         {
-            member(KeyTrack);
-            out += Quote(lyrics.TrackId);
+            if (!lyrics.TrackId.empty())
+            {
+                member(KeyTrack);
+                out += Quote(lyrics.TrackId);
+            }
         }
 
         member(KeySyllables);
@@ -1441,7 +1536,8 @@ namespace midisequencer
         {
             auto const& syllable = lyrics.Syllables[i];
 
-            out += i == 0 ? L"\n      " : L",\n      ";
+            out += i == 0 ? L"\n" : L",\n";
+            out += indent + L"    ";
             out += std::format(L"[{}, {}", syllable.Tick, Quote(syllable.Text));
 
             if (syllable.End != LyricEnd::None)
@@ -1459,7 +1555,16 @@ namespace midisequencer
             out += L"]";
         }
 
-        out += lyrics.Syllables.empty() ? L"]" : L"\n    ]";
+        out += lyrics.Syllables.empty() ? L"]" : L"\n" + indent + L"  ]";
+
+        if constexpr (requires { lyrics.Translation; })
+        {
+            if (lyrics.Translation)
+            {
+                member(KeyTranslation);
+                out += WriteLyricPart(*lyrics.Translation, depth + 1);
+            }
+        }
 
         if (lyrics.Unknown != nullptr)
         {
@@ -1479,32 +1584,21 @@ namespace midisequencer
             }
         }
 
-        out += L"\n  }";
+        out += L"\n" + indent + L"}";
         return out;
     }
 
     _Use_decl_annotations_
-    std::optional<LyricsTrack> ReadLyricsJson(json::JsonObject const& root, SequenceLimits const& limits, size_t& skipped)
+    std::wstring LyricsToJsonText(LyricsTrack const& lyrics)
     {
-        if (root == nullptr || !root.HasKey(LyricsKey))
-        {
-            return std::nullopt;
-        }
+        return WriteLyricPart(lyrics, 1);
+    }
 
-        auto const value = root.Lookup(LyricsKey);
-
-        if (value == nullptr || value.ValueType() != json::JsonValueType::Object)
-        {
-            ++skipped;
-            return std::nullopt;
-        }
-
-        auto const object = value.GetObject();
-
-        LyricsTrack lyrics{};
+    static void ReadLyricPart(_In_ json::JsonObject const& object, _Inout_ auto& lyrics,
+        _In_ SequenceLimits const& limits, _In_ size_t maximum, _Inout_ size_t& skipped)
+    {
         lyrics.Language = StringMember(object, KeyLanguage);
         lyrics.RubyLanguage = StringMember(object, KeyRubyLanguage);
-        lyrics.TrackId = StringMember(object, KeyTrack);
 
         if (object.HasKey(KeySyllables))
         {
@@ -1518,7 +1612,7 @@ namespace midisequencer
             {
                 for (auto const& entry : list.GetArray())
                 {
-                    if (lyrics.Syllables.size() >= limits.MaximumLyrics || entry.ValueType() != json::JsonValueType::Array)
+                    if (lyrics.Syllables.size() >= maximum || entry.ValueType() != json::JsonValueType::Array)
                     {
                         ++skipped;
                         continue;
@@ -1565,13 +1659,30 @@ namespace midisequencer
             }
         }
 
+        if constexpr (requires { lyrics.Translation; })
+        {
+            lyrics.TrackId = StringMember(object, KeyTrack);
+            if (object.HasKey(KeyTranslation))
+            {
+                auto const value = object.Lookup(KeyTranslation);
+                if (value != nullptr && value.ValueType() == json::JsonValueType::Object)
+                {
+                    ReadLyricPart(value.GetObject(), lyrics.Translation.emplace(), limits, maximum - lyrics.Syllables.size(), skipped);
+                }
+                else { ++skipped; }
+            }
+        }
+
         for (auto const& pair : object)
         {
-            std::wstring_view const key{ pair.Key() };
-
-            if (key == KeyLanguage || key == KeyRubyLanguage || key == KeyTrack || key == KeySyllables)
+            auto const key = pair.Key();
+            if (key == KeyLanguage || key == KeyRubyLanguage || key == KeySyllables)
             {
                 continue;
+            }
+            if constexpr (requires { lyrics.Translation; })
+            {
+                if (key == KeyTrack || key == KeyTranslation) { continue; }
             }
 
             if (lyrics.Unknown == nullptr)
@@ -1581,7 +1692,21 @@ namespace midisequencer
 
             lyrics.Unknown.SetNamedValue(pair.Key(), pair.Value());
         }
+    }
 
+    _Use_decl_annotations_
+    std::optional<LyricsTrack> ReadLyricsJson(json::JsonObject const& root, SequenceLimits const& limits, size_t& skipped)
+    {
+        if (root == nullptr || !root.HasKey(LyricsKey)) { return std::nullopt; }
+        auto const value = root.Lookup(LyricsKey);
+        if (value == nullptr || value.ValueType() != json::JsonValueType::Object)
+        {
+            ++skipped;
+            return std::nullopt;
+        }
+
+        LyricsTrack lyrics{};
+        ReadLyricPart(value.GetObject(), lyrics, limits, limits.MaximumLyrics, skipped);
         NormalizeLyrics(lyrics, limits);
         return lyrics;
     }

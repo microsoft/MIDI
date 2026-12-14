@@ -90,7 +90,19 @@ namespace midisequencer
             return;
         }
 
-        auto const& syllables = doc.Lyrics->Syllables;
+        auto const bandHeight = doc.Lyrics->Translation ? height / 2.0f : height;
+        DrawLyricWords(ds, top, bandHeight, width, context, doc.Lyrics->Syllables);
+        if (doc.Lyrics->Translation)
+        {
+            DrawLyricWords(ds, top + bandHeight, bandHeight, width, context, doc.Lyrics->Translation->Syllables);
+        }
+    }
+
+    _Use_decl_annotations_
+    void ArrangeRenderer::DrawLyricWords(canvas::CanvasDrawingSession const& ds, float top, float height, float width,
+        ArrangeDrawContext const& context, std::vector<Lyric> const& syllables)
+    {
+        auto const& colors = *context.Colors;
         auto const lines = LyricLines(syllables);
         auto const pixelsPerTick = std::max(1.0e-9, context.View.PixelsPerTick);
         auto const leftTick = static_cast<int64_t>(std::max(0.0, context.View.ScrollX / pixelsPerTick));

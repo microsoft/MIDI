@@ -51,7 +51,8 @@ namespace midisequencer
     inline constexpr uint32_t PatternEventLanesFileVersion = 2;
 
     inline constexpr uint32_t TrackScriptFileVersion = 3;
-    inline constexpr uint32_t MaximumReadableFileVersion = TrackScriptFileVersion;
+    inline constexpr uint32_t BilingualLyricsFileVersion = 4;
+    inline constexpr uint32_t MaximumReadableFileVersion = BilingualLyricsFileVersion;
 
     // How tall a track's or folder's row can be made (Track::Height), in pixels at 100% scaling.
     // The shortest is one line of the track's name: a compact track.
@@ -1277,6 +1278,15 @@ namespace midisequencer
         bool operator==(Lyric const&) const = default;
     };
 
+    // A second set of words for the same singer. Its syllables and line breaks have their own timing.
+    struct LyricTranslation
+    {
+        std::wstring Language{};
+        std::vector<Lyric> Syllables{};
+        std::wstring RubyLanguage{};
+        winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+    };
+
     // The optional lyrics track (design section 23).
     struct LyricsTrack
     {
@@ -1291,9 +1301,9 @@ namespace midisequencer
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
 
-        // The language of the ruby, also BCP 47. Empty when no one said. Last, so lyrics written
-        // as { language, track, syllables } still read the same.
+        // The language of the ruby, also BCP 47. Empty when no one said.
         std::wstring RubyLanguage{};
+        std::optional<LyricTranslation> Translation{};
     };
 
     // ---- key and chords (#1326 follow-up, Pete's proposal of November 1 2026) ----

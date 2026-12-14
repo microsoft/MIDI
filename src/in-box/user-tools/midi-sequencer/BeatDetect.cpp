@@ -449,22 +449,24 @@ namespace midisequencer
             auto lyrics = *sequence.Lyrics;
             auto const sungHere = lyrics.TrackId == trackId;
 
-            for (auto& syllable : lyrics.Syllables)
+            auto const moveWords = [&](std::vector<Lyric>& syllables)
             {
-                if (settings.KeepOthersInRealTime)
+                for (auto& syllable : syllables)
                 {
                     auto const inPart = sungHere && syllable.Tick >= clipStart && syllable.Tick < clipStart + myLength;
-                    syllable.Tick = retime(syllable.Tick, inPart ? shift : 0.0);
+                    if (settings.KeepOthersInRealTime || inPart)
+                    {
+                        syllable.Tick = retime(syllable.Tick, inPart ? shift : 0.0);
+                    }
                 }
-                else if (sungHere && syllable.Tick >= clipStart && syllable.Tick < clipStart + myLength)
-                {
-                    syllable.Tick = retime(syllable.Tick, shift);
-                }
-            }
+                std::stable_sort(syllables.begin(), syllables.end(), [](Lyric const& a, Lyric const& b) { return a.Tick < b.Tick; });
+            };
 
-            std::stable_sort(lyrics.Syllables.begin(), lyrics.Syllables.end(), [](Lyric const& a, Lyric const& b) { return a.Tick < b.Tick; });
+            moveWords(lyrics.Syllables);
+            if (lyrics.Translation) { moveWords(lyrics.Translation->Syllables); }
 
-            if (lyrics.Syllables != sequence.Lyrics->Syllables)
+            if (lyrics.Syllables != sequence.Lyrics->Syllables ||
+                (lyrics.Translation && lyrics.Translation->Syllables != sequence.Lyrics->Translation->Syllables))
             {
                 edit.LyricsChanged = true;
                 edit.Lyrics = std::move(lyrics);

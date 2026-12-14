@@ -3651,6 +3651,21 @@
   <data name="LyricsWordsHeader" xml:space="preserve">
     <value>Words</value>
   </data>
+  <data name="LyricsTranslationHeader" xml:space="preserve">
+    <value>Second language (optional)</value>
+  </data>
+  <data name="LyricsTranslationWords" xml:space="preserve">
+    <value>Words in the second language</value>
+  </data>
+  <data name="LyricsTranslationLanguage" xml:space="preserve">
+    <value>Second language</value>
+  </data>
+  <data name="LyricsTranslationHelp" xml:space="preserve">
+    <value>Both sets of words follow the same singing track. Each can have its own syllables and line breaks. MIDI 2.0 sends the first set on channel 1 and the second on channel 2. Standard MIDI Files, LRC, and MusicXML keep only the first set. Clear either set of words to keep just the other.</value>
+  </data>
+  <data name="LyricsTooManyWords" xml:space="preserve">
+    <value>The two languages together have too many syllables for one song.</value>
+  </data>
   <data name="LyricsWordsPlaceholder" xml:space="preserve">
     <value>Hap-py birth-day to you</value>
   </data>

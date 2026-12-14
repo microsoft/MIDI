@@ -36,4 +36,8 @@ public:
     TEST_METHOD(RubyTravelsInFilesAndMessages);
     TEST_METHOD(ClipFilesBringTheirLyrics);
     TEST_METHOD(ClipFileLyricsFromAnotherAppComeInOnce);
+    TEST_METHOD(EditingAndReopeningKeepsBothLanguages);
+    TEST_METHOD(BothLanguagesFollowTheirOwnLines);
+    TEST_METHOD(BilingualClipMessagesUseSeparateChannels);
+    TEST_METHOD(SingleLanguageExportsDoNotMixTheWords);
 };

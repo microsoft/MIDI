@@ -262,6 +262,7 @@ namespace midisequencer
         }
 
         if (HasTrackScript(sequence.Tracks)) { version = TrackScriptFileVersion; }
+        if (sequence.Lyrics && sequence.Lyrics->Translation) { version = std::max(version, BilingualLyricsFileVersion); }
         return version;
     }
 
@@ -269,8 +270,9 @@ namespace midisequencer
     uint32_t FileVersionToWrite(Sequence const& sequence) noexcept
     {
         auto const required = MinimumFileVersion(sequence);
-        // Once the last script is removed, an older reader can use the plain song again.
-        return sequence.FileVersion == TrackScriptFileVersion ? required : std::max(sequence.FileVersion, required);
+        // Removing newer content can make a song readable by an older build again.
+        return sequence.FileVersion >= TrackScriptFileVersion && sequence.FileVersion <= MaximumReadableFileVersion
+            ? required : std::max(sequence.FileVersion, required);
     }
 
     _Use_decl_annotations_

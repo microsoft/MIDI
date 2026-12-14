@@ -3589,10 +3589,15 @@ namespace midisequencer
         // Lyrics are written in the file's ticks, like everything else, and kept in this version's.
         if (sequence.Lyrics.has_value() && context.TickScale != 1.0)
         {
-            for (auto& syllable : sequence.Lyrics->Syllables)
+            auto const scaleWords = [&](auto& part)
             {
-                syllable.Tick = ScaleTick(context, static_cast<double>(syllable.Tick));
-            }
+                for (auto& syllable : part.Syllables)
+                {
+                    syllable.Tick = ScaleTick(context, static_cast<double>(syllable.Tick));
+                }
+            };
+            scaleWords(*sequence.Lyrics);
+            if (sequence.Lyrics->Translation) { scaleWords(*sequence.Lyrics->Translation); }
         }
 
         sequence.Harmony = ReadHarmonyJson(root, context.Skipped);

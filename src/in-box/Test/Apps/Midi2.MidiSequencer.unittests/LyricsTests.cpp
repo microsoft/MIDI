@@ -9,6 +9,7 @@
 
 #include "Lyrics.h"
 #include "MidiClipFile.h"
+#include "PerformanceRecorder.h"
 #include "SequenceRender.h"
 #include "SequenceSerializer.h"
 #include "StandardMidiFileBridge.h"
@@ -741,4 +742,173 @@ void LyricsTests::ClipFileLyricsFromAnotherAppComeInOnce()
     RenderTrack(sequence, sequence.Tracks[0], 0, Beat * 4, messages, options);
     VERIFY_ARE_EQUAL(expected, CountLyricMessages(messages, 0x01));
     VERIFY_ARE_EQUAL(size_t{ 1 }, CountLyricMessages(messages, 0x02));
+}
+
+void LyricsTests::EditingAndReopeningKeepsBothLanguages()
+{
+    Sequence song{};
+    VERIFY_IS_TRUE(ReadSequenceJson(LR"({"fileVersion":1,"ticksPerQuarterNote":480,"tracks":[],"lyrics":{"language":"en","syllables":[[480,"Sky","line"],[960,"blue","verse"]]}})", song).Succeeded());
+    auto const original = song.Lyrics;
+    VERIFY_IS_TRUE(original && !original->Translation);
+    VERIFY_IS_TRUE(WriteSequenceJson(song).find(L"\"translation\"") == std::wstring::npos);
+
+    // Keep existing times uses the original words as the starting point for a new translation.
+    // Extra syllables without a singer go a beat apart; simply opening the first box doesn't
+    // strip its imported final verse break.
+    auto& lyrics = *song.Lyrics;
+    lyrics.Syllables = EditedLyricWords(std::nullopt, original->Syllables, song, L"", LyricPlacement::KeepTimes, 0);
+    auto& second = lyrics.Translation.emplace();
+    second.Language = L"ja";
+    second.RubyLanguage = L"ja-Hira";
+    second.Syllables = EditedLyricWords(L"\u7A7A[\u305D\u3089]\nA-o", {}, song, L"", LyricPlacement::KeepTimes, 0);
+    VERIFY_IS_TRUE(original->Syllables == lyrics.Syllables);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, second.Syllables.size());
+    VerifySyllable(second.Syllables[0], Beat, L"\u7A7A", LyricEnd::Line);
+    VerifySyllable(second.Syllables[2], 3 * Beat, L"o", LyricEnd::None);
+    VERIFY_ARE_EQUAL(std::wstring{ L"\u305D\u3089" }, second.Syllables[0].Ruby);
+
+    // An edit to the translation must now use its own times, not revert to the primary's.
+    second.Syllables[1].Tick = 3 * Beat / 2;
+    second.Syllables = EditedLyricWords(L"\u7A7A[\u305D\u3089]\nAo-i", second.Syllables, song, L"", LyricPlacement::KeepTimes, 0);
+    auto const change = MakeLyricsChange(original, song.Lyrics);
+    auto const saved = WriteSequenceJson(song);
+    Sequence reopened{};
+    VERIFY_IS_TRUE(ReadSequenceJson(saved, reopened).Succeeded());
+    VERIFY_ARE_EQUAL(BilingualLyricsFileVersion, reopened.FileVersion);
+    VERIFY_IS_TRUE(reopened.Lyrics && reopened.Lyrics->Translation);
+    VERIFY_IS_TRUE(original->Syllables == reopened.Lyrics->Syllables);
+    auto const& translated = *reopened.Lyrics->Translation;
+    VERIFY_ARE_EQUAL(std::wstring{ L"ja" }, translated.Language);
+    VERIFY_ARE_EQUAL(std::wstring{ L"ja-Hira" }, translated.RubyLanguage);
+    VERIFY_IS_TRUE(second.Syllables == translated.Syllables);
+    VerifySyllable(translated.Syllables[1], 3 * Beat / 2, L"Ao", LyricEnd::None);
+    VERIFY_ARE_EQUAL(saved, WriteSequenceJson(reopened));
+    change->Revert(reopened);
+    VERIFY_IS_FALSE(reopened.Lyrics->Translation.has_value());
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(reopened));
+    change->Apply(reopened);
+    reopened.Lyrics->Syllables.clear();
+    NormalizeLyrics(*reopened.Lyrics, SequenceLimits{});
+    VERIFY_IS_FALSE(reopened.Lyrics->Translation.has_value());
+    VERIFY_ARE_EQUAL(std::wstring{ L"ja" }, reopened.Lyrics->Language);
+    VERIFY_IS_TRUE(second.Syllables == reopened.Lyrics->Syllables);
+
+    SequenceLimits limits{};
+    limits.MaximumLyrics = 2;
+    Sequence bounded{};
+    auto const result = ReadSequenceJson(LR"({"fileVersion":4,"tracks":[],"ticksPerQuarterNote":480,"lyrics":{"syllables":[[480,"Sky"]],"translation":{"language":"ja","syllables":[["bad"],[960,"A"],[1440,"o"]],"future":true}}})", bounded, limits);
+    VERIFY_IS_TRUE(result.Succeeded());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, result.SkippedItems);
+    VERIFY_IS_TRUE(bounded.Lyrics && bounded.Lyrics->Translation);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, bounded.Lyrics->Translation->Syllables.size());
+    VerifySyllable(bounded.Lyrics->Translation->Syllables.front(), 2 * Beat, L"A", LyricEnd::None);
+    VERIFY_IS_TRUE(bounded.Lyrics->Translation->Unknown.HasKey(L"future"));
+}
+
+void LyricsTests::BothLanguagesFollowTheirOwnLines()
+{
+    std::vector<Lyric> const words{ { 0, L"good", LyricEnd::Word }, { 2 * Beat, L"night", LyricEnd::Line } };
+    std::vector<Lyric> const translated{ { 0, L"buenas", LyricEnd::Line }, { Beat, L"no", LyricEnd::None }, { 8 * Beat, L"ches", LyricEnd::Word } };
+    auto const lines = LyricLines(words);
+    auto const other = LyricLines(translated);
+    auto const at = LyricDisplayAt(words, lines, Beat);
+    auto const also = LyricDisplayAt(translated, other, Beat);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, at.Line);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, also.Line);
+    VERIFY_ARE_EQUAL(std::wstring{ L"good " }, LyricLineText(words, lines[at.Line], Beat).first);
+    VERIFY_ARE_EQUAL(std::wstring{ L"no" }, LyricLineText(translated, other[also.Line], Beat).first);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, also.Sung);
+    VERIFY_ARE_EQUAL(SIZE_MAX, LyricDisplayAt(words, lines, 8 * Beat).Line);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, LyricDisplayAt(translated, other, 8 * Beat).Sung);
+}
+
+void LyricsTests::BilingualClipMessagesUseSeparateChannels()
+{
+    auto song = SungSequence();
+    auto& voice = song.Tracks[0];
+    voice.Destination.Channel = 12;
+    voice.Destination.Group = 5;
+    song.Lyrics = LyricsTrack{ L"en", voice.Id, { { Beat, L"blue", LyricEnd::Word } }, nullptr };
+    auto& second = song.Lyrics->Translation.emplace();
+    second.Language = L"es";
+    second.RubyLanguage = L"es-fonipa";
+    second.Syllables = { { Beat / 2, L"abcdefghijkl\u00E9s", LyricEnd::None, L"abc" }, { Beat, L"", LyricEnd::Paragraph } };
+
+    RenderOptions options{};
+    options.Lyrics = true;
+    options.LaneStartValues = true;
+    std::vector<RenderedMessage> messages{};
+    RenderTrack(song, voice, Beat / 2, Beat, messages, options);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, CountLyricMessages(messages, 2));
+    VERIFY_IS_TRUE(messages.size() >= 4);
+    VERIFY_ARE_EQUAL(0xD0000202u, messages[0].Words[0]);
+    VERIFY_ARE_EQUAL(0xD0010202u, messages[1].Words[0]);
+    VERIFY_ARE_EQUAL(0xD0010204u, messages[2].Words[0]);
+    VERIFY_ARE_EQUAL(0xD0410201u, messages[3].Words[0]);
+
+    auto const file = ExportTrackToClipFile(song, voice, ClipFileText{});
+    ClipFile read{};
+    VERIFY_IS_TRUE(ReadClipFile(WriteClipFile(file), read).Succeeded());
+    auto imported = ImportClipFile(read);
+    for (auto const& event : imported.Content.Events)
+    {
+        if ((event.Words[0] & 0xF000FF00u) != 0xD0000200u) { continue; }
+        VERIFY_ARE_EQUAL(5u, (event.Words[0] >> 24) & 0xF);
+        VERIFY_IS_TRUE(((event.Words[0] >> 16) & 0x3Fu) <= 1u);
+    }
+
+    // Even a message on the same channel in another group belongs to neither set of words.
+    imported.Content.Events.push_back(ClipEvent{ 0, { 0xD3010201u, 0x78000000u, 0, 0 }, 4 });
+    SortClip(imported.Content);
+    auto const lyrics = TakeLyricsFromClip(imported.Content, SequenceLimits{});
+    VERIFY_IS_TRUE(lyrics && lyrics->Translation);
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, lyrics->Language);
+    VERIFY_IS_TRUE(song.Lyrics->Syllables == lyrics->Syllables);
+    VERIFY_ARE_EQUAL(second.Language, lyrics->Translation->Language);
+    VERIFY_ARE_EQUAL(second.RubyLanguage, lyrics->Translation->RubyLanguage);
+    VERIFY_IS_TRUE(second.Syllables == lyrics->Translation->Syllables);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Content.Events.size());
+    VERIFY_ARE_EQUAL(0xD3010201u, imported.Content.Events.front().Words[0]);
+
+    // The destination rewrites the group but not the Flex Data channel. Keep the third voice in
+    // the clip, but don't mix it into the second language on this track's output.
+    song.Clips.front().Events = imported.Content.Events;
+    messages.clear();
+    RenderTrack(song, voice, 4 * Beat, 5 * Beat, messages, options);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, CountLyricMessages(messages, 1));
+}
+
+void LyricsTests::SingleLanguageExportsDoNotMixTheWords()
+{
+    auto song = SungSequence();
+    song.Lyrics = LyricsTrack{ L"en", song.Tracks[0].Id, { { 0, L"sky", LyricEnd::Word } }, nullptr };
+    auto& second = song.Lyrics->Translation.emplace();
+    second.Language = L"es";
+    second.Syllables = { { 0, L"cielo", LyricEnd::Word } };
+    auto const lrc = LyricsToLrc(*song.Lyrics, song.Tempo, song.Name);
+    VERIFY_IS_TRUE(lrc.find("sky") != std::string::npos && lrc.find("cielo") == std::string::npos);
+
+    auto const verifyFile = [](std::vector<uint8_t> const& bytes)
+    {
+        midifile::MidiSequence file{};
+        VERIFY_IS_TRUE(midifile::ParseStandardMidiFile(std::span<uint8_t const>{ bytes }, file).Succeeded());
+        std::vector<std::string> words{};
+        for (auto const& event : file.TextEvents)
+        {
+            if (event.Kind == midifile::TextKind::Lyric) { words.push_back(event.Text); }
+        }
+        VERIFY_ARE_EQUAL(size_t{ 1 }, words.size());
+        VERIFY_ARE_EQUAL(std::string{ "sky " }, words.front());
+    };
+    verifyFile(ExportStandardMidiFile(song, {}, ClipFileText{}).Bytes);
+
+    // The performance SMF receives packets, not the song model. Don't let an earlier translation
+    // hide the first language or come out as a second word on the same track.
+    PerformanceRecording performance{};
+    performance.Tracks.push_back(PerformanceTrack{ L"voice", L"Voice" });
+    performance.Messages = {
+        { 0, 0, 4, { 0xD0010201u, 0x6369656Cu, 0x6F200000u, 0 } },
+        { 1000, 0, 4, { 0xD0000201u, 0x736B7920u, 0, 0 } },
+    };
+    verifyFile(WritePerformanceStandardMidiFile(performance).Bytes);
 }

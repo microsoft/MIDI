@@ -29,14 +29,6 @@ namespace winrt::midisequencer::implementation
 
         constexpr wchar_t LyricsGlyph[] = L"\uE8BD";
 
-        // How the editor places the words it's given.
-        enum class Placement : int32_t
-        {
-            KeepTimes = 0,
-            OnNotes = 1,
-            BeatApart = 2,
-        };
-
         xaml::GridLength Pixels(double value) noexcept
         {
             return xaml::GridLength{ value, xaml::GridUnitType::Pixel };
@@ -106,7 +98,7 @@ namespace winrt::midisequencer::implementation
         name.TextWrapping(xaml::TextWrapping::NoWrap);
         info.Children().Append(name);
 
-        auto const count = lyrics ? lyrics->Syllables.size() : 0;
+        auto const count = lyrics ? lyrics->Syllables.size() + (lyrics->Translation ? lyrics->Translation->Syllables.size() : 0) : 0;
         auto summary = res::FormatString(count == 1 ? L"LyricsSyllableCountOneFormat" : L"LyricsSyllableCountFormat", count);
         summary = summary + L" \u00B7 " + (singer != nullptr ? res::FormatString(L"LyricsSungByFormat", singer->Name) : res::GetString(L"LyricsSungByNone"));
 
@@ -308,7 +300,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 auto const& doc = strong->m_doc;
-                auto const existing = doc.Lyrics;
+                auto const& existing = doc.Lyrics;
                 auto const text2 = strong->BrushFor(strong->m_palette.Text2);
 
                 controls::StackPanel panel{};
@@ -317,16 +309,22 @@ namespace winrt::midisequencer::implementation
 
                 panel.Children().Append(Caption(res::GetString(L"LyricsEditorHelp"), text2));
 
-                controls::TextBox words{};
-                words.AcceptsReturn(true);
-                words.TextWrapping(xaml::TextWrapping::Wrap);
-                words.Height(LyricsEditorTextHeight);
-                words.FontSize(15);
-                words.Header(winrt::box_value(res::GetString(L"LyricsWordsHeader")));
-                words.PlaceholderText(res::GetString(L"LyricsWordsPlaceholder"));
-                words.Text(existing ? winrt::hstring{ seq::LyricsToText(existing->Syllables) } : winrt::hstring{});
-                controls::ScrollViewer::SetVerticalScrollBarVisibility(words, controls::ScrollBarVisibility::Auto);
-                automation::AutomationProperties::SetName(words, res::GetString(L"LyricsWordsHeader"));
+                auto const wordBox = [](wchar_t const* header, std::vector<seq::Lyric> const* part)
+                {
+                    controls::TextBox box{};
+                    box.AcceptsReturn(true);
+                    box.TextWrapping(xaml::TextWrapping::Wrap);
+                    box.Height(LyricsEditorTextHeight);
+                    box.FontSize(15);
+                    box.Header(winrt::box_value(res::GetString(header)));
+                    box.PlaceholderText(res::GetString(L"LyricsWordsPlaceholder"));
+                    if (part != nullptr) { box.Text(winrt::hstring{ seq::LyricsToText(*part) }); }
+                    controls::ScrollViewer::SetVerticalScrollBarVisibility(box, controls::ScrollBarVisibility::Auto);
+                    automation::AutomationProperties::SetName(box, res::GetString(header));
+                    return box;
+                };
+                auto const words = wordBox(L"LyricsWordsHeader", existing ? &existing->Syllables : nullptr);
+                auto const originalWords = words.Text();
                 panel.Children().Append(words);
 
                 // Who sings them: any track that plays notes.
@@ -347,7 +345,7 @@ namespace winrt::midisequencer::implementation
                 midiapp::AppendChoice(singer.Items(), res::GetString(L"LyricsSingerNone"));
 
                 std::vector<std::wstring> singerIds{ std::wstring{} };
-                auto const wanted = existing && seq::FindTrack(doc, existing->TrackId) != nullptr ? existing->TrackId : strong->m_selectedTrackId;
+                auto const wanted = existing ? existing->TrackId : strong->m_selectedTrackId;
                 int32_t selected{ 0 };
 
                 seq::ForEachTrack(doc, [&](seq::Track const& track, size_t)
@@ -370,16 +368,39 @@ namespace winrt::midisequencer::implementation
                 controls::Grid::SetColumn(singer, 0);
                 row.Children().Append(singer);
 
-                controls::TextBox language{};
-                language.Header(winrt::box_value(res::GetString(L"LyricsLanguageHeader")));
-                language.PlaceholderText(res::GetString(L"LyricsLanguagePlaceholder"));
-                language.MaxLength(35);
-                language.Text(existing ? winrt::hstring{ existing->Language } : winrt::hstring{});
-                automation::AutomationProperties::SetName(language, res::GetString(L"LyricsLanguageHeader"));
+                auto const languageBox = [](wchar_t const* header, std::wstring_view tag)
+                {
+                    controls::TextBox box{};
+                    box.Header(winrt::box_value(res::GetString(header)));
+                    box.PlaceholderText(res::GetString(L"LyricsLanguagePlaceholder"));
+                    box.MaxLength(35);
+                    box.Text(winrt::hstring{ tag });
+                    automation::AutomationProperties::SetName(box, res::GetString(header));
+                    return box;
+                };
+                auto const language = languageBox(L"LyricsLanguageHeader", existing ? std::wstring_view{ existing->Language } : std::wstring_view{});
                 controls::Grid::SetColumn(language, 1);
                 row.Children().Append(language);
 
                 panel.Children().Append(row);
+
+                auto const second = existing && existing->Translation ? &*existing->Translation : nullptr;
+                auto const secondWords = wordBox(L"LyricsTranslationWords", second ? &second->Syllables : nullptr);
+                auto const originalSecondWords = secondWords.Text();
+                auto const secondLanguage = languageBox(L"LyricsTranslationLanguage", second ? std::wstring_view{ second->Language } : std::wstring_view{});
+                controls::StackPanel secondPanel{};
+                secondPanel.Spacing(8);
+                secondPanel.Children().Append(Caption(res::GetString(L"LyricsTranslationHelp"), text2));
+                secondPanel.Children().Append(secondWords);
+                secondPanel.Children().Append(secondLanguage);
+
+                controls::Expander translation{};
+                translation.Header(winrt::box_value(res::GetString(L"LyricsTranslationHeader")));
+                translation.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+                translation.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
+                translation.Content(secondPanel);
+                translation.IsExpanded(second != nullptr);
+                panel.Children().Append(translation);
 
                 controls::RadioButtons placement{};
                 placement.Header(winrt::box_value(res::GetString(L"LyricsPlacementHeader")));
@@ -479,60 +500,39 @@ namespace winrt::midisequencer::implementation
 
                 // The sequence may have changed while the dialog was open, so read it again.
                 auto const& now = strong->m_doc;
-                auto syllables = seq::ParseLyricsText(std::wstring_view{ words.Text() }, seq::SequenceLimits{}.MaximumLyrics);
+                auto const singerIndex = singer.SelectedIndex();
+                auto const trackId = singerIndex > 0 && static_cast<size_t>(singerIndex) < singerIds.size() ? singerIds[static_cast<size_t>(singerIndex)] : std::wstring{};
+                auto const choice = static_cast<seq::LyricPlacement>(placement.SelectedIndex() + (keepable ? 0 : 1));
+                auto const start = seq::SnapTick(strong->m_position, seq::TicksPerQuarterNote);
+                auto const editWords = [&](controls::TextBox const& box, winrt::hstring const& original, std::vector<seq::Lyric> const& before)
+                {
+                    auto const text = box.Text();
+                    std::optional<std::wstring_view> edited{};
+                    if (text != original) { edited = std::wstring_view{ text }; }
+                    return seq::EditedLyricWords(edited, before, now, trackId, choice, start);
+                };
 
-                if (syllables.empty())
+                auto lyrics = now.Lyrics.value_or(seq::LyricsTrack{});
+                lyrics.Language = std::wstring{ language.Text() };
+                lyrics.TrackId = trackId;
+                lyrics.Syllables = editWords(words, originalWords, lyrics.Syllables);
+                auto& translated = lyrics.Translation ? *lyrics.Translation : lyrics.Translation.emplace();
+                translated.Language = std::wstring{ secondLanguage.Text() };
+                translated.Syllables = editWords(secondWords, originalSecondWords, translated.Syllables);
+
+                if (translated.Syllables.empty()) { lyrics.Translation.reset(); }
+                if (!lyrics.Translation && lyrics.Syllables.empty())
                 {
                     complete(strong->ApplyLyrics(std::nullopt, std::wstring{ res::GetString(L"UndoRemoveLyrics") }));
                     co_return;
                 }
-
-                auto const singerIndex = singer.SelectedIndex();
-                auto const trackId = singerIndex > 0 && static_cast<size_t>(singerIndex) < singerIds.size() ? singerIds[static_cast<size_t>(singerIndex)] : std::wstring{};
-
-                auto choice = static_cast<Placement>(placement.SelectedIndex() + (keepable ? 0 : 1));
-
-                if (choice == Placement::KeepTimes && now.Lyrics && !now.Lyrics->Syllables.empty())
+                if (lyrics.Translation && lyrics.Syllables.size() + lyrics.Translation->Syllables.size() > seq::SequenceLimits{}.MaximumLyrics)
                 {
-                    // Those that were there keep their times; any more go on the notes after them.
-                    auto const& before = now.Lyrics->Syllables;
-                    auto const kept = std::min(before.size(), syllables.size());
-
-                    for (size_t i = 0; i < kept; ++i)
-                    {
-                        syllables[i].Tick = before[i].Tick;
-                    }
-
-                    if (kept < syllables.size())
-                    {
-                        std::vector<seq::Lyric> added(syllables.begin() + static_cast<ptrdiff_t>(kept), syllables.end());
-                        seq::PlaceLyrics(added, now, trackId, before[kept - 1].Tick + 1);
-                        std::copy(added.begin(), added.end(), syllables.begin() + static_cast<ptrdiff_t>(kept));
-                    }
-                }
-                else if (choice == Placement::BeatApart)
-                {
-                    auto const start = seq::SnapTick(strong->m_position, seq::TicksPerQuarterNote);
-
-                    for (size_t i = 0; i < syllables.size(); ++i)
-                    {
-                        syllables[i].Tick = start + static_cast<int64_t>(i) * seq::TicksPerQuarterNote;
-                    }
-                }
-                else
-                {
-                    seq::PlaceLyrics(syllables, now, trackId, 0);
-                }
-
-                seq::LyricsTrack lyrics{};
-                lyrics.Language = std::wstring{ language.Text() };
-                lyrics.TrackId = trackId;
-                lyrics.Syllables = std::move(syllables);
-
-                if (now.Lyrics)
-                {
-                    lyrics.RubyLanguage = now.Lyrics->RubyLanguage;
-                    lyrics.Unknown = now.Lyrics->Unknown;
+                    strong->ShowMessage(res::GetString(L"LyricsTooManyWords"));
+                    auto refused = seq::CommandFailed(L"LyricsTooManyWords", L"The two languages exceed the song's lyric limit.");
+                    refused.MessageShown = true;
+                    complete(std::move(refused));
+                    co_return;
                 }
 
                 complete(strong->ApplyLyrics(std::move(lyrics), std::wstring{ res::GetString(L"UndoEditLyrics") }));
@@ -576,82 +576,70 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const hide = [this]()
+            if (!m_doc.Lyrics || !m_lyricsBarShown)
             {
-                if (m_lyricsBar != nullptr)
+                if (m_lyricsBar) { m_lyricsBar.Visibility(xaml::Visibility::Collapsed); }
+                if (!m_doc.Lyrics) { m_lyricLinesVersion = UINT64_MAX; }
+                return;
+            }
+
+            auto const& lyrics = *m_doc.Lyrics;
+            std::array<std::vector<seq::Lyric> const*, 2> const parts{
+                &lyrics.Syllables, lyrics.Translation ? &lyrics.Translation->Syllables : nullptr };
+            std::array<seq::LyricDisplayPosition, 2> positions{};
+            bool changed = m_lyricLinesVersion != m_version;
+            for (size_t i = 0; i < parts.size(); ++i)
+            {
+                auto& state = m_lyricsBarParts[i];
+                auto const data = parts[i] ? parts[i]->data() : nullptr;
+                if (m_lyricLinesVersion != m_version || state.Data != data)
                 {
-                    m_lyricsBar.Visibility(xaml::Visibility::Collapsed);
+                    if (parts[i]) { state.Lines = seq::LyricLines(*parts[i]); }
+                    else { state.Lines.clear(); }
+                    state.Data = data;
+                    changed = true;
                 }
+                if (parts[i]) { positions[i] = seq::LyricDisplayAt(*parts[i], state.Lines, m_position); }
+                changed |= positions[i] != state.Showing;
+            }
+            m_lyricLinesVersion = m_version;
 
-                m_lyricsBarLineIndex = SIZE_MAX;
-                m_lyricsBarSungCount = SIZE_MAX;
-            };
-
-            if (!m_doc.Lyrics || m_doc.Lyrics->Syllables.empty())
+            if (positions[0].Line == SIZE_MAX && positions[1].Line == SIZE_MAX)
             {
-                m_lyricLines.clear();
-                m_lyricLinesData = nullptr;
-                hide();
+                if (m_lyricsBar) { m_lyricsBar.Visibility(xaml::Visibility::Collapsed); }
                 return;
             }
 
-            auto const& syllables = m_doc.Lyrics->Syllables;
-
-            if (m_lyricLinesVersion != m_version || m_lyricLinesData != syllables.data())
-            {
-                m_lyricLines = seq::LyricLines(syllables);
-                m_lyricLinesVersion = m_version;
-                m_lyricLinesData = syllables.data();
-                m_lyricsBarLineIndex = SIZE_MAX;
-                m_lyricsBarSungCount = SIZE_MAX;
-            }
-
-            if (!m_lyricsBarShown || m_lyricLines.empty() || m_position >= m_lyricLines.back().EndTick)
-            {
-                hide();
-                return;
-            }
-
-            auto const index = seq::LyricLineAtTick(m_lyricLines, m_position);
-            auto const& line = m_lyricLines[index];
-
-            size_t sung{ 0 };
-
-            while (sung < line.Count && syllables[line.First + sung].Tick <= m_position)
-            {
-                ++sung;
-            }
-
-            if (index == m_lyricsBarLineIndex && sung == m_lyricsBarSungCount && m_lyricsBar != nullptr)
+            if (!changed && m_lyricsBar && m_lyricsBar.Visibility() == xaml::Visibility::Visible)
             {
                 return;
             }
 
             if (m_lyricsBar == nullptr)
             {
-                m_lyricsBarLine = controls::TextBlock{};
-                m_lyricsBarLine.FontSize(22);
-                m_lyricsBarLine.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-                m_lyricsBarLine.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-                m_lyricsBarLine.TextWrapping(xaml::TextWrapping::NoWrap);
-                m_lyricsBarLine.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-
                 m_lyricsBarNext = controls::TextBlock{};
                 m_lyricsBarNext.FontSize(14);
                 m_lyricsBarNext.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
                 m_lyricsBarNext.TextWrapping(xaml::TextWrapping::NoWrap);
                 m_lyricsBarNext.HorizontalAlignment(xaml::HorizontalAlignment::Center);
 
-                m_lyricsBarCells = controls::StackPanel{};
-                m_lyricsBarCells.Orientation(controls::Orientation::Horizontal);
-                m_lyricsBarCells.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-                m_lyricsBarCells.Visibility(xaml::Visibility::Collapsed);
-
                 controls::StackPanel lines{};
                 lines.Spacing(2);
                 lines.Margin(xaml::Thickness{ 20, 8, 20, 10 });
-                lines.Children().Append(m_lyricsBarLine);
-                lines.Children().Append(m_lyricsBarCells);
+                for (auto& part : m_lyricsBarParts)
+                {
+                    part.Words = controls::TextBlock{};
+                    part.Words.FontSize(22);
+                    part.Words.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+                    part.Words.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+                    part.Words.TextWrapping(xaml::TextWrapping::NoWrap);
+                    part.Words.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                    part.Cells = controls::StackPanel{};
+                    part.Cells.Orientation(controls::Orientation::Horizontal);
+                    part.Cells.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                    lines.Children().Append(part.Words);
+                    lines.Children().Append(part.Cells);
+                }
                 lines.Children().Append(m_lyricsBarNext);
 
                 // A Rectangle, not a Border: a Border's rounded corners come out stepped at 125%
@@ -680,82 +668,86 @@ namespace winrt::midisequencer::implementation
             m_lyricsBarPlate.Stroke(BrushFor(m_palette.StrokeStrong));
             m_lyricsBarNext.Foreground(BrushFor(m_palette.Text3));
 
-            // A line with ruby shows each syllable with its reading above it. Ruby can't sit
-            // over a run of text, so those lines are built a syllable at a time.
-            auto const first = syllables.begin() + static_cast<ptrdiff_t>(line.First);
-            auto const hasRuby = std::any_of(first, first + static_cast<ptrdiff_t>(line.Count), [](seq::Lyric const& syllable) { return !syllable.Ruby.empty(); });
-
-            m_lyricsBarLine.Visibility(hasRuby ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
-            m_lyricsBarCells.Visibility(hasRuby ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            m_lyricsBarCells.Children().Clear();
-            m_lyricsBarLine.Inlines().Clear();
-
-            if (hasRuby)
+            for (size_t i = 0; i < parts.size(); ++i)
             {
-                for (size_t i = 0; i < line.Count; ++i)
+                auto& state = m_lyricsBarParts[i];
+                if (positions[i].Line != SIZE_MAX) { DrawLyricsBarPart(state, *parts[i], positions[i]); }
+                else
                 {
-                    auto const& syllable = syllables[line.First + i];
-                    auto const brush = BrushFor(i < sung ? m_palette.Accent : m_palette.Text);
-
-                    controls::TextBlock ruby{};
-                    ruby.FontSize(11);
-                    ruby.Text(winrt::hstring{ syllable.Ruby });
-                    ruby.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-                    ruby.Foreground(brush);
-
-                    controls::TextBlock text{};
-                    text.FontSize(22);
-                    text.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-                    text.Text(winrt::hstring{ syllable.Text });
-                    text.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-                    text.Foreground(brush);
-
-                    controls::StackPanel cell{};
-                    cell.Children().Append(ruby);
-                    cell.Children().Append(text);
-
-                    // A space between words, as the plain line has.
-                    if (syllable.End != seq::LyricEnd::None && i + 1 < line.Count)
-                    {
-                        cell.Margin(xaml::Thickness{ 0, 0, 6, 0 });
-                    }
-
-                    m_lyricsBarCells.Children().Append(cell);
+                    state.Words.Visibility(xaml::Visibility::Collapsed);
+                    state.Cells.Visibility(xaml::Visibility::Collapsed);
                 }
-            }
-            else
-            {
-                auto const [done, rest] = seq::LyricLineText(syllables, line, m_position);
-
-                documents::Run sungRun{};
-                sungRun.Text(winrt::hstring{ done });
-                sungRun.Foreground(BrushFor(m_palette.Accent));
-                m_lyricsBarLine.Inlines().Append(sungRun);
-
-                documents::Run restRun{};
-                restRun.Text(winrt::hstring{ rest });
-                restRun.Foreground(BrushFor(m_palette.Text));
-                m_lyricsBarLine.Inlines().Append(restRun);
+                state.Showing = positions[i];
             }
 
-            m_lyricsBarNext.Text(index + 1 < m_lyricLines.size()
-                ? winrt::hstring{ seq::LyricLineText(syllables, m_lyricLines[index + 1], INT64_MIN).second }
+            auto const& primary = m_lyricsBarParts[0];
+            auto const index = positions[0].Line;
+            m_lyricsBarNext.Text(!lyrics.Translation && index != SIZE_MAX && index + 1 < primary.Lines.size()
+                ? winrt::hstring{ seq::LyricLineText(lyrics.Syllables, primary.Lines[index + 1], INT64_MIN).second }
                 : winrt::hstring{});
             m_lyricsBarNext.Visibility(m_lyricsBarNext.Text().empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
-
             m_lyricsBar.Visibility(xaml::Visibility::Visible);
 
-            m_lyricsBarLineIndex = index;
-            m_lyricsBarSungCount = sung;
+            if (m_pinnedLaneCanvas != nullptr) { m_pinnedLaneCanvas.Invalidate(); }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the lyrics bar.")
+    }
 
-            // The row lights the syllable being sung too.
-            if (m_pinnedLaneCanvas != nullptr)
+    _Use_decl_annotations_
+    void MainWindow::DrawLyricsBarPart(LyricsBarPart& part, std::vector<seq::Lyric> const& syllables, seq::LyricDisplayPosition position)
+    {
+        auto const& line = part.Lines[position.Line];
+        auto const first = syllables.begin() + static_cast<ptrdiff_t>(line.First);
+        auto const hasRuby = std::any_of(first, first + static_cast<ptrdiff_t>(line.Count), [](seq::Lyric const& syllable) { return !syllable.Ruby.empty(); });
+
+        part.Words.Visibility(hasRuby ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+        part.Cells.Visibility(hasRuby ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+        part.Cells.Children().Clear();
+        part.Words.Inlines().Clear();
+
+        if (hasRuby)
+        {
+            for (size_t i = 0; i < line.Count; ++i)
             {
-                m_pinnedLaneCanvas.Invalidate();
+                auto const& syllable = syllables[line.First + i];
+                auto const brush = BrushFor(i < position.Sung ? m_palette.Accent : m_palette.Text);
+
+                controls::TextBlock ruby{};
+                ruby.FontSize(11);
+                ruby.Text(winrt::hstring{ syllable.Ruby });
+                ruby.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                ruby.Foreground(brush);
+
+                controls::TextBlock text{};
+                text.FontSize(22);
+                text.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+                text.Text(winrt::hstring{ syllable.Text });
+                text.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                text.Foreground(brush);
+
+                controls::StackPanel cell{};
+                cell.Children().Append(ruby);
+                cell.Children().Append(text);
+                if (syllable.End != seq::LyricEnd::None && i + 1 < line.Count)
+                {
+                    cell.Margin(xaml::Thickness{ 0, 0, 6, 0 });
+                }
+                part.Cells.Children().Append(cell);
             }
         }
-        catch (...)
+        else
         {
+            auto const [done, rest] = seq::LyricLineText(syllables, line, m_position);
+
+            documents::Run sungRun{};
+            sungRun.Text(winrt::hstring{ done });
+            sungRun.Foreground(BrushFor(m_palette.Accent));
+            part.Words.Inlines().Append(sungRun);
+
+            documents::Run restRun{};
+            restRun.Text(winrt::hstring{ rest });
+            restRun.Foreground(BrushFor(m_palette.Text));
+            part.Words.Inlines().Append(restRun);
         }
     }
 

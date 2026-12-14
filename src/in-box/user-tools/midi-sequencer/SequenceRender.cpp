@@ -675,6 +675,16 @@ namespace midisequencer
 
         if (options.Lyrics && options.Midi2)
         {
+            if (sequence.Lyrics && sequence.Lyrics->Translation && !sequence.Lyrics->TrackId.empty() && sequence.Lyrics->TrackId == track.Id)
+            {
+                // The destination puts every clip on one group. Raw lyrics from another group
+                // must not join either of the two lyrics streams there. Keep them in the clip.
+                messages.erase(std::remove_if(messages.begin() + static_cast<ptrdiff_t>(firstNew), messages.end(), [](auto const& message)
+                {
+                    return message.WordCount == 4 && (IsChannelLyric(message.Words[0], PrimaryLyricsChannel) ||
+                        IsChannelLyric(message.Words[0], TranslationLyricsChannel));
+                }), messages.end());
+            }
             RenderLyrics(sequence, track, fromTick, toTick, options.LaneStartValues, maximum, messages);
         }
 

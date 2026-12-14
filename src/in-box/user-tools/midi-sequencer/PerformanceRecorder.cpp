@@ -8,6 +8,7 @@
 #include "PerformanceRecorder.h"
 
 #include "Harmony.h"
+#include "Lyrics.h"
 #include "MessageTranslation.h"
 #include "Midi2ProtocolUpgrade.h"
 #include "MidiClipFile.h"
@@ -1162,12 +1163,17 @@ namespace midisequencer
 
         // A file track for each sequencer track that played something, in the order they were met.
         std::vector<uint16_t> fileTrack(recording.Tracks.size(), 0);
+        std::vector<uint16_t> primaryLyricGroups(recording.Tracks.size(), 0);
 
         for (auto const& message : timeline.Messages)
         {
             if (message.Track < fileTrack.size() && fileTrack[message.Track] == 0)
             {
                 fileTrack[message.Track] = UINT16_MAX;
+            }
+            if (message.Track < fileTrack.size() && message.WordCount == 4 && IsChannelLyric(message.Words[0], PrimaryLyricsChannel))
+            {
+                primaryLyricGroups[message.Track] |= static_cast<uint16_t>(1u << ((message.Words[0] >> 24) & 0xF));
             }
         }
 
@@ -1198,6 +1204,14 @@ namespace midisequencer
             }
 
             auto const trackIndex = fileTrack[message.Track];
+
+            // An SMF lyric meta event has no channel. Don't interleave a translation with its
+            // primary words. A lone channel 2 recording still keeps its words.
+            if (IsChannelLyric(message.Words[0], TranslationLyricsChannel) &&
+                (primaryLyricGroups[message.Track] & (1u << ((message.Words[0] >> 24) & 0xF))) != 0)
+            {
+                continue;
+            }
 
             if (lyrics.Take(message.Track, message.Words, lyric))
             {

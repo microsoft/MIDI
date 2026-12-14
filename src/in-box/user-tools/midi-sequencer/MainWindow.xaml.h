@@ -2463,11 +2463,18 @@ namespace winrt::midisequencer::implementation
         // again only when the sequence changes.
         controls::Grid m_lyricsBar{ nullptr };
         shapes::Rectangle m_lyricsBarPlate{ nullptr };
-        controls::TextBlock m_lyricsBarLine{ nullptr };
         controls::TextBlock m_lyricsBarNext{ nullptr };
-
-        // A line with ruby, a syllable at a time with its reading above it.
-        controls::StackPanel m_lyricsBarCells{ nullptr };
+        struct LyricsBarPart
+        {
+            controls::TextBlock Words{ nullptr };
+            controls::StackPanel Cells{ nullptr };   // words with ruby
+            std::vector<seq::LyricLine> Lines{};
+            seq::Lyric const* Data{ nullptr };
+            seq::LyricDisplayPosition Showing{};
+        };
+        std::array<LyricsBarPart, 2> m_lyricsBarParts{};
+        void DrawLyricsBarPart(_Inout_ LyricsBarPart& part, _In_ std::vector<seq::Lyric> const& syllables,
+            _In_ seq::LyricDisplayPosition position);
         bool m_lyricsBarShown{ true };
 
         // The Key and chords row: what's selected on it, a drag on it, and the scales' names as
@@ -2482,11 +2489,7 @@ namespace winrt::midisequencer::implementation
         // The chord picker's last progression and rate, so Fill can be used again quickly.
         size_t m_lastProgression{ 0 };
         size_t m_lastProgressionRate{ 1 };      // one chord per bar
-        std::vector<seq::LyricLine> m_lyricLines{};
         uint64_t m_lyricLinesVersion{ UINT64_MAX };
-        void const* m_lyricLinesData{ nullptr };
-        size_t m_lyricsBarLineIndex{ SIZE_MAX };
-        size_t m_lyricsBarSungCount{ SIZE_MAX };
 
         seq::Palette m_palette{};
 

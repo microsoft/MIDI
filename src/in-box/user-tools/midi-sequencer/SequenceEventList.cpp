@@ -7,6 +7,7 @@
 
 #include "SequenceEventList.h"
 #include "Harmony.h"
+#include "Lyrics.h"
 #include "SequenceRender.h"
 
 #include <algorithm>
@@ -473,20 +474,24 @@ namespace midisequencer
                 if (lyricsTrack.has_value() && m_sequence.Lyrics.has_value())
                 {
                     auto const lyricType = snapshot.AddText(m_words.TypeLyric);
-                    auto const& syllables = m_sequence.Lyrics->Syllables;
-
-                    for (size_t i = 0; i < syllables.size() && !Full(); ++i)
+                    auto const& lyrics = *m_sequence.Lyrics;
+                    auto const addWords = [&](auto const& part, uint8_t channel)
                     {
-                        auto const& syllable = syllables[i];
-
-                        EventListRow row{};
-                        row.Tick = syllable.Tick;
-                        row.Track = lyricsTrack.value();
-                        row.Kind = EventListKind::Meta;
-                        row.TypeText = lyricType;
-                        row.Text = snapshot.AddText(syllable.Ruby.empty() ? syllable.Text : syllable.Text + L" (" + syllable.Ruby + L")");
-                        Add(row, EventSource{ EventSourceKind::Lyric, UINT32_MAX, static_cast<uint32_t>(i), 0 });
-                    }
+                        for (size_t i = 0; i < part.Syllables.size() && !Full(); ++i)
+                        {
+                            auto const& syllable = part.Syllables[i];
+                            EventListRow row{};
+                            row.Tick = syllable.Tick;
+                            row.Track = lyricsTrack.value();
+                            row.Kind = EventListKind::Meta;
+                            row.TypeText = lyricType;
+                            if (lyrics.Translation) { row.Channel = channel; }
+                            row.Text = snapshot.AddText(syllable.Ruby.empty() ? syllable.Text : syllable.Text + L" (" + syllable.Ruby + L")");
+                            Add(row, EventSource{ EventSourceKind::Lyric, UINT32_MAX, static_cast<uint32_t>(i), 0 });
+                        }
+                    };
+                    addWords(lyrics, PrimaryLyricsChannel);
+                    if (lyrics.Translation) { addWords(*lyrics.Translation, TranslationLyricsChannel); }
                 }
             }
 
