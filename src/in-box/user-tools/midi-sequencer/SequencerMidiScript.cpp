@@ -1,0 +1,75 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+
+#include "SequencerMidiScript.h"
+#include "UmpMessageFacts.h"
+
+#include <chrono>
+#include <stdexcept>
+
+namespace midisequencer
+{
+    namespace
+    {
+        class ScriptClock final : public midiscript::IClock
+        {
+        public:
+            uint64_t NowMicroseconds() noexcept override
+            {
+                using namespace std::chrono;
+                return static_cast<uint64_t>(duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count());
+            }
+        };
+        ScriptClock Clock;
+
+        midiscript::StepSettings Settings(_In_ ScriptPlacement placement, _In_ midiscript::OnError onError)
+        {
+            midiscript::StepSettings settings;
+            settings.Host = placement == ScriptPlacement::Input ? midiscript::HostKind::SequencerInput : midiscript::HostKind::SequencerTrack;
+            settings.OnError = onError;
+            for (size_t i = 1; i <= std::tuple_size_v<ScriptValues>; ++i)
+            {
+                settings.Names.Run.emplace_back("value" + std::to_string(i));
+            }
+            settings.Names.Shared = settings.Names.Run;
+            return settings;
+        }
+    }
+
+    _Use_decl_annotations_
+    midiscript::VariableValue SongScriptValues::Get(size_t index) noexcept
+    {
+        std::scoped_lock lock{ m_lock };
+        return m_values[index];
+    }
+
+    _Use_decl_annotations_
+    void SongScriptValues::Set(size_t index, midiscript::VariableValue const& value) noexcept
+    {
+        std::scoped_lock lock{ m_lock };
+        m_values[index] = value;
+    }
+
+    _Use_decl_annotations_
+    SequencerMidiScript::SequencerMidiScript(ScriptPlacement placement, std::shared_ptr<SongScriptValues> shared,
+        std::shared_ptr<midiscript::IStepOutput> output, midiscript::OnError onError, std::shared_ptr<midiscript::ITextProvider> text) :
+        m_shared(std::move(shared)), m_output(std::move(output)), m_text(std::move(text)),
+        m_step(Settings(placement, onError), { &Clock, m_output.get(), m_shared.get(), nullptr, m_text.get() })
+    {
+        if (!m_shared || !m_output) { throw std::invalid_argument("Missing Sequencer MIDI Script service"); }
+        if (!midiapp::UmpMessageFacts::Initialize()) { throw std::runtime_error("MIDI message facts unavailable"); }
+    }
+
+    _Use_decl_annotations_
+    ScriptStart SequencerMidiScript::Start(MidiScriptSource const& source, MidiScriptApprovals const& approvals)
+    {
+        if (!approvals.Allows(source)) { return ScriptStart::AwaitingApproval; }
+        return m_step.Load(source.Bytes()) ? ScriptStart::Running : ScriptStart::LoadFailed;
+    }
+
+    _Use_decl_annotations_
+    void SequencerMidiScript::Receive(uint32_t const* words, uint8_t count, uint64_t timestamp, ScriptValues const& run) noexcept
+    {
+        m_step.OnMessage(words, count, timestamp, run.data(), run.size());
+    }
+}

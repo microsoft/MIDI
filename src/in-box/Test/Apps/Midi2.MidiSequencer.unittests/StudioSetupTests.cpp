@@ -8,6 +8,7 @@
 #include "StudioSetupTests.h"
 
 #include "StudioSetup.h"
+#include "SourcePackets.h"
 
 #include <cwctype>
 #include <string>
@@ -16,6 +17,21 @@ using namespace WEX::Common;
 using namespace WEX::Logging;
 using namespace WEX::TestExecution;
 using namespace midisequencer;
+
+void StudioSetupTests::RawSourceBatchKeepsPacketBoundariesAndRejectsAPartialTail()
+{
+    VERIFY_IS_TRUE(midiapp::UmpMessageFacts::Initialize());
+    uint32_t const words[]{ 0x11F80000, 0x40903C00, 0xFFFF0000, 0xF0000000, 1, 2, 3 };
+    std::vector<uint32_t> first;
+    std::vector<uint8_t> lengths;
+    auto visit = [&](uint32_t const* packet, uint8_t n) { first.push_back(*packet); lengths.push_back(n); };
+    VERIFY_IS_TRUE(VisitSourcePackets(words, visit));
+    VERIFY_IS_TRUE((first == std::vector<uint32_t>{ words[0], words[1], words[3] }));
+    VERIFY_IS_TRUE((lengths == std::vector<uint8_t>{ 1, 2, 4 }));
+    lengths.clear();
+    VERIFY_IS_FALSE(VisitSourcePackets(std::span{ words }.first(6), visit));
+    VERIFY_IS_TRUE((lengths == std::vector<uint8_t>{ 1, 2 }));
+}
 
 namespace
 {

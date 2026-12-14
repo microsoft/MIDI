@@ -11534,4 +11534,46 @@ Other events it plays: {2}</value>
   <data name="ScriptTimedOut" xml:space="preserve"><value>The script ran out of time.</value></data>
   <data name="ScriptTooLarge" xml:space="preserve"><value>The script exceeded its size, output, or command limit.</value></data>
   <data name="ScriptOutput" xml:space="preserve"><value>Script output</value></data>
+  <data name="MidiScriptAtLine" xml:space="preserve"><value>{0} (line {1})</value></data>
+  <data name="MidiScriptScriptTooBig" xml:space="preserve"><value>The script is too large.</value></data>
+  <data name="MidiScriptScriptNotUtf8" xml:space="preserve"><value>The script must be UTF-8 text.</value></data>
+  <data name="MidiScriptRefusedSyntax" xml:space="preserve"><value>{0} isn't available in MIDI scripts.</value></data>
+  <data name="MidiScriptMissingOnMessage" xml:space="preserve"><value>The script needs a function named onMessage(m).</value></data>
+  <data name="MidiScriptTopLevelTooLong" xml:space="preserve"><value>The script took too long to start.</value></data>
+  <data name="MidiScriptCallTooLong" xml:space="preserve"><value>The script took too long to handle a message.</value></data>
+  <data name="MidiScriptOutOfMemory" xml:space="preserve"><value>The script ran out of memory.</value></data>
+  <data name="MidiScriptDeclareTwice" xml:space="preserve"><value>Call midi.declare only once.</value></data>
+  <data name="MidiScriptDeclareOutsideTopLevel" xml:space="preserve"><value>Call midi.declare at the top level, outside a function.</value></data>
+  <data name="MidiScriptDeclareNotObject" xml:space="preserve"><value>Pass one plain object to midi.declare.</value></data>
+  <data name="MidiScriptDeclareUnknownSetting" xml:space="preserve"><value>{0} isn't a script setting.</value></data>
+  <data name="MidiScriptDeclareNotInThisHost" xml:space="preserve"><value>{0} isn't available in Sequencer.</value></data>
+  <data name="MidiScriptDeclareNotBoolean" xml:space="preserve"><value>Set {0} to true or false.</value></data>
+  <data name="MidiScriptDeclareOutputsNotList" xml:space="preserve"><value>Use a list of names for outputs.</value></data>
+  <data name="MidiScriptDeclareOutputsCount" xml:space="preserve"><value>Use between 1 and 64 output names.</value></data>
+  <data name="MidiScriptDeclareOutputName" xml:space="preserve"><value>{0} isn't a valid output name.</value></data>
+  <data name="MidiScriptDeclareOutputDuplicate" xml:space="preserve"><value>{0} and {1} name the same output.</value></data>
+  <data name="MidiScriptNameNotThere" xml:space="preserve"><value>{0} isn't defined.</value></data>
+  <data name="MidiScriptFieldNotOnMessage" xml:space="preserve"><value>This message has no {0} field.</value></data>
+  <data name="MidiScriptReadOnly" xml:space="preserve"><value>{0} is read-only.</value></data>
+  <data name="MidiScriptNotANumber" xml:space="preserve"><value>Use a number for {0}.</value></data>
+  <data name="MidiScriptNoSuchOutput" xml:space="preserve"><value>There's no output named {0}.</value></data>
+  <data name="MidiScriptNotAMessage" xml:space="preserve"><value>Pass a message to {0}.</value></data>
+  <data name="MidiScriptBadArguments" xml:space="preserve"><value>An argument to {0} is out of range.</value></data>
+  <data name="MidiScriptVelocityOnNoteOff" xml:space="preserve"><value>Use releaseVelocity on a note off.</value></data>
+  <data name="MidiScriptResetFailed" xml:space="preserve"><value>Reset can't create that kind of message.</value></data>
+  <data name="MidiScriptInternalError" xml:space="preserve"><value>Sequencer couldn't run the script.</value></data>
+  <data name="StudioInputScripts" xml:space="preserve"><value>Input scripts…</value></data>
+  <data name="InputScriptDevice" xml:space="preserve"><value>Device input</value></data>
+  <data name="InputScriptFile" xml:space="preserve"><value>Script</value></data>
+  <data name="InputScriptNone" xml:space="preserve"><value>No script</value></data>
+  <data name="InputScriptHelp" xml:space="preserve"><value>Put .js files in Documents › MIDI Sequences › Input scripts. Choose a file to change what this input sends. This choice stays on this PC.</value></data>
+  <data name="InputScriptFailed" xml:space="preserve"><value>The input script for {0} didn't start: {1}</value></data>
+  <data name="InputScriptReadError" xml:space="preserve"><value>Couldn't read {0} for {1} (error {2}). If the file is missing, the input works without it.</value></data>
+  <data name="InputScriptReviewFile" xml:space="preserve"><value>{0} on {1}</value></data>
+  <data name="MidiScriptHidden" xml:space="preserve"><value>This script contains hidden characters. Each one is shown by its Unicode number.</value></data>
+  <data name="MidiScriptReviewTitle" xml:space="preserve"><value>Allow these MIDI scripts to run?</value></data>
+  <data name="MidiScriptAllow" xml:space="preserve"><value>Allow these scripts</value></data>
+  <data name="MidiScriptDoNotRun" xml:space="preserve"><value>Don't allow</value></data>
+  <data name="MidiScriptForget" xml:space="preserve"><value>Forget all approvals</value></data>
+  <data name="MidiScriptReviewUnavailable" xml:space="preserve"><value>Couldn't read or save the MIDI script choices.</value></data>
 </root>

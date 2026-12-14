@@ -13,10 +13,10 @@
     },
     {
       "name": "QuickJS, the Next Generation (quickjs-ng)",
-      "version": "0.13.0",
+      "version": "0.18.0",
       "license": "MIT",
-      "source": "https://github.com/quickjs-ng/quickjs/tree/v0.13.0",
-      "use": "Runs Sequencer command scripts. Built into midisequencer.exe.",
+      "source": "https://github.com/quickjs-ng/quickjs/tree/v0.18.0",
+      "use": "Runs command scripts and real-time MIDI scripts. Built into midisequencer.exe.",
       "files": [ "licenses/quickjs-ng-LICENSE.txt" ],
       "upstream": [ { "kind": "vcpkg", "package": "quickjs-ng", "path": "copyright" } ]
     },

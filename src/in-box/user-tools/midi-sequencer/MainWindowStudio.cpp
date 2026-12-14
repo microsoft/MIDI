@@ -452,6 +452,13 @@ namespace winrt::midisequencer::implementation
         panel.HorizontalAlignment(xaml::HorizontalAlignment::Left);
 
         panel.Children().Append(Note(res::GetString(L"StudioIntro"), secondary));
+        controls::Button scripts;
+        scripts.Content(winrt::box_value(res::GetString(L"StudioInputScripts")));
+        scripts.Click([weak](auto const& sender, auto&&)
+        {
+            if (auto window = weak.get()) { window->ChooseInputScriptAsync(sender.template as<xaml::FrameworkElement>().XamlRoot()); }
+        });
+        panel.Children().Append(scripts);
         panel.Children().Append(Heading(res::GetString(L"StudioDevicesHeading")));
 
         auto const header = MakeStudioRowGrid();

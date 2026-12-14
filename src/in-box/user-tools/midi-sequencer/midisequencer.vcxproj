@@ -97,6 +97,7 @@
   <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='ARM64'">
     <VcpkgTriplet>arm64-windows</VcpkgTriplet>
   </PropertyGroup>
+  <Import Project="..\app-components\midi-script\MidiScript.props" />
   <PropertyGroup>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
@@ -235,6 +236,10 @@
     <ClInclude Include="SequencerControlRow.h" />
     <ClInclude Include="SessionEngineOutput.h" />
     <ClInclude Include="SourceMonitor.h" />
+    <ClInclude Include="SourcePackets.h" />
+    <ClInclude Include="MidiScriptReview.h" />
+    <ClInclude Include="InputScriptShelf.h" />
+    <ClInclude Include="SequencerMidiScript.h" />
     <ClInclude Include="StandardMidiFileBridge.h" />
     <ClInclude Include="StudioSetup.h" />
     <ClInclude Include="ClockSync.h" />
@@ -387,6 +392,14 @@
     <ClCompile Include="ClipLaneStrip.cpp" />
     <ClCompile Include="PatternEditor.cpp" />
     <ClCompile Include="SourceMonitor.cpp" />
+    <ClCompile Include="MainWindowMidiScripts.cpp" />
+    <ClCompile Include="MainWindowInputScripts.cpp" />
+    <ClCompile Include="InputScriptShelf.cpp;MidiScriptReview.cpp;SequencerMidiScript.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\UmpMessageFacts.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="ThemePalette.cpp">

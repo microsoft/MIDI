@@ -4,7 +4,7 @@ Do Not Translate or Localize
 Windows MIDI Sequencer incorporates material from the projects listed below. The original copyright notices and the licenses under which Microsoft received such material are set forth below, for informational purposes only. Microsoft reserves all rights not expressly granted herein, whether by implication, estoppel or otherwise.
 
 1. AM_MIDI2.0Lib (libmidi2) 0.16 (MIT)
-2. QuickJS, the Next Generation (quickjs-ng) 0.13.0 (MIT)
+2. QuickJS, the Next Generation (quickjs-ng) 0.18.0 (MIT)
 3. Unicode Character Database 17.0.0 (Unicode-3.0)
 4. Third-party code in the Windows Implementation Libraries (WIL) 1.0.260126.7 (MIT; BSL-1.0)
 
@@ -39,10 +39,10 @@ SOFTWARE.
 
 ---------------------------------------------------------
 
-2. QuickJS, the Next Generation (quickjs-ng) 0.13.0
+2. QuickJS, the Next Generation (quickjs-ng) 0.18.0
 License: MIT
-Source: https://github.com/quickjs-ng/quickjs/tree/v0.13.0
-Runs Sequencer command scripts. Built into midisequencer.exe.
+Source: https://github.com/quickjs-ng/quickjs/tree/v0.18.0
+Runs command scripts and real-time MIDI scripts. Built into midisequencer.exe.
 
 The MIT License (MIT)
  

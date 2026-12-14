@@ -889,6 +889,20 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::wstring AppSettings::InputScriptFile(std::wstring const& endpointId) const
+    {
+        return ReadString(L"InputScript:" + endpointId, L"");
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::SetInputScriptFile(std::wstring const& endpointId, std::wstring const& file)
+    {
+        if (endpointId.empty()) { throw std::invalid_argument("No input endpoint"); }
+        WriteString(L"InputScript:" + endpointId, file);
+        THROW_HR_IF(E_FAIL, InputScriptFile(endpointId) != file);
+    }
+
+    _Use_decl_annotations_
     void AppSettings::RecentSequencesText(std::wstring const& value) const noexcept
     {
         WriteString(ValueRecentSequences, value);

@@ -427,6 +427,7 @@ namespace winrt::midisequencer::implementation
             auto const before = m_document.Id();
             ReleaseStageControls();
             ReleaseMixerControls();
+            StopSongScripts();
             m_document.Replace(std::move(doc), fromFile ? path : std::wstring{}, fromFile && result.FromNewerVersion);
 
             CompletePendingSave(seq::CommandStale(seq::StaleReason::DocumentChanged));

@@ -737,6 +737,7 @@ namespace winrt::midisequencer::implementation
     void MainWindow::OnServiceTimer() noexcept
     {
         UpdateStatusBar();
+        ServiceMidiScripts();
     }
 
     void MainWindow::OnFrame() noexcept
@@ -1098,6 +1099,7 @@ namespace winrt::midisequencer::implementation
             {
                 m_sources->SetHandler(nullptr);
             }
+            StopSongScripts();
 
             // Synchronous on purpose: the note offs have to reach the instrument before this
             // process ends, or a note is left sounding with nothing left to turn it off.

@@ -190,7 +190,7 @@ namespace winrt::midisequencer::implementation
             m_engine->StartThread();
 
             m_uiQueue = DispatcherQueue();
-            m_sources = std::make_unique<seq::SourceMonitor>(m_session);
+            m_sources = std::make_shared<seq::SourceMonitor>(m_session);
 
             auto weak = get_weak();
             m_sources->SetHandler([weak](std::wstring const& endpointId, uint64_t timestamp, uint32_t const* words, uint8_t wordCount)
@@ -576,6 +576,7 @@ namespace winrt::midisequencer::implementation
                     addDestination(seq::EndpointRef{ settings.TimeCode().EndpointName, settings.TimeCode().EndpointId }, settings.TimeCode().Group);
                 }
 
+                PrepareInputScripts(sources, listensTo);
                 LeaveOutGroupsOff(destinations, sendsTo, sources, listensTo);
 
                 auto* output = m_output.get();
@@ -1425,14 +1426,24 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnSourceMessage(std::wstring const& endpointId, uint64_t timestamp, uint32_t const* words, uint8_t wordCount) noexcept
     {
-        // On the service's thread. Quick, and nothing here touches XAML.
-        try
+        if (!words || !wordCount || wordCount > 4) { return; }
+        if (auto routes = m_midiScriptRoutes.load(); routes && !routes->Inputs.empty())
         {
-            if (words == nullptr || wordCount == 0 || wordCount > 4)
+            if (auto input = routes->Inputs.find(endpointId); input != routes->Inputs.end())
             {
+                input->second->Receive(words, wordCount, timestamp);
                 return;
             }
+        }
+        OnInputForward(endpointId, timestamp, words, wordCount, {}, false);
+    }
 
+    _Use_decl_annotations_
+    void MainWindow::OnInputForward(std::wstring const& endpointId, uint64_t timestamp, uint32_t const* words, uint8_t wordCount, seq::ScriptValues const& run, bool scripted) noexcept
+    {
+        try
+        {
+            if (m_sources && m_sources->GroupIsOff(endpointId, words[0])) { return; }
             // The clock this sequence follows goes to the engine, not to recording.
             if ((words[0] >> 28) == 0x1)
             {
@@ -1467,6 +1478,30 @@ namespace winrt::midisequencer::implementation
             // A note field waiting for a key (MainWindowNoteField.cpp). The key still plays on.
             HearNoteListen(endpointId, words, wordCount);
 
+            auto const routes = m_midiScriptRoutes.load();
+            if (routes && !routes->Tracks.empty())
+            {
+                for (auto const& [track, script] : routes->Tracks)
+                {
+                    bool listens{};
+                    {
+                        std::scoped_lock guard{ m_inputLock };
+                        auto matches = [&](auto const& route) { return route.TrackId == track && SameEndpoint(route.SourceId, endpointId); };
+                        listens = std::ranges::any_of(m_echoRoutes, matches) || std::ranges::any_of(m_arpeggiatorRoutes, matches);
+                    }
+                    if (listens) { script->Receive(words, wordCount, timestamp, run); }
+                }
+            }
+            OnTrackForward(endpointId, timestamp, words, wordCount, { {}, routes ? &routes->Tracks : nullptr, scripted });
+        }
+        CATCH_LOG()
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnTrackForward(std::wstring const& endpointId, uint64_t timestamp, uint32_t const* words, uint8_t wordCount, seq::ScriptTrackSelection tracks) noexcept
+    {
+        try
+        {
             // Keep played notes in (MainWindowKeepNotes.cpp): the key and chord a note lands in,
             // asked of the engine before the input lock.
             auto const harmony = PlayedHarmonyFor(timestamp, words, wordCount);
@@ -1476,7 +1511,7 @@ namespace winrt::midisequencer::implementation
             // doesn't echo or record them: it plays, and records, the arpeggiator's notes.
             std::vector<std::wstring> arpeggiated{};
 
-            for (auto& id : FeedArpeggiators(endpointId, words, wordCount, playedHarmony))
+            for (auto& id : FeedArpeggiators(endpointId, words, wordCount, playedHarmony, tracks))
             {
                 if (m_engine != nullptr && m_engine->IsArpeggiating(id))
                 {
@@ -1504,7 +1539,7 @@ namespace winrt::midisequencer::implementation
                 {
                     if (send)
                     {
-                        SendNow(notes->second.Destination, off->second.data(), OffWordCount(off->second));
+                        SendNow(notes->second.Destination, off->second.data(), OffWordCount(off->second), tracks.PreserveTimestamp ? timestamp : 0);
                         TapPerformance(trackId, notes->second.Destination, off->second.data(), OffWordCount(off->second));
                     }
 
@@ -1519,7 +1554,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const& route : m_echoRoutes)
             {
-                if (!SameEndpoint(route.SourceId, endpointId) || !seq::PassesRecordFilter(route.Filter, words, wordCount))
+                if (!tracks.Includes(route.TrackId) || (tracks.Only.empty() && !SameEndpoint(route.SourceId, endpointId)) || !seq::PassesRecordFilter(route.Filter, words, wordCount))
                 {
                     continue;
                 }
@@ -1550,7 +1585,7 @@ namespace winrt::midisequencer::implementation
 
                 if (route.Echo)
                 {
-                    SendNow(route.Destination, played, wordCount);
+                    SendNow(route.Destination, played, wordCount, tracks.PreserveTimestamp ? timestamp : 0);
                     TapPerformance(route.TrackId, route.Destination, played, wordCount);
 
                     if (note.has_value() && note->On)

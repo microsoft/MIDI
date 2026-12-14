@@ -1215,6 +1215,24 @@ The bridge uses newline-delimited UTF-8 on standard input and output. It support
 
 ## Run a script
 
+### Change what a MIDI input sends (Preview 18)
+
+Use an input script when a keyboard or controller sends something you want to change for every song. Put a UTF-8 `.js` file in **Documents > MIDI Sequences > Input scripts**. Open **Studio setup > Input scripts…**, choose the device and file, and select **Done**. Choosing **No script** gives you the device's original messages. The choice stays on this PC, not in the song.
+
+For example, this script ignores a keyboard's clock and passes its other messages on. It runs before Sequencer follows clock, learns controls, or listens for transpose keys. Use `forward(m)` to keep a message. Returning without forwarding drops it.
+
+```js
+function onMessage(m) {
+    if (m.kind !== Kind.TimingClock) { forward(m); }
+}
+```
+
+Sequencer shows new script text before it runs. Only allow code you trust: a script can send MIDI messages to your devices. If you edit a running script outside the app, the approved copy keeps running until you allow the new text. If you remove the file, the input works without it. Use **Forget all approvals** in the input scripts dialog to review scripts again. The folder lists only `.js` files directly inside it, up to 256 KB each.
+
+Scripts have eight named values for the message, `run.value1` through `run.value8`, and eight for the open song, `shared.value1` through `shared.value8`. They're unset at first. Each listening track gets its own copy of the message values. The shared values last until you change songs. Sequencer doesn't provide additional numbers in `host`. An input script doesn't process notes playing from a clip.
+
+### Run Sequencer commands
+
 These steps are for Preview 18. Preview 17 doesn't include the Script pane or the **Run script…** command.
 
 Choose **Edit > Run script…** and paste JavaScript you trust. The Script pane starts floating and can be resized or docked. Opening it again returns to the same pane. A script can control playback and change the view. To let it change notes or other song data too, check **Let this script edit the song** for this run. Choose **Run**. You can stop it with the pane's **Stop script** button or **Edit > Stop script**. The output shows the commands it ran, the text it printed, and any errors. Moving or closing the pane keeps its text, output and running script for this app session. Switching songs or closing the app stops the script; changes already made stay in the song.

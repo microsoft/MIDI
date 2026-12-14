@@ -15,13 +15,14 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
 
 namespace midisequencer
 {
-    class SourceMonitor
+    class SourceMonitor : public std::enable_shared_from_this<SourceMonitor>
     {
     public:
         using Handler = std::function<void(std::wstring const& endpointId, uint64_t timestamp, uint32_t const* words, uint8_t wordCount)>;
@@ -32,8 +33,9 @@ namespace midisequencer
         void SetHandler(_In_ Handler handler);
 
         // The groups of each source the sequencer doesn't record from, one bit each, keyed by the
-        // ids given to Prepare. What arrives on one of them never reaches the handler.
+        // ids given to Prepare. Applied after the input script and before any listeners.
         void SetGroupsOff(_In_ std::map<std::wstring, uint16_t> groupsOff);
+        bool GroupIsOff(_In_ std::wstring const& endpointId, _In_ uint32_t firstWord);
 
         // Opens what's in the list and isn't open, and closes what's open and isn't in it. Blocks
         // on the service: never call it on the UI thread.
@@ -42,21 +44,27 @@ namespace midisequencer
         void CloseAll() noexcept;
 
     private:
+        struct Receiver;
+
         struct Source
         {
             midi2::MidiEndpointConnection Connection{ nullptr };
+            winrt::com_ptr<IMidiEndpointConnectionRaw> Raw;
+            winrt::com_ptr<IMidiEndpointConnectionMessagesReceivedCallback> Callback;
             winrt::event_token Token{};
         };
 
-        void Deliver(_In_ std::wstring const& endpointId, _In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept;
+        void Deliver(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(count) uint32_t const* words, _In_ uint8_t count);
+        void Disconnect(_In_ Source const& source) noexcept;
 
         midi2::MidiSession m_session{ nullptr };
 
         std::mutex m_handlerLock{};
-        Handler m_handler{};
+        std::shared_ptr<Handler const> m_handler{};
         std::map<std::wstring, uint16_t> m_groupsOff{};
 
         std::mutex m_lock{};
         std::map<std::wstring, Source> m_sources{};
+        bool m_closed{ false };
     };
 }

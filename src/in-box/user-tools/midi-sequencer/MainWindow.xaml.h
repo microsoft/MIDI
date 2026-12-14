@@ -71,6 +71,7 @@
 #include "ShellInformationCommands.h"
 #include "NativeTextCommands.h"
 #include "SourceMonitor.h"
+#include "SequencerMidiScript.h"
 #include "NoteField.h"
 #include "NoteFieldText.h"
 #include "ThemePalette.h"
@@ -1039,7 +1040,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult PastePatternEventLaneSteps(_In_ bool asNewLane, _In_ seq::CommandContext const& context) noexcept;
 
         void UpdateArpeggiatorRoutes() noexcept;
-        std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_opt_ seq::PlayedHarmony const* harmony) noexcept;
+        std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_opt_ seq::PlayedHarmony const* harmony, _In_ seq::ScriptTrackSelection tracks) noexcept;
         void RecordArpeggiatedNotes() noexcept;
 
         // The launcher's state from the engine, and what waits for MIDI to start
@@ -1316,6 +1317,15 @@ namespace winrt::midisequencer::implementation
         void FinishSlotRecording(_In_ SlotTakeEnd how) noexcept;
         std::optional<seq::SlotRecording> SlotRecordingView() const;
         void OnSourceMessage(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        void OnInputForward(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ seq::ScriptValues const& run, _In_ bool scripted) noexcept;
+        void OnTrackForward(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ seq::ScriptTrackSelection tracks) noexcept;
+        std::shared_ptr<seq::SequencerMidiScript> EnsureMidiScript(_In_ seq::ScriptPlacement placement, _In_ std::wstring const& id);
+        void RemoveMidiScript(_In_ seq::ScriptPlacement placement, _In_ std::wstring const& id);
+        void StopSongScripts() noexcept;
+        void ServiceMidiScripts() noexcept;
+        void PrepareInputScripts(_Inout_ std::vector<std::wstring>& sources, _Inout_ std::map<std::wstring, uint16_t>& listensTo);
+        winrt::fire_and_forget CheckInputScriptsAsync();
+        winrt::fire_and_forget ChooseInputScriptAsync(_In_ xaml::XamlRoot root);
         void OnFollowedClock(_In_ uint64_t timestamp, _In_ uint32_t word0) noexcept;
         void OnFollowedTransport() noexcept;
         void UpdateEchoRoutes() noexcept;
@@ -2523,7 +2533,19 @@ namespace winrt::midisequencer::implementation
         midi2::MidiSession m_session{ nullptr };
         std::unique_ptr<seq::SessionEngineOutput> m_output{};
         std::unique_ptr<seq::PlaybackEngine> m_engine{};
-        std::unique_ptr<seq::SourceMonitor> m_sources{};
+        std::shared_ptr<seq::SourceMonitor> m_sources{};
+        std::atomic<std::shared_ptr<seq::MidiScriptRoutes const>> m_midiScriptRoutes{};
+        std::shared_ptr<seq::SongScriptValues> m_songScriptValues;
+        struct LocalInputScript
+        {
+            std::wstring File;
+            std::wstring Device;
+            std::string SeenHash;
+            DWORD ReadError{};
+        };
+        std::map<std::wstring, LocalInputScript> m_inputScriptFiles;
+        bool m_checkingInputScripts{};
+        bool m_choosingInputScript{};
         std::shared_ptr<seq::EndpointDirectory> m_directory{ std::make_shared<seq::EndpointDirectory>() };
         std::atomic<bool> m_preparing{ false };
         std::atomic<bool> m_preparePending{ false };
