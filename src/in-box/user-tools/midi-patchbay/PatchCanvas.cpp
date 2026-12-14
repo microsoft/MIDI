@@ -11,6 +11,7 @@
 #include "PatchLayout.h"
 #include "RoundedShape.h"
 #include "RouteGraph.h"
+#include "ResponseCurveCard.h"
 #include "StringResources.h"
 
 // Shared with MIDI Glass, in midi-app-shared.
@@ -1725,6 +1726,26 @@ namespace midipatchbay
             node.SubtitleText.Margin(xaml::ThicknessHelper::FromLengths(11, 7, 11, 10));
             controls::Grid::SetRow(node.SubtitleText, 2);
             content.Children().Append(node.SubtitleText);
+
+            // A response curve shows its curve in the corner, and the words stay clear of it.
+            if (block.Kind == BlockKind::ResponseCurve)
+            {
+                node.SubtitleText.Margin(xaml::ThicknessHelper::FromLengths(11, 7, 11 + ResponseCurveCardPictureRoom, 10));
+
+                auto const picture = MakeResponseCurveCardPicture(
+                    block.Settings.ResponseCurve,
+                    CategoryBrush(node.Category),
+                    textTertiary,
+                    ThemeBrush(L"SolidBackgroundFillColorSecondaryBrush", Rgb(0x2B, 0x2B, 0x2B)),
+                    ThemeBrush(L"DividerStrokeColorDefaultBrush", Rgb(0x55, 0x55, 0x55)));
+
+                picture.HorizontalAlignment(xaml::HorizontalAlignment::Right);
+                picture.VerticalAlignment(xaml::VerticalAlignment::Center);
+                picture.Margin(xaml::ThicknessHelper::FromLengths(0, 0, 8, 0));
+                picture.Opacity(block.Bypassed ? 0.5 : 1.0);
+                controls::Grid::SetRow(picture, 2);
+                content.Children().Append(picture);
+            }
 
             // ------------------------------------------------- the ways out of a Branch or a Switch
             auto const ways = HasWays(block.Kind) ? WaysOf(block.Kind, block.Settings) : std::vector<int32_t>{};

@@ -173,6 +173,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\CurveGraph.h" />
     <ClInclude Include="CurveListener.h" />
     <ClInclude Include="ResponseCurveEditor.h" />
+    <ClInclude Include="ResponseCurveCard.h" />
     <ClInclude Include="ControllerHub.h" />
     <ClInclude Include="ControllerStepRunner.h" />
     <ClInclude Include="HidControllers.h" />
@@ -373,6 +374,7 @@
     <ClCompile Include="..\app-components\midi-app-shared\CurveGraph.cpp" />
     <ClCompile Include="CurveListener.cpp" />
     <ClCompile Include="ResponseCurveEditor.cpp" />
+    <ClCompile Include="ResponseCurveCard.cpp" />
     <ClCompile Include="ResponseCurveEditorViews.cpp" />
     <ClCompile Include="MainWindowResponseCurve.cpp" />
     <ClCompile Include="MessageWatch.cpp">
