@@ -9,6 +9,7 @@
 
 #include "DawProject.h"
 #include "NoteExpression.h"
+#include "SequenceSerializer.h"
 #include "SequencePattern.h"
 #include "SequenceTestData.h"
 #include "ZipArchive.h"
@@ -623,19 +624,28 @@ void DawProjectTests::ThingsTheFormatCantHoldAreCounted()
     auto* beat = FindClip(sequence, L"c-beat-a");
     beat->Lanes = { controller, registered };
     sequence.Tracks[0].Lanes = { registered };
+    auto volume = controller;
+    volume.Number = 7;
+    volume.Points = { { Beat, 0x90000000, false } };
+    sequence.Tracks[1].Children[0].Lanes = { volume };
 
     auto const exported = ExportDawProject(sequence, ExportText());
     VERIFY_IS_TRUE(exported.Succeeded);
 
-    // The bass track's two start-up messages, once each, however many times its clip is placed.
-    // The clip's controller goes out as automation, and its per-note pitch bend as its note's own.
-    VERIFY_ARE_EQUAL(size_t{ 2 }, exported.SkippedMessages);
+    // Both bass start-up messages can be written as track automation.
+    VERIFY_ARE_EQUAL(size_t{ 0 }, exported.SkippedMessages);
 
     // The clip's RPN lane once, and the track's.
     VERIFY_ARE_EQUAL(size_t{ 2 }, exported.SkippedLanes);
 
     auto const project = ImportDawProject(exported.Bytes);
     VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(project.Status));
+
+    auto const& setup = project.Tracks[1].Children[0].Lanes;
+    VERIFY_ARE_EQUAL(size_t{ 2 }, setup.size());
+    VERIFY_IS_TRUE((setup[0].Target == LaneTarget::Program && setup[0].Points == std::vector<LanePoint>{ { 0, ScaleUp(81, 7, 32), true } }));
+    VERIFY_IS_TRUE((setup[1].Target == LaneTarget::Controller && setup[1].Number == 7 &&
+        setup[1].Points == std::vector<LanePoint>{ { 0, ScaleUp(100, 7, 32), true }, volume.Points.front() }));
 
     // Controller 74 at full 32-bit resolution, holding from where it was recorded.
     auto const& bass = ClipOf(project, project.Tracks[1].Children[0].Timeline[0].ClipId);
@@ -711,6 +721,43 @@ namespace
         auto const start = xml.find_first_not_of(' ', next);
         return xml.substr(start, xml.find('\n', start) - start);
     }
+}
+
+void DawProjectTests::BankedProgramsKeepBothBankBytesAndAttributesAreCountedOnce()
+{
+    auto sequence = testdata::SampleSequence();
+    auto& track = sequence.Tracks[0];
+    track.Startup = { Wide(0, 0x40C10001, 0x23000405), ClipEvent{ 0, { 0x30100000, 0, 0, 0 }, 2 } };
+    auto* beat = FindClip(sequence, L"c-beat-a");
+    beat->Events = { Wide(Beat, 0x40C10001, 0x2400007Fu), Wide(Beat * 2, 0x40C10000, 0x25000304u) };
+    beat->Notes.front().AttributeType = 3;
+    auto const exported = ExportDawProject(sequence, ExportText());
+    VERIFY_IS_TRUE(exported.Succeeded);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, exported.SkippedMessages); // SysEx
+    VERIFY_ARE_EQUAL(size_t{ 1 }, exported.SkippedNoteAttributes); // linked clip and slot
+    auto const imported = ImportDawProject(exported.Bytes);
+    VERIFY_IS_TRUE(imported.Status == DawProjectStatus::Read);
+    auto const& placements = imported.Tracks[0].Timeline;
+    VERIFY_ARE_EQUAL(size_t{ 3 }, placements.size());
+    auto const& clip = ClipOf(imported, placements.front().ClipId);
+    VERIFY_IS_TRUE(clip.Events == std::vector<ClipEvent>{ Wide(Beat, 0x40C90001, 0x2400007Fu) });
+    VERIFY_ARE_EQUAL(size_t{ 1 }, clip.Lanes.size());
+    VERIFY_IS_TRUE(clip.Lanes[0].Target == LaneTarget::Program);
+    auto const& setup = ClipOf(imported, placements[1].ClipId);
+    VERIFY_IS_FALSE(setup.Loop);
+    VERIFY_IS_TRUE(setup.Events == std::vector<ClipEvent>{ Wide(0, 0x40C90001, 0x23000405u) });
+
+    // Same channel and time don't make an arbitrary high-resolution CC a 7-bit bank byte.
+    constexpr std::string_view separate = R"xml(<Project version="1.0"><Structure><Track contentType="notes" id="t"/></Structure>
+<Arrangement><Lanes><Lanes track="t">
+<Points unit="normalized"><Target expression="channelController" controller="0" channel="1"/><RealPoint time="0" value="0.12345"/></Points>
+<Points unit="normalized"><Target expression="channelController" controller="32" channel="1"/><RealPoint time="0" value="0"/></Points>
+<Points unit="normalized"><Target expression="programChange" channel="1"/><RealPoint time="0" value="0"/></Points>
+</Lanes></Lanes></Arrangement></Project>)xml";
+    auto const original = ImportDawProject(Zip(separate));
+    VERIFY_IS_TRUE(original.Status == DawProjectStatus::Read);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, original.Tracks.at(0).Lanes.size());
+    VERIFY_IS_TRUE(original.Tracks.at(0).Timeline.empty());
 }
 
 void DawProjectTests::NoteExpressionsAndPolyPressureComeBackFromARoundTrip()
@@ -800,8 +847,8 @@ void DawProjectTests::NoteExpressionsAndPolyPressureComeBackFromARoundTrip()
 
 void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
 {
-    // A note's pitch rises two octaves over a beat, then its pressure comes in. Gain has no
-    // message. The clip has pressure in percent. The track has its own pressure, played once
+    // A note's pitch rises two octaves over a beat; it has its own gain and pressure.
+    // The clip has pressure in percent. The track has its own pressure, played once
     // even though the note clip loops and is placed twice.
     constexpr std::string_view project = R"xml(<?xml version="1.0" encoding="UTF-8"?>
 <Project version="1.0">
@@ -855,7 +902,7 @@ void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
 
     auto const imported = ImportDawProject(Zip(project));
     VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(imported.Status));
-    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.LeftOut.NoteExpressions);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.NoteExpressions);
     VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.OtherAutomation);
     VERIFY_ARE_EQUAL(size_t{ 2 }, imported.Clips.size());
     VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Tracks.size());
@@ -873,13 +920,52 @@ void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
 
     // The range, two octaves, at the start; the climb in steps of a 32nd of a beat; the pressure
     // half a beat in; and the clip's poly pressure on its own key.
-    VERIFY_ARE_EQUAL(size_t{ 36 }, events.size());
+    VERIFY_ARE_EQUAL(size_t{ 37 }, events.size());
     VERIFY_IS_TRUE(PerNoteBendRange(0, 3, 24.0) == events[0]);
-    VERIFY_IS_TRUE(Wide(Beat, 0x40633C00, 0x80000000) == events[1]);
+    VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat, 0x40633C00, 0x80000000)) != events.end());
+    VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat, 0x40033C07, 0x80000000)) != events.end());
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat + Beat / 2, 0x40633C00, BendValue(12.0, 24.0))) != events.end());
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat * 2, 0x40633C00, 0xFFFFFFFF)) != events.end());
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat + Beat / 2, 0x40A33C00, 0xBFFFFFFF)) != events.end());
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat * 2, 0x40A33E00, 0x80000000)) != events.end());
+}
+
+void DawProjectTests::FormantAndGainAboveUnitySurviveSongSaveAndDawProjectExport()
+{
+    constexpr std::string_view xml = R"xml(<Project version="1.0">
+<Structure><Track contentType="notes" id="t" name="Voice"/></Structure>
+<Arrangement><Lanes><Clips track="t"><Clip time="0" duration="4"><Notes>
+<Note time="1" duration="2" key="62" channel="1"><Lanes>
+<Points unit="hertz"><Target expression="formant"/><RealPoint time="0.5" value="500" interpolation="linear"/><RealPoint time="1" value="1200"/></Points>
+<Points unit="decibel"><Target expression="gain"/><RealPoint time="0" value="6"/></Points>
+<Points unit="percent"><Target expression="gain"/><RealPoint time="0" value="25"/></Points>
+</Lanes></Note></Notes></Clip></Clips></Lanes></Arrangement></Project>)xml";
+    auto imported = ImportDawProject(Zip(xml));
+    VERIFY_IS_TRUE(imported.Status == DawProjectStatus::Read);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, imported.StoredSilentExpressions);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.NoteExpressions);
+    Sequence song{};
+    song.Clips = std::move(imported.Clips);
+    song.Tracks = std::move(imported.Tracks);
+    VERIFY_ARE_EQUAL(StoredNoteCurvesFileVersion, FileVersionToWrite(song));
+    auto const json = WriteSequenceJson(song);
+    Sequence reopened{};
+    VERIFY_IS_TRUE(ReadSequenceJson(json, reopened).Succeeded());
+    VERIFY_IS_TRUE(reopened.Clips.front().Notes == song.Clips.front().Notes);
+    auto const exported = ExportDawProject(reopened, ExportText());
+    VERIFY_IS_TRUE(exported.Succeeded);
+    auto const back = ImportDawProject(exported.Bytes);
+    VERIFY_IS_TRUE(back.Status == DawProjectStatus::Read);
+    auto const& clip = back.Clips.at(0);
+    VERIFY_IS_TRUE(clip.Events == std::vector<ClipEvent>{ Wide(Beat, 0x40013E07, 0x40000000) });
+    auto const& data = clip.Notes.at(0).StoredCurves.Data;
+    VERIFY_IS_NOT_NULL(data.get());
+    if (!data) { return; }
+    auto const& curves = *data;
+    VERIFY_ARE_EQUAL(size_t{ 2 }, curves.size());
+    VERIFY_IS_TRUE(!curves[0].Gain && curves[0].Unit == L"hertz");
+    VERIFY_IS_TRUE((curves[0].Points == std::vector<StoredCurvePoint>{ { Beat / 2, 500.0, false }, { Beat, 1200.0, true } }));
+    VERIFY_IS_TRUE(curves[1].Gain && curves[1].Unit == L"decibel" && curves[1].Points.at(0).Value == 6.0);
 }
 
 void DawProjectTests::TrackPressureKeepsItsKeysAndArrangementTimes()

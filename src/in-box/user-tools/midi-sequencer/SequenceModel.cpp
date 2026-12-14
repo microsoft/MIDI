@@ -263,6 +263,13 @@ namespace midisequencer
 
         if (HasTrackScript(sequence.Tracks)) { version = TrackScriptFileVersion; }
         if (sequence.Lyrics && sequence.Lyrics->Translation) { version = std::max(version, BilingualLyricsFileVersion); }
+        for (auto const& clip : sequence.Clips)
+        {
+            if (std::any_of(clip.Notes.begin(), clip.Notes.end(), [](Note const& n) { return n.StoredCurves.Data != nullptr; }))
+            {
+                return StoredNoteCurvesFileVersion;
+            }
+        }
         return version;
     }
 

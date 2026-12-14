@@ -52,7 +52,8 @@ namespace midisequencer
 
     inline constexpr uint32_t TrackScriptFileVersion = 3;
     inline constexpr uint32_t BilingualLyricsFileVersion = 4;
-    inline constexpr uint32_t MaximumReadableFileVersion = BilingualLyricsFileVersion;
+    inline constexpr uint32_t StoredNoteCurvesFileVersion = 5;
+    inline constexpr uint32_t MaximumReadableFileVersion = StoredNoteCurvesFileVersion;
 
     // How tall a track's or folder's row can be made (Track::Height), in pixels at 100% scaling.
     // The shortest is one line of the track's name: a compact track.
@@ -96,6 +97,39 @@ namespace midisequencer
         int64_t MaximumTick{ 0x7FFFFFFF };
     };
 
+    // DAWproject curves without a playable MIDI equivalent travel with their note through edits.
+    struct StoredCurvePoint
+    {
+        int64_t Tick{}; // relative to the note
+        double Value{};
+        bool Hold{ true };
+        bool operator==(_In_ StoredCurvePoint const&) const = default;
+    };
+
+    struct StoredNoteCurve
+    {
+        bool Gain{}; // otherwise formant
+        std::wstring Unit{};
+        std::vector<StoredCurvePoint> Points{};
+        bool operator==(_In_ StoredNoteCurve const&) const = default;
+    };
+
+    inline bool IsStoredCurveUnit(_In_ std::wstring_view unit) noexcept
+    {
+        return unit.empty() || unit == L"normalized" || unit == L"percent" || unit == L"linear" || unit == L"decibel" ||
+            unit == L"hertz" || unit == L"semitones" || unit == L"seconds" || unit == L"beats" || unit == L"bpm";
+    }
+
+    struct StoredNoteCurves
+    {
+        // Ordinary notes allocate nothing. Copying a note during playback must not copy points.
+        std::shared_ptr<std::vector<StoredNoteCurve> const> Data{};
+        bool operator==(_In_ StoredNoteCurves const& other) const
+        {
+            return Data == other.Data || (Data && other.Data && *Data == *other.Data);
+        }
+    };
+
     // A note at MIDI 2.0 resolution. Per-note pitch bend and per-note controllers are ordinary
     // events in the clip, because that is what they are on the wire: messages that name a note
     // number, which apply to whichever note with that number is sounding.
@@ -114,6 +148,7 @@ namespace midisequencer
         // How far the piano roll's Strum moved the note's start, in ticks. Strum keeps the end where
         // it was, so Remove strum puts both back exactly. 0 for a note that isn't strummed.
         int32_t StrumOffset{ 0 };
+        StoredNoteCurves StoredCurves{};
 
         bool operator==(Note const&) const = default;
     };

@@ -1789,6 +1789,45 @@ namespace midisequencer
             return static_cast<uint32_t>(std::min(std::round(number), static_cast<double>(maximum)));
         }
 
+        StoredNoteCurves ReadStoredNoteCurves(_Inout_ ReadContext& context, _In_ mjson::JsonArray const& curves)
+        {
+            std::vector<StoredNoteCurve> stored{};
+            for (auto const& value : curves)
+            {
+                if (!IsType(value, mjson::JsonValueType::Object) || stored.size() >= context.Limits.MaximumLanesPerOwner) { ++context.Skipped; continue; }
+                auto const object = value.GetObject();
+                auto const target = ReadRawString(object, KeyTarget).value_or(L"");
+                auto const unit = ReadRawString(object, L"unit").value_or(L"");
+                auto const points = ReadArray(object, KeyPoints);
+                if ((target != L"formant" && target != L"gain") || !IsStoredCurveUnit(unit) || points == nullptr) { ++context.Skipped; continue; }
+                StoredNoteCurve curve{ target == L"gain", unit, {} };
+                for (uint32_t i = 0; i < points.Size(); ++i)
+                {
+                    if (curve.Points.size() >= context.Limits.MaximumPointsPerLane || context.TotalLanePoints >= context.Limits.MaximumLanePointsInSequence)
+                    {
+                        context.Skipped += points.Size() - i;
+                        break;
+                    }
+                    auto const p = points.GetAt(i);
+                    if (!IsType(p, mjson::JsonValueType::Array)) { ++context.Skipped; continue; }
+                    auto const fields = p.GetArray();
+                    if (fields.Size() != 3 || !IsType(fields.GetAt(0), mjson::JsonValueType::Number) ||
+                        !IsType(fields.GetAt(1), mjson::JsonValueType::Number) || !IsType(fields.GetAt(2), mjson::JsonValueType::Boolean))
+                    {
+                        ++context.Skipped;
+                        continue;
+                    }
+                    auto const tick = fields.GetAt(0).GetNumber();
+                    auto const raw = fields.GetAt(1).GetNumber();
+                    if (!std::isfinite(raw) || !std::isfinite(tick)) { ++context.Skipped; continue; }
+                    curve.Points.push_back({ tick < 0 ? -ScaleTick(context, -tick) : ScaleTick(context, tick), raw, fields.GetAt(2).GetBoolean() });
+                    ++context.TotalLanePoints;
+                }
+                if (!curve.Points.empty()) { stored.push_back(std::move(curve)); }
+            }
+            return { stored.empty() ? nullptr : std::make_shared<std::vector<StoredNoteCurve> const>(std::move(stored)) };
+        }
+
         void ReadNotes(_Inout_ ReadContext& context, _In_ mjson::JsonArray const& array, _Inout_ Clip& clip)
         {
             if (array == nullptr)
@@ -1850,7 +1889,13 @@ namespace midisequencer
                     note.StrumOffset = std::isfinite(offset) ? static_cast<int32_t>(std::clamp(std::round(offset), -static_cast<double>(TicksPerQuarterNote * 4), static_cast<double>(TicksPerQuarterNote * 4))) : 0;
                 }
 
-                clip.Notes.push_back(note);
+                if (fields.Size() > 10)
+                {
+                    auto const curves = fields.GetAt(10);
+                    if (IsType(curves, mjson::JsonValueType::Array)) { note.StoredCurves = ReadStoredNoteCurves(context, curves.GetArray()); }
+                    else { ++context.Skipped; }
+                }
+                clip.Notes.push_back(std::move(note));
                 ++context.TotalNotes;
             }
         }
@@ -2567,11 +2612,34 @@ namespace midisequencer
             if (note.AttributeType != 0 || note.AttributeData != 0) last = 7;
             if (note.Chance != 100) last = 8;
             if (note.StrumOffset != 0) last = 9;
+            if (note.StoredCurves.Data) last = 10;
 
             if (last >= 5) { out += L", "; AppendInteger(out, note.ReleaseVelocity); }
             if (last >= 7) { out += L", "; AppendInteger(out, note.AttributeType); out += L", "; AppendInteger(out, note.AttributeData); }
             if (last >= 8) { out += L", "; AppendInteger(out, note.Chance); }
             if (last >= 9) { out += L", "; AppendInteger(out, note.StrumOffset); }
+            if (last >= 10)
+            {
+                out += L", [";
+                bool firstCurve = true;
+                for (auto const& curve : *note.StoredCurves.Data)
+                {
+                    if (!firstCurve) { out += L", "; }
+                    firstCurve = false;
+                    out += curve.Gain ? L"{\"target\":\"gain\",\"unit\":" : L"{\"target\":\"formant\",\"unit\":";
+                    AppendQuoted(out, curve.Unit);
+                    out += L",\"points\":[";
+                    bool firstPoint = true;
+                    for (auto const& p : curve.Points)
+                    {
+                        if (!firstPoint) { out += L","; }
+                        firstPoint = false;
+                        out += std::format(L"[{},{},{}]", p.Tick, p.Value, p.Hold);
+                    }
+                    out += L"]}";
+                }
+                out += L"]";
+            }
 
             out += L"]";
         }

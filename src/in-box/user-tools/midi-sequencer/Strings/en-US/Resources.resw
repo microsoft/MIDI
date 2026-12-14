@@ -985,6 +985,12 @@
   <data name="ExportedDawProjectSkippedLanesFormat" xml:space="preserve">
     <value>Exported {0}. MIDI messages left out: {1}. RPN or NRPN lanes left out: {2}.</value>
   </data>
+  <data name="ExportedDawProjectNoteAttributesFormat" xml:space="preserve">
+    <value>Note attributes left out: {0}.</value>
+  </data>
+  <data name="DawProjectStoredCurvesFormat" xml:space="preserve">
+    <value>Note curves kept for DAWproject export but not played over MIDI: {0}.</value>
+  </data>
   <data name="CaptureNotACaptureFormat" xml:space="preserve">
     <value>{0} isn't a capture from MIDI Monitor or the console. In MIDI Monitor, save the capture as CSV and import that.</value>
   </data>
