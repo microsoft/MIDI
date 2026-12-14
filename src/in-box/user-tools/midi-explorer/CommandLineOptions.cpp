@@ -7,59 +7,18 @@
 
 #include "pch.h"
 #include "CommandLineOptions.h"
+#include "MidiAppCommandLine.h"
 
 namespace midiexplorer
 {
+    using ::midiapp::commandline::EqualsIgnoreCase;
+    using ::midiapp::commandline::IsSwitch;
+    using ::midiapp::commandline::IsSwitchNamed;
+    using ::midiapp::commandline::ParseNumberInRange;
+    using ::midiapp::commandline::SwitchName;
+
     namespace
     {
-        bool IsSwitch(std::wstring const& argument) noexcept
-        {
-            return !argument.empty() && (argument[0] == L'-' || argument[0] == L'/');
-        }
-
-        std::wstring NormalizeSwitch(std::wstring const& argument) noexcept
-        {
-            std::wstring value{ argument };
-
-            while (!value.empty() && (value[0] == L'-' || value[0] == L'/'))
-            {
-                value.erase(0, 1);
-            }
-
-            std::transform(value.begin(), value.end(), value.begin(),
-                [](wchar_t ch) { return static_cast<wchar_t>(::towlower(ch)); });
-
-            return value;
-        }
-
-        bool TryParseNumberInRange(std::wstring const& text, uint8_t low, uint8_t high, uint8_t& result) noexcept
-        {
-            if (text.empty() || text.size() > 3)
-            {
-                return false;
-            }
-
-            unsigned value{ 0 };
-
-            for (auto const ch : text)
-            {
-                if (ch < L'0' || ch > L'9')
-                {
-                    return false;
-                }
-
-                value = (value * 10) + static_cast<unsigned>(ch - L'0');
-            }
-
-            if (value < low || value > high)
-            {
-                return false;
-            }
-
-            result = static_cast<uint8_t>(value);
-            return true;
-        }
-
         CommandLineOptions MakeError(std::wstring_view resourceKey, std::wstring_view argument) noexcept
         {
             CommandLineOptions options{};
@@ -102,46 +61,50 @@ namespace midiexplorer
                     continue;
                 }
 
-                auto const name = NormalizeSwitch(argument);
-
-                if (name == L"help" || name == L"h" || name == L"?")
+                if (IsSwitchNamed(argument, L"help") || IsSwitchNamed(argument, L"h") || IsSwitchNamed(argument, L"?"))
                 {
                     options.ShowHelp = true;
                     return options;
                 }
 
-                if (name == L"group" || name == L"g")
+                if (IsSwitchNamed(argument, L"group") || IsSwitchNamed(argument, L"g"))
                 {
                     if (i + 1 >= arguments.size())
                     {
                         return MakeError(L"CommandLineErrorMissingValue", argument);
                     }
 
-                    uint8_t value{ 0 };
+                    auto const value = ParseNumberInRange(arguments[++i], 1, 16);
 
-                    if (!TryParseNumberInRange(arguments[++i], 1, 16, value))
+                    if (!value.has_value())
                     {
                         return MakeError(L"CommandLineErrorInvalidGroup", arguments[i]);
                     }
 
-                    group = value;
+                    group = static_cast<uint8_t>(*value);
                     continue;
                 }
 
-                if (name == L"mode" || name == L"m")
+                if (IsSwitchNamed(argument, L"mode") || IsSwitchNamed(argument, L"m"))
                 {
                     if (i + 1 >= arguments.size())
                     {
                         return MakeError(L"CommandLineErrorMissingValue", argument);
                     }
 
-                    auto const value = NormalizeSwitch(arguments[++i]);
+                    // a leading -, -- or / on the value is ignored, as it always has been
+                    std::wstring_view value{ arguments[++i] };
 
-                    if (value == L"bytes" || value == L"midi1")
+                    if (IsSwitch(value))
+                    {
+                        value = SwitchName(value);
+                    }
+
+                    if (EqualsIgnoreCase(value, L"bytes") || EqualsIgnoreCase(value, L"midi1"))
                     {
                         mode = ScratchPadMode::Midi1Bytes;
                     }
-                    else if (value == L"ump" || value == L"words")
+                    else if (EqualsIgnoreCase(value, L"ump") || EqualsIgnoreCase(value, L"words"))
                     {
                         mode = ScratchPadMode::UmpWords;
                     }
@@ -153,7 +116,7 @@ namespace midiexplorer
                     continue;
                 }
 
-                if (name == L"messages" || name == L"t")
+                if (IsSwitchNamed(argument, L"messages") || IsSwitchNamed(argument, L"t"))
                 {
                     if (i + 1 >= arguments.size())
                     {
@@ -216,28 +179,6 @@ namespace midiexplorer
 
     CommandLineOptions CommandLineOptions::ParseProcessCommandLine() noexcept
     {
-        std::vector<std::wstring> arguments{};
-
-        try
-        {
-            int count{ 0 };
-
-            wil::unique_hlocal_ptr<PWSTR[]> argv{ ::CommandLineToArgvW(::GetCommandLineW(), &count) };
-
-            if (argv)
-            {
-                // skip argv[0], the executable path
-                for (int i = 1; i < count; i++)
-                {
-                    arguments.emplace_back(argv[i]);
-                }
-            }
-        }
-        catch (...)
-        {
-            return MakeError(L"CommandLineErrorGeneral", L"");
-        }
-
-        return Parse(arguments);
+        return Parse(::midiapp::commandline::ProcessArguments());
     }
 }

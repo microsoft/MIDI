@@ -140,7 +140,7 @@ namespace winrt::midi2monitor::implementation
 
                                 strong->m_pipeline.PostNotice(res::FormatString(L"SourceOpenFailedNoticeFormat", std::wstring{ name }));
                             }
-                            MIDI_MONITOR_CATCH_AND_LOG(L"Unable to report an endpoint that wouldn't open.")
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to report an endpoint that wouldn't open.")
                         });
                 });
 
@@ -173,7 +173,7 @@ namespace winrt::midi2monitor::implementation
 
             ApplyMode(advanced, false);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to set up advanced mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up advanced mode.")
     }
 
     _Use_decl_annotations_
@@ -231,7 +231,7 @@ namespace winrt::midi2monitor::implementation
             UpdateStatusLine();
             UpdateWindowTitle();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to switch modes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch modes.")
     }
 
     _Use_decl_annotations_
@@ -248,7 +248,7 @@ namespace winrt::midi2monitor::implementation
 
             ApplyMode(isChecked != nullptr && isChecked.Value(), true);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the mode.")
     }
 
     _Use_decl_annotations_
@@ -259,7 +259,7 @@ namespace winrt::midi2monitor::implementation
             args.Handled(true);
             ApplyMode(!m_advancedMode, true);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to handle the mode shortcut.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the mode shortcut.")
     }
 
     void MainWindow::UpdateAdvancedLayout() noexcept
@@ -323,7 +323,7 @@ namespace winrt::midi2monitor::implementation
 
             MessagesCard().Margin(messagesMargin);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to lay out advanced mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out advanced mode.")
     }
 
     _Use_decl_annotations_
@@ -344,7 +344,7 @@ namespace winrt::midi2monitor::implementation
 
             UpdateAdvancedLayout();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to show or hide the sources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the sources.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -387,7 +387,7 @@ namespace winrt::midi2monitor::implementation
                 }
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the saved sources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the saved sources.")
     }
 
     void MainWindow::PersistSources() noexcept
@@ -414,7 +414,7 @@ namespace winrt::midi2monitor::implementation
 
             native::AppSettings::Current().AdvancedSources(text);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to save the sources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the sources.")
     }
 
     _Use_decl_annotations_
@@ -433,7 +433,7 @@ namespace winrt::midi2monitor::implementation
 
             SessionSourcesInfoBar().IsOpen(true);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to watch the endpoint from the command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to watch the endpoint from the command line.")
     }
 
     _Use_decl_annotations_
@@ -466,7 +466,7 @@ namespace winrt::midi2monitor::implementation
             RebuildChips();
             UpdateCommandStates();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to add to the saved sources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add to the saved sources.")
     }
 
     _Use_decl_annotations_
@@ -487,7 +487,7 @@ namespace winrt::midi2monitor::implementation
             RebuildChips();
             UpdateCommandStates();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to switch to the saved sources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch to the saved sources.")
     }
 
     _Use_decl_annotations_
@@ -538,7 +538,7 @@ namespace winrt::midi2monitor::implementation
                 m_sourceChoices[key] = SourceChoice{ endpointDeviceId, mask };
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the groups for an endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the groups for an endpoint.")
     }
 
     size_t MainWindow::CheckedGroupCount() const noexcept
@@ -583,7 +583,7 @@ namespace winrt::midi2monitor::implementation
                 }
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the groups to listen to.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the groups to listen to.")
     }
 
     // What is open: with Activity lights on, every endpoint for as long as advanced mode shows,
@@ -628,7 +628,7 @@ namespace winrt::midi2monitor::implementation
                 }
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the advanced mode connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the advanced mode connections.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -670,14 +670,14 @@ namespace winrt::midi2monitor::implementation
 
             UpdateDesiredConnections();
 
-            MIDI_MONITOR_LOG_INFO(L"Advanced mode listening started.");
+            MIDIAPP_LOG_INFO(L"Advanced mode listening started.");
 
             UpdateSourceRowStates();
             ApplySourcesSearchAndActivity();
             UpdateCommandStates();
             UpdateWindowTitle();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to start listening.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start listening.")
     }
 
     _Use_decl_annotations_
@@ -707,7 +707,7 @@ namespace winrt::midi2monitor::implementation
             UpdateCommandStates();
             UpdateWindowTitle();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to stop listening.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop listening.")
     }
 
     void MainWindow::ApplyActivitySetting() noexcept
@@ -718,7 +718,7 @@ namespace winrt::midi2monitor::implementation
             UpdateSourceRowStates();
             ApplySourcesSearchAndActivity();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to apply the activity setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the activity setting.")
     }
 
     void MainWindow::RefreshActivityLights() noexcept
@@ -774,7 +774,7 @@ namespace winrt::midi2monitor::implementation
                 ApplySourcesSearchAndActivity();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the activity lights.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the activity lights.")
     }
 
     _Use_decl_annotations_
@@ -790,7 +790,7 @@ namespace winrt::midi2monitor::implementation
             native::AppSettings::Current().OnlySendingEndpoints(OnlySendingToggle().IsOn());
             ApplySourcesSearchAndActivity();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change which endpoints are shown.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change which endpoints are shown.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -819,7 +819,7 @@ namespace winrt::midi2monitor::implementation
 
             args.Handled(true);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to start resizing the sources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start resizing the sources.")
     }
 
     _Use_decl_annotations_
@@ -849,7 +849,7 @@ namespace winrt::midi2monitor::implementation
 
             args.Handled(true);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to resize the sources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize the sources.")
     }
 
     // Also the capture being lost, such as to another window, which ends the drag the same way.
@@ -874,7 +874,7 @@ namespace winrt::midi2monitor::implementation
             // every window opens with the width last dragged to
             native::AppSettings::Current().SourcesPaneWidth(static_cast<uint32_t>(std::lround(m_sourcesPaneWidth)));
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to finish resizing the sources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish resizing the sources.")
     }
 
     // Hidden until the pointer is over it, then a line shows where it is.
@@ -885,7 +885,7 @@ namespace winrt::midi2monitor::implementation
         {
             SourcesSplitterLine().Opacity(1);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to highlight the sources splitter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to highlight the sources splitter.")
     }
 
     _Use_decl_annotations_
@@ -898,6 +898,6 @@ namespace winrt::midi2monitor::implementation
                 SourcesSplitterLine().Opacity(0);
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to clear the sources splitter highlight.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the sources splitter highlight.")
     }
 }

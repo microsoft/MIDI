@@ -88,7 +88,7 @@ namespace winrt::midiglass::implementation
             RebuildOutline();
             UpdateStatusBar();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the page.")
     }
 
     void EditorWindow::RebuildSurface()
@@ -135,7 +135,7 @@ namespace winrt::midiglass::implementation
             UpdateOverlay();
             UpdateOffPageBar();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rebuild the surface.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rebuild the surface.")
     }
 
     // Everything the eye can see inside the canvas region is canvas, and it is the same surface
@@ -264,7 +264,7 @@ namespace winrt::midiglass::implementation
 
             UpdateDeckOverlay();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to color the work area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to color the work area.")
     }
 
     // The theme's scan lines, corner fall-off and faceplate reflection, over the page only.
@@ -289,7 +289,7 @@ namespace winrt::midiglass::implementation
                 SurfaceCanvas(), m_theme, document.PageWidth, document.PageHeight, m_canvasScale,
                 glass::DeckOverlayLayer::AboveControls);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to lay the deck overlay over the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay the deck overlay over the page.")
     }
 
     // The snap grid, on the page only, and only where the eye can resolve it.
@@ -356,7 +356,7 @@ namespace winrt::midiglass::implementation
                 addDots(coarse, 41);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the grid.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the grid.")
     }
 
     void EditorWindow::ApplyCanvasScale()
@@ -431,7 +431,7 @@ namespace winrt::midiglass::implementation
             ZoomInButton().IsEnabled(scale < MaximumCanvasScale);
             ZoomOutButton().IsEnabled(scale > MinimumCanvasScale);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to scale the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scale the canvas.")
     }
 
     // One step is a quarter in or out, which is coarse enough to be worth a click and fine
@@ -562,7 +562,7 @@ namespace winrt::midiglass::implementation
                     }
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start typing a zoom.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start typing a zoom.")
     }
 
     _Use_decl_annotations_
@@ -594,7 +594,7 @@ namespace winrt::midiglass::implementation
 
             ZoomPercentHost().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to finish typing a zoom.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish typing a zoom.")
     }
 
     _Use_decl_annotations_
@@ -908,7 +908,7 @@ namespace winrt::midiglass::implementation
                 }
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the overlay.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the overlay.")
     }
 
     // Where the selected control's label is painting, in page coordinates. The renderer is the
@@ -1025,7 +1025,7 @@ namespace winrt::midiglass::implementation
                     outside == 1 ? L"OffPageMessageOne" : L"OffPageMessage"));
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to update the off page warning.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the off page warning.")
     }
 
     // ---------------------------------------------------------------- hit testing
@@ -1463,7 +1463,7 @@ namespace winrt::midiglass::implementation
 
             OverlayCanvas().CapturePointer(args.Pointer());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to handle a press on the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a press on the canvas.")
     }
 
     _Use_decl_annotations_
@@ -1592,7 +1592,7 @@ namespace winrt::midiglass::implementation
             // move is what made a drag stutter.
             RefreshInspectorGeometry();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to handle a drag on the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a drag on the canvas.")
     }
 
     _Use_decl_annotations_
@@ -1678,7 +1678,7 @@ namespace winrt::midiglass::implementation
                 TryBeginLabelEditAt(m_dragStartPageX, m_dragStartPageY);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to finish a drag on the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a drag on the canvas.")
     }
 
     _Use_decl_annotations_
@@ -1766,7 +1766,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to move the selection with the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the selection with the keyboard.")
     }
 
     // ---------------------------------------------------------------- typing a label in place
@@ -1901,7 +1901,7 @@ namespace winrt::midiglass::implementation
             BeginLabelEdit(id, rect);
             return true;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start typing a label.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start typing a label.")
 
         return false;
     }
@@ -2027,7 +2027,7 @@ namespace winrt::midiglass::implementation
 
             CanvasScroll().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to finish typing a label.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish typing a label.")
     }
 
     // ---------------------------------------------------------------- spacing pills
@@ -2195,7 +2195,7 @@ namespace winrt::midiglass::implementation
                     });
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the spacing pills.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the spacing pills.")
     }
 
     _Use_decl_annotations_
@@ -2276,7 +2276,7 @@ namespace winrt::midiglass::implementation
                         // keyboard wherever the click put it.
                         strong->CanvasScroll().Focus(xaml::FocusState::Programmatic);
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to finish typing a gap.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to finish typing a gap.")
                 });
 
             // Clicking anywhere else keeps what was typed, the way the label box does.
@@ -2298,7 +2298,7 @@ namespace winrt::midiglass::implementation
                             target.SelectAll();
                         }
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to focus the gap box.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to focus the gap box.")
                 });
 
             m_gapEditor = box;
@@ -2307,7 +2307,7 @@ namespace winrt::midiglass::implementation
 
             LabelEditCanvas().Children().Append(box);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start typing a gap.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start typing a gap.")
     }
 
     _Use_decl_annotations_
@@ -2346,7 +2346,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to finish typing a gap.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish typing a gap.")
     }
 
     _Use_decl_annotations_
@@ -2450,7 +2450,7 @@ namespace winrt::midiglass::implementation
                 PageRail().Children().Append(tab);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rebuild the page rail.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rebuild the page rail.")
     }
 
     _Use_decl_annotations_
@@ -2470,7 +2470,7 @@ namespace winrt::midiglass::implementation
             RebuildPageRail();
             RefreshInspector();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the page a control asked for.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the page a control asked for.")
     }
 
     _Use_decl_annotations_

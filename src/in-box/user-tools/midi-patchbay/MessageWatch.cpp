@@ -224,6 +224,19 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
+    std::optional<uint8_t> WatchedChannel(WatchedMessage const& message) noexcept
+    {
+        auto const type = message.Words[0] >> 28;
+        if ((type == 0x2 && message.WordCount >= 1) ||
+            (type == 0x4 && message.WordCount >= 2))
+        {
+            return static_cast<uint8_t>(((message.Words[0] >> 16) & 0x0F) + 1);
+        }
+
+        return std::nullopt;
+    }
+
+    _Use_decl_annotations_
     std::wstring FormatWatchedWords(std::array<uint32_t, 4> const& words, uint8_t wordCount)
     {
         std::wstring text{};

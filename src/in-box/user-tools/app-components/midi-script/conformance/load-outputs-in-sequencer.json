@@ -1,0 +1,10 @@
+{
+  "script": "typo-in-output.js",
+  "host": "sequencer-input",
+  "cases": [
+    {
+      "name": "outputs isn't allowed in the Sequencer",
+      "loadError": "outputs isn't available in this app"
+    }
+  ]
+}

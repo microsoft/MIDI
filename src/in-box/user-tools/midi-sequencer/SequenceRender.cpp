@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "SequenceRender.h"
+#include "GeneratorControls.h"
 #include "Harmony.h"
 #include "HarmonyFollow.h"
 #include "Lyrics.h"
@@ -16,6 +17,7 @@
 #include "SequenceStrum.h"
 #include "SequenceBlockChords.h"
 #include "SequencePattern.h"
+#include "SequencePatternEvents.h"
 #include <algorithm>
 #include <cmath>
 #include <optional>
@@ -39,7 +41,8 @@ namespace midisequencer
             _In_ int64_t tick,
             _In_ RenderedKind kind,
             _In_reads_(count) uint32_t const* words,
-            _In_ uint8_t count)
+            _In_ uint8_t count,
+            _In_ RenderedOrigin origin = RenderedOrigin::Legacy)
         {
             if (messages.size() >= maximum)
             {
@@ -49,6 +52,7 @@ namespace midisequencer
             RenderedMessage message{};
             message.Tick = tick;
             message.Kind = kind;
+            message.Origin = origin;
             message.WordCount = std::min<uint8_t>(count, 4);
             std::copy_n(words, message.WordCount, message.Words.begin());
             messages.push_back(message);
@@ -251,6 +255,9 @@ namespace midisequencer
             auto const fromSteps = clip.Kind == ClipKind::Pattern && clip.Pattern.has_value();
             auto const generated = clip.Kind == ClipKind::Generator && clip.Generator.has_value();
 
+            // A frozen generator plays the pass it was frozen on (design section 72).
+            auto const generatorPass = generated && options.Frozen != nullptr ? options.Frozen->PassToPlay(clip.Id, pass) : pass;
+
             auto const addNote = [&](Note const& note)
             {
                 uint32_t words[2]{};
@@ -267,11 +274,49 @@ namespace midisequencer
             // Whether this clip plays anything differently for the row, so the rest skip the work.
             auto const follows = ClipFollowsKey(clip) || (generated && clip.Generator->ChordTones);
 
+            // Live transpose (design section 66): a generator that reads the row reads it moved by
+            // the shift and voices from that, so its notes aren't moved again. Everything else is
+            // made as written and moved by the engine. A chord from the keyboard (section 69)
+            // replaces the row's chord for every track, moved or not.
+            LiveHarmony live{};
+            live.Chord = options.LiveChord;
+            live.ChordStart = options.LiveChordStart;
+            live.ChordsEndBy = options.ChordsEndBy;
+            live.ShiftInScaleSteps = options.HarmonyShiftInScaleSteps;
+            live.NoTransposeKey = options.NoTransposeKey;
+
+            // By scale steps (section 70), the key stays where it is, so a generator that reads
+            // only the key makes its notes in it and the engine moves them by steps.
+            auto const readsKey = generated && GeneratorReadsSongKey(sequence, clip, songTick(passStart), live);
+            auto const keyShifted = readsKey && !options.HarmonyShiftInScaleSteps;
+            auto keyLive = live;
+            keyLive.Shift = keyShifted ? options.HarmonyShift : 0;
+
+            // The arpeggiator, the Strum and Block chords: keys held are played as they're played,
+            // and chords from the row are read moved. Only another track's notes are moved after.
+            auto chordsLive = live;
+            chordsLive.Shift = generated && clip.Generator->ArpSource != ArpeggiatorSource::Track ? options.HarmonyShift : 0;
+            auto const skipsMove = generated && (clip.Generator->Type == GeneratorType::Arpeggiator || clip.Generator->Type == GeneratorType::Strum ||
+                clip.Generator->Type == GeneratorType::BlockChords) ? clip.Generator->ArpSource != ArpeggiatorSource::Track : keyShifted;
+
+            // Notes made from the row's chords end where a new chord from the keyboard starts.
+            auto const readsChords = generated && clip.Generator->ArpSource == ArpeggiatorSource::Chords && (clip.Generator->Type == GeneratorType::Arpeggiator ||
+                clip.Generator->Type == GeneratorType::Strum || clip.Generator->Type == GeneratorType::BlockChords);
+
+            auto const markSkips = [&messages, skipsMove, readsChords](size_t first)
+            {
+                for (auto i = first; (skipsMove || readsChords) && i < messages.size(); ++i)
+                {
+                    messages[i].SkipsLiveTranspose = messages[i].SkipsLiveTranspose || skipsMove;
+                    messages[i].ReadsChords = readsChords;
+                }
+            };
+
             // A pattern's or a generator's notes follow the row where they're written, then Humanize
             // moves them (SequenceHumanize.h).
             std::function<Note(Note const&)> const prepare = [&](Note const& note)
             {
-                return AsPlayed(sequence, clip, note, songTick(note.Tick));
+                return AsPlayed(sequence, clip, note, songTick(note.Tick), keyLive);
             };
 
             HumanizeContext const humanize{ &sequence, options.SongTick, follows ? &prepare : nullptr };
@@ -284,11 +329,18 @@ namespace midisequencer
                     Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount);
                 };
 
-                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent);
+                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent, options.Fill);
+
+                // The pattern's event lanes send their own messages, tagged so chase leaves them
+                // out and so they sort after the other messages at their tick.
+                ForEachPatternEvent(clip, passStart, passEnd, pass, windowStart, windowEnd, [&](ClipEvent const& event)
+                {
+                    Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount, RenderedOrigin::PatternEventStep);
+                }, &humanize, options.Fill);
             }
             else if (generated && clip.Generator->Type == GeneratorType::Arpeggiator)
             {
-                ForEachArpeggiatorNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, options.Arpeggiator, [&](Note const& note)
+                ForEachArpeggiatorNote(sequence, clip, passStart, passEnd, generatorPass, windowStart, windowEnd, options.Arpeggiator, [&](Note const& note)
                 {
                     auto const first = messages.size();
                     addNote(note);
@@ -297,14 +349,16 @@ namespace midisequencer
                     {
                         messages[i].Arpeggiated = true;
                     }
-                }, options.SongTick);
+
+                    markSkips(first);
+                }, options.SongTick, chordsLive);
             }
             else if (generated && clip.Generator->Type == GeneratorType::Strum)
             {
                 // Played from keys held, it's recorded as it plays, as an arpeggiator's notes are.
                 auto const fromKeys = PlaysHeldKeys(clip);
 
-                ForEachStrumNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, [&](Note const& note)
+                ForEachStrumNote(sequence, clip, passStart, passEnd, generatorPass, windowStart, windowEnd, [&](Note const& note)
                 {
                     auto const first = messages.size();
                     addNote(note);
@@ -313,11 +367,18 @@ namespace midisequencer
                     {
                         messages[i].Arpeggiated = true;
                     }
-                }, options.SongTick, options.Arpeggiator);
+
+                    markSkips(first);
+                }, options.SongTick, options.Arpeggiator, chordsLive);
             }
             else if (generated && clip.Generator->Type == GeneratorType::BlockChords)
             {
-                ForEachBlockChordNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, addNote, options.SongTick);
+                ForEachBlockChordNote(sequence, clip, passStart, passEnd, generatorPass, windowStart, windowEnd, [&](Note const& note)
+                {
+                    auto const first = messages.size();
+                    addNote(note);
+                    markSkips(first);
+                }, options.SongTick, chordsLive);
             }
             else if (generated)
             {
@@ -326,8 +387,10 @@ namespace midisequencer
 
                 // Song key plays the pass in the key where it starts. Chord tones (in prepare) moves
                 // the notes that start a beat to the chord playing then.
-                auto const inKey = ClipInSongKey(sequence, clip, songTick(passStart));
-                ForEachGeneratorNote(inKey ? *inKey : clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &listen, &humanize);
+                auto const inKey = ClipInSongKey(sequence, clip, songTick(passStart), keyLive);
+                auto const first = messages.size();
+                ForEachGeneratorNote(inKey ? *inKey : clip, passStart, passEnd, generatorPass, windowStart, windowEnd, true, addNote, &listen, &humanize);
+                markSkips(first);
             }
 
             // A note comes out with its end, even when the end is past the window. The engine holds
@@ -505,13 +568,19 @@ namespace midisequencer
     _Use_decl_annotations_
     void BuildLaneMessage(AutomationLane const& lane, uint32_t value, uint32_t* words) noexcept
     {
-        auto const channel = static_cast<uint32_t>(lane.Channel & 0x0F) << 16;
-        auto const bank = static_cast<uint32_t>((lane.Number >> 7) & 0x7F);
-        auto const index = static_cast<uint32_t>(lane.Number & 0x7F);
+        BuildTargetMessage(lane.Target, lane.Number, lane.Channel, value, words);
+    }
+
+    _Use_decl_annotations_
+    void BuildTargetMessage(LaneTarget target, uint16_t number, uint8_t channelNumber, uint32_t value, uint32_t* words) noexcept
+    {
+        auto const channel = static_cast<uint32_t>(channelNumber & 0x0F) << 16;
+        auto const bank = static_cast<uint32_t>((number >> 7) & 0x7F);
+        auto const index = static_cast<uint32_t>(number & 0x7F);
 
         words[1] = value;
 
-        switch (lane.Target)
+        switch (target)
         {
         case LaneTarget::PitchBend:
             words[0] = 0x40E00000u | channel;
@@ -610,10 +679,7 @@ namespace midisequencer
         }
 
         std::stable_sort(messages.begin() + static_cast<ptrdiff_t>(firstNew), messages.end(),
-            [](RenderedMessage const& a, RenderedMessage const& b)
-            {
-                return a.Tick != b.Tick ? a.Tick < b.Tick : a.Kind < b.Kind;
-            });
+            [](RenderedMessage const& a, RenderedMessage const& b) { return RenderedBefore(a, b); });
     }
 
     _Use_decl_annotations_
@@ -648,6 +714,19 @@ namespace midisequencer
         }
         catch (...)
         {
+        }
+
+        return end;
+    }
+
+    _Use_decl_annotations_
+    int64_t ArrangementEndTick(Sequence const& sequence) noexcept
+    {
+        auto end = SequenceEndTick(sequence);
+
+        if (sequence.Harmony.has_value() && !sequence.Harmony->Hidden)
+        {
+            end = std::max(end, HarmonyEndTick(*sequence.Harmony));
         }
 
         return end;

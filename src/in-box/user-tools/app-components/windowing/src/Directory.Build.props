@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared by every project under src: one output folder per platform and configuration.
+
+     The docking view needs CommandKit. Its location comes from a SharedComponents.props in this folder or one
+     above it (CommandKitProps), or from a CommandKitProps property set before the build. The output roots can
+     come from there too (see ..\Windowing.props). -->
+<Project>
+  <PropertyGroup>
+    <SharedComponentsProps Condition="'$(SharedComponentsProps)' == ''">$([MSBuild]::GetPathOfFileAbove('SharedComponents.props', '$(MSBuildThisFileDirectory)'))</SharedComponentsProps>
+  </PropertyGroup>
+  <Import Project="$(SharedComponentsProps)" Condition="'$(SharedComponentsImported)' != 'true' and '$(SharedComponentsProps)' != '' and Exists('$(SharedComponentsProps)')" />
+  <Import Project="$(MSBuildThisFileDirectory)..\Windowing.props" Condition="'$(WindowingRoot)' == ''" />
+  <Import Project="$(CommandKitProps)" Condition="'$(CommandKitRoot)' == '' and '$(CommandKitProps)' != '' and Exists('$(CommandKitProps)')" />
+  <PropertyGroup>
+    <OutDir>$(WindowingOutRoot)$(Platform)\$(Configuration)\$(MSBuildProjectName)\</OutDir>
+    <IntDir>$(WindowingObjRoot)$(Platform)\$(Configuration)\$(MSBuildProjectName)\</IntDir>
+    <GeneratedFilesDir>$(IntDir)GeneratedFiles\</GeneratedFilesDir>
+  </PropertyGroup>
+  <Target Name="WindowingNeedsCommandKit" BeforeTargets="PrepareForBuild" Condition="'$(CommandKitRoot)' == ''">
+    <Error Text="CommandKit wasn't found. Put a SharedComponents.props that sets CommandKitProps in this folder or one above it, or set CommandKitProps to the path of CommandKit.props." />
+  </Target>
+</Project>

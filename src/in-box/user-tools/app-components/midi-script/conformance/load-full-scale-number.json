@@ -1,0 +1,10 @@
+{
+  "script": "load-full-scale-number.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "Nothing is converted: fullScale: 1 is an error",
+      "loadError": "fullScale has to be true or false"
+    }
+  ]
+}

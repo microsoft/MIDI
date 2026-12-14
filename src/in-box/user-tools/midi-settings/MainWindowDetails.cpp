@@ -185,7 +185,7 @@ namespace winrt::midisettings::implementation
 
             co_await ShowEndpointDetailAsync(item.EndpointDeviceId());
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the endpoint details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the endpoint details.")
     }
 
     _Use_decl_annotations_
@@ -211,7 +211,7 @@ namespace winrt::midisettings::implementation
                 StatusText().Text({});
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to start the monitor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the monitor.")
     }
 
     _Use_decl_annotations_
@@ -232,7 +232,7 @@ namespace winrt::midisettings::implementation
 
             SendPanicAsync(winrt::unbox_value_or<winrt::hstring>(button.Tag(), winrt::hstring{}));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to send MIDI panic.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send MIDI panic.")
 
         co_return;
     }
@@ -297,7 +297,7 @@ namespace winrt::midisettings::implementation
                 DetailStatusText().Text(message);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to send MIDI panic.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send MIDI panic.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -353,7 +353,7 @@ namespace winrt::midisettings::implementation
                 }
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the endpoint details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the endpoint details.")
     }
 
     _Use_decl_annotations_
@@ -469,7 +469,7 @@ namespace winrt::midisettings::implementation
 
             DetailMonitorButton().IsEnabled(native::IsMonitoringAvailable());
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the endpoint properties.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the endpoint properties.")
     }
 
     void MainWindow::RefreshDetailPorts() noexcept
@@ -526,7 +526,7 @@ namespace winrt::midisettings::implementation
             DetailNoDestinationPortsText().Visibility(m_destinationPortItems.Size() == 0 ?
                 xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to list the MIDI 1.0 ports.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the MIDI 1.0 ports.")
     }
 
     _Use_decl_annotations_
@@ -542,7 +542,7 @@ namespace winrt::midisettings::implementation
 
             DetailStatusText().Text(res::GetString(L"EndpointIdCopied"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to copy the endpoint id.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the endpoint id.")
     }
 
     _Use_decl_annotations_
@@ -553,7 +553,7 @@ namespace winrt::midisettings::implementation
             DetailStatusText().Text(native::LaunchMonitorForEndpoint(m_detailEndpointId) ?
                 winrt::hstring{} : res::GetString(L"MonitorLaunchFailed"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to start the monitor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the monitor.")
     }
 
     _Use_decl_annotations_
@@ -565,7 +565,7 @@ namespace winrt::midisettings::implementation
         {
             SendPanicAsync(m_detailEndpointId);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to send MIDI panic.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send MIDI panic.")
 
         co_return;
     }
@@ -581,7 +581,7 @@ namespace winrt::midisettings::implementation
 
             EndpointDetailDialog().Hide();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to open the customization dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the customization dialog.")
 
         co_return;
     }
@@ -790,7 +790,7 @@ namespace winrt::midisettings::implementation
 
             RefreshEndpointList();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to customize the endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to customize the endpoint.")
     }
 
     void MainWindow::UpdateCustomizeImagePreview() noexcept
@@ -824,7 +824,7 @@ namespace winrt::midisettings::implementation
                 CustomizeImagePreview().Source(bitmap);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the picture.")
     }
 
     _Use_decl_annotations_
@@ -855,7 +855,7 @@ namespace winrt::midisettings::implementation
 
             UpdateCustomizeImagePreview();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to choose a picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a picture.")
     }
 
     _Use_decl_annotations_
@@ -869,6 +869,6 @@ namespace winrt::midisettings::implementation
 
             UpdateCustomizeImagePreview();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to clear the picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the picture.")
     }
 }

@@ -273,7 +273,7 @@ namespace winrt::midi2monitor::implementation
                 winrt::Windows::ApplicationModel::DataTransfer::Clipboard::SetContent(package);
                 winrt::Windows::ApplicationModel::DataTransfer::Clipboard::Flush();
             }
-            MIDI_MONITOR_CATCH_AND_LOG(L"Unable to place the selection on the clipboard.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to place the selection on the clipboard.")
         }
     }
 
@@ -311,7 +311,7 @@ namespace winrt::midi2monitor::implementation
                     return left.Sequence < right.Sequence;
                 });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the selected messages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected messages.")
 
         return records;
     }
@@ -340,7 +340,7 @@ namespace winrt::midi2monitor::implementation
             DeselectAllMenuItem().IsEnabled(MessagesListView().SelectedItems().Size() > 0);
             ClearCaptureMenuItem().IsEnabled(rowCount > 0);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to prepare the message context menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the message context menu.")
     }
 
     _Use_decl_annotations_
@@ -362,7 +362,7 @@ namespace winrt::midi2monitor::implementation
                 {
                     strong->MessagesListView().SelectAll();
                 }
-                MIDI_MONITOR_CATCH_AND_LOG(L"Unable to select every message.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to select every message.")
             });
     }
 
@@ -373,7 +373,7 @@ namespace winrt::midi2monitor::implementation
         {
             MessagesListView().SelectedItems().Clear();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to clear the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the selection.")
     }
 
     _Use_decl_annotations_
@@ -438,7 +438,7 @@ namespace winrt::midi2monitor::implementation
                 list.SelectRange(xaml::Data::ItemIndexRange(static_cast<int32_t>(runStart), runLength));
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to select the SysEx messages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select the SysEx messages.")
     }
 
     _Use_decl_annotations_
@@ -497,6 +497,6 @@ namespace winrt::midi2monitor::implementation
                 element = media::VisualTreeHelper::GetParent(element);
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the selection for the context menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the selection for the context menu.")
     }
 }

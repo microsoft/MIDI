@@ -231,8 +231,18 @@ namespace winrt::midisequencer::implementation
         }
 
         // A start-up message in words, such as "Volume 100" or "Pan L24". Anything else shows as
-        // its words in hex.
-        std::wstring DescribeStartupMessage(seq::ClipEvent const& message)
+        // its words in hex. A controller with a name also has its level, for a bar like the
+        // mixer's: 0 to 1, or for pan from the middle, where 0.5 is the center.
+        struct StartupLine
+        {
+            std::wstring Text{};
+            std::wstring Name{};
+            std::wstring Value{};
+            std::optional<double> Level{};
+            bool FromCenter{ false };
+        };
+
+        StartupLine DescribeStartupMessage(seq::ClipEvent const& message)
         {
             auto const type = message.WordCount > 0 ? message.Words[0] >> 28 : 0;
             auto const word0 = message.Words[0];
@@ -252,7 +262,6 @@ namespace winrt::midisequencer::implementation
                     {
                     case 1: key = L"ControllerModulation"; break;
                     case 7: key = L"MixerVolume"; break;
-                    case 10: return std::wstring{ res::FormatString(L"StartupControllerFormat", res::GetString(L"MixerPan"), PanText(value)) };
                     case 11: key = L"MixerExpression"; break;
                     case 64: key = L"ControllerSustain"; break;
                     case 91: key = L"MixerReverb"; break;
@@ -261,34 +270,50 @@ namespace winrt::midisequencer::implementation
                     default: break;
                     }
 
-                    if (key != nullptr)
+                    if (controller == 10)
                     {
-                        return std::wstring{ res::FormatString(L"StartupControllerFormat", res::GetString(key), value) };
+                        StartupLine line{};
+                        line.Name = std::wstring{ res::GetString(L"MixerPan") };
+                        line.Value = PanText(value);
+                        line.Text = std::wstring{ res::FormatString(L"StartupControllerFormat", line.Name, line.Value) };
+                        line.Level = value < 64 ? value / 128.0 : 0.5 + (value - 64) / 126.0;
+                        line.FromCenter = true;
+                        return line;
                     }
 
-                    return std::wstring{ res::FormatString(L"StartupControllerNumberFormat", controller, value) };
+                    if (key != nullptr)
+                    {
+                        StartupLine line{};
+                        line.Name = std::wstring{ res::GetString(key) };
+                        line.Value = std::to_wstring(value);
+                        line.Text = std::wstring{ res::FormatString(L"StartupControllerFormat", line.Name, value) };
+                        line.Level = value / 127.0;
+                        return line;
+                    }
+
+                    return StartupLine{ std::wstring{ res::FormatString(L"StartupControllerNumberFormat", controller, value) } };
                 }
 
                 if (status == 0xD)
                 {
                     auto const value = midi2 ? (message.Words[1] >> 25) : ((word0 >> 8) & 0x7F);
-                    return std::wstring{ res::FormatString(L"StartupPressureFormat", value) };
+                    return StartupLine{ std::wstring{ res::FormatString(L"StartupPressureFormat", value) } };
                 }
 
                 if (status == 0xE)
                 {
                     // From the middle, which is where a bend rests.
                     auto const bend = midi2 ? static_cast<int64_t>(message.Words[1] >> 18) : static_cast<int64_t>(((word0 & 0x7F) << 7) | ((word0 >> 8) & 0x7F));
-                    return std::wstring{ res::FormatString(L"StartupPitchBendFormat", bend - 8192) };
+                    return StartupLine{ std::wstring{ res::FormatString(L"StartupPitchBendFormat", bend - 8192) } };
                 }
             }
 
             if (type == 0x3)
             {
-                return std::wstring{ res::GetString(L"StartupSystemExclusive") };
+                return StartupLine{ std::wstring{ res::GetString(L"StartupSystemExclusive") } };
             }
 
-            return seq::UmpToText(message);
+            return StartupLine{ seq::UmpToText(message) };
         }
     }
 
@@ -383,7 +408,8 @@ namespace winrt::midisequencer::implementation
 
             SoundButton().IsEnabled(!track->Destination.Endpoint.IsEmpty());
 
-            // The rest of the start-up messages, in words. The sound is on the button above.
+            // The rest of the start-up messages. The sound is on the button above. A level, such
+            // as volume or reverb, is drawn the way the mixer draws it; anything else in words.
             StartupList().Children().Clear();
 
             for (auto const& message : track->Startup)
@@ -393,8 +419,17 @@ namespace winrt::midisequencer::implementation
                     continue;
                 }
 
+                auto const described = DescribeStartupMessage(message);
+
+                if (described.Level.has_value())
+                {
+                    StartupList().Children().Append(MakeStartupLevelRow(winrt::hstring{ described.Name }, winrt::hstring{ described.Value },
+                        *described.Level, described.FromCenter, winrt::hstring{ described.Text }));
+                    continue;
+                }
+
                 controls::TextBlock line{};
-                line.Text(winrt::hstring{ DescribeStartupMessage(message) });
+                line.Text(winrt::hstring{ described.Text });
                 line.FontSize(12);
                 line.TextWrapping(xaml::TextWrapping::Wrap);
                 StartupList().Children().Append(line);
@@ -410,7 +445,7 @@ namespace winrt::midisequencer::implementation
                 StartupList().Children().Append(none);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the track's sound.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the track's sound.")
     }
 
     _Use_decl_annotations_
@@ -452,7 +487,7 @@ namespace winrt::midisequencer::implementation
                 selected = static_cast<int32_t>(items.Size());
             }
 
-            items.Append(winrt::make<appshared::implementation::NamedChoice>(winrt::hstring{ choice.Name }, static_cast<int32_t>(i)));
+            items.Append(midiapp::MakeChoice(winrt::hstring{ choice.Name }, static_cast<int32_t>(i)));
         }
 
         state.Updating = true;
@@ -495,12 +530,12 @@ namespace winrt::midisequencer::implementation
 
         state.Updating = true;
         state.CategoryBox.Items().Clear();
-        state.CategoryBox.Items().Append(winrt::box_value(res::GetString(L"SoundCategoryAll")));
+        midiapp::AppendChoice(state.CategoryBox.Items(), res::GetString(L"SoundCategoryAll"));
         int32_t selected{ 0 };
 
         for (size_t i = 0; i < state.Categories.size(); ++i)
         {
-            state.CategoryBox.Items().Append(winrt::box_value(winrt::hstring{ state.Categories[i] }));
+            midiapp::AppendChoice(state.CategoryBox.Items(), winrt::hstring{ state.Categories[i] });
 
             if (state.Categories[i] == state.Category)
             {
@@ -547,6 +582,7 @@ namespace winrt::midisequencer::implementation
         {
             try
             {
+                auto const song = strong->m_document.Id();
                 auto const track = seq::FindTrack(strong->m_doc, strong->m_inspectorTrackId);
 
                 if (track == nullptr || track->IsFolder || track->Destination.Endpoint.IsEmpty())
@@ -878,7 +914,8 @@ namespace winrt::midisequencer::implementation
 
                 if (result == controls::ContentDialogResult::Primary)
                 {
-                    if (!(chosen == state->Original) || (chosen.Set && state->CurrentName != state->OriginalName))
+                    if ((!(chosen == state->Original) || (chosen.Set && state->CurrentName != state->OriginalName)) &&
+                        strong->StillApplies(L"device.sound", seq::EditPreconditions{ .Document = song }))
                     {
                         auto const id = state->TrackId;
                         auto const channel = state->Channel;
@@ -904,7 +941,7 @@ namespace winrt::midisequencer::implementation
                     strong->SendNow(state->Destination, message.Words.data(), message.WordCount);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the sound dialog.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the sound dialog.")
         }(get_strong());
     }
 
@@ -981,7 +1018,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the MIDI-CI connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI-CI connections.")
     }
 
     _Use_decl_annotations_
@@ -1055,7 +1092,7 @@ namespace winrt::midisequencer::implementation
                 OnDeviceSounds(key, midiapp::ProgramListResult::NoResponse, {});
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask a device for its sounds.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask a device for its sounds.")
     }
 
     _Use_decl_annotations_
@@ -1111,6 +1148,6 @@ namespace winrt::midisequencer::implementation
 
             state->Status.StartBringIntoView();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a device's sounds.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a device's sounds.")
     }
 }

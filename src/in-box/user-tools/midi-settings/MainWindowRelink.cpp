@@ -285,7 +285,7 @@ namespace winrt::midisettings::implementation
 
             OrphanedCustomizationsBar().IsOpen(true);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to check for saved settings with no matching device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check for saved settings with no matching device.")
     }
 
 
@@ -430,7 +430,7 @@ namespace winrt::midisettings::implementation
                 co_await ForgetSelectedCustomizationAsync();
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the saved settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the saved settings.")
     }
 
 
@@ -589,7 +589,7 @@ namespace winrt::midisettings::implementation
                 ? res::GetString(L"RelinkNoCandidates")
                 : res::GetString(hasClearWinner ? L"RelinkChooseCandidate" : L"RelinkNoClearMatch"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to list the endpoints this customization could move to.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the endpoints this customization could move to.")
     }
 
 
@@ -697,7 +697,7 @@ namespace winrt::midisettings::implementation
 
             co_await RefreshOrphanedCustomizationsAsync();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to move the saved settings onto the endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the saved settings onto the endpoint.")
     }
 
 
@@ -760,6 +760,6 @@ namespace winrt::midisettings::implementation
                 co_await RefreshOrphanedCustomizationsAsync();
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to delete the saved settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the saved settings.")
     }
 }

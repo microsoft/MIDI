@@ -17,10 +17,11 @@
 #include "midi_message_table.h"
 #include "monitor_command.h"
 #include "pickers.h"
+#include "receive_handler_drain.h"
 #include "strings.h"
 #include "text_entry_prompt.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {
@@ -156,6 +157,8 @@ namespace midi2console
                 Styled(captureWriter.ResolvedFileName(), fileNameTextStyle)));
         }
 
+        ReceiveHandlerDrain handlerDrain;
+
         MessageQueue queue;
 
         std::atomic<uint32_t> messageIndex{ 0 };
@@ -165,6 +168,13 @@ namespace midi2console
             [&](midi2::IMidiMessageReceivedEventSource const& /*sender*/,
                 midi2::MidiMessageReceivedEventArgs const& args)
             {
+                auto const handlerScope = handlerDrain.Enter();
+
+                if (!handlerScope.ShouldRun())
+                {
+                    return;
+                }
+
                 ReceivedMidiMessage message{};
 
                 message.NumWords = args.FillWords(message.Word0, message.Word1, message.Word2, message.Word3);
@@ -199,6 +209,7 @@ namespace midi2console
         auto const revokeMessageReceived = wil::scope_exit([&]
         {
             connection.MessageReceived(messageReceivedToken);
+            handlerDrain.StopAndDrain();
         });
 
         if (!connection.Open())

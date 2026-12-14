@@ -123,7 +123,7 @@ namespace winrt::miditroubleshooter::implementation
 
             SetState(State::Idle);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up the DPC latency check page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the DPC latency check page.")
     }
 
     void LatencyCheckPanel::OnShown() noexcept
@@ -135,7 +135,7 @@ namespace winrt::miditroubleshooter::implementation
                 CheckLeftoverSessionAsync();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to prepare the DPC latency check page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the DPC latency check page.")
     }
 
     // A session left behind by a copy of this app that was ended in the middle of a check is
@@ -188,7 +188,7 @@ namespace winrt::miditroubleshooter::implementation
                 LeftoverBar().IsOpen(false);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to check for a DPC latency check session left running.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check for a DPC latency check session left running.")
     }
 
     void LatencyCheckPanel::Shutdown() noexcept
@@ -222,7 +222,7 @@ namespace winrt::miditroubleshooter::implementation
                 running->Abandon();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the DPC latency check.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the DPC latency check.")
     }
 
     _Use_decl_annotations_
@@ -255,7 +255,7 @@ namespace winrt::miditroubleshooter::implementation
             SaveReportButton().IsEnabled(haveReport);
             CopyReportButton().IsEnabled(haveReport);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the DPC latency check page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the DPC latency check page.")
     }
 
     void LatencyCheckPanel::StartTimer() noexcept
@@ -279,7 +279,7 @@ namespace winrt::miditroubleshooter::implementation
 
             m_timer.Start();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to start the DPC latency check timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the DPC latency check timer.")
     }
 
     void LatencyCheckPanel::StopTimer() noexcept
@@ -291,7 +291,7 @@ namespace winrt::miditroubleshooter::implementation
                 m_timer.Stop();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the DPC latency check timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the DPC latency check timer.")
     }
 
     void LatencyCheckPanel::OnTimerTick() noexcept
@@ -325,7 +325,7 @@ namespace winrt::miditroubleshooter::implementation
                 FinishAsync();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show how the DPC latency check is going.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show how the DPC latency check is going.")
     }
 
     void LatencyCheckPanel::ShowLiveStatus() noexcept
@@ -364,7 +364,7 @@ namespace winrt::miditroubleshooter::implementation
                     latency::text::Count(status.TestLateMoments),
                     latency::text::Milliseconds(status.LongestWaitMicroseconds)));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the DPC latency check's progress.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the DPC latency check's progress.")
     }
 
     _Use_decl_annotations_
@@ -454,7 +454,7 @@ namespace winrt::miditroubleshooter::implementation
             ShowLiveStatus();
             StartTimer();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to start the DPC latency check.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the DPC latency check.")
     }
 
     _Use_decl_annotations_
@@ -526,7 +526,7 @@ namespace winrt::miditroubleshooter::implementation
                 res::GetString(L"LatencyStatusDoneShort") :
                 res::GetString(L"LatencyStatusDone"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to finish the DPC latency check.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish the DPC latency check.")
     }
 
     _Use_decl_annotations_
@@ -548,7 +548,7 @@ namespace winrt::miditroubleshooter::implementation
 
             AnalyzeFileAsync(path);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open a trace file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a trace file.")
     }
 
     _Use_decl_annotations_
@@ -561,7 +561,7 @@ namespace winrt::miditroubleshooter::implementation
                 AnalyzeFileAsync(path);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open the trace file from the command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the trace file from the command line.")
     }
 
     _Use_decl_annotations_
@@ -630,7 +630,7 @@ namespace winrt::miditroubleshooter::implementation
             ShowOutcome(outcome);
             StatusText().Text(res::GetString(L"LatencyStatusDone"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the trace file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the trace file.")
     }
 
     _Use_decl_annotations_
@@ -664,7 +664,7 @@ namespace winrt::miditroubleshooter::implementation
                 SetState(State::Idle);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to look up function names for the DPC latency check.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to look up function names for the DPC latency check.")
     }
 
     _Use_decl_annotations_
@@ -696,7 +696,7 @@ namespace winrt::miditroubleshooter::implementation
 
             m_host.ShowReport(std::move(loaded));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the DPC latency report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the DPC latency report.")
     }
 
     _Use_decl_annotations_
@@ -735,7 +735,7 @@ namespace winrt::miditroubleshooter::implementation
                 res::FormatString(L"LatencyReportSavedFormat", path) :
                 res::FormatString(L"LatencyReportSaveFailedFormat", path));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to save the DPC latency report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the DPC latency report.")
     }
 
     _Use_decl_annotations_
@@ -755,7 +755,7 @@ namespace winrt::miditroubleshooter::implementation
 
             StatusText().Text(res::GetString(L"LatencyReportCopied"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to copy the DPC latency report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the DPC latency report.")
     }
 
     _Use_decl_annotations_
@@ -775,7 +775,7 @@ namespace winrt::miditroubleshooter::implementation
                 ::ILFree(item);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the trace file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the trace file.")
     }
 
     HWND LatencyCheckPanel::WindowHandle() const noexcept
@@ -839,7 +839,7 @@ namespace winrt::miditroubleshooter::implementation
 
             return std::wstring{ path.get() };
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the save dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the save dialog.")
 
         return {};
     }
@@ -890,7 +890,7 @@ namespace winrt::miditroubleshooter::implementation
 
             return std::wstring{ path.get() };
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the open dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the open dialog.")
 
         return {};
     }

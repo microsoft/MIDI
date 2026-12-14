@@ -98,7 +98,7 @@ namespace winrt::midipatchbay::implementation
             AddEndpointButton().IsEnabled(true);
             CreateLoopbackButton().IsEnabled(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the patch header.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the patch header.")
     }
 
     _Use_decl_annotations_
@@ -119,7 +119,7 @@ namespace winrt::midipatchbay::implementation
             patchbay::PatchLibrary::Current().SetRouting(m_patchKey, isChecked && isChecked.Value());
             UpdatePatchHeader();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change whether the patch is routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the patch is routing.")
     }
 
     _Use_decl_annotations_
@@ -170,7 +170,7 @@ namespace winrt::midipatchbay::implementation
             patchbay::PatchLibrary::Current().Changed(m_patchKey, false);
             UpdatePatchHeader();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change whether the patch starts automatically.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the patch starts automatically.")
     }
 
     _Use_decl_annotations_
@@ -183,7 +183,7 @@ namespace winrt::midipatchbay::implementation
         {
             g_autoStartNoticeDismissed.insert(m_patchKey);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the automatic start notice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the automatic start notice.")
     }
 
     _Use_decl_annotations_
@@ -196,7 +196,7 @@ namespace winrt::midipatchbay::implementation
         {
             g_conversionNoticeDismissed.insert(m_patchKey);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the conversion notice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the conversion notice.")
     }
 
     _Use_decl_annotations_
@@ -222,7 +222,7 @@ namespace winrt::midipatchbay::implementation
                 LOG_IF_FAILED(::SHOpenFolderAndSelectItems(item.get(), 0, nullptr, 0));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the earlier version of the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the earlier version of the patch.")
     }
 
     void MainWindow::UpdateConversionNotice() noexcept
@@ -287,7 +287,7 @@ namespace winrt::midipatchbay::implementation
 
             ConversionBar().IsOpen(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the conversion notice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the conversion notice.")
     }
 
     void MainWindow::OnActivity() noexcept
@@ -310,7 +310,7 @@ namespace winrt::midipatchbay::implementation
 
             ServiceBar().IsOpen(!patchbay::EndpointCatalog::Current().IsServiceAvailable());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the latest activity.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the latest activity.")
     }
 
     void MainWindow::UpdateStatusStrip() noexcept
@@ -389,7 +389,7 @@ namespace winrt::midipatchbay::implementation
                 StatusLoopText().Text(resources::GetString(L"StatusNoLoopsDetected"));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the status strip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the status strip.")
     }
 
     void MainWindow::UpdateMessages() noexcept
@@ -505,7 +505,7 @@ namespace winrt::midipatchbay::implementation
             OfflineBar().Message(resources::FormatString(L"OfflineMessageFormat", names));
             OfflineBar().IsOpen(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the messages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the messages.")
     }
 
     _Use_decl_annotations_
@@ -523,6 +523,6 @@ namespace winrt::midipatchbay::implementation
             StatusBar().Message(message);
             StatusBar().IsOpen(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a status message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a status message.")
     }
 }

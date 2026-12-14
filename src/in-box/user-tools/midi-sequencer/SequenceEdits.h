@@ -215,4 +215,10 @@ namespace midisequencer
 
     // Showing or hiding the Meter row.
     std::unique_ptr<SequenceChange> MakeMeterRowChange(_In_ bool before, _In_ bool after);
+
+    // Learning or forgetting a controller for Intensity or Variation (design section 75).
+    std::unique_ptr<SequenceChange> MakeSequenceControllersChange(_In_ std::vector<ControllerMapping> before, _In_ std::vector<ControllerMapping> after);
+
+    // Saving, renaming, updating or deleting a performance state (design section 80).
+    std::unique_ptr<SequenceChange> MakePerformanceStatesChange(_In_ std::vector<PerformanceState> before, _In_ std::vector<PerformanceState> after);
 }

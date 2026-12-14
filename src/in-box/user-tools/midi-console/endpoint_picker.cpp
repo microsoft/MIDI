@@ -15,7 +15,7 @@
 #include "pickers.h"
 #include "strings.h"
 
-namespace midi2console
+namespace midiconsole
 {
     EndpointPickerResult PickEndpoint(_In_ std::string_view prompt)
     {

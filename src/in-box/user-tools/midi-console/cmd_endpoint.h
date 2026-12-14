@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace midi2console
+namespace midiconsole
 {
     // Options shared by every command under "endpoint", matching the base settings class in the
     // shipping console.

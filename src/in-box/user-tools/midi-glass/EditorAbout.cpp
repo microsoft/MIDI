@@ -83,7 +83,7 @@ namespace winrt::midiglass::implementation
             m_settingsPane = tag;
             ShowLayoutSettings(true);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open the layout settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the layout settings.")
     }
 
     // ------------------------------------------------------------ who made it
@@ -169,7 +169,7 @@ namespace winrt::midiglass::implementation
                 AboutPanel().Children().Append(facts);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show who made the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show who made the layout.")
     }
 
     void EditorWindow::OnAboutFieldsChanged()
@@ -194,7 +194,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change who made the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change who made the layout.")
     }
 
     void EditorWindow::ShowAboutWebsiteProblem()
@@ -211,7 +211,7 @@ namespace winrt::midiglass::implementation
 
             sharing::ShowWebsiteProblem(*m_aboutForm, applied.WebsiteRejected);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to check the website.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the website.")
     }
 
     winrt::fire_and_forget EditorWindow::ChangeAuthorInfoAsync()
@@ -227,7 +227,7 @@ namespace winrt::midiglass::implementation
                 m_aboutFillButton.IsEnabled(sharing::HasAuthorProfile(midiapp::LoadAuthorProfile()));
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change your info.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change your info.")
     }
 
     // ------------------------------------------------------------ the theme in use
@@ -258,7 +258,7 @@ namespace winrt::midiglass::implementation
             ThemeInUseName().Text(resources::FormatString(L"ThemeInUseFormat", m_theme.Name));
             ThemeInUseByline().Text(winrt::hstring{ byline });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the theme in use.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the theme in use.")
     }
 
     _Use_decl_annotations_
@@ -305,6 +305,6 @@ namespace winrt::midiglass::implementation
             RebuildThemeGallery();
             RefreshThemeInUse();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the theme's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the theme's details.")
     }
 }

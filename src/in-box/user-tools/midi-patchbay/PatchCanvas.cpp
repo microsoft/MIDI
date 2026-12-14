@@ -11,6 +11,7 @@
 #include "PatchLayout.h"
 #include "RoundedShape.h"
 #include "RouteGraph.h"
+#include "ResponseCurveCard.h"
 #include "StringResources.h"
 
 // Shared with MIDI Glass, in midi-app-shared.
@@ -814,17 +815,17 @@ namespace midipatchbay
 
                     element.AddHandler(xaml::UIElement::PointerMovedEvent(),
                         winrt::box_value(input::PointerEventHandler{
-                            [this](auto&&, input::PointerRoutedEventArgs const& args) { OnSurfacePointerMoved(args); } }),
+                            Guarded([this](auto&&, input::PointerRoutedEventArgs const& args) { OnSurfacePointerMoved(args); }) }),
                         true);
 
                     element.AddHandler(xaml::UIElement::PointerReleasedEvent(),
                         winrt::box_value(input::PointerEventHandler{
-                            [this](auto&&, input::PointerRoutedEventArgs const& args) { OnSurfacePointerReleased(args); } }),
+                            Guarded([this](auto&&, input::PointerRoutedEventArgs const& args) { OnSurfacePointerReleased(args); }) }),
                         true);
 
                     element.AddHandler(xaml::UIElement::PointerCanceledEvent(),
                         winrt::box_value(input::PointerEventHandler{
-                            [this](auto&&, auto&&) { CancelDrags(); } }),
+                            Guarded([this](auto&&, auto&&) { CancelDrags(); }) }),
                         true);
                 };
 
@@ -834,16 +835,16 @@ namespace midipatchbay
 
             // A press on empty canvas starts a band, or clears the selection when it ends up a
             // click. The node handlers mark their own events handled, so this is only the background.
-            m_surface.PointerPressed([this](auto&&, input::PointerRoutedEventArgs const& args)
+            m_surface.PointerPressed(Guarded([this](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     FocusCanvas();
                     ClearArmedPort();
                     BeginBand(args);
-                });
+                }));
 
             if (m_scrollViewer != nullptr)
             {
-                m_scrollViewer.ViewChanged([this](auto&&, auto&&)
+                m_scrollViewer.ViewChanged(Guarded([this](auto&&, auto&&)
                     {
                         UpdateMinimap();
 
@@ -851,7 +852,7 @@ namespace midipatchbay
                         {
                             m_callbacks.ViewportChanged();
                         }
-                    });
+                    }));
 
                 // Focusable so arrow keys scroll it, and so Delete has somewhere on the canvas
                 // to bubble up from.
@@ -859,26 +860,26 @@ namespace midipatchbay
 
                 // A resize changes how much is in view without scrolling, which ViewChanged
                 // does not report.
-                m_scrollViewer.SizeChanged([this](auto&&, auto&&)
+                m_scrollViewer.SizeChanged(Guarded([this](auto&&, auto&&)
                     {
                         UpdateExtent();
                         UpdateMinimap();
-                    });
+                    }));
             }
 
             if (m_minimap != nullptr)
             {
-                m_minimap.PointerPressed([this](auto&&, input::PointerRoutedEventArgs const& args)
-                    { OnMinimapPointerPressed(args); });
+                m_minimap.PointerPressed(Guarded([this](auto&&, input::PointerRoutedEventArgs const& args)
+                    { OnMinimapPointerPressed(args); }));
 
-                m_minimap.PointerMoved([this](auto&&, input::PointerRoutedEventArgs const& args)
-                    { OnMinimapPointerMoved(args); });
+                m_minimap.PointerMoved(Guarded([this](auto&&, input::PointerRoutedEventArgs const& args)
+                    { OnMinimapPointerMoved(args); }));
 
-                m_minimap.PointerReleased([this](auto&&, input::PointerRoutedEventArgs const& args)
-                    { OnMinimapPointerReleased(args); });
+                m_minimap.PointerReleased(Guarded([this](auto&&, input::PointerRoutedEventArgs const& args)
+                    { OnMinimapPointerReleased(args); }));
 
-                m_minimap.PointerCaptureLost([this](auto&&, auto&&) { m_panningMinimap = false; });
-                m_minimap.PointerCanceled([this](auto&&, auto&&) { m_panningMinimap = false; });
+                m_minimap.PointerCaptureLost(Guarded([this](auto&&, auto&&) { m_panningMinimap = false; }));
+                m_minimap.PointerCanceled(Guarded([this](auto&&, auto&&) { m_panningMinimap = false; }));
 
                 // ProtectedCursor is not on the projected type, but the interface carrying it is.
                 if (auto const element = m_minimap.try_as<xaml::IUIElementProtected>())
@@ -896,7 +897,7 @@ namespace midipatchbay
 
             m_initialized = true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to initialize the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to initialize the canvas.")
     }
 
     _Use_decl_annotations_
@@ -912,17 +913,21 @@ namespace midipatchbay
             element.AllowDrop(true);
 
             // DragEnter as well, so a drop made the moment the pointer arrives isn't turned away.
-            element.DragEnter([this](auto&&, xaml::DragEventArgs const& args) { OnDragOver(args); });
-            element.DragOver([this](auto&&, xaml::DragEventArgs const& args) { OnDragOver(args); });
-            element.DragLeave([this](auto&&, auto&&) { SetDropTarget({}); });
-            element.Drop([this](auto&&, xaml::DragEventArgs const& args) { OnDrop(args); });
+            element.DragEnter(Guarded([this](auto&&, xaml::DragEventArgs const& args) { OnDragOver(args); }));
+            element.DragOver(Guarded([this](auto&&, xaml::DragEventArgs const& args) { OnDragOver(args); }));
+            element.DragLeave(Guarded([this](auto&&, auto&&) { SetDropTarget({}); }));
+            element.Drop(Guarded([this](auto&&, xaml::DragEventArgs const& args) { OnDrop(args); }));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to take drops on the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to take drops on the canvas.")
     }
 
     void PatchCanvas::Shutdown() noexcept
     {
         m_shuttingDown = true;
+
+        // every XAML handler checks this first
+        m_alive.reset();
+
         m_patch = nullptr;
         m_nodes.clear();
         m_connections.clear();
@@ -1005,7 +1010,7 @@ namespace midipatchbay
                 controls::Canvas::SetLeft(node->Root, x);
                 controls::Canvas::SetTop(node->Root, y);
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to move a node.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to move a node.")
         }
     }
 
@@ -1109,7 +1114,7 @@ namespace midipatchbay
             UpdateExtent();
             UpdateMinimap();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the canvas.")
     }
 
     _Use_decl_annotations_
@@ -1495,14 +1500,14 @@ namespace midipatchbay
 
         ApplyNodeAppearance(m_nodes.back());
     }
-    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build an endpoint node.")
+    MIDIAPP_CATCH_AND_LOG(L"Unable to build an endpoint node.")
 
     _Use_decl_annotations_
     void PatchCanvas::AttachNodeHandlers(xaml::UIElement const& root, std::wstring const& nodeId, bool isBlock) noexcept
     {
         try
         {
-            root.PointerPressed([this, nodeId](auto&&, input::PointerRoutedEventArgs const& args)
+            root.PointerPressed(Guarded([this, nodeId](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     args.Handled(true);
 
@@ -1510,9 +1515,9 @@ namespace midipatchbay
                     CancelDrags();
 
                     OnNodePointerPressed(nodeId, args);
-                });
+                }));
 
-            root.RightTapped([this, nodeId, isBlock](auto&&, input::RightTappedRoutedEventArgs const& args)
+            root.RightTapped(Guarded([this, nodeId, isBlock](auto&&, input::RightTappedRoutedEventArgs const& args)
                 {
                     args.Handled(true);
 
@@ -1529,11 +1534,11 @@ namespace midipatchbay
                             m_scrollViewer == nullptr ? foundation::Point{} : args.GetPosition(m_scrollViewer),
                             true);
                     }
-                });
+                }));
 
             if (isBlock)
             {
-                root.DoubleTapped([this, nodeId](auto&&, input::DoubleTappedRoutedEventArgs const& args)
+                root.DoubleTapped(Guarded([this, nodeId](auto&&, input::DoubleTappedRoutedEventArgs const& args)
                     {
                         args.Handled(true);
 
@@ -1545,10 +1550,10 @@ namespace midipatchbay
                         {
                             m_callbacks.BlockActivated(nodeId);
                         }
-                    });
+                    }));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to wire up a node.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to wire up a node.")
     }
 
     _Use_decl_annotations_
@@ -1558,20 +1563,20 @@ namespace midipatchbay
         {
             auto const keyText = key.ToString();
 
-            row.PointerEntered([this, key](auto&&, auto&&)
+            row.PointerEntered(Guarded([this, key](auto&&, auto&&)
                 {
                     m_hoverRowPort = key;
                     RefreshPortAppearance();
-                });
+                }));
 
-            row.PointerExited([this, keyText](auto&&, auto&&)
+            row.PointerExited(Guarded([this, keyText](auto&&, auto&&)
                 {
                     if (m_hoverRowPort.has_value() && m_hoverRowPort->ToString() == keyText)
                     {
                         m_hoverRowPort.reset();
                         RefreshPortAppearance();
                     }
-                });
+                }));
 
             // Either end can start the drag. Insisting on Out first is a rule the customer
             // cannot see, and a drag that does nothing reads as a broken hit target.
@@ -1580,7 +1585,7 @@ namespace midipatchbay
             // This is what stopped a drag from ever starting.
             row.AddHandler(xaml::UIElement::PointerPressedEvent(),
                 winrt::box_value(input::PointerEventHandler{
-                    [this, key](auto&&, input::PointerRoutedEventArgs const& args)
+                    Guarded([this, key](auto&&, input::PointerRoutedEventArgs const& args)
                     {
                         args.Handled(true);
 
@@ -1597,14 +1602,14 @@ namespace midipatchbay
                         CancelDrags();
 
                         BeginConnectionDrag(key);
-                    } }),
+                    }) }),
                 true);
 
-            row.Click([this, key](auto&&, auto&&) { OnPortClicked(key); });
+            row.Click(Guarded([this, key](auto&&, auto&&) { OnPortClicked(key); }));
 
             // Handled here, so it never reaches the node, which would select it and open the
             // inspector. The menu is the node's, without the items that act on the selection.
-            row.RightTapped([this, key](auto&&, input::RightTappedRoutedEventArgs const& args)
+            row.RightTapped(Guarded([this, key](auto&&, input::RightTappedRoutedEventArgs const& args)
                 {
                     args.Handled(true);
 
@@ -1614,9 +1619,9 @@ namespace midipatchbay
                             m_scrollViewer == nullptr ? foundation::Point{} : args.GetPosition(m_scrollViewer),
                             false);
                     }
-                });
+                }));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to wire up a connection point.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to wire up a connection point.")
     }
 
     _Use_decl_annotations_
@@ -1721,6 +1726,26 @@ namespace midipatchbay
             node.SubtitleText.Margin(xaml::ThicknessHelper::FromLengths(11, 7, 11, 10));
             controls::Grid::SetRow(node.SubtitleText, 2);
             content.Children().Append(node.SubtitleText);
+
+            // A response curve shows its curve in the corner, and the words stay clear of it.
+            if (block.Kind == BlockKind::ResponseCurve)
+            {
+                node.SubtitleText.Margin(xaml::ThicknessHelper::FromLengths(11, 7, 11 + ResponseCurveCardPictureRoom, 10));
+
+                auto const picture = MakeResponseCurveCardPicture(
+                    block.Settings.ResponseCurve,
+                    CategoryBrush(node.Category),
+                    textTertiary,
+                    ThemeBrush(L"SolidBackgroundFillColorSecondaryBrush", Rgb(0x2B, 0x2B, 0x2B)),
+                    ThemeBrush(L"DividerStrokeColorDefaultBrush", Rgb(0x55, 0x55, 0x55)));
+
+                picture.HorizontalAlignment(xaml::HorizontalAlignment::Right);
+                picture.VerticalAlignment(xaml::VerticalAlignment::Center);
+                picture.Margin(xaml::ThicknessHelper::FromLengths(0, 0, 8, 0));
+                picture.Opacity(block.Bypassed ? 0.5 : 1.0);
+                controls::Grid::SetRow(picture, 2);
+                content.Children().Append(picture);
+            }
 
             // ------------------------------------------------- the ways out of a Branch or a Switch
             auto const ways = HasWays(block.Kind) ? WaysOf(block.Kind, block.Settings) : std::vector<int32_t>{};
@@ -1952,7 +1977,7 @@ namespace midipatchbay
 
             ApplyNodeAppearance(m_nodes.back());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a block on the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a block on the canvas.")
     }
 
     _Use_decl_annotations_
@@ -2011,7 +2036,7 @@ namespace midipatchbay
 
             ApplyNodeAppearance(m_nodes.back());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build an annotation on the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build an annotation on the canvas.")
     }
 
     _Use_decl_annotations_
@@ -2050,7 +2075,7 @@ namespace midipatchbay
                 node.AnswersOffsetY = center.Y;
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to measure the node connection points.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to measure the node connection points.")
     }
 
     _Use_decl_annotations_
@@ -2153,7 +2178,7 @@ namespace midipatchbay
 
             controls::Canvas::SetZIndex(visual.HitArea, HitAreaZIndex);
 
-            visual.HitArea.PointerPressed([this, connectionId](auto&&, input::PointerRoutedEventArgs const& args)
+            visual.HitArea.PointerPressed(Guarded([this, connectionId](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     args.Handled(true);
                     FocusCanvas();
@@ -2199,9 +2224,9 @@ namespace midipatchbay
                     {
                         RaiseClickIfPending();
                     }
-                });
+                }));
 
-            visual.HitArea.RightTapped([this, connectionId](auto&&, input::RightTappedRoutedEventArgs const& args)
+            visual.HitArea.RightTapped(Guarded([this, connectionId](auto&&, input::RightTappedRoutedEventArgs const& args)
                 {
                     args.Handled(true);
                     SelectQuietly(CanvasSelectionKind::Connection, connectionId);
@@ -2211,7 +2236,7 @@ namespace midipatchbay
                         m_callbacks.ConnectionContextMenuRequested(connectionId,
                             m_scrollViewer == nullptr ? foundation::Point{} : args.GetPosition(m_scrollViewer));
                     }
-                });
+                }));
 
             m_connectionLayer.Children().Append(visual.HitArea);
 
@@ -2229,12 +2254,12 @@ namespace midipatchbay
 
             controls::Canvas::SetZIndex(pill.Panel, PillZIndex);
 
-            pill.Panel.PointerPressed([this, connectionId](auto&&, input::PointerRoutedEventArgs const& args)
+            pill.Panel.PointerPressed(Guarded([this, connectionId](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     args.Handled(true);
                     FocusCanvas();
                     Select(CanvasSelectionKind::Connection, connectionId);
-                });
+                }));
 
             visual.Pill = pill.Panel;
             visual.PillShape = pill.Shape;
@@ -2258,7 +2283,7 @@ namespace midipatchbay
             ApplyConnectionAppearance(visual);
         }
     }
-    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the connections.")
+    MIDIAPP_CATCH_AND_LOG(L"Unable to build the connections.")
 
     void PatchCanvas::BuildAnswerPaths() noexcept
     {
@@ -2297,7 +2322,7 @@ namespace midipatchbay
 
             ApplyAnswerPathAppearance();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build where the answers go.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build where the answers go.")
     }
 
     void PatchCanvas::RedrawAnswerPaths() noexcept
@@ -2350,7 +2375,7 @@ namespace midipatchbay
                 visual.Flash.Visibility(xaml::Visibility::Visible);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw where the answers go.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw where the answers go.")
     }
 
     void PatchCanvas::ApplyAnswerPathAppearance() noexcept
@@ -2373,7 +2398,7 @@ namespace midipatchbay
                 visual.Line.Opacity(m_tracing ? TraceFadedOpacity / 2 : 1.0);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw where the answers go.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw where the answers go.")
     }
 
     _Use_decl_annotations_
@@ -2451,7 +2476,7 @@ namespace midipatchbay
         // The lift is what casts the shadow.
         node.Card.Translation(winrt::Windows::Foundation::Numerics::float3{ 0, 0, selected ? SelectedNodeLift : 0.0f });
     }
-    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw a node.")
+    MIDIAPP_CATCH_AND_LOG(L"Unable to draw a node.")
 
     _Use_decl_annotations_
     void PatchCanvas::ApplyConnectionAppearance(ConnectionVisual& visual) noexcept
@@ -2541,7 +2566,7 @@ namespace midipatchbay
             visual.Pill.Opacity(m_tracing && !onTrace ? TraceFadedOpacity : 1.0);
         }
     }
-    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw a connection.")
+    MIDIAPP_CATCH_AND_LOG(L"Unable to draw a connection.")
 
     _Use_decl_annotations_
     void PatchCanvas::RefreshStatus(std::unordered_map<std::wstring, RouteStats> const& stats) noexcept
@@ -2571,7 +2596,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to refresh the canvas status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the canvas status.")
     }
 
     _Use_decl_annotations_
@@ -2720,7 +2745,7 @@ namespace midipatchbay
                 FadeOut(halo, LightUpMilliseconds);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to light up the routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to light up the routing.")
     }
 
     _Use_decl_annotations_
@@ -2785,7 +2810,7 @@ namespace midipatchbay
                 m_highlightHalos.push_back(halo);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to highlight the steps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to highlight the steps.")
     }
 
     void PatchCanvas::ClearTrace() noexcept
@@ -2830,7 +2855,7 @@ namespace midipatchbay
                 m_selectedNodeIds.push_back(m_selectedNodeId);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the selection.")
 
         for (auto& node : m_nodes)
         {
@@ -2873,7 +2898,7 @@ namespace midipatchbay
                 ? CanvasSelectionKind::None
                 : (m_patch != nullptr && m_patch->IsBlock(m_selectedNodeId) ? CanvasSelectionKind::Block : CanvasSelectionKind::Endpoint);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to select several nodes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select several nodes.")
 
         for (auto& node : m_nodes)
         {
@@ -2940,7 +2965,7 @@ namespace midipatchbay
 
             UpdateBand(m_bandStart);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start a selection band.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a selection band.")
     }
 
     _Use_decl_annotations_
@@ -2982,7 +3007,7 @@ namespace midipatchbay
 
             ApplyAnswerPathAppearance();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw the selection band.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the selection band.")
     }
 
     _Use_decl_annotations_
@@ -3019,7 +3044,7 @@ namespace midipatchbay
 
             SelectNodes(NodesInBand(point));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to finish the selection band.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish the selection band.")
     }
 
     _Use_decl_annotations_
@@ -3059,7 +3084,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to find what the selection band touches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find what the selection band touches.")
 
         return selected;
     }
@@ -3154,7 +3179,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start a node drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a node drag.")
     }
 
     _Use_decl_annotations_
@@ -3194,7 +3219,7 @@ namespace midipatchbay
 
             ApplyDragPosition(point.Position());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to move a node.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move a node.")
     }
 
     _Use_decl_annotations_
@@ -3236,7 +3261,7 @@ namespace midipatchbay
             RedrawConnections();
             UpdateMinimap();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to move a node.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move a node.")
     }
 
     _Use_decl_annotations_
@@ -3265,7 +3290,7 @@ namespace midipatchbay
 
             FinishNodeDrag();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to finish a node drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a node drag.")
     }
 
     void PatchCanvas::FinishNodeDrag() noexcept
@@ -3299,7 +3324,7 @@ namespace midipatchbay
 
             RaiseClickIfPending();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to finish a node drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a node drag.")
     }
 
     _Use_decl_annotations_
@@ -3356,7 +3381,7 @@ namespace midipatchbay
                 m_dragLine.Visibility(xaml::Visibility::Visible);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the connection being drawn.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the connection being drawn.")
 
         RefreshPortAppearance();
     }
@@ -3405,7 +3430,7 @@ namespace midipatchbay
 
             RefreshPortAppearance();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick up the connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick up the connection.")
     }
 
     _Use_decl_annotations_
@@ -3489,7 +3514,7 @@ namespace midipatchbay
 
             m_dragLine.Data(MakeCordGeometry(PlanDragLine(end, target)));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw the connection being made.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the connection being made.")
     }
 
     void PatchCanvas::EndConnectionDrag() noexcept
@@ -3554,7 +3579,7 @@ namespace midipatchbay
                 RequestConnection(target.value(), m_dragSourcePort);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to finish making a connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish making a connection.")
     }
 
     _Use_decl_annotations_
@@ -3592,7 +3617,7 @@ namespace midipatchbay
 
             m_callbacks.ConnectionRetargetRequested(connectionId, std::move(updated));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to move the connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the connection.")
     }
 
     _Use_decl_annotations_
@@ -3630,7 +3655,7 @@ namespace midipatchbay
 
             RefreshPortAppearance();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to select a connection point.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select a connection point.")
     }
 
     void PatchCanvas::ClearArmedPort() noexcept
@@ -3666,7 +3691,7 @@ namespace midipatchbay
                 m_scrollViewer.Focus(xaml::FocusState::Pointer);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to focus the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to focus the canvas.")
     }
 
     void PatchCanvas::CancelDrags() noexcept
@@ -3682,7 +3707,7 @@ namespace midipatchbay
             {
                 m_bandRectangle.Visibility(xaml::Visibility::Collapsed);
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to hide the selection band.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to hide the selection band.")
 
             SelectNodes(m_bandBaseSelection);
         }
@@ -3700,7 +3725,7 @@ namespace midipatchbay
                     m_dragLine.Visibility(xaml::Visibility::Collapsed);
                 }
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to hide the connection being drawn.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to hide the connection being drawn.")
 
             RefreshPortAppearance();
         }
@@ -3751,7 +3776,7 @@ namespace midipatchbay
             port.Label.Foreground(hovered || filled ? secondary : port.LabelBrush);
         }
     }
-    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw a connection point.")
+    MIDIAPP_CATCH_AND_LOG(L"Unable to draw a connection point.")
 
     _Use_decl_annotations_
     void PatchCanvas::RequestConnection(PortKey const& source, PortKey const& destination) noexcept
@@ -3816,7 +3841,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to size the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to size the canvas.")
     }
 
     _Use_decl_annotations_
@@ -3908,7 +3933,7 @@ namespace midipatchbay
                 winrt::box_value((top - FitMargin) * zoom).as<foundation::IReference<double>>(),
                 winrt::box_value(zoom).as<foundation::IReference<float>>());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to fit the canvas to its content.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the canvas to its content.")
     }
 
     void PatchCanvas::AutoArrange() noexcept
@@ -3951,7 +3976,7 @@ namespace midipatchbay
                 m_callbacks.LayoutChanged();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to arrange the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the canvas.")
     }
 
     _Use_decl_annotations_
@@ -3979,7 +4004,7 @@ namespace midipatchbay
             UpdateExtent();
             UpdateMinimap();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to redraw an annotation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to redraw an annotation.")
     }
 
     void PatchCanvas::UpdateMinimap() noexcept
@@ -4065,7 +4090,7 @@ namespace midipatchbay
                 m_minimap.Children().Append(viewport);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw the canvas map.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the canvas map.")
     }
 
     foundation::Rect PatchCanvas::MinimapViewportRect() const noexcept
@@ -4083,7 +4108,7 @@ namespace midipatchbay
                     static_cast<float>(m_scrollViewer.ViewportHeight() * perPixel) };
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to place the view on the canvas map.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place the view on the canvas map.")
 
         return {};
     }
@@ -4124,7 +4149,7 @@ namespace midipatchbay
 
             PanToMinimapPoint(position);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start moving the view from the canvas map.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start moving the view from the canvas map.")
     }
 
     _Use_decl_annotations_
@@ -4140,7 +4165,7 @@ namespace midipatchbay
             args.Handled(true);
             PanToMinimapPoint(args.GetCurrentPoint(m_minimap).Position());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to move the view from the canvas map.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the view from the canvas map.")
     }
 
     _Use_decl_annotations_
@@ -4160,7 +4185,7 @@ namespace midipatchbay
             PanToMinimapPoint(args.GetCurrentPoint(m_minimap).Position());
             m_minimap.ReleasePointerCapture(args.Pointer());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to finish moving the view from the canvas map.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish moving the view from the canvas map.")
     }
 
     _Use_decl_annotations_
@@ -4185,7 +4210,7 @@ namespace midipatchbay
                 nullptr,
                 true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to move the view from the canvas map.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the view from the canvas map.")
     }
 
     _Use_decl_annotations_
@@ -4253,7 +4278,7 @@ namespace midipatchbay
             UpdateExtent();
             UpdateMinimap();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to move a new node clear of the others.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move a new node clear of the others.")
     }
 
     _Use_decl_annotations_
@@ -4315,7 +4340,7 @@ namespace midipatchbay
                 winrt::box_value((std::max)(0.0, top) * zoom).as<foundation::IReference<double>>(),
                 nullptr);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to bring a node into view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring a node into view.")
     }
 
     foundation::Point PatchCanvas::ViewCenter() const noexcept
@@ -4419,7 +4444,7 @@ namespace midipatchbay
                     : resources::GetString(L"DropIntoConnection"));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to follow a drag over the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to follow a drag over the canvas.")
     }
 
     _Use_decl_annotations_
@@ -4463,7 +4488,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to take a drop on the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to take a drop on the canvas.")
     }
 
     _Use_decl_annotations_
@@ -4483,6 +4508,6 @@ namespace midipatchbay
                 ApplyConnectionAppearance(visual);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show where a drop would land.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where a drop would land.")
     }
 }

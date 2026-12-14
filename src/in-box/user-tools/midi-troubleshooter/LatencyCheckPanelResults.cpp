@@ -216,7 +216,7 @@ namespace winrt::miditroubleshooter::implementation
                 buffer.Detail(res::GetString(L"LatencyTileBufferAnyDetail"));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the DPC latency check's summary tiles.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the DPC latency check's summary tiles.")
     }
 
     void LatencyCheckPanel::ClearResults() noexcept
@@ -233,7 +233,7 @@ namespace winrt::miditroubleshooter::implementation
             RanLongPanel().Children().Clear();
             NotesPanel().Children().Clear();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to clear the DPC latency check results.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the DPC latency check results.")
     }
 
     _Use_decl_annotations_
@@ -397,7 +397,7 @@ namespace winrt::miditroubleshooter::implementation
             // the report buttons follow whether there's a report now
             SetState(m_state);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the DPC latency check results.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the DPC latency check results.")
     }
 
     _Use_decl_annotations_

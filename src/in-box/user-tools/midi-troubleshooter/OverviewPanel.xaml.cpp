@@ -37,7 +37,7 @@ namespace winrt::miditroubleshooter::implementation
                 tile.ValueSuffix({});
                 tile.Detail({});
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a checking tile.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show a checking tile.")
         }
 
         void SetPill(
@@ -50,7 +50,7 @@ namespace winrt::miditroubleshooter::implementation
                 tile.PillSeverity(severity);
                 tile.PillText(key.empty() ? winrt::hstring{} : res::GetString(key));
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set a tile pill.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to set a tile pill.")
         }
 
         // a gray card for something Legacy MIDI mode doesn't use
@@ -66,7 +66,7 @@ namespace winrt::miditroubleshooter::implementation
                 tile.ValueSuffix({});
                 tile.Detail(res::GetString(detailKey));
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a card that Legacy mode doesn't use.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show a card that Legacy mode doesn't use.")
         }
 
         // A star column of zero width collapses, so an empty segment takes no space.
@@ -110,7 +110,7 @@ namespace winrt::miditroubleshooter::implementation
             LayoutTiles(3);
             Apply(OverviewState{});
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up the overview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the overview.")
     }
 
     _Use_decl_annotations_
@@ -183,7 +183,7 @@ namespace winrt::miditroubleshooter::implementation
                 controls::Grid::SetColumn(tiles[i], static_cast<int32_t>(i % columns));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to lay out the overview cards.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the overview cards.")
     }
 
     _Use_decl_annotations_
@@ -218,7 +218,7 @@ namespace winrt::miditroubleshooter::implementation
 
             ApplyIssues(issues, allKnown, state.LegacyApiMode);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the overview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the overview.")
     }
 
     _Use_decl_annotations_
@@ -256,7 +256,7 @@ namespace winrt::miditroubleshooter::implementation
                     link, L"system" });
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the system settings on the overview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the system settings on the overview.")
     }
 
     _Use_decl_annotations_
@@ -324,7 +324,7 @@ namespace winrt::miditroubleshooter::implementation
                 tile.Detail(startMode);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the service tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the service tile.")
     }
 
     _Use_decl_annotations_
@@ -398,7 +398,7 @@ namespace winrt::miditroubleshooter::implementation
                 SetPill(tile, SeverityOk, L"OverviewPillAllLoaded");
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the transports tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the transports tile.")
     }
 
     _Use_decl_annotations_
@@ -476,7 +476,7 @@ namespace winrt::miditroubleshooter::implementation
 
             mmcss.ValueSuffix({});
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the registry tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the registry tile.")
     }
 
     _Use_decl_annotations_
@@ -569,7 +569,7 @@ namespace winrt::miditroubleshooter::implementation
                 tile.Detail(devices.Total == 0 ? res::GetString(L"OverviewDevicesNoneDetail") : winrt::hstring{});
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the devices tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the devices tile.")
     }
 
     _Use_decl_annotations_
@@ -610,7 +610,7 @@ namespace winrt::miditroubleshooter::implementation
                 tile.Detail(res::FormatString(L"OverviewSessionsDetailFormat", sessions.Connections, sessions.Names));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the sessions tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the sessions tile.")
     }
 
     _Use_decl_annotations_
@@ -646,7 +646,7 @@ namespace winrt::miditroubleshooter::implementation
                 tile.Detail(res::GetString(L"OverviewCrashNoneDetail"));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the crash dumps tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the crash dumps tile.")
     }
 
     _Use_decl_annotations_
@@ -673,7 +673,7 @@ namespace winrt::miditroubleshooter::implementation
             dpc.ValueSuffix({});
             dpc.Detail(res::GetString(L"OverviewDpcDetail"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the API mode tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the API mode tile.")
     }
 
     _Use_decl_annotations_
@@ -772,7 +772,7 @@ namespace winrt::miditroubleshooter::implementation
 
             banner.Chips(panel);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the overview issues.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the overview issues.")
     }
 
     _Use_decl_annotations_
@@ -814,6 +814,6 @@ namespace winrt::miditroubleshooter::implementation
                 m_host.Navigate(tag);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open a page from the overview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a page from the overview.")
     }
 }

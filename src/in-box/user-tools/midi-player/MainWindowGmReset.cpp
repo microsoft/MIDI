@@ -84,7 +84,7 @@ namespace winrt::midiplayer::implementation
                 GmResetButton().Height(box.ActualHeight());
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to line up the GM Reset button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to line up the GM Reset button.")
     }
 
     _Use_decl_annotations_
@@ -101,7 +101,7 @@ namespace winrt::midiplayer::implementation
                 m_engine.SendBeforeNextStart({}, 0);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to set up the GM Reset before the file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the GM Reset before the file.")
     }
 
     _Use_decl_annotations_
@@ -190,7 +190,7 @@ namespace winrt::midiplayer::implementation
                 res::GetString(sent ? L"StatusGmResetSent" : L"StatusGmResetFailed"),
                 sent ? controls::InfoBarSeverity::Success : controls::InfoBarSeverity::Error);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to send the GM Reset.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the GM Reset.")
 
         m_gmResetSending = false;
     }
@@ -246,7 +246,7 @@ namespace winrt::midiplayer::implementation
                             strong->QueueGmResetBeforeNextStart(native::AppSettings::Current().GroupIndex());
                         }
                     }
-                    MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the GM Reset setting.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the GM Reset setting.")
                 });
 
             panel.Children().Append(toggle);
@@ -259,7 +259,7 @@ namespace winrt::midiplayer::implementation
 
             return panel;
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to build the GM Reset setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the GM Reset setting.")
 
         return nullptr;
     }

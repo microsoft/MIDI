@@ -152,7 +152,7 @@ namespace midiglass::devicesync
                                 work(*screen);
                             }
                         }
-                        MIDI_GLASS_CATCH_AND_LOG(L"Unable to update the Receive screen.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to update the Receive screen.")
                     });
             }
             catch (...)
@@ -587,7 +587,7 @@ namespace midiglass::devicesync
 
                 CheckNetworkAsync();
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to let Windows MIDI Glass through Windows Firewall.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to let Windows MIDI Glass through Windows Firewall.")
         }
 
         // Pairing is possible only while this dialog is open.
@@ -638,7 +638,7 @@ namespace midiglass::devicesync
 
                 ProcessQueueAsync();
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to pair with another PC.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to pair with another PC.")
         }
 
         _Use_decl_annotations_
@@ -902,6 +902,6 @@ namespace midiglass::devicesync
             g_screen = std::make_shared<ReceiveScreen>();
             g_screen->Open(std::move(installed));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open the Receive screen.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Receive screen.")
     }
 }

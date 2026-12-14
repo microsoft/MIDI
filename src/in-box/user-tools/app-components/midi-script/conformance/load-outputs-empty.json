@@ -1,0 +1,10 @@
+{
+  "script": "load-outputs-empty.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "outputs: [] is a load error",
+      "loadError": "outputs needs 1 to 64 names"
+    }
+  ]
+}

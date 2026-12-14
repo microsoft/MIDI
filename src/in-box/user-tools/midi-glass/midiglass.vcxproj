@@ -96,12 +96,12 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\midi-app-shared;$(ProjectDir)document;$(ProjectDir)sync;$(ProjectDir)thumbnail;$(ProjectDir)binding;$(ProjectDir)runtime;$(ProjectDir)surface;$(ProjectDir)editor</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(ProjectDir)document;$(ProjectDir)sync;$(ProjectDir)thumbnail;$(ProjectDir)binding;$(ProjectDir)runtime;$(ProjectDir)surface;$(ProjectDir)editor</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Midl>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir)..\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
     </Midl>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -138,22 +138,32 @@
     <ClInclude Include="sync\SyncMemory.h" />
     <ClInclude Include="sync\SyncPack.h" />
     <ClInclude Include="sync\SyncProtocol.h" />
-    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
-    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
-    <ClInclude Include="..\midi-app-shared\AppFirewall.h" />
-    <ClInclude Include="..\midi-app-shared\DeviceLinkChannel.h" />
-    <ClInclude Include="..\midi-app-shared\DeviceLinkDiscovery.h" />
-    <ClInclude Include="..\midi-app-shared\DeviceLinkFrames.h" />
-    <ClInclude Include="..\midi-app-shared\DeviceLinkIdentity.h" />
-    <ClInclude Include="..\midi-app-shared\DeviceLinkPairing.h" />
-    <ClInclude Include="..\midi-app-shared\PairedDevices.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppStartup.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppFileIo.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppUtf8.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppCommandLine.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppTelemetry.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValue.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValuePanel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValueSettings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\AppFirewall.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DeviceLinkChannel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DeviceLinkDiscovery.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DeviceLinkFrames.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DeviceLinkIdentity.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DeviceLinkPairing.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PairedDevices.h" />
     <ClInclude Include="ProvenanceForm.h" />
-    <ClInclude Include="..\midi-app-shared\FontCatalog.h" />
-    <ClInclude Include="..\midi-app-shared\FontNames.h" />
-    <ClInclude Include="..\midi-app-shared\DialogSizing.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\FontCatalog.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\FontNames.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DialogSizing.h" />
     <ClInclude Include="CommandLine.h" />
     <ClInclude Include="LibraryItems.h" />
     <ClInclude Include="EditorItems.h" />
+    <ClInclude Include="DeviceChoices.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="App.xaml.h">
@@ -171,28 +181,30 @@
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md.
          The ones this app does not use yet are still here because MidiAppShared.idl declares the
          runtime classes, so their implementations have to be linked in. -->
-    <ClInclude Include="..\midi-app-shared\LiveRegion.h" />
-    <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
-    <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
-    <ClInclude Include="..\midi-app-shared\DocumentHandoff.h" />
-    <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
-    <ClInclude Include="..\midi-app-shared\WindowChrome.h" />
-    <ClInclude Include="..\midi-app-shared\ThemeBrushes.h" />
-    <ClInclude Include="..\midi-app-shared\MidiEndpointHelpers.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointImageAssets.h" />
-    <ClInclude Include="..\midi-app-shared\MidiServiceStatus.h" />
-    <ClInclude Include="..\midi-app-shared\MidiServiceAvailability.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointMatch.h" />
-    <ClInclude Include="..\midi-app-shared\LfoWave.h" />
-    <ClInclude Include="..\midi-app-shared\LfoSweep.h" />
-    <ClInclude Include="..\midi-app-shared\ChannelVoiceWords.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointCatalog.h" />
-    <ClInclude Include="..\midi-app-shared\ContentProvenance.h" />
-    <ClInclude Include="..\midi-app-shared\Deflate.h" />
-    <ClInclude Include="..\midi-app-shared\ZipArchive.h" />
-    <ClInclude Include="..\midi-app-shared\ContentPack.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\LiveRegion.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PreviewBuild.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SingleInstance.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DocumentHandoff.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChoiceList.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChoiceProperty.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NamedChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppSettings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\WindowChrome.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ThemeBrushes.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiEndpointHelpers.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointImageAssets.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiServiceStatus.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiServiceAvailability.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointMatch.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\LfoWave.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\LfoSweep.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChannelVoiceWords.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointCatalog.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ContentProvenance.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\Deflate.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ZipArchive.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ContentPack.h" />
     <ClInclude Include="document\JsonText.h" />
     <ClInclude Include="document\LayoutModel.h" />
     <ClInclude Include="document\LayoutPackage.h" />
@@ -213,7 +225,7 @@
     <ClInclude Include="document\FretboardChanges.h" />
     <ClInclude Include="EditorPadGridKeys.h" />
     <ClInclude Include="EditorNoteBoxes.h" />
-    <ClInclude Include="..\midi-app-shared\NoteNames.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NoteNames.h" />
     <ClInclude Include="document\LayoutTemplates.h" />
     <ClInclude Include="document\MackieControl.h" />
     <ClInclude Include="document\ThemeModel.h" />
@@ -254,12 +266,12 @@
     <ClInclude Include="editor\EditorController.h" />
     <ClInclude Include="editor\RepeatPlan.h" />
     <ClInclude Include="editor\UndoStack.h" />
-    <ClInclude Include="..\midi-app-shared\AppearanceFlyout.h" />
-    <ClInclude Include="..\midi-app-shared\PopupBackdrop.h" />
-    <ClInclude Include="..\midi-app-shared\SpinButtons.h" />
-    <ClInclude Include="..\midi-app-shared\AssistantPrompt.h" />
-    <ClInclude Include="..\midi-app-shared\UmpPrimerLink.h" />
-    <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\AssistantPrompt.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\UmpPrimerLink.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -267,14 +279,18 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
-    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleC.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
-    <ClCompile Include="..\midi-app-shared\FontCatalog.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\HighResolutionValuePanel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\HighResolutionValueSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\FontCatalog.cpp" />
     <ClCompile Include="LibraryItems.cpp" />
     <ClCompile Include="EditorItems.cpp" />
-    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
@@ -290,7 +306,7 @@
     <ClCompile Include="MainWindowSync.cpp" />
     <ClCompile Include="EditorSync.cpp" />
     <ClCompile Include="RuntimeWindowUpdate.cpp" />
-    <ClCompile Include="..\midi-app-shared\AppFirewall.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\AppFirewall.cpp" />
     <ClCompile Include="ProvenanceForm.cpp" />
     <ClCompile Include="MainWindowDialogs.cpp" />
     <ClCompile Include="RuntimeWindow.xaml.cpp">
@@ -329,44 +345,44 @@
     <ClCompile Include="EditorRemoteControl.cpp" />
     <ClCompile Include="RuntimeWindowRemote.cpp" />
     <ClCompile Include="EditorPadGrids.cpp" />
-    <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
-    <ClCompile Include="..\midi-app-shared\DocumentHandoff.cpp" />
-    <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />
-    <ClCompile Include="..\midi-app-shared\WindowChrome.cpp" />
-    <ClCompile Include="..\midi-app-shared\ThemeBrushes.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiEndpointHelpers.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointImageAssets.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiServiceStatus.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiServiceAvailability.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointMatch.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\SingleInstance.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\DocumentHandoff.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\NamedChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppSettings.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\WindowChrome.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ThemeBrushes.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiEndpointHelpers.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointImageAssets.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiServiceStatus.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiServiceAvailability.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointMatch.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <!-- shared with MIDI Patchbay's LFO step, and free of the pch for the unit tests -->
-    <ClCompile Include="..\midi-app-shared\LfoWave.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\LfoWave.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\LfoSweep.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\LfoSweep.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\ChannelVoiceWords.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ChannelVoiceWords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <!-- provenance and packs, shared with MIDI Patchbay and free of the pch for the unit tests -->
-    <ClCompile Include="..\midi-app-shared\ContentProvenance.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ContentProvenance.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\Deflate.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\Deflate.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\ZipArchive.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ZipArchive.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\ContentPack.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ContentPack.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\EndpointCatalog.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointCatalog.cpp" />
     <!-- the document layer is free of the pch, XAML and WinRT UI so the unit tests compile it unchanged -->
     <ClCompile Include="document\JsonText.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -392,22 +408,22 @@
     <ClCompile Include="sync\SyncProtocol.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\DeviceLinkChannel.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\DeviceLinkChannel.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\DeviceLinkDiscovery.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\DeviceLinkDiscovery.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\DeviceLinkFrames.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\DeviceLinkFrames.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\DeviceLinkIdentity.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\DeviceLinkIdentity.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\DeviceLinkPairing.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\DeviceLinkPairing.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\PairedDevices.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\PairedDevices.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="document\SysExReview.cpp">
@@ -571,12 +587,12 @@
     <ClCompile Include="surface\SurfaceVideo.cpp" />
     <ClCompile Include="thumbnail\ThumbnailRenderer.cpp" />
     <ClCompile Include="thumbnail\SurfaceThumbnail.cpp" />
-    <ClCompile Include="..\midi-app-shared\AppearanceFlyout.cpp" />
-    <ClCompile Include="..\midi-app-shared\AssistantPrompt.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\AppearanceFlyout.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\AssistantPrompt.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Midl Include="..\midi-app-shared\MidiAppShared.idl" />
+    <Midl Include="..\app-components\midi-app-shared\MidiAppShared.idl" />
     <Midl Include="LibraryItems.idl" />
     <Midl Include="EditorItems.idl" />
     <Midl Include="surface\SurfaceTypes.idl" />

@@ -54,7 +54,7 @@ namespace winrt::midiplayer::implementation
 
             UpdatePositionDisplay();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to the start.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the start.")
     }
 
     // While playing, this finishes the file, so the queue moves on just as it does at the end of
@@ -74,7 +74,7 @@ namespace winrt::midiplayer::implementation
 
             UpdatePositionDisplay();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to the end.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the end.")
     }
 
     _Use_decl_annotations_
@@ -118,7 +118,7 @@ namespace winrt::midiplayer::implementation
 
             UpdatePositionDisplay();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to move by a bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move by a bar.")
     }
 
     void MainWindow::UpdateBarButtons() noexcept
@@ -139,7 +139,7 @@ namespace winrt::midiplayer::implementation
             BarBackButton().IsEnabled(hasBars);
             BarForwardButton().IsEnabled(hasBars);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the bar buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the bar buttons.")
     }
 
     _Use_decl_annotations_
@@ -176,7 +176,7 @@ namespace winrt::midiplayer::implementation
             GoToStart();
             AnnouncePosition();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to the start from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the start from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -189,7 +189,7 @@ namespace winrt::midiplayer::implementation
             GoToEnd();
             AnnouncePosition();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to the end from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the end from the keyboard.")
     }
 
     void MainWindow::AnnounceBar() noexcept
@@ -216,7 +216,7 @@ namespace winrt::midiplayer::implementation
 
             AnnounceShortcutResult(res::FormatString(L"AnnounceBarFormat", sequence->BarPositionAtTick(tick).Bar));
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to announce the bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to announce the bar.")
     }
 
     _Use_decl_annotations_
@@ -229,7 +229,7 @@ namespace winrt::midiplayer::implementation
             StepBar(false);
             AnnounceBar();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go back a bar from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go back a bar from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -242,7 +242,7 @@ namespace winrt::midiplayer::implementation
             StepBar(true);
             AnnounceBar();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go forward a bar from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go forward a bar from the keyboard.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -268,7 +268,7 @@ namespace winrt::midiplayer::implementation
 
             RenderNoteRoll();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to zoom the notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the notes.")
     }
 
     _Use_decl_annotations_
@@ -302,7 +302,7 @@ namespace winrt::midiplayer::implementation
                 AnnounceShortcutResult(res::FormatString(L"AnnounceZoomFormat", std::format(L"{:g}", rounded)));
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the zoom.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the zoom.")
     }
 
     _Use_decl_annotations_
@@ -345,7 +345,7 @@ namespace winrt::midiplayer::implementation
             // Rolling the wheel away zooms in, as it does in a map or a photo.
             StepRollZoom(-notches, false);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to zoom the notes with the wheel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the notes with the wheel.")
     }
 
     _Use_decl_annotations_
@@ -371,6 +371,6 @@ namespace winrt::midiplayer::implementation
 
             StepRollZoom(key == winrt::Windows::System::VirtualKey::PageUp ? -1 : 1, true);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to zoom the notes from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the notes from the keyboard.")
     }
 }

@@ -25,6 +25,6 @@ namespace winrt::midi2monitor::implementation
         {
             m_propertyChanged(*this, xaml::Data::PropertyChangedEventArgs{ L"IsVisible" });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to raise the column visibility change notification.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to raise the column visibility change notification.")
     }
 }

@@ -48,7 +48,7 @@ namespace winrt::midiplayer::implementation
             // Hides the tempo, chord and lyric panels, and rewinds the clock.
             UpdatePositionDisplay();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to clear the file that was playing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the file that was playing.")
     }
 
     // With nothing queued there is nothing for the title, the transport or the note views to
@@ -86,6 +86,6 @@ namespace winrt::midiplayer::implementation
 
             m_emptyLayoutShown = empty;
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to arrange the window for an empty queue.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the window for an empty queue.")
     }
 }

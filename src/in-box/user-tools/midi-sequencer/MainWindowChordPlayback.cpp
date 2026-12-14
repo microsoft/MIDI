@@ -18,6 +18,7 @@
 
 #include "Harmony.h"
 #include "HarmonyFollow.h"
+#include "Intensity.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -89,12 +90,25 @@ namespace winrt::midisequencer::implementation
     {
         auto const destination = ChordsDestination();
 
-        if (destination.IsEmpty())
+        // Mutes and solos held only while a button is down (design section 76).
+        auto const held = seq::HeldMuteSolo(m_doc, m_heldMutes, m_heldSolos);
+
+        // Generators that follow Variation play varied (design section 75), and a song from a
+        // setlist plays at the setlist's tempo (design section 79).
+        if (destination.IsEmpty() && m_doc.Variation == seq::DefaultVariation && held.empty() && !(m_setlistTempo > 0))
         {
             return std::make_shared<seq::Sequence const>(m_doc);
         }
 
         auto playable = std::make_shared<seq::Sequence>(m_doc);
+        seq::ApplyVariation(*playable);
+        seq::ApplyMuteSolo(playable->Tracks, held);
+        seq::ApplySetlistTempo(*playable, m_setlistTempo);
+
+        if (destination.IsEmpty())
+        {
+            return playable;
+        }
 
         auto clip = seq::ChordsAsNotes(m_doc.Harmony->Chords, ChordVelocity);
         clip.Id = ChordsClipId;
@@ -107,6 +121,9 @@ namespace winrt::midisequencer::implementation
         track.Destination.Group = 0;
         track.Destination.Channel = 0;
         track.Timeline.push_back(seq::Placement{ clip.Id, start, clip.Length });
+
+        // It plays nothing but the chords, so live transpose moves it whenever the button is on.
+        track.Transpose = true;
 
         playable->Clips.push_back(std::move(clip));
         playable->Tracks.push_back(std::move(track));
@@ -150,19 +167,22 @@ namespace winrt::midisequencer::implementation
             track.Timeline.push_back(seq::Placement{ clip.Id, chords.front().Tick, 0 });
 
             auto const trackId = track.Id;
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
             m_doc.Clips.push_back(std::move(clip));
             m_doc.Tracks.push_back(std::move(track));
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoCopyChordsToTrack") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoCopyChordsToTrack") }, std::move(changes)))
+            {
+                return;
+            }
             SelectTrack(trackId);
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to copy the chords to a new track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the chords to a new track.")
     }
 
     xaml::UIElement MainWindow::MakeDefaultOutputSetting()
@@ -184,7 +204,7 @@ namespace winrt::midisequencer::implementation
         {
             auto const sends = std::any_of(summary.Live.DestinationGroups.begin(), summary.Live.DestinationGroups.end(), [](bool on) { return on; });
 
-            if (!sends)
+            if (!sends || summary.Live.EndpointDeviceId.empty())
             {
                 continue;
             }
@@ -197,12 +217,12 @@ namespace winrt::midisequencer::implementation
             }
 
             refs->push_back(ref);
-            box.Items().Append(winrt::box_value(winrt::hstring{ summary.Live.Name }));
+            midiapp::AppendEndpointChoice(box.Items(), summary.Live.Name, summary.Live.EndpointDeviceId);
         }
 
         if (refs->empty())
         {
-            box.Items().Append(winrt::box_value(res::GetString(L"DefaultOutputNone")));
+            midiapp::AppendChoice(box.Items(), res::GetString(L"DefaultOutputNone"));
             box.IsEnabled(false);
             box.SelectedIndex(0);
             return box;

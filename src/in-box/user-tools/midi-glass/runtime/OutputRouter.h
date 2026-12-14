@@ -103,10 +103,15 @@ namespace glass
             _In_ uint32_t wordCount,
             _In_reads_(wordCount) uint32_t const* words) noexcept;
 
-        bool RebuildLocked() noexcept;
+        // Service calls happen with only m_rebuildLock held, so one rebuild runs at a time and
+        // nothing that takes m_lock (the UI thread does) ever waits on the service.
+        bool Rebuild() noexcept;
+        bool OpenEntry(_In_ midi2::MidiSession const& session, _Inout_ Entry& entry) noexcept;
         void PublishHandlersLocked() noexcept;
-        void CloseEntryLocked(_Inout_ Entry& entry) noexcept;
+        static void CloseEntry(_In_ midi2::MidiSession const& session, _Inout_ Entry& entry) noexcept;
 
+        // Lock order: m_rebuildLock, then m_lock, then m_handlerLock.
+        std::mutex m_rebuildLock{};
         mutable std::mutex m_lock{};
 
         midi2::MidiSession m_session{ nullptr };

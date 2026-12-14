@@ -75,7 +75,7 @@ namespace winrt::midisequencer::implementation
             AnnounceKeyboardCursor(false);
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick a clip.")
     }
 
     void MainWindow::MergeSelectedPlacements() noexcept
@@ -92,7 +92,7 @@ namespace winrt::midisequencer::implementation
             indexes.push_back(m_selectedPlacement);
 
             auto const trackId = m_selectedTrackId;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             auto const merged = seq::MergePlacements(m_doc, trackId, indexes, seq::NewId(L"c"), NextClipName(L"MergedClipName"));
 
             if (!merged.has_value())
@@ -102,7 +102,7 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(merged->Made, true));
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -116,13 +116,16 @@ namespace winrt::midisequencer::implementation
                 CloseEditor();
             }
 
-            Commit(std::wstring{ res::GetString(L"UndoMergeClips") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoMergeClips") }, std::move(changes)))
+            {
+                return;
+            }
 
             m_selectedPlacement = merged->Placement;
             InvalidateArrange();
             OpenClipInEditor(merged->Made.Id, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to merge clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to merge clips.")
     }
 
     _Use_decl_annotations_
@@ -140,7 +143,7 @@ namespace winrt::midisequencer::implementation
             auto const clip = seq::FindClip(m_doc, track->Timeline[placement].ClipId);
             auto const rightName = std::wstring{ res::FormatString(L"SplitClipNameFormat", clip != nullptr ? clip->Name : std::wstring{}) };
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             auto added = seq::SplitPlacement(m_doc, trackId, placement, tick, []() { return seq::NewId(L"c"); }, rightName);
 
             if (added.empty())
@@ -157,7 +160,7 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipPresenceChange(made, true));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& unused : seq::RemoveUnusedClips(m_doc))
             {
@@ -171,7 +174,10 @@ namespace winrt::midisequencer::implementation
                 CloseEditor();
             }
 
-            Commit(std::wstring{ res::GetString(L"UndoSplitClip") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoSplitClip") }, std::move(changes)))
+            {
+                return;
+            }
 
             // The right part is selected, so another cut or a move carries on from there.
             if (auto const after = seq::FindTrack(m_doc, trackId); after != nullptr)
@@ -189,7 +195,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to split a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to split a clip.")
     }
 
     _Use_decl_annotations_
@@ -208,7 +214,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the razor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the razor.")
     }
 
     _Use_decl_annotations_
@@ -251,7 +257,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the razor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the razor.")
     }
 
     _Use_decl_annotations_
@@ -280,7 +286,7 @@ namespace winrt::midisequencer::implementation
             UpdateRazor(pinned, point);
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to cut a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to cut a clip.")
 
         return false;
     }
@@ -295,7 +301,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             auto const result = seq::MergeTrackInto(m_doc, sourceId, destinationId,
                 []() { return seq::NewId(L"c"); },
                 [](std::wstring const& destinationName, std::wstring const& sourceName)
@@ -315,7 +321,7 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipPresenceChange(made, true));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& unused : seq::RemoveUnusedClips(m_doc))
             {
@@ -336,7 +342,10 @@ namespace winrt::midisequencer::implementation
                 CloseEditor();
             }
 
-            Commit(std::wstring{ res::GetString(L"UndoMergeTracks") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoMergeTracks") }, std::move(changes)))
+            {
+                return;
+            }
             SelectTrack(destinationId);
 
             if (result.LanesSkipped > 0)
@@ -344,7 +353,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::FormatString(L"MergeTrackLanesSkippedFormat", static_cast<uint32_t>(result.LanesSkipped)));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to merge tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to merge tracks.")
     }
 
     _Use_decl_annotations_
@@ -360,7 +369,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const name = std::wstring{ res::FormatString(L"DuplicateTrackNameFormat", track->Name) };
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             auto const result = seq::DuplicateTrack(m_doc, trackId, name, [](wchar_t const* prefix) { return seq::NewId(prefix); });
 
             if (result.TrackId.empty())
@@ -375,11 +384,14 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipPresenceChange(made, true));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
-            Commit(std::wstring{ res::GetString(L"UndoDuplicateTrack") }, std::move(changes));
+            changes.push_back(TracksChange(before));
+            if (!Commit(std::wstring{ res::GetString(L"UndoDuplicateTrack") }, std::move(changes)))
+            {
+                return;
+            }
             SelectTrack(result.TrackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to duplicate the track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to duplicate the track.")
     }
 
     _Use_decl_annotations_

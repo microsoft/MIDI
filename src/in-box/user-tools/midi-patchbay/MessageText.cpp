@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MessageText.h"
+#include "AppSettings.h"
 #include "MiddleC.h"
 #include "StringResources.h"
 
@@ -212,6 +213,16 @@ namespace midipatchbay
         case 0xFF: return resources::GetString(L"SystemReset");
         default: return resources::FormatString(L"SystemReservedFormat", status);
         }
+    }
+
+    _Use_decl_annotations_
+    std::wstring DescribeHighResolutionValue(uint32_t raw, uint32_t maximum)
+    {
+        auto const format = AppSettings::Current().HighResolutionValueFormat();
+        auto const text = midiapp::FormatHighResolutionValue(raw, maximum, format.Scale, format.Decimals);
+        return midiapp::ShowsPercentSign(format.Scale, maximum)
+            ? std::wstring{ resources::FormatString(L"HighResolutionPercentFormat", text) }
+            : text;
     }
 
     namespace
@@ -491,7 +502,7 @@ namespace midipatchbay
             return Text(resources::FormatString(manyFormatKey, static_cast<int>(entries)));
         }
 
-        std::wstring DescribeShape(_In_ ValueShape const& shape, _In_ ValueScale scale)
+        std::wstring DescribeShape(_In_ ValueShape const& shape)
         {
             std::vector<std::wstring> parts{};
 
@@ -512,15 +523,15 @@ namespace midipatchbay
             if (shape.InputMinimumHundredths != 0 || shape.InputMaximumHundredths != FullScaleHundredths)
             {
                 parts.push_back(Text(resources::FormatString(L"BlockDescInputFormat",
-                    DescribeScaledValue(shape.InputMinimumHundredths, scale),
-                    DescribeScaledValue(shape.InputMaximumHundredths, scale))));
+                    DescribeScaledValue(shape.InputMinimumHundredths),
+                    DescribeScaledValue(shape.InputMaximumHundredths))));
             }
 
             if (shape.OutputMinimumHundredths != 0 || shape.OutputMaximumHundredths != FullScaleHundredths)
             {
                 parts.push_back(Text(resources::FormatString(L"BlockDescOutputFormat",
-                    DescribeScaledValue(shape.OutputMinimumHundredths, scale),
-                    DescribeScaledValue(shape.OutputMaximumHundredths, scale))));
+                    DescribeScaledValue(shape.OutputMinimumHundredths),
+                    DescribeScaledValue(shape.OutputMaximumHundredths))));
             }
 
             return JoinParts(parts, L", ");
@@ -631,26 +642,42 @@ namespace midipatchbay
         return resources::GetString(L"FilterSummaryEverything");
     }
 
+    ValueScale ShownScale() noexcept
+    {
+        return AppSettings::Current().HighResolutionValueFormat().Scale == midiapp::ValueDisplayScale::Percent
+            ? ValueScale::Percent
+            : ValueScale::SevenBit;
+    }
+
+    int32_t ShownDecimals() noexcept
+    {
+        auto const format = AppSettings::Current().HighResolutionValueFormat();
+
+        switch (format.Scale)
+        {
+        case midiapp::ValueDisplayScale::Percent:
+            return (std::min)(format.Decimals, 2);
+
+        case midiapp::ValueDisplayScale::SevenBit:
+            return format.Decimals;
+
+        default:
+            return 0;
+        }
+    }
+
     _Use_decl_annotations_
-    winrt::hstring DescribeScaledValue(int32_t hundredths, ValueScale scale) noexcept
+    winrt::hstring DescribeScaledValue(int32_t hundredths) noexcept
     {
         try
         {
-            if (scale == ValueScale::SevenBit)
-            {
-                return winrt::hstring{ std::to_wstring(SevenBitFromHundredths(hundredths)) };
-            }
+            auto const scale = ShownScale();
+            auto const decimals = ShownDecimals();
+            auto const text = midiapp::FormatDecimalNumber(DisplayFromHundredths(hundredths, scale, decimals), decimals);
 
-            auto const clamped = std::clamp(hundredths, 0, FullScaleHundredths);
-
-            // A whole percentage reads better without its zeros.
-            if (clamped % 100 == 0)
-            {
-                return resources::FormatString(L"BlockWholePercentFormat", clamped / 100);
-            }
-
-            return resources::FormatString(L"TransformPercentFormat",
-                clamped / 100, clamped % 100);
+            return scale == ValueScale::Percent
+                ? resources::FormatString(L"HighResolutionPercentFormat", text)
+                : winrt::hstring{ text };
         }
         catch (...)
         {
@@ -708,6 +735,7 @@ namespace midipatchbay
             { BlockKind::ControllerButton, L"BlockNameControllerButton", L"BlockShortControllerButton", L"BlockBadgeControllerButton", L"BlockHintControllerButton" },
             { BlockKind::ControllerAxis, L"BlockNameControllerAxis", L"BlockShortControllerAxis", L"BlockBadgeControllerAxis", L"BlockHintControllerAxis" },
             { BlockKind::MessageConverter, L"BlockNameMessageConverter", L"BlockShortMessageConverter", L"BlockBadgeMessageConverter", L"BlockHintMessageConverter" },
+            { BlockKind::ResponseCurve, L"BlockNameResponseCurve", L"BlockShortResponseCurve", L"BlockBadgeResponseCurve", L"BlockHintResponseCurve" },
         };
 
         KindText const* FindKindText(_In_ BlockKind kind) noexcept
@@ -1047,8 +1075,8 @@ namespace midipatchbay
                 {
                     text = Text(resources::FormatString(
                         range.Action == FilterAction::LetThrough ? L"BlockDescVelocityLetFormat" : L"BlockDescVelocityKeepFormat",
-                        DescribeScaledValue((std::min)(range.LowestHundredths, range.HighestHundredths), range.Scale),
-                        DescribeScaledValue((std::max)(range.LowestHundredths, range.HighestHundredths), range.Scale)));
+                        DescribeScaledValue((std::min)(range.LowestHundredths, range.HighestHundredths)),
+                        DescribeScaledValue((std::max)(range.LowestHundredths, range.HighestHundredths))));
                 }
                 break;
             }
@@ -1129,14 +1157,14 @@ namespace midipatchbay
                 else if (transform.Curve == VelocityCurve::Fixed)
                 {
                     parts.push_back(Text(resources::FormatString(L"BlockDescVelocityFixedFormat",
-                        DescribeScaledValue(transform.FixedVelocityHundredths, transform.Scale))));
+                        DescribeScaledValue(transform.FixedVelocityHundredths))));
                 }
 
                 if (transform.RescaleVelocity && transform.Curve != VelocityCurve::Fixed)
                 {
                     parts.push_back(Text(resources::FormatString(L"BlockDescRangeFormat",
-                        DescribeScaledValue(transform.MinimumVelocityHundredths, transform.Scale),
-                        DescribeScaledValue(transform.MaximumVelocityHundredths, transform.Scale))));
+                        DescribeScaledValue(transform.MinimumVelocityHundredths),
+                        DescribeScaledValue(transform.MaximumVelocityHundredths))));
                 }
 
                 text = JoinParts(parts, L", ");
@@ -1144,7 +1172,7 @@ namespace midipatchbay
             }
 
             case BlockKind::Aftertouch:
-                text = DescribeShape(transform.AftertouchShape, transform.Scale);
+                text = DescribeShape(transform.AftertouchShape);
                 break;
 
             case BlockKind::ControlChangeMap:
@@ -1168,7 +1196,7 @@ namespace midipatchbay
                 {
                     text = Text(resources::FormatString(L"BlockDescControlValueOneFormat",
                         static_cast<int>(shaped.front()),
-                        DescribeShape(transform.ControlValueShapes[shaped.front()], transform.Scale)));
+                        DescribeShape(transform.ControlValueShapes[shaped.front()])));
                 }
                 else if (!shaped.empty())
                 {
@@ -1277,6 +1305,10 @@ namespace midipatchbay
                 text = Text(DescribeConverterStep(settings.Converter));
                 break;
 
+            case BlockKind::ResponseCurve:
+                text = Text(DescribeResponseCurveStep(settings.ResponseCurve));
+                break;
+
             case BlockKind::Annotation:
                 text = settings.Annotation.Text.empty()
                     ? Text(resources::GetString(L"BlockDescAnnotationEmpty"))
@@ -1373,8 +1405,8 @@ namespace midipatchbay
                 text = branch.Condition.Test == LogicTest::Anything
                     ? Text(resources::GetString(L"BlockDescBranchAnything"))
                     : Text(resources::FormatString(L"BlockDescBranchFormat",
-                        DescribeLogicSource(branch.Subject, branch.Scale),
-                        DescribeCondition(branch.Condition, branch.Unit, branch.Scale, false)));
+                        DescribeLogicSource(branch.Subject),
+                        DescribeCondition(branch.Condition, branch.Unit, false)));
                 break;
             }
 
@@ -1385,7 +1417,7 @@ namespace midipatchbay
                 text = choice.Cases.empty()
                     ? Text(resources::GetString(L"BlockDescSwitchNone"))
                     : Text(resources::FormatString(L"BlockDescSwitchFormat",
-                        DescribeLogicSource(choice.Subject, choice.Scale), static_cast<int>(choice.Cases.size() + 1)));
+                        DescribeLogicSource(choice.Subject), static_cast<int>(choice.Cases.size() + 1)));
                 break;
             }
 
@@ -1394,7 +1426,7 @@ namespace midipatchbay
                 {
                     text = Text(resources::FormatString(L"BlockDescAssignFormat",
                         resources::FormatString(L"LogicTagFormat", settings.SetTag.Tag),
-                        DescribeLogicSource(settings.SetTag.Value, settings.SetTag.Scale)));
+                        DescribeLogicSource(settings.SetTag.Value)));
                 }
                 break;
 
@@ -1413,8 +1445,8 @@ namespace midipatchbay
                 {
                 case MemoryAction::Toggle:
                     text = Text(resources::FormatString(L"BlockDescToggleFormat", name,
-                        DescribeUnitNumber(memory.First, memory.Unit, memory.Scale, true),
-                        DescribeUnitNumber(memory.Second, memory.Unit, memory.Scale, true)));
+                        DescribeUnitNumber(memory.First, memory.Unit, true),
+                        DescribeUnitNumber(memory.Second, memory.Unit, true)));
                     break;
 
                 case MemoryAction::StepUp:
@@ -1425,8 +1457,8 @@ namespace midipatchbay
 
                     text = Text(resources::FormatString(memory.Action == MemoryAction::StepUp ? L"BlockDescStepUpFormat" : L"BlockDescStepDownFormat",
                         name,
-                        DescribeUnitNumber(memory.Lowest, unit, memory.Scale, false),
-                        DescribeUnitNumber(memory.Highest, unit, memory.Scale, false)));
+                        DescribeUnitNumber(memory.Lowest, unit, false),
+                        DescribeUnitNumber(memory.Highest, unit, false)));
                     break;
                 }
 
@@ -1435,7 +1467,7 @@ namespace midipatchbay
                     break;
 
                 default:
-                    text = Text(resources::FormatString(L"BlockDescAssignFormat", name, DescribeLogicSource(memory.Value, memory.Scale)));
+                    text = Text(resources::FormatString(L"BlockDescAssignFormat", name, DescribeLogicSource(memory.Value)));
                     break;
                 }
 
@@ -1454,7 +1486,7 @@ namespace midipatchbay
                 if (!named || !put.Value.Name.empty())
                 {
                     text = Text(resources::FormatString(L"BlockDescAssignFormat",
-                        DescribePartPlace(put.Target), DescribeLogicSource(put.Value, put.Scale)));
+                        DescribePartPlace(put.Target), DescribeLogicSource(put.Value)));
                 }
                 break;
             }
@@ -1665,7 +1697,7 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
-    winrt::hstring DescribeUnitNumber(uint32_t number, LogicUnit unit, ValueScale scale, bool standalone) noexcept
+    winrt::hstring DescribeUnitNumber(uint32_t number, LogicUnit unit, bool standalone) noexcept
     {
         try
         {
@@ -1689,7 +1721,7 @@ namespace midipatchbay
                 return DescribeNote(static_cast<uint8_t>((std::min)(number, 127u)));
 
             case LogicUnit::Value:
-                return DescribeScaledValue(static_cast<int32_t>((std::min)(number, static_cast<uint32_t>(FullScaleHundredths))), scale);
+                return DescribeScaledValue(static_cast<int32_t>((std::min)(number, static_cast<uint32_t>(FullScaleHundredths))));
 
             default:
                 return winrt::to_hstring(number);
@@ -1703,12 +1735,12 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
-    winrt::hstring DescribeLogicSource(LogicSource const& source, ValueScale scale) noexcept
+    winrt::hstring DescribeLogicSource(LogicSource const& source) noexcept
     {
         switch (source.Kind)
         {
         case LogicSourceKind::Number:
-            return DescribeUnitNumber(source.Number, source.Unit, scale, true);
+            return DescribeUnitNumber(source.Number, source.Unit, true);
 
         case LogicSourceKind::Part:
             return DescribePartPlace(source.Place);
@@ -1725,11 +1757,11 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
-    winrt::hstring DescribeCondition(LogicCondition const& condition, LogicUnit unit, ValueScale scale, bool standalone) noexcept
+    winrt::hstring DescribeCondition(LogicCondition const& condition, LogicUnit unit, bool standalone) noexcept
     {
         try
         {
-            auto const value = [&](uint32_t number) { return DescribeUnitNumber(number, unit, scale, standalone); };
+            auto const value = [&](uint32_t number) { return DescribeUnitNumber(number, unit, standalone); };
 
             switch (condition.Test)
             {
@@ -1811,7 +1843,7 @@ namespace midipatchbay
         {
             if (entry.Id == way)
             {
-                return DescribeCondition(entry.Condition, settings.Switch.Unit, settings.Switch.Scale, true);
+                return DescribeCondition(entry.Condition, settings.Switch.Unit, true);
             }
         }
 
@@ -1819,13 +1851,29 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
-    winrt::hstring DescribeLogicValue(LogicValue const& value, LogicUnit unit, ValueScale scale) noexcept
+    winrt::hstring DescribeLogicValue(LogicValue const& value, LogicUnit unit) noexcept
     {
         if (!value.HasValue)
         {
             return resources::GetString(L"LogicValueEmpty");
         }
 
-        return DescribeUnitNumber(ValueInUnit(value, unit), unit, scale, true);
+        if (unit == LogicUnit::Value && value.Range > SevenBitRange)
+        {
+            try
+            {
+                return winrt::hstring{ DescribeHighResolutionValue(value.Raw, value.Range) };
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to format a high-resolution value.")
+            return {};
+        }
+
+        if (unit == LogicUnit::Value && value.Range == SevenBitRange)
+        {
+            // A MIDI 1.0 value is always the whole number that was sent.
+            return winrt::to_hstring(value.Raw);
+        }
+
+        return DescribeUnitNumber(ValueInUnit(value, unit), unit, true);
     }
 }

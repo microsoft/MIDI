@@ -11,6 +11,7 @@
 #include "DialogParts.h"
 #include "StringResources.h"
 #include "ThemeBrushes.h"
+#include "UmpMessageFacts.h"
 
 using namespace winrt::Microsoft::UI::Xaml;
 
@@ -101,13 +102,6 @@ namespace winrt::midipatchbay::implementation
         {
             return std::any_of(std::begin(BitGuides), std::end(BitGuides),
                 [word, wordCount](BitGuide const& guide) { return guide.Word == word && GuideShown(guide, wordCount); });
-        }
-
-        // How many words a message has, from its type.
-        constexpr uint8_t WordsForType(_In_ uint32_t firstWord) noexcept
-        {
-            constexpr uint8_t sizes[16] = { 1, 1, 1, 2, 2, 4, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4 };
-            return sizes[(firstWord >> 28) & 0x0F];
         }
 
         // Up to four words in hex, split by spaces or commas. Nothing when it isn't that.
@@ -261,7 +255,7 @@ namespace winrt::midipatchbay::implementation
 
             RebuildMaskBits();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the mask's bits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the mask's bits.")
 
         return section;
     }
@@ -490,7 +484,7 @@ namespace winrt::midipatchbay::implementation
 
             RefreshMaskBits();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw the mask's bits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the mask's bits.")
     }
 
     void MainWindow::RefreshMaskBits() noexcept
@@ -566,7 +560,7 @@ namespace winrt::midipatchbay::implementation
 
             if (!m_maskTestWords.empty())
             {
-                auto const size = WordsForType(m_maskTestWords.front());
+                auto const size = midiapp::UmpMessageFacts::WordCount(m_maskTestWords.front());
 
                 if (m_maskTestWords.size() != size)
                 {
@@ -599,7 +593,7 @@ namespace winrt::midipatchbay::implementation
 
             m_maskVerdictText.Text(verdict);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the mask's bits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the mask's bits.")
     }
 
     _Use_decl_annotations_
@@ -650,7 +644,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick a bit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick a bit.")
     }
 
     _Use_decl_annotations_
@@ -682,7 +676,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick bits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick bits.")
     }
 
     void MainWindow::EndMaskBitDrag() noexcept
@@ -725,7 +719,7 @@ namespace winrt::midipatchbay::implementation
             RebuildMaskConditions();
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick a field.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick a field.")
     }
 
     _Use_decl_annotations_

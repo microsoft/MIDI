@@ -126,6 +126,7 @@ And when you write, review or recommend a tool:
 - **Never ship, publish or suggest a script or tool that opens, parses, edits, merges, backs up or restores the configuration file directly.** Hash checks, exclusive handles, before-images and temp-file swaps do not make it safe — they still race the service and the Settings app, still leave debris in `ProgramData`, and still break when the format changes.
 - **Nothing outside Microsoft may ship a product that manipulates the file directly.** If the API cannot express what is needed, that is an API gap: file an issue. Do not fall back to the file.
 - A developer-only tool in this repository that must touch the file directly has to carry the **UNSUPPORTED — DO NOT COPY THIS APPROACH** disclaimer, in the source and in its documentation, so that no one — and no agent reading the repository later — learns the pattern from it. Exact wording: [AGENTS.md](../../../AGENTS.md#the-configuration-file-is-off-limits).
+- **One shipping exception:** the MIDI Settings configuration engine (`midi-settings/config-engine` and `MidiConfig.cpp`) works on the file directly. It applies to that code only, and comes with conditions. Read [the exception in AGENTS.md](../../../AGENTS.md#the-one-shipping-exception-the-midi-settings-configuration-engine) before you change it, and never use it as precedent for anything else.
 
 ## Verify before you hand it back
 

@@ -18,7 +18,8 @@
 #include "ThumbnailRenderer.h"
 
 #include <filesystem>
-#include "CrashHandlerRegistration.h"
+#include "MidiAppCommandLine.h"
+#include "MidiAppStartup.h"
 
 namespace midiglass
 {
@@ -48,20 +49,20 @@ namespace
     // work with no window, no compositor and no MIDI device.
     int RunThumbnail(_In_ std::vector<std::wstring> const& arguments)
     {
-        // [0] is the executable and [1] is the switch itself, so the layout is [2].
-        if (arguments.size() < 4)
+        // [0] is the switch itself, so the layout is [1].
+        if (arguments.size() < 3)
         {
             return 2;
         }
 
-        auto const width = arguments.size() > 4
-            ? std::max(16, _wtoi(arguments[4].c_str()))
+        auto const width = arguments.size() > 3
+            ? std::max(16, _wtoi(arguments[3].c_str()))
             : glass::LargeThumbnailWidth;
 
         auto const height = static_cast<int32_t>(
             std::lround(width * static_cast<double>(glass::LargeThumbnailHeight) / glass::LargeThumbnailWidth));
 
-        auto const layout = glass::ReadLayoutFile(arguments[2]);
+        auto const layout = glass::ReadLayoutFile(arguments[1]);
 
         if (!layout.Succeeded)
         {
@@ -72,125 +73,98 @@ namespace
 
         auto const plan = glass::PlanThumbnail(layout.Document, theme, width, height);
 
-        return glass::RenderThumbnailToFile(plan, arguments[3]).Succeeded ? 0 : 4;
-    }
-
-    std::vector<std::wstring> CommandLineArguments()
-    {
-        std::vector<std::wstring> arguments{};
-
-        int count{ 0 };
-        auto** raw = ::CommandLineToArgvW(::GetCommandLineW(), &count);
-
-        if (raw == nullptr)
-        {
-            return arguments;
-        }
-
-        for (int i = 0; i < count; ++i)
-        {
-            arguments.emplace_back(raw[i]);
-        }
-
-        ::LocalFree(raw);
-
-        return arguments;
+        return glass::RenderThumbnailToFile(plan, arguments[2]).Succeeded ? 0 : 4;
     }
 }
 
-// The XAML compiler emits its own wWinMain; we supply this one so startup stays under our
-// control. The apartment must stay STA: an MTA UI thread makes UI Automation fail with
-// E_UNEXPECTED and then faults, which would leave the app inaccessible to screen readers.
-// The MIDI SDK's session and connection calls block on the service, so they are never made
-// from this thread.
-int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
+int __stdcall wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
 {
-    // First, so a crash anywhere after this opens MIDI Troubleshooting and Repair.
-    ::midiapp::RegisterCrashHandler();
+    ::midiapp::XamlAppStartup startup{};
 
-    winrt::init_apartment(winrt::apartment_type::single_threaded);
-
-    auto const arguments = CommandLineArguments();
-
-    // Before single instance, and before any window: this mode draws a file and exits, so it must
-    // not hand itself off to a running copy or start a UI.
-    if (arguments.size() > 1 && ::CompareStringOrdinal(
-        arguments[1].c_str(), -1, L"--thumbnail", -1, TRUE) == CSTR_EQUAL)
-    {
-        return RunThumbnail(arguments);
-    }
-
-    // The elevated copy the Receive screen starts to let other PCs on this one's subnet reach it.
-    // It changes one rule and exits without a window, so it stops here, before single instance.
-    if (::midiapp::firewall::IsAllowRequest(::midiglass::devicesync::FirewallAllowSwitch))
-    {
-        HRESULT result{ E_UNEXPECTED };
-        long networks{ 0 };
-
-        try
-        {
-            ::midiapp::firewall::TryRunAllowRequest(::midiglass::devicesync::FirewallTarget(), result, networks);
-        }
-        catch (...)
-        {
-            result = E_UNEXPECTED;
-        }
-
-        return static_cast<int>(result);
-    }
-    // midiglass --run "<layout file>" opens the layout beside the library. So does the file on
-    // its own, which is what a double-click in Explorer sends.
+    // Filled in before the single instance check, so a launch that finds a running copy can hand
+    // it the layout it was asked to run.
     std::wstring runPath{};
 
-    if (arguments.size() > 2 && ::CompareStringOrdinal(
-        arguments[1].c_str(), -1, L"--run", -1, TRUE) == CSTR_EQUAL)
-    {
-        runPath = arguments[2];
-    }
-    else if (arguments.size() == 2 && glass::IsLayoutFileName(arguments[1]))
-    {
-        runPath = arguments[1];
-    }
-
-    if (!runPath.empty())
-    {
-        // The running copy has its own working folder, so a relative path would mean a
-        // different file there.
-        std::error_code ignored{};
-        auto const absolute = std::filesystem::absolute(runPath, ignored);
-
-        if (!ignored)
+    startup.BeforeSingleInstance = [&runPath]() -> std::optional<int>
         {
-            runPath = absolute.wstring();
-        }
-    }
+            auto const arguments = ::midiapp::commandline::ProcessArguments();
+
+            // This mode draws a file and exits, so it must not hand itself off to a running copy
+            // or start a UI.
+            if (!arguments.empty() && ::midiapp::commandline::IsSwitchNamed(arguments[0], L"thumbnail"))
+            {
+                return RunThumbnail(arguments);
+            }
+
+            // The elevated copy the Receive screen starts to let other PCs on this one's subnet
+            // reach it. It changes one rule and exits without a window.
+            if (::midiapp::firewall::IsAllowRequest(::midiglass::devicesync::FirewallAllowSwitch))
+            {
+                HRESULT result{ E_UNEXPECTED };
+                long networks{ 0 };
+
+                try
+                {
+                    ::midiapp::firewall::TryRunAllowRequest(::midiglass::devicesync::FirewallTarget(), result, networks);
+                }
+                catch (...)
+                {
+                    result = E_UNEXPECTED;
+                }
+
+                return static_cast<int>(result);
+            }
+
+            // midiglass --run "<layout file>" opens the layout beside the library. So does the
+            // file on its own, which is what a double-click in Explorer sends.
+            if (arguments.size() > 1 && ::midiapp::commandline::IsSwitchNamed(arguments[0], L"run"))
+            {
+                runPath = arguments[1];
+            }
+            else if (arguments.size() == 1 && glass::IsLayoutFileName(arguments[0]))
+            {
+                runPath = arguments[0];
+            }
+
+            if (!runPath.empty())
+            {
+                // The running copy has its own working folder, so a relative path would mean a
+                // different file there.
+                std::error_code ignored{};
+                auto const absolute = std::filesystem::absolute(runPath, ignored);
+
+                if (!ignored)
+                {
+                    runPath = absolute.wstring();
+                }
+            }
+
+            return std::nullopt;
+        };
 
     // One process, however many windows. Two copies would each open their own connection to the
     // same instrument and neither would know what the other had sent, so a running layout and a
     // Panic have to mean the same thing across all of them.
-    if (!::midiapp::SingleInstance::AcquireOrActivateExisting(L"Glass"))
-    {
-        // The running copy has been brought forward. A layout this launch was asked to run is
-        // handed to it rather than lost.
-        if (!runPath.empty())
+    startup.SingleInstanceKey = L"Glass";
+
+    // A layout this launch was asked to run is handed to the running copy rather than lost.
+    startup.HandOffToRunningCopy = [&runPath]()
         {
-            ::midiapp::SendDocumentsToExistingInstance(L"Glass", { runPath });
-        }
+            if (!runPath.empty())
+            {
+                ::midiapp::SendDocumentsToExistingInstance(L"Glass", { runPath });
+            }
+        };
 
-        return 0;
-    }
-
-    if (!runPath.empty())
-    {
-        ::midiglass::SetPendingRunLayoutPath(runPath);
-    }
-
-    ::winrt::Microsoft::UI::Xaml::Application::Start([](auto&&)
+    startup.BeforeStart = [&runPath]() -> std::optional<int>
         {
-            ::winrt::make<::winrt::midiglass::implementation::App>();
-        });
+            if (!runPath.empty())
+            {
+                ::midiglass::SetPendingRunLayoutPath(runPath);
+            }
 
-    ::midiapp::SingleInstance::Release();
+            return std::nullopt;
+        };
 
-    return 0;
+    return ::midiapp::RunXamlApp<::winrt::midiglass::implementation::App>(startup);
 }

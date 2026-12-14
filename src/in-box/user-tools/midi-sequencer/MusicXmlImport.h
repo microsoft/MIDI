@@ -9,8 +9,8 @@
 
 // MusicXML import (design section 44). Reads the part of a score that plays: notes, tempo,
 // meter, keys, chord symbols, lyrics, repeats and each part's MIDI instrument. The look of the
-// score (stems, beams, layout and the like) is left behind. Import only: the app doesn't write
-// MusicXML.
+// score (stems, beams, layout and the like) is left behind. Writing MusicXML is in
+// MusicXmlExport.h.
 //
 // Uncompressed .musicxml and .xml files (score-partwise or score-timewise) and compressed .mxl
 // files, which are zips whose META-INF/container.xml names the score inside. No XAML: the tests

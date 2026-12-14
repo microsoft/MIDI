@@ -8,9 +8,15 @@
 #include "SequenceModelTests.h"
 #include "SequenceTestData.h"
 
+#include "SequenceEdits.h"
 #include "SequenceSerializer.h"
 
+#include <windows.h>
+
+#include <filesystem>
 #include <format>
+#include <fstream>
+#include <vector>
 
 using namespace WEX::Common;
 using namespace WEX::Logging;
@@ -23,6 +29,88 @@ namespace
     {
         return text.find(part) != std::wstring::npos;
     }
+
+    // A file's bytes: the text as UTF-8, with a byte order mark or without.
+    std::vector<uint8_t> Utf8Bytes(_In_ std::wstring const& text, _In_ bool byteOrderMark)
+    {
+        std::vector<uint8_t> bytes{};
+
+        if (byteOrderMark)
+        {
+            bytes = { 0xEF, 0xBB, 0xBF };
+        }
+
+        auto const utf8 = ToUtf8(text);
+        auto const* first = reinterpret_cast<uint8_t const*>(utf8.data());
+        bytes.insert(bytes.end(), first, first + utf8.size());
+
+        return bytes;
+    }
+
+    // A zip starts with "PK", 3, 4. A newer version saves some sequences as one.
+    std::vector<uint8_t> ZipBytes(_In_ size_t size)
+    {
+        std::vector<uint8_t> bytes(size, 0);
+        bytes[0] = 0x50;
+        bytes[1] = 0x4B;
+        bytes[2] = 0x03;
+        bytes[3] = 0x04;
+
+        return bytes;
+    }
+
+    // A folder of the test's own in %TEMP%. It's always new, so removing it can't touch anything else.
+    class ScratchFolder
+    {
+    public:
+        ScratchFolder()
+        {
+            static int s_count{ 0 };
+
+            wchar_t temp[MAX_PATH + 1]{};
+
+            if (::GetTempPathW(MAX_PATH + 1, temp) == 0)
+            {
+                return;
+            }
+
+            m_root = std::filesystem::path{ temp } / (L"MidiSequencerNewerFormatTest-" +
+                std::to_wstring(::GetCurrentProcessId()) + L"-" +
+                std::to_wstring(::GetTickCount64()) + L"-" +
+                std::to_wstring(++s_count));
+
+            m_created = ::CreateDirectoryW(m_root.c_str(), nullptr) != FALSE;
+        }
+
+        ~ScratchFolder()
+        {
+            if (m_created)
+            {
+                std::error_code ec{};
+                std::filesystem::remove_all(m_root, ec);
+            }
+        }
+
+        ScratchFolder(_In_ ScratchFolder const&) = delete;
+        ScratchFolder& operator=(_In_ ScratchFolder const&) = delete;
+
+        bool Created() const noexcept { return m_created; }
+
+        std::wstring Path(_In_ std::wstring const& name) const { return (m_root / name).wstring(); }
+
+        bool Write(_In_ std::wstring const& name, _In_ std::vector<uint8_t> const& bytes) const
+        {
+            std::ofstream file{ m_root / name, std::ios::binary };
+            file.write(reinterpret_cast<char const*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+            file.close();
+
+            return !file.fail();
+        }
+
+    private:
+        std::filesystem::path m_root{};
+        bool m_created{ false };
+    };
 
     Sequence ReadOrFail(std::wstring const& text, SequenceReadResult* resultOut = nullptr, SequenceLimits const& limits = {})
     {
@@ -129,6 +217,175 @@ void SequenceSerializerTests::ANewerFileIsFlagged()
 
     ReadOrFail(LR"({ "fileVersion": 1, "tracks": [] })", &result);
     VERIFY_IS_FALSE(result.FromNewerVersion);
+}
+
+void SequenceSerializerTests::EventLanesNeedTheirOwnFileVersion()
+{
+    SequenceReadResult result{};
+
+    // Nothing that needs version 2 in it: the file stays at 1, so an older build can still read it.
+    Sequence plain{};
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(plain));
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(plain));
+    VERIFY_IS_TRUE(Contains(WriteSequenceJson(plain), L"\"fileVersion\": 1"));
+
+    // An event lane in a pattern needs 2. An empty list of lanes doesn't.
+    auto const text = std::wstring{ LR"({ "fileVersion": 1, "tracks": [ { "id": "t-1", "kind": "track", "name": "Keys", "slots": [ "c-1" ] } ],
+  "clips": [ { "id": "c-1", "kind": "pattern", "name": "Beat", "length": 3840, "loop": true, "settings": {
+    "mode": "drums", "stepCount": 16, "eventLanes": [
+      { "id": "e-1", "name": "Cutoff", "target": "controller", "number": 74, "channel": 2, "futureKey": [1, 2],
+        "steps": [ [0, 1073741824], [8, 2147483648, { "chance": 40, "condition": "1:2", "nudge": 5 }] ] },
+      { "id": "e-2", "target": "arbitraryMessage", "steps": [ [0, 1] ] }
+    ] } } ] })" };
+
+    auto sequence = ReadOrFail(text, &result);
+    VERIFY_IS_FALSE(result.FromNewerVersion);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, result.SkippedItems);
+
+    auto const& lanes = sequence.Clips[0].Pattern->EventLanes;
+    VERIFY_ARE_EQUAL(size_t{ 1 }, lanes.size());
+    VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Controller), static_cast<int>(lanes[0].Target));
+    VERIFY_ARE_EQUAL(uint16_t{ 74 }, lanes[0].Number);
+    VERIFY_ARE_EQUAL(uint8_t{ 2 }, lanes[0].Channel);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, lanes[0].Steps.size());
+    VERIFY_ARE_EQUAL(uint32_t{ 2147483648u }, lanes[0].Steps[1].Value);
+    VERIFY_ARE_EQUAL(uint8_t{ 40 }, lanes[0].Steps[1].Chance);
+    VERIFY_ARE_EQUAL(int16_t{ 5 }, lanes[0].Steps[1].Nudge);
+
+    VERIFY_ARE_EQUAL(PatternEventLanesFileVersion, MinimumFileVersion(sequence));
+
+    auto const written = WriteSequenceJson(sequence);
+    VERIFY_IS_TRUE(Contains(written, L"\"fileVersion\": 2"));
+    VERIFY_IS_TRUE(Contains(written, L"\"futureKey\""));
+    VERIFY_IS_FALSE(Contains(written, L"arbitraryMessage"));
+
+    // The lane comes back as it went out.
+    auto const again = ReadOrFail(written);
+    VERIFY_ARE_EQUAL(written, WriteSequenceJson(again));
+
+    sequence.Clips[0].Pattern->EventLanes.clear();
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(sequence));
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(sequence));
+
+    // A file read at a higher version keeps it on a save, whatever the content needs.
+    sequence.FileVersion = MaximumReadableFileVersion + 3;
+    VERIFY_ARE_EQUAL(MaximumReadableFileVersion + 3, FileVersionToWrite(sequence));
+    VERIFY_IS_TRUE(Contains(WriteSequenceJson(sequence), std::format(L"\"fileVersion\": {}", MaximumReadableFileVersion + 3)));
+
+    // What this build holds isn't "from a newer version". What's past it is.
+    ReadOrFail(std::format(L"{{ \"fileVersion\": {}, \"tracks\": [] }}", MaximumReadableFileVersion), &result);
+    VERIFY_IS_FALSE(result.FromNewerVersion);
+
+    ReadOrFail(std::format(L"{{ \"fileVersion\": {}, \"tracks\": [] }}", MaximumReadableFileVersion + 1), &result);
+    VERIFY_IS_TRUE(result.FromNewerVersion);
+}
+
+void SequenceSerializerTests::ANewerFormatIsRecognizedFromItsFirstBytes()
+{
+    Sequence sequence{};
+    sequence.Name = L"Left over";
+
+    // Only the four bytes matter, whatever follows them.
+    auto const result = ReadSequenceBytes(ZipBytes(64), sequence);
+
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(result.Status));
+    VERIFY_IS_FALSE(result.Succeeded());
+    VERIFY_IS_TRUE(sequence.Name.empty());
+    VERIFY_ARE_EQUAL(WriteSequenceJson(Sequence{}), WriteSequenceJson(sequence));
+
+    sequence.Name = L"Left over";
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(ReadSequenceBytes(ZipBytes(4), sequence).Status));
+    VERIFY_IS_TRUE(sequence.Name.empty());
+
+    // Near misses are only text that isn't JSON: three bytes, a zip with no files in it, and a
+    // byte order mark in front.
+    std::vector<std::vector<uint8_t>> const nearMisses{
+        { 0x50, 0x4B, 0x03 },
+        { 0x50, 0x4B, 0x05, 0x06 },
+        { 0xEF, 0xBB, 0xBF, 0x50, 0x4B, 0x03, 0x04 } };
+
+    for (auto const& bytes : nearMisses)
+    {
+        VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NotJson), static_cast<int>(ReadSequenceBytes(bytes, sequence).Status));
+    }
+}
+
+void SequenceSerializerTests::BytesReadTheSameAsText()
+{
+    auto const text = WriteSequenceJson(testdata::SampleSequence());
+
+    Sequence fromText{};
+    VERIFY_IS_TRUE(ReadSequenceJson(text, fromText).Succeeded());
+
+    for (auto const byteOrderMark : { false, true })
+    {
+        Sequence fromBytes{};
+        VERIFY_IS_TRUE(ReadSequenceBytes(Utf8Bytes(text, byteOrderMark), fromBytes).Succeeded());
+
+        VERIFY_ARE_EQUAL(text, WriteSequenceJson(fromBytes));
+        VERIFY_ARE_EQUAL(WriteSequenceJson(fromText), WriteSequenceJson(fromBytes));
+    }
+}
+
+void SequenceSerializerTests::OtherBytesKeepTheirStatuses()
+{
+    Sequence sequence{};
+
+    auto const status = [&](std::wstring const& text, bool byteOrderMark)
+    {
+        return static_cast<int>(ReadSequenceBytes(Utf8Bytes(text, byteOrderMark), sequence).Status);
+    };
+
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NotJson), status(L"MThd", false));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NotJson), status(L"[1, 2, 3]", false));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NotJson), status(L"", false));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NotASequence), status(L"{}", false));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NotASequence), status(L"{}", true));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NotASequence), status(LR"({ "formatVersion": 1, "pages": [] })", true));
+}
+
+void SequenceSerializerTests::AFileIsReadFromItsPath()
+{
+    ScratchFolder folder{};
+    VERIFY_IS_TRUE(folder.Created());
+
+    auto const text = WriteSequenceJson(testdata::SampleSequence());
+    constexpr uint64_t room = 16u * 1024 * 1024;
+    constexpr uint64_t tiny = 16;
+
+    VERIFY_IS_TRUE(folder.Write(L"Plain.midisequence", Utf8Bytes(text, false)));
+    VERIFY_IS_TRUE(folder.Write(L"Marked.midisequence", Utf8Bytes(text, true)));
+    VERIFY_IS_TRUE(folder.Write(L"Newer.midisequence", ZipBytes(1024)));
+
+    Sequence sequence{};
+
+    for (auto const* name : { L"Plain.midisequence", L"Marked.midisequence" })
+    {
+        auto const read = ReadSequenceFile(folder.Path(name), room, sequence);
+
+        VERIFY_IS_TRUE(read.has_value());
+        VERIFY_IS_TRUE(read->Succeeded());
+        VERIFY_ARE_EQUAL(text, WriteSequenceJson(sequence));
+    }
+
+    // A zip is recognized, and no sequence comes out, whether the whole file could be read or
+    // it was over the limit.
+    for (auto const limit : { room, tiny })
+    {
+        sequence.Name = L"Left over";
+        auto const newer = ReadSequenceFile(folder.Path(L"Newer.midisequence"), limit, sequence);
+
+        VERIFY_IS_TRUE(newer.has_value());
+        VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(newer->Status));
+        VERIFY_IS_TRUE(sequence.Name.empty());
+    }
+
+    // A sequence over the limit, and a file that isn't there, aren't read, and aren't mistaken
+    // for a newer format.
+    sequence.Name = L"Left over";
+    VERIFY_IS_FALSE(ReadSequenceFile(folder.Path(L"Plain.midisequence"), tiny, sequence).has_value());
+    VERIFY_IS_TRUE(sequence.Name.empty());
+    VERIFY_IS_FALSE(ReadSequenceFile(folder.Path(L"Missing.midisequence"), room, sequence).has_value());
 }
 
 void SequenceSerializerTests::SomethingElseIsRefused()
@@ -264,4 +521,52 @@ void SequenceSerializerTests::MessagesReadAndWriteAsText()
     VERIFY_IS_FALSE(UmpFromText(L"2OB00764", event));
     VERIFY_IS_FALSE(UmpFromText(L"120B00764", event));
     VERIFY_IS_FALSE(UmpFromText(L"F0000000 0 0 0 0", event));
+}
+
+void SequenceSerializerTests::TrackNotationRoundTrips()
+{
+    SequenceReadResult result{};
+
+    auto const read = ReadOrFail(LR"({ "fileVersion": 1, "tracks": [
+  { "id": "t-old", "name": "Old" },
+  { "id": "t-pitched", "name": "Pitched", "notation": "pitched" },
+  { "id": "t-drums", "name": "Drums", "notation": "percussion" },
+  { "id": "t-auto", "name": "Auto", "notation": "auto" },
+  { "id": "t-newer", "name": "Newer", "notation": "tablature" },
+  { "id": "t-wrong", "name": "Wrong", "notation": 2 },
+  { "id": "f-1", "kind": "folder", "name": "Folder", "notation": "percussion", "tracks": [] } ] })", &result);
+
+    // A file from before the setting, and "auto", are automatic.
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"t-old")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"t-auto")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Pitched), static_cast<int>(FindTrack(read, L"t-pitched")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Percussion), static_cast<int>(FindTrack(read, L"t-drums")->Notation));
+
+    // A value this version doesn't know is counted, not guessed at. Folders hold no notes, so
+    // one on a folder is counted too, and the folder stays automatic.
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"t-newer")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"t-wrong")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"f-1")->Notation));
+    VERIFY_ARE_EQUAL(size_t{ 3 }, result.SkippedItems);
+
+    // Only the two choices are written; automatic is left out, as a file from before has it.
+    auto const text = WriteSequenceJson(read);
+    VERIFY_IS_TRUE(Contains(text, L"\"notation\": \"pitched\""));
+    VERIFY_IS_TRUE(Contains(text, L"\"notation\": \"percussion\""));
+    VERIFY_IS_FALSE(Contains(text, L"\"auto\""));
+    VERIFY_IS_FALSE(Contains(text, L"tablature"));
+
+    auto const again = ReadOrFail(text, &result);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, result.SkippedItems);
+    VERIFY_ARE_EQUAL(text, WriteSequenceJson(again));
+
+    // A track edit keeps it for undo, the way every other track setting is kept.
+    auto song = again;
+    auto before = song.Tracks;
+    FindTrack(song, L"t-old")->Notation = TrackNotation::Percussion;
+    auto change = MakeTracksChange(std::move(before), song.Tracks);
+    change->Revert(song);
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(song, L"t-old")->Notation));
+    change->Apply(song);
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Percussion), static_cast<int>(FindTrack(song, L"t-old")->Notation));
 }

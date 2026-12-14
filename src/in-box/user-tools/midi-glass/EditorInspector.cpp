@@ -19,6 +19,7 @@
 #include "HexText.h"
 #include "PadGrid.h"
 #include "EditorPadGridKeys.h"
+#include "DeviceChoices.h"
 
 #include <format>
 
@@ -336,48 +337,48 @@ namespace winrt::midiglass::implementation
 
             for (auto const* const key : KindResourceKeys)
             {
-                KindCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(KindCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : LabelPlacedResourceKeys)
             {
-                LabelPlacedCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(LabelPlacedCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : ShowValueResourceKeys)
             {
-                ShowValueCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(ShowValueCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : TriggerResourceKeys)
             {
-                TriggerCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(TriggerCombo().Items(), resources::GetString(key));
             }
 
-            GroupCombo().Items().Append(box_value(resources::GetString(L"GroupAll")));
+            ::midiapp::AppendChoice(GroupCombo().Items(), resources::GetString(L"GroupAll"));
 
             for (int32_t channel = 1; channel <= 16; ++channel)
             {
                 auto const name = resources::FormatString(L"ChannelNumberFormat", std::to_wstring(channel));
 
-                ChannelCombo().Items().Append(box_value(name));
-                ManySendChannelCombo().Items().Append(box_value(name));
-                ManyListenChannelCombo().Items().Append(box_value(name));
+                ::midiapp::AppendChoice(ChannelCombo().Items(), name);
+                ::midiapp::AppendChoice(ManySendChannelCombo().Items(), name);
+                ::midiapp::AppendChoice(ManyListenChannelCombo().Items(), name);
             }
 
             // Listening takes any group, or one of all sixteen: what arrives is not limited to
             // the groups a device declares for sending.
-            ManyListenGroupCombo().Items().Append(box_value(resources::GetString(L"GroupAny")));
+            ::midiapp::AppendChoice(ManyListenGroupCombo().Items(), resources::GetString(L"GroupAny"));
 
             for (int32_t group = 1; group <= glass::MaximumGroupCount; ++group)
             {
-                ManyListenGroupCombo().Items().Append(box_value(
-                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group))));
+                ::midiapp::AppendChoice(ManyListenGroupCombo().Items(), 
+                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group)));
             }
 
             for (auto const* const key : { L"PickupJump", L"PickupCatch", L"PickupRelative" })
             {
-                PickupCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(PickupCombo().Items(), resources::GetString(key));
             }
 
             // The registered per-note controllers by name. Picking one fills in its number.
@@ -408,7 +409,7 @@ namespace winrt::midiglass::implementation
             // changing theme a six color operation instead of a redesign.
             RefreshHueSwatches();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to build the inspector choices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the inspector choices.")
     }
 
     // Rebuilt rather than recolored, because a theme can arrive with a neutral where the last
@@ -522,7 +523,7 @@ namespace winrt::midiglass::implementation
                 HueSlotHost().Items().Append(custom);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to lay out the color swatches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the color swatches.")
     }
 
     glass::Control const* EditorWindow::SingleSelectedControl() const
@@ -702,7 +703,7 @@ namespace winrt::midiglass::implementation
 
             for (size_t index = 0; index < devices.size(); ++index)
             {
-                ManySendDeviceCombo().Items().Append(box_value(winrt::hstring{ devices[index].Name }));
+                ::midiglass::AppendDeviceChoice(ManySendDeviceCombo().Items(), devices[index]);
 
                 if (send.Fields.DeviceName == devices[index].Name)
                 {
@@ -721,7 +722,7 @@ namespace winrt::midiglass::implementation
             ManySendGroupCombo().Items().Clear();
             m_manySendGroupChoices.clear();
 
-            ManySendGroupCombo().Items().Append(box_value(resources::GetString(L"GroupAll")));
+            ::midiapp::AppendChoice(ManySendGroupCombo().Items(), resources::GetString(L"GroupAll"));
             m_manySendGroupChoices.push_back(glass::AllGroups);
 
             auto sendGroupIndex = sendGroup == glass::AllGroups ? 0 : -1;
@@ -733,8 +734,8 @@ namespace winrt::midiglass::implementation
                     continue;
                 }
 
-                ManySendGroupCombo().Items().Append(box_value(
-                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group + 1))));
+                ::midiapp::AppendChoice(ManySendGroupCombo().Items(), 
+                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group + 1)));
 
                 m_manySendGroupChoices.push_back(group);
 
@@ -768,7 +769,7 @@ namespace winrt::midiglass::implementation
             ManyListenDeviceCombo().Items().Clear();
             m_manyListenDeviceNames.clear();
 
-            ManyListenDeviceCombo().Items().Append(box_value(resources::GetString(L"FeedbackAnyDevice")));
+            ::midiapp::AppendChoice(ManyListenDeviceCombo().Items(), resources::GetString(L"FeedbackAnyDevice"));
             m_manyListenDeviceNames.push_back({});
 
             auto listenDevice = listen.Fields.DeviceName == std::wstring{} ? 0 : -1;
@@ -780,7 +781,7 @@ namespace winrt::midiglass::implementation
                     listenDevice = static_cast<int32_t>(m_manyListenDeviceNames.size());
                 }
 
-                ManyListenDeviceCombo().Items().Append(box_value(winrt::hstring{ device.Name }));
+                ::midiglass::AppendDeviceChoice(ManyListenDeviceCombo().Items(), device);
                 m_manyListenDeviceNames.push_back(device.Name);
             }
 
@@ -803,7 +804,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show where the selected controls send and listen.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where the selected controls send and listen.")
     }
 
     _Use_decl_annotations_
@@ -868,7 +869,7 @@ namespace winrt::midiglass::implementation
             // The groups on offer follow the device, so the panel is filled in again either way.
             RefreshManyDestinations();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change where the selected controls send.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where the selected controls send.")
     }
 
     _Use_decl_annotations_
@@ -927,7 +928,7 @@ namespace winrt::midiglass::implementation
 
             RefreshManyDestinations();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change where the selected controls listen.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where the selected controls listen.")
     }
 
     // The position and size boxes and nothing else, for the pointer-move path.
@@ -962,7 +963,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the position and size.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the position and size.")
     }
 
     void EditorWindow::RefreshInspector()
@@ -1201,13 +1202,18 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the inspector.")
     }
 
     void EditorWindow::RefreshMessageList()
     {
         try
         {
+            auto const previous = m_updatingInspector;
+            m_updatingInspector = true;
+            auto restore = wil::scope_exit([this, previous]() { m_updatingInspector = previous; });
+
+            // Clearing the rows raises SelectionChanged. It must not replace the row being edited.
             MessageList().Items().Clear();
 
             auto const* const control = SingleSelectedControl();
@@ -1324,13 +1330,14 @@ namespace winrt::midiglass::implementation
                 }
 
                 MessageList().SelectedIndex(m_messageIndex);
+                MessageList().ScrollIntoView(MessageList().SelectedItem());
             }
 
             RemoveMessageButton().IsEnabled(m_messageIndex >= 0);
 
             RefreshMessageFields();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the message list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the message list.")
     }
 
     void EditorWindow::RefreshMessageFields()
@@ -1346,7 +1353,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const& device : m_editor.Document().Devices)
             {
-                DeviceCombo().Items().Append(box_value(winrt::hstring{ device.Name }));
+                ::midiglass::AppendDeviceChoice(DeviceCombo().Items(), device);
             }
 
             auto const* const control = SingleSelectedControl();
@@ -1409,7 +1416,7 @@ namespace winrt::midiglass::implementation
             if (isSwitch)
             {
                 SwitchPositionCombo().Items().Clear();
-                SwitchPositionCombo().Items().Append(box_value(resources::GetString(L"SwitchPositionEvery")));
+                ::midiapp::AppendChoice(SwitchPositionCombo().Items(), resources::GetString(L"SwitchPositionEvery"));
 
                 auto const positions = glass::SwitchPositionCount(*control);
 
@@ -1419,8 +1426,8 @@ namespace winrt::midiglass::implementation
                         ? control->Switch.Positions[static_cast<size_t>(position)]
                         : std::wstring{};
 
-                    SwitchPositionCombo().Items().Append(box_value(winrt::hstring{ resources::FormatString(
-                        L"SwitchPositionItemFormat", std::to_wstring(position + 1), name) }));
+                    ::midiapp::AppendChoice(SwitchPositionCombo().Items(), winrt::hstring{ resources::FormatString(
+                        L"SwitchPositionItemFormat", std::to_wstring(position + 1), name) });
                 }
 
                 SwitchPositionCombo().SelectedIndex(std::clamp(message.Position + 1, 0, positions));
@@ -1457,7 +1464,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the message fields.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the message fields.")
     }
 
     _Use_decl_annotations_
@@ -1504,7 +1511,7 @@ namespace winrt::midiglass::implementation
         GroupCombo().Items().Clear();
         m_groupChoices.clear();
 
-        GroupCombo().Items().Append(box_value(resources::GetString(L"GroupAll")));
+        ::midiapp::AppendChoice(GroupCombo().Items(), resources::GetString(L"GroupAll"));
         m_groupChoices.push_back(glass::AllGroups);
 
         auto chosen = 0;
@@ -1516,8 +1523,8 @@ namespace winrt::midiglass::implementation
                 continue;
             }
 
-            GroupCombo().Items().Append(box_value(
-                resources::FormatString(L"GroupNumberFormat", std::to_wstring(group + 1))));
+            ::midiapp::AppendChoice(GroupCombo().Items(), 
+                resources::FormatString(L"GroupNumberFormat", std::to_wstring(group + 1)));
 
             m_groupChoices.push_back(group);
 
@@ -1769,7 +1776,7 @@ namespace winrt::midiglass::implementation
             {
                 auto const& page = m_editor.Document().Pages[index];
 
-                TargetPageCombo().Items().Append(box_value(winrt::hstring{ page.Name }));
+                ::midiapp::AppendKeyedChoice(TargetPageCombo().Items(), page.Name, page.Id);
 
                 if (page.Id == message.TargetPageId)
                 {
@@ -1815,7 +1822,7 @@ namespace winrt::midiglass::implementation
                     }
                     else
                     {
-                        KindMessageCombo().Items().Append(box_value(MackieFunctionName(entry.Function)));
+                        ::midiapp::AppendChoice(KindMessageCombo().Items(), MackieFunctionName(entry.Function));
                     }
 
                     m_whatChoices.emplace_back(glass::MessageKind::MackieControl, entry.Function);
@@ -1824,8 +1831,8 @@ namespace winrt::midiglass::implementation
                 // What a button can do inside the layout does not depend on the device.
                 for (auto const kind : { glass::MessageKind::Sequence, glass::MessageKind::GoToPage, glass::MessageKind::PadGrid })
                 {
-                    KindMessageCombo().Items().Append(box_value(
-                        resources::GetString(MessageKindResourceKeys[IndexOf(MessageKindOrder, kind)])));
+                    ::midiapp::AppendChoice(KindMessageCombo().Items(), 
+                        resources::GetString(MessageKindResourceKeys[IndexOf(MessageKindOrder, kind)]));
 
                     m_whatChoices.emplace_back(kind, 0u);
                 }
@@ -1839,7 +1846,7 @@ namespace winrt::midiglass::implementation
                         continue;
                     }
 
-                    KindMessageCombo().Items().Append(box_value(resources::GetString(MessageKindResourceKeys[index])));
+                    ::midiapp::AppendChoice(KindMessageCombo().Items(), resources::GetString(MessageKindResourceKeys[index]));
                     m_whatChoices.emplace_back(MessageKindOrder[index], 0u);
                 }
             }
@@ -1986,7 +1993,7 @@ namespace winrt::midiglass::implementation
         {
             auto const& sequence = m_editor.Document().Sequences[index];
 
-            SequenceCombo().Items().Append(box_value(winrt::hstring{ sequence.Name }));
+            ::midiapp::AppendKeyedChoice(SequenceCombo().Items(), sequence.Name, sequence.Name);
 
             if (sequence.Name == selectedName)
             {
@@ -2064,7 +2071,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set the control bounds.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the control bounds.")
     }
 
     _Use_decl_annotations_
@@ -2298,7 +2305,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the control style.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the control style.")
     }
 
     _Use_decl_annotations_
@@ -2343,7 +2350,7 @@ namespace winrt::midiglass::implementation
                 m_updatingInspector = previous;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to return the control style to the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to return the control style to the theme.")
     }
 
     _Use_decl_annotations_
@@ -2499,7 +2506,7 @@ namespace winrt::midiglass::implementation
             show(MidiInPane(), index == 2);
             show(BehaviorPane(), index == 3);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the inspector tab.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the inspector tab.")
     }
 
     _Use_decl_annotations_
@@ -2558,7 +2565,7 @@ namespace winrt::midiglass::implementation
             show(PalettePane(), index == 0);
             show(OutlinePane(), index == 1);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the left pane tab.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the left pane tab.")
     }
 
     _Use_decl_annotations_
@@ -2690,7 +2697,7 @@ namespace winrt::midiglass::implementation
                     element, xaml::Automation::Peers::AccessibilityView::Raw);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the preview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the preview.")
     }
 
     _Use_decl_annotations_
@@ -2881,7 +2888,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the message.")
     }
 
     _Use_decl_annotations_
@@ -3022,7 +3029,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the message parameter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the message parameter.")
     }
 
     _Use_decl_annotations_
@@ -3076,7 +3083,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the per-note controller.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the per-note controller.")
     }
 
     _Use_decl_annotations_
@@ -3152,7 +3159,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the note attribute.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the note attribute.")
     }
 
     // ---------------------------------------------------------------- behavior
@@ -3411,7 +3418,7 @@ namespace winrt::midiglass::implementation
                 ? resources::GetString(L"SysExEmpty")
                 : resources::FormatString(L"SysExByteCountFormat", static_cast<int32_t>(bytes.size())));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to read the system exclusive bytes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the system exclusive bytes.")
     }
 
     _Use_decl_annotations_
@@ -3440,7 +3447,7 @@ namespace winrt::midiglass::implementation
                     return true;
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to read the raw words.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the raw words.")
     }
 
     _Use_decl_annotations_
@@ -3481,7 +3488,7 @@ namespace winrt::midiglass::implementation
                 RefreshSequenceChoices(name);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to choose the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the sequence.")
     }
 
     _Use_decl_annotations_
@@ -3519,7 +3526,7 @@ namespace winrt::midiglass::implementation
                     return true;
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to choose the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the page.")
     }
 
     _Use_decl_annotations_
@@ -3545,7 +3552,7 @@ namespace winrt::midiglass::implementation
 
             RefreshMessageFields();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to read the system exclusive file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the system exclusive file.")
     }
 
     _Use_decl_annotations_
@@ -3576,7 +3583,7 @@ namespace winrt::midiglass::implementation
 
             ShowSequenceDialog(name);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add a sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a sequence.")
     }
 
     _Use_decl_annotations_
@@ -3673,7 +3680,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to delete the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the sequence.")
 
         if (asked)
         {

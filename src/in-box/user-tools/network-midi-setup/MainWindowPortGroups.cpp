@@ -13,6 +13,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "MidiAppBackgroundWork.h"
 
 #include <map>
 
@@ -837,7 +838,7 @@ namespace winrt::midinetworksetup::implementation
 
             ManualConnectMidi1PortsText().Text(Midi1PortsLineText(*layout));
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to choose the MIDI 1.0 ports for a connection by address.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the MIDI 1.0 ports for a connection by address.")
     }
 
     // Applies to the connection straight away, without disconnecting it
@@ -857,7 +858,17 @@ namespace winrt::midinetworksetup::implementation
 
         // A change also says whether the entry creates MIDI 1.0 ports at all, and only the saved
         // entry records that. Changing an entry which isn't saved would quietly reset it.
-        auto const savedClient = FindSavedNetworkClient(clientId);
+        midi2net::MidiNetworkSavedClient savedClient{ nullptr };
+
+        co_await midiapp::RunOnBackgroundAsync([&savedClient, clientId]()
+            {
+                savedClient = FindSavedNetworkClient(clientId);
+            });
+
+        if (m_closing)
+        {
+            co_return;
+        }
 
         if (savedClient == nullptr)
         {
@@ -1067,7 +1078,7 @@ namespace winrt::midinetworksetup::implementation
                 self->HasOwnMidi1Ports(),
                 self->OwnMidi1Ports());
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to change the MIDI 1.0 ports for a connected device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the MIDI 1.0 ports for a connected device.")
     }
 
     _Use_decl_annotations_
@@ -1091,7 +1102,7 @@ namespace winrt::midinetworksetup::implementation
                 self->HasOwnMidi1Ports(),
                 self->OwnMidi1Ports());
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to change a device's own MIDI 1.0 ports.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a device's own MIDI 1.0 ports.")
     }
 
     _Use_decl_annotations_

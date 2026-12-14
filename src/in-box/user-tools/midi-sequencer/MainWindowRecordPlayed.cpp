@@ -39,7 +39,7 @@ namespace winrt::midisequencer::implementation
 
             m_engine->SetRecordedTracks(std::move(tracks));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set the tracks being recorded.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tracks being recorded.")
     }
 
     // Each frame, and once more as recording stops: what the recorded tracks played goes into
@@ -92,6 +92,6 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to record what a track played.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to record what a track played.")
     }
 }

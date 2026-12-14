@@ -55,6 +55,7 @@ public:
     TEST_METHOD(BendRangeAsRpnData);
     TEST_METHOD(UmpTiming);
     TEST_METHOD(ManufacturerIds);
+    TEST_METHOD(EveryUmpLayoutFillsItsWordsExactly);
 
     // ---- Windows time values ----
     TEST_METHOD(FileTimeToOtherFormats);

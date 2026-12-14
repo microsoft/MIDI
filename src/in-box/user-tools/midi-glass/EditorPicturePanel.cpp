@@ -198,7 +198,7 @@ namespace winrt::midiglass::implementation
                     }
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to build the picture position buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the picture position buttons.")
     }
 
     // ---------------------------------------------------------------- filled in
@@ -250,7 +250,7 @@ namespace winrt::midiglass::implementation
 
             DrawPictureCropBox();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show where the picture sits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where the picture sits.")
     }
 
     // The canvas renderer needs the file's real size to crop it, and so does the box, or the
@@ -550,7 +550,7 @@ namespace winrt::midiglass::implementation
                     std::to_wstring(static_cast<int32_t>(std::lround(picture.CenterX * 100.0))),
                     std::to_wstring(static_cast<int32_t>(std::lround(picture.CenterY * 100.0)))) });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the picture crop box.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the picture crop box.")
     }
 
     // A checkerboard for see-through on the left fading into solid on the right, painted into
@@ -618,7 +618,7 @@ namespace winrt::midiglass::implementation
 
             ramp.Fill(brush);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the opacity track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the opacity track.")
     }
 
     _Use_decl_annotations_
@@ -726,7 +726,7 @@ namespace winrt::midiglass::implementation
 
             args.Handled(true);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start moving the crop.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start moving the crop.")
     }
 
     _Use_decl_annotations_
@@ -751,7 +751,7 @@ namespace winrt::midiglass::implementation
 
             args.Handled(true);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to move the crop.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the crop.")
     }
 
     _Use_decl_annotations_
@@ -850,6 +850,6 @@ namespace winrt::midiglass::implementation
 
             args.Handled(true);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to move the crop.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the crop.")
     }
 }

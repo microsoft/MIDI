@@ -22,11 +22,14 @@
 #include <sal.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <random>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -37,6 +40,14 @@
 #include "SequenceArpeggiator.h"
 #include "SequenceRender.h"
 #include "GeneratorListen.h"
+#include "LiveTranspose.h"
+#include "LiveTempo.h"
+#include "LiveChords.h"
+#include "KeepPlayedNotes.h"
+#include "PerformanceRecorder.h"
+#include "SceneThen.h"
+#include "GeneratorControls.h"
+#include "PerformanceEffects.h"
 
 #include "ClockFollower.h"
 #include "MidiTimeCode.h"
@@ -200,6 +211,34 @@ namespace midisequencer
         uint8_t WordCount{ 0 };
     };
 
+    // The live tempo now (design section 77), for the tempo display and the stage view. Tempos are
+    // as heard, with the tempo scale (Half tempo, Double tempo, the speed) in them.
+    struct LiveTempoView
+    {
+        // The latest one asked for, which may wait for the next beat.
+        TempoScale Scale{ TempoScale::Normal };
+
+        // A tempo of its own plays now, or is about to, in place of the song's.
+        bool Live{ false };
+
+        // A ramp, or a tempo that starts at the next bar, still to come, and where it ends up.
+        bool Ramping{ false };
+        double TargetBeatsPerMinute{ 0 };
+
+        double BeatsPerMinute{ 120.0 };
+    };
+
+    // Where Tempo to… would ramp: from the next bar line that hasn't been handed over (or the one at
+    // or after the playhead while stopped) to that many bars on, on the timeline, starting from the
+    // tempo playing there in the song's terms. Factor is Half tempo's or Double tempo's there.
+    struct TempoRampPlan
+    {
+        int64_t StartTick{ 0 };
+        int64_t EndTick{ 0 };
+        double FromBeatsPerMinute{ 120.0 };
+        double Factor{ 1.0 };
+    };
+
     class PlaybackEngine
     {
     public:
@@ -249,7 +288,31 @@ namespace midisequencer
             std::wstring ClipId{};
         };
 
-        void LaunchScene(_In_ std::vector<SceneLaunch> const& launches, _In_ LaunchQuantize quantize, _In_ int32_t slot);
+        // The scene's name goes into a performance being recorded, where the scene takes over.
+        // The scene's Then (design section 71) starts counting where it takes over, or at Play,
+        // in place of the last scene's.
+        void LaunchScene(_In_ std::vector<SceneLaunch> const& launches, _In_ LaunchQuantize quantize, _In_ int32_t slot, _In_ std::wstring const& sceneName = {});
+
+        // The scene launched last and its Then: where it goes, in how many bars, and how far
+        // through. A Then launches its scene exactly where it's due, as a launch by hand
+        // quantized to that point would, and the new scene's Then takes over from there. Back to
+        // timeline for every track ends it; Stop pauses it, and Play or a jump starts it again
+        // with the launched clips. Any thread.
+        SceneThenView SceneThenState() const;
+
+        // Performance states (design section 80, PlaybackEngineSceneThen.cpp). Where the playhead
+        // is as an unwrapped tick (where Play starts, while stopped); how many ticks ahead of it a
+        // change to the sequence has to be made to be heard from a place: what's handed over
+        // already and 50 ms more for the window's next look (0 while stopped); and the first bar
+        // line nothing has been handed over at yet, unwrapped, the loop's end counting as one
+        // (where Play starts, while stopped). Any thread.
+        int64_t UnwrappedPositionTick() const;
+        int64_t StateRecallLead() const;
+        int64_t NextUnplayedBar() const;
+
+        // A "State" marker with the state's name in a performance being recorded, at the first
+        // place nothing has been handed over at yet. Nothing while stopped.
+        void MarkPerformanceState(_In_ std::wstring const& name);
 
         // Back to the timeline at the next quantize point. An empty id means every track.
         void ReturnToTimeline(_In_ std::wstring const& trackId, _In_ LaunchQuantize quantize);
@@ -319,6 +382,87 @@ namespace midisequencer
         // Hands over everything due before now plus the look-ahead.
         void Sweep();
 
+        // Live transpose (design section 66). A key on the transpose keyboard, with the time it
+        // was pressed, sets how many semitones tracks with Transpose on are moved, while the
+        // sequence's live transpose switch is on. It takes effect as the settings say: right away,
+        // at the next beat or at the next bar, unless rightAway asks for now (Back to no
+        // transpose). While stopped, it's the amount the next Play starts with. Stop goes back to
+        // 0. Notes already sounding keep their pitch, and each note's end goes to the note it
+        // started. Any thread; a timestamp of 0 means now.
+        void SetTransposeAmount(_In_ uint64_t timestamp, _In_ int32_t amount, _In_ bool rightAway = false);
+        void SetTransposeSettings(_In_ LiveTransposeSettings const& settings);
+
+        // The amount in effect now while playing, or the one waiting for Play while stopped.
+        int32_t TransposeAmount() const;
+
+        // Chords from the keyboard (design section 69). A chord played on the transpose keyboard
+        // in Chords, with the time it was played, replaces the Key and chords row's chord for
+        // every track while playing; nothing goes back to the row. It takes effect as the
+        // transpose settings say, or right away when rightAway asks, but never inside what's
+        // already been handed over. Notes made from the chord before it end where it takes
+        // over. While stopped, it's the chord the next Play starts with. Stop goes back to the
+        // row. Any thread; a timestamp of 0 means now.
+        void SetLiveChord(_In_ uint64_t timestamp, _In_ std::optional<KeyboardChord> const& chord, _In_ bool rightAway = false);
+
+        // The chord in effect now while playing, or the one waiting for Play while stopped.
+        std::optional<KeyboardChord> LiveChord() const;
+
+        // Keep played notes in (design section 78): the key and the chord where a note played at
+        // timestamp lands, with the chord from the keyboard, as written and as live transpose
+        // moves them. While stopped, where the next Play starts. Any thread; 0 means now.
+        PlayedHarmony PlayedHarmonyAt(_In_ uint64_t timestamp) const;
+
+        // Record performance (design section 68). While a tap is set, everything sent for a track
+        // goes into it too, at its beat, with the tempo, meter, key and tags as they play, scene
+        // launches, transpose changes and jumps as markers, and Start and Stop. Set while playing,
+        // it starts with a Start now and what each channel has by now; taken away while playing,
+        // the old one gets a Stop. Clock, time code and the metronome never go in. Any thread.
+        void SetPerformanceTap(_In_ std::shared_ptr<PerformanceTap> tap);
+
+        // Freeze (design section 72, PlaybackEngineFreeze.cpp). A frozen generator clip keeps
+        // playing the pass it's on, on every track that plays it, until it's thawed. Frozen while
+        // stopped, it keeps the first pass it plays. Stop doesn't thaw it. Any thread.
+        void SetGeneratorFrozen(_In_ std::wstring const& clipId, _In_ bool frozen);
+        bool IsGeneratorFrozen(_In_ std::wstring const& clipId) const;
+
+        // The pass a frozen clip keeps playing, once it has played one.
+        std::optional<uint64_t> FrozenPass(_In_ std::wstring const& clipId) const;
+
+        void ThawAllGenerators();
+
+        // Performance effects (design section 74, PlaybackEngineEffects.cpp): what the effect
+        // buttons held now ask for. Repeat starts at the next slice on the grid and plays the last
+        // slice each track with Effects on played, again and again; Half time starts at the next beat
+        // and plays those tracks at half speed; letting go goes back to the music where it is now,
+        // at the next sixteenth note. Fill plays every pattern's fill steps from the next
+        // sixteenth note, on the same tracks. Nothing already handed over changes, and each note's end
+        // goes to its start. While stopped, only Fill is kept, for the next Play. Any thread.
+        void SetPerformanceEffects(_In_ EffectsNow const& effects);
+
+        // Intensity (design section 75): the percent, 0 to 150, the velocity of every note on is
+        // scaled by as it's sent, on tracks that follow Intensity. SetSequence takes the
+        // sequence's; this changes it in between, from the next message sent. Any thread.
+        void SetIntensity(_In_ int32_t percent);
+
+        // Live tempo (design section 77, PlaybackEngineLiveTempo.cpp). Tempo to… ramps to a tempo
+        // as heard over a number of bars, from the next bar line that hasn't been handed over, and
+        // holds it there; Back to song tempo goes back to the song's own at the next bar line. The
+        // tempo scale (Half tempo and Double tempo are 50 and 200 percent of it, and the speed
+        // control picks 10 to 400 percent) plays the whole song at that share of its tempo from the
+        // next beat (or right away while stopped). None of it changes the sequence. The clock
+        // outputs and a performance being recorded follow it; time code keeps counting the time on
+        // the wall. A jump carries the tempo and a ramp under way along, Stop goes back to the
+        // song's tempo, and the scale stays until it's put back to 100 percent. Each does nothing
+        // while following another device's clock; Tempo to… and Back to song tempo do nothing while
+        // stopped, and return false then. Any thread.
+        bool RampTempo(_In_ double beatsPerMinute, _In_ int32_t bars);
+        bool ReturnToSongTempo();
+        void SetTempoScale(_In_ TempoScale scale);
+        LiveTempoView LiveTempoState() const;
+
+        // Where Tempo to… would ramp. Nothing while following another device's clock.
+        std::optional<TempoRampPlan> PlanTempoRamp(_In_ int32_t bars) const;
+
         // Starts and stops the engine's own thread, which calls Sweep every few milliseconds.
         void StartThread();
         void StopThread() noexcept;
@@ -347,6 +491,9 @@ namespace midisequencer
             uint16_t Velocity{ 0 };
 
             bool HandedOver{ false };
+
+            // Made from a chord the Key and chords row has: a chord from the keyboard ends it.
+            bool ReadsChords{ false };
         };
 
         struct ChannelKey
@@ -366,6 +513,10 @@ namespace midisequencer
             uint64_t StartTimestamp{ 0 };
             double StartSeconds{ 0 };
             int64_t UnwrappedStart{ 0 };
+
+            // The tempo map it played with, once it's in the history: a live tempo can give each
+            // stretch its own (design section 77). Empty for the stretch playing now.
+            std::shared_ptr<TempoMap const> Tempo{};
         };
 
         struct TrackLaunch
@@ -408,8 +559,9 @@ namespace midisequencer
 
         void SendTo(_In_ EndpointRef const& endpoint, _In_ bool midi2, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount);
         void RememberChannel(_In_ EndpointRef const& endpoint, _In_ bool midi2, _In_ uint32_t word0);
-        void SendStartup(_In_ Track const& track, _In_ uint64_t timestamp);
-        void SendChase(_In_ Track const& track, _In_ int64_t fromTick, _In_ uint64_t timestamp, _Inout_opt_ size_t* passesLeft = nullptr);
+        // The beat is the time a performance being recorded keeps them at. Not sending only records.
+        void SendStartup(_In_ Track const& track, _In_ uint64_t timestamp, _In_ uint64_t beat, _In_ bool send = true);
+        void SendChase(_In_ Track const& track, _In_ int64_t fromTick, _In_ uint64_t timestamp, _In_ uint64_t beat, _Inout_opt_ size_t* passesLeft = nullptr, _In_ bool send = true);
         void SweepTracks(_In_ std::vector<Track> const& tracks, _In_ uint64_t now, _In_ bool anySolo, _In_ bool insideSoloedFolder, _In_ bool insideMutedFolder);
         void SweepTrack(_In_ Track const& track, _In_ uint64_t now, _In_ bool audible);
         void RenderMode(_In_ Track const& track, _In_ TrackLaunch const& state, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped, _In_ RenderOptions const& options, _Inout_ std::vector<RenderedMessage>& messages);
@@ -419,6 +571,109 @@ namespace midisequencer
         void HearLive(_In_ Track const& track, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped, _Inout_ std::vector<Note>& heard);
         uint64_t HearingEpoch() const noexcept;
         void SendRendered(_In_ Track const& track, _In_ DestinationInfo const& info, _In_ int64_t clampOffsAt, _In_ uint64_t now, _Inout_ std::vector<RenderedMessage>& messages);
+
+        // Live transpose. The amount at an unwrapped tick, the first change after one (or until
+        // when there's none), whether a track is moved, and the move itself, made once, just
+        // before what a track rendered is recorded and sent.
+        int32_t TransposeAt(_In_ int64_t unwrapped) const noexcept;
+        int64_t NextTransposeChange(_In_ int64_t afterUnwrapped, _In_ int64_t until) const noexcept;
+        bool TransposesTrack(_In_ Track const& track) const noexcept;
+        void MoveForLiveTranspose(_In_ std::wstring const& trackId, _In_ bool transposes, _In_ int32_t amount, _Inout_ std::vector<RenderedMessage>& messages);
+        void ResetTransposeLocked(_In_ int32_t amount);
+
+        // A transpose marker for a performance being recorded: the semitones, or by scale steps
+        // (design section 70) the steps in the scale at a tick.
+        PerformanceEvent TransposeMarker(_In_ int32_t amount, _In_ int64_t tick) const;
+
+        // Chords from the keyboard. A chord and the unwrapped tick it takes effect at; the one in
+        // effect at a tick; where the next change after one is (or until); the options a piece
+        // of a track is rendered with; and ending the notes made from the old chord.
+        struct LiveChordChange
+        {
+            int64_t AtUnwrapped{ 0 };
+            std::optional<KeyboardChord> Chord{};
+        };
+
+        LiveChordChange const& LiveChordAt(_In_ int64_t unwrapped) const noexcept;
+        int64_t NextLiveChordChange(_In_ int64_t afterUnwrapped, _In_ int64_t until) const noexcept;
+        void SetLiveChordOptions(_In_ int64_t pieceUnwrapped, _Inout_ RenderOptions& options) const;
+        void EndChordNotesAt(_In_ int64_t unwrapped);
+        void ResetLiveChordLocked(_In_ std::optional<KeyboardChord> chord);
+        PerformanceEvent LiveChordMarker(_In_ std::optional<KeyboardChord> const& chord, _In_ int64_t tick) const;
+
+        // A scene's Then (PlaybackEngineSceneThen.cpp). The scene launched last, by id so an edit
+        // that moves it doesn't lose it, where it started (unwrapped and on the timeline), the
+        // random number Random uses, and the plan worked out from them: where it goes and the
+        // unwrapped tick it goes there.
+        struct SceneFollow
+        {
+            std::wstring SceneId{};
+            int32_t Slot{ -1 };
+            bool Started{ false };
+            int64_t StartUnwrapped{ 0 };
+            int64_t StartTick{ 0 };
+            uint32_t Draw{ 0 };
+            bool Counting{ false };
+            SceneThenTarget Target{};
+            int64_t AtUnwrapped{ 0 };
+        };
+
+        void FollowSceneLocked(_In_ int32_t slot, _In_ bool started, _In_ int64_t startUnwrapped);
+        void RestartSceneThenLocked();
+        void PlanSceneThenLocked();
+        void FireSceneThenIfDue(_In_ uint64_t now);
+        SceneLoop PlaybackLoop() const noexcept;
+
+        // Performance states: the place, wrapped, a change made now is heard from at the earliest.
+        int64_t StateRecallHorizonLocked() const;
+
+        // A tick on the timeline for an unwrapped one at or a little past the loop's end.
+        int64_t WrapAhead(_In_ int64_t unwrapped) const noexcept;
+
+        // Performance effects (PlaybackEngineEffects.cpp). A change of time effect at the unwrapped
+        // tick it takes effect; what one track with Effects on is doing (its anchor is where it started
+        // on that track, and a repeat keeps the slice it plays); and what it played lately, which
+        // a repeat takes its slice from.
+        struct TimeEffectChange
+        {
+            int64_t AtUnwrapped{ std::numeric_limits<int64_t>::min() };
+            TimeEffect Time{ TimeEffect::None };
+        };
+
+        struct TrackEffectRun
+        {
+            TimeEffect Time{ TimeEffect::None };
+            int64_t Start{ std::numeric_limits<int64_t>::min() };
+            int64_t Anchor{ 0 };
+            int64_t SliceLength{ 0 };
+            std::vector<RenderedMessage> Slice{};
+        };
+
+        bool EffectsTrack(_In_ Track const& track) const noexcept;
+        TimeEffectChange const& TimeEffectAt(_In_ int64_t unwrapped) const noexcept;
+        int64_t NextTimeEffectChange(_In_ int64_t afterUnwrapped, _In_ int64_t until) const noexcept;
+        bool FillAt(_In_ int64_t unwrapped) const noexcept;
+        int64_t NextFillChange(_In_ int64_t afterUnwrapped, _In_ int64_t until) const noexcept;
+        bool StartEffectRunIfDue(_In_ Track const& track, _In_ int64_t unwrapped, _In_ int64_t leadMicroseconds);
+        void ReanchorEffect(_In_ std::wstring const& trackId, _In_ int64_t unwrapped);
+        void RenderEffect(_In_ Track const& track, _In_ TrackLaunch const& state, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped, _In_ RenderOptions const& options, _Inout_ std::vector<RenderedMessage>& messages);
+        void RenderUnwrapped(_In_ Track const& track, _In_ TrackLaunch const& state, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped, _In_ RenderOptions const& options, _Inout_ std::vector<RenderedMessage>& messages);
+        void KeepEffectPlayed(_In_ Track const& track, _In_ std::vector<RenderedMessage> const& messages, _In_ int64_t untilUnwrapped);
+        void EndTrackNotesAt(_In_ std::wstring const& trackId, _In_ uint64_t timestamp);
+        void ResetEffectsLocked();
+        PerformanceEvent EffectMarker(_In_ PerformanceEffect effect) const;
+
+        // Live tempo (PlaybackEngineLiveTempo.cpp). The tempo map this stretch of playback plays,
+        // made again whenever the live tempo, the sequence or the stretch changes; the first tick a
+        // change of tempo can start at; the next bar line and beat from a tick; and folding a long
+        // list of changes into one point.
+        void RebuildTempoLocked();
+        int64_t LiveTempoEarliestLocked() const;
+        int64_t NextBarLocked(_In_ int64_t tick) const;
+        int64_t NextBeatLocked(_In_ int64_t tick) const;
+        TempoRampPlan PlanTempoRampLocked(_In_ int32_t bars, _Out_ int64_t& startUnwrapped) const;
+        void FoldLiveTempoIfLongLocked();
+
         void QueueNoteOff(
             _In_ std::wstring const& trackId,
             _In_ EndpointRef const& endpoint,
@@ -429,9 +684,20 @@ namespace midisequencer
             _In_reads_(wordCount) uint32_t const* words,
             _In_ uint8_t wordCount,
             _In_ uint64_t limit,
-            _In_ uint16_t velocity = 0);
+            _In_ uint16_t velocity = 0,
+            _In_ bool readsChords = false);
         void SendDueNoteOffs(_In_ uint64_t limit);
         uint64_t LookAheadTicks() const noexcept;
+
+        // Record performance. A message for a track, a note's end as it's handed over, anything
+        // else, and the tempo, meter and key in effect at a tick. SweepPerformance adds what the
+        // music passes up to the look-ahead: tempo changes, meter, key, tags and waiting markers.
+        void TapMessage(_In_ Track const& track, _In_ uint64_t beat, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount);
+        void TapNoteOff(_In_ SoundingNote const& note);
+        void TapEvent(_In_ PerformanceEvent&& event);
+        void TapStateAt(_In_ int64_t tick, _In_ uint64_t timestamp);
+        void TapAllChannels(_In_ uint64_t timestamp);
+        void SweepPerformance(_In_ uint64_t now);
         void SweepMetronome(_In_ uint64_t now);
         void SweepClockOutputs(_In_ uint64_t now);
         void SendTempoChanges(_In_ int64_t fromTick, _In_ int64_t toTick, _In_ std::vector<int64_t> const& leads);
@@ -504,6 +770,61 @@ namespace midisequencer
         // Tracks being recorded, and what they played from launched clips (SetRecordedTracks).
         std::unordered_set<std::wstring> m_recorded{};
         std::vector<ArpeggiatedNote> m_played{};
+
+        // Live transpose: the amount playback started with (or that waits for Play), then each
+        // change at the unwrapped tick it takes effect, oldest first.
+        int32_t m_transposeBase{ 0 };
+        std::vector<std::pair<int64_t, int32_t>> m_transposeChanges{};
+        LiveTransposeSettings m_transposeSettings{};
+
+        // For each track, the number each note was last started as, by group, channel and the
+        // number it was written with, so a per-note message lands on the note that's sounding. At
+        // most 16 groups by 16 channels by 128 notes a track.
+        std::unordered_map<std::wstring, std::unordered_map<uint32_t, uint8_t>> m_transposedNotes{};
+
+        // Chords from the keyboard: the chord playback started with (or that waits for Play) and
+        // where it began, then each change at the unwrapped tick it takes effect, oldest first.
+        LiveChordChange m_liveChordBase{};
+        std::vector<LiveChordChange> m_liveChordChanges{};
+
+        // A scene's Then, and plain random numbers for Random and Random other.
+        SceneFollow m_sceneFollow{};
+
+        // Every scene launch counted, and whether the last was a Then's (SceneThenView).
+        uint64_t m_sceneLaunches{ 0 };
+        bool m_sceneLaunchByThen{ false };
+        std::minstd_rand m_sceneRandom{ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count()) };
+
+        // Generators frozen on a pass, which every render while playing is given.
+        FrozenPasses m_frozen{};
+
+        // Intensity, in percent.
+        int32_t m_intensity{ 100 };
+
+        // Live tempo: what's played in place of the song's tempo, and the tempo map this stretch
+        // of playback plays, the song's with the live tempo over it (m_tempo is made from it).
+        LiveTempo m_liveTempo{};
+        std::vector<TempoPoint> m_tempoPoints{ TempoPoint{} };
+
+        // Performance effects: what the buttons ask for, the time effect playback started with and
+        // each change after it, oldest first, the same for Fill, what each track with Effects on is
+        // doing, and what it played lately (unwrapped ticks, before live transpose).
+        EffectsNow m_effectsWanted{};
+        TimeEffectChange m_timeEffectBase{};
+        std::vector<TimeEffectChange> m_timeEffectChanges{};
+        bool m_fillBase{ false };
+        std::vector<std::pair<int64_t, bool>> m_fillChanges{};
+        std::unordered_map<std::wstring, TrackEffectRun> m_effectRuns{};
+        std::unordered_map<std::wstring, std::vector<RenderedMessage>> m_effectPlayed{};
+
+        // Record performance: where everything goes, how far through this stretch of playback the
+        // tempo, meter, key and tags have gone in, markers waiting for the unwrapped tick they
+        // happen at (a launched scene, a transpose change), and the followed clock's tempo last put in.
+        std::shared_ptr<PerformanceTap> m_tap{};
+        int64_t m_tapUntil{ 0 };
+        std::vector<std::pair<int64_t, PerformanceEvent>> m_tapWaiting{};
+        double m_tapFollowedBeatsPerMinute{ 0 };
+        uint64_t m_tapFollowedPulse{ 0 };
 
         // Following another device's clock: the pace of its pulses, whether it's running, the
         // number of its next pulse counted from the top (24 a quarter note), and when its last

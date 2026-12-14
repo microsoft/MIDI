@@ -166,7 +166,7 @@ namespace winrt::midiglass::implementation
 
             return std::wstring{ path.get() };
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to choose a background picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a background picture.")
 
         return {};
     }
@@ -231,7 +231,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const* const key : FitKeys)
             {
-                fitCombo.Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(fitCombo.Items(), resources::GetString(key));
             }
 
             fitCombo.SelectedIndex(IndexOfFit(m_editor.Document().BackgroundFitMode));
@@ -416,7 +416,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the background picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the background picture.")
 
         m_openDialog = nullptr;
     }

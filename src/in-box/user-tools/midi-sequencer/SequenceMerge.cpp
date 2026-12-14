@@ -438,8 +438,10 @@ namespace midisequencer
         right.Color = clip->Color;
 
         // The left part: a notes clip keeps only what's before the cut. A pattern or generator
-        // stays what it is, and stops at the cut.
+        // stays what it is, and stops at the cut. Either way it's the same placement, so it keeps
+        // its id; the right part is a new one.
         Placement left{ placement.ClipId, placement.Tick, tick - placement.Tick };
+        left.RuntimeId = placement.RuntimeId;
 
         if (clip->Kind == ClipKind::Notes)
         {
@@ -448,6 +450,7 @@ namespace midisequencer
             trimmed.Origin = clip->Origin;
             trimmed.OriginDetail = clip->OriginDetail;
             left = Placement{ trimmed.Id, placement.Tick, 0 };
+            left.RuntimeId = placement.RuntimeId;
             added.push_back(std::move(trimmed));
         }
 

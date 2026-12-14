@@ -69,7 +69,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8</AdditionalOptions>
     </ClCompile>
     <Link>
@@ -95,29 +95,29 @@
   <ItemGroup>
     <!-- shared by source with MIDI Explorer, so the MIDI-CI core is tested exactly as it ships -->
     <ClInclude Include="MidiCiCoreTests.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiCiCatalog.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiCiFieldCodec.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiCiConversation.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiCiPropertyBody.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiSysEx7Assembler.h" />
-    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiSysExIdList.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiCatalog.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiFieldCodec.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiConversation.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiPropertyBody.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysEx7Assembler.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysExIdList.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
     <ClCompile Include="MidiCiCoreTests.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiCatalog.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiFieldCodec.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiConversation.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiPropertyBody.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\Deflate.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiPropertyEditor.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiSysEx7Assembler.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiSysExIdList.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiCatalog.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiFieldCodec.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiConversation.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiPropertyBody.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiPropertyEditor.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysEx7Assembler.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysExIdList.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
-    <None Include="..\..\..\user-tools\midi-app-shared\MidiCiCatalog.json" />
-    <None Include="..\..\..\user-tools\midi-app-shared\MidiSysExIds.json" />
+    <None Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiCatalog.json" />
+    <None Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysExIds.json" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -66,7 +66,7 @@ namespace midisoundmodule
 
             return path ? std::wstring{ path.get() } : std::wstring{};
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show the open dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the open dialog.")
 
         return {};
     }

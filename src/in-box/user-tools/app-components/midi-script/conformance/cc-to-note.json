@@ -1,0 +1,32 @@
+{
+  "script": "cc-to-note.js",
+  "host": "patchbay",
+  "checking": true,
+  "cases": [
+    {
+      "name": "A MIDI 1.0 control change 20 plays note 36 at the same velocity, group, channel and timestamp",
+      "in": [ { "words": ["21B41464"], "timestamp": 5555 } ],
+      "out": [ { "output": 0, "words": ["21942464"], "timestamp": 5555 } ]
+    },
+    {
+      "name": "Releasing the pad sends a MIDI 1.0 note off with the middle velocity",
+      "in": [ { "words": ["21B41B00"] } ],
+      "out": [ { "output": 0, "words": ["21842B40"] } ]
+    },
+    {
+      "name": "A MIDI 2.0 control change makes a MIDI 2.0 note, with its 32-bit value scaled to 16 bits",
+      "in": [ { "words": ["40B01500", "80000000"] } ],
+      "out": [ { "output": 0, "words": ["40902500", "80000000"] } ]
+    },
+    {
+      "name": "A MIDI 2.0 release sends a MIDI 2.0 note off with the middle velocity",
+      "in": [ { "words": ["40B01500", "00000000"] } ],
+      "out": [ { "output": 0, "words": ["40802500", "80000000"] } ]
+    },
+    {
+      "name": "Other control changes go on unchanged",
+      "in": [ { "words": ["20B00764"] } ],
+      "out": [ { "output": 0, "words": ["20B00764"] } ]
+    }
+  ]
+}

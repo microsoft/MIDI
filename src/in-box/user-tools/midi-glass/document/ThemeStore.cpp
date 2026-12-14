@@ -10,6 +10,8 @@
 #include "ThemeStore.h"
 #include "JsonText.h"
 #include "LayoutStore.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 
 #include <windows.h>
 
@@ -20,7 +22,6 @@
 #include <cmath>
 #include <filesystem>
 #include <format>
-#include <fstream>
 
 namespace glass
 {
@@ -1422,41 +1423,28 @@ namespace glass
 
         try
         {
-            std::error_code ec{};
+            auto const file = midiapp::ReadFileBytes(filePath, MaximumLayoutFileBytes);
 
-            auto const size = std::filesystem::file_size(std::filesystem::path{ filePath }, ec);
-
-            if (ec || size > MaximumLayoutFileBytes)
+            if (file.Error == ERROR_FILE_TOO_LARGE || file.Error == ERROR_FILE_NOT_FOUND || file.Error == ERROR_PATH_NOT_FOUND)
             {
                 result.Detail = L"The file could not be opened, or is too large to be a theme.";
                 return result;
             }
 
-            std::ifstream stream{ std::filesystem::path{ filePath }, std::ios::binary };
-
-            if (!stream.is_open())
+            if (!file.Succeeded())
             {
                 result.Detail = L"The file could not be opened.";
                 return result;
             }
 
-            std::string bytes(static_cast<size_t>(size), '\0');
-            stream.read(bytes.data(), static_cast<std::streamsize>(size));
-            stream.close();
+            std::wstring text{};
 
-            auto const needed = ::MultiByteToWideChar(
-                CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0);
-
-            if (needed <= 0)
+            if (!midiapp::TryUtf8ToWide(std::string_view{
+                reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() }, text) || text.empty())
             {
                 result.Detail = L"The file is not valid UTF-8.";
                 return result;
             }
-
-            std::wstring text(static_cast<size_t>(needed), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), text.data(), needed);
 
             result = ReadThemeFromJson(text);
 
@@ -1506,51 +1494,14 @@ namespace glass
                 std::filesystem::create_directories(folder, ignored);
             }
 
-            auto const needed = ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+            auto const bytes = midiapp::WideToUtf8(text);
 
-            if (needed <= 0)
+            if (bytes.empty())
             {
                 return false;
             }
 
-            std::string bytes(static_cast<size_t>(needed), '\0');
-
-            ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), bytes.data(), needed, nullptr, nullptr);
-
-            auto temporary = std::filesystem::path{ filePath };
-            temporary += L".writing";
-
-            {
-                std::ofstream stream{ temporary, std::ios::binary | std::ios::trunc };
-
-                if (!stream.is_open())
-                {
-                    return false;
-                }
-
-                stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-
-                if (!stream.good())
-                {
-                    stream.close();
-                    std::error_code ignored{};
-                    std::filesystem::remove(temporary, ignored);
-                    return false;
-                }
-            }
-
-            std::error_code ec{};
-            std::filesystem::rename(temporary, std::filesystem::path{ filePath }, ec);
-
-            if (ec)
-            {
-                std::filesystem::remove(temporary, ec);
-                return false;
-            }
-
-            return true;
+            return midiapp::WriteFileBytes(filePath, bytes).Succeeded();
         }
         catch (...)
         {

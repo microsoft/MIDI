@@ -106,7 +106,7 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)..\in-box\VSFiles\intermediate\idl\$(Platform)\$(Configuration);$(SolutionDir)..\in-box\inc;$(SolutionDir)..\..\build\staging\version\;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)..\in-box\VSFiles\intermediate\idl\$(Platform)\$(Configuration);$(SolutionDir)..\in-box\inc;$(SolutionDir)..\..\build\staging\version\;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -121,7 +121,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)..\in-box\VSFiles\intermediate\idl\$(Platform)\$(Configuration);$(SolutionDir)..\in-box\inc;$(SolutionDir)..\..\build\staging\version\;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)..\in-box\VSFiles\intermediate\idl\$(Platform)\$(Configuration);$(SolutionDir)..\in-box\inc;$(SolutionDir)..\..\build\staging\version\;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -152,6 +152,7 @@
     <ClInclude Include="midi_formatting.h" />
     <ClInclude Include="midi_message_table.h" />
     <ClInclude Include="monitor_command.h" />
+    <ClInclude Include="receive_handler_drain.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="pickers.h" />
     <ClInclude Include="resource.h" />
@@ -160,9 +161,9 @@
     <ClInclude Include="text_entry_prompt.h" />
     <ClInclude Include="word_parsing.h" />
     <!-- shared with the Windows MIDI Services GUI tools; see midi-app-shared\README.md -->
-    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
-    <ClInclude Include="..\midi-app-shared\BeatClockGenerator.h" />
-    <ClInclude Include="..\midi-app-shared\MidiMessageForwarder.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\BeatClockGenerator.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiMessageForwarder.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="cmd_bluetooth.cpp" />
@@ -175,15 +176,15 @@
     <ClCompile Include="cmd_rtp.cpp" />
     <ClCompile Include="cmd_sysex.cpp" />
     <ClCompile Include="cmd_system.cpp" />
-    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleC.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\BeatClockGenerator.cpp" />
-    <ClCompile Include="..\midi-app-shared\TimeCodeGenerator.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiTimeCode.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\BeatClockGenerator.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\TimeCodeGenerator.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiTimeCode.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\MidiMessageForwarder.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiMessageForwarder.cpp" />
     <ClCompile Include="console_output.cpp" />
     <ClCompile Include="console_table.cpp" />
     <ClCompile Include="endpoint_picker.cpp" />

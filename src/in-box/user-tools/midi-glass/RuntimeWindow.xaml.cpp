@@ -83,7 +83,7 @@ namespace winrt::midiglass::implementation
 
             return true;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to load the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load the layout.")
 
         return false;
     }
@@ -144,9 +144,9 @@ namespace winrt::midiglass::implementation
 
             m_updatingChrome = true;
 
-            ScaleSelector().Items().Append(box_value(resources::GetString(L"ScaleActualSize")));
-            ScaleSelector().Items().Append(box_value(resources::GetString(L"ScaleFitToScreen")));
-            ScaleSelector().Items().Append(box_value(resources::GetString(L"ScaleCustom")));
+            ::midiapp::AppendChoice(ScaleSelector().Items(), resources::GetString(L"ScaleActualSize"));
+            ::midiapp::AppendChoice(ScaleSelector().Items(), resources::GetString(L"ScaleFitToScreen"));
+            ::midiapp::AppendChoice(ScaleSelector().Items(), resources::GetString(L"ScaleCustom"));
             ScaleSelector().SelectedIndex(static_cast<int32_t>(m_document.Scale));
 
             m_listedPages = glass::PagesToChooseFrom(m_document);
@@ -157,8 +157,8 @@ namespace winrt::midiglass::implementation
                 {
                     auto const& page = m_document.Pages[index];
 
-                    PageSelector().Items().Append(box_value(winrt::hstring{
-                        page.Name.empty() ? page.Id : page.Name }));
+                    ::midiapp::AppendKeyedChoice(PageSelector().Items(),
+                        page.Name.empty() ? page.Id : page.Name, page.Id);
                 }
 
                 PageSelector().SelectedIndex(0);
@@ -202,7 +202,7 @@ namespace winrt::midiglass::implementation
 
             m_loaded = true;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set up the runtime window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the runtime window.")
     }
 
     _Use_decl_annotations_
@@ -232,7 +232,7 @@ namespace winrt::midiglass::implementation
 
             m_chrome.Shutdown();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to shut the runtime window down cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shut the runtime window down cleanly.")
     }
 
     void RuntimeWindow::UpdateDeckBrush()
@@ -271,7 +271,7 @@ namespace winrt::midiglass::implementation
                 SurfaceDeck(), m_theme, SurfaceDeck().Width(), SurfaceDeck().Height(), 1.0,
                 glass::DeckOverlayLayer::AboveControls);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to color the deck.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to color the deck.")
     }
 
     _Use_decl_annotations_
@@ -501,7 +501,7 @@ namespace winrt::midiglass::implementation
                 }
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to put the controls back where they were.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the controls back where they were.")
     }
 
     void RuntimeWindow::ApplyScale()
@@ -548,7 +548,7 @@ namespace winrt::midiglass::implementation
                 SurfaceDeck(), m_theme, viewport.ContentWidth, viewport.ContentHeight, 1.0,
                 glass::DeckOverlayLayer::AboveControls);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to scale the surface.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scale the surface.")
     }
 
     _Use_decl_annotations_
@@ -584,7 +584,7 @@ namespace winrt::midiglass::implementation
             {
                 BuildPage(m_listedPages[static_cast<size_t>(index)]);
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the page.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the page.")
         }
     }
 
@@ -626,7 +626,7 @@ namespace winrt::midiglass::implementation
                 glass::WriteLayoutFile(m_document, m_filePath);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to remember the scale mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember the scale mode.")
     }
 
     _Use_decl_annotations_
@@ -697,7 +697,7 @@ namespace winrt::midiglass::implementation
             ShowFullScreenChrome();
             HoldDisplayAwake(m_fullScreen || ::midiglass::AppSettings::Current().KeepAwakeWhileRunning());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to switch full screen.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch full screen.")
     }
 
     _Use_decl_annotations_
@@ -760,12 +760,12 @@ namespace winrt::midiglass::implementation
         {
             m_input.ReleaseAll();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to release the held controls.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to release the held controls.")
 
         try
         {
             glass::LivePlayer::Panic();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to send panic.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send panic.")
     }
 }

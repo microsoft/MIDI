@@ -140,7 +140,7 @@ namespace midisoundmodule
                 break;
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"A notification area message handler failed.")
+        MIDIAPP_CATCH_AND_LOG(L"A notification area message handler failed.")
 
         return ::DefWindowProcW(window, message, wParam, lParam);
     }
@@ -216,7 +216,7 @@ namespace midisoundmodule
 
             return true;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show the notification area icon.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the notification area icon.")
 
         return false;
     }
@@ -240,7 +240,7 @@ namespace midisoundmodule
 
             m_visible = false;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to remove the notification area icon.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove the notification area icon.")
     }
 
     _Use_decl_annotations_
@@ -273,7 +273,7 @@ namespace midisoundmodule
 
             ::Shell_NotifyIconW(NIM_MODIFY, &data);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to update the notification area icon.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the notification area icon.")
     }
 
     void TrayIcon::ShowContextMenu() noexcept
@@ -340,6 +340,6 @@ namespace midisoundmodule
 
             ::PostMessageW(m_window, WM_NULL, 0, 0);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show the notification area menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the notification area menu.")
     }
 }

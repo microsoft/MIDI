@@ -10,90 +10,20 @@
 #include "LayoutPackage.h"
 #include "LayoutStore.h"
 #include "LayoutSerializer.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 #include "ZipArchive.h"
 
 #include <windows.h>
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <set>
 
 namespace glass
 {
     namespace
     {
-        std::wstring FromUtf8(_In_ std::string const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const needed = ::MultiByteToWideChar(
-                CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), nullptr, 0);
-
-            if (needed <= 0)
-            {
-                return {};
-            }
-
-            std::wstring wide(static_cast<size_t>(needed), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), wide.data(), needed);
-
-            return wide;
-        }
-
-        std::vector<uint8_t> ReadAllBytes(_In_ std::filesystem::path const& path) noexcept
-        {
-            try
-            {
-                std::ifstream file{ path, std::ios::binary };
-
-                if (!file)
-                {
-                    return {};
-                }
-
-                return std::vector<uint8_t>{
-                    std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
-            }
-            catch (...)
-            {
-                return {};
-            }
-        }
-
-        bool WriteAllBytes(
-            _In_ std::filesystem::path const& path,
-            _In_ std::vector<uint8_t> const& bytes) noexcept
-        {
-            try
-            {
-                std::ofstream file{ path, std::ios::binary | std::ios::trunc };
-
-                if (!file)
-                {
-                    return false;
-                }
-
-                if (!bytes.empty())
-                {
-                    file.write(
-                        reinterpret_cast<char const*>(bytes.data()),
-                        static_cast<std::streamsize>(bytes.size()));
-                }
-
-                return file.good();
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-
         using PackedFile = midiapp::StoredZipEntry;
 
         std::vector<uint8_t> BuildZip(_In_ std::vector<PackedFile> const& files) noexcept
@@ -402,7 +332,7 @@ namespace glass
             PackedFile layout{};
 
             layout.Name = std::filesystem::path{ layoutFilePath }.filename().wstring();
-            layout.Bytes = ReadAllBytes(layoutFilePath);
+            layout.Bytes = midiapp::ReadFileBytes(layoutFilePath.c_str(), midiapp::NoFileSizeLimit).Bytes;
 
             if (layout.Bytes.empty())
             {
@@ -439,7 +369,7 @@ namespace glass
                 PackedFile picture{};
 
                 picture.Name = name;
-                picture.Bytes = ReadAllBytes(path);
+                picture.Bytes = midiapp::ReadFileBytes(path.c_str(), midiapp::NoFileSizeLimit).Bytes;
 
                 if (!picture.Bytes.empty())
                 {
@@ -458,7 +388,7 @@ namespace glass
             std::filesystem::create_directories(
                 std::filesystem::path{ packagePath }.parent_path(), ignored);
 
-            if (!WriteAllBytes(packagePath, zip))
+            if (!midiapp::WriteFileBytes(packagePath.c_str(), zip).Succeeded())
             {
                 result.FailureKey = L"PackageFailedWrite";
                 return result;
@@ -501,7 +431,7 @@ namespace glass
                 return result;
             }
 
-            auto const bytes = ReadAllBytes(packagePath);
+            auto const bytes = midiapp::ReadFileBytes(packagePath.c_str(), MaximumPackageBytes).Bytes;
 
             std::vector<PackedFile> files{};
             auto compressed = false;
@@ -584,7 +514,7 @@ namespace glass
                         (stem + std::filesystem::path{ safe }.extension().wstring());
                 }
 
-                if (!WriteAllBytes(target, file.Bytes))
+                if (!midiapp::WriteFileBytes(target.c_str(), file.Bytes).Succeeded())
                 {
                     continue;
                 }
@@ -601,7 +531,7 @@ namespace glass
             // it into the layout, or the imported copy points at somebody else's artwork.
             if (renamed.empty())
             {
-                if (!WriteAllBytes(layoutPath, layout->Bytes))
+                if (!midiapp::WriteFileBytes(layoutPath.c_str(), layout->Bytes).Succeeded())
                 {
                     result.FailureKey = L"ImportFailedWrite";
                     return result;
@@ -612,7 +542,7 @@ namespace glass
                 // The bytes in the package are the layout's own text, so they are turned back
                 // into a document, the renamed pictures are pointed at, and it is written
                 // through the ordinary writer.
-                auto const json = FromUtf8(std::string{
+                auto const json = midiapp::Utf8ToWide(std::string_view{
                     reinterpret_cast<char const*>(layout->Bytes.data()), layout->Bytes.size() });
 
                 auto parsed = ReadLayoutFromJson(json);
@@ -707,7 +637,7 @@ namespace glass
                 WriteLayoutPackage(layoutFilePath, NextBackupPath(layoutFilePath), false);
             }
 
-            auto const bytes = ReadAllBytes(backupPath);
+            auto const bytes = midiapp::ReadFileBytes(backupPath.c_str(), midiapp::NoFileSizeLimit).Bytes;
 
             std::vector<PackedFile> files{};
             auto compressed = false;
@@ -742,7 +672,7 @@ namespace glass
                     ? std::filesystem::path{ layoutFilePath }
                     : folder / safe;
 
-                if (WriteAllBytes(target, file.Bytes))
+                if (midiapp::WriteFileBytes(target.c_str(), file.Bytes).Succeeded())
                 {
                     result.FileCount++;
                 }

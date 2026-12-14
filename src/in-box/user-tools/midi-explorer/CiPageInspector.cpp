@@ -668,7 +668,7 @@ namespace midiexplorer
             ShowTab();
             UpdateCount();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the message.")
     }
 
     void CiPage::ShowTab() noexcept
@@ -722,16 +722,16 @@ namespace midiexplorer
             catch (winrt::hresult_error const& ex)
             {
                 reason = std::format(L"0x{:08X} {}", static_cast<uint32_t>(ex.code()), std::wstring{ ex.message() });
-                MIDI_EXPLORER_LOG_HRESULT_EXCEPTION(ex, L"Unable to show the tab.");
+                MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to show the tab.");
             }
             catch (std::exception const& ex)
             {
                 reason = std::wstring{ winrt::to_hstring(ex.what()) };
-                MIDI_EXPLORER_LOG_GENERAL_EXCEPTION(L"Unable to show the tab.");
+                MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the tab.");
             }
             catch (...)
             {
-                MIDI_EXPLORER_LOG_GENERAL_EXCEPTION(L"Unable to show the tab.");
+                MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the tab.");
             }
 
             try

@@ -7,6 +7,7 @@
 
 #include "SequencePatternDynamics.h"
 #include "SequencePattern.h"
+#include "SequencePatternEvents.h"
 
 #include <algorithm>
 #include <cmath>
@@ -162,9 +163,16 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    uint64_t FillPassOf(uint64_t pass, uint8_t fillEvery) noexcept
+    {
+        auto const every = static_cast<uint64_t>(std::clamp(fillEvery, MinimumFillEvery, MaximumFillEvery));
+        return pass - pass % every + (every - 1);
+    }
+
+    _Use_decl_annotations_
     bool PatternHasFills(PatternSettings const& pattern) noexcept
     {
-        return std::any_of(pattern.Lanes.begin(), pattern.Lanes.end(), [](PatternLane const& lane)
+        return PatternEventsHaveFills(pattern) || std::any_of(pattern.Lanes.begin(), pattern.Lanes.end(), [](PatternLane const& lane)
         {
             return std::any_of(lane.Steps.begin(), lane.Steps.end(), [](PatternStep const& step)
             {

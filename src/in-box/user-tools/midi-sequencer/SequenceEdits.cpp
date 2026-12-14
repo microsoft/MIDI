@@ -167,6 +167,11 @@ namespace midisequencer
                 cost += sizeof(PatternLane) + lane.Steps.size() * sizeof(PatternStep);
             }
 
+            for (auto const& lane : pattern.EventLanes)
+            {
+                cost += sizeof(PatternEventLane) + lane.Steps.size() * sizeof(PatternEventStep);
+            }
+
             return cost;
         }
 
@@ -545,6 +550,9 @@ namespace midisequencer
         for (auto& placement : copy.Timeline)
         {
             remap(placement.ClipId);
+
+            // The copy's placements are new ones (PlacementIdentity.h).
+            placement.RuntimeId = NoPlacementId;
         }
 
         for (auto& slot : copy.Slots)
@@ -1327,5 +1335,33 @@ namespace midisequencer
         return std::make_unique<SnapshotChange<bool>>(
             [](Sequence& sequence) -> bool* { return &sequence.ShowMeterRow; },
             before, after, sizeof(SequenceChange) + 16);
+    }
+
+    _Use_decl_annotations_
+    std::unique_ptr<SequenceChange> MakeSequenceControllersChange(std::vector<ControllerMapping> before, std::vector<ControllerMapping> after)
+    {
+        auto const cost = sizeof(SequenceChange) + (before.size() + after.size()) * (sizeof(ControllerMapping) + 64);
+
+        return std::make_unique<SnapshotChange<std::vector<ControllerMapping>>>(
+            [](Sequence& sequence) -> std::vector<ControllerMapping>* { return &sequence.Controllers; },
+            std::move(before), std::move(after), cost);
+    }
+
+    _Use_decl_annotations_
+    std::unique_ptr<SequenceChange> MakePerformanceStatesChange(std::vector<PerformanceState> before, std::vector<PerformanceState> after)
+    {
+        size_t cost = sizeof(SequenceChange);
+
+        for (auto const* states : { &before, &after })
+        {
+            for (auto const& state : *states)
+            {
+                cost += sizeof(PerformanceState) + state.Tracks.size() * (sizeof(TrackState) + 96);
+            }
+        }
+
+        return std::make_unique<SnapshotChange<std::vector<PerformanceState>>>(
+            [](Sequence& sequence) -> std::vector<PerformanceState>* { return &sequence.States; },
+            std::move(before), std::move(after), cost);
     }
 }

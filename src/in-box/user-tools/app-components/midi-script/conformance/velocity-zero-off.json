@@ -1,0 +1,28 @@
+{
+  "script": "velocity-zero-off.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "With velocityZeroIsNoteOff off, a MIDI 1.0 note on with velocity 0 reads as a note on",
+      "in": [ { "words": ["20903C00"] } ],
+      "out": [ { "output": 0, "words": ["20903D00"] } ],
+      "counters": { "ignored": 0 }
+    },
+    {
+      "name": "Writing velocity 0 to a MIDI 1.0 note on stores 0",
+      "in": [ { "words": ["20903C64"] } ],
+      "out": [ { "output": 0, "words": ["20903D00"] } ],
+      "counters": { "ignored": 0 }
+    },
+    {
+      "name": "A MIDI 2.0 note on with velocity 0 is still a note on",
+      "in": [ { "words": ["40903C00", "00000000"] } ],
+      "out": [ { "output": 0, "words": ["40903D00", "00000000"] } ]
+    },
+    {
+      "name": "Writing velocity 0 to a MIDI 2.0 note on stores 0",
+      "in": [ { "words": ["40903C00", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40903D00", "00000000"] } ]
+    }
+  ]
+}

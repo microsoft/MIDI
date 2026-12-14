@@ -91,10 +91,10 @@ namespace midisoundmodule
 
                 if (!item || FAILED(::SHOpenFolderAndSelectItems(item.get(), 0, nullptr, 0)))
                 {
-                    MIDI_SF2SYNTH_LOG_WARNING(L"Unable to show the synth list in File Explorer.");
+                    MIDIAPP_LOG_WARNING(L"Unable to show the synth list in File Explorer.");
                 }
             }
-            MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show the synth list in File Explorer.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the synth list in File Explorer.")
         }
 
         HRESULT CALLBACK OnDialogEvent(
@@ -158,6 +158,6 @@ namespace midisoundmodule
 
             (void)::TaskDialogIndirect(&config, nullptr, nullptr, nullptr);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show why the synth list can't be read.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show why the synth list can't be read.")
     }
 }

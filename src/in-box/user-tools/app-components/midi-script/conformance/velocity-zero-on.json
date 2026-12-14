@@ -1,0 +1,31 @@
+{
+  "script": "velocity-zero-on.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "A MIDI 1.0 note on with velocity 0 reads as a note off: its velocity write is ignored and counted, and its note moves",
+      "in": [ { "words": ["20903C00"] } ],
+      "out": [ { "output": 0, "words": ["20903D00"] } ],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "In checking mode, writing that velocity is an error",
+      "checking": true,
+      "in": [ { "words": ["20903C00"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "velocity can't be changed" }
+    },
+    {
+      "name": "A real MIDI 1.0 note off's release velocity can be written",
+      "in": [ { "words": ["20803C40"] } ],
+      "out": [ { "output": 0, "words": ["20803D64"] } ],
+      "counters": { "ignored": 0 }
+    },
+    {
+      "name": "A MIDI 2.0 note on with velocity 0 is always a note on",
+      "in": [ { "words": ["40903C00", "00000000"] } ],
+      "out": [ { "output": 0, "words": ["40903C00", "00000000"] } ],
+      "counters": { "ignored": 0 }
+    }
+  ]
+}

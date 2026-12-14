@@ -86,6 +86,6 @@ namespace winrt::midisequencer::implementation
             SetAppBrush(resources, TopKey, surface);
             SetAppBrush(resources, ButtonsKey, Deeper(surface, dark));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to color the dialogs.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to color the dialogs.")
     }
 }

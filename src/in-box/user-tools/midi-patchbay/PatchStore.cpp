@@ -8,6 +8,8 @@
 #include "pch.h"
 #include "PatchStore.h"
 #include "CapabilityInquiry.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 #include "PatchFolderMove.h"
 #include "PatchSerializer.h"
 #include "StringResources.h"
@@ -24,139 +26,6 @@ namespace midipatchbay
         // Inside the patch folder. The app only reads the files directly in that folder, so
         // nothing in here is ever loaded as a patch by mistake.
         constexpr wchar_t EarlierVersionsFolderName[] = L"Earlier versions";
-
-        std::wstring Utf8ToWide(_In_ std::string const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::MultiByteToWideChar(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::wstring result(static_cast<size_t>(required), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), required);
-
-            return result;
-        }
-
-        std::string WideToUtf8(_In_ std::wstring const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::string result(static_cast<size_t>(required), '\0');
-
-            ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
-                result.data(), required, nullptr, nullptr);
-
-            return result;
-        }
-
-        bool ReadAllBytes(_In_ std::wstring const& path, _Out_ std::string& contents) noexcept
-        {
-            contents.clear();
-
-            wil::unique_hfile file{ ::CreateFileW(
-                path.c_str(),
-                GENERIC_READ,
-                FILE_SHARE_READ | FILE_SHARE_WRITE,
-                nullptr,
-                OPEN_EXISTING,
-                FILE_ATTRIBUTE_NORMAL,
-                nullptr) };
-
-            if (!file)
-            {
-                return false;
-            }
-
-            LARGE_INTEGER size{};
-
-            if (!::GetFileSizeEx(file.get(), &size) || size.QuadPart < 0 ||
-                static_cast<uint64_t>(size.QuadPart) > MaximumPatchFileBytes)
-            {
-                return false;
-            }
-
-            if (size.QuadPart == 0)
-            {
-                return true;
-            }
-
-            contents.resize(static_cast<size_t>(size.QuadPart));
-
-            DWORD bytesRead{ 0 };
-
-            if (!::ReadFile(file.get(), contents.data(), static_cast<DWORD>(contents.size()), &bytesRead, nullptr))
-            {
-                contents.clear();
-                return false;
-            }
-
-            contents.resize(bytesRead);
-
-            // a UTF-8 byte order mark is legal in the file but not in the JSON text
-            if (contents.size() >= 3 &&
-                static_cast<unsigned char>(contents[0]) == 0xEF &&
-                static_cast<unsigned char>(contents[1]) == 0xBB &&
-                static_cast<unsigned char>(contents[2]) == 0xBF)
-            {
-                contents.erase(0, 3);
-            }
-
-            return true;
-        }
-
-        bool WriteAllBytes(_In_ std::wstring const& path, _In_ std::string const& contents) noexcept
-        {
-            wil::unique_hfile file{ ::CreateFileW(
-                path.c_str(),
-                GENERIC_WRITE,
-                FILE_SHARE_READ,
-                nullptr,
-                CREATE_ALWAYS,
-                FILE_ATTRIBUTE_NORMAL,
-                nullptr) };
-
-            if (!file)
-            {
-                return false;
-            }
-
-            if (contents.empty())
-            {
-                return true;
-            }
-
-            DWORD written{ 0 };
-
-            if (!::WriteFile(file.get(), contents.data(), static_cast<DWORD>(contents.size()), &written, nullptr))
-            {
-                return false;
-            }
-
-            return written == contents.size();
-        }
 
         // Seconds since 1970, not a FILETIME: a FILETIME needs more bits than a JSON number can
         // hold exactly, so it comes back rounded to the nearest few seconds.
@@ -251,11 +120,11 @@ namespace midipatchbay
 
                 if (m_folder == previous)
                 {
-                    MIDI_PATCHBAY_LOG_WARNING(L"The earlier patch folder could not be moved yet, so it is still the one in use.");
+                    MIDIAPP_LOG_WARNING(L"The earlier patch folder could not be moved yet, so it is still the one in use.");
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to resolve the patch folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the patch folder.")
     }
 
     PatchStore& PatchStore::Current() noexcept
@@ -291,7 +160,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to create the patch folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the patch folder.")
 
         m_lastError = resources::GetString(L"ErrorNoPatchFolder");
         return false;
@@ -315,7 +184,7 @@ namespace midipatchbay
 
             ::ShellExecuteExW(&info);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open the patch folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the patch folder.")
     }
 
     _Use_decl_annotations_
@@ -356,7 +225,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a patch file name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a patch file name.")
 
         return {};
     }
@@ -366,14 +235,16 @@ namespace midipatchbay
     {
         try
         {
-            std::string bytes{};
+            auto const file = midiapp::ReadFileBytes(path, MaximumPatchFileBytes);
+            auto const bytes = midiapp::WithoutUtf8ByteOrderMark(std::string_view{
+                reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() });
 
-            if (!ReadAllBytes(path, bytes) || bytes.empty())
+            if (!file.Succeeded() || bytes.empty())
             {
                 return std::nullopt;
             }
 
-            auto patch = ReadPatchJson(Utf8ToWide(bytes), std::filesystem::path{ path }.stem().wstring());
+            auto patch = ReadPatchJson(midiapp::Utf8ToWide(bytes), std::filesystem::path{ path }.stem().wstring());
 
             if (patch.has_value())
             {
@@ -382,7 +253,7 @@ namespace midipatchbay
 
             return patch;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read a patch file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a patch file.")
 
         return std::nullopt;
     }
@@ -425,7 +296,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to keep a copy of an earlier patch file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep a copy of an earlier patch file.")
 
         return false;
     }
@@ -434,6 +305,7 @@ namespace midipatchbay
     bool PatchStore::LoadAll(std::vector<PatchDocument>& patches) noexcept
     {
         patches.clear();
+        m_newerFormatNames.clear();
 
         try
         {
@@ -474,7 +346,23 @@ namespace midipatchbay
                     continue;
                 }
 
-                auto loaded = LoadFile(entry.path().wstring());
+                auto const path = entry.path().wstring();
+
+                // A zip is how a newer version saves a patch this one can't read at all. It is left
+                // out and never converted, and its name is kept so the window can say it's there.
+                // The first bytes are read from the file itself, not from what LoadFile reads,
+                // because a zip can be bigger than LoadFile will take.
+                if (midiapp::FileStartsWithZipSignature(path))
+                {
+                    if (m_newerFormatNames.size() < MaximumPatchCount)
+                    {
+                        m_newerFormatNames.push_back(entry.path().stem().wstring());
+                    }
+
+                    continue;
+                }
+
+                auto loaded = LoadFile(path);
 
                 if (!loaded.has_value())
                 {
@@ -493,7 +381,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to enumerate the patch folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to enumerate the patch folder.")
 
         m_lastError = resources::GetString(L"ErrorReadPatches");
         return false;
@@ -546,7 +434,7 @@ namespace midipatchbay
                 ::MoveFileExW(from.c_str(), to.c_str(), 0);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to rename the older patch files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the older patch files.")
     }
 
     _Use_decl_annotations_
@@ -562,6 +450,15 @@ namespace midipatchbay
                 !std::filesystem::is_regular_file(sourcePath, ec))
             {
                 m_lastError = resources::FormatString(L"ErrorImportPatchFormat", fileName);
+                return std::nullopt;
+            }
+
+            // A zip made by a newer version. It is refused before anything is copied, and the
+            // message says what to do about it rather than that the file is wrong.
+            if (midiapp::FileStartsWithZipSignature(sourcePath))
+            {
+                m_lastError = resources::FormatString(
+                    L"NewerPatchFileOneFormat", std::filesystem::path{ sourcePath }.stem().wstring());
                 return std::nullopt;
             }
 
@@ -652,7 +549,7 @@ namespace midipatchbay
 
             return patch;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to import a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a patch.")
 
         m_lastError = resources::GetString(L"ErrorSavePatch");
         return std::nullopt;
@@ -692,7 +589,7 @@ namespace midipatchbay
 
             auto const text = WritePatchJson(patch);
 
-            if (text.empty() || !WriteAllBytes(targetPath, WideToUtf8(text)))
+            if (text.empty() || !midiapp::WriteFileBytes(targetPath, midiapp::WideToUtf8(text)).Succeeded())
             {
                 m_lastError = resources::FormatString(L"ErrorSavePatchFormat", targetPath);
                 return false;
@@ -711,7 +608,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to save the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the patch.")
 
         m_lastError = resources::GetString(L"ErrorSavePatch");
         return false;
@@ -738,7 +635,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to delete the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the patch.")
 
         m_lastError = resources::GetString(L"ErrorDeletePatch");
         return false;

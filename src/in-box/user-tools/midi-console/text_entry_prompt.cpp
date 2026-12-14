@@ -20,7 +20,7 @@
 
 using namespace ftxui;
 
-namespace midi2console
+namespace midiconsole
 {
     std::optional<std::string> PromptForText(
         _In_ std::string_view title,

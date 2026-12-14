@@ -78,7 +78,8 @@ namespace glass
 
     // Re-serializes a parsed value with its object keys sorted, at the given indent. Used for the
     // parts of a file this build did not understand: we cannot know their shape, but we can make
-    // sure writing them out twice produces the same bytes.
+    // sure writing them out twice produces the same bytes. Empty when the value nests deeper than
+    // midiapp::MaximumJsonNestingDepth, so the caller can leave it out.
     std::wstring CanonicalJson(
         _In_ winrt::Windows::Data::Json::IJsonValue const& value,
         _In_ int32_t indentDepth) noexcept;

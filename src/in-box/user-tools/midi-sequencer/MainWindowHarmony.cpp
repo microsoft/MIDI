@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppEditCommand.h"
 
 #include "Harmony.h"
 #include "StringResources.h"
@@ -68,12 +69,6 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- showing the row
 
-    _Use_decl_annotations_
-    void MainWindow::OnKeyAndChordsClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        ShowHarmonyRow();
-    }
-
     std::vector<winrt::hstring> const& MainWindow::KeyScaleNames()
     {
         if (m_keyScaleNames.empty())
@@ -110,13 +105,13 @@ namespace winrt::midisequencer::implementation
         return toggle;
     }
 
-    void MainWindow::ShowHarmonyRow() noexcept
+    seq::CommandResult MainWindow::ShowHarmonyRow() noexcept
     {
         try
         {
             if (m_doc.Harmony && !m_doc.Harmony->Hidden)
             {
-                return;
+                return seq::CommandDone();
             }
 
             auto after = m_doc.Harmony.value_or(seq::HarmonyTrack{});
@@ -131,22 +126,29 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeHarmonyChange(m_doc.Harmony, after));
             m_doc.Harmony = std::move(after);
-            Commit(std::wstring{ res::GetString(L"UndoShowKeyAndChords") }, std::move(changes));
+            auto const name = std::wstring{ res::GetString(L"UndoShowKeyAndChords") };
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The Key and chords row edit was refused.");
+            }
             RebuildLayout();
             InvalidateArrange();
+            return seq::CommandDone(name);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the Key and chords row.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing the Key and chords row threw.");
     }
 
-    void MainWindow::HideHarmonyRow() noexcept
+    seq::CommandResult MainWindow::HideHarmonyRow() noexcept
     {
         try
         {
             if (!m_doc.Harmony || m_doc.Harmony->Hidden)
             {
-                return;
+                return seq::CommandDone();
             }
 
+            // Only Hidden changes: the row's keys and chords stay in the song.
             auto after = *m_doc.Harmony;
             after.Hidden = true;
 
@@ -155,21 +157,33 @@ namespace winrt::midisequencer::implementation
             m_doc.Harmony = std::move(after);
             m_selectedChord = SIZE_MAX;
             m_selectedKey = SIZE_MAX;
-            Commit(std::wstring{ res::GetString(L"UndoHideKeyAndChords") }, std::move(changes));
+            auto const name = std::wstring{ res::GetString(L"UndoHideKeyAndChords") };
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The Key and chords row edit was refused.");
+            }
             RebuildLayout();
             InvalidateArrange();
+            return seq::CommandDone(name);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to hide the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hide the Key and chords row.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Hiding the Key and chords row threw.");
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditHarmony(winrt::hstring const& undoName, std::function<void(seq::HarmonyTrack&)> const& edit) noexcept
+    seq::CommandResult MainWindow::EditHarmony(winrt::hstring const& undoName,
+        std::function<void(seq::HarmonyTrack&)> const& edit, std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
             if (!m_doc.Harmony)
             {
-                return;
+                return seq::CommandNotAvailable(seq::EditTargetMessageKey);
             }
 
             auto before = m_doc.Harmony;
@@ -180,10 +194,15 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeHarmonyChange(std::move(before), after));
             m_doc.Harmony = std::move(after);
-            Commit(std::wstring{ undoName }, std::move(changes));
+            if (!Commit(std::wstring{ undoName }, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The harmony edit was refused.");
+            }
             InvalidateArrange();
+            return seq::CommandDone(std::wstring{ undoName });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the Key and chords row.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Editing harmony threw.");
     }
 
     // ---------------------------------------------------------------- the header
@@ -249,12 +268,19 @@ namespace winrt::midisequencer::implementation
 
             if (auto const key = seq::KeyAt(*m_doc.Harmony, m_position); key != nullptr)
             {
-                keyText = KeyDisplayName(*key);
+                keyText = HarmonyHeaderKeyText(*key);
             }
         }
 
         controls::TextBlock sub{};
         sub.Text(keyText + L" \u00B7 " + res::FormatString(chordCount == 1 ? L"KeyAndChordsOneChord" : L"KeyAndChordsChordCountFormat", chordCount));
+
+        // A chord played on the transpose keyboard replaces the row's (MainWindowLiveChords.cpp).
+        if (auto const live = LiveChordHeaderText(); !live.empty())
+        {
+            sub.Text(live);
+        }
+
         sub.FontSize(11);
         sub.Margin(xaml::Thickness{ 0, 1, 0, 0 });
         sub.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
@@ -429,7 +455,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click on the Key and chords row.")
     }
 
     _Use_decl_annotations_
@@ -495,7 +521,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag on the Key and chords row.")
     }
 
     void MainWindow::OnHarmonyDragReleased()
@@ -552,7 +578,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ undoName }, std::move(changes));
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a drag on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a drag on the Key and chords row.")
     }
 
     // ---------------------------------------------------------------- adding and deleting
@@ -597,7 +623,7 @@ namespace winrt::midisequencer::implementation
                 ShowChordPicker(m_selectedChord, canvas, point);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a double click on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click on the Key and chords row.")
     }
 
     _Use_decl_annotations_
@@ -649,7 +675,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a chord.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a chord.")
     }
 
     _Use_decl_annotations_
@@ -686,42 +712,52 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a key change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a key change.")
     }
 
-    void MainWindow::DeleteSelectedHarmony() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::DeleteSelectedHarmony(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
             if (!m_doc.Harmony)
             {
-                return;
+                return seq::CommandNotAvailable(seq::EditTargetMessageKey);
             }
 
-            if (SelectedChordIndices().size() > 1)
+            auto const chords = context ? context->Editing->Chords : SelectedChordIndices();
+            if (chords.size() > 1)
             {
-                DeleteSelectedChords();
-                return;
+                return DeleteSelectedChords(context);
             }
 
-            if (m_selectedChord < m_doc.Harmony->Chords.size())
+            auto const chord = context ? context->Editing->Arrangement.Chord : m_selectedChord;
+            auto const key = context ? context->Editing->Arrangement.Key : m_selectedKey;
+            if (chord < m_doc.Harmony->Chords.size())
             {
-                auto const index = std::exchange(m_selectedChord, SIZE_MAX);
-                EditHarmony(res::GetString(L"UndoDeleteChord"), [index](seq::HarmonyTrack& harmony)
+                if (m_selectedChord == chord) { m_selectedChord = SIZE_MAX; }
+                return EditHarmony(res::GetString(L"UndoDeleteChord"), [chord](seq::HarmonyTrack& harmony)
                 {
-                    harmony.Chords.erase(harmony.Chords.begin() + static_cast<ptrdiff_t>(index));
-                });
+                    harmony.Chords.erase(harmony.Chords.begin() + static_cast<ptrdiff_t>(chord));
+                }, context);
             }
-            else if (m_selectedKey < m_doc.Harmony->Keys.size())
+            if (key < m_doc.Harmony->Keys.size())
             {
-                auto const index = std::exchange(m_selectedKey, SIZE_MAX);
-                EditHarmony(res::GetString(L"UndoDeleteKey"), [index](seq::HarmonyTrack& harmony)
+                if (m_selectedKey == key) { m_selectedKey = SIZE_MAX; }
+                return EditHarmony(res::GetString(L"UndoDeleteKey"), [key](seq::HarmonyTrack& harmony)
                 {
-                    harmony.Keys.erase(harmony.Keys.begin() + static_cast<ptrdiff_t>(index));
-                });
+                    harmony.Keys.erase(harmony.Keys.begin() + static_cast<ptrdiff_t>(key));
+                }, context);
             }
+            return seq::CommandStale(seq::StaleReason::ObjectGone);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete from the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete from the Key and chords row.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Deleting a chord or key change threw.");
     }
 
     // ---------------------------------------------------------------- the menu
@@ -796,10 +832,25 @@ namespace winrt::midisequencer::implementation
             add(res::GetString(L"MenuCopyChordsToTrack"), L"\uE8C8", [weak]() { if (auto s = weak.get()) { s->CopyChordsToNewTrack(); } });
         }
 
-        // Hidden for people who don't want AI help, in Settings.
+        // Hidden for people who don't want AI help, in Settings. The same command as the Sequence
+        // menu, shown in the window the row is in.
         if (seq::AppSettings::Current().ShowAssistant())
         {
-            add(res::GetString(L"MenuAskAssistant"), L"\uE99A", [weak]() { if (auto s = weak.get()) { s->ShowSongAssistant(); } });
+            add(res::GetString(L"MenuAskAssistant"), L"\uE99A", [weak, target = winrt::make_weak(canvas)]()
+            {
+                try
+                {
+                    auto const s = weak.get();
+                    auto const host = target.get();
+
+                    if (s && host && !s->m_closing)
+                    {
+                        s->InvokeApplicationCommandInContext(L"harmony.askAssistant", commandkit::Source::Menu,
+                            s->ReadApplicationCommandContext(host.XamlRoot()));
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to ask an AI assistant from the Key and chords row.")
+            });
         }
 
         menu.Items().Append(controls::MenuFlyoutSeparator{});
@@ -811,8 +862,8 @@ namespace winrt::midisequencer::implementation
         {
             if (auto s = weak.get())
             {
-                seq::AppSettings::Current().ShowRomanNumerals(sender.as<controls::ToggleMenuFlyoutItem>().IsChecked());
-                s->InvalidateArrange();
+                s->InvokeApplicationCommand(L"harmony.romanNumerals", commandkit::Source::Menu,
+                    { .On = sender.as<controls::ToggleMenuFlyoutItem>().IsChecked() });
             }
         });
         menu.Items().Append(numerals);
@@ -831,7 +882,15 @@ namespace winrt::midisequencer::implementation
         });
         menu.Items().Append(play);
 
-        add(res::GetString(L"MenuHideKeyAndChords"), L"\uED1A", [weak]() { if (auto s = weak.get()) { s->HideHarmonyRow(); } });
+        add(res::GetString(L"MenuHideKeyAndChords"), L"\uED1A", [weak]()
+        {
+            try
+            {
+                // The same command as Sequence > Key and chords, so hiding keeps the row's keys and chords.
+                if (auto s = weak.get()) { s->InvokeApplicationCommand(L"harmony.keyAndChords", commandkit::Source::Menu, { .On = false }); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to hide the Key and chords row from its menu.")
+        });
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
         InvalidateArrange();
@@ -1055,11 +1114,11 @@ namespace winrt::midisequencer::implementation
         // Bass: the root, or any note, for chords like C/E.
         bass.Header(winrt::box_value(res::GetString(L"ChordPickerBass")));
         bass.MinWidth(140);
-        bass.Items().Append(winrt::box_value(res::GetString(L"ChordBassRoot")));
+        midiapp::AppendChoice(bass.Items(), res::GetString(L"ChordBassRoot"));
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            bass.Items().Append(winrt::box_value(winrt::hstring{ spell(i) }));
+            midiapp::AppendChoice(bass.Items(), winrt::hstring{ spell(i) });
         }
 
         panel.Children().Append(bass);
@@ -1123,7 +1182,7 @@ namespace winrt::midisequencer::implementation
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            root.Items().Append(winrt::box_value(winrt::hstring{ seq::SpellKeyRoot(i, original.Scale) }));
+            midiapp::AppendChoice(root.Items(), winrt::hstring{ seq::SpellKeyRoot(i, original.Scale) });
         }
 
         root.SelectedIndex(original.Root);
@@ -1135,7 +1194,7 @@ namespace winrt::midisequencer::implementation
 
         for (auto const key : ScaleNameKeys)
         {
-            scale.Items().Append(winrt::box_value(res::GetString(key)));
+            midiapp::AppendChoice(scale.Items(), res::GetString(key));
         }
 
         scale.SelectedIndex(static_cast<int32_t>(original.Scale));

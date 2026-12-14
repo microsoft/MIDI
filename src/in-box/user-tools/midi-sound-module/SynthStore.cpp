@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "SynthStore.h"
+#include "MidiAppFileIo.h"
 
 namespace midisoundmodule
 {
@@ -130,44 +131,6 @@ namespace midisoundmodule
             }
         }
 
-        // Written beside the real file and then swapped in, so a crash part way through leaves
-        // the old list rather than half of a new one.
-        bool WriteAllText(_In_ std::wstring const& path, _In_ std::string const& contents) noexcept
-        {
-            try
-            {
-                auto const temporary = path + L".new";
-
-                {
-                    wil::unique_hfile file{ ::CreateFileW(
-                        temporary.c_str(), GENERIC_WRITE, 0, nullptr,
-                        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr) };
-
-                    if (!file)
-                    {
-                        return false;
-                    }
-
-                    DWORD written{ 0 };
-
-                    if (!contents.empty() &&
-                        (!::WriteFile(file.get(), contents.data(), static_cast<DWORD>(contents.size()), &written, nullptr) ||
-                        written != contents.size()))
-                    {
-                        return false;
-                    }
-
-                    (void)::FlushFileBuffers(file.get());
-                }
-
-                return ::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-
     }
 
     std::wstring SynthStore::FilePath() noexcept
@@ -246,7 +209,7 @@ namespace midisoundmodule
 
             if (list.Problem != SynthListProblem::None)
             {
-                MIDI_SF2SYNTH_LOG_WARNING(L"The synth list could not be read. It is left as it is.");
+                MIDIAPP_LOG_WARNING(L"The synth list could not be read. It is left as it is.");
                 return list;
             }
 
@@ -260,7 +223,7 @@ namespace midisoundmodule
         }
         catch (...)
         {
-            MIDI_SF2SYNTH_LOG_GENERAL_EXCEPTION(L"Unable to load the synth list.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to load the synth list.");
 
             list = SynthList{};
             list.Problem = SynthListProblem::CannotOpen;
@@ -311,9 +274,11 @@ namespace midisoundmodule
 
             root.SetNamedValue(SynthListKeys::Synths, list);
 
-            return WriteAllText(folder + L"\\" + FileName, winrt::to_string(root.Stringify()));
+            // Written beside the real file and then swapped in, so a crash part way through leaves
+            // the old list rather than half of a new one.
+            return midiapp::WriteFileBytes(folder + L"\\" + FileName, winrt::to_string(root.Stringify())).Succeeded();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to save the synth list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the synth list.")
 
         return false;
     }

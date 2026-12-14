@@ -14,10 +14,12 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "NoteSpelling.h"
 #include "PatternTemplates.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternEvents.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "StringResources.h"
@@ -53,14 +55,14 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- the Templates menu
 
-    void MainWindow::OnPatternTemplatesOpening(foundation::IInspectable const&, foundation::IInspectable const&)
+    void ClipEditorController::OnPatternTemplatesOpening(foundation::IInspectable const&, foundation::IInspectable const&)
     {
         try
         {
-            auto menu = PatternTemplatesMenu();
+            auto menu = Widgets().PatternTemplatesMenu;
             menu.Items().Clear();
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Pattern.has_value())
             {
@@ -68,7 +70,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const mode = clip->Pattern->Mode;
-            auto weak = get_weak();
+            auto weak = WeakEditor();
 
             // A melodic template goes in a key, chosen here and kept while the window is open.
             if (mode == seq::PatternMode::Melodic)
@@ -148,16 +150,16 @@ namespace winrt::midisequencer::implementation
                 group.Items().Append(item);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to list the templates.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the templates.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::UsePatternTemplate(std::wstring const& id) noexcept
+    void ClipEditorController::UsePatternTemplate(std::wstring const& id) noexcept
     {
         try
         {
             auto const source = seq::FindPatternTemplate(id);
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (source == nullptr || clip == nullptr || !clip->Pattern.has_value() || clip->Pattern->Mode != source->Mode)
             {
@@ -170,14 +172,14 @@ namespace winrt::midisequencer::implementation
             UseMadePattern(made, std::wstring{ res::FormatString(L"UndoUseTemplateFormat", name) }, std::wstring{ res::FormatString(L"UndoAddTemplateFormat", name) },
                 res::FormatString(L"PatternTemplateAskTitleFormat", name), res::GetString(L"PatternTemplateAskText"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the template.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the template.")
     }
 
-    void MainWindow::UseNewAcidLine() noexcept
+    void ClipEditorController::UseNewAcidLine() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Pattern.has_value() || clip->Pattern->Mode != seq::PatternMode::Melodic)
             {
@@ -192,11 +194,11 @@ namespace winrt::midisequencer::implementation
             UseMadePattern(made, std::wstring{ res::GetString(L"UndoUseAcidLine") }, std::wstring{ res::GetString(L"UndoAddAcidLine") },
                 res::GetString(L"PatternAcidLineAskTitle"), res::GetString(L"PatternAcidLineAskText"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make an acid line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make an acid line.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::UseMadePattern(
+    void ClipEditorController::UseMadePattern(
         std::shared_ptr<seq::PatternSettings const> const& made,
         std::wstring const& replaceName,
         std::wstring const& addName,
@@ -205,7 +207,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (made == nullptr || clip == nullptr || !clip->Pattern.has_value() || clip->Pattern->Mode != made->Mode)
             {
@@ -213,11 +215,11 @@ namespace winrt::midisequencer::implementation
             }
 
             // Applied as one undo step, to the clip that was open when it was picked.
-            auto const use = [weak = get_weak(), clipId = m_editorClipId, replaceName, addName, made](bool replace)
+            auto const use = [weak = WeakEditor(), clipId = ClipId(), replaceName, addName, made](bool replace)
             {
                 auto strong = weak.get();
 
-                if (strong == nullptr || strong->m_editorClipId != clipId)
+                if (strong == nullptr || strong->ClipId() != clipId)
                 {
                     return;
                 }
@@ -230,13 +232,15 @@ namespace winrt::midisequencer::implementation
                         if (replace)
                         {
                             // Settings this version doesn't know stay with the pattern, and so
-                            // do its Humanize, its timing, its dynamics and how it slides.
+                            // do its Humanize, its timing, its dynamics, how it slides and its
+                            // event lanes.
                             auto replaced = *made;
                             replaced.Unknown = pattern.Unknown;
                             replaced.Humanize = pattern.Humanize;
                             seq::KeepPatternTiming(pattern, replaced);
                             seq::KeepPatternDynamics(pattern, replaced);
                             seq::KeepPatternSlide(pattern, replaced);
+                            seq::KeepPatternEvents(pattern, replaced);
                             pattern = std::move(replaced);
                         }
                         else
@@ -259,7 +263,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // Steps are on already: replace them, or add the new steps on top of them.
-            [](winrt::com_ptr<MainWindow> strong, winrt::hstring title, winrt::hstring ask, std::function<void(bool)> answer) -> winrt::fire_and_forget
+            [](ClipEditorRef strong, winrt::hstring title, winrt::hstring ask, std::function<void(bool)> answer) -> winrt::fire_and_forget
             {
                 try
                 {
@@ -269,17 +273,19 @@ namespace winrt::midisequencer::implementation
                     text.MaxWidth(440);
 
                     controls::ContentDialog dialog{};
-                    dialog.XamlRoot(strong->Content().XamlRoot());
+                    auto const checkTarget = strong->CheckClipEditorDialog(false);
+                    dialog.XamlRoot(strong->Widgets().EditorPanel.XamlRoot());
                     dialog.Title(winrt::box_value(title));
                     dialog.Content(text);
                     dialog.PrimaryButtonText(res::GetString(L"PatternTemplateReplace"));
                     dialog.SecondaryButtonText(res::GetString(L"PatternTemplateAddOnTop"));
                     dialog.CloseButtonText(res::GetString(L"DialogCancel"));
                     dialog.DefaultButton(controls::ContentDialogButton::Primary);
-                    dialog.RequestedTheme(strong->RootGrid().ActualTheme());
+                    dialog.RequestedTheme(strong->Widgets().EditorPanel.ActualTheme());
 
                     auto const result = co_await dialog.ShowAsync();
 
+                    if (result == controls::ContentDialogResult::None || !checkTarget()) { co_return; }
                     if (result == controls::ContentDialogResult::Primary)
                     {
                         answer(true);
@@ -289,25 +295,25 @@ namespace winrt::midisequencer::implementation
                         answer(false);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask how to use the template.")
-            }(get_strong(), askTitle, askText, use);
+                MIDIAPP_CATCH_AND_LOG(L"Unable to ask how to use the template.")
+            }(KeepEditor(), askTitle, askText, use);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the template.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the template.")
     }
 
     // ---------------------------------------------------------------- hearing steps
 
-    void MainWindow::OnPatternHearClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnPatternHearClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
-            seq::AppSettings::Current().HearPatternSteps(PatternHearToggle().IsChecked().GetBoolean());
+            seq::AppSettings::Current().HearPatternSteps(Widgets().PatternHearToggle.IsChecked().GetBoolean());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change whether steps are heard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether steps are heard.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::HearPatternStep(uint8_t note, uint16_t velocity) noexcept
+    void ClipEditorController::HearPatternStep(uint8_t note, uint16_t velocity) noexcept
     {
         try
         {
@@ -317,7 +323,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const track = EditorTrack();
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (track == nullptr || track->Destination.Endpoint.IsEmpty() || clip == nullptr || !clip->Pattern.has_value())
             {
@@ -337,13 +343,13 @@ namespace winrt::midisequencer::implementation
             seq::BuildNoteOn(value, track->Destination.Group, on);
             seq::BuildNoteOff(value, track->Destination.Group, off);
 
-            SendNow(track->Destination, on, 2);
+            App().SendNow(track->Destination, on, 2);
 
             // The note off goes now as well, for the service to send a moment later, so nothing
             // here has to remember the note or keep a timer.
             auto const later = midi2::MidiClock::Now() + midi2::MidiClock::TimestampFrequency() * StepPreviewMilliseconds / 1000;
-            SendNow(track->Destination, off, 2, later);
+            App().SendNow(track->Destination, off, 2, later);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a step.")
     }
 }

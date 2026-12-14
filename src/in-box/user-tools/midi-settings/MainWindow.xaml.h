@@ -180,7 +180,7 @@ namespace winrt::midisettings::implementation
 
         // --- global settings ---
         void RefreshGlobalSettings() noexcept;
-        void RefreshSynthSettings() noexcept;
+        winrt::fire_and_forget RefreshSynthSettingsAsync() noexcept;
         winrt::fire_and_forget ApplySynthConfigAsync() noexcept;
         void RefreshNotificationSettings() noexcept;
         void ShowFirstRunInvitation() noexcept;
@@ -242,6 +242,11 @@ namespace winrt::midisettings::implementation
         // read back to the service on every open of the dialog.
         bool m_suppressSynthHandling{ false };
         bool m_updatingNotificationToggles{ false };
+
+        // A slider drag raises many changes. One apply runs at a time, in order, and a change
+        // made while one runs is applied once more when it finishes.
+        bool m_synthApplyInFlight{ false };
+        bool m_synthApplyAgain{ false };
 
         // The subclass is only removed when it was actually installed, and the handle is kept
         // because the window is gone by the time the XAML Closed handler runs.

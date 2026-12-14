@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>MIDI Patchbay response curve - 12 - controllers</title>
+<link rel="stylesheet" href="mock.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="curve.css">
+<script src="mock2.js" defer></script>
+<script src="curve.js" defer></script>
+<style>
+    .window.dlgwin.tall { height: 1310px; }
+    .mainrow { grid-template-columns: 476px 1fr; }
+</style>
+</head>
+<body>
+<div class="page rc">
+
+<div class="caption-above"><b>12. The same step, reshaping a controller.</b> An expression pedal that stops short of both ends of its range. The curve is flat at both ends, so the pedal still covers the whole range. Controller 11 is selected, and controller 1 has a curve of its own.</div>
+
+<div class="window dlgwin tall">
+  <div class="titlebar">
+    <img src="appicon.png" alt="">
+    <div class="title">Studio Rig &mdash; Windows MIDI Patchbay</div>
+    <div class="preview-chiclet">PREVIEW</div>
+    <div class="spacer"></div>
+    <div class="caption-btn">&#xE713;</div>
+    <div class="caption-btn">&#xE718;</div>
+    <div class="sys-btns"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+  </div>
+  <div class="backdrop">
+    <div class="scrim"></div>
+
+    <div class="dialog xl">
+      <div class="dlg-body">
+        <h2>Response curve</h2>
+        <div class="dlg-sub">Draws what comes out for each value that goes in. Each curve says which controllers it reshapes. A MIDI 2.0 controller is reshaped at its full 32-bit resolution.</div>
+
+        <div class="twocols">
+          <div class="dlg-card">
+            <div class="h">What it reshapes</div>
+            <div class="seg small full"><div>Note velocity</div><div class="sel">Control change</div><div>Pressure</div></div>
+          </div>
+          <div class="dlg-card">
+            <div class="h">How values are shown</div>
+            <div class="hint">This follows the <b>High-resolution values</b> setting, now <b data-unit></b>. <span class="lnk">Change it in Settings</span>. A MIDI 1.0 controller shows whole steps.</div>
+          </div>
+        </div>
+
+        <div class="mainrow">
+          <div class="dlg-card">
+            <div class="curvehead">
+              <div class="h">Curve 1: Controller 11</div>
+              <div class="btn small"><span class="gl">&#xE8FD;</span>Start from&hellip;<span class="gl chev">&#xE70D;</span></div>
+            </div>
+
+            <div class="cv" id="cv-main" data-size="440" data-selected="1" data-live="63" data-livewhole="1"
+                 data-hist="0,0,0,1,3,5,7,8,9,9,8,8,7,7,6,6,5,5,4,4,3,3,3,2,2,2,1,1,0,0,0,0"
+                 data-points='[[0,0,"c"],[10,0,"c"],[117,127,"c"],[127,127,"c"]]'></div>
+
+            <div class="legend">
+              <span><i class="sw dash"></i>No change</span>
+              <span><i class="sw" style="border-top-color:#60CDFF"></i>This curve</span>
+              <span><i class="sw bar"></i>Where the pedal has been</span>
+              <span><i class="sw live"></i>Now</span>
+            </div>
+
+            <div class="row">
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Snap to MIDI 1.0 steps</div></div>
+              <div class="check on"><div class="cb">&#xE73E;</div><div>Show what I play</div></div>
+            </div>
+            <div class="hint">Listening to Expression Pedal, which sends MIDI 1.0. It now reads <b data-val="63:whole"></b> and sends <b><span data-eval="cv-main:63:whole"></span></b>. A MIDI 2.0 controller shows two decimal places.</div>
+          </div>
+
+          <div class="stack">
+            <div class="dlg-card">
+              <div class="h">Curves in this step</div>
+              <div class="curvechips">
+                <div class="curvechip sel"><i class="cdot" style="background:#60CDFF"></i>1 &middot; Controller 11<span class="n">4 points</span></div>
+                <div class="curvechip"><i class="cdot" style="background:#B4A7FF"></i>2 &middot; Controller 1<span class="n">3 points</span></div>
+                <div class="curvechip add"><span class="gl">&#xE710;</span>Add curve</div>
+              </div>
+              <div class="hint">A controller that no curve covers goes through unchanged.</div>
+            </div>
+
+            <div class="dlg-card">
+              <div class="h">This curve is for</div>
+              <div class="seg small full"><div class="sel">One controller</div><div>A list</div><div>A range</div></div>
+              <div class="learn">
+                <div class="field combo" style="width:230px">11 &middot; Expression<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+                <div class="btn"><span class="gl">&#xE765;</span>Learn</div>
+              </div>
+              <div class="hint">Learn listens to what feeds this step. Move a control on your device and its number is picked.</div>
+            </div>
+
+            <div class="dlg-card">
+              <div class="curvehead"><div class="h">Selected point</div><div class="hint">2 of 4</div></div>
+              <div class="numrow">
+                <div><div class="ilabel">In</div><div class="numbox"><span data-pt="cv-main:1:in"></span><div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+                <div><div class="ilabel">Out</div><div class="numbox"><span data-pt="cv-main:1:out"></span><div class="spin"><div class="gl">&#xE70E;</div><div class="gl">&#xE70D;</div></div></div></div>
+              </div>
+              <div>
+                <div class="ilabel" style="margin-bottom:4px">The line at this point is</div>
+                <div class="seg small full"><div class="sel">Corner</div><div>Smooth</div><div>Handles</div></div>
+              </div>
+            </div>
+
+            <div class="dlg-card" style="gap:4px">
+              <div class="curvehead"><div class="h">All points</div></div>
+              <div class="pt head"><div>#</div><div>In</div><div>Out</div><div>Line</div></div>
+              <div class="pt"><div>1</div><div data-pt="cv-main:0:in"></div><div data-pt="cv-main:0:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt sel"><div>2</div><div data-pt="cv-main:1:in"></div><div data-pt="cv-main:1:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt"><div>3</div><div data-pt="cv-main:2:in"></div><div data-pt="cv-main:2:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+              <div class="pt"><div>4</div><div data-pt="cv-main:3:in"></div><div data-pt="cv-main:3:out"></div><div class="ty"><i class="typeico c"></i>Corner</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dlg-card">
+          <div class="curvehead"><div class="h">Everyday fixes</div><div class="hint">Each one is under Start from&hellip;, and shows what to drag.</div></div>
+          <div class="fixgrid">
+            <div class="fixcell">
+              <div class="cv" data-mini="1" data-size="104" data-color="#60CDFF" data-points='[[0,127,"c"],[127,0,"c"]]'></div>
+              <div class="t"><b>Works backwards.</b> Drag the first point to the top and the last to the bottom.</div>
+            </div>
+            <div class="fixcell">
+              <div class="cv" data-mini="1" data-size="104" data-color="#60CDFF" data-points='[[0,0,"c"],[10,0,"c"],[117,127,"c"],[127,127,"c"]]'></div>
+              <div class="t"><b>Never reaches the ends.</b> Add a point where it starts and one where it stops.</div>
+            </div>
+            <div class="fixcell">
+              <div class="cv" data-mini="1" data-size="104" data-color="#60CDFF" data-points='[[0,0,"c"],[127,60,"c"]]'></div>
+              <div class="t"><b>Too strong.</b> Drag the last point down to the most you want it to send.</div>
+            </div>
+            <div class="fixcell">
+              <div class="cv" data-mini="1" data-size="104" data-color="#60CDFF" data-points='[[0,0,"c"],[64,32,"s"],[127,127,"c"]]'></div>
+              <div class="t"><b>Jumpy at the bottom.</b> Add a smooth point and pull it down for finer control.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="summarybar">A pedal reading <span data-val="63:whole"></span> sends <b><span data-eval="cv-main:63:whole"></span></b>. Anything below <span data-val="10:whole"></span> sends 0, and anything above <span data-val="117:whole"></span> sends 127, so the pedal covers the whole range. A MIDI 2.0 pedal gets the same curve at full resolution. Controller 1 has its own curve, so the mod wheel is reshaped separately.</div>
+      </div>
+      <div class="dlg-foot">
+        <div class="btn accent">Apply</div>
+        <div class="btn">Reset</div>
+        <div class="btn">Cancel</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="n"><div class="pin i">i</div><div><b>The curve replaces four boxes.</b> Today's Control change values step has Invert, Input low, Input high, Output low, Output high and a Curve list. Here each of those is a point you drag, and the points table has the exact numbers.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Which controllers.</b> The same One, List and Range choices as the Control change filter, with Learn. A controller that no curve covers goes through untouched.</div></div>
+  <div class="n"><div class="pin i">i</div><div><b>Pairs of controllers.</b> Some controllers split a value across two numbers, such as 1 with 33. Each half is reshaped by itself, which is rarely what you want, so the step warns when a curve covers one half and not the other.</div></div>
+</div>
+
+</div>
+</body>
+</html>

@@ -13,6 +13,7 @@
 #include "MidiMessageDecoder.h"
 #include "MonitorCapabilityInquiry.h"
 #include "StringResources.h"
+#include "HighResolutionValueSettings.h"
 
 namespace midi2monitor
 {
@@ -133,7 +134,7 @@ namespace midi2monitor
         {
             return midi2msg::MidiMessageHelper::GetMessageDisplayNameFromFirstWord(word0);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to retrieve the message display name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to retrieve the message display name.")
 
         return {};
     }
@@ -171,7 +172,14 @@ namespace midi2monitor
             }
         }
 
-        return midiapp::DescribeUmp(record.Words, record.WordCount, Labels());
+        return midiapp::DescribeUmp(record.Words, record.WordCount, Labels(),
+            [](uint32_t raw, uint32_t maximum)
+            {
+                auto const format = midiapp::valuedisplay::Format();
+                auto const text = midiapp::FormatHighResolutionValue(raw, maximum, format.Scale, format.Decimals);
+                return midiapp::ShowsPercentSign(format.Scale, maximum)
+                    ? std::wstring{ resources::FormatString(L"HighResolutionPercentFormat", text) } : text;
+            });
     }
 
     _Use_decl_annotations_

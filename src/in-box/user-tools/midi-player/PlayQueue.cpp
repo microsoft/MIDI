@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "PlayQueue.h"
+#include "MidiAppUtf8.h"
 
 namespace midiplayer
 {
@@ -36,28 +37,6 @@ namespace midiplayer
             }
         }
 
-        std::wstring WidenUtf8(std::string const& value) noexcept
-        {
-            if (value.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::MultiByteToWideChar(
-                CP_UTF8, 0, value.data(), static_cast<int>(value.size()), nullptr, 0);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::wstring wide(static_cast<size_t>(required), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, 0, value.data(), static_cast<int>(value.size()), wide.data(), required);
-
-            return wide;
-        }
     }
 
     _Use_decl_annotations_
@@ -81,7 +60,7 @@ namespace midiplayer
             entry.TrackCount = static_cast<uint32_t>(sequence.Tracks.size());
             entry.EventCount = static_cast<uint32_t>(sequence.Events.size());
             entry.ChannelMask = sequence.UsedChannelMask;
-            entry.Title = WidenUtf8(sequence.Title);
+            entry.Title = midiapp::Utf8ToWide(sequence.Title);
         }
 
         if (entry.Title.empty())

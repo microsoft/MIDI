@@ -123,66 +123,6 @@
   </data>
 
   <!-- ==================================== File menu ==================================== -->
-  <data name="FileMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>File</value>
-  </data>
-  <data name="FileMenuButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>File</value>
-  </data>
-  <data name="MenuNew.Text" xml:space="preserve">
-    <value>New sequence</value>
-  </data>
-  <data name="MenuOpen.Text" xml:space="preserve">
-    <value>Open…</value>
-  </data>
-  <data name="MenuOpenRecent.Text" xml:space="preserve">
-    <value>Open recent…</value>
-  </data>
-  <data name="MenuSave.Text" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="MenuSaveAs.Text" xml:space="preserve">
-    <value>Save as…</value>
-  </data>
-  <data name="MenuImport.Text" xml:space="preserve">
-    <value>Import</value>
-  </data>
-  <data name="MenuImportStandardMidiFile.Text" xml:space="preserve">
-    <value>Standard MIDI File…</value>
-  </data>
-  <data name="MenuImportClipFile.Text" xml:space="preserve">
-    <value>MIDI 2.0 clip file…</value>
-  </data>
-  <data name="MenuImportDawProject.Text" xml:space="preserve">
-    <value>DAWproject file…</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
-  </data>
-  <data name="MenuImportCapture.Text" xml:space="preserve">
-    <value>MIDI Monitor capture (CSV)…</value>
-  </data>
-  <data name="MenuImportMusicXml.Text" xml:space="preserve">
-    <value>MusicXML score…</value>
-    <comment>MusicXML is the name of a file format for sheet music. Don't translate it.</comment>
-  </data>
-  <data name="MenuImportPaste.Text" xml:space="preserve">
-    <value>Paste from MIDI Monitor…</value>
-  </data>
-  <data name="MenuExport.Text" xml:space="preserve">
-    <value>Export</value>
-  </data>
-  <data name="MenuExportClipFiles.Text" xml:space="preserve">
-    <value>MIDI 2.0 clip files (per track)…</value>
-  </data>
-  <data name="MenuExportStandardMidiFile.Text" xml:space="preserve">
-    <value>Standard MIDI File…</value>
-  </data>
-  <data name="MenuExportDawProject.Text" xml:space="preserve">
-    <value>DAWproject file…</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
-  </data>
-  <data name="MenuRemoteControl.Text" xml:space="preserve">
-    <value>Remote control…</value>
-  </data>
   <data name="RemoteEndpointName" xml:space="preserve">
     <value>MIDI Sequencer</value>
     <comment>The name other apps see for the sequencer's own MIDI endpoint. Keep it short: older apps show it as a MIDI 1.0 port name.</comment>
@@ -206,7 +146,7 @@
     <value>Remote control</value>
   </data>
   <data name="RemoteDialogIntroFormat" xml:space="preserve">
-    <value>Turn this on, and the sequencer makes its own MIDI endpoint, {0}. MIDI Glass, another app, or a controller routed through MIDI Patchbay can send to it to launch clips and scenes, run the transport, and mute, solo or arm tracks. The sequencer sends back what's playing, so a surface can light up.</value>
+    <value>Turn this on, and the sequencer makes its own MIDI endpoint, {0}. MIDI Glass, another app, or a controller routed through MIDI Patchbay can send to it to launch clips and scenes, run the transport, and mute, solo, arm or live transpose tracks. The sequencer sends back what's playing, so a surface can light up.</value>
   </data>
   <data name="RemoteSwitchHeader" xml:space="preserve">
     <value>Remote control endpoint</value>
@@ -215,10 +155,10 @@
     <value>Mappings</value>
   </data>
   <data name="RemoteMapTracks" xml:space="preserve">
-    <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21 and 22 mute, solo and arm it.</value>
+    <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21, 22, 23 and 24 mute, solo, arm, live transpose and freeze it. Controllers 26 and 27 turn its mute and solo the other way only while they're at 64 or more, so a muted track plays while held.</value>
   </data>
   <data name="RemoteMapSequence" xml:space="preserve">
-    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, and 101 goes back to the start.</value>
+    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down. Notes 108 and 109 go to the setlist's next and previous song. Notes 110 to 117 recall performance states 1 to 8. Controllers 24 and 25 set Intensity and Variation, from the bottom of their travel to the top.</value>
   </data>
   <data name="RemoteMapMore" xml:space="preserve">
     <value>Tracks 16 and up are on group 2 and up. A MIDI 1.0 controller can send all of these. Keep remote control on in only one sequencer window at a time: other apps find the endpoint by its name.</value>
@@ -227,7 +167,7 @@
     <value>Create MIDI Glass layout…</value>
   </data>
   <data name="RemoteMakeLayoutHelp" xml:space="preserve">
-    <value>A layout with a pad for each clip, a button for each scene, the transport, and mute, solo and arm for each track. It opens in MIDI Glass and turns remote control on. After you add tracks or scenes, make it again: a new file leaves the old one alone.</value>
+    <value>A layout with a pad for each clip, a button for each scene, the transport and live transpose, and mute, solo, arm and live transpose for each track. It opens in MIDI Glass and turns remote control on. After you add tracks or scenes, make it again: a new file leaves the old one alone.</value>
   </data>
   <data name="GlassLayoutFilter" xml:space="preserve">
     <value>MIDI Glass layout</value>
@@ -299,9 +239,6 @@
   <data name="GlassPageTabFormat" xml:space="preserve">
     <value>Page {0}</value>
   </data>
-  <data name="MenuClose.Text" xml:space="preserve">
-    <value>Close window</value>
-  </data>
   <data name="FileTypeSequence" xml:space="preserve">
     <value>Windows MIDI Sequencer sequence</value>
   </data>
@@ -342,19 +279,73 @@
     <value>Stop</value>
   </data>
   <data name="StopButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Stop (Num 0). Select it again to go back to the start.</value>
+  </data>
+  <data name="PreviousBarButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to previous bar</value>
+  </data>
+  <data name="PreviousBarButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to previous bar</value>
+  </data>
+  <data name="NextBarButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to next bar</value>
+  </data>
+  <data name="NextBarButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to next bar</value>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to the end of the song</value>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to the end of the song</value>
+  </data>
+  <data name="TransportTipWithKeyFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A transport button's tip. {0} is what it does, such as Go to next bar; {1} is its keyboard shortcut, such as Num +.</comment>
+  </data>
+  <data name="TransportTipPlayFormat" xml:space="preserve">
+    <value>Play ({0})</value>
+    <comment>The Play button's tip. {0} is its keyboard shortcut, such as Space.</comment>
+  </data>
+  <data name="TransportTipPlayNoKey" xml:space="preserve">
+    <value>Play</value>
+    <comment>The Play button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipStopFormat" xml:space="preserve">
+    <value>Stop ({0}). Select it again to go back to the start.</value>
+    <comment>The Stop button's tip. {0} is its keyboard shortcut, such as Num 0.</comment>
+  </data>
+  <data name="TransportTipStopNoKey" xml:space="preserve">
     <value>Stop. Select it again to go back to the start.</value>
+    <comment>The Stop button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipRecordFormat" xml:space="preserve">
+    <value>Record on the armed tracks ({0})</value>
+    <comment>The Record button's tip. {0} is its keyboard shortcut, such as Num *.</comment>
+  </data>
+  <data name="TransportTipRecordNoKey" xml:space="preserve">
+    <value>Record on the armed tracks</value>
+    <comment>The Record button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipLoopFormat" xml:space="preserve">
+    <value>Loop ({0}). Drag along the ruler to set where.</value>
+    <comment>The Loop button's tip. {0} is its keyboard shortcut, such as Num /.</comment>
+  </data>
+  <data name="TransportTipLoopNoKey" xml:space="preserve">
+    <value>Loop. Drag along the ruler to set where.</value>
+    <comment>The Loop button's tip when no keyboard shortcut is assigned to it.</comment>
   </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Record</value>
   </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Record on the armed tracks (R)</value>
+    <value>Record on the armed tracks (Num *)</value>
   </data>
   <data name="LoopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Loop</value>
   </data>
   <data name="LoopToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Loop (L). Drag along the ruler to set where.</value>
+    <value>Loop (Num /). Drag along the ruler to set where.</value>
   </data>
   <data name="MetronomeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Metronome</value>
@@ -368,17 +359,87 @@
   <data name="MetronomeMenuButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Metronome settings</value>
   </data>
+  <data name="LiveTransposeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Live transpose</value>
+  </data>
+  <data name="LiveTransposeToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Live transpose: while the sequence plays, the transpose keyboard moves the tracks with T on</value>
+  </data>
+  <data name="LiveTransposeMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Live transpose settings</value>
+  </data>
+  <data name="LiveTransposeMenuButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Live transpose settings</value>
+  </data>
+  <data name="LiveTransposeTrackFormat" xml:space="preserve">
+    <value>Live transpose: {0}</value>
+  </data>
+  <data name="LiveTransposeTrackAmountFormat" xml:space="preserve">
+    <value>Live transpose: {0}, {1} now</value>
+  </data>
+  <data name="UndoLiveTransposeOn" xml:space="preserve">
+    <value>Live transpose on</value>
+  </data>
+  <data name="UndoLiveTransposeOff" xml:space="preserve">
+    <value>Live transpose off</value>
+  </data>
+  <data name="MenuSetTransposeSource" xml:space="preserve">
+    <value>Set transpose source…</value>
+  </data>
+  <data name="MenuBackToNoTranspose" xml:space="preserve">
+    <value>Back to no transpose</value>
+  </data>
+  <data name="MenuTransposeTakesEffect" xml:space="preserve">
+    <value>When a key takes effect</value>
+  </data>
+  <data name="MenuTransposeRightAway" xml:space="preserve">
+    <value>Right away</value>
+  </data>
+  <data name="MenuTransposeNextBeat" xml:space="preserve">
+    <value>Next beat</value>
+  </data>
+  <data name="MenuTransposeNextBar" xml:space="preserve">
+    <value>Next bar</value>
+  </data>
+  <data name="MenuTransposeMoveBy" xml:space="preserve">
+    <value>Move the music by</value>
+  </data>
+  <data name="MenuTransposeBySemitones" xml:space="preserve">
+    <value>Semitones</value>
+  </data>
+  <data name="MenuTransposeByScaleSteps" xml:space="preserve">
+    <value>Scale steps: stay in the key</value>
+  </data>
+  <data name="LiveTransposeStepsFormat" xml:space="preserve">
+    <value>{0} steps</value>
+    <comment>{0} is a number of steps of the song's scale, such as +2 or 3</comment>
+  </data>
+  <data name="LiveTransposeOneStepFormat" xml:space="preserve">
+    <value>{0} step</value>
+    <comment>{0} is +1, −1 or 1</comment>
+  </data>
+  <data name="TransposeSourceMoveByHelp" xml:space="preserve">
+    <value>Scale steps count the notes of the song's scale, so every moved note stays in the key. With C as the no-transpose key in C major, pressing D moves C E G up to D F A. A key that isn't in the scale counts as the scale note below it. The scale is the Key and chords row's key where each note plays, or C major when there's none.</value>
+  </data>
+  <data name="TransposeTriedUpStepsFormat" xml:space="preserve">
+    <value>{0}: up {1} in {2}</value>
+    <comment>{0} is the key pressed, {1} is how many steps, such as "2 steps", {2} is the key of the song, such as "C major"</comment>
+  </data>
+  <data name="TransposeTriedDownStepsFormat" xml:space="preserve">
+    <value>{0}: down {1} in {2}</value>
+    <comment>{0} is the key pressed, {1} is how many steps, such as "2 steps", {2} is the key of the song, such as "C major"</comment>
+  </data>
+  <data name="KeyAndChordsPlayingInFormat" xml:space="preserve">
+    <value>Playing in {0} ({1})</value>
+  </data>
+  <data name="GlassLiveTranspose" xml:space="preserve">
+    <value>Transpose</value>
+  </data>
+  <data name="GlassTranspose" xml:space="preserve">
+    <value>T</value>
+  </data>
   <data name="BpmUnit.Text" xml:space="preserve">
     <value>BPM</value>
-  </data>
-  <data name="ClockInternal.Text" xml:space="preserve">
-    <value>Internal clock</value>
-  </data>
-  <data name="ClockButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Internal clock, clock and sync settings</value>
-  </data>
-  <data name="ClockButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Clock and sync: follow another device's clock, or send clock and time code to your devices</value>
   </data>
   <data name="ClockDialogTitle" xml:space="preserve">
     <value>Clock and sync</value>
@@ -581,14 +642,14 @@
     <value>Redo</value>
   </data>
   <data name="RedoButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Redo (Ctrl+Y)</value>
+    <value>Redo (Ctrl+Y or Ctrl+Shift+Z)</value>
   </data>
   <data name="UndoFormat" xml:space="preserve">
     <value>Undo: {0} (Ctrl+Z)</value>
     <comment>{0} is what the step did, such as "Move clip".</comment>
   </data>
   <data name="RedoFormat" xml:space="preserve">
-    <value>Redo: {0} (Ctrl+Y)</value>
+    <value>Redo: {0} (Ctrl+Y or Ctrl+Shift+Z)</value>
   </data>
   <data name="UndoNothing" xml:space="preserve">
     <value>Nothing to undo</value>
@@ -689,6 +750,10 @@
   </data>
   <data name="OpenNotASequenceFormat" xml:space="preserve">
     <value>{0} isn't a sequence this app can read.</value>
+  </data>
+  <data name="NewerSequenceFileOneFormat" xml:space="preserve">
+    <value>"{0}" was made with a newer version of Windows MIDI Sequencer. Update the app to open it.</value>
+    <comment>{0} is the sequence's file name, without the .midisequence extension.</comment>
   </data>
   <data name="OpenedNewerVersion" xml:space="preserve">
     <value>This sequence was saved by a newer version. You can play and change it, but save it under a new name so nothing the newer version added is lost.</value>
@@ -801,6 +866,60 @@
   <data name="MusicXmlHarmonyKept" xml:space="preserve">
     <value>The sequence already has keys or chords, so the score's weren't added.</value>
   </data>
+  <data name="MusicXmlExportSummaryTitle" xml:space="preserve">
+    <value>MusicXML export</value>
+  </data>
+  <data name="MusicXmlExportSummaryIntroFormat" xml:space="preserve">
+    <value>{0} was exported. A score shows notes, not everything a sequence plays, so some of it was written another way or left out. The sequence hasn't changed:</value>
+  </data>
+  <data name="MusicXmlExportOctaveUpFormat" xml:space="preserve">
+    <value>Parts with notes too low for a score, written an octave up and marked to sound an octave lower: {0}</value>
+  </data>
+  <data name="MusicXmlExportOutOfRangeFormat" xml:space="preserve">
+    <value>Very low notes left out of parts that also play very high notes: {0}</value>
+  </data>
+  <data name="MusicXmlExportLengthsFormat" xml:space="preserve">
+    <value>Notes and rests whose length no note value shows, written with their exact length only: {0}</value>
+  </data>
+  <data name="MusicXmlExportCrowdedFormat" xml:space="preserve">
+    <value>Parts with more than {1} voices, which some score apps can't show: {0}</value>
+  </data>
+  <data name="MusicXmlExportNoteDetailsFormat" xml:space="preserve">
+    <value>Notes with velocity detail or note attributes a score can't keep: {0}</value>
+  </data>
+  <data name="MusicXmlExportMessagesFormat" xml:space="preserve">
+    <value>Controllers, pitch bend, program changes and other messages that aren't notes, left out: {0}</value>
+  </data>
+  <data name="MusicXmlExportStartupFormat" xml:space="preserve">
+    <value>Start-up messages left out (each channel's sound, volume and pan are kept): {0}</value>
+  </data>
+  <data name="MusicXmlExportLanesFormat" xml:space="preserve">
+    <value>Automation lanes left out: {0}</value>
+  </data>
+  <data name="MusicXmlExportTempoRampsFormat" xml:space="preserve">
+    <value>Tempo ramps, written as small hidden tempo changes: {0}</value>
+  </data>
+  <data name="MusicXmlExportTempoJumpsFormat" xml:space="preserve">
+    <value>Tempo ramps too long to write in steps, written as a jump at each end: {0}</value>
+  </data>
+  <data name="MusicXmlExportKeyScalesFormat" xml:space="preserve">
+    <value>Keys whose scale a score can't name, written as major or minor with the same key signature: {0}</value>
+  </data>
+  <data name="MusicXmlExportSyllablesFormat" xml:space="preserve">
+    <value>Syllables with no note starting where they're sung, written as words under the staff or left out: {0}</value>
+  </data>
+  <data name="MusicXmlExportRubyFormat" xml:space="preserve">
+    <value>Small reading text over words, like kana over kanji, left out. The words are kept: {0}</value>
+  </data>
+  <data name="MusicXmlExportLyricsFormat" xml:space="preserve">
+    <value>Syllables sung by a track that wasn't exported, left out: {0}</value>
+  </data>
+  <data name="MusicXmlExportCharactersFormat" xml:space="preserve">
+    <value>Characters a score file can't hold, left out of names and lyrics: {0}</value>
+  </data>
+  <data name="MusicXmlExportCutShort" xml:space="preserve">
+    <value>The sequence is longer or has more notes than one score takes, so the score ends early.</value>
+  </data>
   <data name="DawProjectDialogTitle" xml:space="preserve">
     <value>Import a DAWproject file</value>
   </data>
@@ -848,7 +967,7 @@
     <value>Automation of mixer and plug-in settings: {0}</value>
   </data>
   <data name="DawProjectLeftOutExpressionsFormat" xml:space="preserve">
-    <value>Expression on single notes that MIDI has no message for, such as one note's gain: {0}</value>
+    <value>Expression on single notes that this import left out: {0}</value>
   </data>
   <data name="DawProjectImport" xml:space="preserve">
     <value>Import</value>
@@ -858,10 +977,10 @@
     <comment>Written into an exported file as a track's comment. {0} is the MIDI device the track plays.</comment>
   </data>
   <data name="ExportedDawProjectSkippedFormat" xml:space="preserve">
-    <value>Exported {0}. DAWproject has no place for some messages, such as system exclusive and start-up messages, so they were left out: {1}.</value>
+    <value>Exported {0}. MIDI messages left out: {1}.</value>
   </data>
   <data name="ExportedDawProjectSkippedLanesFormat" xml:space="preserve">
-    <value>Exported {0}. DAWproject has no place for some MIDI, so it was left out: {1} messages, such as system exclusive and start-up messages, and {2} RPN or NRPN lanes.</value>
+    <value>Exported {0}. MIDI messages left out: {1}. RPN or NRPN lanes left out: {2}.</value>
   </data>
   <data name="CaptureNotACaptureFormat" xml:space="preserve">
     <value>{0} isn't a capture from MIDI Monitor or the console. In MIDI Monitor, save the capture as CSV and import that.</value>
@@ -1229,6 +1348,21 @@
   </data>
   <data name="MenuCustomColor" xml:space="preserve">
     <value>Custom color…</value>
+  </data>
+  <data name="MenuScoreNotation" xml:space="preserve">
+    <value>Score notation</value>
+  </data>
+  <data name="MenuScoreNotationAuto" xml:space="preserve">
+    <value>Automatic (channel 10 is drums)</value>
+  </data>
+  <data name="MenuScoreNotationPitched" xml:space="preserve">
+    <value>Pitched notes</value>
+  </data>
+  <data name="MenuScoreNotationPercussion" xml:space="preserve">
+    <value>Drums</value>
+  </data>
+  <data name="MenuScoreNotationToolTip" xml:space="preserve">
+    <value>How a MusicXML score writes this track: as drums or as pitched notes. It doesn't change the track's channel or how it plays.</value>
   </data>
   <data name="TrackColorPickerTitleFormat" xml:space="preserve">
     <value>Color for {0}</value>
@@ -1878,6 +2012,9 @@
   <data name="UndoColor" xml:space="preserve">
     <value>Change color</value>
   </data>
+  <data name="UndoScoreNotation" xml:space="preserve">
+    <value>Change score notation</value>
+  </data>
   <data name="UndoMute" xml:space="preserve">
     <value>Mute</value>
   </data>
@@ -2407,21 +2544,6 @@
     <value>Open MIDI Keyboard on {0}</value>
     <comment>{0} is where the track plays, such as "General MIDI Synth · Ch 1".</comment>
   </data>
-  <data name="ShowValuesAsLabel.Text" xml:space="preserve">
-    <value>Value format</value>
-  </data>
-  <data name="ValuesAsCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Value format</value>
-  </data>
-  <data name="ValuesMidi2" xml:space="preserve">
-    <value>MIDI 2.0 (16-bit)</value>
-  </data>
-  <data name="ValuesMidi1" xml:space="preserve">
-    <value>MIDI 1.0 (0 to 127)</value>
-  </data>
-  <data name="ValuesPercent" xml:space="preserve">
-    <value>Percent</value>
-  </data>
   <data name="EditorCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Close the editor</value>
   </data>
@@ -2513,9 +2635,6 @@
   </data>
 
   <!-- ==================================== Sample sequence ==================================== -->
-  <data name="MenuOpenSample.Text" xml:space="preserve">
-    <value>Open sample</value>
-  </data>
   <data name="SampleSequenceName" xml:space="preserve">
     <value>Night Drive Sketch</value>
     <comment>The name of the sample sequence. Every Sample string is part of it.</comment>
@@ -2806,12 +2925,15 @@
   </data>
   <data name="PatternVelocity16" xml:space="preserve">
     <value>Velocity (16-bit)</value>
+    <comment>A step's velocity box when High-resolution values in Settings is Raw values.</comment>
   </data>
   <data name="PatternVelocity7" xml:space="preserve">
-    <value>Velocity (7-bit)</value>
+    <value>Velocity (0 to 127)</value>
+    <comment>A step's velocity box when High-resolution values in Settings is 0-127.</comment>
   </data>
   <data name="PatternVelocityPercent" xml:space="preserve">
     <value>Velocity (%)</value>
+    <comment>A step's velocity box when High-resolution values in Settings is 0-100%.</comment>
   </data>
   <data name="PatternChance" xml:space="preserve">
     <value>Chance (%)</value>
@@ -3464,13 +3586,6 @@
   <data name="UndoGeneratorSettings" xml:space="preserve">
     <value>Change generator</value>
   </data>
-  <data name="MenuLyrics.Text" xml:space="preserve">
-    <value>Lyrics…</value>
-  </data>
-  <data name="MenuExportLyrics.Text" xml:space="preserve">
-    <value>LRC lyrics…</value>
-    <comment>LRC is the name of a file format for lyrics with times. Don't translate it.</comment>
-  </data>
   <data name="MenuEditLyrics" xml:space="preserve">
     <value>Edit lyrics…</value>
   </data>
@@ -3554,15 +3669,12 @@
     <comment>LRC is the name of a file format for lyrics with times. Don't translate it.</comment>
   </data>
   <data name="DawProjectNoLyrics" xml:space="preserve">
-    <value>DAWproject has no place for lyrics, so they were left out.</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
+    <value>This export left out the lyrics.</value>
+    <comment>Added to the status line after a DAWproject export when the sequence contains lyrics.</comment>
   </data>
   <data name="ImportLyricsLeftOut" xml:space="preserve">
     <value>This sequence already has lyrics, so the file's lyrics were left out.</value>
     <comment>Added to the status line after an import. A sequence has one set of lyrics.</comment>
-  </data>
-  <data name="MenuSequenceInfo.Text" xml:space="preserve">
-    <value>Sequence details…</value>
   </data>
   <data name="SequenceInfoTitle" xml:space="preserve">
     <value>About this sequence</value>
@@ -3926,9 +4038,6 @@
   </data>
   <data name="StudioSetupButton" xml:space="preserve">
     <value>Studio setup</value>
-  </data>
-  <data name="MenuStudioSetup.Text" xml:space="preserve">
-    <value>Studio setup…</value>
   </data>
   <data name="DevicesStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Studio setup: the devices this sequence uses, and what each one gets</value>
@@ -5104,9 +5213,6 @@
   <data name="MenuClipLinear" xml:space="preserve">
     <value>Linear</value>
   </data>
-  <data name="MenuKeyAndChords.Text" xml:space="preserve">
-    <value>Key and chords</value>
-  </data>
   <data name="MenuShowKeyAndChords" xml:space="preserve">
     <value>Show Key and chords</value>
   </data>
@@ -5263,6 +5369,22 @@
   </data>
   <data name="DefaultOutputNone" xml:space="preserve">
     <value>(None)</value>
+  </data>
+  <data name="DefaultOutputGeneralMidiSynth" xml:space="preserve">
+    <value>General MIDI Synth</value>
+    <comment>Name of the built-in default output when discovery has no current endpoint name.</comment>
+  </data>
+  <data name="DefaultOutputImplicitSynth" xml:space="preserve">
+    <value>{0} (default)</value>
+    <comment>Default-output choice that keeps the implicit synth preference. {0} is the synth's discovered name, or the General MIDI Synth resource.</comment>
+  </data>
+  <data name="DefaultOutputUnavailable" xml:space="preserve">
+    <value>{0} (not available)</value>
+    <comment>A configured output missing from the current output snapshot. {0} is its saved name, or its saved endpoint device id if it has no name.</comment>
+  </data>
+  <data name="DefaultOutputUnavailableHelp" xml:space="preserve">
+    <value>This output isn't available. Your selection is kept until you choose another output.</value>
+    <comment>Shown below Default output while its configured endpoint is unavailable.</comment>
   </data>
   <data name="ChordSuggestNextHeader" xml:space="preserve">
     <value>Next chord</value>
@@ -5424,7 +5546,7 @@
     <value>AI assistant</value>
   </data>
   <data name="AssistantSettingHelp" xml:space="preserve">
-    <value>Shows Ask an AI assistant on the Key and chords row. It copies a starting prompt for the AI assistant you use. Windows MIDI Sequencer doesn't send anything itself.</value>
+    <value>Shows Ask an AI assistant… in the Sequence menu and when you right-click the Key and chords row. It copies a starting prompt for the AI assistant you use. Windows MIDI Sequencer doesn't send anything itself.</value>
   </data>
   <data name="SongAssistantTitle" xml:space="preserve">
     <value>Ask an AI assistant</value>
@@ -7512,6 +7634,10 @@ Other events it plays: {2}</value>
   <data name="MenuPatternCopyHelp" xml:space="preserve">
     <value>Copies this lane's steps so you can paste them into another lane or another pattern. A text picture of the lane goes on the Windows clipboard too.</value>
   </data>
+  <data name="MenuPatternEventLaneCopyHelp" xml:space="preserve">
+    <value>Copies this lane's steps so you can paste them into another lane or another pattern.</value>
+    <comment>Help for Copy steps in an event lane's menu. An event lane's copy stays inside the app, so nothing goes on the Windows clipboard.</comment>
+  </data>
   <data name="MenuPatternCopyKeys" xml:space="preserve">
     <value>Ctrl+C</value>
     <comment>Shown in the menu next to the item.</comment>
@@ -7542,6 +7668,65 @@ Other events it plays: {2}</value>
   </data>
   <data name="PatternPasteLaneNoRoom" xml:space="preserve">
     <value>There's no room for another lane in this pattern.</value>
+  </data>
+  <data name="PatternAddEventLane" xml:space="preserve">
+    <value>Add an event lane</value>
+    <comment>The row under a pattern's lanes that adds a lane of controller, pitch bend, pressure or program steps.</comment>
+  </data>
+  <data name="AddEventLaneTitleFormat" xml:space="preserve">
+    <value>Add an event lane to {0}</value>
+    <comment>{0} is the clip's name.</comment>
+  </data>
+  <data name="PatternEventLaneDetailFormat" xml:space="preserve">
+    <value>{0} · {1} steps</value>
+    <comment>Under an event lane's name. {0} is what the lane sends, such as "CC 74" or "CC 74 · Ch 3". {1} is how many steps it has.</comment>
+  </data>
+  <data name="MenuPatternEventLaneMute" xml:space="preserve">
+    <value>Mute lane</value>
+  </data>
+  <data name="UndoAddEventLane" xml:space="preserve">
+    <value>Add event lane</value>
+  </data>
+  <data name="UndoEditEventSteps" xml:space="preserve">
+    <value>Edit event steps</value>
+  </data>
+  <data name="UndoEventStepValue" xml:space="preserve">
+    <value>Change event value</value>
+  </data>
+  <data name="CommandFailedPatternEventDuplicate" xml:space="preserve">
+    <value>Two event lanes in this pattern would send the same message on the same channel, so the change was not made.</value>
+  </data>
+  <data name="PatternEventDuplicateFormat" xml:space="preserve">
+    <value>Two event lanes would both send {0} on channel {1}. The change was not made.</value>
+    <comment>{0} is what the lane sends, such as "CC 74". {1} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventDuplicateOnTrackFormat" xml:space="preserve">
+    <value>Two event lanes would both send {0} on channel {1} from track {2}. The change was not made.</value>
+    <comment>{0} is what the lane sends, such as "CC 74". {1} is the channel, counted from 1. {2} is the track's name.</comment>
+  </data>
+  <data name="PatternEventCollisionUnnamedClip" xml:space="preserve">
+    <value>An unnamed pattern</value>
+    <comment>Stands in for a clip's name in the event lane warnings when the clip has none.</comment>
+  </data>
+  <data name="PatternEventCollisionFormat" xml:space="preserve">
+    <value>{0} sends {1} on channel {2} from two event lanes. Both still play.</value>
+    <comment>{0} is the clip's name. {1} is what the lanes send, such as "CC 74". {2} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventCollisionOnTrackFormat" xml:space="preserve">
+    <value>{0} on track {1} sends {2} on channel {3} from two event lanes. Both still play.</value>
+    <comment>{0} is the clip's name. {1} is the track's name. {2} is what the lanes send, such as "CC 74". {3} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventCollisionAutomationFormat" xml:space="preserve">
+    <value>{0} sends {1} on channel {2}, which automation also sends. Both play, and the event stays until that automation next changes it.</value>
+    <comment>{0} is the clip's name. {1} is what the lane sends, such as "CC 74". {2} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventCollisionAutomationOnTrackFormat" xml:space="preserve">
+    <value>{0} on track {1} sends {2} on channel {3}, which automation also sends. Both play, and the event stays until that automation next changes it.</value>
+    <comment>{0} is the clip's name. {1} is the track's name. {2} is what the lane sends, such as "CC 74". {3} is the channel, counted from 1.</comment>
+  </data>
+  <data name="PatternEventCollisionMoreFormat" xml:space="preserve">
+    <value>{0} And {1} more.</value>
+    <comment>{0} is the first warning, which ends in a period. {1} is how many more warnings of this kind there are.</comment>
   </data>
   <data name="MenuDeleteChords" xml:space="preserve">
     <value>Delete chords</value>
@@ -7841,9 +8026,6 @@ Other events it plays: {2}</value>
   </data>
   <data name="DecodeLabelNoteOffValue" xml:space="preserve">
     <value>Note off value</value>
-  </data>
-  <data name="MenuEventList.Text" xml:space="preserve">
-    <value>Event list</value>
   </data>
   <data name="EventListScopeSong" xml:space="preserve">
     <value>Whole song</value>
@@ -8761,7 +8943,7 @@ Other events it plays: {2}</value>
     <value>Stop at the end of the song</value>
   </data>
   <data name="StopAtSongEndHelp" xml:space="preserve">
-    <value>Playback stops where the last clip ends. When the loop is on, it still goes round instead.</value>
+    <value>Playback stops where the last clip ends. Press Play at the end, or past it, and it starts again from the beginning. When the loop is on, it still goes round instead.</value>
   </data>
   <data name="UndoNoteStart" xml:space="preserve">
     <value>Change note start</value>
@@ -9037,4 +9219,2319 @@ Other events it plays: {2}</value>
   <data name="MiddleCSaveFailed" xml:space="preserve">
     <value>The middle C setting couldn't be saved.</value>
   </data>
+  <data name="SettingHighResolutionValues" xml:space="preserve">
+    <value>High-resolution values</value>
+  </data>
+  <data name="SettingHighResolutionValuesHint" xml:space="preserve">
+    <value>Choose how velocities appear in the piano roll, the note details, and a pattern step's velocity box. Sequence files and the notes sent stay unchanged.</value>
+  </data>
+  <data name="HighResolutionSevenBit" xml:space="preserve">
+    <value>0-127</value>
+  </data>
+  <data name="HighResolutionPercent" xml:space="preserve">
+    <value>0-100%</value>
+  </data>
+  <data name="HighResolutionRaw" xml:space="preserve">
+    <value>Raw values</value>
+  </data>
+  <data name="HighResolutionPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>{0} is the value, with the chosen number of decimal places.</comment>
+  </data>
+  <data name="HighResolutionDefaultLabel" xml:space="preserve">
+    <value>Default for these MIDI apps</value>
+  </data>
+  <data name="HighResolutionAppLabel" xml:space="preserve">
+    <value>In this app</value>
+  </data>
+  <data name="HighResolutionUseDefault" xml:space="preserve">
+    <value>Use default ({0})</value>
+    <comment>{0} is the default range, such as 0-100%.</comment>
+  </data>
+  <data name="HighResolutionDecimalsDefaultLabel" xml:space="preserve">
+    <value>Decimal places for the default</value>
+  </data>
+  <data name="HighResolutionDecimalsAppLabel" xml:space="preserve">
+    <value>Decimal places in this app</value>
+  </data>
+  <data name="HighResolutionUseDefaultDecimals" xml:space="preserve">
+    <value>Use default ({0})</value>
+    <comment>{0} is a number with that many decimal places, such as 1.00.</comment>
+  </data>
+  <data name="HighResolutionDefaultHelp" xml:space="preserve">
+    <value>Applies to Glass, Patchbay, Monitor, and Sequencer. Other open apps use a new default after you restart them.</value>
+  </data>
+  <data name="HighResolutionDecimalsHelp" xml:space="preserve">
+    <value>Decimal places apply to 0-127 and 0-100% only. Raw values and MIDI 1.0 values are always whole numbers.</value>
+  </data>
+  <data name="HighResolutionInvalidDefault" xml:space="preserve">
+    <value>The saved default is invalid or unreadable. Using 0-100%.</value>
+  </data>
+  <data name="HighResolutionInvalidDecimalsDefault" xml:space="preserve">
+    <value>The saved default for decimal places is invalid or unreadable. Using 2.</value>
+  </data>
+  <data name="HighResolutionInvalidOverride" xml:space="preserve">
+    <value>This app's saved choice is invalid or unreadable. Using the default.</value>
+  </data>
+  <data name="HighResolutionInvalidDecimalsOverride" xml:space="preserve">
+    <value>This app's saved decimal places are invalid or unreadable. Using the default.</value>
+  </data>
+  <data name="HighResolutionSaveFailed" xml:space="preserve">
+    <value>The choice couldn't be saved. Your previous choice is still in use.</value>
+  </data>
+  <data name="TransposeSourceDialogTitle" xml:space="preserve">
+    <value>Set transpose source</value>
+  </data>
+  <data name="TransposeSourceIntro" xml:space="preserve">
+    <value>Pick the keyboard that sets live transpose. While the sequence plays, the key that means no transpose plays the music as written. A key above it moves the tracks with T on up, and a key below it moves them down. Every sequence on this PC uses this keyboard.</value>
+  </data>
+  <data name="TransposeSourceKeyboardHeading" xml:space="preserve">
+    <value>Keyboard</value>
+  </data>
+  <data name="TransposeSourceDeviceHeader" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="TransposeSourceGroupHeader" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="TransposeSourceChannelHeader" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="TransposeNoSource" xml:space="preserve">
+    <value>No source</value>
+  </data>
+  <data name="TransposeNoSourceHelp" xml:space="preserve">
+    <value>No keyboard sets the transpose. The tracks keep their T.</value>
+  </data>
+  <data name="TransposeSourceRecordFromOff" xml:space="preserve">
+    <value>Record from is off for this group in Studio setup, so the sequencer won&apos;t hear this keyboard. Turn Record from back on there to use it.</value>
+  </data>
+  <data name="TransposeLearn" xml:space="preserve">
+    <value>Learn</value>
+  </data>
+  <data name="TransposeLearnStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="TransposeLearnDeviceName" xml:space="preserve">
+    <value>Learn the keyboard</value>
+  </data>
+  <data name="TransposeLearnRootName" xml:space="preserve">
+    <value>Learn the no-transpose key</value>
+  </data>
+  <data name="TransposeLearnLowestName" xml:space="preserve">
+    <value>Learn the lowest key</value>
+  </data>
+  <data name="TransposeLearnHighestName" xml:space="preserve">
+    <value>Learn the highest key</value>
+  </data>
+  <data name="TransposeLearnDevicePrompt" xml:space="preserve">
+    <value>Play any key on the keyboard you want to transpose with.</value>
+  </data>
+  <data name="TransposeLearnRootPrompt" xml:space="preserve">
+    <value>Press the key that means no transpose.</value>
+  </data>
+  <data name="TransposeLearnLowestPrompt" xml:space="preserve">
+    <value>Press the lowest key that sets the transpose.</value>
+  </data>
+  <data name="TransposeLearnHighestPrompt" xml:space="preserve">
+    <value>Press the highest key that sets the transpose.</value>
+  </data>
+  <data name="TransposeSourceKeysHeading" xml:space="preserve">
+    <value>Keys</value>
+  </data>
+  <data name="TransposeSourceNoTransposeHeader" xml:space="preserve">
+    <value>No-transpose key</value>
+  </data>
+  <data name="TransposeSourceOnlyKeys" xml:space="preserve">
+    <value>Only these keys</value>
+  </data>
+  <data name="TransposeSourceOnlyKeysHelp" xml:space="preserve">
+    <value>Only the keys from the lowest to the highest set the transpose. The rest of the keyboard plays as usual, so one keyboard can transpose and play.</value>
+  </data>
+  <data name="TransposeSourceLowestHeader" xml:space="preserve">
+    <value>Lowest key</value>
+  </data>
+  <data name="TransposeSourceHighestHeader" xml:space="preserve">
+    <value>Highest key</value>
+  </data>
+  <data name="TransposeSharedRangeFormat" xml:space="preserve">
+    <value>Keys from {0} to {1} set the transpose. The rest go to {2} as usual.</value>
+  </data>
+  <data name="TransposeSharedAllFormat" xml:space="preserve">
+    <value>Every key on this keyboard sets the transpose, so {0} won&apos;t hear it. To play {0} from the same keyboard, turn on Only these keys.</value>
+  </data>
+  <data name="TransposeSourcePlayingHeading" xml:space="preserve">
+    <value>Playing</value>
+  </data>
+  <data name="TransposeSourceLookAheadHelp" xml:space="preserve">
+    <value>The sequencer sends each note about 40 milliseconds early. With Right away, a key pressed just before a note may miss that note. Press a little early, or choose Next bar to change key on the downbeat.</value>
+  </data>
+  <data name="TransposeSourceHoldHeader" xml:space="preserve">
+    <value>When you let go of the key</value>
+  </data>
+  <data name="TransposeSourceStays" xml:space="preserve">
+    <value>Stays: keep the transpose until the next key</value>
+  </data>
+  <data name="TransposeSourceWhileHeld" xml:space="preserve">
+    <value>While held: go back to no transpose</value>
+  </data>
+  <data name="TransposeSourceTryHeading" xml:space="preserve">
+    <value>Try it</value>
+  </data>
+  <data name="TransposeTryPrompt" xml:space="preserve">
+    <value>Press a key on the keyboard to see what it does. Nothing plays.</value>
+  </data>
+  <data name="TransposeTryNoSource" xml:space="preserve">
+    <value>Pick a keyboard, then press a key on it to see what it does.</value>
+  </data>
+  <data name="TransposeTriedUpFormat" xml:space="preserve">
+    <value>{0}: up {1}</value>
+  </data>
+  <data name="TransposeTriedDownFormat" xml:space="preserve">
+    <value>{0}: down {1}</value>
+  </data>
+  <data name="TransposeTriedNoneFormat" xml:space="preserve">
+    <value>{0}: no transpose</value>
+  </data>
+  <data name="TransposeTriedOutsideFormat" xml:space="preserve">
+    <value>{0}: plays as usual</value>
+  </data>
+  <data name="StudioColumnTranspose" xml:space="preserve">
+    <value>Transpose source</value>
+  </data>
+  <data name="StudioTransposeHelp" xml:space="preserve">
+    <value>The keyboard whose keys set live transpose, its channel and the key that means no transpose. Select the button beside it to change it.</value>
+  </data>
+  <data name="StudioUsedByTranspose" xml:space="preserve">
+    <value>Live transpose</value>
+  </data>
+  <data name="StudioTransposeKeyFormat" xml:space="preserve">
+    <value>Root {0}</value>
+  </data>
+  <data name="StudioTransposeSummaryFormat" xml:space="preserve">
+    <value>{0}. The key that means no transpose is {1}.</value>
+  </data>
+  <data name="PerformanceToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Record performance</value>
+  </data>
+  <data name="PerformanceToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Record performance: save everything that plays as a MIDI file, one for each Play to Stop</value>
+  </data>
+  <data name="PerformanceOpenFolderLink.Content" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="PerformanceOpenAsSequenceLink.Content" xml:space="preserve">
+    <value>Open as a new sequence</value>
+  </data>
+  <data name="PerformanceSavedDismiss.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="PerformanceSavedDismiss.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="PerformanceRecordingFormat" xml:space="preserve">
+    <value>Recording performance {0}</value>
+  </data>
+  <data name="PerformanceWaiting" xml:space="preserve">
+    <value>Record performance: starts at Play</value>
+  </data>
+  <data name="PerformanceSaving" xml:space="preserve">
+    <value>Saving the performance…</value>
+  </data>
+  <data name="PerformanceSaved" xml:space="preserve">
+    <value>Performance saved</value>
+  </data>
+  <data name="PerformanceSavedFormat" xml:space="preserve">
+    <value>Performance saved: {0}</value>
+  </data>
+  <data name="PerformanceNothingPlayed" xml:space="preserve">
+    <value>Nothing played, so no performance was saved.</value>
+  </data>
+  <data name="PerformanceSaveFailedFormat" xml:space="preserve">
+    <value>The performance couldn't be saved in {0}. Check that you can save files there. The sequencer offers to save it again the next time it starts.</value>
+  </data>
+  <data name="PerformanceMarkerSceneFormat" xml:space="preserve">
+    <value>Scene: {0}</value>
+  </data>
+  <data name="PerformanceMarkerTransposeFormat" xml:space="preserve">
+    <value>Transpose {0}</value>
+  </data>
+  <data name="PerformanceMarkerNoTranspose" xml:space="preserve">
+    <value>No transpose</value>
+  </data>
+  <data name="PerformanceMarkerJump" xml:space="preserve">
+    <value>Jump</value>
+  </data>
+  <data name="PerformanceSettingsTitle" xml:space="preserve">
+    <value>Performance recording</value>
+  </data>
+  <data name="PerformanceSettingsIntro" xml:space="preserve">
+    <value>Record performance saves everything the sequencer plays, from Play to Stop, as a MIDI file. It saves by itself when playback stops, so nothing gets in the way of a set.</value>
+  </data>
+  <data name="PerformanceFolderTitle" xml:space="preserve">
+    <value>Where recordings go</value>
+  </data>
+  <data name="PerformanceFolderChange" xml:space="preserve">
+    <value>Change…</value>
+  </data>
+  <data name="PerformanceFolderDefault" xml:space="preserve">
+    <value>Use the usual folder</value>
+  </data>
+  <data name="PerformanceFolderFallbackHelp" xml:space="preserve">
+    <value>If the folder you chose isn't there when a recording is saved, such as a drive that's been unplugged, the recording goes to the usual folder instead.</value>
+  </data>
+  <data name="PerformanceFormatTitle" xml:space="preserve">
+    <value>Kind of file</value>
+  </data>
+  <data name="PerformanceFormatStandard" xml:space="preserve">
+    <value>Standard MIDI File (.mid)</value>
+  </data>
+  <data name="PerformanceFormatStandardHelp" xml:space="preserve">
+    <value>Opens in almost any music app. Each track gets its own track in the file. MIDI 2.0 messages are turned into MIDI 1.0.</value>
+  </data>
+  <data name="PerformanceFormatClip" xml:space="preserve">
+    <value>MIDI 2.0 clip file (.midi2)</value>
+  </data>
+  <data name="PerformanceFormatClipHelp" xml:space="preserve">
+    <value>Keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip.</value>
+  </data>
+  <data name="PerformanceFolderHelp" xml:space="preserve">
+    <value>The folder Record performance saves its files in. The usual one is Windows MIDI Sequencer\Performances, in your Documents folder.</value>
+  </data>
+  <data name="PerformanceFormatHelp" xml:space="preserve">
+    <value>A Standard MIDI File opens in almost any music app. A MIDI 2.0 clip file keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. A change applies to the next recording.</value>
+  </data>
+  <data name="PerformanceUnfinishedTitle" xml:space="preserve">
+    <value>Finish a performance recording?</value>
+  </data>
+  <data name="PerformanceUnfinishedBodyFormat" xml:space="preserve">
+    <value>A recording of {0}, started {1}, didn't finish. The sequencer or the PC may have stopped while it was recording.</value>
+  </data>
+  <data name="PerformanceUnfinishedHelp" xml:space="preserve">
+    <value>Finish saves what was recorded as a MIDI file in your performances folder. Discard deletes it. Later asks again the next time the sequencer starts.</value>
+  </data>
+  <data name="PerformanceUnfinishedFinish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="PerformanceUnfinishedDiscard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="PerformanceUnfinishedLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="KeyAndChordsPlayingFromKeyboardFormat" xml:space="preserve">
+    <value>Playing {0} from the keyboard</value>
+    <comment>{0} is a chord name such as C/E. Shown on the Key and chords row header while a chord played on the transpose keyboard replaces the row's chords.</comment>
+  </data>
+  <data name="KeyAndChordsWaitingFromKeyboardFormat" xml:space="preserve">
+    <value>{0} from the keyboard at Play</value>
+    <comment>{0} is a chord name. A chord played on the transpose keyboard while stopped, which the next Play starts with.</comment>
+  </data>
+  <data name="MenuBackToRowChords" xml:space="preserve">
+    <value>Back to the Key and chords row</value>
+  </data>
+  <data name="PerformanceMarkerChordFormat" xml:space="preserve">
+    <value>Chord {0}</value>
+    <comment>{0} is a chord name such as C/E. A marker in a recorded performance.</comment>
+  </data>
+  <data name="PerformanceMarkerRowChords" xml:space="preserve">
+    <value>Chords from the Key and chords row</value>
+  </data>
+  <data name="TransposeTriedChordFormat" xml:space="preserve">
+    <value>{0}: part of a chord</value>
+  </data>
+  <data name="TransposeSourceKeysDoHeader" xml:space="preserve">
+    <value>What the keys do</value>
+  </data>
+  <data name="TransposeSourceKeysTranspose" xml:space="preserve">
+    <value>Transpose</value>
+  </data>
+  <data name="TransposeSourceKeysChords" xml:space="preserve">
+    <value>Chords</value>
+  </data>
+  <data name="TransposeSourceKeysChordsHelp" xml:space="preserve">
+    <value>Chords: hold two or more keys and they make a chord. It takes the place of the Key and chords row's chord on every track while the music plays. One key plays that note with the row's chord type, or a major chord.</value>
+  </data>
+  <data name="MenuSceneThen" xml:space="preserve">
+    <value>Then…</value>
+  </data>
+  <data name="MenuSceneThenFormat" xml:space="preserve">
+    <value>Then: {0}, {1}…</value>
+  </data>
+  <data name="SceneThenNothing" xml:space="preserve">
+    <value>Nothing</value>
+  </data>
+  <data name="SceneThenNext" xml:space="preserve">
+    <value>Next scene</value>
+  </data>
+  <data name="SceneThenPrevious" xml:space="preserve">
+    <value>Previous scene</value>
+  </data>
+  <data name="SceneThenFirst" xml:space="preserve">
+    <value>First scene</value>
+  </data>
+  <data name="SceneThenPick" xml:space="preserve">
+    <value>A scene you pick</value>
+  </data>
+  <data name="SceneThenRandom" xml:space="preserve">
+    <value>Random scene</value>
+  </data>
+  <data name="SceneThenRandomOther" xml:space="preserve">
+    <value>Random other scene</value>
+  </data>
+  <data name="SceneThenStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="SceneThenAfterBarsFormat" xml:space="preserve">
+    <value>after {0} bars</value>
+  </data>
+  <data name="SceneThenAfterOneBar" xml:space="preserve">
+    <value>after 1 bar</value>
+  </data>
+  <data name="SceneThenWhenClipEnds" xml:space="preserve">
+    <value>when its longest clip ends</value>
+  </data>
+  <data name="SceneThenTitleFormat" xml:space="preserve">
+    <value>After {0}</value>
+  </data>
+  <data name="SceneThenActionHeader" xml:space="preserve">
+    <value>Then</value>
+  </data>
+  <data name="SceneThenSceneHeader" xml:space="preserve">
+    <value>Scene</value>
+  </data>
+  <data name="SceneThenAfterBarsChoice" xml:space="preserve">
+    <value>After a number of bars</value>
+  </data>
+  <data name="SceneThenBarsHeader" xml:space="preserve">
+    <value>Bars</value>
+  </data>
+  <data name="SceneThenAfterClipChoice" xml:space="preserve">
+    <value>When its longest clip ends</value>
+  </data>
+  <data name="SceneThenHelp" xml:space="preserve">
+    <value>The next scene starts right on the bar line. If you launch a scene yourself, it takes over from what was waiting. Stop stops every track, and playback keeps going so you can launch the next scene in time.</value>
+  </data>
+  <data name="SceneThenNextFormat" xml:space="preserve">
+    <value>→ {0}</value>
+  </data>
+  <data name="SceneThenNextStop" xml:space="preserve">
+    <value>→ Stop</value>
+  </data>
+  <data name="SceneThenCountingFormat" xml:space="preserve">
+    <value>{0}. Then {1} in {2} bars</value>
+  </data>
+  <data name="SceneThenCountingOneBarFormat" xml:space="preserve">
+    <value>{0}. Then {1} in 1 bar</value>
+  </data>
+  <data name="SceneThenStoppingFormat" xml:space="preserve">
+    <value>{0}. Then every track stops in {1} bars</value>
+  </data>
+  <data name="SceneThenStoppingOneBarFormat" xml:space="preserve">
+    <value>{0}. Then every track stops in 1 bar</value>
+  </data>
+  <data name="UndoSceneThen" xml:space="preserve">
+    <value>Change what a scene does next</value>
+  </data>
+  <data name="GeneratorFreezeText.Text" xml:space="preserve">
+    <value>Freeze</value>
+  </data>
+  <data name="GeneratorFreezeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Freeze this pass</value>
+  </data>
+  <data name="GeneratorFreezeToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Keep playing the pass that&apos;s playing now, over and over, until you turn this off</value>
+  </data>
+  <data name="LiveControlLearn" xml:space="preserve">
+    <value>Learn controller</value>
+  </data>
+  <data name="LiveControlForget" xml:space="preserve">
+    <value>Forget controller</value>
+  </data>
+  <data name="LiveControlNone" xml:space="preserve">
+    <value>No controller learned</value>
+  </data>
+  <data name="LiveControlDeviceFormat" xml:space="preserve">
+    <value>Controller {0} on channel {1} of {2}</value>
+  </data>
+  <data name="LiveControlDeviceGroupFormat" xml:space="preserve">
+    <value>Controller {0} on group {1}, channel {2} of {3}</value>
+  </data>
+  <data name="LiveControlRemoteFormat" xml:space="preserve">
+    <value>Controller {0} on channel {1} of the remote control</value>
+  </data>
+  <data name="LiveControlListeningFormat" xml:space="preserve">
+    <value>Move a knob or slider for {0}. Press Esc to stop listening.</value>
+  </data>
+  <data name="LiveControlLearnedFormat" xml:space="preserve">
+    <value>{0} now follows controller {1} on channel {2}.</value>
+  </data>
+  <data name="LiveControlLearnFull" xml:space="preserve">
+    <value>This generator can&apos;t keep any more controllers. Forget one first.</value>
+  </data>
+  <data name="LiveControlLearnTimedOut" xml:space="preserve">
+    <value>Nothing moved, so Learn stopped.</value>
+  </data>
+  <data name="LiveControlLearnStopped" xml:space="preserve">
+    <value>Learn stopped.</value>
+  </data>
+  <data name="LiveControlForgottenFormat" xml:space="preserve">
+    <value>{0} doesn&apos;t follow a controller now.</value>
+  </data>
+  <data name="LiveControlNameBusy" xml:space="preserve">
+    <value>How busy</value>
+  </data>
+  <data name="LiveControlNameDensity" xml:space="preserve">
+    <value>Density</value>
+  </data>
+  <data name="LiveControlNameLifeRule" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="LiveControlNameMutations" xml:space="preserve">
+    <value>Changes to each copy</value>
+  </data>
+  <data name="LiveControlNameRate" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="LiveControlNameBlockRhythm" xml:space="preserve">
+    <value>Rhythm</value>
+  </data>
+  <data name="LiveControlNameStrumShape" xml:space="preserve">
+    <value>Strum shape</value>
+  </data>
+  <data name="LiveControlNameKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="LiveControlNameOctave" xml:space="preserve">
+    <value>Range octave</value>
+  </data>
+  <data name="UndoLearnController" xml:space="preserve">
+    <value>Learn controller</value>
+  </data>
+  <data name="UndoForgetController" xml:space="preserve">
+    <value>Forget controller</value>
+  </data>
+  <data name="UndoControllerMoves" xml:space="preserve">
+    <value>Controller moves</value>
+  </data>
+  <data name="UndoNewSeed" xml:space="preserve">
+    <value>New seed</value>
+  </data>
+  <data name="StageViewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Stage view</value>
+  </data>
+  <data name="StageViewButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Stage view: big scene pads and big type for playing live (F11)</value>
+  </data>
+  <data name="StageViewButtonText.Text" xml:space="preserve">
+    <value>Stage</value>
+  </data>
+  <data name="StageViewName" xml:space="preserve">
+    <value>Stage view</value>
+  </data>
+  <data name="StageLeaveName" xml:space="preserve">
+    <value>Leave full screen or hide the stage view (Esc)</value>
+  </data>
+  <data name="StagePlayName" xml:space="preserve">
+    <value>Play (Space)</value>
+  </data>
+  <data name="StageStopName" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="StagePerformanceName" xml:space="preserve">
+    <value>Record performance</value>
+  </data>
+  <data name="StagePerformanceOff" xml:space="preserve">
+    <value>Record performance</value>
+  </data>
+  <data name="StageTransposeName" xml:space="preserve">
+    <value>Live transpose for this sequence</value>
+  </data>
+  <data name="StageTransposeFormat" xml:space="preserve">
+    <value>Transpose {0}</value>
+  </data>
+  <data name="StageTransposeOff" xml:space="preserve">
+    <value>Transpose off</value>
+  </data>
+  <data name="StageTempoName" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="StageTempoFormat" xml:space="preserve">
+    <value>{0} BPM</value>
+  </data>
+  <data name="StagePositionName" xml:space="preserve">
+    <value>Bar and beat</value>
+  </data>
+  <data name="StageBarBeatFormat" xml:space="preserve">
+    <value>{0}.{1}</value>
+  </data>
+  <data name="StageNowName" xml:space="preserve">
+    <value>Scene playing</value>
+  </data>
+  <data name="StageNowNoScenes" xml:space="preserve">
+    <value>No scenes</value>
+  </data>
+  <data name="StageNowTimeline" xml:space="preserve">
+    <value>Playing the timeline</value>
+  </data>
+  <data name="StageNowNone" xml:space="preserve">
+    <value>Tap a scene to start</value>
+  </data>
+  <data name="StageStartingFormat" xml:space="preserve">
+    <value>{0} is about to start</value>
+  </data>
+  <data name="StageThenFormat" xml:space="preserve">
+    <value>then {0} in {1} bars</value>
+  </data>
+  <data name="StageThenOneBarFormat" xml:space="preserve">
+    <value>then {0} in 1 bar</value>
+  </data>
+  <data name="StageThenStopFormat" xml:space="preserve">
+    <value>then stop in {0} bars</value>
+  </data>
+  <data name="StageThenStopOneBar" xml:space="preserve">
+    <value>then stop in 1 bar</value>
+  </data>
+  <data name="StageStopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="StagePadReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="StagePadPlaying" xml:space="preserve">
+    <value>Playing</value>
+  </data>
+  <data name="StagePadStarting" xml:space="preserve">
+    <value>Starting</value>
+  </data>
+  <data name="StagePadNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="StagePadEmpty" xml:space="preserve">
+    <value>Empty</value>
+    <comment>Shown on a Stage view scene pad that's turned off because its scene has nothing to launch.</comment>
+  </data>
+  <data name="StagePadEmptyHelp" xml:space="preserve">
+    <value>This scene has nothing to launch yet. Put a clip in one of its slots, or give it a Then or a performance state, and the pad turns on.</value>
+  </data>
+  <data name="StageChordCaption" xml:space="preserve">
+    <value>Chord from the keyboard</value>
+  </data>
+  <data name="StageChordWaitingCaption" xml:space="preserve">
+    <value>Chord for the next Play</value>
+  </data>
+  <data name="StagePadsName" xml:space="preserve">
+    <value>Scenes</value>
+  </data>
+  <data name="StageNoScenes" xml:space="preserve">
+    <value>This sequence has no scenes yet. Add scenes in the clip launcher, and they show here as pads.</value>
+  </data>
+  <data name="StageSidePanelName" xml:space="preserve">
+    <value>Stage controls</value>
+  </data>
+  <data name="StageEffectsName" xml:space="preserve">
+    <value>Performance effects</value>
+  </data>
+  <data name="EffectRepeat4" xml:space="preserve">
+    <value>Repeat 1/4</value>
+  </data>
+  <data name="EffectRepeat8" xml:space="preserve">
+    <value>Repeat 1/8</value>
+  </data>
+  <data name="EffectRepeat16" xml:space="preserve">
+    <value>Repeat 1/16</value>
+  </data>
+  <data name="EffectHalfTime" xml:space="preserve">
+    <value>Half time</value>
+  </data>
+  <data name="EffectFill" xml:space="preserve">
+    <value>Fill</value>
+  </data>
+  <data name="EffectRepeat4Help" xml:space="preserve">
+    <value>Hold to play the last quarter note of each track with Effects on again and again</value>
+  </data>
+  <data name="EffectRepeat8Help" xml:space="preserve">
+    <value>Hold to play the last eighth note of each track with Effects on again and again</value>
+  </data>
+  <data name="EffectRepeat16Help" xml:space="preserve">
+    <value>Hold to play the last sixteenth note of each track with Effects on again and again</value>
+  </data>
+  <data name="EffectHalfTimeHelp" xml:space="preserve">
+    <value>Hold to play each track with Effects on at half speed</value>
+  </data>
+  <data name="EffectFillHelp" xml:space="preserve">
+    <value>Hold to play the fill steps of every pattern on tracks with Effects on</value>
+  </data>
+  <data name="EffectOnStatus" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="EffectsFlyoutHint" xml:space="preserve">
+    <value>Hold a button while the music plays. They change the tracks with Effects on, which is every track unless you turn it off in the track's settings or the mixer. Fill plays the fill steps of their patterns.</value>
+  </data>
+  <data name="EffectsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Performance effects</value>
+  </data>
+  <data name="EffectsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Performance effects: hold to repeat, play at half time or play a fill</value>
+  </data>
+  <data name="IntensityName" xml:space="preserve">
+    <value>Intensity</value>
+  </data>
+  <data name="VariationName" xml:space="preserve">
+    <value>Variation</value>
+  </data>
+  <data name="IntensityTip" xml:space="preserve">
+    <value>Makes the tracks that follow Intensity play harder or softer, from 0% to 150%. A track follows it while its I switch in the mixer is on (Follow Intensity in Track setup). Double-click for 100%. Right-click to learn a controller.</value>
+  </data>
+  <data name="VariationTip" xml:space="preserve">
+    <value>Makes the generators that follow Variation busier or quieter, from 0% to 200%. A generator follows it while the Variation switch in its header is on. Double-click for 100%. Right-click to learn a controller.</value>
+  </data>
+  <data name="IntensityScopeName" xml:space="preserve">
+    <value>Intensity, for the tracks with I on</value>
+    <comment>Screen reader name of the sequence's Intensity slider. I is the track's Follow Intensity switch in the mixer.</comment>
+  </data>
+  <data name="VariationScopeName" xml:space="preserve">
+    <value>Variation, for the generators with Variation on</value>
+    <comment>Screen reader name of the sequence's Variation slider.</comment>
+  </data>
+  <data name="MixerIntensityScopeTracks" xml:space="preserve">
+    <value>Tracks</value>
+    <comment>Under the Intensity fader, in the mixer and the stage view, over a picture of the I switch: Intensity acts on the tracks with I on.</comment>
+  </data>
+  <data name="MixerVariationScopeGenerators" xml:space="preserve">
+    <value>Generators</value>
+    <comment>Under the Variation fader, in the mixer and the stage view, over a picture of the Variation switch in each generator's header: Variation acts on the generators with it on.</comment>
+  </data>
+  <data name="MixerSequencePlate" xml:space="preserve">
+    <value>Whole sequence</value>
+    <comment>Name plate of the mixer strip that holds Intensity and Variation, which act on the whole sequence rather than one track.</comment>
+  </data>
+  <data name="IntensityPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="IntensityStripName" xml:space="preserve">
+    <value>Whole sequence: Intensity and Variation</value>
+  </data>
+  <data name="MixerFollowsIntensityFormat" xml:space="preserve">
+    <value>{0} follows Intensity</value>
+  </data>
+  <data name="UndoFollowIntensity" xml:space="preserve">
+    <value>Follow Intensity</value>
+  </data>
+  <data name="UndoIgnoreIntensity" xml:space="preserve">
+    <value>Don't follow Intensity</value>
+  </data>
+  <data name="UndoFollowVariation" xml:space="preserve">
+    <value>Follow Variation</value>
+  </data>
+  <data name="UndoIgnoreVariation" xml:space="preserve">
+    <value>Don't follow Variation</value>
+  </data>
+  <data name="GeneratorVariationText.Text" xml:space="preserve">
+    <value>Variation</value>
+  </data>
+  <data name="GeneratorVariationToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Follow the sequence's Variation</value>
+  </data>
+  <data name="GeneratorVariationToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>When this is on, the sequence's Variation makes this generator busier or quieter while it plays</value>
+  </data>
+  <data name="FollowsIntensitySwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Follow Intensity</value>
+  </data>
+  <data name="FollowsIntensityTitle.Text" xml:space="preserve">
+    <value>Follow Intensity</value>
+  </data>
+  <data name="FollowsIntensitySub.Text" xml:space="preserve">
+    <value>The sequence's Intensity makes this track's notes louder or softer while it plays</value>
+  </data>
+  <data name="FollowsIntensitySwitch.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>When this is on, the sequence's Intensity makes this track's notes louder or softer while it plays</value>
+  </data>
+  <data name="MuteGroupTitle.Text" xml:space="preserve">
+    <value>Mute group</value>
+  </data>
+  <data name="MuteGroupSub.Text" xml:space="preserve">
+    <value>Unmuting a track in a group mutes the other tracks in that group, so only one plays at a time</value>
+  </data>
+  <data name="MuteGroupCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Mute group</value>
+  </data>
+  <data name="MuteGroupCombo.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Tracks with the same letter take turns: unmuting one mutes the others. None leaves the track out of every group.</value>
+  </data>
+  <data name="MuteGroupNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="KeepNotesTitle.Text" xml:space="preserve">
+    <value>Keep played notes in</value>
+  </data>
+  <data name="KeepNotesSub.Text" xml:space="preserve">
+    <value>Moves each note you play to the nearest note of the song's key or chord, before it's heard or recorded</value>
+  </data>
+  <data name="KeepNotesCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Keep played notes in</value>
+  </data>
+  <data name="KeepNotesCombo.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>The key uses the Key and chords row's key where you play. The chord uses the chord playing there, or the chord you hold on the transpose keyboard. Off plays your notes as you play them.</value>
+  </data>
+  <data name="KeepNotesOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="KeepNotesKey" xml:space="preserve">
+    <value>The key</value>
+  </data>
+  <data name="KeepNotesChord" xml:space="preserve">
+    <value>The chord</value>
+  </data>
+  <data name="UndoKeepNotes" xml:space="preserve">
+    <value>Keep played notes in</value>
+  </data>
+  <data name="MixerMuteGroupShort" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="MixerMuteGroupNameFormat" xml:space="preserve">
+    <value>Mute group for {0}</value>
+  </data>
+  <data name="UndoMuteGroup" xml:space="preserve">
+    <value>Mute group</value>
+  </data>
+  <data name="MomentaryHeldStatus" xml:space="preserve">
+    <value>Held</value>
+  </data>
+  <data name="MomentaryMuteHelp" xml:space="preserve">
+    <value>Click to mute or unmute. Hold it down to switch it only while you hold it.</value>
+  </data>
+  <data name="MomentarySoloHelp" xml:space="preserve">
+    <value>Click to solo or stop soloing. Hold it down to switch it only while you hold it.</value>
+  </data>
+  <data name="MixerMuteGroupTip" xml:space="preserve">
+    <value>Mute group: tracks with the same letter take turns, so unmuting one mutes the others. It's the same setting as in Track setup.</value>
+  </data>
+  <data name="LiveTempoHeader" xml:space="preserve">
+    <value>Live tempo</value>
+  </data>
+  <data name="LiveTempoHelp" xml:space="preserve">
+    <value>These change the tempo while the music plays, without changing the song. Stop goes back to the song's tempo. Half tempo and Double tempo stay on until you turn them off.</value>
+  </data>
+  <data name="LiveTempoFollowing" xml:space="preserve">
+    <value>The tempo comes from the clock this sequence follows, so it can't be changed here.</value>
+  </data>
+  <data name="HalfTempoButton" xml:space="preserve">
+    <value>Half tempo</value>
+  </data>
+  <data name="HalfTempoTip" xml:space="preserve">
+    <value>Play the whole song at half its tempo, from the next beat. The clock outputs follow. This isn't the Half time effect, which slows only the tracks with Effects on.</value>
+  </data>
+  <data name="DoubleTempoButton" xml:space="preserve">
+    <value>Double tempo</value>
+  </data>
+  <data name="DoubleTempoTip" xml:space="preserve">
+    <value>Play the whole song at twice its tempo, from the next beat. The clock outputs follow.</value>
+  </data>
+  <data name="TempoToButton" xml:space="preserve">
+    <value>Tempo to…</value>
+  </data>
+  <data name="TempoToTip" xml:space="preserve">
+    <value>Ramp to a new tempo over a number of bars, starting at the next bar line.</value>
+  </data>
+  <data name="SongTempoButton" xml:space="preserve">
+    <value>Back to song tempo</value>
+  </data>
+  <data name="SongTempoTip" xml:space="preserve">
+    <value>Go back to the song's own tempo at the next bar line.</value>
+  </data>
+  <data name="SpeedButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Playback speed. Play the song faster or slower without changing it.</value>
+  </data>
+  <data name="SpeedFlyoutHeader" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedButtonNameFormat" xml:space="preserve">
+    <value>Playback speed, {0}%</value>
+    <comment>The Speed button's name for a screen reader. {0} is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="SpeedSliderName" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>A playback speed. {0} is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="SpeedSlowerButton" xml:space="preserve">
+    <value>Slower</value>
+  </data>
+  <data name="SpeedFasterButton" xml:space="preserve">
+    <value>Faster</value>
+  </data>
+  <data name="SpeedNormalButton" xml:space="preserve">
+    <value>Normal speed</value>
+  </data>
+  <data name="SpeedHelp" xml:space="preserve">
+    <value>The whole song plays faster or slower from the next beat, and the clock outputs follow. The song's saved tempo doesn't change. Time code keeps counting real time. The speed stays on through Stop until you set it back to normal.</value>
+  </data>
+  <data name="SpeedLimitsHelp" xml:space="preserve">
+    <value>A tempo can't go below 10 or above 999 BPM, so a very fast or slow song plays at that limit.</value>
+  </data>
+  <data name="LiveTempoTagSpeedFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Short, on the tempo display: the playback speed is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="LiveTempoStatusSpeedFormat" xml:space="preserve">
+    <value>Speed {0}%</value>
+    <comment>{0} is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="TempoToTitle" xml:space="preserve">
+    <value>Tempo to</value>
+  </data>
+  <data name="TempoToTarget" xml:space="preserve">
+    <value>New tempo (BPM)</value>
+  </data>
+  <data name="TempoToBars" xml:space="preserve">
+    <value>Over this many bars</value>
+  </data>
+  <data name="TempoToWrite" xml:space="preserve">
+    <value>Write it into the song</value>
+  </data>
+  <data name="TempoToPlayingHelp" xml:space="preserve">
+    <value>The ramp starts at the next bar line and then stays at the new tempo. Unless you write it into the song, it lasts until you stop and isn't saved. Written into the song, it's an edit you can undo.</value>
+  </data>
+  <data name="TempoToStoppedHelp" xml:space="preserve">
+    <value>Playback is stopped, so the ramp is written into the song. It starts at the next bar line at or after the playhead.</value>
+  </data>
+  <data name="TempoToStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="UndoTempoRamp" xml:space="preserve">
+    <value>Tempo ramp</value>
+  </data>
+  <data name="TempoToStartedFormat" xml:space="preserve">
+    <value>Going to {0} BPM over {1} bars, from the next bar line.</value>
+    <comment>{0} is a tempo, such as 140; {1} is a number of bars.</comment>
+  </data>
+  <data name="TempoToWrittenFormat" xml:space="preserve">
+    <value>A ramp to {0} BPM from bar {1} is now in the song.</value>
+    <comment>{0} is a tempo, such as 140; {1} is a bar number.</comment>
+  </data>
+  <data name="LiveTempoTagHalf" xml:space="preserve">
+    <value>×½</value>
+    <comment>Short, on the tempo display: Half tempo is on.</comment>
+  </data>
+  <data name="LiveTempoTagDouble" xml:space="preserve">
+    <value>×2</value>
+    <comment>Short, on the tempo display: Double tempo is on.</comment>
+  </data>
+  <data name="LiveTempoTagRampFormat" xml:space="preserve">
+    <value>→ {0}</value>
+    <comment>Short, on the tempo display. {0} is the tempo it's going to, such as 140.</comment>
+  </data>
+  <data name="LiveTempoTagLive" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="LiveTempoStatusSong" xml:space="preserve">
+    <value>Song tempo</value>
+  </data>
+  <data name="LiveTempoStatusLive" xml:space="preserve">
+    <value>Live tempo</value>
+  </data>
+  <data name="LiveTempoStatusRampFormat" xml:space="preserve">
+    <value>Going to {0} BPM</value>
+    <comment>{0} is a tempo, such as 140.</comment>
+  </data>
+  <data name="LiveTempoStatusSeparator" xml:space="preserve">
+    <value> · </value>
+  </data>
+  <data name="StageLiveTempoName" xml:space="preserve">
+    <value>Live tempo</value>
+  </data>
+  <data name="SetlistPreviousButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Previous song in the setlist</value>
+  </data>
+  <data name="SetlistPreviousButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Previous song in the setlist (F7)</value>
+  </data>
+  <data name="SetlistNextButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Next song in the setlist</value>
+  </data>
+  <data name="SetlistNextButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Next song in the setlist (F8)</value>
+  </data>
+  <data name="SetlistPreviousTip" xml:space="preserve">
+    <value>Previous song in the setlist (F7)</value>
+  </data>
+  <data name="SetlistNextTip" xml:space="preserve">
+    <value>Next song in the setlist (F8)</value>
+  </data>
+  <data name="SetlistBarFormat" xml:space="preserve">
+    <value>{0}/{1} · {2}</value>
+    <comment>{0} is the song's place in the setlist, {1} how many songs it has, {2} the song's name.</comment>
+  </data>
+  <data name="SetlistBarNotStartedFormat" xml:space="preserve">
+    <value>{0} · not started</value>
+    <comment>{0} is the setlist's name.</comment>
+  </data>
+  <data name="SetlistBarWaitingFormat" xml:space="preserve">
+    <value>Next: {0}, at Stop</value>
+    <comment>{0} is a song's name. It opens when the music stops.</comment>
+  </data>
+  <data name="SetlistBarWaitingEndFormat" xml:space="preserve">
+    <value>Next: {0}, at the end</value>
+    <comment>{0} is a song's name. It opens at the end of the song playing now.</comment>
+  </data>
+  <data name="SetlistBarTipFormat" xml:space="preserve">
+    <value>Setlist {0}: {1}. Select to edit the setlist, or to change when the next song opens.</value>
+    <comment>{0} is the setlist's name, {1} what the setlist bar shows.</comment>
+  </data>
+  <data name="SetlistMenuEdit" xml:space="preserve">
+    <value>Edit setlist…</value>
+  </data>
+  <data name="SetlistMenuAtSongEnd" xml:space="preserve">
+    <value>Open it at the end of the song</value>
+  </data>
+  <data name="SetlistMenuCancel" xml:space="preserve">
+    <value>Don't open the next song</value>
+  </data>
+  <data name="SetlistMenuClose" xml:space="preserve">
+    <value>Close the setlist</value>
+  </data>
+  <data name="StageSetlistName" xml:space="preserve">
+    <value>Setlist</value>
+  </data>
+  <data name="StageSetlistPlaceFormat" xml:space="preserve">
+    <value>Song {0} of {1}</value>
+  </data>
+  <data name="StageSetlistNotStarted" xml:space="preserve">
+    <value>Press Next to start</value>
+  </data>
+  <data name="StageSetlistNextFormat" xml:space="preserve">
+    <value>Next: {0}</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="StageSetlistWaitingFormat" xml:space="preserve">
+    <value>{0} opens when you stop</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="StageSetlistWaitingEndFormat" xml:space="preserve">
+    <value>{0} opens at the end of the song</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="StageSetlistLast" xml:space="preserve">
+    <value>Last song</value>
+  </data>
+  <data name="StageSetlistPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="StageSetlistNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="SetlistDialogTitle" xml:space="preserve">
+    <value>Setlist</value>
+  </data>
+  <data name="UntitledSetlist" xml:space="preserve">
+    <value>Setlist</value>
+  </data>
+  <data name="FileTypeSetlist" xml:space="preserve">
+    <value>Setlist</value>
+  </data>
+  <data name="SetlistNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="SetlistOpen" xml:space="preserve">
+    <value>Open…</value>
+  </data>
+  <data name="SetlistRecent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="SetlistRecentEmpty" xml:space="preserve">
+    <value>No setlists yet</value>
+  </data>
+  <data name="SetlistSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SetlistSaveAs" xml:space="preserve">
+    <value>Save as…</value>
+  </data>
+  <data name="SetlistNameHeader" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SetlistNamePlaceholder" xml:space="preserve">
+    <value>Name this setlist</value>
+  </data>
+  <data name="SetlistColumnSong" xml:space="preserve">
+    <value>Song</value>
+  </data>
+  <data name="SetlistColumnTranspose" xml:space="preserve">
+    <value>Transpose</value>
+  </data>
+  <data name="SetlistColumnTempo" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="SetlistTransposeNameFormat" xml:space="preserve">
+    <value>Transpose for {0}</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="SetlistTransposeTip" xml:space="preserve">
+    <value>Semitones the song starts moved by, as if you pressed that key on the transpose keyboard. It moves tracks with T on, while live transpose is on, and comes back after each Stop.</value>
+  </data>
+  <data name="SetlistTempoNameFormat" xml:space="preserve">
+    <value>Tempo for {0}</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="SetlistTempoPlaceholder" xml:space="preserve">
+    <value>Song's own</value>
+  </data>
+  <data name="SetlistTempoTip" xml:space="preserve">
+    <value>The tempo the song starts at, in beats per minute. Its tempo changes keep their shape. Leave it empty for the song's own tempo. The sequence file doesn't change.</value>
+  </data>
+  <data name="SetlistUpFormat" xml:space="preserve">
+    <value>Move {0} up</value>
+  </data>
+  <data name="SetlistDownFormat" xml:space="preserve">
+    <value>Move {0} down</value>
+  </data>
+  <data name="SetlistRemoveFormat" xml:space="preserve">
+    <value>Take {0} off the setlist</value>
+  </data>
+  <data name="SetlistGoFormat" xml:space="preserve">
+    <value>Go to {0}</value>
+  </data>
+  <data name="SetlistMissingFormat" xml:space="preserve">
+    <value>Not found · {0}</value>
+    <comment>{0} is the folder the song was in.</comment>
+  </data>
+  <data name="SetlistRowOpenFormat" xml:space="preserve">
+    <value>Open now · {0}</value>
+    <comment>{0} is the song's folder.</comment>
+  </data>
+  <data name="SetlistRowWaitingFormat" xml:space="preserve">
+    <value>Opens next · {0}</value>
+    <comment>{0} is the song's folder.</comment>
+  </data>
+  <data name="SetlistOpenStatus" xml:space="preserve">
+    <value>Open now</value>
+  </data>
+  <data name="SetlistWaitingStatus" xml:space="preserve">
+    <value>Opens next</value>
+  </data>
+  <data name="SetlistEmpty" xml:space="preserve">
+    <value>No songs yet. Add sequences to build your set.</value>
+  </data>
+  <data name="SetlistAddSequences" xml:space="preserve">
+    <value>Add sequences…</value>
+  </data>
+  <data name="SetlistAddCurrent" xml:space="preserve">
+    <value>Add this sequence</value>
+  </data>
+  <data name="SetlistSwitchAtSongEnd" xml:space="preserve">
+    <value>When I press Next while a song plays, open the next song at the end of the song</value>
+  </data>
+  <data name="SetlistSwitchAtSongEndTip" xml:space="preserve">
+    <value>Off: the next song opens when you press Stop. On: playback stops by itself where the song's last clip ends, and the next song opens. You can change it each time from the setlist bar.</value>
+  </data>
+  <data name="SetlistHelp" xml:space="preserve">
+    <value>Next and Previous open a song only when the music isn't playing, and never start it. F8 and F7 do the same, and so do remote control notes 108 and 109. A song opened from here starts with its transpose and tempo.</value>
+  </data>
+  <data name="SetlistFullFormat" xml:space="preserve">
+    <value>A setlist holds up to {0} songs.</value>
+  </data>
+  <data name="SetlistAddCurrentNoFile" xml:space="preserve">
+    <value>Save this sequence first, so the setlist has a file to open.</value>
+  </data>
+  <data name="SetlistAddSkippedFormat" xml:space="preserve">
+    <value>{0} files weren't added. A setlist holds .midisequence files whose full path is {1} characters or fewer.</value>
+  </data>
+  <data name="SetlistOpenFailedFormat" xml:space="preserve">
+    <value>Couldn't open the setlist "{0}".</value>
+  </data>
+  <data name="SetlistNotASetlistFormat" xml:space="preserve">
+    <value>"{0}" isn't a setlist this app can read.</value>
+  </data>
+  <data name="SetlistSkippedFormat" xml:space="preserve">
+    <value>{0} songs in the setlist couldn't be used, so they were left out. A setlist holds only .midisequence files.</value>
+  </data>
+  <data name="SetlistSaveFailedFormat" xml:space="preserve">
+    <value>Couldn't save the setlist "{0}".</value>
+  </data>
+  <data name="SetlistSongOpenFailedFormat" xml:space="preserve">
+    <value>Couldn't open "{0}" from the setlist. It may have been moved or deleted.</value>
+  </data>
+  <data name="SetlistLoadedFormat" xml:space="preserve">
+    <value>Song {0} of {1}: {2}</value>
+    <comment>{0} is the song's place in the setlist, {1} how many songs it has, {2} the song's name.</comment>
+  </data>
+  <data name="SetlistQueuedFormat" xml:space="preserve">
+    <value>Next: {0}. It opens when you stop.</value>
+  </data>
+  <data name="SetlistQueuedEndFormat" xml:space="preserve">
+    <value>Next: {0}. It opens at the end of the song.</value>
+  </data>
+  <data name="SetlistSwitchCanceled" xml:space="preserve">
+    <value>The next song won't open. This one stays.</value>
+  </data>
+  <data name="SetlistNoneOpen" xml:space="preserve">
+    <value>No setlist is open. Select File, then Setlist… to open or make one.</value>
+  </data>
+  <data name="SetlistLastSong" xml:space="preserve">
+    <value>That's the last song in the setlist.</value>
+  </data>
+  <data name="SetlistFirstSong" xml:space="preserve">
+    <value>That's the first song in the setlist.</value>
+  </data>
+  <data name="SetlistStillSaving" xml:space="preserve">
+    <value>The sequence is still saving. Try again in a moment.</value>
+  </data>
+  <data name="SetlistCloseDialogFirst" xml:space="preserve">
+    <value>Close the dialog that's open first.</value>
+  </data>
+  <data name="SetlistSaveChangesTitleFormat" xml:space="preserve">
+    <value>Save the changes to {0}?</value>
+    <comment>{0} is the name of the sequence open now.</comment>
+  </data>
+  <data name="SetlistSaveChangesBody" xml:space="preserve">
+    <value>The next song opens in this window. If you don't save, your changes are gone.</value>
+  </data>
+  <data name="MixerStatesButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Performance states</value>
+  </data>
+  <data name="MixerStatesButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Save the mix as a state, or recall one</value>
+  </data>
+  <data name="MixerStatesText.Text" xml:space="preserve">
+    <value>States</value>
+  </data>
+  <data name="StatesHeader" xml:space="preserve">
+    <value>Performance states</value>
+  </data>
+  <data name="StageStatesHeader" xml:space="preserve">
+    <value>States</value>
+  </data>
+  <data name="StatesEmpty" xml:space="preserve">
+    <value>No states yet. Save one to come back to this mix later.</value>
+  </data>
+  <data name="StatesSave" xml:space="preserve">
+    <value>Save state…</value>
+  </data>
+  <data name="StatesSaveTip" xml:space="preserve">
+    <value>Keeps each track's mute, solo, T, I, volume, pan and sends, live transpose, Intensity and Variation as they are now, under a name.</value>
+  </data>
+  <data name="StatesAtNextBar" xml:space="preserve">
+    <value>Wait for the next bar while playing</value>
+  </data>
+  <data name="StatesAtNextBarTip" xml:space="preserve">
+    <value>On: a state you pick while the music plays is heard from the next bar. Off: it's heard straight away.</value>
+  </data>
+  <data name="StateRecallTip" xml:space="preserve">
+    <value>Puts back the mix, the T switches, live transpose, Intensity and Variation. Right-click for more.</value>
+  </data>
+  <data name="StateRecalledLast" xml:space="preserve">
+    <value>Recalled last</value>
+  </data>
+  <data name="StateWaiting" xml:space="preserve">
+    <value>Waiting for the next bar</value>
+  </data>
+  <data name="MenuStateRecallNow" xml:space="preserve">
+    <value>Recall now</value>
+  </data>
+  <data name="MenuStateUpdate" xml:space="preserve">
+    <value>Update to what's set now</value>
+  </data>
+  <data name="MenuStateRename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="MenuStateDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="SaveStateTitle" xml:space="preserve">
+    <value>Save state</value>
+  </data>
+  <data name="RenameStateTitle" xml:space="preserve">
+    <value>Rename state</value>
+  </data>
+  <data name="StatesFull" xml:space="preserve">
+    <value>A sequence can keep up to 64 states. Delete one to save another.</value>
+  </data>
+  <data name="UndoSaveState" xml:space="preserve">
+    <value>Save state</value>
+  </data>
+  <data name="UndoRenameState" xml:space="preserve">
+    <value>Rename state</value>
+  </data>
+  <data name="UndoSceneState" xml:space="preserve">
+    <value>Scene's state</value>
+  </data>
+  <data name="MenuSceneState" xml:space="preserve">
+    <value>Recall a state</value>
+  </data>
+  <data name="MenuSceneStateNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="MenuSceneStateNoStates" xml:space="preserve">
+    <value>No states saved yet</value>
+  </data>
+  <data name="StateDefaultNameFormat" xml:space="preserve">
+    <value>State {0}</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="StateNumberedFormat" xml:space="preserve">
+    <value>{0}  {1}</value>
+    <comment>{0} is the state's number, {1} its name.</comment>
+  </data>
+  <data name="StateRecallNameFormat" xml:space="preserve">
+    <value>Recall state {0}, {1}</value>
+    <comment>{0} is the state's number, {1} its name.</comment>
+  </data>
+  <data name="StateRecallUnnumberedFormat" xml:space="preserve">
+    <value>Recall {0}</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="StateWaitingFormat" xml:space="preserve">
+    <value>{0} plays from the next bar.</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="StateRecalledFormat" xml:space="preserve">
+    <value>Recalled {0}.</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="UndoUpdateStateFormat" xml:space="preserve">
+    <value>Update {0}</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="UndoDeleteStateFormat" xml:space="preserve">
+    <value>Delete {0}</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="UndoRecallStateFormat" xml:space="preserve">
+    <value>Recall {0}</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="PerformanceMarkerStateFormat" xml:space="preserve">
+    <value>State: {0}</value>
+    <comment>{0} is the state's name. Written into a recorded performance as a marker.</comment>
+  </data>
+  <data name="UndoTrackEffectsOn" xml:space="preserve">
+    <value>Turn on effects for a track</value>
+  </data>
+  <data name="UndoTrackEffectsOff" xml:space="preserve">
+    <value>Turn off effects for a track</value>
+  </data>
+  <data name="MixerEffectsFormat" xml:space="preserve">
+    <value>Performance effects for {0}</value>
+    <comment>{0} is the track's name. Tooltip and screen reader name of the mixer strip's E switch.</comment>
+  </data>
+  <data name="TrackEffectsSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Performance effects</value>
+  </data>
+  <data name="TrackEffectsSwitch.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>When this is on, Repeat, Half time and Fill change this track while you hold them</value>
+  </data>
+  <data name="TrackEffectsTitle.Text" xml:space="preserve">
+    <value>Performance effects</value>
+  </data>
+  <data name="TrackEffectsSub.Text" xml:space="preserve">
+    <value>Repeat, Half time and Fill change this track while you hold them. Turn it off to keep the track playing straight through.</value>
+  </data>
+  <data name="CommandStaleDocumentChanged" xml:space="preserve">
+    <value>A different song is open now, so nothing was changed.</value>
+    <comment>Shown when a command finishes after the person opened another song.</comment>
+  </data>
+  <data name="CommandStaleObjectGone" xml:space="preserve">
+    <value>What this was for is gone now, so nothing was changed.</value>
+    <comment>Shown when the clip, track or other item a command was working on was deleted before it finished.</comment>
+  </data>
+  <data name="CommandStaleTrackChanged" xml:space="preserve">
+    <value>The clip is on a different track now, so nothing was changed.</value>
+  </data>
+  <data name="CommandStaleVersionChanged" xml:space="preserve">
+    <value>The song changed while this was working, so nothing was changed.</value>
+  </data>
+  <data name="CommandStaleSettingChanged" xml:space="preserve">
+    <value>This setting was changed somewhere else, so it wasn't undone.</value>
+  </data>
+  <data name="CommandCanceledPerson" xml:space="preserve">
+    <value>Canceled.</value>
+    <comment>The person canceled the command.</comment>
+  </data>
+  <data name="CommandCanceledSuperseded" xml:space="preserve">
+    <value>A newer request replaced this one.</value>
+  </data>
+  <data name="CommandCanceledClosing" xml:space="preserve">
+    <value>The window is closing.</value>
+  </data>
+  <data name="CommandNotAvailableNoSong" xml:space="preserve">
+    <value>No song is open.</value>
+  </data>
+  <data name="CommandNotAvailableOtherPane" xml:space="preserve">
+    <value>Not available in this pane.</value>
+    <comment>Shown when a command can't run from the pane that has focus.</comment>
+  </data>
+  <data name="CommandNotAvailableNoClipEditor" xml:space="preserve">
+    <value>No clip editor is focused.</value>
+  </data>
+  <data name="CommandNotAvailableGesture" xml:space="preserve">
+    <value>Finish what you're dragging first.</value>
+  </data>
+  <data name="CommandNotAvailableAssistantOff" xml:space="preserve">
+    <value>AI assistant is off. You can turn it on in Settings, under Assistance.</value>
+  </data>
+  <data name="CommandFailedPlacementIds" xml:space="preserve">
+    <value>That change couldn't be made, so the song wasn't changed. The details are in the log.</value>
+  </data>
+  <data name="CommandFailedUnexpected" xml:space="preserve">
+    <value>Something went wrong. The details are in the log.</value>
+  </data>
+  <data name="CommandGroupFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="CommandGroupEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="CommandGroupTransport" xml:space="preserve">
+    <value>Transport</value>
+  </data>
+  <data name="CommandNameUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="CommandNameRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="CommandNameNew" xml:space="preserve">
+    <value>New sequence</value>
+  </data>
+  <data name="CommandNameOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="CommandNameOpenRecent" xml:space="preserve">
+    <value>Open recent</value>
+  </data>
+  <data name="CommandNameOpenSample" xml:space="preserve">
+    <value>Open sample</value>
+  </data>
+  <data name="CommandNameSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="CommandNameSaveAs" xml:space="preserve">
+    <value>Save as</value>
+  </data>
+  <data name="CommandNamePlayStop" xml:space="preserve">
+    <value>Play or stop</value>
+  </data>
+  <data name="CommandNameStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="CommandNameRecord" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="CommandNameCapture" xml:space="preserve">
+    <value>Capture</value>
+  </data>
+  <data name="CommandNotAvailableUnknown" xml:space="preserve">
+    <value>This command isn't available in this window.</value>
+  </data>
+  <data name="CommandFailedArguments" xml:space="preserve">
+    <value>This command was given an invalid value.</value>
+  </data>
+  <data name="CommandNotAvailableFollowingClock" xml:space="preserve">
+    <value>Playback is controlled by the external MIDI clock.</value>
+  </data>
+  <data name="CommandFailedOpen" xml:space="preserve">
+    <value>The file couldn't be opened.</value>
+  </data>
+  <data name="CommandFailedOpenNewerFormat" xml:space="preserve">
+    <value>The file was made with a newer version of Windows MIDI Sequencer.</value>
+  </data>
+  <data name="CommandFailedSave" xml:space="preserve">
+    <value>The sequence couldn't be saved.</value>
+  </data>
+  <data name="CommandFailedNewWindow" xml:space="preserve">
+    <value>Another window couldn't be opened.</value>
+  </data>
+  <data name="CommandFailedClose" xml:space="preserve">
+    <value>The window couldn't be closed.</value>
+  </data>
+  <data name="ShellTextTargetUnavailable" xml:space="preserve">
+    <value>This text box isn't available for this command.</value>
+  </data>
+  <data name="ShellTextTargetChanged" xml:space="preserve">
+    <value>The text or selection changed. Open the menu again to use the current selection.</value>
+  </data>
+  <data name="ShellTextReadOnly" xml:space="preserve">
+    <value>This text box is read-only.</value>
+  </data>
+  <data name="ShellTextSelectionRequired" xml:space="preserve">
+    <value>Select some text first.</value>
+  </data>
+  <data name="ShellTextPasteUnavailable" xml:space="preserve">
+    <value>There's no text to paste here.</value>
+  </data>
+  <data name="ShellTextEmpty" xml:space="preserve">
+    <value>This text box is empty.</value>
+  </data>
+  <data name="ShellTextCommandFailed" xml:space="preserve">
+    <value>The text command couldn't be completed.</value>
+  </data>
+  <data name="ShellHelpFailed" xml:space="preserve">
+    <value>The Sequencer guide couldn't be opened in your browser.</value>
+  </data>
+  <data name="ShellAboutFailed" xml:space="preserve">
+    <value>Information about the app couldn't be shown.</value>
+  </data>
+  <data name="ShellHostUnavailable" xml:space="preserve">
+    <value>This window is no longer available.</value>
+  </data>
+  <data name="ShellAboutAlreadyOpen" xml:space="preserve">
+    <value>Information about the app is already open.</value>
+  </data>
+  <data name="ShellAboutTitle" xml:space="preserve">
+    <value>About Windows MIDI Sequencer</value>
+  </data>
+  <data name="ShellAboutBody" xml:space="preserve">
+    <value>Part of Windows MIDI Services.&#xA;&#xA;Record and play MIDI with clips, patterns, and a timeline.&#xA;&#xA;Copyright (c) Microsoft Corporation and Contributors.&#xA;Licensed under the MIT license.</value>
+  </data>
+  <data name="ShellAboutNoticesHeading" xml:space="preserve">
+    <value>Third-party notices</value>
+  </data>
+  <data name="ShellAboutNoticesUnavailable" xml:space="preserve">
+    <value>The third-party notices couldn't be read from the app. Error code: {0}</value>
+    <comment>{0} is a hexadecimal error code, such as 0x80070716.</comment>
+  </data>
+  <data name="CommandNotAvailableNothingToImport" xml:space="preserve">
+    <value>This file contains nothing to import.</value>
+  </data>
+  <data name="SelectionClipGone" xml:space="preserve">
+    <value>The selected clip is gone</value>
+    <comment>Used when one selected clip is gone. SelectionClipsGoneFormat is used for two or more.</comment>
+  </data>
+  <data name="SelectionClipsGoneFormat" xml:space="preserve">
+    <value>{0} selected clips are gone</value>
+    <comment>{0} is a number of clips.</comment>
+  </data>
+  <data name="CommandNameImportStandardMidiFile" xml:space="preserve">
+    <value>Standard MIDI or karaoke...</value>
+  </data>
+  <data name="CommandNameImportClipFile" xml:space="preserve">
+    <value>MIDI 2.0 clip...</value>
+  </data>
+  <data name="CommandNameImportDawProject" xml:space="preserve">
+    <value>DAWproject...</value>
+  </data>
+  <data name="CommandNameImportMusicXml" xml:space="preserve">
+    <value>MusicXML score...</value>
+  </data>
+  <data name="CommandNameImportCapture" xml:space="preserve">
+    <value>MIDI Monitor or console capture...</value>
+  </data>
+  <data name="CommandNameImportPaste" xml:space="preserve">
+    <value>MIDI messages from clipboard...</value>
+  </data>
+  <data name="CommandNameExportStandardMidiFile" xml:space="preserve">
+    <value>Standard MIDI file...</value>
+  </data>
+  <data name="CommandNameExportClipFiles" xml:space="preserve">
+    <value>MIDI 2.0 clip files (one per track)...</value>
+  </data>
+  <data name="CommandNameExportDawProject" xml:space="preserve">
+    <value>DAWproject...</value>
+  </data>
+  <data name="CommandNameExportMusicXml" xml:space="preserve">
+    <value>MusicXML score...</value>
+  </data>
+  <data name="CommandNameExportLyrics" xml:space="preserve">
+    <value>Lyrics as LRC...</value>
+  </data>
+  <data name="CommandNameCloseWindow" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="CommandNameCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="CommandNameCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CommandNamePaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="CommandNamePasteClipFile" xml:space="preserve">
+    <value>MIDI 2.0 clip</value>
+  </data>
+  <data name="CommandNamePasteStandardMidiFile" xml:space="preserve">
+    <value>Standard MIDI file</value>
+  </data>
+  <data name="CommandNamePasteMessages" xml:space="preserve">
+    <value>MIDI message text...</value>
+  </data>
+  <data name="CommandNamePasteHooktheory" xml:space="preserve">
+    <value>Hooktheory song data</value>
+  </data>
+  <data name="CommandNamePasteChords" xml:space="preserve">
+    <value>Chords</value>
+  </data>
+  <data name="CommandNamePastePatternSteps" xml:space="preserve">
+    <value>Pattern lane steps</value>
+  </data>
+  <data name="CommandNamePasteAsNewPatternLane" xml:space="preserve">
+    <value>Paste as new pattern lane</value>
+  </data>
+  <data name="CommandNameDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="CommandNameDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="CommandNameSelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="CommandNameKeyAndChords" xml:space="preserve">
+    <value>Key and chords</value>
+  </data>
+  <data name="CommandNameRemoteControl" xml:space="preserve">
+    <value>Remote control...</value>
+  </data>
+  <data name="CommandNameRecordPerformance" xml:space="preserve">
+    <value>Record live performance</value>
+  </data>
+  <data name="CommandNameSequenceInfo" xml:space="preserve">
+    <value>About this sequence...</value>
+  </data>
+  <data name="CommandNameClock" xml:space="preserve">
+    <value>Clock and sync...</value>
+  </data>
+  <data name="CommandNameStudioSetup" xml:space="preserve">
+    <value>Studio setup...</value>
+  </data>
+  <data name="CommandNameOnlineHelp" xml:space="preserve">
+    <value>Online help</value>
+  </data>
+  <data name="ShellShortcutAlternatives" xml:space="preserve">
+    <value>{0} or {1}</value>
+    <comment>Two alternative shortcuts for one command.</comment>
+  </data>
+  <data name="CommandNameAbout" xml:space="preserve">
+    <value>About Windows MIDI Sequencer...</value>
+  </data>
+  <data name="CommandGroupSequence" xml:space="preserve">
+    <value>Sequence</value>
+  </data>
+  <data name="CommandGroupStudio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="CommandGroupHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="CommandNotAvailableShell" xml:space="preserve">
+    <value>This command isn't available in this window.</value>
+  </data>
+  <data name="CommandNotAvailableTextTarget" xml:space="preserve">
+    <value>That text selection is no longer available.</value>
+  </data>
+  <data name="CommandNotAvailableEditTarget" xml:space="preserve">
+    <value>This selection doesn't support this command.</value>
+  </data>
+  <data name="CommandNotAvailableSelection" xml:space="preserve">
+    <value>Select something to edit first.</value>
+  </data>
+  <data name="CommandNotAvailablePasteFormat" xml:space="preserve">
+    <value>The clipboard doesn't have data this target can paste.</value>
+  </data>
+  <data name="CommandClipboardReading" xml:space="preserve">
+    <value>Reading the clipboard...</value>
+  </data>
+  <data name="CommandNotAvailableClipboardChanged" xml:space="preserve">
+    <value>The clipboard changed. Open the menu again.</value>
+  </data>
+  <data name="CommandFailedClipboard" xml:space="preserve">
+    <value>The clipboard couldn't be read or written.</value>
+  </data>
+  <data name="CommandFailedClipboardCopy" xml:space="preserve">
+    <value>The clipboard couldn't keep this copy. Try again.</value>
+  </data>
+  <data name="CommandFailedClipboardCut" xml:space="preserve">
+    <value>The clipboard couldn't keep this copy. Nothing was cut. Try again.</value>
+  </data>
+  <data name="CommandFailedExport" xml:space="preserve">
+    <value>The file couldn't be exported.</value>
+  </data>
+  <data name="ClipEditorPlaybackContextLost" xml:space="preserve">
+    <value>The placement for this clip was removed. The editor no longer shows a song position.</value>
+  </data>
+  <data name="ClipEditorFinishField" xml:space="preserve">
+    <value>Finish editing this field before moving or closing the clip editor.</value>
+  </data>
+  <data name="UndoDeleteNotes" xml:space="preserve">
+    <value>Delete notes</value>
+  </data>
+  <data name="CommandNotAvailablePendingEventList" xml:space="preserve">
+    <value>Finish or cancel the Event list edit before continuing.</value>
+  </data>
+  <data name="CommandNotAvailablePendingMixerOffset" xml:space="preserve">
+    <value>Finish or cancel the playback offset in the Mixer before continuing.</value>
+  </data>
+  <data name="CommandFailedFileDialog" xml:space="preserve">
+    <value>The file dialog couldn't finish. Try again.</value>
+  </data>
+  <data name="CommandFailedTextPrompt" xml:space="preserve">
+    <value>The text dialog couldn't finish. Try again.</value>
+  </data>
+  <data name="CommandFailedRemoteControlDialog" xml:space="preserve">
+    <value>The remote control dialog couldn't finish. Try again.</value>
+  </data>
+  <data name="CommandFailedSequenceInfo" xml:space="preserve">
+    <value>The sequence information command couldn't finish. Try again.</value>
+  </data>
+  <data name="TimelineBarPlaceName" xml:space="preserve">
+    <value>Timeline scroll bar position</value>
+  </data>
+  <data name="NoteNamesCustomFlatsName" xml:space="preserve">
+    <value>Custom note names</value>
+  </data>
+  <data name="MiddleCOverrideName" xml:space="preserve">
+    <value>Middle C in this app</value>
+  </data>
+  <data name="MiddleCDefaultName" xml:space="preserve">
+    <value>Middle C for all Windows MIDI tools</value>
+  </data>
+  <data name="MiddleCFollowDefault" xml:space="preserve">
+    <value>Use the default</value>
+  </data>
+  <data name="AlwaysOnTopName" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="AlwaysOnTopHelp" xml:space="preserve">
+    <value>Keep the Sequencer window above other windows.</value>
+  </data>
+  <data name="SettingsTabWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="SettingsAreaEditing" xml:space="preserve">
+    <value>Editing and display</value>
+  </data>
+  <data name="SettingsAreaFiles" xml:space="preserve">
+    <value>Files and saving</value>
+  </data>
+  <data name="SettingsAreaMidi" xml:space="preserve">
+    <value>MIDI and studio</value>
+  </data>
+  <data name="SettingsAreaAssistance" xml:space="preserve">
+    <value>Assistance</value>
+  </data>
+  <data name="SettingsTabStyle" xml:space="preserve">
+    <value>Style and color</value>
+  </data>
+  <data name="SettingsTabSaving" xml:space="preserve">
+    <value>Saving</value>
+  </data>
+  <data name="AppearanceStyleHelp" xml:space="preserve">
+    <value>The look of the whole window: its colors, its controls and the material behind them.</value>
+  </data>
+  <data name="AppearanceThemeHelp" xml:space="preserve">
+    <value>Light or dark. Use system setting follows the choice in Windows.</value>
+  </data>
+  <data name="AppearanceBackdropHelp" xml:space="preserve">
+    <value>What shows behind the window. Mica and Acrylic let a little of your desktop's color through. A solid style doesn't use this.</value>
+  </data>
+  <data name="AppearanceCustomColorHelp" xml:space="preserve">
+    <value>Tints the window with a color you pick.</value>
+  </data>
+  <data name="AppearanceColorPickerHelp" xml:space="preserve">
+    <value>The color the window uses when Custom window color is on.</value>
+  </data>
+  <data name="TimelineBarPlaceHelp" xml:space="preserve">
+    <value>Whether the timeline scroll bar sits at the top, above the ruler, or at the bottom.</value>
+  </data>
+  <data name="NoteNamesCustomFlatsHelp" xml:space="preserve">
+    <value>With Custom note names, which black keys are written as flats. The rest are written as sharps.</value>
+  </data>
+  <data name="CommandNameSetSetting" xml:space="preserve">
+    <value>Change setting</value>
+  </data>
+  <data name="CommandNameResetSetting" xml:space="preserve">
+    <value>Reset setting</value>
+  </data>
+  <data name="CommandNameSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CommandGroupSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CommandGroupView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="ShellFileAccessKey" xml:space="preserve">
+    <value>F</value>
+  </data>
+  <data name="ShellEditAccessKey" xml:space="preserve">
+    <value>E</value>
+  </data>
+  <data name="ShellSequenceAccessKey" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="ShellStudioAccessKey" xml:space="preserve">
+    <value>T</value>
+  </data>
+  <data name="ShellViewAccessKey" xml:space="preserve">
+    <value>V</value>
+  </data>
+  <data name="ShellHelpAccessKey" xml:space="preserve">
+    <value>H</value>
+  </data>
+  <data name="ShellPasteSpecial" xml:space="preserve">
+    <value>Paste special</value>
+  </data>
+  <data name="ShellImport" xml:space="preserve">
+    <value>Import</value>
+    <comment>Submenu in the File menu.</comment>
+  </data>
+  <data name="ShellExport" xml:space="preserve">
+    <value>Export</value>
+    <comment>Submenu in the File menu.</comment>
+  </data>
+  <data name="CommandNameSetlist" xml:space="preserve">
+    <value>Setlist…</value>
+    <comment>Command name. Shown in the File menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameLyrics" xml:space="preserve">
+    <value>Lyrics…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNamePerformanceSettings" xml:space="preserve">
+    <value>Performance recording settings…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameTransposeSource" xml:space="preserve">
+    <value>Set transpose source…</value>
+    <comment>Command name. Shown in the Studio menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameAskAssistant" xml:space="preserve">
+    <value>Ask an AI assistant…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings. Use the same words as MenuAskAssistant and as Windows MIDI Glass and Windows MIDI Patchbay.</comment>
+  </data>
+  <data name="CommandNotAvailableSettings" xml:space="preserve">
+    <value>Settings aren't ready yet.</value>
+  </data>
+  <data name="SettingsAreaKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>Settings area title.</comment>
+  </data>
+  <data name="SettingsTabShortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+    <comment>Settings tab title.</comment>
+  </data>
+  <data name="ShortcutPlaceWindow" xml:space="preserve">
+    <value>Everywhere</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceTrackView" xml:space="preserve">
+    <value>Track view</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceTimelineBar" xml:space="preserve">
+    <value>Bar under the timeline</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceClipLauncher" xml:space="preserve">
+    <value>Clip launcher</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceStageView" xml:space="preserve">
+    <value>Stage view</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceTrackFlag" xml:space="preserve">
+    <value>A track's M or S</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceIntensityAndVariation" xml:space="preserve">
+    <value>Intensity or Variation</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceClipEditor" xml:space="preserve">
+    <value>Clip editor</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlacePatternEditor" xml:space="preserve">
+    <value>Pattern editor</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceKeyAndChords" xml:space="preserve">
+    <value>Key and chords row</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceEventList" xml:space="preserve">
+    <value>Event list</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceStrumLane" xml:space="preserve">
+    <value>Strum lane</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutNoteFootswitch" xml:space="preserve">
+    <value>F7 and F8 step through the setlist, so they can't run another command.</value>
+    <comment>Shown for F7/F8 without Ctrl, including Shift or Alt.</comment>
+  </data>
+  <data name="ShortcutNoteLeftOutInStageView" xml:space="preserve">
+    <value>This shortcut won't run while Stage view has focus.</value>
+    <comment>Informational note; does not refuse assignment.</comment>
+  </data>
+  <data name="ShortcutNotePartKeepsKey" xml:space="preserve">
+    <value>In {0}, the focused control uses this key instead.</value>
+    <comment>{0} is the localized focused-part name. Informational note.</comment>
+  </data>
+  <data name="ShortcutNoteTakesDocumentedKey" xml:space="preserve">
+    <value>In {0}, this shortcut would take {1} from its existing action.</value>
+    <comment>{0} is the localized place; {1} is the documented key.</comment>
+  </data>
+  <data name="ShortcutPartOwnKeys" xml:space="preserve">
+    <value>controls with their own keys</value>
+    <comment>FocusedPart::OwnKeys.</comment>
+  </data>
+  <data name="ShortcutPartPageKeys" xml:space="preserve">
+    <value>controls with page and arrow keys</value>
+    <comment>FocusedPart::PageKeys.</comment>
+  </data>
+  <data name="ShortcutPartTimeline" xml:space="preserve">
+    <value>the track view and Key and chords row</value>
+    <comment>FocusedPart::Timeline.</comment>
+  </data>
+  <data name="ShortcutPartLauncher" xml:space="preserve">
+    <value>the clip launcher</value>
+    <comment>FocusedPart::Launcher.</comment>
+  </data>
+  <data name="ShortcutPartClipEditor" xml:space="preserve">
+    <value>the clip editor</value>
+    <comment>FocusedPart::ClipEditor.</comment>
+  </data>
+  <data name="ShortcutPartPatternEditor" xml:space="preserve">
+    <value>the pattern editor</value>
+    <comment>FocusedPart::PatternEditor.</comment>
+  </data>
+  <data name="ShortcutPartStagePad" xml:space="preserve">
+    <value>a Stage view pad</value>
+    <comment>FocusedPart::StagePad.</comment>
+  </data>
+  <data name="ShortcutPartTrackFlag" xml:space="preserve">
+    <value>a track's M or S</value>
+    <comment>FocusedPart::TrackFlag.</comment>
+  </data>
+  <data name="ShortcutFileUnreadable" xml:space="preserve">
+    <value>Keyboard shortcuts couldn't be loaded. {0} Your current shortcuts are unchanged. Before saving, the app will keep a copy as {1}.</value>
+    <comment>{0} is CommandKit's detail; {1} is UnreadableCopy(). Also covers an existence-query error.</comment>
+  </data>
+  <data name="ShortcutFileCopyFailed" xml:space="preserve">
+    <value>The unreadable keyboard shortcuts file couldn't be copied. Nothing was saved. {0}</value>
+    <comment>{0} is Detail(); log Error() as well.</comment>
+  </data>
+  <data name="ShortcutFileWriteFailed" xml:space="preserve">
+    <value>Keyboard shortcut changes couldn't be saved. {0}</value>
+    <comment>{0} is CommandKit's detail.</comment>
+  </data>
+  <data name="CommandNameGoToStart" xml:space="preserve">
+    <value>Go to start</value>
+  </data>
+  <data name="CommandNameGoToSongEnd" xml:space="preserve">
+    <value>Go to end of song</value>
+  </data>
+  <data name="CommandNameStepBarBack" xml:space="preserve">
+    <value>Go to previous bar</value>
+  </data>
+  <data name="CommandNameStepBarForward" xml:space="preserve">
+    <value>Go to next bar</value>
+  </data>
+  <data name="CommandNameSpeedSlower" xml:space="preserve">
+    <value>Play slower</value>
+  </data>
+  <data name="CommandNameSpeedFaster" xml:space="preserve">
+    <value>Play faster</value>
+  </data>
+  <data name="CommandNameSpeedNormal" xml:space="preserve">
+    <value>Play at normal speed</value>
+  </data>
+  <data name="CommandNameLoop" xml:space="preserve">
+    <value>Loop playback</value>
+  </data>
+  <data name="CommandNameTapTempo" xml:space="preserve">
+    <value>Tap tempo</value>
+  </data>
+  <data name="CommandNamePositionDisplay" xml:space="preserve">
+    <value>Go to position</value>
+  </data>
+  <data name="CommandNameAddTrack" xml:space="preserve">
+    <value>Add track</value>
+  </data>
+  <data name="CommandFullNameOpenSample" xml:space="preserve">
+    <value>Open sample sequence</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File menu: CommandNameOpenSample.</comment>
+  </data>
+  <data name="CommandFullNameImportStandardMidiFile" xml:space="preserve">
+    <value>Import Standard MIDI or karaoke file...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNameImportClipFile" xml:space="preserve">
+    <value>Import MIDI 2.0 clip...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportClipFile.</comment>
+  </data>
+  <data name="CommandFullNameImportDawProject" xml:space="preserve">
+    <value>Import DAWproject...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportDawProject.</comment>
+  </data>
+  <data name="CommandFullNameImportMusicXml" xml:space="preserve">
+    <value>Import MusicXML score...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportMusicXml.</comment>
+  </data>
+  <data name="CommandFullNameImportCapture" xml:space="preserve">
+    <value>Import MIDI Monitor or console capture...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportCapture.</comment>
+  </data>
+  <data name="CommandFullNameImportPaste" xml:space="preserve">
+    <value>Import MIDI messages from clipboard...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportPaste.</comment>
+  </data>
+  <data name="CommandFullNameExportStandardMidiFile" xml:space="preserve">
+    <value>Export Standard MIDI file...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNameExportClipFiles" xml:space="preserve">
+    <value>Export MIDI 2.0 clip files (one per track)...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportClipFiles.</comment>
+  </data>
+  <data name="CommandFullNameExportDawProject" xml:space="preserve">
+    <value>Export DAWproject...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportDawProject.</comment>
+  </data>
+  <data name="CommandFullNameExportMusicXml" xml:space="preserve">
+    <value>Export MusicXML score...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportMusicXml.</comment>
+  </data>
+  <data name="CommandFullNameExportLyrics" xml:space="preserve">
+    <value>Export lyrics as LRC...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportLyrics.</comment>
+  </data>
+  <data name="CommandFullNamePasteClipFile" xml:space="preserve">
+    <value>Paste MIDI 2.0 clip</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteClipFile.</comment>
+  </data>
+  <data name="CommandFullNamePasteStandardMidiFile" xml:space="preserve">
+    <value>Paste Standard MIDI file</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNamePasteMessages" xml:space="preserve">
+    <value>Paste MIDI message text...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteMessages.</comment>
+  </data>
+  <data name="CommandFullNamePasteHooktheory" xml:space="preserve">
+    <value>Paste Hooktheory song data</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteHooktheory.</comment>
+  </data>
+  <data name="CommandFullNamePasteChords" xml:space="preserve">
+    <value>Paste chords</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteChords.</comment>
+  </data>
+  <data name="CommandFullNamePastePatternSteps" xml:space="preserve">
+    <value>Paste pattern lane steps</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePastePatternSteps.</comment>
+  </data>
+  <data name="CommandFullNameDeleteArrangementSelection" xml:space="preserve">
+    <value>Delete arrangement selection</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: The Delete key in the arrangement. Edit > Delete is a different command with the name CommandNameDelete.</comment>
+  </data>
+  <data name="CommandFullNameAlwaysOnTopSetting" xml:space="preserve">
+    <value>Always on top setting</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: The setting's command. View > Always on top is a different command with the name AlwaysOnTopName.</comment>
+  </data>
+  <data name="CommandFullNameRomanNumerals" xml:space="preserve">
+    <value>Show chords as Roman numerals</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: View menu: RomanNumeralsHeader.</comment>
+  </data>
+  <data name="CommandFullNameKeyAndChords" xml:space="preserve">
+    <value>Key and chords row</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Sequence menu: CommandNameKeyAndChords. Shows or hides the row.</comment>
+  </data>
+  <data name="CommandNameLauncher" xml:space="preserve">
+    <value>Launcher</value>
+    <comment>Command name. Shown in the View menu, checked while the arrangement shows its clip launcher. Use the same word as LauncherToggle.Content.</comment>
+  </data>
+  <data name="CommandFullNameLauncher" xml:space="preserve">
+    <value>Clip launcher</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: View menu: CommandNameLauncher.</comment>
+  </data>
+  <data name="ActionHintClick" xml:space="preserve">
+    <value>Click</value>
+    <comment>In the status bar, what to do with the mouse on a toolbar button, as in "Click or Space: Play or stop".</comment>
+  </data>
+  <data name="CommandNameCommandPalette" xml:space="preserve">
+    <value>Command palette…</value>
+    <comment>Command name. Shown in the View menu. It opens a search box that finds and runs any command by name.</comment>
+  </data>
+  <data name="CommandFullNameCommandPalette" xml:space="preserve">
+    <value>Command palette</value>
+    <comment>The command's full name, in keyboard shortcut settings and messages. The search box that finds and runs any command by name.</comment>
+  </data>
+  <data name="CommandPaletteUnavailable" xml:space="preserve">
+    <value>The command palette can't open right now.</value>
+    <comment>Shown when the command palette couldn't open, such as while the window is closing.</comment>
+  </data>
+  <data name="CommandRequestListOnly" xml:space="preserve">
+    <value>This request can list commands but not run them.</value>
+    <comment>A script or another program sent a request to run a command, and it's only allowed to see which commands there are.</comment>
+  </data>
+  <data name="CommandRequestNever" xml:space="preserve">
+    <value>A script or another program can't run this command. It opens a dialog box, replaces the song, or reaches outside this window, such as to files, the clipboard or your settings.</value>
+    <comment>Why a request from a script or another program was refused.</comment>
+  </data>
+  <data name="CommandRequestEdits" xml:space="preserve">
+    <value>This command changes the song, and this request isn't allowed to change it.</value>
+    <comment>A script or another program that may only play and change the view asked to edit the song.</comment>
+  </data>
+  <data name="CommandRequestTarget" xml:space="preserve">
+    <value>This request is for a different window or song.</value>
+    <comment>A script or another program sent a request that named something other than this window's song.</comment>
+  </data>
+  <data name="CommandNotAvailableFirstMapPoint" xml:space="preserve">
+    <value>The first tempo or meter change can't be deleted.</value>
+  </data>
+  <data name="CommandNotAvailablePositionEntryOpen" xml:space="preserve">
+    <value>Go to position is already open.</value>
+  </data>
+  <data name="ShellClipEditorSlotHint" xml:space="preserve">
+    <value>Open a clip to edit it.</value>
+    <comment>Shown in an empty editor area restored from a pane layout.</comment>
+  </data>
+  <data name="ShellToolbarTitle" xml:space="preserve">
+    <value>Toolbar</value>
+  </data>
+  <data name="ShellToolbarGripName" xml:space="preserve">
+    <value>Move toolbar or open its menu</value>
+  </data>
+  <data name="ShellToolbarGripTip" xml:space="preserve">
+    <value>Drag to move the toolbar. Press Alt+Minus to open its menu.</value>
+  </data>
+  <data name="ShellArrangementTitle" xml:space="preserve">
+    <value>Arrangement</value>
+  </data>
+  <data name="ShellMixerTitle" xml:space="preserve">
+    <value>MIDI Mixer</value>
+  </data>
+  <data name="ShellLayouts" xml:space="preserve">
+    <value>Layouts</value>
+  </data>
+  <data name="ShellLoadLayout" xml:space="preserve">
+    <value>Load layout</value>
+  </data>
+  <data name="ShellResetLayout" xml:space="preserve">
+    <value>Reset to default layout</value>
+  </data>
+  <data name="ShellNoLayouts" xml:space="preserve">
+    <value>No saved layouts</value>
+  </data>
+  <data name="ShellLayoutLoadFailed" xml:space="preserve">
+    <value>The layout couldn't be loaded. Check that its file is available and readable.</value>
+  </data>
+  <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
+  <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
+  <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="ActionHintDrag" xml:space="preserve"><value>Drag</value></data>
+  <data name="ActionHintPress" xml:space="preserve"><value>Press and hold</value></data>
+  <data name="ActionHintDoubleClick" xml:space="preserve"><value>Double-click</value></data>
+  <data name="ActionHintRightClick" xml:space="preserve"><value>Right-click</value></data>
+  <data name="ActionHintCtrlClick" xml:space="preserve"><value>Ctrl+click</value></data>
+  <data name="ActionHintShiftClick" xml:space="preserve"><value>Shift+click</value></data>
+  <data name="ActionHintCtrlDrag" xml:space="preserve"><value>Ctrl+drag</value></data>
+  <data name="ActionHintShiftDrag" xml:space="preserve"><value>Shift+drag</value></data>
+  <data name="ActionHintAltDrag" xml:space="preserve"><value>Alt+drag (no snap)</value></data>
+  <data name="ActionHintFineDrag" xml:space="preserve"><value>Shift+drag (fine)</value></data>
+  <data name="ActionHintArrows" xml:space="preserve"><value>Arrow keys</value></data>
+  <data name="ActionHintEnterSpace" xml:space="preserve"><value>Enter or Space</value></data>
+  <data name="ActionHintWheel" xml:space="preserve"><value>Mouse wheel</value></data>
+  <data name="ActionHintDrawPoints" xml:space="preserve"><value>Draw automation</value></data>
+  <data name="ActionHintAddPoint" xml:space="preserve"><value>Add and move a point</value></data>
+  <data name="ActionHintMovePoint" xml:space="preserve"><value>Move a point</value></data>
+  <data name="ActionHintMovePointInTime" xml:space="preserve"><value>Move a point without changing its value</value></data>
+  <data name="ActionHintSelectChords" xml:space="preserve"><value>Select more chords</value></data>
+  <data name="ActionHintMoveKey" xml:space="preserve"><value>Move the key change</value></data>
+  <data name="ActionHintResizeChord" xml:space="preserve"><value>Change chord length</value></data>
+  <data name="ActionHintMoveChord" xml:space="preserve"><value>Move chords</value></data>
+  <data name="ActionHintBoxChords" xml:space="preserve"><value>Select chords in a box</value></data>
+  <data name="ActionHintEditKey" xml:space="preserve"><value>Add or edit a key change</value></data>
+  <data name="ActionHintEditChord" xml:space="preserve"><value>Add or edit a chord</value></data>
+  <data name="ActionHintMoveMeter" xml:space="preserve"><value>Move the meter change</value></data>
+  <data name="ActionHintEditMeter" xml:space="preserve"><value>Add or edit a meter change</value></data>
+  <data name="ActionHintMoveTag" xml:space="preserve"><value>Move the tag</value></data>
+  <data name="ActionHintRenameTag" xml:space="preserve"><value>Rename the tag</value></data>
+  <data name="ActionHintAddTag" xml:space="preserve"><value>Add a tag</value></data>
+  <data name="ActionHintAddTempoPoint" xml:space="preserve"><value>Add and move a tempo change</value></data>
+  <data name="ActionHintMoveTempoPoint" xml:space="preserve"><value>Move the tempo change</value></data>
+  <data name="ActionHintReturnToTimeline" xml:space="preserve"><value>Return this track to the timeline</value></data>
+  <data name="ActionHintSplitClip" xml:space="preserve"><value>Split the clip here</value></data>
+  <data name="ActionHintSelectClips" xml:space="preserve"><value>Select more clips</value></data>
+  <data name="ActionHintOpenClip" xml:space="preserve"><value>Open the clip editor</value></data>
+  <data name="ActionHintResizeClip" xml:space="preserve"><value>Change clip length</value></data>
+  <data name="ActionHintCopyClip" xml:space="preserve"><value>Copy clips</value></data>
+  <data name="ActionHintMoveClipInTrack" xml:space="preserve"><value>Move clips within this track</value></data>
+  <data name="ActionHintMoveClip" xml:space="preserve"><value>Move clips</value></data>
+  <data name="ActionHintBoxClips" xml:space="preserve"><value>Select clips in a box</value></data>
+  <data name="ActionHintCreateClip" xml:space="preserve"><value>Create a clip</value></data>
+  <data name="ActionHintOpenMenu" xml:space="preserve"><value>Open options</value></data>
+  <data name="ActionHintFinishTake" xml:space="preserve"><value>Finish recording at the next bar</value></data>
+  <data name="ActionHintRecordSlot" xml:space="preserve"><value>Record into this slot</value></data>
+  <data name="ActionHintLaunchClip" xml:space="preserve"><value>Launch the clip</value></data>
+  <data name="ActionHintPreviewSong" xml:space="preserve"><value>Preview audible tracks</value></data>
+  <data name="ActionHintMoveLoop" xml:space="preserve"><value>Move the loop</value></data>
+  <data name="ActionHintResizeLoop" xml:space="preserve"><value>Change loop length</value></data>
+  <data name="ActionHintMovePlayhead" xml:space="preserve"><value>Move the playhead</value></data>
+  <data name="ActionHintSetLoop" xml:space="preserve"><value>Set the loop</value></data>
+  <data name="ActionHintSelectTracks" xml:space="preserve"><value>Select tracks</value></data>
+  <data name="ActionHintMoveTracks" xml:space="preserve"><value>Reorder tracks</value></data>
+  <data name="ActionHintRowHeight" xml:space="preserve"><value>Change row height</value></data>
+  <data name="ActionHintResetRowHeight" xml:space="preserve"><value>Reset row height</value></data>
+  <data name="ActionHintMuteLane" xml:space="preserve"><value>Turn lane mute on or off</value></data>
+  <data name="ActionHintSoloLane" xml:space="preserve"><value>Turn lane solo on or off</value></data>
+  <data name="ActionHintAddLane" xml:space="preserve"><value>Add a lane</value></data>
+  <data name="ActionHintLaneTiming" xml:space="preserve"><value>Change lane timing</value></data>
+  <data name="ActionHintMoveLane" xml:space="preserve"><value>Reorder lanes</value></data>
+  <data name="ActionHintAccentStep" xml:space="preserve"><value>Turn step accent on or off</value></data>
+  <data name="ActionHintSlideStep" xml:space="preserve"><value>Turn step slide on or off</value></data>
+  <data name="ActionHintNudgeStep" xml:space="preserve"><value>Move the step earlier or later</value></data>
+  <data name="ActionHintStepLevel" xml:space="preserve"><value>Cycle step levels</value></data>
+  <data name="ActionHintEraseStep" xml:space="preserve"><value>Erase the step</value></data>
+  <data name="ActionHintDrawStep" xml:space="preserve"><value>Turn the step on</value></data>
+  <data name="ActionHintSelectStep" xml:space="preserve"><value>Select the step</value></data>
+  <data name="ActionHintStepVelocity" xml:space="preserve"><value>Change step velocity</value></data>
+  <data name="ActionHintDrawVelocity" xml:space="preserve"><value>Draw velocities</value></data>
+  <data name="ActionHintPreviewNotes" xml:space="preserve"><value>Preview notes without editing</value></data>
+  <data name="ActionHintNoteTools" xml:space="preserve"><value>Open note tools</value></data>
+  <data name="ActionHintRenameLane" xml:space="preserve"><value>Rename the lane</value></data>
+  <data name="ActionHintAuditionNote" xml:space="preserve"><value>Hear this note</value></data>
+  <data name="ActionHintScrollTime" xml:space="preserve"><value>Scroll along the clip</value></data>
+  <data name="ActionHintNoteVelocity" xml:space="preserve"><value>Change note velocity</value></data>
+  <data name="ActionHintStrumChord" xml:space="preserve"><value>Strum the chord</value></data>
+  <data name="ActionHintEraseNotes" xml:space="preserve"><value>Erase notes</value></data>
+  <data name="ActionHintSelectNotes" xml:space="preserve"><value>Select notes</value></data>
+  <data name="ActionHintCopyNotes" xml:space="preserve"><value>Copy selected notes</value></data>
+  <data name="ActionHintResizeNote" xml:space="preserve"><value>Change note start or end</value></data>
+  <data name="ActionHintMoveNotesInTime" xml:space="preserve"><value>Move notes without changing pitch</value></data>
+  <data name="ActionHintMoveNotes" xml:space="preserve"><value>Move notes</value></data>
+  <data name="ActionHintDrawNote" xml:space="preserve"><value>Draw a note</value></data>
+  <data name="ActionHintBoxNotes" xml:space="preserve"><value>Select notes in a box</value></data>
+  <data name="ActionHintDeleteNote" xml:space="preserve"><value>Delete this note</value></data>
+  <data name="ActionHintResetValue" xml:space="preserve"><value>Reset to the default value</value></data>
+  <data name="ActionHintMovePadFocus" xml:space="preserve"><value>Move between scene pads</value></data>
+  <data name="ActionHintRotateRing" xml:space="preserve"><value>Rotate the ring</value></data>
+  <data name="ActionHintMoveRange" xml:space="preserve"><value>Move the note range</value></data>
+  <data name="ActionHintResizeRange" xml:space="preserve"><value>Change the note range</value></data>
+  <data name="ActionHintRangeOctave" xml:space="preserve"><value>Move the range by an octave</value></data>
+  <data name="ActionHintArpLength" xml:space="preserve"><value>Change how long arpeggiator notes sound</value></data>
+  <data name="ActionHintStrumSpread" xml:space="preserve"><value>Change strum spread</value></data>
+  <data name="ActionHintStrumBend" xml:space="preserve"><value>Change the strum curve bend</value></data>
+  <data name="ActionHintMoveCapo" xml:space="preserve"><value>Move the capo</value></data>
+  <data name="ActionHintMoveNeckPosition" xml:space="preserve"><value>Move the playing position</value></data>
+  <data name="ActionHintChooseDrum" xml:space="preserve"><value>Choose or remove this drum</value></data>
+  <data name="ActionHintPaintCells" xml:space="preserve"><value>Paint cells on the first pass</value></data>
+  <data name="ActionHintShowPass" xml:space="preserve"><value>Show this pass</value></data>
+  <data name="ActionHintTranspose" xml:space="preserve"><value>Transpose the lit notes</value></data>
+  <data name="ActionHintMoveVelocityBand" xml:space="preserve"><value>Move the velocity range</value></data>
+  <data name="ActionHintResizeVelocityBand" xml:space="preserve"><value>Change the velocity range</value></data>
+  <data name="ActionHintReadOnlyRhythm" xml:space="preserve"><value>Show how to change this rhythm</value></data>
+  <data name="ActionHintPaintStrokes" xml:space="preserve"><value>Paint strokes</value></data>
+  <data name="ActionHintChooseStep" xml:space="preserve"><value>Choose a step</value></data>
+  <data name="ActionHintChangeStroke" xml:space="preserve"><value>Change the focused stroke</value></data>
+  <data name="ActionHintSoftLevel" xml:space="preserve"><value>Change the soft-stroke level</value></data>
+  <data name="ActionHintStrokeLevel" xml:space="preserve"><value>Change the stroke level</value></data>
+  <data name="ActionHintStrokeLength" xml:space="preserve"><value>Change how long notes sound</value></data>
+  <data name="ActionHintSelectEvent" xml:space="preserve"><value>Select the event</value></data>
+  <data name="ActionHintEditEventValue" xml:space="preserve"><value>Edit an event value</value></data>
+  <data name="ActionHintJumpEvent" xml:space="preserve"><value>Move playback to the event</value></data>
+  <data name="ActionHintDeleteEvents" xml:space="preserve"><value>Delete selected events</value></data>
+  <data name="ActionHintFindEvents" xml:space="preserve"><value>Find events</value></data>
+  <data name="ActionHintEnterF2" xml:space="preserve"><value>Enter or F2</value></data>
+  <data name="ActionHintEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="ActionHintCtrlEnter" xml:space="preserve"><value>Ctrl+Enter</value></data>
+  <data name="ActionHintDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="ActionHintCtrlF" xml:space="preserve"><value>Ctrl+F</value></data>
+  <data name="ActionHintLeftRight" xml:space="preserve"><value>Left or Right</value></data>
+  <data name="ActionHintShiftLeftRight" xml:space="preserve"><value>Shift+Left or Right (by ten)</value></data>
+  <data name="ActionHintUpDown" xml:space="preserve"><value>Up or Down</value></data>
+  <data name="ActionHintHoldEffect" xml:space="preserve"><value>Hold {0}</value></data>
+  <data name="ActionHintHoldEnterSpace" xml:space="preserve"><value>Hold Enter or Space</value></data>
+  <data name="ActionHintEditLyrics" xml:space="preserve"><value>Edit lyrics</value></data>
+  <data name="ActionHintSelectText" xml:space="preserve"><value>Select text</value></data>
+  <data name="ActionHintSaveCell" xml:space="preserve"><value>Save this value</value></data>
+  <data name="ActionHintCancelCell" xml:space="preserve"><value>Discard this edit</value></data>
+  <data name="ActionHintPreviousCell" xml:space="preserve"><value>Save and move to the previous value</value></data>
+  <data name="ActionHintNextCell" xml:space="preserve"><value>Save and move to the next value</value></data>
+  <data name="ActionHintAnotherRow" xml:space="preserve"><value>Save and move to another row</value></data>
+  <data name="ActionHintEscape" xml:space="preserve"><value>Esc</value></data>
+  <data name="ActionHintTab" xml:space="preserve"><value>Tab</value></data>
+  <data name="ActionHintShiftTab" xml:space="preserve"><value>Shift+Tab</value></data>
+  <data name="ActionHintEditText" xml:space="preserve"><value>Edit text</value></data>
+  <data name="ActionHintSelectAllText" xml:space="preserve"><value>Select all text</value></data>
+  <data name="ActionHintCopyText" xml:space="preserve"><value>Copy selected text</value></data>
+  <data name="ActionHintPasteText" xml:space="preserve"><value>Paste text</value></data>
+  <data name="ActionHintToggleSetting" xml:space="preserve"><value>Turn this setting on or off</value></data>
+  <data name="ActionHintChooseColor" xml:space="preserve"><value>Choose a color</value></data>
+  <data name="ActionHintSelectItem" xml:space="preserve"><value>Select this item</value></data>
+  <data name="ActionHintNavigateItems" xml:space="preserve"><value>Move between items</value></data>
+  <data name="ActionHintPoint" xml:space="preserve"><value>Point</value></data>
+  <data name="ActionHintSpace" xml:space="preserve"><value>Space</value></data>
+  <data name="ActionHintCtrlA" xml:space="preserve"><value>Ctrl+A</value></data>
+  <data name="ActionHintCtrlC" xml:space="preserve"><value>Ctrl+C</value></data>
+  <data name="ActionHintCtrlV" xml:space="preserve"><value>Ctrl+V</value></data>
+  <data name="ActionHintPatternTools" xml:space="preserve"><value>V / B / E</value></data>
+  <data name="ActionHintNoteToolsKeys" xml:space="preserve"><value>V / B / E / P</value></data>
+  <data name="ActionHintChooseTool" xml:space="preserve"><value>Select / draw / erase / preview</value></data>
+  <data name="ActionHintChoosePatternTool" xml:space="preserve"><value>Select / draw / erase</value></data>
+  <data name="ActionHintShiftUpDown" xml:space="preserve"><value>Shift+Up/Down</value></data>
+  <data name="ActionHintMoveNotesOctave" xml:space="preserve"><value>Move selected notes by an octave</value></data>
+  <data name="ActionHintMoveNotesByKeys" xml:space="preserve"><value>Move selected notes in time or pitch</value></data>
+  <data name="ActionHintCtrlAltDrag" xml:space="preserve"><value>Ctrl+Alt+drag</value></data>
+  <data name="ActionHintCopyNotesNoScale" xml:space="preserve"><value>Copy notes without scale snap</value></data>
+  <data name="ActionHintMoveNotesNoScale" xml:space="preserve"><value>Move notes without scale snap</value></data>
+  <data name="ActionHintDrawNoteNoScale" xml:space="preserve"><value>Draw a note without scale snap</value></data>
+  <data name="CommandNameInspectSequence" xml:space="preserve">
+    <value>Inspect the open song</value>
+  </data>
+  <data name="CommandDescriptionInspectSequence" xml:space="preserve">
+    <value>Read the song's name, document version, track, clip and scene counts, selection summary, and undo availability. Does not read files, open devices or change the song.</value>
+  </data>
+  <data name="McpCommandNotSupported" xml:space="preserve">
+    <value>This command isn't available through MCP. Only song inspection and commands verified to support undo are available.</value>
+  </data>
+  <data name="McpTypingHasFocus" xml:space="preserve">
+    <value>A typing box has focus. Finish typing and move focus to a sequence pane before running an MCP edit.</value>
+  </data>
+  <data name="SettingsTabMcp" xml:space="preserve"><value>MCP clients</value></data>
+  <data name="McpSettingsInvalid" xml:space="preserve"><value>MCP access is off because its saved settings couldn't be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value></data>
+  <data name="McpControlUnavailable" xml:space="preserve"><value>Another copy of MIDI Sequencer controls MCP access and saved approvals, even when access is off. This page is read-only. To use it here, close the other copies, then close and reopen this one.</value></data>
+  <data name="McpControlFailed" xml:space="preserve"><value>Windows couldn't reserve the MCP controls for this copy of MIDI Sequencer. Access is off here and no saved settings were changed. Close the other copies, then close and reopen this one.</value></data>
+  <data name="McpApprovalSaveFailed" xml:space="preserve"><value>Couldn't save the client approval. Access wasn't granted. Try again in Settings &gt; Assistance &gt; MCP clients.</value></data>
+  <data name="McpRevokeSaveFailed" xml:space="preserve"><value>MCP access is off in this app session, but changed approvals couldn't be saved. Saved approvals may return next time you open the app. Select Clear all saved approvals to try again.</value></data>
+  <data name="McpEnableFailed" xml:space="preserve"><value>MCP access couldn't be turned on. Another copy of MIDI Sequencer may already be accepting connections. Close that copy or try again.</value></data>
+  <data name="McpDisableSaveFailed" xml:space="preserve"><value>MCP access is off now, but that change couldn't be saved. It may turn on the next time you open the app. Select Clear all saved approvals to save access as off before closing.</value></data>
+  <data name="McpConnectionFailed" xml:space="preserve"><value>An MCP connection couldn't be handled. Turn MCP access off and on, then reconnect your client.</value></data>
+  <data name="McpPromptFailed" xml:space="preserve"><value>The MCP permission prompt couldn't open. Access wasn't granted. Close any open dialog and reconnect your client.</value></data>
+  <data name="ScriptRunTitle" xml:space="preserve"><value>Run script…</value></data>
+  <data name="ScriptPaneTitle" xml:space="preserve"><value>Script</value></data>
+  <data name="ScriptRunning" xml:space="preserve"><value>Script running</value></data>
+  <data name="EffectsPaneTitle" xml:space="preserve"><value>Performance effects</value></data>
+  <data name="ShellSettingsButtonName" xml:space="preserve"><value>Settings</value></data>
+  <data name="DeviceMastersTitle" xml:space="preserve"><value>Output masters</value></data>
+  <data name="DeviceMastersWarning" xml:space="preserve"><value>Controls the whole destination and may affect other apps or groups. Device support varies. Values are requests, not device readings. They aren't saved or undone.</value></data>
+  <data name="DeviceMasterRequested" xml:space="preserve"><value>Requested volume (%)</value></data>
+  <data name="DeviceMasterUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="DeviceMasterNameFormat" xml:space="preserve"><value>Requested master volume for {0}, {1}</value></data>
+  <data name="DeviceMasterUnavailable" xml:space="preserve"><value>This output port is no longer available for the volume request.</value></data>
+  <data name="DeviceMasterEmpty" xml:space="preserve"><value>No available output ports are in use.</value></data>
+  <data name="ScriptStopTitle" xml:space="preserve"><value>Stop script</value></data>
+  <data name="ScriptAlreadyOpen" xml:space="preserve"><value>Close the current script first.</value></data>
+  <data name="ScriptNotRunning" xml:space="preserve"><value>No script is running.</value></data>
+  <data name="ScriptSource" xml:space="preserve"><value>JavaScript</value></data>
+  <data name="ScriptRun" xml:space="preserve"><value>Run</value></data>
+  <data name="ScriptAllowEdits" xml:space="preserve"><value>Let this script edit the song</value></data>
+  <data name="ScriptInstructions" xml:space="preserve"><value>Paste a script you trust. It can control playback and change the view. Choose Edit &gt; Stop script to stop it. Changes already made stay in the song.</value></data>
+  <data name="ScriptDone" xml:space="preserve"><value>Script finished</value></data>
+  <data name="ScriptFailed" xml:space="preserve"><value>Script failed</value></data>
+  <data name="ScriptCanceled" xml:space="preserve"><value>Script stopped</value></data>
+  <data name="ScriptTimedOut" xml:space="preserve"><value>The script ran out of time.</value></data>
+  <data name="ScriptTooLarge" xml:space="preserve"><value>The script exceeded its size, output, or command limit.</value></data>
+  <data name="ScriptOutput" xml:space="preserve"><value>Script output</value></data>
 </root>

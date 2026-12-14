@@ -1,0 +1,10 @@
+{
+  "script": "load-syntax-error.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "A syntax error is a load error, in the engine's own words",
+      "loadError": "SyntaxError"
+    }
+  ]
+}

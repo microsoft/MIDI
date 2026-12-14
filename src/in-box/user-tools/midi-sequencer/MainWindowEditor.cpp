@@ -7,8 +7,12 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "StringResources.h"
+#include "VelocityValues.h"
+
+#include <limits>
 
 namespace res = ::midisequencer::resources;
 
@@ -20,75 +24,101 @@ namespace winrt::midisequencer::implementation
         constexpr double MinimumArrangeHeight = 220.0;
         constexpr auto DoubleClickTime = std::chrono::milliseconds{ 450 };
 
-        // "41,287 (63%)": the value as stored or as MIDI 1.0, with how loud that is.
-        std::wstring VelocityText(uint16_t velocity, seq::ValueDisplay display)
+        // "41,287", "80.01" or "63.00%": a velocity the way the High-resolution values setting
+        // shows it. Only the text changes, never the velocity.
+        std::wstring VelocityText(_In_ uint16_t velocity)
         {
-            auto const percent = static_cast<int32_t>(std::lround(static_cast<double>(velocity) * 100.0 / 65535.0));
-
-            switch (display)
-            {
-            case seq::ValueDisplay::Midi1:
-                return std::format(L"{} ({}%)", seq::ScaleDown(velocity, 16, 7), percent);
-
-            case seq::ValueDisplay::Percent:
-                return std::format(L"{:.1f}%", static_cast<double>(velocity) * 100.0 / 65535.0);
-
-            default:
-            {
-                auto digits = std::to_wstring(velocity);
-
-                for (auto at = static_cast<int32_t>(digits.size()) - 3; at > 0; at -= 3)
-                {
-                    digits.insert(static_cast<size_t>(at), 1, L',');
-                }
-
-                return std::format(L"{} ({}%)", digits, percent);
-            }
-            }
+            auto const shown = seq::ShowHighResolutionValue(velocity, seq::VelocityMaximum, midiapp::valuedisplay::Format());
+            return shown.PercentSign ? std::wstring{ res::FormatString(L"HighResolutionPercentFormat", shown.Number) } : shown.Number;
         }
     }
 
     _Use_decl_annotations_
-    void MainWindow::OpenClipInEditor(std::wstring clipId, std::wstring trackId) noexcept
+    void MainWindow::OpenClipInEditor(std::wstring clipId, std::wstring trackId, seq::PlacementId placement) noexcept
     {
+        auto stage = L"finishPreviousEdit";
+        seq::TraceOperation(L"clip.openEditor", L"begin");
         try
         {
+            auto const owner = get_strong();
             // Words still being typed into the clip that's open now are kept before it changes.
             if (m_editorClipId != clipId)
             {
                 FlushGeneratorText();
             }
 
-            auto const clip = seq::FindClip(m_doc, clipId);
-
-            if (clip == nullptr)
+            if (m_clipEditors.Document() != m_document.Id())
             {
+                m_clipEditors.Reset(m_document.Id());
+            }
+            auto const changed = m_editorClipId != clipId;
+            if (changed) { SaveClipEditorView(); }
+
+            stage = L"openTarget";
+            auto const problem = m_clipEditors.Open(m_doc, { m_document.Id(), clipId, trackId, placement });
+            if (problem != seq::StaleReason::None)
+            {
+                auto const result = seq::CommandStale(problem);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"clip.openEditor", result).c_str());
+                ShowMessage(res::GetString(result.MessageKey));
                 return;
             }
+            auto const navigation = m_editorNavigation;
+            if (changed) { StopEditorPreview(); }
+            auto const opened = m_clipEditors.Capture(m_document.Id(), clipId);
+            trackId = opened.Context.TrackId;
 
-            auto const changed = m_editorClipId != clipId;
+            // Replacing shell content can synchronously navigate again. The legacy widgets still show
+            // the previous clip, so its ids stay until those widgets show this one.
+            stage = L"reconcilePanes";
+            ReconcileClipEditorPanes();
+            if (navigation != m_editorNavigation || !m_clipEditors.FindTarget(opened)) { return; }
 
-            // What another clip's preview started doesn't go on under this one.
-            if (changed)
-            {
-                StopEditorPreview();
-            }
+            // Only publishing a target supersedes an outer navigation. An aborted Open must not
+            // suppress an outer Close's widget cleanup.
+            m_editorClipId = std::move(clipId);
+            m_editorTrackId = std::move(trackId);
+            auto const publishedNavigation = ++m_editorNavigation;
 
-            m_editorClipId = clipId;
-            m_editorTrackId = trackId;
-
+            stage = L"refreshLegacyView";
             EditorPanel().Visibility(xaml::Visibility::Visible);
 
-            RefreshEditor();
-
-            if (changed && m_editorCanvas != nullptr && m_editorCanvas.ActualHeight() > 1)
+            if (changed)
             {
-                OpenRollView();
+                RestoreClipEditorView();
+            }
+            else
+            {
+                RefreshEditor();
             }
 
-            InvalidateEditor();
+            if (m_closing || publishedNavigation != m_editorNavigation || !m_clipEditors.FindTarget(opened)) { return; }
+            try
+            {
+                stage = L"publishTarget";
+                auto publish = m_publishClipEditorPane;
+                if (publish) { publish(opened); }
+                seq::TraceOperation(L"clip.openEditor", L"publicationReturned");
+            }
+            catch (winrt::hresult_error const& ex)
+            {
+                seq::TraceOperationFailure(L"clip.openEditor", stage, static_cast<HRESULT>(ex.code()));
+                MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to publish a clip editor target to the shell.");
+            }
+            catch (...)
+            {
+                seq::TraceOperationFailure(L"clip.openEditor", stage, LOG_CAUGHT_EXCEPTION());
+            }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a clip in the editor.")
+        catch (winrt::hresult_error const& ex)
+        {
+            seq::TraceOperationFailure(L"clip.openEditor", stage, static_cast<HRESULT>(ex.code()));
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to open a clip in the editor.");
+        }
+        catch (...)
+        {
+            seq::TraceOperationFailure(L"clip.openEditor", stage, LOG_CAUGHT_EXCEPTION());
+        }
     }
 
     void MainWindow::CloseEditor() noexcept
@@ -104,8 +134,14 @@ namespace winrt::midisequencer::implementation
                 m_auditioning.reset();
             }
 
+            // Clear the ids first, so no save during the shell update can write the closed widgets to
+            // a tab, including one reopened for the same clip.
+            auto const closed = m_clipEditors.Close(m_document.Id(), m_editorClipId);
             m_editorClipId.clear();
             m_editorTrackId.clear();
+            auto const navigation = ++m_editorNavigation;
+            if (closed) { ReconcileClipEditorPanes(); }
+            if (navigation != m_editorNavigation) { return; }
             m_roll.SetClip(nullptr, seq::Color{});
             m_pattern.SetClip(nullptr, seq::Color{});
             m_clipLanes.SetClip(nullptr, seq::Color{});
@@ -113,19 +149,19 @@ namespace winrt::midisequencer::implementation
             // The mixer keeps the panel while it's shown.
             EditorPanel().Visibility(MixerShown() ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the editor.")
     }
 
-    void MainWindow::RefreshEditor() noexcept
+    void ClipEditorController::RefreshEditor() noexcept
     {
         try
         {
-            if (m_editorClipId.empty())
+            if (ClipId().empty())
             {
                 return;
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
@@ -139,7 +175,14 @@ namespace winrt::midisequencer::implementation
             // The clip list may have moved since the last edit, so the editor always gets the
             // clip again from the sequence.
             m_roll.SetClip(clip, color);
-            m_roll.SetMeter(&m_doc.Meter);
+            if (m_owner && m_selectionVersion != App().m_version)
+            {
+                m_selectionVersion = App().m_version;
+                auto notes = m_roll.Selection();
+                seq::KeepExistingEditorNotes(notes, clip->Notes);
+                if (notes.size() != m_roll.Selection().size()) { m_roll.SetSelection(std::move(notes)); }
+            }
+            m_roll.SetMeter(&App().m_doc.Meter);
             UpdateRollScale(*clip);
             m_pattern.SetClip(clip, color);
 
@@ -147,13 +190,25 @@ namespace winrt::midisequencer::implementation
             // as it is now, with a selection that's still there.
             m_clipLanes.SetClip(clip->Kind == seq::ClipKind::Notes ? clip : nullptr, color);
 
+            // A change elsewhere in the song can move the clip in memory. Rebind the canvases
+            // above, but do not replace a text box while the user is still typing into it.
+            if (m_owner && HasFocusedField())
+            {
+                m_refreshAfterField = true;
+                InvalidateEditor();
+                return;
+            }
+            m_refreshAfterField = false;
             UpdateEditorHeader();
 
             // A generator's drawings go with it.
-            if (!EditorShowsGenerator() && !m_generatorCanvases.empty())
+            if (!EditorShowsGenerator() && (!m_generatorCanvases.empty() || !m_generatorTiles.empty() || m_generatorRecovery.has_value()))
             {
-                GeneratorBody().Children().Clear();
+                DropGeneratorRecovery();
+                Widgets().GeneratorBody.Children().Clear();
                 m_generatorCanvases.clear();
+                m_generatorTiles.clear();
+                m_generatorFields.clear();
                 m_ringRows.clear();
                 m_ringCanvas = nullptr;
                 m_passCaption = nullptr;
@@ -181,24 +236,24 @@ namespace winrt::midisequencer::implementation
 
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to refresh the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the editor.")
     }
 
-    seq::Track const* MainWindow::EditorTrack() const noexcept
+    seq::Track const* ClipEditorController::EditorTrack() const noexcept
     {
-        if (m_editorTrackId.empty())
+        if (TrackId().empty())
         {
             return nullptr;
         }
 
-        return seq::FindTrack(m_doc, m_editorTrackId);
+        return seq::FindTrack(App().m_doc, TrackId());
     }
 
-    void MainWindow::UpdateEditorHeader() noexcept
+    void ClipEditorController::UpdateEditorHeader() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
@@ -208,7 +263,7 @@ namespace winrt::midisequencer::implementation
             auto const track = EditorTrack();
             auto const color = clip->Color.has_value() ? seq::FromRgb(*clip->Color) : seq::FromRgb(track != nullptr ? track->Color : 0x60CDFF);
 
-            EditorClipName().Text(winrt::hstring{ clip->Name });
+            Widgets().EditorClipName.Text(winrt::hstring{ clip->Name });
 
             // The clip's kind in its color: the same symbol as its slot in the launcher.
             auto kindIcon = seq::MakeClipIcon(seq::IconFor(*clip));
@@ -218,21 +273,21 @@ namespace winrt::midisequencer::implementation
                 font.FontSize(16);
             }
 
-            kindIcon.Foreground(BrushFor(color));
-            EditorKindMark().Content(kindIcon);
+            kindIcon.Foreground(App().BrushFor(color));
+            Widgets().EditorKindMark.Content(kindIcon);
 
             switch (clip->Kind)
             {
             case seq::ClipKind::Pattern:
-                EditorKindChip().Text(res::GetString(clip->Pattern.has_value() && clip->Pattern->Mode == seq::PatternMode::Melodic ? L"ClipKindPatternMelodic" : L"ClipKindPattern"));
+                Widgets().EditorKindChip.Text(res::GetString(clip->Pattern.has_value() && clip->Pattern->Mode == seq::PatternMode::Melodic ? L"ClipKindPatternMelodic" : L"ClipKindPattern"));
                 break;
 
             case seq::ClipKind::Generator:
-                EditorKindChip().Text(res::GetString(L"ClipKindGenerator"));
+                Widgets().EditorKindChip.Text(res::GetString(L"ClipKindGenerator"));
                 break;
 
             default:
-                EditorKindChip().Text(res::GetString(L"ClipKindNotes"));
+                Widgets().EditorKindChip.Text(res::GetString(L"ClipKindNotes"));
                 break;
             }
 
@@ -241,46 +296,42 @@ namespace winrt::midisequencer::implementation
             auto const generator = clip->Kind == seq::ClipKind::Generator && clip->Generator.has_value();
             auto const visible = [](bool show) { return show ? xaml::Visibility::Visible : xaml::Visibility::Collapsed; };
 
-            NotesTools().Visibility(visible(!pattern && !generator));
-            NoteToolbar().Visibility(visible(!pattern && !generator));
-            PatternTools().Visibility(visible(pattern));
-            PatternToolbar().Visibility(visible(pattern));
-            GeneratorTools().Visibility(visible(generator));
-            PatternActions().Visibility(visible(pattern || generator));
+            Widgets().NotesTools.Visibility(visible(!pattern && !generator));
+            Widgets().NoteToolbar.Visibility(visible(!pattern && !generator));
+            Widgets().PatternTools.Visibility(visible(pattern));
+            Widgets().PatternToolbar.Visibility(visible(pattern));
+            Widgets().GeneratorTools.Visibility(visible(generator));
+            Widgets().PatternActions.Visibility(visible(pattern || generator));
 
             // A generator has its seed on the right with its own new seed button (comp 4), and its
             // length is in the header already. An arpeggiator only uses a seed for a random order.
             auto const seeded = generator && (clip->Generator->Type != seq::GeneratorType::Arpeggiator || clip->Generator->ArpOrder == seq::ArpeggiatorOrder::Random) &&
                 (clip->Generator->Type != seq::GeneratorType::BlockChords || seq::GeneratorUsesSeed(*clip->Generator));
-            GeneratorSeedTools().Visibility(visible(seeded));
-            PatternVaryButton().Visibility(visible(pattern));
-            PatternTemplatesButton().Visibility(visible(pattern));
-            EditorLengthChipFrame().Visibility(visible(!generator));
+            Widgets().GeneratorSeedTools.Visibility(visible(seeded));
+            Widgets().PatternVaryButton.Visibility(visible(pattern));
+            Widgets().PatternTemplatesButton.Visibility(visible(pattern));
+            Widgets().EditorLengthChipFrame.Visibility(visible(!generator));
 
             // A pattern's length comes from its steps, so only a notes clip's opens to change.
-            EditorLengthButton().IsEnabled(!pattern);
+            Widgets().EditorLengthButton.IsEnabled(!pattern);
 
             // A Strum's and Block chords' step sits with their patterns. An arpeggiator's is its
             // rate, here in the header next to the length (comp 12).
             auto const arpeggiator = generator && clip->Generator->Type == seq::GeneratorType::Arpeggiator;
             auto const ownStep = generator && (clip->Generator->Type == seq::GeneratorType::Strum || clip->Generator->Type == seq::GeneratorType::BlockChords);
-            GeneratorStepSizeText().Visibility(visible(!ownStep));
-            GeneratorStepSizeCombo().Visibility(visible(!ownStep));
-            GeneratorStepSizeText().Text(res::GetString(arpeggiator ? L"ArpRate" : L"GeneratorEachStep"));
-            automation::AutomationProperties::SetName(GeneratorStepSizeCombo(), res::GetString(arpeggiator ? L"ArpRateName" : L"GeneratorEachStepName"));
+            Widgets().GeneratorStepSizeText.Visibility(visible(!ownStep));
+            Widgets().GeneratorStepSizeCombo.Visibility(visible(!ownStep));
+            Widgets().GeneratorStepSizeText.Text(res::GetString(arpeggiator ? L"ArpRate" : L"GeneratorEachStep"));
+            automation::AutomationProperties::SetName(Widgets().GeneratorStepSizeCombo, res::GetString(arpeggiator ? L"ArpRateName" : L"GeneratorEachStepName"));
 
             // A generator's settings take the canvas's place. The panel's background lets the
             // canvas show through, so the canvas goes away rather than sitting under it.
-            GeneratorPanel().Visibility(visible(generator));
-            EditorCanvasHost().Visibility(visible(!generator));
+            Widgets().GeneratorPanel.Visibility(visible(generator));
+            Widgets().EditorCanvasHost.Visibility(visible(!generator));
 
             // Everything a generator has is in its own panel (comp 4), so it gets the width.
-            EditorInspector().Visibility(visible(!generator));
-            EditorInspectorColumn().Width(xaml::GridLength{ generator ? 0.0 : 236.0, xaml::GridUnitType::Pixel });
-
-            // Their headers are full. Their inspectors still show velocity the way chosen here.
-            ValuesAsLabel().Visibility(visible(!pattern && !generator));
-            ValuesAsCombo().Visibility(visible(!pattern && !generator));
+            Widgets().EditorInspector.Visibility(visible(!generator));
+            Widgets().EditorInspectorColumn.Width(xaml::GridLength{ generator ? 0.0 : 236.0, xaml::GridUnitType::Pixel });
 
             if (m_editorCanvas != nullptr)
             {
@@ -289,7 +340,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // Bars and beats, in the meter at the start.
-            auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
+            auto const& meter = App().m_doc.Meter.empty() ? seq::MeterChange{} : App().m_doc.Meter.front();
             auto const perBar = seq::TicksPerBar(meter);
             auto const perBeat = seq::TicksPerBeat(meter);
             auto const bars = clip->Length / perBar;
@@ -311,42 +362,41 @@ namespace winrt::midisequencer::implementation
                 length = res::FormatString(L"ClipLoopsFormat", std::wstring{ length });
             }
 
-            EditorLengthChip().Text(length);
+            Widgets().EditorLengthChip.Text(length);
 
             UpdateFollowKeyToggle(*clip);
 
-            auto const uses = seq::CountClipUses(m_doc, clip->Id);
-            EditorUsesChip().Visibility(uses > 1 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            EditorUsesText().Text(res::FormatString(L"ClipUsesFormat", uses));
+            auto const uses = seq::CountClipUses(App().m_doc, clip->Id);
+            Widgets().EditorUsesChip.Visibility(uses > 1 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            Widgets().EditorUsesText.Text(res::FormatString(L"ClipUsesFormat", uses));
 
-            EditorSelectToggle().IsChecked(m_roll.Tool() == seq::RollTool::Select);
-            EditorDrawToggle().IsChecked(m_roll.Tool() == seq::RollTool::Draw);
-            EditorEraseToggle().IsChecked(m_roll.Tool() == seq::RollTool::Erase);
-            EditorPreviewToggle().IsChecked(m_roll.Tool() == seq::RollTool::Preview);
-            NoteStrumToggle().IsChecked(m_roll.Tool() == seq::RollTool::Strum);
+            Widgets().EditorSelectToggle.IsChecked(m_roll.Tool() == seq::RollTool::Select);
+            Widgets().EditorDrawToggle.IsChecked(m_roll.Tool() == seq::RollTool::Draw);
+            Widgets().EditorEraseToggle.IsChecked(m_roll.Tool() == seq::RollTool::Erase);
+            Widgets().EditorPreviewToggle.IsChecked(m_roll.Tool() == seq::RollTool::Preview);
+            Widgets().NoteStrumToggle.IsChecked(m_roll.Tool() == seq::RollTool::Strum);
 
-            auto const grid = SnapGrid();
-            EditorQuantizeButton().Content(winrt::box_value(grid > 0 ? res::GetString(L"EditorQuantizeToGrid") : res::GetString(L"EditorQuantizeSixteenths")));
+            auto const grid = App().SnapGrid();
+            Widgets().EditorQuantizeButton.Content(winrt::box_value(grid > 0 ? res::GetString(L"EditorQuantizeToGrid") : res::GetString(L"EditorQuantizeSixteenths")));
 
-            auto const destination = track != nullptr ? DescribeDestination(*track) : std::wstring{};
+            auto const destination = track != nullptr ? App().DescribeDestination(*track) : std::wstring{};
             auto const keyboardName = res::FormatString(L"EditorKeyboardNameFormat", destination);
-            automation::AutomationProperties::SetName(EditorKeyboardButton(), keyboardName);
-            controls::ToolTipService::SetToolTip(EditorKeyboardButton(), winrt::box_value(keyboardName));
+            automation::AutomationProperties::SetName(Widgets().EditorKeyboardButton, keyboardName);
+            controls::ToolTipService::SetToolTip(Widgets().EditorKeyboardButton, winrt::box_value(keyboardName));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the editor header.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the editor header.")
     }
 
-    void MainWindow::UpdateNoteInspector() noexcept
+    void ClipEditorController::UpdateNoteInspector() noexcept
     {
         try
         {
             // The toolbar above the roll says how many notes its tools will change.
             UpdateNoteToolbar();
 
-            auto const body = NoteInspectorBody();
+            auto const body = Widgets().NoteInspectorBody;
             body.Children().Clear();
 
-            auto const display = seq::AppSettings::Current().ValuesAs();
             auto const& selection = m_roll.Selection();
 
             // Positions in the song, as the roll's ruler counts them.
@@ -360,13 +410,13 @@ namespace winrt::midisequencer::implementation
                 row.Margin(xaml::Thickness{ 0, 2, 0, 2 });
 
                 controls::TextBlock name{};
-                name.Style(RootGrid().Resources().Lookup(winrt::box_value(L"InspectorKeyStyle")).as<xaml::Style>());
+                name.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"InspectorKeyStyle")).as<xaml::Style>());
                 name.Text(key);
                 name.Width(92);
                 row.Children().Append(name);
 
                 controls::TextBlock text{};
-                text.Style(RootGrid().Resources().Lookup(winrt::box_value(L"InspectorValueStyle")).as<xaml::Style>());
+                text.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"InspectorValueStyle")).as<xaml::Style>());
                 text.Text(winrt::hstring{ value });
                 row.Children().Append(text);
 
@@ -379,19 +429,19 @@ namespace winrt::midisequencer::implementation
                 note.Text(text);
                 note.FontSize(12);
                 note.TextWrapping(xaml::TextWrapping::Wrap);
-                note.Foreground(BrushFor(m_palette.Text3));
+                note.Foreground(App().BrushFor(App().m_palette.Text3));
                 note.Margin(xaml::Thickness{ 0, 2, 0, 8 });
                 body.Children().Append(note);
             };
 
             if (selection.empty())
             {
-                NoteInspectorTitle().Text(res::GetString(L"NoteInspectorNone"));
+                Widgets().NoteInspectorTitle.Text(res::GetString(L"NoteInspectorNone"));
                 addNote(res::GetString(L"NoteInspectorHint"));
 
-                if (auto const clip = seq::FindClip(m_doc, m_editorClipId); clip != nullptr)
+                if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr)
                 {
-                    addNote(ClipCountsText(*clip));
+                    addNote(App().ClipCountsText(*clip));
                 }
 
                 return;
@@ -401,7 +451,7 @@ namespace winrt::midisequencer::implementation
             {
                 auto const& note = selection.front();
 
-                NoteInspectorTitle().Text(res::GetString(L"NoteInspectorOne"));
+                Widgets().NoteInspectorTitle.Text(res::GetString(L"NoteInspectorOne"));
                 addRow(res::GetString(L"NoteFieldNote"), seq::NoteLabel(note.Number));
 
                 // Where the song's key moves it, for a clip that follows the key (MainWindowAsPlayed.cpp).
@@ -409,10 +459,10 @@ namespace winrt::midisequencer::implementation
                 {
                     addRow(res::GetString(L"NoteFieldPlaysAs"), *plays);
                 }
-                addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(m_doc.Meter, songStart + note.Tick));
+                addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(App().m_doc.Meter, songStart + note.Tick));
                 addRow(res::GetString(L"NoteFieldLength"), seq::LengthLabel(note.Length));
-                addRow(res::GetString(L"NoteFieldVelocity"), VelocityText(note.Velocity, display));
-                addRow(res::GetString(L"NoteFieldRelease"), VelocityText(note.ReleaseVelocity, display));
+                addRow(res::GetString(L"NoteFieldVelocity"), VelocityText(note.Velocity));
+                addRow(res::GetString(L"NoteFieldRelease"), VelocityText(note.ReleaseVelocity));
                 addRow(res::GetString(L"NoteFieldChannel"), std::to_wstring(static_cast<uint32_t>(note.Channel) + 1));
                 addRow(res::GetString(L"NoteFieldChance"), std::to_wstring(note.Chance) + L"%");
 
@@ -424,7 +474,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            NoteInspectorTitle().Text(res::FormatString(L"NoteInspectorManyFormat", selection.size()));
+            Widgets().NoteInspectorTitle.Text(res::FormatString(L"NoteInspectorManyFormat", selection.size()));
 
             auto lowest = selection.front().Number;
             auto highest = selection.front().Number;
@@ -444,22 +494,48 @@ namespace winrt::midisequencer::implementation
             }
 
             addRow(res::GetString(L"NoteFieldRange"), seq::NoteLabel(lowest) + L" \u2013 " + seq::NoteLabel(highest));
-            addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(m_doc.Meter, songStart + start));
+            addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(App().m_doc.Meter, songStart + start));
             addRow(res::GetString(L"NoteFieldLength"), seq::LengthLabel(end - start));
-            addRow(res::GetString(L"NoteFieldVelocity"), quietest == loudest ? VelocityText(quietest, display) : VelocityText(quietest, display) + L" \u2013 " + VelocityText(loudest, display));
+            addRow(res::GetString(L"NoteFieldVelocity"), quietest == loudest ? VelocityText(quietest) : VelocityText(quietest) + L" \u2013 " + VelocityText(loudest));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the selected notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected notes.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplyRollEdit(std::optional<seq::RollEdit> edit) noexcept
+    seq::CommandResult MainWindow::ApplyRollEdit(std::optional<seq::RollEdit> edit, std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            if (!edit.has_value() || (edit->Removed.empty() && edit->Added.empty()) || m_editorClipId.empty())
+            auto clipId = m_editorClipId;
+            if (context)
             {
-                InvalidateEditor();
-                return;
+                auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                    { .Document = context->Document, .Version = context->DocumentVersion });
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+                if (!context->Editor) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                if (context->Editor->Document != context->Document) { return seq::CommandStale(seq::StaleReason::DocumentChanged); }
+
+                clipId = context->Editor->ClipId;
+                auto const clip = seq::FindClip(m_doc, clipId);
+                if (!clip || clip->Kind != seq::ClipKind::Notes ||
+                    (!context->Editor->TrackId.empty() && !seq::FindTrack(m_doc, context->Editor->TrackId)))
+                {
+                    return seq::CommandStale(seq::StaleReason::ObjectGone);
+                }
+                if (context->Editor->Placement != seq::NoPlacementId)
+                {
+                    auto const placed = seq::ResolvePlacement(m_doc, m_document.Id(),
+                        { context->Document, context->Editor->Placement }, context->Editor->TrackId);
+                    if (!placed.Resolved()) { return seq::CommandStale(placed.Problem); }
+                    auto const track = seq::FindTrack(m_doc, placed.Where.TrackId);
+                    if (track->Timeline[placed.Where.Index].ClipId != clipId) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                }
+            }
+
+            if (!edit.has_value() || (edit->Removed.empty() && edit->Added.empty()) || clipId.empty())
+            {
+                if (clipId == m_editorClipId) { InvalidateEditor(); }
+                return seq::CommandDone();
             }
 
             if (m_readOnly)
@@ -468,25 +544,30 @@ namespace winrt::midisequencer::implementation
             }
 
             auto added = edit->Added;
+            auto const name = edit->Name.empty() ? std::wstring{ res::GetString(L"UndoEditNotes") } : edit->Name;
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeNoteChange(m_editorClipId, std::move(edit->Removed), std::move(edit->Added)));
+            changes.push_back(seq::MakeNoteChange(clipId, std::move(edit->Removed), std::move(edit->Added)));
 
-            m_undo.ApplyAndCommit(m_doc, edit->Name.empty() ? std::wstring{ res::GetString(L"UndoEditNotes") } : edit->Name, std::move(changes));
+            m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
+            if (ShowRefusedEdit())
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The note edit was refused.");
+            }
             DocumentChanged();
 
-            m_roll.SetSelection(std::move(added));
-            UpdateNoteInspector();
-            InvalidateEditor();
+            SelectEditedNotes(clipId, std::move(added), context ? context->Editing.get() : nullptr);
+            return seq::CommandDone(name);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the notes.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Applying the note edit threw.");
     }
 
-    void MainWindow::InvalidateEditor() noexcept
+    void ClipEditorController::InvalidateEditor() noexcept
     {
         try
         {
-            if (m_editorCanvas == nullptr || m_editorClipId.empty())
+            if (m_editorCanvas == nullptr || ClipId().empty())
             {
                 return;
             }
@@ -496,29 +577,27 @@ namespace winrt::midisequencer::implementation
             int64_t playhead{ -1 };
             uint64_t pass{ 0 };
 
-            if (auto const clip = seq::FindClip(m_doc, m_editorClipId); clip != nullptr && clip->Length > 0)
+            if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr && clip->Length > 0)
             {
-                auto view = m_launchViews.find(m_editorTrackId);
+                auto view = App().m_launchViews.find(TrackId());
 
-                if (view != m_launchViews.end() && view->second.Mode == seq::TrackPlayMode::Clip)
+                if (view != App().m_launchViews.end() && view->second.Mode == seq::TrackPlayMode::Clip)
                 {
-                    if (view->second.ClipId == m_editorClipId)
+                    if (view->second.ClipId == ClipId())
                     {
                         playhead = static_cast<int64_t>(view->second.Progress * static_cast<double>(clip->Length));
                         pass = view->second.Pass;
                     }
                 }
-                else if (auto const track = EditorTrack(); track != nullptr)
+                else if (auto const tab = App().m_clipEditors.Find(App().m_document.Id(), ClipId()))
                 {
-                    for (auto const& placement : track->Timeline)
+                    if (auto const placement = tab->PlaybackPlacement(App().m_doc); placement && App().m_position >= placement->Tick)
                     {
-                        auto const length = placement.Length > 0 ? placement.Length : clip->Length;
-
-                        if (placement.ClipId == m_editorClipId && m_position >= placement.Tick && m_position < placement.Tick + length)
+                        auto const offset = App().m_position - placement->Tick;
+                        if (offset < (placement->Length > 0 ? placement->Length : clip->Length))
                         {
-                            playhead = (m_position - placement.Tick) % clip->Length;
-                            pass = static_cast<uint64_t>((m_position - placement.Tick) / clip->Length);
-                            break;
+                            playhead = offset % clip->Length;
+                            pass = static_cast<uint64_t>(offset / clip->Length);
                         }
                     }
                 }
@@ -528,7 +607,7 @@ namespace winrt::midisequencer::implementation
             FollowRollPlayhead(playhead);
 
             // The pattern editor marks the playing step only while it plays.
-            m_pattern.SetPlayhead(m_engine != nullptr && m_engine->IsPlaying() ? playhead : -1, pass);
+            m_pattern.SetPlayhead(App().m_engine != nullptr && App().m_engine->IsPlaying() ? playhead : -1, pass);
             m_editorCanvas.Invalidate();
 
             // So do a generator's drawings.
@@ -550,7 +629,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- pointer and keys
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorPressed(input::PointerRoutedEventArgs const& args)
+    void ClipEditorController::OnEditorPressed(input::PointerRoutedEventArgs const& args)
     {
         try
         {
@@ -570,10 +649,10 @@ namespace winrt::midisequencer::implementation
             m_editorCanvas.Focus(xaml::FocusState::Pointer);
 
             // Delete now means the notes, not a point picked on the timeline.
-            if (m_selectedLanePoint != SIZE_MAX || m_selectedTempoPoint != SIZE_MAX)
+            if (App().m_selectedLanePoint != SIZE_MAX || App().m_selectedTempoPoint != SIZE_MAX)
             {
-                ClearAutomationSelection();
-                InvalidateArrange();
+                App().ClearAutomationSelection();
+                App().InvalidateArrange();
             }
 
             auto const point = args.GetCurrentPoint(m_editorCanvas);
@@ -679,11 +758,11 @@ namespace winrt::midisequencer::implementation
             m_editorCanvas.CapturePointer(args.Pointer());
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click in the editor.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorMoved(input::PointerRoutedEventArgs const& args)
+    void ClipEditorController::OnEditorMoved(input::PointerRoutedEventArgs const& args)
     {
         try
         {
@@ -759,11 +838,11 @@ namespace winrt::midisequencer::implementation
             auto const overRuler = m_roll.HasClip() && position.Y < seq::PianoRoll::RulerHeight && position.X >= seq::PianoRoll::KeysWidth;
             ShowEditorSizing(overRuler || (!control && m_roll.IsOverNoteEdge(position)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a drag in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a drag in the editor.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowEditorSizing(bool sizing) noexcept
+    void ClipEditorController::ShowEditorSizing(bool sizing) noexcept
     {
         try
         {
@@ -792,7 +871,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorReleased(input::PointerRoutedEventArgs const& args)
+    void ClipEditorController::OnEditorReleased(input::PointerRoutedEventArgs const& args)
     {
         // First, so a preview stops whatever else goes wrong here.
         if (m_editorPreviewing)
@@ -862,11 +941,11 @@ namespace winrt::midisequencer::implementation
                 InvalidateEditor();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a gesture in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a gesture in the editor.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorWheel(input::PointerRoutedEventArgs const& args)
+    void ClipEditorController::OnEditorWheel(input::PointerRoutedEventArgs const& args)
     {
         try
         {
@@ -876,11 +955,11 @@ namespace winrt::midisequencer::implementation
                 args.Handled(true);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the editor.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorKeyDown(input::KeyRoutedEventArgs const& args)
+    void ClipEditorController::OnEditorKeyDown(input::KeyRoutedEventArgs const& args)
     {
         try
         {
@@ -928,7 +1007,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const grid = std::max<int64_t>(SnapGrid(), 1);
+            auto const grid = std::max<int64_t>(App().SnapGrid(), 1);
             std::optional<seq::RollEdit> edit{};
             auto handled = true;
 
@@ -980,7 +1059,7 @@ namespace winrt::midisequencer::implementation
                 break;
 
             case VirtualKey::Q:
-                edit = m_roll.QuantizeSelection(SnapGrid() > 0 ? SnapGrid() : 240);
+                edit = m_roll.QuantizeSelection(App().SnapGrid() > 0 ? App().SnapGrid() : 240);
                 break;
 
             case VirtualKey::B:
@@ -1028,32 +1107,32 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(handled);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a key in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a key in the editor.")
     }
 
     // ---------------------------------------------------------------- header buttons
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorDrawClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorDrawClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         // One of the group is always on, so a click on the one that's on leaves it on.
         UseRollTool(seq::RollTool::Draw);
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorSelectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorSelectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         UseRollTool(seq::RollTool::Select);
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorEraseClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorEraseClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         UseRollTool(seq::RollTool::Erase);
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorQuantizeClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorQuantizeClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
@@ -1062,13 +1141,13 @@ namespace winrt::midisequencer::implementation
                 m_roll.SelectAll();
             }
 
-            ApplyRollEdit(m_roll.QuantizeSelection(SnapGrid() > 0 ? SnapGrid() : 240));
+            ApplyRollEdit(m_roll.QuantizeSelection(App().SnapGrid() > 0 ? App().SnapGrid() : 240));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to quantize.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to quantize.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorKeyboardClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorKeyboardClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
@@ -1079,43 +1158,31 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            LaunchKeyboard(m_directory->ResolveId(track->Destination.Endpoint), track->Destination.Group, track->Destination.Channel);
+            App().LaunchKeyboard(App().m_directory->ResolveId(track->Destination.Endpoint), track->Destination.Group, track->Destination.Channel);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
     }
 
-    _Use_decl_annotations_
-    void MainWindow::OnValuesAsChanged(foundation::IInspectable const&, controls::SelectionChangedEventArgs const&)
+    void ClipEditorController::RedrawValues()
+    {
+        // The text and boxes are made again in the new format. No note or step changes.
+        if (EditorShowsPattern()) { UpdatePatternInspector(); }
+        else { UpdateNoteInspector(); }
+        InvalidateEditor();
+    }
+
+    void MainWindow::RedrawValuesEverywhere() noexcept
     {
         try
         {
-            auto const index = ValuesAsCombo().SelectedIndex();
-
-            if (index < 0)
-            {
-                return;
-            }
-
-            auto const value = static_cast<seq::ValueDisplay>(index);
-            seq::AppSettings::Current().ValuesAs(value);
-            m_roll.SetValuesAs(value);
-
-            if (EditorShowsPattern())
-            {
-                UpdatePatternInspector();
-            }
-            else
-            {
-                UpdateNoteInspector();
-            }
-
-            InvalidateEditor();
+            RedrawValues();
+            ForEachClipEditorPane([](ClipEditorController& pane) { pane.RedrawValues(); });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change how values are shown.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show values the new way in the open clip editors.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorCloseClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorCloseClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         CloseEditor();
     }
@@ -1133,7 +1200,7 @@ namespace winrt::midisequencer::implementation
             EditorSplitter().CapturePointer(args.Pointer());
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start resizing the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start resizing the editor.")
     }
 
     _Use_decl_annotations_
@@ -1152,7 +1219,7 @@ namespace winrt::midisequencer::implementation
 
             EditorPanel().Height(height);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to resize the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize the editor.")
     }
 
     _Use_decl_annotations_
@@ -1169,12 +1236,69 @@ namespace winrt::midisequencer::implementation
             EditorSplitter().ReleasePointerCaptures();
             seq::AppSettings::Current().EditorHeight(EditorPanel().Height());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish resizing the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish resizing the editor.")
     }
 
     _Use_decl_annotations_
     void MainWindow::OnSplitterCaptureLost(foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
     {
         OnSplitterReleased(sender, args);
+    }
+
+    // ---------------------------------------------------------------- fitting the header
+
+    _Use_decl_annotations_
+    void ClipEditorController::OnEditorHeaderSizeChanged(foundation::IInspectable const&, xaml::SizeChangedEventArgs const&)
+    {
+        FitEditorHeader();
+    }
+
+    void ClipEditorController::FitEditorHeader() noexcept
+    {
+        if (m_owner)
+        {
+            QueueControlRows();
+            return;
+        }
+        try
+        {
+            auto const header = Widgets().EditorHeader;
+            auto const padding = header.Padding();
+            auto const available = header.ActualWidth() - padding.Left - padding.Right;
+
+            if (available <= 0)
+            {
+                return;
+            }
+
+            // In the order they give way. Each control keeps its own name and tooltip.
+            xaml::UIElement const words[]{ Widgets().GeneratorEachPassText, Widgets().GeneratorFreezeLabel, Widgets().GeneratorVariationLabel };
+
+            for (auto const& word : words)
+            {
+                word.Visibility(xaml::Visibility::Visible);
+            }
+
+            auto const unlimited = std::numeric_limits<float>::infinity();
+            foundation::Size const room{ unlimited, unlimited };
+
+            auto const needed = [&room, this]()
+            {
+                Widgets().EditorHeaderLeft.Measure(room);
+                Widgets().EditorHeaderRight.Measure(room);
+                return static_cast<double>(Widgets().EditorHeaderLeft.DesiredSize().Width) + Widgets().EditorHeaderRight.DesiredSize().Width;
+            };
+
+            for (auto const& word : words)
+            {
+                if (needed() <= available)
+                {
+                    break;
+                }
+
+                word.Visibility(xaml::Visibility::Collapsed);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the clip editor's header.")
     }
 }

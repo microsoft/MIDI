@@ -1,0 +1,10 @@
+{
+  "script": "load-bigint.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "BigInt is refused before the script runs",
+      "loadError": "isn't available in MIDI scripts"
+    }
+  ]
+}

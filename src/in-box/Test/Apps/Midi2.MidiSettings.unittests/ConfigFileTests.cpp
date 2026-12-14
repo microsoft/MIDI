@@ -11,10 +11,12 @@
 // (Windows.Devices.Midi2.ServiceConfig) instead.
 
 #include <windows.h>
+#include <winioctl.h>
 
 #include <chrono>
 #include <filesystem>
 #include <thread>
+#include <vector>
 
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Data.Json.h>
@@ -73,6 +75,40 @@ namespace
         VERIFY_IS_TRUE(file != INVALID_HANDLE_VALUE);
         VERIFY_IS_TRUE(::SetFileTime(file, &time, nullptr, &time) != FALSE);
         ::CloseHandle(file);
+    }
+
+    // A junction, which a standard user can make in any folder they're allowed to add folders to
+    void MakeJunction(std::wstring const& link, std::wstring const& target)
+    {
+        VERIFY_IS_TRUE(::CreateDirectoryW(link.c_str(), nullptr) != FALSE);
+
+        auto const substitute = L"\\??\\" + target;
+        auto const substituteBytes = static_cast<USHORT>(substitute.size() * sizeof(wchar_t));
+
+        // tag, data length and reserved; then the four name offsets and lengths; then the
+        // substitute name and an empty print name, each ending in a NUL
+        std::vector<BYTE> buffer(8 + 8 + substituteBytes + sizeof(wchar_t) * 2);
+
+        auto put16 = [&buffer](size_t const offset, USHORT const value) { memcpy(buffer.data() + offset, &value, sizeof(value)); };
+
+        ULONG const tag{ IO_REPARSE_TAG_MOUNT_POINT };
+        memcpy(buffer.data(), &tag, sizeof(tag));
+        put16(4, static_cast<USHORT>(buffer.size() - 8));
+        put16(8, 0);
+        put16(10, substituteBytes);
+        put16(12, static_cast<USHORT>(substituteBytes + sizeof(wchar_t)));
+        put16(14, 0);
+        memcpy(buffer.data() + 16, substitute.data(), substituteBytes);
+
+        auto const directory = ::CreateFileW(link.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+        VERIFY_IS_TRUE(directory != INVALID_HANDLE_VALUE);
+
+        DWORD returned{ 0 };
+        auto const made = ::DeviceIoControl(directory, FSCTL_SET_REPARSE_POINT, buffer.data(), static_cast<DWORD>(buffer.size()), nullptr, 0, &returned, nullptr);
+        ::CloseHandle(directory);
+
+        VERIFY_IS_TRUE(made != FALSE);
     }
 }
 
@@ -228,6 +264,32 @@ void ConfigFileTests::TestBackupNamesNeverOverwrite()
     {
         VERIFY_IS_FALSE(entry.path().wstring().ends_with(L".partial"));
     }
+}
+
+void ConfigFileTests::TestBackupRefusesALinkedFolder()
+{
+    TestFolder folder{};
+    auto const system = std::make_shared<FakeSystem>();
+    auto const environment = MakeEnvironment(folder, system);
+
+    WriteFileBytes(folder.Config() + LiveSet, MakeConfig(L"Live set", {}));
+
+    // the backups folder replaced by a junction to somewhere only an administrator should write
+    auto const elsewhere = folder.Root() + L"elsewhere";
+    auto const backups = folder.Backups().substr(0, folder.Backups().size() - 1);
+
+    VERIFY_IS_TRUE(::CreateDirectoryW(elsewhere.c_str(), nullptr) != FALSE);
+    VERIFY_IS_TRUE(::RemoveDirectoryW(backups.c_str()) != FALSE);
+    MakeJunction(backups, elsewhere);
+
+    auto const made = engine::MakeBackup(environment, LiveSet, engine::BackupReason::YouBackedItUp, {}, {});
+
+    VERIFY_IS_TRUE(made.Error == engine::ConfigError::NoFolder);
+    VERIFY_ARE_EQUAL(made.SystemError, static_cast<DWORD>(ERROR_REPARSE_POINT_ENCOUNTERED));
+    VERIFY_IS_TRUE(std::filesystem::is_empty(elsewhere));
+
+    // the junction itself, so cleaning up never follows it
+    VERIFY_IS_TRUE(::RemoveDirectoryW(backups.c_str()) != FALSE);
 }
 
 void ConfigFileTests::TestRestoreFullBackupBringsPicturesAndPortNames()

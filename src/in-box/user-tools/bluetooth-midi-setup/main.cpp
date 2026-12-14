@@ -7,33 +7,15 @@
 
 #include "pch.h"
 #include "App.xaml.h"
-#include "CrashHandlerRegistration.h"
+#include "MidiAppStartup.h"
 
-// The XAML compiler emits its own wWinMain; we supply this one so startup stays under our
-// control. The apartment must stay STA: an MTA UI thread makes UI Automation fail with
-// E_UNEXPECTED and then faults, which would leave the app inaccessible to screen readers.
-// The MIDI SDK's session and connection calls block on the service, so they are never made
-// from this thread - see MainWindow::StartMonitoringAsync.
-int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
+int __stdcall wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
 {
-    // First, so a crash anywhere after this opens MIDI Troubleshooting and Repair.
-    ::midiapp::RegisterCrashHandler();
-
-    winrt::init_apartment(winrt::apartment_type::single_threaded);
+    ::midiapp::XamlAppStartup startup{};
 
     // A second copy of a setup tool would show the customer two views of one machine-wide
     // configuration, which can disagree.
-    if (!::midiapp::SingleInstance::AcquireOrActivateExisting(L"BluetoothSetup"))
-    {
-        return 0;
-    }
+    startup.SingleInstanceKey = L"BluetoothSetup";
 
-    ::winrt::Microsoft::UI::Xaml::Application::Start([](auto&&)
-        {
-            ::winrt::make<::winrt::midibluetoothsetup::implementation::App>();
-        });
-
-    ::midiapp::SingleInstance::Release();
-
-    return 0;
+    return ::midiapp::RunXamlApp<::winrt::midibluetoothsetup::implementation::App>(startup);
 }

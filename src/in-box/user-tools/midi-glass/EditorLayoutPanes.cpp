@@ -25,6 +25,7 @@
 #include "ProvenanceForm.h"
 #include "SharingDialogs.h"
 #include "SpinButtons.h"
+#include "DeviceChoices.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -215,7 +216,7 @@ namespace winrt::midiglass::implementation
 
                 for (auto const* key : { L"ScaleActualSize", L"ScaleFitToScreen", L"ScaleCustom" })
                 {
-                    scale.Items().Append(box_value(resources::GetString(key)));
+                    ::midiapp::AppendChoice(scale.Items(), resources::GetString(key));
                 }
 
                 scale.SelectedIndex(static_cast<int32_t>(document.Scale));
@@ -260,7 +261,7 @@ namespace winrt::midiglass::implementation
 
                 for (auto const* key : { L"SettingsCornerTopLeft", L"SettingsCornerTopRight", L"SettingsCornerBottomLeft", L"SettingsCornerBottomRight" })
                 {
-                    corner.Items().Append(box_value(resources::GetString(key)));
+                    ::midiapp::AppendChoice(corner.Items(), resources::GetString(key));
                 }
 
                 corner.SelectedIndex(static_cast<int32_t>(document.FullScreenButtonCorner));
@@ -382,7 +383,7 @@ namespace winrt::midiglass::implementation
                 for (auto const& entry : document.Devices)
                 {
                     deviceNames.push_back(entry.Name);
-                    device.Items().Append(box_value(winrt::hstring{ entry.Name }));
+                    ::midiglass::AppendDeviceChoice(device.Items(), entry);
                 }
 
                 device.Header(box_value(resources::GetString(L"BehaviorTempoDeviceLabel")));
@@ -440,7 +441,7 @@ namespace winrt::midiglass::implementation
 
                 for (auto const* key : { L"TempoInternal", L"TempoFollowIncoming" })
                 {
-                    source.Items().Append(box_value(resources::GetString(key)));
+                    ::midiapp::AppendChoice(source.Items(), resources::GetString(key));
                 }
 
                 source.SelectedIndex(static_cast<int32_t>(document.Tempo.Kind));
@@ -588,7 +589,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingSettings = false;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout behavior.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout behavior.")
     }
 
     // ------------------------------------------------------ name and description
@@ -612,7 +613,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingSettings = false;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout name.")
     }
 
     _Use_decl_annotations_
@@ -636,7 +637,7 @@ namespace winrt::midiglass::implementation
                 UpdateStatusBar();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rename the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the layout.")
     }
 
     _Use_decl_annotations_
@@ -659,7 +660,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the description.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the description.")
     }
 
     // ------------------------------------------------------- accessibility check
@@ -835,7 +836,7 @@ namespace winrt::midiglass::implementation
                 resources::GetString(L"CheckHighContrastTitle"),
                 resources::GetString(L"CheckHighContrastDetail"));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to run the accessibility check.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the accessibility check.")
     }
 
     // ------------------------------------------------------- saving a theme out
@@ -948,7 +949,7 @@ namespace winrt::midiglass::implementation
                         *showsNew = !*showsNew;
                         ::midiglass::sharing::FillProvenanceForm(*form, glass::FieldsOf(*showsNew ? asNew : asItself));
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to follow the theme name.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to follow the theme name.")
                 });
 
             controls::ScrollViewer scroller{};
@@ -982,7 +983,7 @@ namespace winrt::midiglass::implementation
                             args.Cancel(true);
                         }
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to check who made the theme.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to check who made the theme.")
                 });
 
             if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary)
@@ -1063,7 +1064,7 @@ namespace winrt::midiglass::implementation
                 resources::GetString(L"SaveThemeDoneTitle"),
                 resources::FormatString(L"SaveThemeDoneFormat", name));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to save the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the theme.")
     }
 
     _Use_decl_annotations_
@@ -1182,7 +1183,7 @@ namespace winrt::midiglass::implementation
 
             RefreshAppearancePane();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to import a theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a theme.")
     }
 
     // ------------------------------------------------------------------ export
@@ -1229,7 +1230,7 @@ namespace winrt::midiglass::implementation
                     return !strong->m_saveFailed;
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to export the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export the layout.")
     }
 
     // A plain "here is what happened". Not a status bar line: something written to disk that
@@ -1258,6 +1259,6 @@ namespace winrt::midiglass::implementation
 
             co_await dialog.ShowAsync();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a notice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a notice.")
     }
 }

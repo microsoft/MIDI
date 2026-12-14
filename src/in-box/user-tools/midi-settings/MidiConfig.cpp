@@ -110,7 +110,7 @@ namespace midisettings::config
 
             return std::wstring{ folder };
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to resolve the configuration folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the configuration folder.")
 
         return {};
     }
@@ -127,7 +127,7 @@ namespace midisettings::config
                 return value.value();
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read the current configuration file name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the current configuration file name.")
 
         return {};
     }
@@ -158,7 +158,7 @@ namespace midisettings::config
 
             return fullPath;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to resolve the current configuration file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the current configuration file.")
 
         return {};
     }
@@ -207,7 +207,7 @@ namespace midisettings::config
 
             return std::wstring{ name.GetString() };
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read the configuration file name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the configuration file name.")
 
         return {};
     }
@@ -260,7 +260,7 @@ namespace midisettings::config
 
             return true;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to set the current configuration file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the current configuration file.")
 
         errorMessage = L"An unexpected error occurred.";
 
@@ -292,7 +292,7 @@ namespace midisettings::config
                 }
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read the default MIDI 1.0 port naming.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the default MIDI 1.0 port naming.")
 
         // an absent value is what selects the service's own default, so this has to track it
         if (Feature_Servicing_MIDI2PortNamingRework::IsEnabled())
@@ -348,7 +348,7 @@ namespace midisettings::config
 
             return true;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to set the default MIDI 1.0 port naming.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the default MIDI 1.0 port naming.")
 
         errorMessage = L"An unexpected error occurred.";
 
@@ -429,7 +429,7 @@ namespace midisettings::config
 
             return true;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to restart the MIDI service.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restart the MIDI service.")
 
         errorMessage = L"An unexpected error occurred.";
 

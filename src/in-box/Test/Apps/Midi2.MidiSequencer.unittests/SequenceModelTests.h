@@ -30,6 +30,7 @@ public:
     TEST_METHOD(BarStepsFollowTheMeter);
     TEST_METHOD(GridStepsMoveThePlayhead);
     TEST_METHOD(TypedPositionsFollowTheMeter);
+    TEST_METHOD(PlayStartsAtThePlayheadUnlessItWouldRunPastTheEnd);
     TEST_METHOD(EventCountsFollowLoopsAndCuts);
 };
 
@@ -44,11 +45,17 @@ public:
     TEST_METHOD(ASequenceRoundTrips);
     TEST_METHOD(KeysFromANewerBuildSurvive);
     TEST_METHOD(ANewerFileIsFlagged);
+    TEST_METHOD(EventLanesNeedTheirOwnFileVersion);
+    TEST_METHOD(ANewerFormatIsRecognizedFromItsFirstBytes);
+    TEST_METHOD(BytesReadTheSameAsText);
+    TEST_METHOD(OtherBytesKeepTheirStatuses);
+    TEST_METHOD(AFileIsReadFromItsPath);
     TEST_METHOD(SomethingElseIsRefused);
     TEST_METHOD(DamagedValuesAreClampedOrSkipped);
     TEST_METHOD(CountsStopAtTheLimits);
     TEST_METHOD(AnotherResolutionIsScaled);
     TEST_METHOD(MessagesReadAndWriteAsText);
+    TEST_METHOD(TrackNotationRoundTrips);
 };
 
 class SequenceRenderTests : public WEX::TestClass<SequenceRenderTests>
@@ -60,6 +67,7 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(ALinkedClipPlaysAtEveryPlacement);
+    TEST_METHOD(TheArrangementReachesTheShownChords);
     TEST_METHOD(ALoopRepeatsAndCutsNotesAtTheLoop);
     TEST_METHOD(NoteEndsComeBeforeNoteStartsAtOneTick);
     TEST_METHOD(AWindowHoldsWhatStartsInIt);

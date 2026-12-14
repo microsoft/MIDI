@@ -310,7 +310,7 @@ namespace winrt::midinetworksetup::implementation
         {
             m_firewallRefreshInProgress = false;
 
-            MIDI_NETSETUP_LOG_GENERAL_EXCEPTION(L"Unable to read the Windows Firewall state.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to read the Windows Firewall state.");
         }
     }
 
@@ -388,7 +388,7 @@ namespace winrt::midinetworksetup::implementation
 
             UpdateFirewallControls();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to show the Windows Firewall state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the Windows Firewall state.")
     }
 
     void MainWindow::UpdateFirewallControls() noexcept
@@ -479,7 +479,7 @@ namespace winrt::midinetworksetup::implementation
         {
             m_firewallBusy = false;
 
-            MIDI_NETSETUP_LOG_GENERAL_EXCEPTION(L"Unable to allow the MIDI service through Windows Firewall.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to allow the MIDI service through Windows Firewall.");
 
             UpdateFirewallControls();
         }

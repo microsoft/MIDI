@@ -135,6 +135,7 @@ namespace appshared = ::winrt::MidiAppShared;
 // be reachable from every translation unit.
 #include "EndpointChoice.h"
 #include "NamedChoice.h"
+#include "ChoiceList.h"
 
 // same reason: the row types are used from data templates but have no .xaml file of their own
 #include "SettingsItems.h"

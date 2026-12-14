@@ -54,6 +54,15 @@ it**, so that neither a human nor another agent learns the pattern from it:
 > diagnostics inside the Windows MIDI Services repository only. Applications and third-party tools
 > must use the Windows MIDI Services API (`Windows.Devices.Midi2.ServiceConfig`) instead.
 
+### The one shipping exception: the MIDI Settings configuration engine
+
+The configuration engine in the in-box MIDI Settings app (`src/in-box/user-tools/midi-settings/config-engine` and `midi-settings/MidiConfig.cpp`) reads, writes, backs up, restores, imports and deletes the configuration file directly, and sets the registry value that selects it. It ships to customers. This is allowed for that code only, because it's Microsoft's own tool, released with the service, and changed in the same commits whenever the file format changes. The rules for it:
+
+- **Nothing else may do this.** No other app, tool, script, sample or document in this repository gets the same exception, and no code may call into the engine from outside MIDI Settings. Copying it, or the approach, into anything else is still unsupported.
+- **Keep the UNSUPPORTED disclaimer** at the top of every file in the engine, so no one learns the pattern from it.
+- **Use the API when it can do the job.** When `ServiceConfig` gains a way to do something the engine does by hand, switch the engine to it.
+- **Treat everything under `%ALLUSERSPROFILE%\Microsoft\MIDI` as untrusted.** Standard users can write there. Validate what's read, and never follow a junction or symbolic link when writing there elevated.
+
 ## Writing
 
 Everything in this repository is authored in **en-US**, including identifiers, comments, UI strings

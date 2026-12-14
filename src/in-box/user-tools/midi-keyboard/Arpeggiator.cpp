@@ -45,7 +45,7 @@ namespace midikeyboard
 
             ApplyInterval();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to set up the arpeggiator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the arpeggiator.")
     }
 
     void Arpeggiator::Shutdown() noexcept
@@ -60,7 +60,7 @@ namespace midikeyboard
             m_onNoteOn = nullptr;
             m_onNoteOff = nullptr;
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to shut down the arpeggiator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shut down the arpeggiator.")
     }
 
     _Use_decl_annotations_
@@ -131,7 +131,7 @@ namespace midikeyboard
             m_gateTimer.Interval(winrt::Windows::Foundation::TimeSpan{
                 static_cast<int64_t>(milliseconds * GateFraction * TicksPerMillisecond) });
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to set the arpeggiator rate.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the arpeggiator rate.")
     }
 
     _Use_decl_annotations_
@@ -164,7 +164,7 @@ namespace midikeyboard
                 Start();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to hold the note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hold the note.")
     }
 
     _Use_decl_annotations_
@@ -180,7 +180,7 @@ namespace midikeyboard
                 Stop();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to release the note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to release the note.")
     }
 
     void Arpeggiator::Reset() noexcept
@@ -203,7 +203,7 @@ namespace midikeyboard
             // the first note of a chord should sound now, not one step from now
             OnStep();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to start the arpeggiator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the arpeggiator.")
     }
 
     void Arpeggiator::Stop() noexcept
@@ -222,7 +222,7 @@ namespace midikeyboard
 
             SilenceSoundingNote();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to stop the arpeggiator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the arpeggiator.")
     }
 
     void Arpeggiator::SilenceSoundingNote() noexcept
@@ -242,7 +242,7 @@ namespace midikeyboard
                 m_onNoteOff(note);
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to silence the arpeggiated note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to silence the arpeggiated note.")
     }
 
     std::vector<Arpeggiator::HeldNote> Arpeggiator::BuildSequence() const noexcept
@@ -299,7 +299,7 @@ namespace midikeyboard
                 return sorted;
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to build the arpeggiator sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the arpeggiator sequence.")
 
         return sequence;
     }
@@ -346,6 +346,6 @@ namespace midikeyboard
                 m_gateTimer.Start();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to advance the arpeggiator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to advance the arpeggiator.")
     }
 }

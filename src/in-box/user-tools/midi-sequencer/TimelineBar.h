@@ -119,6 +119,9 @@ namespace midisequencer
         void ForgetFit() noexcept { m_beforeFit.reset(); }
 
     private:
+        // The scroll bar's canvas, with its handlers.
+        winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl MakeCanvas();
+
         enum class Hit : uint8_t
         {
             None,

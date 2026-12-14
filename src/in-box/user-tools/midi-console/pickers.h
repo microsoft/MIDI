@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace midi2console
+namespace midiconsole
 {
     // One entry per selectable thing. The picker draws the columns in this order and pads each
     // one, so any list (endpoints, function blocks, Bluetooth devices) can reuse it.

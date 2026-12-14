@@ -18,6 +18,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "DialogParts.h"
 #include "Harmony.h"
@@ -44,7 +45,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const key : itemKeys)
             {
-                box.Items().Append(winrt::box_value(res::GetString(key)));
+                midiapp::AppendChoice(box.Items(), res::GetString(key));
             }
 
             box.SelectedIndex(std::clamp(selected, 0, static_cast<int32_t>(itemKeys.size()) - 1));
@@ -73,13 +74,13 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- detect beat and insert tempo
 
-    winrt::fire_and_forget MainWindow::ShowDetectBeatAsync()
+    winrt::fire_and_forget ClipEditorController::ShowDetectBeatAsync()
     {
-        auto strong = get_strong();
+        auto strong = KeepEditor();
 
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const where = EditorPlacement();
 
             if (clip == nullptr || clip->Notes.empty())
@@ -89,35 +90,35 @@ namespace winrt::midisequencer::implementation
 
             if (!where.has_value())
             {
-                ShowMessage(res::GetString(L"DetectBeatNeedsTimeline"));
+                App().ShowMessage(res::GetString(L"DetectBeatNeedsTimeline"));
                 co_return;
             }
 
             // Refused before asking anything: there's no one place in time to line up.
-            if (seq::CountClipUses(m_doc, clip->Id) > 1)
+            if (seq::CountClipUses(App().m_doc, clip->Id) > 1)
             {
-                ShowMessage(res::GetString(L"DetectBeatShared"));
+                App().ShowMessage(res::GetString(L"DetectBeatShared"));
                 co_return;
             }
 
             if (clip->Loop && where->Length > clip->Length)
             {
-                ShowMessage(res::GetString(L"DetectBeatLoops"));
+                App().ShowMessage(res::GetString(L"DetectBeatLoops"));
                 co_return;
             }
 
             auto const selected = m_roll.Selection().size();
             auto const total = clip->Notes.size();
-            auto settings = m_beatTempo;
-            settings.StartBeatsPerMinute = seq::TempoMap{ m_doc.Tempo }.BeatsPerMinuteAtTick(where->Tick);
+            auto settings = App().m_beatTempo;
+            settings.StartBeatsPerMinute = seq::TempoMap{ App().m_doc.Tempo }.BeatsPerMinuteAtTick(where->Tick);
 
             controls::StackPanel panel{};
             panel.Spacing(12);
             panel.MaxWidth(420);
-            panel.Children().Append(dialogparts::Note(res::GetString(L"DetectBeatHelp"), BrushFor(m_palette.Text2)));
+            panel.Children().Append(dialogparts::Note(res::GetString(L"DetectBeatHelp"), App().BrushFor(App().m_palette.Text2)));
             panel.Children().Append(dialogparts::Note(selected > 0
                 ? res::FormatString(L"DetectBeatUsesSelectedFormat", selected)
-                : res::FormatString(L"DetectBeatUsesAllFormat", total), BrushFor(m_palette.Text2)));
+                : res::FormatString(L"DetectBeatUsesAllFormat", total), App().BrushFor(App().m_palette.Text2)));
 
             auto const beat = Choices(L"DetectBeatBeat", L"DetectBeatBeatTip",
                 { L"DetectBeatQuarter", L"DetectBeatEighth", L"DetectBeatHalf" }, static_cast<int32_t>(settings.Beat));
@@ -145,7 +146,8 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(others);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            auto const checkTarget = CheckClipEditorDialog(true);
+            dialog.XamlRoot(Widgets().EditorPanel.XamlRoot());
             dialog.Title(winrt::box_value(res::GetString(L"DetectBeatTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"DetectBeatApply"));
@@ -157,6 +159,7 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            if (!checkTarget()) { co_return; }
             settings.Beat = static_cast<seq::BeatNote>(std::clamp(beat.SelectedIndex(), 0, 2));
             settings.Drift = static_cast<midiapp::BeatFollow>(std::clamp(drift.SelectedIndex(), 0, 2));
             settings.KeepOthersInRealTime = others.SelectedIndex() == 1;
@@ -166,40 +169,40 @@ namespace winrt::midisequencer::implementation
                 settings.StartBeatsPerMinute = std::clamp(typed, seq::MinimumBeatsPerMinute, seq::MaximumBeatsPerMinute);
             }
 
-            m_beatTempo = settings;
+            App().m_beatTempo = settings;
             ApplyBeatTempo(settings);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to detect the beat.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to detect the beat.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplyBeatTempo(seq::BeatTempoSettings const& settings) noexcept
+    void ClipEditorController::ApplyBeatTempo(seq::BeatTempoSettings const& settings) noexcept
     {
         try
         {
             // The clip and its place as they are now, in case they changed while the dialog was open.
             auto const where = EditorPlacement();
 
-            if (seq::FindClip(m_doc, m_editorClipId) == nullptr || !where.has_value())
+            if (seq::FindClip(App().m_doc, ClipId()) == nullptr || !where.has_value())
             {
                 return;
             }
 
-            auto edit = seq::PlanBeatTempo(m_doc, m_editorTrackId, *where, m_roll.Selection(), settings);
+            auto edit = seq::PlanBeatTempo(App().m_doc, TrackId(), *where, m_roll.Selection(), settings);
 
             if (auto const problem = ProblemKey(edit.Problem); problem != nullptr)
             {
-                ShowMessage(res::GetString(problem));
+                App().ShowMessage(res::GetString(problem));
                 return;
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTempoChange(m_doc.Tempo, edit.Tempo));
-            m_doc.Tempo = std::move(edit.Tempo);
+            changes.push_back(seq::MakeTempoChange(App().m_doc.Tempo, edit.Tempo));
+            App().m_doc.Tempo = std::move(edit.Tempo);
 
             for (auto& changed : edit.Clips)
             {
-                if (auto const existing = seq::FindClip(m_doc, changed.Id); existing != nullptr)
+                if (auto const existing = seq::FindClip(App().m_doc, changed.Id); existing != nullptr)
                 {
                     changes.push_back(seq::MakeWholeClipChange(*existing, changed));
                     *existing = std::move(changed);
@@ -208,35 +211,35 @@ namespace winrt::midisequencer::implementation
 
             if (edit.Tracks.has_value())
             {
-                changes.push_back(seq::MakeTracksChange(m_doc.Tracks, *edit.Tracks));
-                m_doc.Tracks = std::move(*edit.Tracks);
+                changes.push_back(seq::MakeTracksChange(App().m_doc.Tracks, *edit.Tracks));
+                App().m_doc.Tracks = std::move(*edit.Tracks);
             }
 
             if (edit.LyricsChanged)
             {
-                changes.push_back(seq::MakeLyricsChange(m_doc.Lyrics, edit.Lyrics));
-                m_doc.Lyrics = std::move(edit.Lyrics);
+                changes.push_back(seq::MakeLyricsChange(App().m_doc.Lyrics, edit.Lyrics));
+                App().m_doc.Lyrics = std::move(edit.Lyrics);
             }
 
             if (edit.HarmonyChanged)
             {
-                changes.push_back(seq::MakeHarmonyChange(m_doc.Harmony, edit.Harmony));
-                m_doc.Harmony = std::move(edit.Harmony);
+                changes.push_back(seq::MakeHarmonyChange(App().m_doc.Harmony, edit.Harmony));
+                App().m_doc.Harmony = std::move(edit.Harmony);
             }
 
             if (edit.TagsChanged)
             {
-                changes.push_back(seq::MakeSequenceTagsChange(m_doc.Tags, edit.Tags));
-                m_doc.Tags = std::move(edit.Tags);
+                changes.push_back(seq::MakeSequenceTagsChange(App().m_doc.Tags, edit.Tags));
+                App().m_doc.Tags = std::move(edit.Tags);
             }
 
             m_roll.ClearSelection();
-            Commit(std::wstring{ res::GetString(L"UndoDetectBeat") }, std::move(changes));
+            App().Commit(std::wstring{ res::GetString(L"UndoDetectBeat") }, std::move(changes));
 
-            ShowMessage(res::FormatString(L"DetectBeatDoneFormat", edit.Beats, edit.TempoChanges,
+            App().ShowMessage(res::FormatString(L"DetectBeatDoneFormat", edit.Beats, edit.TempoChanges,
                 Tempo(edit.SlowestBeatsPerMinute), Tempo(edit.FastestBeatsPerMinute)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to insert the tempo changes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to insert the tempo changes.")
     }
 
     // ---------------------------------------------------------------- tap tempo
@@ -244,10 +247,10 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnTapTempoClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        TapTempoNow();
+        InvokeApplicationCommand(L"tempo.tapTempo", commandkit::Source::Button);
     }
 
-    void MainWindow::TapTempoNow() noexcept
+    seq::CommandResult MainWindow::TapTempoNow() noexcept
     {
         try
         {
@@ -274,8 +277,10 @@ namespace winrt::midisequencer::implementation
 
             m_tapTempoTimer.Stop();
             m_tapTempoTimer.Start();
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to tap the tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to tap the tempo.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting the tap tempo timer failed.");
     }
 
     void MainWindow::FinishTapTempo() noexcept
@@ -321,6 +326,6 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(res::FormatString(L"TapTempoSetFormat", Tempo(value)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set the tapped tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tapped tempo.")
     }
 }

@@ -74,7 +74,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& item : items)
             {
-                list.Items().Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(list.Items(), item);
             }
 
             list.SelectedIndex(selected);
@@ -92,7 +92,7 @@ namespace winrt::midipatchbay::implementation
 
             for (int32_t i = 0; i < 16; i++)
             {
-                box.Items().Append(winrt::box_value(resources::FormatString(L"FilterGroupFormat", i + 1)));
+                ::midiapp::AppendChoice(box.Items(), resources::FormatString(L"FilterGroupFormat", i + 1));
             }
 
             box.SelectedIndex(std::clamp(selected, 0, 15));
@@ -216,7 +216,7 @@ namespace winrt::midipatchbay::implementation
 
             return settings;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the step's settings.")
 
         return std::nullopt;
     }
@@ -247,7 +247,7 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to go to the step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the step's settings.")
     }
 
     _Use_decl_annotations_
@@ -412,12 +412,6 @@ namespace winrt::midipatchbay::implementation
 
                 body.Children().Append(action);
 
-                auto scale = Choices(resources::GetString(L"TransformValueScale"),
-                    { resources::GetString(L"TransformValueScaleSevenBit"), resources::GetString(L"TransformValueScalePercent") },
-                    range.Scale == patchbay::ValueScale::Percent ? 1 : 0);
-
-                body.Children().Append(scale);
-
                 controls::Grid boxes{};
                 boxes.ColumnSpacing(8);
                 boxes.ColumnDefinitions().Append(controls::ColumnDefinition{});
@@ -442,12 +436,14 @@ namespace winrt::midipatchbay::implementation
                             return;
                         }
 
-                        auto const isPercent = velocities.Scale == patchbay::ValueScale::Percent;
+                        auto const scale = patchbay::ShownScale();
+                        auto const decimals = patchbay::ShownDecimals();
+                        auto const isPercent = scale == patchbay::ValueScale::Percent;
 
                         winrt::Windows::Globalization::NumberFormatting::DecimalFormatter formatter{};
 
                         formatter.IntegerDigits(1);
-                        formatter.FractionDigits(isPercent ? 2 : 0);
+                        formatter.FractionDigits(decimals);
                         formatter.IsGrouped(false);
 
                         strong->m_updatingStepSettings = true;
@@ -457,7 +453,7 @@ namespace winrt::midipatchbay::implementation
                         {
                             box.NumberFormatter(formatter);
                             box.Maximum(isPercent ? 100.0 : 127.0);
-                            box.Value(patchbay::DisplayFromHundredths(hundredths, velocities.Scale));
+                            box.Value(patchbay::DisplayFromHundredths(hundredths, scale, decimals));
                         }
 
                         strong->m_updatingStepSettings = false;
@@ -478,31 +474,11 @@ namespace winrt::midipatchbay::implementation
 
                             change([low, value](patchbay::BlockSettings& s)
                                 {
-                                    auto const hundredths = patchbay::HundredthsFromDisplay(value, s.Velocities.Scale);
+                                    auto const hundredths = patchbay::HundredthsFromDisplay(value, patchbay::ShownScale());
                                     (low ? s.Velocities.LowestHundredths : s.Velocities.HighestHundredths) = hundredths;
                                 });
                         });
                 }
-
-                scale.SelectionChanged([change, applyScale](foundation::IInspectable const& sender, auto&&)
-                    {
-                        auto const list = sender.try_as<controls::RadioButtons>();
-
-                        if (list == nullptr || list.SelectedIndex() < 0)
-                        {
-                            return;
-                        }
-
-                        auto const percent = list.SelectedIndex() == 1;
-
-                        if (auto const changed = change([percent](patchbay::BlockSettings& s)
-                            {
-                                s.Velocities.Scale = percent ? patchbay::ValueScale::Percent : patchbay::ValueScale::SevenBit;
-                            }))
-                        {
-                            applyScale(changed->Velocities);
-                        }
-                    });
 
                 body.Children().Append(Hint(resources::GetString(L"FilterSectionVelocitiesHint")));
 
@@ -574,7 +550,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (size_t i = 0; i < options.size(); i++)
                 {
-                    speed.Items().Append(winrt::box_value(patchbay::DescribeSendSpeed(options[i])));
+                    ::midiapp::AppendChoice(speed.Items(), patchbay::DescribeSendSpeed(options[i]));
 
                     if (options[i] == settings.SendSpeedLimit)
                     {
@@ -707,8 +683,8 @@ namespace winrt::midipatchbay::implementation
 
                 subdivision.Header(winrt::box_value(resources::GetString(L"GeneratorSwingAppliesTo")));
                 subdivision.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-                subdivision.Items().Append(winrt::box_value(resources::GetString(L"GeneratorSwingEighths")));
-                subdivision.Items().Append(winrt::box_value(resources::GetString(L"GeneratorSwingSixteenths")));
+                ::midiapp::AppendChoice(subdivision.Items(), resources::GetString(L"GeneratorSwingEighths"));
+                ::midiapp::AppendChoice(subdivision.Items(), resources::GetString(L"GeneratorSwingSixteenths"));
                 subdivision.SelectedIndex(clock.SwingSubdivision == 4 ? 1 : 0);
 
                 subdivision.SelectionChanged([change](foundation::IInspectable const& sender, auto&&)
@@ -758,7 +734,7 @@ namespace winrt::midipatchbay::implementation
                 for (auto const each : { midiapp::MidiTimeCodeFrameRate::Frames24, midiapp::MidiTimeCodeFrameRate::Frames25,
                                          midiapp::MidiTimeCodeFrameRate::Frames2997Drop, midiapp::MidiTimeCodeFrameRate::Frames30 })
                 {
-                    rate.Items().Append(winrt::box_value(patchbay::DescribeFrameRate(each, true)));
+                    ::midiapp::AppendChoice(rate.Items(), patchbay::DescribeFrameRate(each, true));
                 }
 
                 rate.SelectedIndex(static_cast<int32_t>(timeCode.FrameRate));
@@ -896,7 +872,7 @@ namespace winrt::midipatchbay::implementation
                 for (auto const key : { L"DistributorModeTurns", L"DistributorModeFirstFree",
                                         L"DistributorModeHighest", L"DistributorModeLowest" })
                 {
-                    mode.Items().Append(winrt::box_value(resources::GetString(key)));
+                    ::midiapp::AppendChoice(mode.Items(), resources::GetString(key));
                 }
 
                 mode.SelectedIndex(static_cast<int32_t>(distributor.Mode));
@@ -1004,6 +980,10 @@ namespace winrt::midipatchbay::implementation
                 BuildConverterStepSettings(block, body);
                 break;
 
+            case patchbay::BlockKind::ResponseCurve:
+                BuildResponseCurveInspector(block, body);
+                break;
+
             default:
                 break;
             }
@@ -1011,7 +991,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_updatingStepSettings = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to build the step's settings.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to build the step's settings.");
         }
     }
 }

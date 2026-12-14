@@ -31,37 +31,30 @@ namespace res = ::midisequencer::resources;
 
 namespace winrt::midisequencer::implementation
 {
-    // Where the open clip starts in the song: where it's first placed on its track.
+    // An unplaced clip uses the song cursor; linked clips keep their exact placement.
     int64_t MainWindow::EditorClipSongTick() const noexcept
     {
-        try
+        if (auto const tab = m_clipEditors.Find(m_document.Id(), m_editorClipId))
         {
-            if (auto const track = EditorTrack(); track != nullptr)
+            if (auto const placement = tab->PlaybackPlacement(m_doc))
             {
-                for (auto const& placement : track->Timeline)
-                {
-                    if (placement.ClipId == m_editorClipId)
-                    {
-                        return placement.Tick;
-                    }
-                }
+                return placement->Tick;
             }
-        }
-        catch (...)
-        {
         }
 
         return std::max<int64_t>(0, m_position);
     }
 
     _Use_decl_annotations_
-    bool MainWindow::PasteHooktheoryText(std::wstring_view text, std::optional<int64_t> clipTick, int64_t songTick) noexcept
+    bool MainWindow::PasteHooktheoryText(std::wstring_view text, std::optional<int64_t> clipTick, int64_t songTick,
+        seq::CommandResult* result, std::optional<seq::CommandContext> context) noexcept
     {
         // Once the text is known to be Hooktheory's, nothing else pastes it, even after a failure.
         auto handled{ false };
 
         try
         {
+            if (result) { *result = seq::CommandDone(); }
             auto pasted = seq::ReadHooktheoryText(text);
 
             if (pasted.Status == seq::HooktheoryStatus::NotThisFormat || pasted.Status == seq::HooktheoryStatus::TooLarge)
@@ -70,10 +63,25 @@ namespace winrt::midisequencer::implementation
             }
 
             handled = true;
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, clipTick.has_value(), false);
+                if (!applicable.IsDone())
+                {
+                    if (result) { *result = std::move(applicable); }
+                    return true;
+                }
+                if (clipTick && (!context->Editor || !context->Editing->NotesEditable))
+                {
+                    if (result) { *result = seq::CommandStale(seq::StaleReason::ObjectGone); }
+                    return true;
+                }
+            }
 
             if (!pasted.HasSomething())
             {
                 ShowMessage(res::GetString(L"HooktheoryNothingToPaste"));
+                if (result) { *result = seq::CommandNotAvailable(L"HooktheoryNothingToPaste"); }
                 return true;
             }
 
@@ -87,6 +95,7 @@ namespace winrt::midisequencer::implementation
             auto const approximated = pasted.ApproximatedChords + pasted.ApproximatedKeys;
 
             seq::ChangeList changes{};
+            auto const objects = result ? seq::CaptureCommandObjectIds(m_doc) : seq::CommandObjectIds{};
 
             // ---- the melody ----
 
@@ -94,11 +103,18 @@ namespace winrt::midisequencer::implementation
             std::vector<seq::Note> rollSelection{};
             std::wstring newClipId{};
             std::wstring newClipTrackId{};
+            size_t newClipPlacement{ SIZE_MAX };
 
             if (!pasted.Notes.empty())
             {
-                auto const intoRoll = clipTick.has_value() && RollTakesPaste();
-                auto const clip = intoRoll ? seq::FindClip(m_doc, m_editorClipId) : nullptr;
+                auto const intoRoll = clipTick.has_value() && (context ? context->Editing->NotesEditable : RollTakesPaste());
+                auto const clipId = context && context->Editor ? context->Editor->ClipId : m_editorClipId;
+                auto const clip = intoRoll ? seq::FindClip(m_doc, clipId) : nullptr;
+                if (context && clipTick && (clip == nullptr || clip->Kind != seq::ClipKind::Notes))
+                {
+                    if (result) { *result = seq::CommandStale(seq::StaleReason::ObjectGone); }
+                    return true;
+                }
 
                 if (clip != nullptr)
                 {
@@ -131,7 +147,7 @@ namespace winrt::midisequencer::implementation
                             changes.push_back(std::move(change));
                         }
 
-                        auto change = seq::MakeNoteChange(m_editorClipId, {}, placed);
+                        auto change = seq::MakeNoteChange(clipId, {}, placed);
                         change->Apply(m_doc);
                         changes.push_back(std::move(change));
 
@@ -139,7 +155,8 @@ namespace winrt::midisequencer::implementation
                         rollSelection = std::move(placed);
                     }
                 }
-                else if (auto const target = seq::FindTrack(m_doc, m_selectedTrackId); target != nullptr && !target->IsFolder)
+                else if (auto const target = seq::FindTrack(m_doc, context ? context->Editing->TrackId : m_selectedTrackId);
+                    target != nullptr && !target->IsFolder)
                 {
                     auto const trackId = target->Id;
                     auto const bar = std::max<int64_t>(1, seq::TicksPerBar(m_doc.Meter.empty() ? seq::MeterChange{} : seq::MeterAtTick(m_doc.Meter, at)));
@@ -155,7 +172,7 @@ namespace winrt::midisequencer::implementation
                     newClipId = newClip.Id;
                     newClipTrackId = trackId;
 
-                    auto const before = m_doc.Tracks;
+                    auto const before = TracksBeforeEdit();
                     changes.push_back(seq::MakeClipPresenceChange(newClip, true));
                     m_doc.Clips.push_back(std::move(newClip));
 
@@ -167,12 +184,12 @@ namespace winrt::midisequencer::implementation
                     {
                         if (track->Timeline[i].ClipId == newClipId)
                         {
-                            m_selectedPlacement = i;
+                            newClipPlacement = i;
                             break;
                         }
                     }
 
-                    changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+                    changes.push_back(TracksChange(before));
                 }
                 else
                 {
@@ -219,10 +236,16 @@ namespace winrt::midisequencer::implementation
             if (changes.empty())
             {
                 ShowMessage(res::GetString(L"PasteNoTrack"));
+                if (result) { *result = seq::CommandNotAvailable(L"PasteNoTrack"); }
                 return true;
             }
 
-            Commit(std::wstring{ res::GetString(L"UndoPasteHooktheory") }, std::move(changes));
+            auto const name = std::wstring{ res::GetString(L"UndoPasteHooktheory") };
+            if (!Commit(name, std::move(changes)))
+            {
+                if (result) { *result = seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The Hooktheory paste was refused."); }
+                return true;
+            }
 
             if (!placedChords.empty())
             {
@@ -238,12 +261,12 @@ namespace winrt::midisequencer::implementation
 
             if (!rollSelection.empty())
             {
-                m_roll.SetSelection(std::move(rollSelection));
-                UpdateNoteInspector();
-                InvalidateEditor();
+                SelectEditedNotes(context ? context->Editor->ClipId : m_editorClipId, std::move(rollSelection), context ? context->Editing.get() : nullptr);
             }
             else if (!newClipId.empty())
             {
+                seq::ClipRef const selected{ newClipTrackId, newClipPlacement };
+                SetClipSelection({ selected }, selected);
                 FollowSelectionInInspector();
                 OpenClipInEditor(newClipId, newClipTrackId);
             }
@@ -257,11 +280,13 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::FormatString(L"HooktheoryPastedFormat", notesPasted, placedChords.size(), keysPasted));
             }
 
+            if (result) { *result = seq::CommandDoneWithAdditions(name, objects, m_doc); }
             return true;
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
+            if (result) { *result = seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting Hooktheory data threw."); }
             return handled;
         }
     }

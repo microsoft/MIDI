@@ -79,7 +79,7 @@ namespace winrt::miditroubleshooter::implementation
                     expander.IsExpanded(true);
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a registry group.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show a registry group.")
         }
 
         void FillEntries(
@@ -103,7 +103,7 @@ namespace winrt::miditroubleshooter::implementation
                     target.Append(item);
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to fill a registry list.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to fill a registry list.")
         }
     }
 
@@ -163,7 +163,7 @@ namespace winrt::miditroubleshooter::implementation
             SummarizeRegistryForOverview(scan);
             UpdateOverview();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the registry scan.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the registry scan.")
     }
 
     _Use_decl_annotations_
@@ -246,7 +246,7 @@ namespace winrt::miditroubleshooter::implementation
             RepairRegistryButton().IsEnabled(canRepair && m_elevated);
             RepairRegistryButtonText().Text(res::FormatString(L"RepairRegistryButtonTextFormat", changeCount));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the registry summary.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the registry summary.")
     }
 
     _Use_decl_annotations_
@@ -348,7 +348,7 @@ namespace winrt::miditroubleshooter::implementation
             // the API mode lives in the same key, so a scan is a good moment to re-read it
             LoadApiMode();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to scan the registry.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scan the registry.")
     }
 
     _Use_decl_annotations_
@@ -448,6 +448,6 @@ namespace winrt::miditroubleshooter::implementation
                 co_await OfferRestartAsync(res::GetString(L"RegistryRepairRestartMessage"));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to repair the registry.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to repair the registry.")
     }
 }

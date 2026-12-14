@@ -145,7 +145,7 @@ namespace winrt::midiloopbacksetup::implementation
                 m_importDevices.Append(*deviceItem);
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to look for loopbacks from other providers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to look for loopbacks from other providers.")
 
         return offered;
     }
@@ -273,7 +273,7 @@ namespace winrt::midiloopbacksetup::implementation
                 }
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to read the import selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the import selection.")
 
         if (selected.empty())
         {
@@ -321,7 +321,7 @@ namespace winrt::midiloopbacksetup::implementation
                     }
                 }
             }
-            MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to import a loopback.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to import a loopback.")
         }
 
         if (queue == nullptr)

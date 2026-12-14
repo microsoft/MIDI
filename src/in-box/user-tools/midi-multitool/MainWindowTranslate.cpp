@@ -386,7 +386,7 @@ namespace winrt::midimultitool::implementation
 
             SetStatus(m_trBytesStatus, status, false);
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to translate between bytes and UMP.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to translate between bytes and UMP.")
     }
 
     _Use_decl_annotations_
@@ -455,6 +455,6 @@ namespace winrt::midimultitool::implementation
 
             SetStatus(m_trProtocolStatus, winrt::hstring{ status }, false);
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to translate between the protocols.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to translate between the protocols.")
     }
 }

@@ -9,6 +9,7 @@
 #include "MiddleC.h"
 #include "PianoRoll.h"
 #include "NoteSpelling.h"
+#include "VelocityValues.h"
 #include "NoteTools.h"
 #include "PixelSnap.h"
 
@@ -1545,12 +1546,14 @@ namespace midisequencer
         ds.FillRectangle(RollLeft(), laneTop, m_width - RollLeft(), laneHeight, colors.RollBackground);
         ds.FillRectangle(KeysWidth - 1.0f, laneTop, 1.0f, laneHeight, colors.LaneEdge);
 
-        // The lane's name and resolution, in the corner under the keys.
+        // The lane's name, and the range velocities are shown in (the High-resolution values
+        // setting), in the corner under the keys.
         ds.Antialiasing(canvas::CanvasAntialiasing::Antialiased);
         ds.DrawText(m_strings.Velocity, 8.0f, laneTop + 4.0f, KeysWidth - 12.0f, 14.0f, colors.Text, m_laneTitle);
 
-        auto const& sub = m_valuesAs == ValueDisplay::Midi1 ? m_strings.Midi1Velocity
-            : m_valuesAs == ValueDisplay::Percent ? m_strings.PercentVelocity : m_strings.Midi2Velocity;
+        auto const scale = midiapp::valuedisplay::Scale();
+        auto const& sub = scale == midiapp::ValueDisplayScale::SevenBit ? m_strings.SevenBitVelocity
+            : scale == midiapp::ValueDisplayScale::Percent ? m_strings.PercentVelocity : m_strings.RawVelocity;
         ds.DrawText(sub, 8.0f, laneTop + 19.0f, KeysWidth - 12.0f, 14.0f, colors.Text3, m_laneSub);
 
         {

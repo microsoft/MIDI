@@ -186,7 +186,7 @@ namespace miditroubleshooter
         {
             return FromParseResult(rpt::ParseReport(text));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read a report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a report.")
 
         LoadedReport failed{};
         failed.Error = ReportLoadError::CannotRead;
@@ -276,7 +276,7 @@ namespace miditroubleshooter
 
             return result;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read a report file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a report file.")
 
         return loaded;
     }
@@ -330,7 +330,7 @@ namespace miditroubleshooter
 
             return std::wstring{ path.get() };
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the open dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the open dialog.")
 
         return {};
     }

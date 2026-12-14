@@ -24,6 +24,7 @@ public:
     TEST_METHOD(BuiltInCatalogCoversEveryMessageTypeInTheApi);
     TEST_METHOD(BuiltInCatalogTitlesAllHaveResources);
     TEST_METHOD(ExtraCatalogReportsMistakesWithTheirLine);
+    TEST_METHOD(ExtraCatalogStopsAtAListInsideAListItem);
     TEST_METHOD(ExtraCatalogCannotReplaceBuiltInEntries);
     TEST_METHOD(ExtraCatalogAddsAMessage);
 
@@ -49,6 +50,7 @@ public:
     TEST_METHOD(AssemblerAllowsRealTimeInsideSysEx);
     TEST_METHOD(AssemblerReportsInterruptions);
     TEST_METHOD(AssemblerKeepsGroupsApart);
+    TEST_METHOD(AssemblerStopsEndlessEmptyPackets);
 
     // ---- the conversation ----
     TEST_METHOD(ConversationPairsByRequestId);

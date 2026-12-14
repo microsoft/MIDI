@@ -71,12 +71,12 @@ namespace winrt::midiglass::implementation
     {
         for (auto const* const key : StepRateKeys)
         {
-            StepsRateCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(StepsRateCombo().Items(), resources::GetString(key));
         }
 
         for (auto const* const key : StepDirectionKeys)
         {
-            StepsDirectionCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(StepsDirectionCombo().Items(), resources::GetString(key));
         }
     }
 
@@ -268,7 +268,7 @@ namespace winrt::midiglass::implementation
                 m_stepRows.push_back({ plays, note, noteName, velocity });
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the steps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the steps.")
     }
 
     void EditorWindow::ApplyStepsSettingsEdit()

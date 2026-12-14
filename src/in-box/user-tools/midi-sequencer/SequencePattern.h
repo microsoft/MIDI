@@ -80,6 +80,15 @@ namespace midisequencer
         _In_ uint64_t pass = 0,
         _In_ uint8_t fillEvery = 4) noexcept;
 
+    // The same for a step of a pattern's event lane (SequencePatternEvents.h), which draws its own chances.
+    bool StepPlaysOnPass(
+        _In_ PatternEventStep const& step,
+        _In_ uint32_t clipSeed,
+        _In_ std::wstring_view laneId,
+        _In_ uint64_t lanePass,
+        _In_ uint64_t pass = 0,
+        _In_ uint8_t fillEvery = 4) noexcept;
+
     // Each note one pass of a pattern plays that starts inside [fromTick, toTick), in step order.
     // The pass starts at passStart and is cut off at passEnd. With applyChance off, every step
     // that could play does, with its chance kept on the note, which is what drawing and Make
@@ -87,7 +96,8 @@ namespace midisequencer
     // and the beats in humanize (120 BPM in 4/4 without), and humanize's Prepare sees each note
     // before it moves. With addEvent, a melodic pattern's slide messages (SequencePatternSlide.h)
     // inside the window come out too, in time order, before the notes; one at a note's tick goes
-    // before its note on.
+    // before its note on. With fill, Fill and Not fill read every pass as a fill pass (the Fill
+    // performance effect, design section 74).
     void ForEachPatternNote(
         _In_ Clip const& clip,
         _In_ int64_t passStart,
@@ -98,7 +108,8 @@ namespace midisequencer
         _In_ bool applyChance,
         _In_ std::function<void(Note const&)> const& add,
         _In_opt_ HumanizeContext const* humanize = nullptr,
-        _In_opt_ std::function<void(ClipEvent const&)> const* addEvent = nullptr);
+        _In_opt_ std::function<void(ClipEvent const&)> const* addEvent = nullptr,
+        _In_ bool fill = false);
 
     // After a pattern changes: its length, and the notes it draws (the first pass).
     void RefreshPatternPreview(_Inout_ Clip& clip);

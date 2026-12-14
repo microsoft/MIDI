@@ -68,6 +68,7 @@ namespace winrt::midiglass::implementation
 
         // The tool's Appearance settings, applied again after they change in any window.
         void ApplyAppearance() noexcept;
+        void RefreshValueDisplay() noexcept;
 
         void OnLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnCloseLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
@@ -213,6 +214,10 @@ namespace winrt::midiglass::implementation
         void OnZoomPercentBoxLostFocus(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         // ---- panes (EditorPanes.cpp) ----
+
+        void ResizeMessageList(_In_ double height);
+        void OnMessageListResizeDelta(_In_ foundation::IInspectable const& sender, _In_ controls::Primitives::DragDeltaEventArgs const& args);
+        void OnMessageListResizeKeyDown(_In_ foundation::IInspectable const& sender, _In_ xaml::Input::KeyRoutedEventArgs const& args);
 
         void OnSplitterPressed(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
         void OnSplitterMoved(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);

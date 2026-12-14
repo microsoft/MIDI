@@ -627,18 +627,6 @@
   <data name="TransformSectionVelocityHint" xml:space="preserve">
     <value>Only note on messages are touched. A MIDI 1.0 note on with velocity zero is a note off, so it is always left alone.</value>
   </data>
-  <data name="TransformValueScale" xml:space="preserve">
-    <value>Value format</value>
-  </data>
-  <data name="TransformValueScaleSevenBit" xml:space="preserve">
-    <value>0 to 127</value>
-  </data>
-  <data name="TransformValueScalePercent" xml:space="preserve">
-    <value>Percentage</value>
-  </data>
-  <data name="TransformValueScaleHint" xml:space="preserve">
-    <value>Applies to velocity, aftertouch and controller values. MIDI 2.0 carries velocity in sixteen bits and controller values in thirty-two, so a percentage is what the number really means. Pick 0 to 127 when your instrument gives each of those 128 steps its own meaning, such as a pad color. The value is the same either way; only the way you type it changes.</value>
-  </data>
   <data name="TransformCurveUnchanged" xml:space="preserve">
     <value>Unchanged</value>
   </data>
@@ -746,11 +734,6 @@
   </data>
   <data name="TransformNoteTo" xml:space="preserve">
     <value>To note</value>
-  </data>
-  <!-- A percentage with two decimal places. {0} is the whole part and {1} the hundredths, so a
-       language that writes 56,69 changes the separator here. -->
-  <data name="TransformPercentFormat" xml:space="preserve">
-    <value>{0}.{1:02}%</value>
   </data>
 
   <!-- Control change values and aftertouch. Both use the same editor. -->
@@ -1779,9 +1762,6 @@
     <value>Slows messages down for a device that loses data when a lot arrives at once.</value>
   </data>
   <!-- What a block does right now, in one short line under its name on the canvas. -->
-  <data name="BlockWholePercentFormat" xml:space="preserve">
-    <value>{0}%</value>
-  </data>
   <data name="BlockDescNothing" xml:space="preserve">
     <value>Changes nothing</value>
   </data>
@@ -2259,6 +2239,14 @@
   <data name="NewerPatchMessage" xml:space="preserve">
     <value>You can look at this patch and route it, but changes can't be saved here. Steps this version doesn't know are left out, along with their connections. Update Windows MIDI Patchbay to change it.</value>
   </data>
+  <data name="NewerPatchFileOneFormat" xml:space="preserve">
+    <value>"{0}" was made with a newer version of Windows MIDI Patchbay. Update the app to open it.</value>
+    <comment>{0} is the patch's file name, without the .midipatch extension.</comment>
+  </data>
+  <data name="NewerPatchFileFormat" xml:space="preserve">
+    <value>{0} patches were made with a newer version of Windows MIDI Patchbay. Update the app to open them.</value>
+    <comment>{0} is how many patches there are. It is always two or more.</comment>
+  </data>
   <data name="ConversionMessage" xml:space="preserve">
     <value>This patch was made with an earlier version. Its filters, changes and speed limits are now steps on the canvas, and it works the same way. The original file is kept in the Earlier versions folder.</value>
   </data>
@@ -2540,6 +2528,9 @@
   </data>
   <data name="FilterLearnNoSource" xml:space="preserve">
     <value>Connect a device to this step's In point first, so there's something to listen to.</value>
+  </data>
+  <data name="FilterLearnCouldNotListen" xml:space="preserve">
+    <value>Couldn't listen to the devices that feed this step, so Learn stopped. Check that they're connected and not in use by another app, then try again.</value>
   </data>
   <data name="FilterKeyboardHint" xml:space="preserve">
     <value>Click a key to pick it. For a range, click the lowest key, then hold Shift and click the highest.</value>
@@ -3666,7 +3657,16 @@
     <value>To bit</value>
   </data>
   <data name="LogicBitsHint" xml:space="preserve">
-    <value>Words count from 1. Bit 31 is the highest bit of a word, and bit 0 is the lowest.</value>
+    <value>Words count from 1. Bit 31 is the highest bit of a word, and bit 0 is the lowest. To pick bits with the mouse, drag across them above.</value>
+  </data>
+  <data name="LogicBitPickerName" xml:space="preserve">
+    <value>The 32 bits of the word</value>
+  </data>
+  <data name="LogicBitPickerTip" xml:space="preserve">
+    <value>Press on the first bit of the field and drag to the last one</value>
+  </data>
+  <data name="LogicBitsMultitoolLink" xml:space="preserve">
+    <value>See where every message keeps its fields, in Windows MIDI Multitool</value>
   </data>
   <data name="LogicTagHeader" xml:space="preserve">
     <value>Tag</value>
@@ -6062,6 +6062,31 @@
   <data name="WatchColumnDetails" xml:space="preserve">
     <value>Details</value>
   </data>
+  <data name="WatchColumnChannel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="WatchChannelFormat" xml:space="preserve">
+    <value>Channel {0}</value>
+  </data>
+  <data name="SettingHighResolutionValues" xml:space="preserve">
+    <value>High-resolution values</value>
+  </data>
+  <data name="HighResolutionSevenBit" xml:space="preserve">
+    <value>0-127</value>
+  </data>
+  <data name="HighResolutionPercent" xml:space="preserve">
+    <value>0-100%</value>
+  </data>
+  <data name="HighResolutionRaw" xml:space="preserve">
+    <value>Raw values</value>
+  </data>
+  <data name="SettingHighResolutionValuesHint" xml:space="preserve">
+    <value>Choose how MIDI 2.0 values appear in traffic windows, traces, and live value readouts. Messages and saved patches stay unchanged.</value>
+  </data>
+  <data name="HighResolutionPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>{0} is the value, with the chosen number of decimal places.</comment>
+  </data>
   <data name="WatchTestTag" xml:space="preserve">
     <value>Test</value>
     <comment>Marks a message that came from Test, not from a device.</comment>
@@ -6129,5 +6154,497 @@
   </data>
   <data name="MiddleCSaveFailed" xml:space="preserve">
     <value>The middle C setting couldn't be saved.</value>
+  </data>
+  <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
+  <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
+  <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="HighResolutionDefaultLabel" xml:space="preserve">
+    <value>Default for these MIDI apps</value>
+  </data>
+  <data name="HighResolutionAppLabel" xml:space="preserve">
+    <value>In this app</value>
+  </data>
+  <data name="HighResolutionUseDefault" xml:space="preserve">
+    <value>Use default ({0})</value>
+    <comment>{0} is the default range, such as 0-100%.</comment>
+  </data>
+  <data name="HighResolutionDecimalsDefaultLabel" xml:space="preserve">
+    <value>Decimal places for the default</value>
+  </data>
+  <data name="HighResolutionDecimalsAppLabel" xml:space="preserve">
+    <value>Decimal places in this app</value>
+  </data>
+  <data name="HighResolutionUseDefaultDecimals" xml:space="preserve">
+    <value>Use default ({0})</value>
+    <comment>{0} is a number with that many decimal places, such as 1.00.</comment>
+  </data>
+  <data name="HighResolutionDefaultHelp" xml:space="preserve">
+    <value>Applies to Glass, Patchbay, and Monitor. Other open apps use a new default after you restart them.</value>
+  </data>
+  <data name="HighResolutionInvalidDefault" xml:space="preserve">
+    <value>The saved default is invalid or unreadable. Using 0-100%.</value>
+  </data>
+  <data name="HighResolutionInvalidDecimalsDefault" xml:space="preserve">
+    <value>The saved default for decimal places is invalid or unreadable. Using 2.</value>
+  </data>
+  <data name="HighResolutionInvalidOverride" xml:space="preserve">
+    <value>This app's saved choice is invalid or unreadable. Using the default.</value>
+  </data>
+  <data name="HighResolutionInvalidDecimalsOverride" xml:space="preserve">
+    <value>This app's saved decimal places are invalid or unreadable. Using the default.</value>
+  </data>
+  <data name="HighResolutionDecimalsHelp" xml:space="preserve">
+    <value>Decimal places apply to 0-127 and 0-100% only. Raw values and MIDI 1.0 values are always whole numbers.</value>
+  </data>
+  <data name="HighResolutionSaveFailed" xml:space="preserve">
+    <value>The choice couldn't be saved. Your previous choice is still in use.</value>
+  </data>
+  <data name="BlockNameResponseCurve" xml:space="preserve">
+    <value>Response curve</value>
+  </data>
+  <data name="BlockShortResponseCurve" xml:space="preserve">
+    <value>Curve</value>
+  </data>
+  <data name="BlockBadgeResponseCurve" xml:space="preserve">
+    <value>〜</value>
+  </data>
+  <data name="BlockHintResponseCurve" xml:space="preserve">
+    <value>Draw how a value changes: soft notes louder, a gentler pedal, a smaller range. Add points to shape the curve.</value>
+  </data>
+  <data name="ResponseCurveReshapeVelocity" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="ResponseCurveReshapeController" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="ResponseCurveReshapePressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="ResponseCurveDescPointsFormat" xml:space="preserve">
+    <value>{0}, {1} points.</value>
+  </data>
+  <data name="ResponseCurveDescCurvesFormat" xml:space="preserve">
+    <value>{0}, {1} curves.</value>
+  </data>
+  <data name="ResponseCurveShapeBackwards" xml:space="preserve">
+    <value>Runs backwards.</value>
+  </data>
+  <data name="ResponseCurveShapeOneValue" xml:space="preserve">
+    <value>Sends one value.</value>
+  </data>
+  <data name="ResponseCurveShapeRaisedVelocity" xml:space="preserve">
+    <value>Soft playing is made louder.</value>
+  </data>
+  <data name="ResponseCurveShapeLoweredVelocity" xml:space="preserve">
+    <value>Soft playing is made softer.</value>
+  </data>
+  <data name="ResponseCurveShapeRaisedMiddle" xml:space="preserve">
+    <value>The middle is raised.</value>
+  </data>
+  <data name="ResponseCurveShapeLoweredMiddle" xml:space="preserve">
+    <value>The middle is lowered.</value>
+  </data>
+  <data name="ResponseCurveDefaultNameFormat" xml:space="preserve">
+    <value>Curve {0}</value>
+  </data>
+  <data name="ResponseCurveGraphName" xml:space="preserve">
+    <value>Response curve graph</value>
+    <comment>What a screen reader calls the drawn curve.</comment>
+  </data>
+  <data name="ResponseCurveAxisIn" xml:space="preserve">
+    <value>In</value>
+    <comment>Under the right end of the bottom edge of the graph: the value that comes in.</comment>
+  </data>
+  <data name="ResponseCurveAxisOut" xml:space="preserve">
+    <value>Out</value>
+    <comment>Over the top of the side edge of the graph: the value that goes out.</comment>
+  </data>
+  <data name="ResponseCurveAxisSevenBit0" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="ResponseCurveAxisSevenBit1" xml:space="preserve">
+    <value>32</value>
+  </data>
+  <data name="ResponseCurveAxisSevenBit2" xml:space="preserve">
+    <value>64</value>
+  </data>
+  <data name="ResponseCurveAxisSevenBit3" xml:space="preserve">
+    <value>96</value>
+  </data>
+  <data name="ResponseCurveAxisSevenBit4" xml:space="preserve">
+    <value>127</value>
+  </data>
+  <data name="ResponseCurveAxisPercent0" xml:space="preserve">
+    <value>0%</value>
+  </data>
+  <data name="ResponseCurveAxisPercent1" xml:space="preserve">
+    <value>25%</value>
+  </data>
+  <data name="ResponseCurveAxisPercent2" xml:space="preserve">
+    <value>50%</value>
+  </data>
+  <data name="ResponseCurveAxisPercent3" xml:space="preserve">
+    <value>75%</value>
+  </data>
+  <data name="ResponseCurveAxisPercent4" xml:space="preserve">
+    <value>100%</value>
+  </data>
+  <data name="ResponseCurveMenuCorner" xml:space="preserve">
+    <value>Corner</value>
+  </data>
+  <data name="ResponseCurveMenuSmooth" xml:space="preserve">
+    <value>Smooth</value>
+  </data>
+  <data name="ResponseCurveMenuHandles" xml:space="preserve">
+    <value>Handles</value>
+  </data>
+  <data name="ResponseCurveMenuAddAfter" xml:space="preserve">
+    <value>Add a point after</value>
+  </data>
+  <data name="ResponseCurveMenuAddHere" xml:space="preserve">
+    <value>Add a point here</value>
+  </data>
+  <data name="ResponseCurveMenuRemove" xml:space="preserve">
+    <value>Remove point</value>
+  </data>
+  <data name="ResponseCurveMenuInsertKey" xml:space="preserve">
+    <value>Insert</value>
+    <comment>The name of the Insert key, shown beside a menu item.</comment>
+  </data>
+  <data name="ResponseCurveMenuDeleteKey" xml:space="preserve">
+    <value>Delete</value>
+    <comment>The name of the Delete key, shown beside a menu item.</comment>
+  </data>
+  <data name="ResponseCurvePairFormat" xml:space="preserve">
+    <value>In {0} · Out {1}</value>
+    <comment>{0} is a value going in and {1} is the value that comes out. For a tip that follows a dragged point.</comment>
+  </data>
+  <data name="ResponseCurveLiveFormat" xml:space="preserve">
+    <value>In {0} → Out {1}</value>
+    <comment>{0} is the last value that came in and {1} is what it left as.</comment>
+  </data>
+  <data name="ResponseCurvePointNameFormat" xml:space="preserve">
+    <value>Point {0} of {1}, in {2}, out {3}</value>
+    <comment>What a screen reader says for a point. {0} is its place, {1} the number of points, {2} the value in and {3} the value out.</comment>
+  </data>
+  <data name="ResponseCurveSettingFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>{0} is the range, such as 0-100%, and {1} is how many decimal places.</comment>
+  </data>
+  <data name="ResponseCurveSettingPercent" xml:space="preserve">
+    <value>0-100%</value>
+  </data>
+  <data name="ResponseCurveSettingSevenBit" xml:space="preserve">
+    <value>0-127</value>
+  </data>
+  <data name="ResponseCurveSettingRaw" xml:space="preserve">
+    <value>raw values, shown here as 0-127</value>
+  </data>
+  <data name="ResponseCurveDecimalsWhole" xml:space="preserve">
+    <value>whole numbers</value>
+  </data>
+  <data name="ResponseCurveDecimalsOne" xml:space="preserve">
+    <value>1 decimal place</value>
+  </data>
+  <data name="ResponseCurveDecimalsFormat" xml:space="preserve">
+    <value>{0} decimal places</value>
+  </data>
+  <data name="ResponseCurveSentenceVelocityFormat" xml:space="preserve">
+    <value>A note played at {0} leaves at {1}, and one played at {2} leaves at {3}. A MIDI 1.0 note gets a whole step: {4} leaves at {5}. Velocity 0 is a note off, so it is never changed. Only note on messages are touched.</value>
+    <comment>{0} to {3} are values with their unit, such as 31.50% or 64.00. {4} and {5} are whole numbers.</comment>
+  </data>
+  <data name="ResponseCurveSentenceControllerFormat" xml:space="preserve">
+    <value>A value of {0} leaves as {1}, and a value of {2} leaves as {3}. A MIDI 1.0 value gets a whole step: {4} leaves as {5}. Only the controllers this curve covers are touched.</value>
+  </data>
+  <data name="ResponseCurveSentencePressureFormat" xml:space="preserve">
+    <value>A pressure of {0} leaves as {1}, and a pressure of {2} leaves as {3}. A MIDI 1.0 pressure gets a whole step: {4} leaves as {5}. A pressure of 0 stays 0.</value>
+  </data>
+  <data name="ResponseCurveSentenceNamedFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>{0} is the name of a curve and {1} is the sentence about it.</comment>
+  </data>
+  <data name="ResponseCurveScopeEveryNote" xml:space="preserve">
+    <value>Every note</value>
+  </data>
+  <data name="ResponseCurveScopeEveryController" xml:space="preserve">
+    <value>Every controller</value>
+  </data>
+  <data name="ResponseCurveScopeEverything" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="ResponseCurveScopeWhiteKeys" xml:space="preserve">
+    <value>The white keys</value>
+  </data>
+  <data name="ResponseCurveScopeBlackKeys" xml:space="preserve">
+    <value>The black keys</value>
+  </data>
+  <data name="ResponseCurveScopeNoteRangeFormat" xml:space="preserve">
+    <value>Notes {0} to {1}</value>
+    <comment>{0} and {1} are note names, such as C3 and C4.</comment>
+  </data>
+  <data name="ResponseCurveScopeOneNoteFormat" xml:space="preserve">
+    <value>Note {0}</value>
+  </data>
+  <data name="ResponseCurveScopeNoteCountFormat" xml:space="preserve">
+    <value>{0} notes</value>
+  </data>
+  <data name="ResponseCurveScopeControllerRangeFormat" xml:space="preserve">
+    <value>Controllers {0} to {1}</value>
+  </data>
+  <data name="ResponseCurveScopeOneControllerFormat" xml:space="preserve">
+    <value>Controller {0}</value>
+  </data>
+  <data name="ResponseCurveScopeControllerCountFormat" xml:space="preserve">
+    <value>{0} controllers</value>
+  </data>
+  <data name="ResponseCurveScopeNothing" xml:space="preserve">
+    <value>Nothing picked</value>
+  </data>
+  <data name="ResponseCurvePresetStraight" xml:space="preserve">
+    <value>Straight</value>
+  </data>
+  <data name="ResponseCurvePresetStraightNote" xml:space="preserve">
+    <value>out = in</value>
+  </data>
+  <data name="ResponseCurvePresetHeavierTouch" xml:space="preserve">
+    <value>Heavier touch</value>
+  </data>
+  <data name="ResponseCurvePresetHeavierTouchNote" xml:space="preserve">
+    <value>in × in</value>
+  </data>
+  <data name="ResponseCurvePresetLighterTouch" xml:space="preserve">
+    <value>Lighter touch</value>
+  </data>
+  <data name="ResponseCurvePresetLighterTouchNote" xml:space="preserve">
+    <value>√in</value>
+  </data>
+  <data name="ResponseCurvePresetSCurve" xml:space="preserve">
+    <value>S curve</value>
+  </data>
+  <data name="ResponseCurvePresetSCurveNote" xml:space="preserve">
+    <value>soft at both ends</value>
+  </data>
+  <data name="ResponseCurvePresetInvert" xml:space="preserve">
+    <value>Invert</value>
+  </data>
+  <data name="ResponseCurvePresetInvertNote" xml:space="preserve">
+    <value>1 − in</value>
+  </data>
+  <data name="ResponseCurvePresetNarrowRange" xml:space="preserve">
+    <value>Narrow range</value>
+  </data>
+  <data name="ResponseCurvePresetNarrowRangeNote" xml:space="preserve">
+    <value>smaller span</value>
+  </data>
+  <data name="ResponseCurvePresetWiderRange" xml:space="preserve">
+    <value>Wider range</value>
+  </data>
+  <data name="ResponseCurvePresetWiderRangeNote" xml:space="preserve">
+    <value>more spread</value>
+  </data>
+  <data name="ResponseCurvePresetFixed" xml:space="preserve">
+    <value>Fixed</value>
+  </data>
+  <data name="ResponseCurvePresetFixedNote" xml:space="preserve">
+    <value>one value</value>
+  </data>
+  <data name="ResponseCurvePresetTrimTheEnds" xml:space="preserve">
+    <value>Trim the ends</value>
+  </data>
+  <data name="ResponseCurvePresetTrimTheEndsNote" xml:space="preserve">
+    <value>stretch the middle</value>
+  </data>
+  <data name="ResponseCurvePresetSwitchAtHalfway" xml:space="preserve">
+    <value>Switch at halfway</value>
+  </data>
+  <data name="ResponseCurvePresetSwitchAtHalfwayNote" xml:space="preserve">
+    <value>off, then on</value>
+  </data>
+  <data name="ResponseCurveWhatItReshapes" xml:space="preserve">
+    <value>What it reshapes</value>
+  </data>
+  <data name="ResponseCurveReshapeVelocityHint" xml:space="preserve">
+    <value>How hard each note is played. A MIDI 1.0 note on at velocity 0 is a note off, so it is never changed.</value>
+  </data>
+  <data name="ResponseCurveReshapeControllerHint" xml:space="preserve">
+    <value>The value of a controller, such as a pedal, a slider, or the mod wheel.</value>
+  </data>
+  <data name="ResponseCurveReshapePressureHint" xml:space="preserve">
+    <value>How hard a key or a pad is pressed after it goes down.</value>
+  </data>
+  <data name="ResponseCurveHowValuesAreShown" xml:space="preserve">
+    <value>How values are shown</value>
+  </data>
+  <data name="ResponseCurveHowValuesAreShownHint" xml:space="preserve">
+    <value>This follows the High-resolution values choice in Settings. Changing it doesn't change your saved patch.</value>
+  </data>
+  <data name="ResponseCurveGraphHint" xml:space="preserve">
+    <value>Drag a point to move it. Double-click empty graph to add a point, or double-click a point to remove it. Right-click a point for its kind.</value>
+  </data>
+  <data name="ResponseCurveStartFrom" xml:space="preserve">
+    <value>Start from…</value>
+  </data>
+  <data name="ResponseCurveStartFromHint" xml:space="preserve">
+    <value>Replaces the points on this curve. The rest of the step stays as it is.</value>
+  </data>
+  <data name="ResponseCurveStartFromShapes" xml:space="preserve">
+    <value>Shapes</value>
+  </data>
+  <data name="ResponseCurveStartFromLimits" xml:space="preserve">
+    <value>Limits</value>
+  </data>
+  <data name="ResponseCurveLegendThis" xml:space="preserve">
+    <value>This curve</value>
+  </data>
+  <data name="ResponseCurveLegendStraight" xml:space="preserve">
+    <value>No change</value>
+  </data>
+  <data name="ResponseCurveLegendLive" xml:space="preserve">
+    <value>What you play</value>
+  </data>
+  <data name="ResponseCurveSnap" xml:space="preserve">
+    <value>Snap to MIDI 1.0 steps</value>
+  </data>
+  <data name="ResponseCurveSnapHint" xml:space="preserve">
+    <value>Points land on values a MIDI 1.0 device can send. Hold Alt while you drag to place a point anywhere.</value>
+  </data>
+  <data name="ResponseCurveShowOthers" xml:space="preserve">
+    <value>Show the other curves</value>
+  </data>
+  <data name="ResponseCurveListen" xml:space="preserve">
+    <value>Show what I play</value>
+  </data>
+  <data name="ResponseCurveListenHint" xml:space="preserve">
+    <value>Shows what comes into this step as a dot on the curve, and counts it as bars behind the curve.</value>
+  </data>
+  <data name="ResponseCurveListening" xml:space="preserve">
+    <value>Listening. Play something.</value>
+  </data>
+  <data name="ResponseCurveCurvesHeading" xml:space="preserve">
+    <value>Curves in this step</value>
+  </data>
+  <data name="ResponseCurveCurvesHint" xml:space="preserve">
+    <value>The first curve that covers a message is the one used. Curves further down only get what the ones above leave.</value>
+  </data>
+  <data name="ResponseCurveListTitleFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} is the curve's place in the list and {1} is its name.</comment>
+  </data>
+  <data name="ResponseCurveListDetailFormat" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>{0} is which notes or controllers the curve covers and {1} is how many points it has.</comment>
+  </data>
+  <data name="ResponseCurvePointsOne" xml:space="preserve">
+    <value>1 point</value>
+  </data>
+  <data name="ResponseCurvePointsMany" xml:space="preserve">
+    <value>{0} points</value>
+  </data>
+  <data name="ResponseCurveHidden" xml:space="preserve">
+    <value>Never used. A curve above it already covers everything.</value>
+  </data>
+  <data name="ResponseCurveAddCurve" xml:space="preserve">
+    <value>Add a curve</value>
+  </data>
+  <data name="ResponseCurveRemoveCurve" xml:space="preserve">
+    <value>Remove this curve</value>
+  </data>
+  <data name="ResponseCurveMoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="ResponseCurveMoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="ResponseCurveName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ResponseCurveWhich" xml:space="preserve">
+    <value>Curve</value>
+  </data>
+  <data name="ResponseCurveScopeHeading" xml:space="preserve">
+    <value>This curve is for</value>
+  </data>
+  <data name="ResponseCurveScopePickNotes" xml:space="preserve">
+    <value>Only some notes</value>
+  </data>
+  <data name="ResponseCurveScopePickControllers" xml:space="preserve">
+    <value>Only some controllers</value>
+  </data>
+  <data name="ResponseCurveScopeRange" xml:space="preserve">
+    <value>A range</value>
+  </data>
+  <data name="ResponseCurveScopeOneNote" xml:space="preserve">
+    <value>One note</value>
+  </data>
+  <data name="ResponseCurveScopeOneController" xml:space="preserve">
+    <value>One controller</value>
+  </data>
+  <data name="ResponseCurveScopeList" xml:space="preserve">
+    <value>A list</value>
+  </data>
+  <data name="ResponseCurveScopeFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="ResponseCurveScopeTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="ResponseCurveScopeNote" xml:space="preserve">
+    <value>Note (0-127)</value>
+  </data>
+  <data name="ResponseCurveScopeController" xml:space="preserve">
+    <value>Controller (0-127)</value>
+  </data>
+  <data name="ResponseCurveScopeListHeader" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="ResponseCurveScopeListPlaceholder" xml:space="preserve">
+    <value>36, 38, 42-46</value>
+    <comment>An example list of numbers, with a dash for a range.</comment>
+  </data>
+  <data name="ResponseCurveScopeListHint" xml:space="preserve">
+    <value>Numbers from 0 to 127, separated by commas. Use a dash for a range.</value>
+  </data>
+  <data name="ResponseCurvePointHeading" xml:space="preserve">
+    <value>Selected point</value>
+  </data>
+  <data name="ResponseCurvePointPlaceFormat" xml:space="preserve">
+    <value>Point {0} of {1}</value>
+  </data>
+  <data name="ResponseCurvePointIn" xml:space="preserve">
+    <value>In</value>
+  </data>
+  <data name="ResponseCurvePointOut" xml:space="preserve">
+    <value>Out</value>
+  </data>
+  <data name="ResponseCurvePointKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="ResponseCurvePointKindHint" xml:space="preserve">
+    <value>Corner bends sharply. Smooth bends gently through the point. Handles let you pull the curve on either side of the point.</value>
+  </data>
+  <data name="ResponseCurvePointEndsHint" xml:space="preserve">
+    <value>The first and last points stay on the edges, so they only move up and down.</value>
+  </data>
+  <data name="ResponseCurvePointAdd" xml:space="preserve">
+    <value>Add a point</value>
+  </data>
+  <data name="ResponseCurvePointRemove" xml:space="preserve">
+    <value>Remove this point</value>
+  </data>
+  <data name="ResponseCurveHandleLeft" xml:space="preserve">
+    <value>Left handle</value>
+  </data>
+  <data name="ResponseCurveHandleRight" xml:space="preserve">
+    <value>Right handle</value>
+  </data>
+  <data name="ResponseCurveTableHeading" xml:space="preserve">
+    <value>All points</value>
+  </data>
+  <data name="ResponseCurveTableNumber" xml:space="preserve">
+    <value>#</value>
+    <comment>The heading over the point numbers in a table.</comment>
+  </data>
+  <data name="ResponseCurveWhatItDoes" xml:space="preserve">
+    <value>What this curve does</value>
   </data>
 </root>

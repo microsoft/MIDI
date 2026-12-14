@@ -396,17 +396,20 @@
                 </Style>
 
                 <!-- A device's picture from MIDI Settings, or its transport's, beside its name. One line,
-                     because the closed list shows the chosen item with this same template. -->
-                <DataTemplate x:Key="EndpointChoiceTemplate" x:DataType="local:DeviceChoice">
-                    <Grid AutomationProperties.Name="{x:Bind DisplayName}" ToolTipService.ToolTip="{x:Bind Tip}">
+                     because the closed list shows the chosen item with this same template. A device
+                     list holds EndpointChoice items and NamedChoice items (None, and a saved device
+                     that isn't here), so this binds by name: a NamedChoice has no picture, and the
+                     fallback hides the image's space. -->
+                <DataTemplate x:Key="EndpointChoiceTemplate">
+                    <Grid AutomationProperties.Name="{Binding DisplayName}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Image Source="{x:Bind Picture}" Visibility="{x:Bind PictureVisibility}" Width="18" Height="18"
+                        <Image Source="{Binding ImageSource}" Visibility="{Binding ImageVisibility, FallbackValue=Collapsed}" Width="18" Height="18"
                                Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center"
                                AutomationProperties.AccessibilityView="Raw" />
-                        <TextBlock Grid.Column="1" Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </Grid>
                 </DataTemplate>
 
@@ -441,6 +444,8 @@
                 Grid.RowSpan="5"
                 IsHitTestVisible="False"
                 Background="{ThemeResource SeqWindowSurfaceBrush}" />
+
+        <Grid x:Name="ShellContentHost" Grid.Row="0" Grid.RowSpan="4" />
 
         <!-- ================================ Title bar ================================ -->
         <Grid x:Name="AppTitleBar" Grid.Row="0" Height="40" Background="{ThemeResource SeqStripBrush}">
@@ -532,12 +537,45 @@
             </StackPanel>
         </Grid>
 
+        <!-- Undo and Redo. The shell moves them into the title bar, after the menus (CreateShellTitleContent).
+             When there's nothing to undo or redo, the button and its icon dim. -->
+        <StackPanel x:Name="TitleHistoryButtons" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+            <StackPanel.Resources>
+                <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="TextFillColorDisabledBrush" />
+            </StackPanel.Resources>
+
+            <Button x:Name="UndoButton"
+                    x:Uid="UndoButton"
+                    Width="32" MinHeight="0" Padding="0" IsEnabled="False"
+                    VerticalAlignment="Stretch"
+                    Click="OnUndoClick">
+                <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+            </Button>
+
+            <Button x:Name="RedoButton"
+                    x:Uid="RedoButton"
+                    Width="32" MinHeight="0" Padding="0" IsEnabled="False"
+                    VerticalAlignment="Stretch"
+                    Click="OnRedoClick">
+                <FontIcon Glyph="&#xE7A6;" FontSize="14" />
+            </Button>
+        </StackPanel>
+
         <!-- ================================ Transport ================================ -->
         <Grid x:Name="TransportBar"
+              SizeChanged="OnTransportSizeChanged"
               Grid.Row="1"
               Background="{ThemeResource SeqStripBrush}"
-              Height="52"
-              Padding="12,0,12,0"
+              MinHeight="52"
+              Padding="12,6,12,6"
               BorderThickness="0,0,0,1"
               BorderBrush="{ThemeResource SeqDividerBrush}">
             <Grid.ColumnDefinitions>
@@ -548,82 +586,17 @@
 
             <StackPanel x:Name="TransportLeft" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
 
-                <!-- Not in the comps: the comps have no place for file commands, so they're here. -->
-                <Button x:Name="FileMenuButton"
-                        x:Uid="FileMenuButton"
-                        Style="{StaticResource TransportButtonStyle}"
-                        Content="&#xE700;">
-                    <Button.Flyout>
-                        <MenuFlyout x:Name="FileMenu">
-                            <MenuFlyoutItem x:Uid="MenuNew" Click="OnNewClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE710;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuOpen" Click="OnOpenClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="O" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuOpenRecent" Click="OnOpenRecentClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE81C;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="O" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSave" Click="OnSaveClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74E;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="S" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSaveAs" Click="OnSaveAsClick">
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="S" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="MenuOpenSample" Click="OnOpenSampleClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D6;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutSubItem x:Uid="MenuImport">
-                                <MenuFlyoutItem x:Uid="MenuImportStandardMidiFile" Click="OnImportStandardMidiFileClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportClipFile" Click="OnImportClipFileClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportDawProject" Click="OnImportDawProjectClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportMusicXml" Click="OnImportMusicXmlClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportCapture" Click="OnImportCaptureClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportPaste" Click="OnImportPasteClick" />
-                            </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="MenuExport">
-                                <MenuFlyoutItem x:Uid="MenuExportClipFiles" Click="OnExportClipFilesClick" />
-                                <MenuFlyoutItem x:Uid="MenuExportStandardMidiFile" Click="OnExportStandardMidiFileClick" />
-                                <MenuFlyoutItem x:Uid="MenuExportDawProject" Click="OnExportDawProjectClick" />
-                                <MenuFlyoutItem x:Uid="MenuExportLyrics" Click="OnExportLyricsClick" />
-                            </MenuFlyoutSubItem>
-                            <MenuFlyoutItem x:Uid="MenuLyrics" Click="OnLyricsClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8BD;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuKeyAndChords" Click="OnKeyAndChordsClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D6;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSequenceInfo" Click="OnSequenceInfoClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuEventList" Click="OnEventListClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8FD;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="E" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="MenuStudioSetup" Click="OnStudioSetupClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE772;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuRemoteControl" Click="OnRemoteControlClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8AF;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="MenuClose" Click="OnCloseWindowClick" />
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
-
                 <Button x:Name="GoToStartButton"
                         x:Uid="GoToStartButton"
                         Style="{StaticResource TransportButtonStyle}"
                         Content="&#xE892;"
                         Click="OnGoToStartClick" />
+
+                <Button x:Name="PreviousBarButton"
+                        x:Uid="PreviousBarButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xEB9E;"
+                        Click="OnPreviousBarClick" />
 
                 <ToggleButton x:Name="PlayButton"
                               x:Uid="PlayButton"
@@ -666,6 +639,18 @@
                         Content="&#xE71A;"
                         Click="OnStopClick" />
 
+                <Button x:Name="NextBarButton"
+                        x:Uid="NextBarButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xEB9D;"
+                        Click="OnNextBarClick" />
+
+                <Button x:Name="GoToEndButton"
+                        x:Uid="GoToEndButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xE893;"
+                        Click="OnGoToEndClick" />
+
                 <ToggleButton x:Name="RecordButton"
                               x:Uid="RecordButton"
                               Style="{StaticResource TransportToggleStyle}"
@@ -706,6 +691,23 @@
                     </ToggleButton.Resources>
                 </ToggleButton>
 
+                <!-- Record performance (design section 68): a record dot inside a frame, so it's
+                     never taken for Record. -->
+                <ToggleButton x:Name="PerformanceToggle"
+                              x:Uid="PerformanceToggle"
+                              Style="{StaticResource TransportToggleStyle}"
+                              Click="OnPerformanceClick">
+                    <Viewbox Width="17" Height="17">
+                        <Canvas Width="16" Height="16">
+                            <Rectangle Canvas.Left="1.6" Canvas.Top="2.6" Width="12.8" Height="10.8" RadiusX="2" RadiusY="2"
+                                       StrokeThickness="1.2"
+                                       Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Ellipse Canvas.Left="5" Canvas.Top="5" Width="6" Height="6"
+                                     Fill="{ThemeResource SeqRecordBrush}" />
+                        </Canvas>
+                    </Viewbox>
+                </ToggleButton>
+
                 <ToggleButton x:Name="LoopToggle"
                               x:Uid="LoopToggle"
                               Style="{StaticResource TransportToggleStyle}"
@@ -741,6 +743,40 @@
                         Content="&#xE70D;"
                         Click="OnMetronomeMenuClick" />
 
+                <!-- Live transpose (design section 66): on or off for this sequence, and the amount now. -->
+                <ToggleButton x:Name="LiveTransposeToggle"
+                              x:Uid="LiveTransposeToggle"
+                              Style="{StaticResource TransportToggleStyle}"
+                              Width="Auto"
+                              MinWidth="44"
+                              Padding="6,0,6,0"
+                              Click="OnLiveTransposeClick">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <FontIcon Glyph="&#xE8CB;" FontSize="14" />
+                        <TextBlock x:Name="LiveTransposeAmountText"
+                                   Text="0"
+                                   FontFamily="{StaticResource ContentControlThemeFontFamily}"
+                                   FontSize="12"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Button x:Name="LiveTransposeMenuButton"
+                        x:Uid="LiveTransposeMenuButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Width="18"
+                        Margin="-5,0,0,0"
+                        FontSize="9"
+                        Content="&#xE70D;"
+                        Click="OnLiveTransposeMenuClick" />
+
+                <!-- Performance effects (design section 74): buttons held to repeat, play at half time or play a fill. -->
+                <Button x:Name="EffectsButton"
+                        x:Uid="EffectsButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xE945;"
+                        Click="OnEffectsClick" />
+
                 <Rectangle x:Name="TransportSeparator1" Width="1" Height="24" Margin="6,0,6,0" Fill="{ThemeResource SeqDividerBrush}" />
 
                 <!-- The two displays: where playback is, and the tempo and meter there. -->
@@ -770,11 +806,16 @@
                     <StackPanel Margin="12,3,12,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock x:Name="TempoText" FontFamily="Cascadia Mono, Consolas" FontSize="19" LineHeight="21" Text="120.00" />
-                            <TextBlock x:Uid="BpmUnit" Text="BPM" FontSize="11" Margin="4,0,0,2" VerticalAlignment="Bottom"
+                            <TextBlock x:Name="BpmUnitLabel" x:Uid="BpmUnit" Text="BPM" FontSize="11" Margin="4,0,0,2" VerticalAlignment="Bottom"
                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                         </StackPanel>
-                        <TextBlock x:Name="MeterText" FontFamily="Cascadia Mono, Consolas" FontSize="11" LineHeight="13"
-                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="4/4" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock x:Name="MeterText" FontFamily="Cascadia Mono, Consolas" FontSize="11" LineHeight="13"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="4/4" />
+                            <!-- Live tempo (design section 77): Half tempo, Double tempo or a ramp under way. -->
+                            <TextBlock x:Name="LiveTempoTagText" FontSize="11" LineHeight="13" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Visibility="Collapsed" />
+                        </StackPanel>
                     </StackPanel>
                     <!-- The whole display is a button: tempo and meter at the playhead. -->
                     <Button x:Name="TempoEditButton"
@@ -797,24 +838,24 @@
                     <TextBlock x:Name="TapTempoText" x:Uid="TapTempoText" MinWidth="36" TextAlignment="Center" />
                 </Button>
 
-                <Button x:Name="ClockButton" x:Uid="ClockButton" Style="{StaticResource SmallButtonStyle}" Click="OnClockClick">
+                <!-- The playback speed, a percent of the song's tempo. It opens a slider. -->
+                <Button x:Name="SpeedButton" x:Uid="SpeedButton" Style="{StaticResource SmallButtonStyle}" Click="OnSpeedClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE823;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock x:Name="ClockButtonText" x:Uid="ClockInternal" />
-                        <FontIcon Glyph="&#xE70D;" FontSize="9" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <FontIcon Glyph="&#xEC4A;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="SpeedButtonText" MinWidth="34" TextAlignment="Right" />
                     </StackPanel>
                 </Button>
 
                 <Rectangle x:Name="TransportSeparator2" Width="1" Height="24" Margin="6,0,6,0" Fill="{ThemeResource SeqDividerBrush}" />
 
-                <TextBlock x:Uid="LaunchLabel" Style="{StaticResource TransportLabelStyle}" />
+                <TextBlock x:Name="LaunchLabel" x:Uid="LaunchLabel" Style="{StaticResource TransportLabelStyle}" />
                 <ComboBox x:Name="LaunchCombo"
                           x:Uid="LaunchCombo"
                           Style="{StaticResource SmallComboStyle}"
                           Width="96"
                           SelectionChanged="OnLaunchQuantizeChanged" />
 
-                <TextBlock x:Uid="SnapLabel" Style="{StaticResource TransportLabelStyle}" />
+                <TextBlock x:Name="SnapLabel" x:Uid="SnapLabel" Style="{StaticResource TransportLabelStyle}" />
                 <ComboBox x:Name="SnapCombo"
                           x:Uid="SnapCombo"
                           Style="{StaticResource SmallComboStyle}"
@@ -824,12 +865,33 @@
                 <Button x:Name="CaptureButton" x:Uid="CaptureButton" Style="{StaticResource SmallButtonStyle}" Click="OnCaptureClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE81C;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock x:Uid="CaptureButtonText" />
+                        <TextBlock x:Name="CaptureButtonLabel" x:Uid="CaptureButtonText" />
                     </StackPanel>
                 </Button>
             </StackPanel>
 
-            <StackPanel x:Name="TransportRight" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <StackPanel x:Name="TransportRight" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" SizeChanged="OnTransportSizeChanged">
+                <!-- The setlist (design section 79): its place, Previous and Next, while one is open. -->
+                <StackPanel x:Name="SetlistBar" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                    <Button x:Name="SetlistPreviousButton" x:Uid="SetlistPreviousButton" Style="{StaticResource SmallButtonStyle}" Click="OnSetlistPreviousClick">
+                        <FontIcon Glyph="&#xE892;" FontSize="12" />
+                    </Button>
+                    <Button x:Name="SetlistBarButton" Style="{StaticResource SmallButtonStyle}" MaxWidth="260" Click="OnSetlistBarClick">
+                        <TextBlock x:Name="SetlistBarText" TextTrimming="CharacterEllipsis" />
+                    </Button>
+                    <Button x:Name="SetlistNextButton" x:Uid="SetlistNextButton" Style="{StaticResource SmallButtonStyle}" Click="OnSetlistNextClick">
+                        <FontIcon Glyph="&#xE893;" FontSize="12" />
+                    </Button>
+                </StackPanel>
+
+                <!-- The stage view (design section 73): big scene pads for playing live. -->
+                <Button x:Name="StageViewButton" x:Uid="StageViewButton" Style="{StaticResource SmallButtonStyle}" Click="OnStageViewClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE740;" FontSize="12" />
+                        <TextBlock x:Name="StageViewButtonLabel" x:Uid="StageViewButtonText" />
+                    </StackPanel>
+                </Button>
+
                 <!-- Volume, pan and sends for every track, where the editor goes. -->
                 <ToggleButton x:Name="MixerToggle"
                               x:Uid="MixerToggle"
@@ -837,7 +899,7 @@
                               Click="OnMixerToggleClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE9E9;" FontSize="12" />
-                        <TextBlock x:Uid="MixerToggleText" />
+                        <TextBlock x:Name="MixerToggleLabel" x:Uid="MixerToggleText" />
                     </StackPanel>
                 </ToggleButton>
 
@@ -877,24 +939,6 @@
                         <FontIcon Glyph="&#xE74F;" FontSize="12" />
                         <TextBlock x:Uid="SilenceButtonText" />
                     </StackPanel>
-                </Button>
-
-                <Rectangle x:Name="TransportSeparator3" Width="1" Height="24" Margin="6,0,6,0" Fill="{ThemeResource SeqDividerBrush}" />
-
-                <Button x:Name="UndoButton"
-                        x:Uid="UndoButton"
-                        Width="32" Height="32" Padding="0"
-                        Background="Transparent" BorderBrush="Transparent"
-                        Click="OnUndoClick">
-                    <FontIcon Glyph="&#xE7A7;" FontSize="14" />
-                </Button>
-
-                <Button x:Name="RedoButton"
-                        x:Uid="RedoButton"
-                        Width="32" Height="32" Padding="0"
-                        Background="Transparent" BorderBrush="Transparent"
-                        Click="OnRedoClick">
-                    <FontIcon Glyph="&#xE7A6;" FontSize="14" />
                 </Button>
 
                 <!-- seq.css .chip.on -->
@@ -1129,6 +1173,19 @@
                                     <TextBlock x:Uid="EchoSub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                 </StackPanel>
                             </Grid>
+                            <!-- Keep played notes in the key or the chord (design section 78, MainWindowKeepNotes.cpp). -->
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Uid="KeepNotesTitle" FontSize="13" TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="KeepNotesSub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="KeepNotesCombo" x:Uid="KeepNotesCombo" Grid.Column="1" Style="{StaticResource SmallComboStyle}" Width="110" VerticalAlignment="Center"
+                                          ItemTemplate="{StaticResource NamedChoiceTemplate}" SelectionChanged="OnKeepNotesChanged" />
+                            </Grid>
                             <Button x:Name="RecordFromKeyboardButton" x:Uid="RecordFromKeyboardButton" Style="{StaticResource SmallButtonStyle}" Click="OnRecordFromKeyboardClick">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <Viewbox Width="14" Height="14">
@@ -1189,6 +1246,45 @@
                                            Minimum="-250" Maximum="250" SmallChange="1" LargeChange="10" SpinButtonPlacementMode="Hidden" VerticalAlignment="Center"
                                            ValueChanged="OnPlaybackOffsetChanged" />
                                 <TextBlock x:Uid="PlaybackOffsetUnit" Grid.Column="2" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Grid>
+                            <!-- Whether the sequence's Intensity scales this track's velocities (design section 75, MainWindowIntensity.cpp). -->
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ToggleSwitch x:Name="FollowsIntensitySwitch" x:Uid="FollowsIntensitySwitch" OnContent="" OffContent="" MinWidth="0" Width="44"
+                                              Toggled="OnFollowsIntensityToggled" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Uid="FollowsIntensityTitle" FontSize="13" TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="FollowsIntensitySub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                            <!-- Whether Repeat, Half time and Fill act on this track (design section 74, MainWindowEffects.cpp). -->
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ToggleSwitch x:Name="TrackEffectsSwitch" x:Uid="TrackEffectsSwitch" OnContent="" OffContent="" MinWidth="0" Width="44"
+                                              Toggled="OnTrackEffectsToggled" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Uid="TrackEffectsTitle" FontSize="13" TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="TrackEffectsSub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                            <!-- The track's mute group: unmuting a track in a group mutes the rest of it (design section 76, MainWindowMuteGroups.cpp). -->
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Uid="MuteGroupTitle" FontSize="13" TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="MuteGroupSub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="MuteGroupCombo" x:Uid="MuteGroupCombo" Grid.Column="1" Style="{StaticResource SmallComboStyle}" Width="96" VerticalAlignment="Center"
+                                          ItemTemplate="{StaticResource NamedChoiceTemplate}" SelectionChanged="OnMuteGroupChanged" />
                             </Grid>
                             <Button x:Name="TrySoundButton" x:Uid="TrySoundButton" Style="{StaticResource SmallButtonStyle}" Click="OnTrySoundClick">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -1265,6 +1361,8 @@
         </Grid>
 
         <!-- ================================ Clip editor ================================ -->
+        <!-- Legacy controller widgets stay alive, but only retained panes are shown. -->
+        <Grid Visibility="Collapsed">
         <Grid x:Name="EditorPanel"
               Grid.Row="3"
               Height="300"
@@ -1277,6 +1375,7 @@
             <Rectangle Grid.Row="0" Height="1" VerticalAlignment="Top" Fill="{ThemeResource SeqEditorTopBrush}" />
 
             <Grid x:Name="EditorHeader"
+                  SizeChanged="OnEditorHeaderSizeChanged"
                   Grid.Row="0"
                   Padding="12,0,12,0"
                   BorderThickness="0,0,0,1"
@@ -1294,7 +1393,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel x:Name="EditorHeaderLeft" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <!-- The clip's kind in its color, the same symbol as its launcher slot (design section 27). -->
                     <Viewbox Width="18" Height="18" AutomationProperties.AccessibilityView="Raw">
                         <ContentPresenter x:Name="EditorKindMark" Width="16" Height="16" />
@@ -1339,7 +1438,7 @@
 
                     <Rectangle x:Name="EditorSeparator1" Width="1" Height="22" Margin="4,0,4,0" Fill="{ThemeResource SeqDividerBrush}" />
 
-                    <StackPanel x:Name="NotesTools" Orientation="Horizontal" Spacing="8">
+                    <StackPanel x:Name="NotesTools" SizeChanged="OnEditorHeaderSizeChanged" Orientation="Horizontal" Spacing="8">
                         <!-- The roll's tools, one at a time, joined like Same | Changes: select and move, draw, erase. -->
                         <StackPanel x:Name="EditorToolGroup" x:Uid="EditorToolGroup" Orientation="Horizontal" TabFocusNavigation="Once">
                             <ToggleButton x:Name="EditorSelectToggle" x:Uid="EditorSelectToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" Padding="9,0,9,0" Click="OnEditorSelectClick">
@@ -1406,7 +1505,7 @@
                     </StackPanel>
 
                     <!-- A pattern clip's settings. Shown instead of the notes tools. -->
-                    <StackPanel x:Name="PatternTools" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                    <StackPanel x:Name="PatternTools" SizeChanged="OnEditorHeaderSizeChanged" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <TextBlock x:Uid="PatternStepsLabel" Style="{StaticResource TransportLabelStyle}" />
                         <NumberBox x:Name="PatternStepsBox" x:Uid="PatternStepsBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="1" Maximum="64" SmallChange="1" LargeChange="4"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnPatternStepsChanged" />
@@ -1423,7 +1522,7 @@
                     </StackPanel>
 
                     <!-- A generator clip's settings (comp 4). -->
-                    <StackPanel x:Name="GeneratorTools" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                    <StackPanel x:Name="GeneratorTools" SizeChanged="OnEditorHeaderSizeChanged" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <TextBlock x:Uid="GeneratorTypeLabel" Style="{StaticResource TransportLabelStyle}" />
                         <!-- Each type with what it does under its name, so it's a button with a list rather than a combo box. -->
                         <DropDownButton x:Name="GeneratorTypeButton"
@@ -1458,7 +1557,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel x:Name="EditorHeaderRight" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" SizeChanged="OnEditorHeaderSizeChanged">
                     <!-- A generator's seed and whether each pass is the same, on the right as in comp 4. -->
                     <StackPanel x:Name="GeneratorSeedTools" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <!-- Typed as a number or as words (design section 28). -->
@@ -1482,11 +1581,25 @@
                                 </Button>
                             </StackPanel>
                         </StackPanel>
-                        <TextBlock x:Uid="GeneratorEachPassLabel" Style="{StaticResource TransportLabelStyle}" />
-                        <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="GeneratorEachPassText" x:Uid="GeneratorEachPassLabel" Style="{StaticResource TransportLabelStyle}" />
+                        <StackPanel x:Name="GeneratorPassToggles" Orientation="Horizontal">
                             <ToggleButton x:Name="GeneratorSameToggle" x:Uid="GeneratorSameToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" Click="OnGeneratorSameClick" />
                             <ToggleButton x:Name="GeneratorChangesToggle" x:Uid="GeneratorChangesToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Click="OnGeneratorChangesClick" />
                         </StackPanel>
+                        <!-- Keeps the pass playing now on repeat (design section 72, MainWindowLiveControls.cpp). -->
+                        <ToggleButton x:Name="GeneratorFreezeToggle" x:Uid="GeneratorFreezeToggle" Style="{StaticResource SubtleSmallToggleStyle}" Click="OnGeneratorFreezeClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE718;" FontSize="12" />
+                                <TextBlock x:Name="GeneratorFreezeLabel" x:Uid="GeneratorFreezeText" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <!-- Whether the sequence's Variation scales how busy it is (design section 75, MainWindowIntensity.cpp). -->
+                        <ToggleButton x:Name="GeneratorVariationToggle" x:Uid="GeneratorVariationToggle" Style="{StaticResource SubtleSmallToggleStyle}" Click="OnGeneratorVariationClick" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE9E9;" FontSize="12" />
+                                <TextBlock x:Name="GeneratorVariationLabel" x:Uid="GeneratorVariationText" />
+                            </StackPanel>
+                        </ToggleButton>
                     </StackPanel>
                     <StackPanel x:Name="PatternActions" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <!-- Starter patterns, built when the menu opens (design section 27). -->
@@ -1509,8 +1622,6 @@
                         <Button x:Name="PatternMakeNotesButton" x:Uid="PatternMakeNotesButton" Style="{StaticResource SubtleSmallButtonStyle}" Click="OnPatternMakeNotesClick" />
                         <Rectangle x:Name="EditorSeparator2" Width="1" Height="22" Margin="4,0,4,0" Fill="{ThemeResource SeqDividerBrush}" />
                     </StackPanel>
-                    <TextBlock x:Name="ValuesAsLabel" x:Uid="ShowValuesAsLabel" Style="{StaticResource TransportLabelStyle}" />
-                    <ComboBox x:Name="ValuesAsCombo" x:Uid="ValuesAsCombo" Style="{StaticResource SmallComboStyle}" Width="150" SelectionChanged="OnValuesAsChanged" />
                     <Button x:Name="EditorCloseButton" x:Uid="EditorCloseButton" Width="28" Height="28" Padding="0"
                             Background="Transparent" BorderBrush="Transparent" Click="OnEditorCloseClick">
                         <FontIcon Glyph="&#xE711;" FontSize="11" />
@@ -1725,10 +1836,21 @@
                                TextTrimming="CharacterEllipsis"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
 
-                    <Button x:Name="MixerCloseButton" x:Uid="MixerCloseButton" Grid.Column="2" Width="28" Height="28" Padding="0"
-                            Background="Transparent" BorderBrush="Transparent" Click="OnMixerCloseClick">
-                        <FontIcon Glyph="&#xE711;" FontSize="11" />
-                    </Button>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <!-- Performance states (design section 80): the list opens in a flyout made in code. -->
+                        <Button x:Name="MixerStatesButton" x:Uid="MixerStatesButton" Height="28" Padding="10,0,10,0"
+                                Click="OnMixerStatesClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE728;" FontSize="12" />
+                                <TextBlock x:Uid="MixerStatesText" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="MixerCloseButton" x:Uid="MixerCloseButton" Width="28" Height="28" Padding="0"
+                                Background="Transparent" BorderBrush="Transparent" Click="OnMixerCloseClick">
+                            <FontIcon Glyph="&#xE711;" FontSize="11" />
+                        </Button>
+                    </StackPanel>
                 </Grid>
 
                 <ScrollViewer Grid.Row="1"
@@ -1741,6 +1863,8 @@
             </Grid>
         </Grid>
 
+        </Grid>
+
         <!-- ================================ Status bar ================================ -->
         <Grid x:Name="StatusBar"
               Grid.Row="4"
@@ -1749,10 +1873,15 @@
               Padding="14,0,14,0"
               BorderThickness="0,1,0,0"
               BorderBrush="{ThemeResource SeqDividerBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
             <!-- Each piece is centered on its own: in a row with the 22-pixel Devices button, text
                  left to stretch sits at the top of the row while icons and the button's text sit in
                  the middle. -->
-            <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                     <FontIcon x:Name="ServiceStatusIcon" Glyph="&#xE73E;" FontSize="11" VerticalAlignment="Center" />
                     <TextBlock x:Name="ServiceStatusText" FontSize="11" VerticalAlignment="Center" />
@@ -1768,10 +1897,28 @@
                     <TextBlock x:Name="DevicesStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                 </Button>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center" HorizontalAlignment="Right">
+            <!-- What the control under the pointer does, and its keys (MainWindowShellStatusHints.cpp).
+                 It changes as the pointer moves, so it isn't a live region: tooltips and accessible
+                 names tell screen readers the same thing. -->
+            <TextBlock x:Name="ActionHintText" Grid.Column="1" Margin="18,0,18,0" FontSize="11" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" IsTextSelectionEnabled="False"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center" HorizontalAlignment="Right">
                 <StackPanel x:Name="RecordingStatus" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Visibility="Collapsed">
                     <FontIcon Glyph="&#xE7C8;" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
                     <TextBlock x:Name="RecordingStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
+                </StackPanel>
+                <!-- Record performance (design section 68): the time so far, then where it went. -->
+                <StackPanel x:Name="PerformanceStatus" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Visibility="Collapsed">
+                    <FontIcon Glyph="&#xE7C8;" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
+                    <TextBlock x:Name="PerformanceStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
+                </StackPanel>
+                <StackPanel x:Name="PerformanceSavedStatus" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock x:Name="PerformanceSavedText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <HyperlinkButton x:Uid="PerformanceOpenFolderLink" FontSize="11" Padding="4,0,4,0" MinHeight="0" Height="22" VerticalAlignment="Center" Click="OnOpenPerformanceFolderClick" />
+                    <HyperlinkButton x:Uid="PerformanceOpenAsSequenceLink" FontSize="11" Padding="4,0,4,0" MinHeight="0" Height="22" VerticalAlignment="Center" Click="OnOpenPerformanceClick" />
+                    <Button x:Uid="PerformanceSavedDismiss" Content="&#xE711;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="9" Padding="4,0,4,0" MinHeight="0" Height="22"
+                            Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Click="OnDismissPerformanceSavedClick" />
                 </StackPanel>
                 <TextBlock x:Name="MessageStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                 <TextBlock x:Name="SavedStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />

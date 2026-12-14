@@ -435,6 +435,7 @@ namespace glass
         // Moves the drawing. Does not send anything and does not touch the XAML element's value,
         // which the caller owns.
         void SetValue(_In_ size_t itemIndex, _In_ double value) noexcept;
+        void RefreshValueTexts() noexcept;
 
         // Lights each page tab that goes to the page showing and puts the others out, the way a
         // row of tabs says where you are. The element's value follows, so a screen reader hears

@@ -15,13 +15,17 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <limits>
+#include <optional>
 #include <vector>
 
+#include "LiveChords.h"
 #include "SequenceModel.h"
 
 namespace midisequencer
 {
     struct ArpeggiatorInput;
+    class FrozenPasses;
 
     enum class RenderedKind : uint8_t
     {
@@ -32,16 +36,50 @@ namespace midisequencer
         NoteOn = 2,
     };
 
+    // Where a rendered message came from, for the few things that treat a source differently.
+    // Every producer but the one below is Legacy, and plays and sorts exactly as it always did.
+    enum class RenderedOrigin : uint8_t
+    {
+        Legacy = 0,
+
+        // A step of a pattern's event lane (SequencePatternEvents.h). Playback leaves it out of
+        // chase, so a jump into the middle of a pattern only plays event steps still to come, and
+        // it goes after the other messages at its tick but before the note ons.
+        PatternEventStep = 1,
+    };
+
     struct RenderedMessage
     {
         int64_t Tick{ 0 };
         std::array<uint32_t, 4> Words{};
         uint8_t WordCount{ 0 };
         RenderedKind Kind{ RenderedKind::Other };
+        RenderedOrigin Origin{ RenderedOrigin::Legacy };
 
         // Played by an arpeggiator from the keys held, which recording keeps instead of the keys.
         bool Arpeggiated{ false };
+
+        // Live transpose leaves it alone (design section 66): a generator made it from the Key and
+        // chords row already moved by RenderOptions::HarmonyShift, or it's what a player holds.
+        bool SkipsLiveTranspose{ false };
+
+        // Made from the chords the Key and chords row has, by the Strum, Block chords or the
+        // arpeggiator: a new chord from the keyboard ends it early (design section 69).
+        bool ReadsChords{ false };
     };
+
+    // The order messages are sent in at one tick: by tick, then note offs, other messages and note
+    // ons, and among the other messages the legacy ones before a pattern's event steps. Equal
+    // messages keep the order they were rendered in, so sort with a stable sort.
+    inline bool RenderedBefore(RenderedMessage const& a, RenderedMessage const& b) noexcept
+    {
+        if (a.Tick != b.Tick)
+        {
+            return a.Tick < b.Tick;
+        }
+
+        return a.Kind != b.Kind ? a.Kind < b.Kind : a.Origin < b.Origin;
+    }
 
     // A file can place a one-tick looping clip for a billion ticks. One render stops here rather
     // than running the PC out of memory; real sequences are far below it.
@@ -94,6 +132,34 @@ namespace midisequencer
         // tick is where it is.
         std::function<int64_t(int64_t)> const* SongTick{ nullptr };
 
+        // Live transpose (design section 66): semitones the Key and chords row is moved by for the
+        // generators that read it (Strum, Block chords, the arpeggiator's Chords source, and
+        // generators with Song key). They voice what they read and mark their notes
+        // SkipsLiveTranspose, so the engine doesn't move them again. 0 everywhere but playback.
+        int32_t HarmonyShift{ 0 };
+
+        // HarmonyShift counted in steps of the song's scale from the no-transpose key (design
+        // section 70). Chords are read moved by degree, the key isn't moved, and a generator that
+        // reads only the key is moved by the engine like any other track.
+        bool HarmonyShiftInScaleSteps{ false };
+        uint8_t NoTransposeKey{ 60 };
+
+        // Chords from the keyboard (design section 69): the chord played on the transpose
+        // keyboard, which replaces the Key and chords row's chord for every track, the song tick
+        // where it started, and where the next one takes over (LiveHarmony in LiveChords.h).
+        // Nothing everywhere but playback.
+        std::optional<KeyboardChord> LiveChord{};
+        int64_t LiveChordStart{ std::numeric_limits<int64_t>::min() };
+        int64_t ChordsEndBy{ std::numeric_limits<int64_t>::max() };
+
+        // Freeze (design section 72): a frozen generator plays the pass it was frozen on, however
+        // often it goes round. Only playback has it.
+        FrozenPasses* Frozen{ nullptr };
+
+        // The Fill performance effect (design section 74): patterns play every pass as a fill
+        // pass. Only playback sets it.
+        bool Fill{ false };
+
         size_t MaximumMessages{ MaximumRenderedMessages };
 
         // The passes through looping clips left for renders that share this count, so a file
@@ -139,11 +205,26 @@ namespace midisequencer
     // The MIDI 2.0 message that sets a lane to a value, on group 0 and the lane's channel.
     void BuildLaneMessage(_In_ AutomationLane const& lane, _In_ uint32_t value, _Out_writes_(2) uint32_t* words) noexcept;
 
+    // The same for any target: a controller or a parameter's number, a channel and a 32-bit value.
+    // A program's value is the scaled-up one, and goes out as 7 bits.
+    void BuildTargetMessage(
+        _In_ LaneTarget target,
+        _In_ uint16_t number,
+        _In_ uint8_t channelNumber,
+        _In_ uint32_t value,
+        _Out_writes_(2) uint32_t* words) noexcept;
+
     // Where the track's last placement ends. 0 for a track with nothing on its timeline.
     int64_t TrackEndTick(_In_ Sequence const& sequence, _In_ Track const& track) noexcept;
 
     // Where the last placement of any track ends.
     int64_t SequenceEndTick(_In_ Sequence const& sequence) noexcept;
+
+    // How far the arrangement reaches: the last placement, or the end of the Key and chords row
+    // when it's shown and goes further. The timeline scrolls and fits to this, so the last chord
+    // can be seen and looped. The song's end (End, Stop at the end of the song, where Play starts
+    // again) is still SequenceEndTick. A hidden row neither shows nor plays its chords.
+    int64_t ArrangementEndTick(_In_ Sequence const& sequence) noexcept;
 
     // Rewrites a message for the track's destination: its group, and its channel when the
     // destination sets one. Messages without a group or channel pass through unchanged.

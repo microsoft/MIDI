@@ -217,7 +217,7 @@ void DisplayAllWinMMOutputs()
 
 
 
-int __cdecl main(_In_ int argc, _In_ wchar_t* argv[])
+int __cdecl wmain(_In_ int argc, _In_reads_(argc) wchar_t* argv[])
 {
     if (!TrySetConsoleTextMode())
     {

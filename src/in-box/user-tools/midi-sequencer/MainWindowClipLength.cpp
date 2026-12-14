@@ -18,6 +18,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "SequenceMerge.h"
 #include "StringResources.h"
@@ -50,14 +51,48 @@ namespace winrt::midisequencer::implementation
             auto const trackId = m_selectedTrackId;
             auto const placement = m_selectedPlacement;
             auto const length = track->Timeline[placement].Length;
+            seq::PlacementRef const reference{ m_document.Id(), track->Timeline[placement].RuntimeId };
+            auto const shared = seq::CountClipUses(m_doc, clip->Id) > 1;
 
-            if (seq::CountClipUses(m_doc, clip->Id) > 1)
+            seq::Sequence original{};
+            original.Tracks = std::move(before);
+            auto const was = seq::ResolvePlacement(original, m_document.Id(), reference);
+
+            if (!was.Resolved())
             {
-                AskHowToResizeClip(std::move(before), trackId, placement, length);
+                auto const failed = seq::CommandStale(was.Problem);
+                MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"arrange.resizeClip", failed).c_str());
+                ShowMessage(res::GetString(failed.MessageKey));
+                return true;
+            }
+
+            auto const originalLength = seq::FindTrack(original, was.Where.TrackId)->Timeline[was.Where.Index].Length;
+            auto const reverted = seq::RevertPlacementLengthPreview(m_doc, m_document.Id(), reference, originalLength, length);
+
+            if (reverted != seq::StaleReason::None)
+            {
+                auto const stale = seq::CommandStale(reverted);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"arrange.resizeClip", stale).c_str());
+                ShowMessage(res::GetString(stale.MessageKey));
+                return true;
+            }
+
+            // No provisional edit remains while the dialog is open. Cancel and stale completion
+            // therefore have nothing to restore over intervening edits.
+            InvalidateArrange();
+            seq::EditPreconditions const target{
+                .Document = m_document.Id(),
+                .Version = m_version,
+                .Placements = { reference },
+                .ExpectedTrackId = trackId };
+
+            if (shared)
+            {
+                AskHowToResizeClip(target, length);
             }
             else
             {
-                ApplyClipResize(before, trackId, placement, length, false);
+                ApplyClipResize(target, length, false);
             }
 
             return true;
@@ -70,19 +105,26 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::AskHowToResizeClip(std::vector<seq::Track> before, std::wstring trackId, size_t placement, int64_t length)
+    winrt::fire_and_forget MainWindow::AskHowToResizeClip(seq::EditPreconditions target, int64_t length)
     {
         auto strong = get_strong();
 
         try
         {
-            auto const track = seq::FindTrack(m_doc, trackId);
-            auto const clip = track != nullptr && placement < track->Timeline.size() ? seq::FindClip(m_doc, track->Timeline[placement].ClipId) : nullptr;
+            if (!StillApplies(L"arrange.resizeClip", target))
+            {
+                co_return;
+            }
+
+            auto const resolved = seq::ResolvePlacement(m_doc, m_document.Id(), target.Placements.front(), target.ExpectedTrackId);
+            auto const track = seq::FindTrack(m_doc, resolved.Where.TrackId);
+            auto const clip = seq::FindClip(m_doc, track->Timeline[resolved.Where.Index].ClipId);
 
             if (clip == nullptr)
             {
-                m_doc.Tracks = std::move(before);
-                InvalidateArrange();
+                auto const stale = seq::CommandStale(seq::StaleReason::ObjectGone);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"arrange.resizeClip", stale).c_str());
+                ShowMessage(res::GetString(stale.MessageKey));
                 co_return;
             }
 
@@ -97,44 +139,48 @@ namespace winrt::midisequencer::implementation
 
             auto const result = co_await dialog.ShowAsync();
 
+            if (m_closing || !StillApplies(L"arrange.resizeClip", target))
+            {
+                co_return;
+            }
+
             if (result == controls::ContentDialogResult::Primary || result == controls::ContentDialogResult::Secondary)
             {
-                ApplyClipResize(before, trackId, placement, length, result == controls::ContentDialogResult::Primary);
+                ApplyClipResize(target, length, result == controls::ContentDialogResult::Primary);
             }
             else
             {
-                // Cancel: as it was before the drag.
-                m_doc.Tracks = std::move(before);
-                InvalidateArrange();
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"arrange.resizeClip", seq::CommandCanceled(seq::CanceledReason::Person)).c_str());
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask how to change a clip's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask how to change a clip's length.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplyClipResize(std::vector<seq::Track> const& before, std::wstring const& trackId, size_t placement, int64_t length, bool onlyHere) noexcept
+    void MainWindow::ApplyClipResize(seq::EditPreconditions const& target, int64_t length, bool onlyHere) noexcept
     {
         try
         {
-            // From the tracks as they were before the drag, so the undo has one step for all of it.
-            m_doc.Tracks = before;
-
-            auto const track = seq::FindTrack(m_doc, trackId);
-
-            if (track == nullptr || placement >= track->Timeline.size())
+            if (!StillApplies(L"arrange.resizeClip", target))
             {
-                InvalidateArrange();
                 return;
             }
 
+            auto const resolved = seq::ResolvePlacement(m_doc, m_document.Id(), target.Placements.front(), target.ExpectedTrackId);
+            auto const& trackId = resolved.Where.TrackId;
+            auto const placement = resolved.Where.Index;
+            auto const track = seq::FindTrack(m_doc, trackId);
             auto const original = seq::FindClip(m_doc, track->Timeline[placement].ClipId);
 
             if (original == nullptr)
             {
-                InvalidateArrange();
+                auto const stale = seq::CommandStale(seq::StaleReason::ObjectGone);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"arrange.resizeClip", stale).c_str());
+                ShowMessage(res::GetString(stale.MessageKey));
                 return;
             }
 
+            auto const before = TracksBeforeEdit();
             auto const clipBefore = *original;
             auto const copyName = std::wstring{ res::FormatString(L"UniqueClipNameFormat", clipBefore.Name) };
             auto const changed = seq::ResizeClipThroughPlacement(m_doc, trackId, placement, length, onlyHere, seq::NewId(L"c"), copyName);
@@ -158,8 +204,11 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipSettingsChange(clipBefore, *changed));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
-            Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
+            changes.push_back(TracksChange(before));
+            if (!Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes)))
+            {
+                return;
+            }
 
             if (separate)
             {
@@ -171,24 +220,24 @@ namespace winrt::midisequencer::implementation
             RefreshEditor();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a clip's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a clip's length.")
     }
 
     // ---------------------------------------------------------------- the length chip
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorLengthClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorLengthClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || clip->Kind != seq::ClipKind::Notes)
             {
                 return;
             }
 
-            auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
+            auto const& meter = App().m_doc.Meter.empty() ? seq::MeterChange{} : App().m_doc.Meter.front();
             auto const perBar = seq::TicksPerBar(meter);
             auto const perBeat = seq::TicksPerBeat(meter);
             auto const beatsPerBar = std::max<int64_t>(1, perBar / std::max<int64_t>(1, perBeat));
@@ -204,7 +253,7 @@ namespace winrt::midisequencer::implementation
             controls::NumberBox bars{};
             controls::NumberBox beats{};
 
-            auto const weak = get_weak();
+            auto const weak = WeakEditor();
 
             // Both boxes make one length; a clip is never shorter than a beat.
             auto const apply = [weak, perBar, perBeat, bars, beats]()
@@ -213,7 +262,7 @@ namespace winrt::midisequencer::implementation
                 {
                     auto const barCount = std::isfinite(bars.Value()) ? std::llround(bars.Value()) : 0;
                     auto const beatCount = std::isfinite(beats.Value()) ? std::llround(beats.Value()) : 0;
-                    strong->SetEditorClipLength(std::max<int64_t>(perBeat, barCount * perBar + beatCount * perBeat));
+                    strong->App().SetEditorClipLength(strong->ClipId(), std::max<int64_t>(perBeat, barCount * perBar + beatCount * perBeat));
                 }
             };
 
@@ -251,8 +300,8 @@ namespace winrt::midisequencer::implementation
             {
                 if (auto strong = weak.get())
                 {
-                    auto const id = strong->m_editorClipId;
-                    strong->SetClipLoop(id, toggled.as<controls::ToggleSwitch>().IsOn());
+                    auto const id = strong->ClipId();
+                    strong->App().SetClipLoop(id, toggled.as<controls::ToggleSwitch>().IsOn());
                 }
             });
             panel.Children().Append(loop);
@@ -261,7 +310,7 @@ namespace winrt::midisequencer::implementation
             help.Text(res::GetString(L"ClipLoopHelp"));
             help.TextWrapping(xaml::TextWrapping::Wrap);
             help.FontSize(12);
-            help.Foreground(BrushFor(m_palette.Text2));
+            help.Foreground(App().BrushFor(App().m_palette.Text2));
             panel.Children().Append(help);
 
             controls::Flyout flyout{};
@@ -269,15 +318,15 @@ namespace winrt::midisequencer::implementation
             flyout.Placement(controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
             flyout.ShowAt(sender.as<xaml::FrameworkElement>());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clip's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clip's length.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetEditorClipLength(int64_t length) noexcept
+    void MainWindow::SetEditorClipLength(std::wstring const& clipId, int64_t length) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(m_doc, clipId);
 
             if (clip == nullptr || clip->Length == length)
             {
@@ -285,22 +334,25 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const clipBefore = *clip;
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
-            if (!seq::ResizeClip(m_doc, m_editorClipId, length))
+            if (!seq::ResizeClip(m_doc, clipId, length))
             {
                 return;
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeClipSettingsChange(clipBefore, *seq::FindClip(m_doc, m_editorClipId)));
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
-            Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
+            changes.push_back(seq::MakeClipSettingsChange(clipBefore, *seq::FindClip(m_doc, clipId)));
+            changes.push_back(TracksChange(tracksBefore));
+            if (!Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes)))
+            {
+                return;
+            }
 
             RefreshEditor();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the clip's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the clip's length.")
     }
 
     _Use_decl_annotations_
@@ -326,6 +378,6 @@ namespace winrt::midisequencer::implementation
             RefreshEditor();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to turn the clip's looping on or off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn the clip's looping on or off.")
     }
 }

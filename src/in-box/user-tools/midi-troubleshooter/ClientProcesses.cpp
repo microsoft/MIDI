@@ -88,7 +88,7 @@ namespace miditroubleshooter
 
                 return true;
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the modules of a MIDI app.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the modules of a MIDI app.")
 
             return false;
         }
@@ -96,8 +96,8 @@ namespace miditroubleshooter
 
     std::vector<std::wstring> const& InBoxClientProcessNames() noexcept
     {
-        // From the file lists in src\installers. midisoundmodule and midi2-console are built
-        // but not shipped, so they are not here.
+        // From the file lists in src\installers. midisoundmodule is built
+        // but not shipped, so it is not here.
         static std::vector<std::wstring> const names{
             L"midi.exe",
             L"midi1enum.exe",
@@ -178,7 +178,7 @@ namespace miditroubleshooter
             }
             while (::Process32NextW(snapshot.get(), &entry));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to list the running MIDI apps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the running MIDI apps.")
 
         return processes;
     }
@@ -225,7 +225,7 @@ namespace miditroubleshooter
                     report += L"\r\n";
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to describe the running MIDI apps.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to describe the running MIDI apps.")
 
             return report;
         }
@@ -324,7 +324,7 @@ namespace miditroubleshooter
             }
             while (::Process32NextW(snapshot.get(), &entry));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to list the processes using MIDI.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the processes using MIDI.")
 
         return processes;
     }

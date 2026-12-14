@@ -158,7 +158,7 @@ namespace winrt::midi2monitor::implementation
             m_propertyChanged(*this, xaml::Data::PropertyChangedEventArgs{ L"RepeatText" });
             m_propertyChanged(*this, xaml::Data::PropertyChangedEventArgs{ L"RepeatVisibility" });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to raise the repeat count change notification.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to raise the repeat count change notification.")
     }
 
     _Use_decl_annotations_
@@ -177,6 +177,6 @@ namespace winrt::midi2monitor::implementation
             m_propertyChanged(*this, xaml::Data::PropertyChangedEventArgs{ L"CommentToolTip" });
             m_propertyChanged(*this, xaml::Data::PropertyChangedEventArgs{ L"CommentGlyphVisibility" });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to raise the comment change notification.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to raise the comment change notification.")
     }
 }

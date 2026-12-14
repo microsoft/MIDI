@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared by the CommandKit projects: one output folder per platform and configuration. The output roots
+     can come from a SharedComponents.props in this folder or one above it (see CommandKit.props). -->
+<Project>
+  <PropertyGroup>
+    <SharedComponentsProps Condition="'$(SharedComponentsProps)' == ''">$([MSBuild]::GetPathOfFileAbove('SharedComponents.props', '$(MSBuildThisFileDirectory)'))</SharedComponentsProps>
+  </PropertyGroup>
+  <Import Project="$(SharedComponentsProps)" Condition="'$(SharedComponentsImported)' != 'true' and '$(SharedComponentsProps)' != '' and Exists('$(SharedComponentsProps)')" />
+  <Import Project="$(MSBuildThisFileDirectory)CommandKit.props" />
+  <PropertyGroup>
+    <OutDir>$(CommandKitOutRoot)$(Platform)\$(Configuration)\$(MSBuildProjectName)\</OutDir>
+    <IntDir>$(CommandKitObjRoot)$(Platform)\$(Configuration)\$(MSBuildProjectName)\</IntDir>
+    <GeneratedFilesDir>$(IntDir)GeneratedFiles\</GeneratedFilesDir>
+  </PropertyGroup>
+</Project>

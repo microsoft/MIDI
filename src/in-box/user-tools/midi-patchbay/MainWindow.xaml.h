@@ -21,6 +21,11 @@
 #include "ThemeBrushes.h"
 #include "WatchWindow.h"
 
+namespace midipatchbay
+{
+    class ResponseCurveEditor;
+}
+
 namespace winrt::midipatchbay::implementation
 {
     // One patch, open for editing. Each patch gets a window of its own, opened from the library.
@@ -263,7 +268,6 @@ namespace winrt::midipatchbay::implementation
         // ---- step settings that change messages, in MainWindowTransforms.cpp ----
         void PrepareTransformRows() noexcept;
         void BuildTransformSections() noexcept;
-        void BuildValueScaleSection() noexcept;
         void BuildVelocitySection() noexcept;
 
         // ---- generators, in MainWindowGenerators.cpp ----
@@ -359,6 +363,16 @@ namespace winrt::midipatchbay::implementation
         // ---- the message converter, in MainWindowConverterSteps.cpp ----
         void BuildConverterStepSettings(_In_ ::midipatchbay::PatchBlock const& block, _In_ controls::StackPanel const& body) noexcept;
         void FillConverterStepSettings(_In_ ::midipatchbay::PatchBlock const& block, _In_ controls::StackPanel const& host) noexcept;
+
+        // ---- the response curve step, in MainWindowResponseCurve.cpp ----
+        // The inspector gets the graph and the few settings people change most; the dialog gets all
+        // of it. Both are the same editor, which listens to what feeds the step while it is shown.
+        void BuildResponseCurveInspector(_In_ ::midipatchbay::PatchBlock const& block, _In_ controls::StackPanel const& body) noexcept;
+        void BuildResponseCurveDialog() noexcept;
+
+        // Stops listening and lets go of the editors. The inspector's goes when it is rebuilt, and
+        // the dialog's when the dialog closes.
+        void StopCurveEditors(_In_ bool dialogToo) noexcept;
 
         // Learn: the next control pressed or moved on any controller becomes the step's.
         void StartControllerLearn(_In_ std::wstring const& blockId, _In_ bool forButton) noexcept;
@@ -562,7 +576,6 @@ namespace winrt::midipatchbay::implementation
         {
             std::wstring Name{};
             ::midipatchbay::LogicUnit Unit{ ::midipatchbay::LogicUnit::Number };
-            ::midipatchbay::ValueScale Scale{ ::midipatchbay::ValueScale::SevenBit };
             controls::TextBlock Text{ nullptr };
         };
 
@@ -633,6 +646,10 @@ namespace winrt::midipatchbay::implementation
         // Owned here and closed off the UI thread, because closing waits on the service.
         midi2::MidiSession m_learnSession{ nullptr };
         uint64_t m_learnGeneration{ 0 };
+
+        // The response curve editors, one in the inspector and one in the dialog.
+        std::shared_ptr<::midipatchbay::ResponseCurveEditor> m_inspectorCurveEditor{};
+        std::shared_ptr<::midipatchbay::ResponseCurveEditor> m_dialogCurveEditor{};
 
         controls::StackPanel m_maskConditionsPanel{ nullptr };
 

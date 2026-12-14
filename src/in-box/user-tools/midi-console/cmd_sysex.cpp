@@ -20,10 +20,11 @@
 #include "endpoint_picker.h"
 #include "endpoint_utility.h"
 #include "midi_formatting.h"
+#include "receive_handler_drain.h"
 #include "strings.h"
 #include "word_parsing.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {
@@ -301,6 +302,8 @@ namespace midi2console
             return session.FailureCode;
         }
 
+        ReceiveHandlerDrain handlerDrain;
+
         std::mutex bufferLock;
         std::vector<uint8_t> received;
         std::atomic<bool> dataChanged{ false };
@@ -310,6 +313,13 @@ namespace midi2console
         auto const token = receiver.BytesReceived(
             [&](auto&&, midi2sysex::MidiSystemExclusiveReceivedEventArgs const& args)
             {
+                auto const handlerScope = handlerDrain.Enter();
+
+                if (!handlerScope.ShouldRun())
+                {
+                    return;
+                }
+
                 if (args == nullptr)
                 {
                     return;
@@ -333,7 +343,11 @@ namespace midi2console
                 dataChanged = true;
             });
 
-        auto const revoke = wil::scope_exit([&] { receiver.BytesReceived(token); });
+        auto const revoke = wil::scope_exit([&]
+        {
+            receiver.BytesReceived(token);
+            handlerDrain.StopAndDrain();
+        });
 
         if (!session.Connection.Open())
         {

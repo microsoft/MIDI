@@ -110,7 +110,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SingleInstance.h" />
     <ClInclude Include="AppSettings.h" />
     <ClInclude Include="NetworkApprovalNotifier.h" />
     <ClInclude Include="NetworkHostAdapterNotifier.h" />
@@ -122,7 +122,7 @@
     <ClInclude Include="ToastSender.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="AppSettings.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="NetworkApprovalNotifier.cpp" />

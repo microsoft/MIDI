@@ -24,6 +24,7 @@
 #include "TapTempo.h"
 #include "UmpProtocolTranslation.h"
 #include "StringInstruments.h"
+#include "UmpFieldCatalog.h"
 
 using namespace midicalc;
 
@@ -445,6 +446,76 @@ void CalculatorMathTests::ManufacturerIds()
     auto const one = Midi1FromManufacturerId(0x0041);
     VERIFY_IS_FALSE(one.IsThreeBytes);
     VERIFY_ARE_EQUAL(uint8_t{ 0x41 }, one.Byte1);
+}
+
+void CalculatorMathTests::EveryUmpLayoutFillsItsWordsExactly()
+{
+    auto const& layouts = UmpMessageLayouts();
+    VERIFY_IS_FALSE(layouts.empty());
+
+    bool typeSeen[16]{};
+    uint8_t previousType{ 0 };
+
+    for (auto const& layout : layouts)
+    {
+        WEX::Logging::Log::Comment(std::wstring{ layout.NameKey }.c_str());
+
+        // grouped by message type, in order, so the page draws one heading for each
+        VERIFY_IS_TRUE(layout.MessageType >= previousType);
+        previousType = layout.MessageType;
+        typeSeen[layout.MessageType] = true;
+
+        VERIFY_ARE_EQUAL(UmpWordsForMessageType(layout.MessageType), layout.Words);
+
+        uint32_t bits{ 0 };
+
+        for (auto const& field : layout.Fields)
+        {
+            VERIFY_IS_TRUE(field.Bits > 0);
+
+            if (field.Fixed.has_value())
+            {
+                VERIFY_IS_TRUE(field.Bits >= 32 || field.Fixed.value() < (1u << field.Bits));
+            }
+
+            bits += field.Bits;
+        }
+
+        VERIFY_ARE_EQUAL(uint32_t{ layout.Words } * 32u, bits);
+
+        VERIFY_IS_TRUE(layout.Fields.front().Key == L"MessageType");
+        VERIFY_ARE_EQUAL(uint32_t{ layout.MessageType }, layout.Fields.front().Fixed.value_or(0xFF));
+    }
+
+    for (auto const seen : typeSeen)
+    {
+        VERIFY_IS_TRUE(seen);
+    }
+
+    // MIDI 2.0 Note On: velocity starts the second word, the attribute fills the rest of it
+    auto const noteOn = std::find_if(layouts.begin(), layouts.end(), [](UmpMessageLayout const& l) { return l.NameKey == L"Midi2NoteOn"; });
+    VERIFY_IS_TRUE(noteOn != layouts.end());
+
+    uint32_t position{ 0 };
+
+    for (auto const& field : noteOn->Fields)
+    {
+        if (field.Key == L"Velocity")
+        {
+            VERIFY_ARE_EQUAL(32u, position);
+            VERIFY_ARE_EQUAL(uint8_t{ 16 }, field.Bits);
+        }
+
+        position += field.Bits;
+    }
+
+    // System Exclusive (7-bit): each data byte is a 0 bit and 7 data bits, as in MIDI 1.0
+    auto const sysEx7 = std::find_if(layouts.begin(), layouts.end(), [](UmpMessageLayout const& l) { return l.NameKey == L"SysEx7"; });
+    VERIFY_IS_TRUE(sysEx7 != layouts.end());
+
+    auto const dataBytes = std::count_if(sysEx7->Fields.begin(), sysEx7->Fields.end(),
+        [](UmpField const& f) { return f.Key == L"DataByte" && f.Bits == 7; });
+    VERIFY_ARE_EQUAL(ptrdiff_t{ 6 }, dataBytes);
 }
 
 // ---------------------------------------------------------------- Windows time values

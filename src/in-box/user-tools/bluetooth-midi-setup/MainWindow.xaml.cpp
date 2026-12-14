@@ -320,7 +320,7 @@ namespace winrt::midibluetoothsetup::implementation
         {
             m_chrome.UpdateTitleBarInsets();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to update the title bar insets.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the title bar insets.")
     }
 
     _Use_decl_annotations_
@@ -387,7 +387,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             FinishLoadingAsync();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     // Everything from here asks the MIDI service, and in Legacy API mode, or with the service
@@ -454,7 +454,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     bool MainWindow::VerifyTransportIsUsable() noexcept
@@ -463,7 +463,7 @@ namespace winrt::midibluetoothsetup::implementation
         {
             m_transportUsable = midi2bt::MidiBluetoothTransportManager::IsTransportAvailable();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to check whether the Bluetooth transport is available.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check whether the Bluetooth transport is available.")
 
         if (!m_transportUsable)
         {
@@ -491,7 +491,7 @@ namespace winrt::midibluetoothsetup::implementation
             ThisPcPanel().Visibility(xaml::Visibility::Collapsed);
             SettingsPanel().Visibility(xaml::Visibility::Collapsed);
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to show the transport unavailable message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the transport unavailable message.")
     }
 
     _Use_decl_annotations_
@@ -522,7 +522,7 @@ namespace winrt::midibluetoothsetup::implementation
             // the page the customer just switched to should not show stale numbers
             RequestRefreshAsync();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to switch pages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch pages.")
     }
 
     void MainWindow::ShowPage(uint32_t const pageIndex) noexcept
@@ -543,7 +543,7 @@ namespace winrt::midibluetoothsetup::implementation
             SettingsPanel().Visibility(
                 pageIndex == native::AppSettings::PageIndexSettings ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to show the requested page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the requested page.")
     }
 
     _Use_decl_annotations_
@@ -569,7 +569,7 @@ namespace winrt::midibluetoothsetup::implementation
             m_refreshTimer.Interval(std::chrono::seconds{ seconds == 0 ? 1 : seconds });
             m_refreshTimer.Start();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to start the refresh timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the refresh timer.")
     }
 
     void MainWindow::StopRefreshTimer() noexcept
@@ -581,7 +581,7 @@ namespace winrt::midibluetoothsetup::implementation
                 m_refreshTimer.Stop();
             }
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to stop the refresh timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the refresh timer.")
     }
 
     // The service calls block, so they never run on the UI thread. A tick is skipped rather than
@@ -668,6 +668,14 @@ namespace winrt::midibluetoothsetup::implementation
 
             snapshot.DefaultIncomingTiming = midi2bt::MidiBluetoothTransportManager::GetDefaultIncomingTiming();
 
+            // Read on its own, so a service without it still shows everything else
+            try
+            {
+                snapshot.DefaultOfflineRetentionSeconds = static_cast<int32_t>(
+                    midi2bt::MidiBluetoothTransportManager::GetDefaultOfflineRetentionSeconds());
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the default offline retention.")
+
             snapshot.Gathered = true;
         }
         catch (...)
@@ -683,15 +691,21 @@ namespace winrt::midibluetoothsetup::implementation
         ApplyDevices(snapshot);
         ApplyPeripheral(snapshot);
         ApplyPendingClients(snapshot);
-        ApplyTransportSettings();
+        ApplyTransportSettings(snapshot);
         ApplyDefaultIncomingTiming(snapshot);
     }
 
-    void MainWindow::ApplyTransportSettings() noexcept
+    _Use_decl_annotations_
+    void MainWindow::ApplyTransportSettings(ServiceSnapshot const& snapshot) noexcept
     {
         try
         {
-            auto const seconds = midi2bt::MidiBluetoothTransportManager::GetDefaultOfflineRetentionSeconds();
+            if (!snapshot.Gathered || !snapshot.DefaultOfflineRetentionSeconds.has_value())
+            {
+                return;
+            }
+
+            auto const seconds = *snapshot.DefaultOfflineRetentionSeconds;
 
             if (seconds == m_defaultOfflineRetentionSeconds)
             {
@@ -706,7 +720,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             DefaultOfflineRetentionCombo().SelectedIndex(deviceIndex < 1 ? -1 : deviceIndex - 1);
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to show the transport settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the transport settings.")
     }
 
     void MainWindow::ApplyRadio(ServiceSnapshot const& snapshot) noexcept
@@ -749,7 +763,7 @@ namespace winrt::midibluetoothsetup::implementation
             RadioLimitationBar().Message(message);
             RadioLimitationBar().IsOpen(true);
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the radio capabilities.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report the radio capabilities.")
     }
 
     // Rows are matched on the Bluetooth address and updated in place. Rebuilding the collection
@@ -880,7 +894,7 @@ namespace winrt::midibluetoothsetup::implementation
             NoDevicesText().Visibility(empty ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             DevicesListView().Visibility(empty ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to apply the device list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the device list.")
     }
 
     void MainWindow::ApplyPendingClients(ServiceSnapshot const& snapshot) noexcept
@@ -926,7 +940,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             PendingClientsBar().IsOpen(true);
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to show the devices waiting for permission.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the devices waiting for permission.")
     }
 
     void MainWindow::ApplyPeripheral(ServiceSnapshot const& snapshot) noexcept
@@ -992,7 +1006,7 @@ namespace winrt::midibluetoothsetup::implementation
                 client.IsPaired(),
                 client.HasGenericName());
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to apply the peripheral status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the peripheral status.")
     }
 
     void MainWindow::SetDevicesStatus(winrt::hstring const& text) noexcept
@@ -1037,6 +1051,6 @@ namespace winrt::midibluetoothsetup::implementation
             timer.Interval(StatusMessageLifetime);
             timer.Start();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to show a status message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a status message.")
     }
 }

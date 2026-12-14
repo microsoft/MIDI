@@ -31,6 +31,7 @@
 
 #include "SynthList.h"
 #include "SynthDispatcher.h"
+#include "MidiAppUtf8.h"
 
 namespace json = winrt::Windows::Data::Json;
 
@@ -40,27 +41,6 @@ namespace midisoundmodule
     {
         constexpr size_t MaximumIdLength = 64;
         constexpr size_t MaximumPathLength = 32767;
-
-        std::wstring Utf8ToWide(_In_ std::string_view text)
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::wstring result(static_cast<size_t>(required), L'\0');
-
-            ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), required);
-
-            return result;
-        }
 
         std::wstring ReadString(_In_ json::JsonObject const& parent, _In_ std::wstring_view key, _In_ size_t maximumLength)
         {
@@ -186,7 +166,7 @@ namespace midisoundmodule
         {
             json::JsonObject root{ nullptr };
 
-            if (!json::JsonObject::TryParse(Utf8ToWide(utf8), root) || root == nullptr)
+            if (!json::JsonObject::TryParse(midiapp::Utf8ToWide(utf8), root) || root == nullptr)
             {
                 return Problem(SynthListProblem::NotJson);
             }

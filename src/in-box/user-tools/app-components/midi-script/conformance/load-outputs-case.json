@@ -1,0 +1,10 @@
+{
+  "script": "load-outputs-case.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "Two outputs that differ only in case are a load error",
+      "loadError": "differ only in case"
+    }
+  ]
+}

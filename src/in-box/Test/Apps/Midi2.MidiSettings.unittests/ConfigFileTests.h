@@ -29,6 +29,7 @@ public:
     // backups
     TEST_METHOD(TestBackupsListFullAndConfigurationOnly);
     TEST_METHOD(TestBackupNamesNeverOverwrite);
+    TEST_METHOD(TestBackupRefusesALinkedFolder);
     TEST_METHOD(TestRestoreFullBackupBringsPicturesAndPortNames);
     TEST_METHOD(TestRestoreConfigurationOnlyBackup);
     TEST_METHOD(TestDeleteOldBackupsKeepsNewestOfEach);

@@ -25,10 +25,10 @@ namespace winrt::midisequencer::implementation
         names.Header(winrt::box_value(res::GetString(L"NoteNamesHeader")));
         names.Width(200.0);
         names.Margin(xaml::Thickness{ 0, 4, 0, 0 });
-        names.Items().Append(winrt::box_value(res::GetString(L"NoteNamesFollowKey")));
-        names.Items().Append(winrt::box_value(res::GetString(L"NoteNamesSharps")));
-        names.Items().Append(winrt::box_value(res::GetString(L"NoteNamesFlats")));
-        names.Items().Append(winrt::box_value(res::GetString(L"NoteNamesCustom")));
+        midiapp::AppendChoice(names.Items(), res::GetString(L"NoteNamesFollowKey"));
+        midiapp::AppendChoice(names.Items(), res::GetString(L"NoteNamesSharps"));
+        midiapp::AppendChoice(names.Items(), res::GetString(L"NoteNamesFlats"));
+        midiapp::AppendChoice(names.Items(), res::GetString(L"NoteNamesCustom"));
         names.SelectedIndex(static_cast<int32_t>(seq::AppSettings::Current().NoteNames()));
         automation::AutomationProperties::SetName(names, res::GetString(L"NoteNamesHeader"));
         automation::AutomationProperties::SetHelpText(names, res::GetString(L"NoteNamesHelp"));
@@ -62,8 +62,8 @@ namespace winrt::midisequencer::implementation
             controls::ComboBox choice{};
             choice.MinWidth(0);
             choice.Width(72.0);
-            choice.Items().Append(winrt::box_value(winrt::hstring{ sharp }));
-            choice.Items().Append(winrt::box_value(winrt::hstring{ flat }));
+            midiapp::AppendChoice(choice.Items(), winrt::hstring{ sharp });
+            midiapp::AppendChoice(choice.Items(), winrt::hstring{ flat });
             choice.SelectedIndex(seq::CustomUsesFlat(pitchClass, flats) ? 1 : 0);
 
             auto const says = res::FormatString(L"NoteNamesCustomKeyFormat", sharp, flat);
@@ -99,7 +99,7 @@ namespace winrt::midisequencer::implementation
                     seq::AppSettings::Current().CustomBlackKeys(next);
                     strong->RefreshNoteNames();
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change how a black key is named.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change how a black key is named.")
             });
 
             keys.Children().Append(choice);
@@ -138,7 +138,7 @@ namespace winrt::midisequencer::implementation
 
                 strong->RefreshNoteNames();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the common note names.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to use the common note names.")
         });
 
         keys.Children().Append(common);
@@ -173,7 +173,7 @@ namespace winrt::midisequencer::implementation
                 seq::AppSettings::Current().NoteNames(spelling);
                 strong->RefreshNoteNames();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change how notes are named.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change how notes are named.")
         });
 
         controls::StackPanel panel{};

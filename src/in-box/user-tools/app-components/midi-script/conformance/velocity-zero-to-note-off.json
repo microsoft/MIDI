@@ -1,0 +1,27 @@
+{
+  "script": "velocity-zero-to-note-off.js",
+  "host": "patchbay",
+  "checking": true,
+  "cases": [
+    {
+      "name": "A MIDI 1.0 note on with velocity 0 becomes a real note off with release velocity 64, on the same group and channel",
+      "in": [ { "words": ["23953C00"], "timestamp": 900 } ],
+      "out": [ { "output": 0, "words": ["23853C40"], "timestamp": 900 } ]
+    },
+    {
+      "name": "A real MIDI 1.0 note off is left alone",
+      "in": [ { "words": ["20803C10"] } ],
+      "out": [ { "output": 0, "words": ["20803C10"] } ]
+    },
+    {
+      "name": "A MIDI 1.0 note on with a velocity is left alone",
+      "in": [ { "words": ["20903C64"] } ],
+      "out": [ { "output": 0, "words": ["20903C64"] } ]
+    },
+    {
+      "name": "A MIDI 2.0 note on with velocity 0 is left alone",
+      "in": [ { "words": ["40903C00", "00000000"] } ],
+      "out": [ { "output": 0, "words": ["40903C00", "00000000"] } ]
+    }
+  ]
+}

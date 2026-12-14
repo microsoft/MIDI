@@ -31,7 +31,7 @@ namespace midisettings
 
             return elevation.TokenIsElevated != 0;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to check the elevation state of this process.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the elevation state of this process.")
 
         return false;
     }
@@ -59,7 +59,7 @@ namespace midisettings
 
             return ::ShellExecuteExW(&info) != FALSE;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to relaunch elevated.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to relaunch elevated.")
 
         return false;
     }

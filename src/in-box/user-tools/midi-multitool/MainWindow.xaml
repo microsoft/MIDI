@@ -179,6 +179,11 @@
                                 <FontIcon Glyph="&#xE943;" />
                             </NavigationViewItem.Icon>
                         </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavUmpFields" x:Uid="NavUmpFields" Tag="11">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE8FD;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
                         <NavigationViewItem x:Name="NavTranslate" x:Uid="NavTranslate" Tag="7">
                             <NavigationViewItem.Icon>
                                 <FontIcon Glyph="&#xE8AB;" />
@@ -391,6 +396,7 @@
                         <Grid x:Name="ChordsPage" Visibility="Collapsed" />
                         <Grid x:Name="TimecodePage" Visibility="Collapsed" />
                         <Grid x:Name="Midi2Page" Visibility="Collapsed" />
+                        <Grid x:Name="UmpFieldsPage" Visibility="Collapsed" />
                         <Grid x:Name="TranslatePage" Visibility="Collapsed" />
                         <Grid x:Name="FifthsPage" Visibility="Collapsed" />
                         <Grid x:Name="StringsPage" Visibility="Collapsed" />

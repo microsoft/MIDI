@@ -84,7 +84,7 @@ namespace winrt::miditroubleshooter::implementation
 
             m_initialized = true;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up the system settings page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the system settings page.")
     }
 
     void SystemSettingsPanel::Refresh() noexcept
@@ -196,7 +196,7 @@ namespace winrt::miditroubleshooter::implementation
                 m_host.Checked(summary);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to check the system settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the system settings.")
     }
 
     _Use_decl_annotations_
@@ -261,7 +261,7 @@ namespace winrt::miditroubleshooter::implementation
                 list.Children().Append(card);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the system settings findings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the system settings findings.")
     }
 
     _Use_decl_annotations_
@@ -312,6 +312,6 @@ namespace winrt::miditroubleshooter::implementation
             ProcessorValue().Text(res::FormatString(L"SystemSettingsPluggedInOnBatteryFormat",
                 percent(power.ProcessorMaximumPluggedIn), percent(power.ProcessorMaximumOnBattery)));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the power settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the power settings.")
     }
 }

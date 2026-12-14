@@ -12,6 +12,7 @@
 #include "AppSettings.h"
 #include "StringResources.h"
 #include "ContentPack.h"
+#include "MidiAppFileIo.h"
 #include "LayoutPack.h"
 #include "LayoutPackage.h"
 #include "LayoutStore.h"
@@ -22,7 +23,6 @@
 #include <wil/cppwinrt_helpers.h>
 
 #include <filesystem>
-#include <fstream>
 
 namespace resources = ::midiglass::resources;
 namespace automation = ::winrt::Microsoft::UI::Xaml::Automation;
@@ -93,7 +93,7 @@ namespace midiglass::sharing
 
                 co_await dialog.ShowAsync();
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a notice.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show a notice.")
         }
 
         std::wstring PickPath(
@@ -158,68 +158,13 @@ namespace midiglass::sharing
             }
         }
 
-        bool WriteFileBytes(_In_ std::wstring const& path, _In_ std::vector<uint8_t> const& bytes)
-        {
-            auto temporary = std::filesystem::path{ path };
-            temporary += L".writing";
-
-            {
-                std::ofstream file{ temporary, std::ios::binary | std::ios::trunc };
-
-                if (!file)
-                {
-                    return false;
-                }
-
-                file.write(reinterpret_cast<char const*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-
-                if (!file.good())
-                {
-                    file.close();
-                    std::error_code ignored{};
-                    std::filesystem::remove(temporary, ignored);
-                    return false;
-                }
-            }
-
-            std::error_code ec{};
-            std::filesystem::rename(temporary, std::filesystem::path{ path }, ec);
-
-            if (ec)
-            {
-                std::filesystem::remove(temporary, ec);
-                return false;
-            }
-
-            return true;
-        }
-
         std::vector<uint8_t> ReadPackFile(_In_ std::wstring const& path, _Out_ bool& tooBig)
         {
-            tooBig = false;
+            auto file = midiapp::ReadFileBytes(path, midiapp::MaximumContentPackBytes);
 
-            std::error_code ec{};
-            auto const size = std::filesystem::file_size(std::filesystem::path{ path }, ec);
+            tooBig = file.Error == ERROR_FILE_TOO_LARGE;
 
-            if (ec)
-            {
-                return {};
-            }
-
-            if (size > midiapp::MaximumContentPackBytes)
-            {
-                tooBig = true;
-                return {};
-            }
-
-            std::ifstream file{ std::filesystem::path{ path }, std::ios::binary };
-
-            if (!file)
-            {
-                return {};
-            }
-
-            return std::vector<uint8_t>{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
+            return std::move(file.Bytes);
         }
 
         winrt::hstring ProblemText(_In_ midiapp::ContentPackProblem problem)
@@ -335,7 +280,7 @@ namespace midiglass::sharing
             form->Certificate = controls::ComboBox{};
             form->Certificate.Header(box_value(resources::GetString(L"ShareCertificateLabel")));
             form->Certificate.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-            form->Certificate.Items().Append(box_value(resources::GetString(L"ShareSignNone")));
+            ::midiapp::AppendChoice(form->Certificate.Items(), resources::GetString(L"ShareSignNone"));
             automation::AutomationProperties::SetName(form->Certificate, resources::GetString(L"ShareCertificateLabel"));
 
             auto const remembered = ::midiglass::AppSettings::Current().SigningThumbprint();
@@ -345,8 +290,8 @@ namespace midiglass::sharing
             {
                 auto const& certificate = form->Certificates[i];
 
-                form->Certificate.Items().Append(box_value(resources::FormatString(
-                    L"ShareCertificateFormat", certificate.Name, certificate.Issuer, FormatDate(certificate.ValidTo))));
+                ::midiapp::AppendChoice(form->Certificate.Items(), resources::FormatString(
+                    L"ShareCertificateFormat", certificate.Name, certificate.Issuer, FormatDate(certificate.ValidTo)));
 
                 if (!remembered.empty() && HexOf(certificate.Sha1Thumbprint) == remembered)
                 {
@@ -482,7 +427,7 @@ namespace midiglass::sharing
                 }
             }
 
-            if (!WriteFileBytes(target, bytes))
+            if (!midiapp::WriteFileBytes(target, bytes).Succeeded())
             {
                 outcome.Failure = resources::GetString(L"PackageFailedWrite");
                 return outcome;
@@ -549,7 +494,7 @@ namespace midiglass::sharing
 
                         *provenance = edited;
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to read the share form.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to read the share form.")
                 });
 
             if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary)
@@ -714,7 +659,7 @@ namespace midiglass::sharing
                 resources::GetString(outcome.Succeeded ? L"PackDoneTitle" : L"PackFailedTitle"),
                 outcome.Succeeded ? DescribeOutcome(outcome, target) : outcome.Failure);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to pack the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pack the layout.")
     }
 
     _Use_decl_annotations_
@@ -790,7 +735,7 @@ namespace midiglass::sharing
                 resources::GetString(outcome.Succeeded ? L"PackDoneTitle" : L"PackFailedTitle"),
                 outcome.Succeeded ? DescribeOutcome(outcome, target) : outcome.Failure);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to pack the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pack the theme.")
     }
 
     _Use_decl_annotations_
@@ -822,7 +767,7 @@ namespace midiglass::sharing
 
             co_await ImportOpenedPackAsync(root, std::move(opened), PackImportOptions{}, std::move(installed));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to import the pack.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import the pack.")
     }
 
     _Use_decl_annotations_
@@ -1059,7 +1004,7 @@ namespace midiglass::sharing
                     : resources::FormatString(L"ImportDoneFormat",
                         std::filesystem::path{ result.Path }.filename().wstring(), std::to_wstring(result.Files.size())));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to import the pack.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import the pack.")
     }
 
     _Use_decl_annotations_
@@ -1131,7 +1076,7 @@ namespace midiglass::sharing
                 changeInEditor();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout's details.")
     }
 
     _Use_decl_annotations_
@@ -1240,7 +1185,7 @@ namespace midiglass::sharing
                             args.Cancel(true);
                         }
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to read who made the theme.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to read who made the theme.")
                 });
 
             if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary)
@@ -1267,7 +1212,7 @@ namespace midiglass::sharing
 
             co_return true;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the theme's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the theme's details.")
 
         co_return false;
     }
@@ -1339,6 +1284,6 @@ namespace midiglass::sharing
 
             midiapp::SaveAuthorProfile(updated);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change your info.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change your info.")
     }
 }

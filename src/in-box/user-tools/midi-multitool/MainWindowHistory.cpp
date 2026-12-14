@@ -366,7 +366,7 @@ namespace winrt::midimultitool::implementation
             m_historyEmpty.Visibility(shown == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             m_historyEmpty.Text(entries.empty() ? res::GetString(L"HistoryEmpty") : res::GetString(L"HistoryNoMatch"));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to show the history.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the history.")
     }
 
     void MainWindow::SaveHistoryAsText() noexcept
@@ -420,6 +420,6 @@ namespace winrt::midimultitool::implementation
 
             ShowStatus(res::GetString(L"HistorySaved"));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to save the history.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the history.")
     }
 }

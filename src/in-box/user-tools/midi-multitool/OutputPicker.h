@@ -41,8 +41,6 @@ namespace midimultitool::ui
         controls::ComboBox m_channel{ nullptr };
         controls::NumberBox m_velocity{ nullptr };
 
-        // the endpoint ids behind the device list's items, in order
-        std::vector<std::wstring> m_deviceIds{};
         bool m_updating{ false };
         bool m_forInput{ false };
     };

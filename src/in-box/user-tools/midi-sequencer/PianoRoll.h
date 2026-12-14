@@ -12,21 +12,13 @@
 // as notes taken out and put in, which the window turns into one undo step.
 
 #include "AppSettings.h"
+#include "ClipEditorTools.h"
 #include "RollView.h"
 #include "SequenceModel.h"
 #include "ThemePalette.h"
 
 namespace midisequencer
 {
-    enum class RollTool : uint8_t
-    {
-        Select = 0,
-        Draw = 1,
-        Strum = 2,          // a drag on a chord strums it (MainWindowNoteTools.cpp handles it)
-        Erase = 3,          // a click on a note, or a drag across notes, takes them out
-        Preview = 4,        // a press or drag plays the notes under the pointer; never edits (MainWindowPreview.cpp)
-    };
-
     // What a gesture changed. The window applies it as one undo step.
     struct RollEdit
     {
@@ -38,8 +30,8 @@ namespace midisequencer
     struct RollStrings
     {
         winrt::hstring Velocity{};
-        winrt::hstring Midi2Velocity{};     // "16-bit"
-        winrt::hstring Midi1Velocity{};     // "7-bit"
+        winrt::hstring RawVelocity{};       // "16-bit"
+        winrt::hstring SevenBitVelocity{};  // "0 to 127"
         winrt::hstring PercentVelocity{};   // "Percent"
         winrt::hstring EmptyClip{};         // shown over an empty clip
         winrt::hstring CopyNotes{};         // the undo step of a Ctrl+drag, which copies
@@ -64,7 +56,6 @@ namespace midisequencer
         void SetStrings(_In_ RollStrings strings) { m_strings = std::move(strings); }
         void SetSnap(_In_ int64_t ticks) noexcept { m_snap = ticks; }
         void SetTool(_In_ RollTool tool) noexcept { m_tool = tool; }
-        void SetValuesAs(_In_ ValueDisplay value) noexcept { m_valuesAs = value; }
 
         // Notes other tracks play at the same time, from the clip's start, drawn faintly behind
         // its own. Only to look at: they can't be picked or moved.
@@ -195,6 +186,11 @@ namespace midisequencer
         // either end of a note. A drag on the right end changes the length; on the left end it
         // moves the start and keeps the end where it is.
         bool IsOverNoteEdge(_In_ foundation::Point point) const noexcept;
+        bool IsOverVelocityStem(_In_ foundation::Point point) const noexcept { return VelocityStemAt(point) >= 0; }
+        bool IsInVelocityLane(_In_ foundation::Point point) const noexcept
+        {
+            return point.X >= RollLeft() && point.Y > RollBottom() && point.Y <= m_height;
+        }
 
         // A drag under way, whose change is kept when it's let go.
         bool InGesture() const noexcept { return m_gesture != Gesture::None; }
@@ -281,7 +277,6 @@ namespace midisequencer
         int64_t m_songStart{ 0 };
         RollStrings m_strings{};
         RollTool m_tool{ RollTool::Draw };
-        ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
         int64_t m_snap{ 240 };
         int64_t m_playhead{ -1 };
 

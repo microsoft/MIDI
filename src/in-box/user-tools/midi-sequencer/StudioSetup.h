@@ -78,6 +78,9 @@ namespace midisequencer
         // The sequence follows its clock.
         bool SetsTempo{ false };
 
+        // Its keys set live transpose (design section 67).
+        bool Transpose{ false };
+
         // Nothing in the sequence uses it. Only the PC's settings name it.
         bool OnlySaved{ false };
 
@@ -88,7 +91,7 @@ namespace midisequencer
         bool RecordFromOff{ false };
 
         bool PlayedTo() const noexcept { return !Tracks.empty() || Metronome || TimeCode; }
-        bool RecordedFrom() const noexcept { return !RecordingTracks.empty() || SetsTempo; }
+        bool RecordedFrom() const noexcept { return !RecordingTracks.empty() || SetsTempo || Transpose; }
     };
 
     // Says which saved endpoints are the same device: two endpoints with the same key are. The
@@ -112,10 +115,13 @@ namespace midisequencer
         uint8_t TimeCodeGroup{ 0 };
         EndpointRef FollowedClock{};
         uint8_t FollowedClockGroup{ 0 };
+        EndpointRef TransposeSource{};
+        int8_t TransposeSourceGroup{ -1 };          // -1 is any group
     };
 
     // One row for each device and group, in this order: what the tracks play to and record from,
-    // in track order; the metronome; the clock the sequence follows; the devices only the saved
+    // in track order; the metronome; the clock the sequence follows; the transpose source, with a
+    // row for each group it sends on when it listens to any group; the devices only the saved
     // choices name; and where time code goes. A saved choice goes on the row it names, and the
     // first one wins when two name the same row.
     std::vector<StudioRow> StudioRows(

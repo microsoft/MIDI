@@ -19,6 +19,7 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(ShiftClickOnOneTrackPicksTheClipsBetween);
+    TEST_METHOD(ModifiersOnlyKeepAnExistingClipSelection);
     TEST_METHOD(ShiftClickAcrossTracksPicksTheRectangle);
     TEST_METHOD(ABoxPicksTheClipsItTouches);
     TEST_METHOD(MovingSeveralClipsKeepsTheirSpacingAndRows);

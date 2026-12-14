@@ -146,6 +146,7 @@ namespace winrt::midipatchbay::implementation
             m_oscCountsText = nullptr;
             m_oscHeardPanel = nullptr;
             StopControllerLearn();
+            StopCurveEditors(false);
             m_annotationTextBox = nullptr;
             m_inspectorSummary = nullptr;
             m_stepSettingsFocus = nullptr;
@@ -230,7 +231,7 @@ namespace winrt::midipatchbay::implementation
 
             SetInspectorVisible(false);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the inspector.")
     }
 
     void MainWindow::OpenInspector() noexcept
@@ -261,7 +262,7 @@ namespace winrt::midipatchbay::implementation
                 m_canvas.BringIntoView(nodeId);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open the inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the inspector.")
     }
 
     _Use_decl_annotations_
@@ -388,7 +389,7 @@ namespace winrt::midipatchbay::implementation
 
             return text;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to describe the activity.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the activity.")
 
         return {};
     }
@@ -439,7 +440,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to refresh the activity.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the activity.")
     }
 
     _Use_decl_annotations_
@@ -697,7 +698,7 @@ namespace winrt::midipatchbay::implementation
                 InspectorContent().Children().Append(actions);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the endpoint inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the endpoint inspector.")
     }
 
     _Use_decl_annotations_
@@ -791,9 +792,9 @@ namespace winrt::midipatchbay::implementation
                         groupName = liveDestination->GroupName(options[i], false);
                     }
 
-                    items.Append(winrt::box_value(options[i] == patchbay::AllGroups
+                    ::midiapp::AppendChoice(items, options[i] == patchbay::AllGroups
                         ? resources::GetString(L"GroupSameAsSource")
-                        : patchbay::DescribeGroupIndex(options[i], groupName)));
+                        : patchbay::DescribeGroupIndex(options[i], groupName));
 
                     if (options[i] == connection.DestinationGroupIndex)
                     {
@@ -937,7 +938,7 @@ namespace winrt::midipatchbay::implementation
                 InspectorContent().Children().Append(actions);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the connection inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the connection inspector.")
     }
 
     _Use_decl_annotations_
@@ -1193,7 +1194,7 @@ namespace winrt::midipatchbay::implementation
                 InspectorContent().Children().Append(actions);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the step inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the step inspector.")
     }
 
     _Use_decl_annotations_
@@ -1316,7 +1317,7 @@ namespace winrt::midipatchbay::implementation
 
                         families->clear();
                         family.Items().Clear();
-                        family.Items().Append(winrt::box_value(resources::GetString(L"AnnotationFontDefault")));
+                        ::midiapp::AppendChoice(family.Items(), resources::GetString(L"AnnotationFontDefault"));
 
                         auto const listed = std::any_of(offered.begin(), offered.end(),
                             [&keep](std::wstring const& name) { return SameFamilyName(name, keep); });
@@ -1324,15 +1325,15 @@ namespace winrt::midipatchbay::implementation
                         if (!keep.empty() && !listed)
                         {
                             families->push_back(keep);
-                            family.Items().Append(winrt::box_value(midiapp::fonts::IsInstalled(keep)
+                            ::midiapp::AppendChoice(family.Items(), midiapp::fonts::IsInstalled(keep)
                                 ? winrt::hstring{ keep }
-                                : resources::FormatString(L"AnnotationFontMissingFormat", keep)));
+                                : resources::FormatString(L"AnnotationFontMissingFormat", keep));
                         }
 
                         for (auto const& name : offered)
                         {
                             families->push_back(name);
-                            family.Items().Append(winrt::box_value(winrt::hstring{ name }));
+                            ::midiapp::AppendChoice(family.Items(), winrt::hstring{ name });
                         }
 
                         int32_t selected{ 0 };
@@ -1419,7 +1420,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (size_t index = 0; index < sizes.size(); ++index)
                 {
-                    size.Items().Append(winrt::box_value(patchbay::DescribeNumber(sizes[index], 1)));
+                    ::midiapp::AppendChoice(size.Items(), patchbay::DescribeNumber(sizes[index], 1));
 
                     if (sizes[index] == note.FontSize)
                     {
@@ -1661,7 +1662,7 @@ namespace winrt::midipatchbay::implementation
                 InspectorContent().Children().Append(actions);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the annotation inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the annotation inspector.")
     }
 
     _Use_decl_annotations_
@@ -1701,7 +1702,7 @@ namespace winrt::midipatchbay::implementation
                     strong->m_annotationTextBox.SelectAll();
                 });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to go to the annotation's text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the annotation's text.")
     }
 
     _Use_decl_annotations_
@@ -1738,7 +1739,7 @@ namespace winrt::midipatchbay::implementation
 
             InspectorContent().Children().Append(actions);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the selection inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the selection inspector.")
     }
 
     _Use_decl_annotations_
@@ -1798,7 +1799,7 @@ namespace winrt::midipatchbay::implementation
                 menu.Items().Append(submenu);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the add a step menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the add a step menu.")
 
         return menu;
     }
@@ -1837,7 +1838,7 @@ namespace winrt::midipatchbay::implementation
                     patchbay::DescribeGroupIndex(groupIndex, groupName, !isSource));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to describe the end of a connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the end of a connection.")
 
         return {};
     }

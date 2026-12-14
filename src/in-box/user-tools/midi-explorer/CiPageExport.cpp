@@ -103,7 +103,7 @@ namespace midiexplorer
 
                 return std::filesystem::path{ path.get() };
             }
-            MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the save dialog.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the save dialog.")
 
             return {};
         }
@@ -133,7 +133,7 @@ namespace midiexplorer
 
                 return std::filesystem::path{ path.get() };
             }
-            MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the open dialog.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the open dialog.")
 
             return {};
         }
@@ -259,7 +259,7 @@ namespace midiexplorer
             text += ci::PrettyJson(m_conversation->HeaderText(*row));
             CopyText(text);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to copy the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the message.")
     }
 
     // --------------------------------------------------------------------------- save conversation
@@ -390,7 +390,7 @@ namespace midiexplorer
                 m_controls.CountText.Text(res::GetString(L"CiSaveFailed"));
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to save the conversation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the conversation.")
     }
 
     _Use_decl_annotations_
@@ -420,7 +420,7 @@ namespace midiexplorer
                 m_controls.CountText.Text(res::GetString(L"CiSaveFailed"));
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to save the SysEx.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the SysEx.")
     }
 
     _Use_decl_annotations_
@@ -440,7 +440,7 @@ namespace midiexplorer
                 m_controls.CountText.Text(res::GetString(L"CiSaveFailed"));
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to save the JSON.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the JSON.")
     }
 
     // ------------------------------------------------------------------------ open conversation
@@ -468,7 +468,7 @@ namespace midiexplorer
                 m_controls.CountText.Text(res::FormatString(L"CiOpenFailedFormat", problem));
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to open the conversation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the conversation.")
     }
 
     _Use_decl_annotations_
@@ -680,7 +680,7 @@ namespace midiexplorer
 
             return true;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read the conversation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the conversation.")
 
         m_addingFromFile = false;
         problem = res::GetString(L"CiOpenNotConversation");
@@ -734,7 +734,7 @@ namespace midiexplorer
                 m_heldOverflowed = false;
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to go back to the live conversation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go back to the live conversation.")
     }
 
     // ------------------------------------------------------------------------- save for Patchbay
@@ -1117,7 +1117,7 @@ namespace midiexplorer
                 m_controls.CountText.Text(res::GetString(L"CiSaveFailed"));
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to save for MIDI Patchbay.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save for MIDI Patchbay.")
     }
 
     // ---------------------------------------------------------------------------------- settings
@@ -1155,7 +1155,7 @@ namespace midiexplorer
                 m_extraCatalogFiles.push_back(file.filename().wstring());
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to load the extra catalog files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load the extra catalog files.")
     }
 
     _Use_decl_annotations_
@@ -1330,7 +1330,7 @@ namespace midiexplorer
 
             return panel;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI-CI settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI-CI settings.")
 
         return nullptr;
     }

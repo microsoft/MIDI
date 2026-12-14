@@ -18,6 +18,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "MainWindowStrumParts.h"
 #include "SequenceStrum.h"
@@ -85,7 +86,7 @@ namespace winrt::midisequencer::implementation
                         two.MinHeight(height);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to line up the Strum's cards.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to line up the Strum's cards.")
             };
 
             for (auto const& card : { first, second })
@@ -104,7 +105,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the curve
 
     _Use_decl_annotations_
-    canvasXaml::CanvasControl MainWindow::MakeStrumCurve(std::shared_ptr<StrumCurveState> const& state, std::function<void(double)> const& changed, std::function<void(double)> const& committed)
+    canvasXaml::CanvasControl ClipEditorController::MakeStrumCurve(std::shared_ptr<StrumCurveState> const& state, std::function<void(double)> const& changed, std::function<void(double)> const& committed)
     {
         canvasXaml::CanvasControl canvas{};
         canvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
@@ -115,7 +116,7 @@ namespace winrt::midisequencer::implementation
         automation::AutomationProperties::SetHelpText(canvas, res::GetString(L"StrumCurveHelp"));
         controls::ToolTipService::SetToolTip(canvas, winrt::box_value(res::GetString(L"StrumCurveHelp")));
 
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
 
         canvas.Draw([weak, state](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
         {
@@ -128,7 +129,7 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                auto const& colors = strong->m_palette;
+                auto const& colors = strong->App().m_palette;
                 auto const ds = args.DrawingSession();
                 auto const width = static_cast<float>(sender.ActualWidth());
                 auto const height = static_cast<float>(sender.ActualHeight());
@@ -175,7 +176,7 @@ namespace winrt::midisequencer::implementation
                 format.WordWrapping(canvasText::CanvasWordWrapping::NoWrap);
                 ds.DrawText(winrt::hstring{ SpreadText(state->Spread, state->Ticks) }, last.X + 12.0f, last.Y - 9.0f, colors.Text, format);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the strum curve.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to draw the strum curve.")
         });
 
         auto const spreadAt = [state](canvasXaml::CanvasControl const& sender, input::PointerRoutedEventArgs const& args)
@@ -202,7 +203,11 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start changing the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start changing the strum.")
+        });
+        AttachEditorStatusHints(canvas, [](auto const&)
+        {
+            return seq::status::Hints{ seq::status::Gesture(L"ActionHintDrag", L"ActionHintStrumSpread") };
         });
 
         canvas.PointerMoved([state, spreadAt, changed](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -230,7 +235,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the strum.")
         });
 
         // The edit is made once, when the drag ends, so the panel isn't built again under it.
@@ -254,7 +259,7 @@ namespace winrt::midisequencer::implementation
                     committed(state->Spread);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish changing the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish changing the strum.")
         };
 
         canvas.PointerReleased(letGo);
@@ -265,11 +270,11 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- segments
 
     _Use_decl_annotations_
-    xaml::FrameworkElement MainWindow::MakeSegmented(winrt::hstring const& name, std::vector<winrt::hstring> const& labels, size_t selected, std::wstring const& focusKey, std::function<void(size_t)> const& choose)
+    xaml::FrameworkElement ClipEditorController::MakeSegmented(winrt::hstring const& name, std::vector<winrt::hstring> const& labels, size_t selected, std::wstring const& focusKey, std::function<void(size_t)> const& choose)
     {
         using namespace strumparts;
 
-        auto const style = LookUpStyle(RootGrid(), L"SegmentStyle");
+        auto const style = LookUpStyle(ResourceRoot(), L"SegmentStyle");
         auto const group = winrt::hstring{ L"segment:" + focusKey };
         auto const buttons = std::make_shared<std::vector<winrt::weak_ref<controls::RadioButton>>>();
 
@@ -293,7 +298,7 @@ namespace winrt::midisequencer::implementation
             auto const key = focusKey + L":" + std::to_wstring(i);
             RefocusIfAsked(segment, key);
 
-            segment.Checked([weak = get_weak(), choose, i, selected, key](foundation::IInspectable const& sender, auto&&)
+            segment.Checked([weak = WeakEditor(), choose, i, selected, key](foundation::IInspectable const& sender, auto&&)
             {
                 try
                 {
@@ -312,11 +317,11 @@ namespace winrt::midisequencer::implementation
 
                     choose(i);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to choose a segment.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to choose a segment.")
             });
 
             // The arrows move to the next segment and choose it, as in a radio group.
-            segment.KeyDown([weak = get_weak(), buttons, i, focusKey](auto&&, input::KeyRoutedEventArgs const& args)
+            segment.KeyDown([weak = WeakEditor(), buttons, i, focusKey](auto&&, input::KeyRoutedEventArgs const& args)
             {
                 try
                 {
@@ -359,15 +364,15 @@ namespace winrt::midisequencer::implementation
                         target.IsChecked(true);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move between segments.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move between segments.")
             });
 
             strip.Children().Append(segment);
         }
 
         controls::Border frame{};
-        frame.BorderBrush(ThemeBrush(L"SeqStrokeStrongBrush"));
-        frame.Background(ThemeBrush(L"SeqChipBrush"));
+        frame.BorderBrush(App().ThemeBrush(L"SeqStrokeStrongBrush"));
+        frame.Background(App().ThemeBrush(L"SeqChipBrush"));
         frame.BorderThickness(xaml::Thickness{ 1 });
         frame.CornerRadius(xaml::CornerRadius{ 6, 6, 6, 6 });
         frame.Padding(xaml::Thickness{ 2 });
@@ -380,16 +385,16 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the generator's settings
 
     _Use_decl_annotations_
-    void MainWindow::AddStrumSettings(
+    void ClipEditorController::AddStrumSettings(
         controls::StackPanel const& body,
         seq::GeneratorSettings const& generator,
         std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
     {
         using namespace strumparts;
 
-        auto const label = BrushFor(m_palette.Text2);
+        auto const label = App().BrushFor(App().m_palette.Text2);
         auto const pattern = seq::CleanStrumPattern(generator.StrumPattern);
-        auto const smallButton = LookUpStyle(RootGrid(), L"SmallButtonStyle");
+        auto const smallButton = LookUpStyle(ResourceRoot(), L"SmallButtonStyle");
 
         GeneratorAreas areas{};
 
@@ -432,7 +437,7 @@ namespace winrt::midisequencer::implementation
                 auto const key = L"strum:burst:" + std::to_wstring(by);
                 RefocusIfAsked(button, key);
 
-                button.Click([weak = get_weak(), edit, by, key](auto&&, auto&&)
+                button.Click([weak = WeakEditor(), edit, by, key](auto&&, auto&&)
                 {
                     if (auto self = weak.get())
                     {
@@ -447,7 +452,7 @@ namespace winrt::midisequencer::implementation
 
             count.Children().Append(addButton(L"TransposeLowerText", L"StrumBurstFewer", -1));
 
-            auto value = Text(winrt::hstring{ std::to_wstring(burst) }, BrushFor(m_palette.Text), 13);
+            auto value = Text(winrt::hstring{ std::to_wstring(burst) }, App().BrushFor(App().m_palette.Text), 13);
             value.MinWidth(18);
             value.TextAlignment(xaml::TextAlignment::Center);
             value.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
@@ -535,7 +540,7 @@ namespace winrt::midisequencer::implementation
         areas.HowItPlays = strumCard;
 
         // ---- 7: up or down, after the shape is voiced, on a keyboard (comp 11)
-        areas.Output = MakeTransposeCard(generator.Transpose, [weak = get_weak(), clipId = m_editorClipId]()
+        areas.Output = MakeTransposeCard(generator.Transpose, [weak = WeakEditor(), clipId = ClipId()]()
         {
             auto s = weak.get();
             return s ? s->PlayingChordNotes(clipId) : std::vector<uint8_t>{};

@@ -73,7 +73,7 @@ namespace
 
     std::wstring const& BuiltInText()
     {
-        static std::wstring const text = ReadUtf8(SourceRoot() / L"user-tools" / L"midi-app-shared" / L"MidiCiCatalog.json");
+        static std::wstring const text = ReadUtf8(SourceRoot() / L"user-tools" / L"app-components" / L"midi-app-shared" / L"MidiCiCatalog.json");
         return text;
     }
 
@@ -460,6 +460,31 @@ void MidiCiCoreTests::ExtraCatalogReportsMistakesWithTheirLine()
     VERIFY_IS_NOT_NULL(message);
     VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(message->Fields.size()));
     VERIFY_IS_FALSE(message->BuiltIn);
+}
+
+void MidiCiCoreTests::ExtraCatalogStopsAtAListInsideAListItem()
+{
+    auto catalog = LoadBuiltIn();
+
+    // items inside items, far deeper than the catalog allows: only the first is read
+    std::wstring item{ L"{ \"type\": \"uint7\" }" };
+
+    for (int i = 0; i < 100; i++)
+    {
+        item = L"{ \"type\": \"list\", \"countFrom\": \"count\", \"item\": " + item + L" }";
+    }
+
+    std::wstring const extra =
+        L"{ \"catalogFormat\": 1, \"messages\": [ { \"id\": \"ContosoNested\", \"subId2\": \"0x51\", \"category\": \"management\", \"title\": \"Nested\","
+        L"  \"fields\": [ { \"id\": \"count\", \"type\": \"uint7\", \"countOf\": \"items\" }, { \"id\": \"items\", \"type\": \"list\", \"countFrom\": \"count\", \"item\": " + item + L" } ] } ] }";
+
+    VERIFY_IS_TRUE(catalog.Load(extra, L"contoso.midicatalog.json", false));
+    LogProblems(catalog);
+
+    auto const& problems = catalog.Problems();
+
+    VERIFY_ARE_EQUAL(1, static_cast<int>(std::count_if(problems.begin(), problems.end(),
+        [](auto const& p) { return p.Kind == ci::CatalogProblemKind::BadValue && p.Path.ends_with(L".item.type"); })));
 }
 
 void MidiCiCoreTests::ExtraCatalogCannotReplaceBuiltInEntries()
@@ -1031,6 +1056,33 @@ void MidiCiCoreTests::AssemblerKeepsGroupsApart()
     VERIFY_ARE_EQUAL(0x06, static_cast<int>(finished[1].Payload.back()));
 }
 
+void MidiCiCoreTests::AssemblerStopsEndlessEmptyPackets()
+{
+    constexpr size_t maximumBytes{ 4 };
+    auto const maximumPackets = midiapp::MidiSystemExclusive7Assembler::MaximumPacketsFor(maximumBytes);
+
+    midiapp::MidiSystemExclusive7Assembler assembler{ maximumBytes };
+    std::vector<midiapp::AssembledSysEx7> finished{};
+
+    // a start, then continue packets that carry no bytes
+    AddWords(assembler, { 0x30100000, 0x00000000 }, 1, finished);
+
+    for (size_t i = 1; i < maximumPackets; i++)
+    {
+        AddWords(assembler, { 0x30200000, 0x00000000 }, 1 + i, finished);
+    }
+
+    // right up to the limit, still open
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(finished.size()));
+
+    AddWords(assembler, { 0x30200000, 0x00000000 }, 100, finished);
+
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(finished.size()));
+    VERIFY_IS_FALSE(finished[0].Complete);
+    VERIFY_ARE_EQUAL(static_cast<uint32_t>(maximumPackets), static_cast<uint32_t>(finished[0].Packets.size()));
+    VERIFY_IS_TRUE(finished[0].Problems.back().Kind == midiapp::SysEx7ProblemKind::TooLong);
+}
+
 // -------------------------------------------------------------------------------- the conversation
 
 void MidiCiCoreTests::ConversationPairsByRequestId()
@@ -1386,7 +1438,7 @@ void MidiCiCoreTests::BodyDecodesNamedEncoding()
 void MidiCiCoreTests::SysExIdListReadsShippedCopy()
 {
     midiapp::MidiSysExIdList list{};
-    VERIFY_IS_TRUE(list.Load(ReadUtf8(SourceRoot() / L"user-tools" / L"midi-app-shared" / L"MidiSysExIds.json")));
+    VERIFY_IS_TRUE(list.Load(ReadUtf8(SourceRoot() / L"user-tools" / L"app-components" / L"midi-app-shared" / L"MidiSysExIds.json")));
     VERIFY_IS_GREATER_THAN(list.Count(), static_cast<size_t>(500));
     VERIFY_ARE_EQUAL(static_cast<size_t>(10), list.Retrieved().size());
 

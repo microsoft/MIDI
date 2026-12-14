@@ -1,0 +1,22 @@
+{
+  "script": "host-buffers.js",
+  "host": "patchbay",
+  "names": { "shared": ["failures"] },
+  "cases": [
+    {
+      "name": "Host objects can't gain properties, constants can't change, and host buffers can't be transferred or resized",
+      "in": [ { "words": ["40903C00", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"] } ],
+      "sharedAfter": { "failures": 0 },
+      "errors": { "count": 0 }
+    },
+    {
+      "name": "The same holds in checking mode",
+      "checking": true,
+      "in": [ { "words": ["40903C00", "C0000000"] } ],
+      "out": [ { "output": 0, "words": ["40903C00", "C0000000"] } ],
+      "sharedAfter": { "failures": 0 },
+      "errors": { "count": 0 }
+    }
+  ]
+}

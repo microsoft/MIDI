@@ -13,8 +13,10 @@
 
 #include "App.xaml.h"
 #include "BackgroundWork.h"
+#include "DialogColors.h"
 #include "DocumentHandoff.h"
 #include "MiddleCPanel.h"
+#include "HighResolutionValuePanel.h"
 #include "MidiServiceAvailability.h"
 #include "PatchCanvas.h"
 #include "PatchLayout.h"
@@ -138,7 +140,7 @@ namespace winrt::midipatchbay::implementation
                 ::ShowWindow(handle, SW_MINIMIZE);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start minimized.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start minimized.")
     }
 
     void LibraryWindow::BringForward() noexcept
@@ -155,7 +157,7 @@ namespace winrt::midipatchbay::implementation
 
             Activate();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to bring the library forward.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring the library forward.")
     }
 
     _Use_decl_annotations_
@@ -189,6 +191,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        midiapp::ColorDialogs(strong->RootGrid());
                         strong->RebuildTiles();
                         strong->UpdateServiceChip();
                     }
@@ -223,6 +226,15 @@ namespace winrt::midipatchbay::implementation
             if (auto const error = library.LastErrorMessage(); !error.empty())
             {
                 ShowStatus(error, controls::InfoBarSeverity::Error);
+            }
+            else if (auto const& newer = library.NewerFormatPatchNames(); !newer.empty())
+            {
+                // A patch a newer version saved in a form this one can't read has no tile, so one
+                // notice says it's there and what to do about it.
+                ShowStatus(newer.size() == 1
+                    ? resources::FormatString(L"NewerPatchFileOneFormat", newer.front())
+                    : resources::FormatString(L"NewerPatchFileFormat", static_cast<int32_t>(newer.size())),
+                    controls::InfoBarSeverity::Warning);
             }
 
             InitializeLibraryControls();
@@ -348,15 +360,15 @@ namespace winrt::midipatchbay::implementation
                     patchbay::EndpointCatalog::Current().Stop();
 
                     // The engine holds service connections, so it is torn down off the UI thread
-                    // and the window waits for nothing.
-                    std::thread([]() { patchbay::RouteEngine::Current().Shutdown(); }).detach();
+                    // and the window waits for nothing. wWinMain waits for it before exiting.
+                    patchbay::RouteEngine::Current().ShutdownInBackground();
                 });
 
             // The catalog is shared with the other MIDI tools, so it cannot reach this app's
             // telemetry by itself. Give it the same sink everything else here logs to.
             midiapp::SetEndpointErrorHandler([](std::wstring_view message)
                 {
-                    MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(std::wstring{ message }.c_str());
+                    MIDIAPP_LOG_GENERAL_EXCEPTION(std::wstring{ message }.c_str());
                 });
 
             // Starting the watcher blocks on the service, so it never happens on this thread.
@@ -376,7 +388,7 @@ namespace winrt::midipatchbay::implementation
             // The library is the main window, so this explains it once, here, and not per editor.
             midiapp::EnsureMidiServiceOrExplainAsync(RootGrid().XamlRoot(), serviceStrings);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to finish loading the library.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the library.")
     }
 
     void LibraryWindow::InitializeWindowChrome() noexcept
@@ -400,6 +412,9 @@ namespace winrt::midipatchbay::implementation
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();
 
+            // Dialogs open outside the window's content, so they take the window's color from here.
+            midiapp::ColorDialogs(RootGrid());
+
             // Now that there is a window, a later launch has something to bring forward.
             ::midiapp::SingleInstance::PublishMainWindow(m_chrome.WindowHandle());
 
@@ -420,7 +435,7 @@ namespace winrt::midipatchbay::implementation
 
             AlwaysOnTopToggle().IsChecked(patchbay::AppSettings::Current().AlwaysOnTop());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     void LibraryWindow::ApplyAssistantVisibility() noexcept
@@ -431,7 +446,7 @@ namespace winrt::midipatchbay::implementation
                 ? xaml::Visibility::Visible
                 : xaml::Visibility::Collapsed);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show or hide Ask an AI assistant.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide Ask an AI assistant.")
     }
 
     _Use_decl_annotations_
@@ -478,6 +493,7 @@ namespace winrt::midipatchbay::implementation
                     if (auto strong = weak.get())
                     {
                         strong->m_chrome.ApplyTheme();
+                        midiapp::ColorDialogs(strong->RootGrid());
                         strong->RebuildTiles();
 
                         App::ApplyAppearanceToEditors();
@@ -486,7 +502,7 @@ namespace winrt::midipatchbay::implementation
                 BuildAppSettingsPanel(),
                 topContent);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
     }
 
     xaml::UIElement LibraryWindow::BuildAppSettingsPanel() noexcept
@@ -608,6 +624,13 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
 
+            panel.Children().Append(midiapp::MakeHighResolutionValuePanel(
+                [](std::wstring_view key) { return resources::GetString(key); },
+                []()
+                {
+                    App::ApplyAppearanceToEditors();
+                }));
+
             // step summaries in the open editors name notes, so they're drawn again
             auto middleC = midiapp::MakeMiddleCPanel(
                 [](std::wstring_view key) { return resources::GetString(key); },
@@ -620,7 +643,7 @@ namespace winrt::midipatchbay::implementation
 
             return panel;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the app settings panel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the app settings panel.")
 
         return nullptr;
     }
@@ -640,7 +663,7 @@ namespace winrt::midipatchbay::implementation
 
             App::ApplyAppearanceToEditors();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     // ------------------------------------------------------- notification area
@@ -695,7 +718,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set up the notification area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the notification area.")
     }
 
     bool LibraryWindow::TryHideToNotificationArea() noexcept
@@ -739,7 +762,7 @@ namespace winrt::midipatchbay::implementation
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to hide the window to the notification area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hide the window to the notification area.")
 
         return false;
     }
@@ -771,7 +794,7 @@ namespace winrt::midipatchbay::implementation
 
             ::SetForegroundWindow(handle);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the window from the notification area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the window from the notification area.")
     }
 
     void LibraryWindow::UpdateTray() noexcept
@@ -812,7 +835,7 @@ namespace winrt::midipatchbay::implementation
                 std::wstring{ resources::FormatString(L"TrayTooltipFormat", library.RoutingCount()) },
                 std::move(items));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the notification area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the notification area.")
     }
 
     winrt::fire_and_forget LibraryWindow::ConfirmExitAsync()
@@ -841,7 +864,7 @@ namespace winrt::midipatchbay::implementation
 
             ExitApp();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the app.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the app.")
     }
 
     void LibraryWindow::ExitApp() noexcept
@@ -858,7 +881,7 @@ namespace winrt::midipatchbay::implementation
                 Close();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the app.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the app.")
     }
 
     void LibraryWindow::OnSessionEnding() noexcept
@@ -890,7 +913,7 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the app for Windows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the app for Windows.")
     }
 
     void LibraryWindow::SaveUnsavedPatches() noexcept
@@ -907,7 +930,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to save changed patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save changed patches.")
     }
 
     // ---------------------------------------------------------------- importing
@@ -955,7 +978,7 @@ namespace winrt::midipatchbay::implementation
 
             ImportPatchFiles({ std::wstring{ path.get() } });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to import a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a patch.")
     }
 
     _Use_decl_annotations_
@@ -1024,7 +1047,7 @@ namespace winrt::midipatchbay::implementation
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to import the patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import the patches.")
 
         return false;
     }
@@ -1086,7 +1109,7 @@ namespace winrt::midipatchbay::implementation
             ShowStatus(resources::FormatString(L"StatusPatchDuplicatedFormat", addedName),
                 controls::InfoBarSeverity::Success);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to duplicate the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to duplicate the patch.")
     }
 
     _Use_decl_annotations_
@@ -1120,7 +1143,7 @@ namespace winrt::midipatchbay::implementation
                 ShowStatus(patchbay::PatchLibrary::Current().LastErrorMessage(), controls::InfoBarSeverity::Error);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to delete the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the patch.")
     }
 
     _Use_decl_annotations_
@@ -1136,7 +1159,7 @@ namespace winrt::midipatchbay::implementation
                 LOG_IF_FAILED(::SHOpenFolderAndSelectItems(item.get(), 0, nullptr, 0));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the patch in its folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the patch in its folder.")
     }
 
     // ------------------------------------------------------------ toolbar
@@ -1160,7 +1183,7 @@ namespace winrt::midipatchbay::implementation
                 ShowStatus(library.LastErrorMessage(), controls::InfoBarSeverity::Error);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to create a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create a patch.")
     }
 
     _Use_decl_annotations_
@@ -1226,7 +1249,7 @@ namespace winrt::midipatchbay::implementation
                 ShowStatus(error, controls::InfoBarSeverity::Error);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"The refresh timer failed.")
+        MIDIAPP_CATCH_AND_LOG(L"The refresh timer failed.")
     }
 
     _Use_decl_annotations_
@@ -1244,6 +1267,6 @@ namespace winrt::midipatchbay::implementation
             StatusBar().Message(message);
             StatusBar().IsOpen(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a status message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a status message.")
     }
 }

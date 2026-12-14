@@ -70,7 +70,7 @@ namespace winrt::midiplayer::implementation
             RaisePropertyChanged(L"RowAccessibleName");
             RaisePropertyChanged(L"RemoveAccessibleName");
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update a queue row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update a queue row.")
     }
 
     void QueueItem::IsCurrent(bool value) noexcept

@@ -65,7 +65,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& item : items)
             {
-                box.Items().Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(box.Items(), item);
             }
 
             box.SelectedIndex(selected);
@@ -190,17 +190,18 @@ namespace winrt::midipatchbay::implementation
             _In_ std::function<void(int32_t)> const& apply)
         {
             auto const percent = scale == patchbay::ValueScale::Percent;
-            auto box = Number(header, patchbay::DisplayFromHundredths(lowestHundredths, scale), percent ? 100 : 127,
-                patchbay::DisplayFromHundredths(hundredths, scale), tag);
+            auto const decimals = patchbay::ShownDecimals();
+            auto box = Number(header, patchbay::DisplayFromHundredths(lowestHundredths, scale, decimals), percent ? 100 : 127,
+                patchbay::DisplayFromHundredths(hundredths, scale, decimals), tag);
 
             winrt::Windows::Globalization::NumberFormatting::DecimalFormatter formatter{};
 
             formatter.IntegerDigits(1);
-            formatter.FractionDigits(percent ? 2 : 0);
+            formatter.FractionDigits(decimals);
             formatter.IsGrouped(false);
 
             box.NumberFormatter(formatter);
-            box.Value(patchbay::DisplayFromHundredths(hundredths, scale));
+            box.Value(patchbay::DisplayFromHundredths(hundredths, scale, decimals));
 
             box.ValueChanged([apply, scale, lowestHundredths](auto&&, controls::NumberBoxValueChangedEventArgs const& args)
                 {
@@ -902,7 +903,7 @@ namespace winrt::midipatchbay::implementation
 
             FillConverterStepSettings(block, host);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the message converter's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the message converter's settings.")
     }
 
     _Use_decl_annotations_
@@ -912,7 +913,7 @@ namespace winrt::midipatchbay::implementation
         {
             auto const blockId = block.Id;
             auto const& settings = block.Settings.Converter;
-            auto const scale = settings.Scale;
+            auto const scale = patchbay::ShownScale();
             auto weak = get_weak();
 
             Change const change = [weak, blockId](std::function<void(patchbay::BlockSettings&)> const& apply)
@@ -975,32 +976,6 @@ namespace winrt::midipatchbay::implementation
                 };
 
             auto const& rows = settings.Rows;
-
-            if (!rows.empty())
-            {
-                auto box = Choices(resources::GetString(L"TransformValueScale"),
-                    { resources::GetString(L"TransformValueScaleSevenBit"), resources::GetString(L"TransformValueScalePercent") },
-                    scale == patchbay::ValueScale::Percent ? 1 : 0, L"scale");
-
-                box.SelectionChanged([change, refresh](foundation::IInspectable const& sender, auto&&)
-                    {
-                        auto const index = SelectedIndexOf(sender);
-
-                        if (index < 0)
-                        {
-                            return;
-                        }
-
-                        auto const value = index == 1 ? patchbay::ValueScale::Percent : patchbay::ValueScale::SevenBit;
-
-                        if (change([value](patchbay::BlockSettings& s) { s.Converter.Scale = value; }))
-                        {
-                            refresh(L"scale");
-                        }
-                    });
-
-                host.Children().Append(box);
-            }
 
             for (size_t i = 0; i < rows.size(); i++)
             {
@@ -1092,6 +1067,6 @@ namespace winrt::midipatchbay::implementation
 
             m_stepSettingsFocus = rows.empty() ? controls::Control{ add } : FindTagged(host, L"row0From");
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to fill in the message converter's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the message converter's settings.")
     }
 }

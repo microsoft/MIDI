@@ -9,10 +9,13 @@
 // and pan, a long fader with a scale, a meter for the notes the track is holding, and the track's
 // name on its color at the bottom. Each knob and the fader is a Slider underneath, drawn by code,
 // so the keyboard, focus and screen readers work as they do for any slider (design section 26).
+// After the tracks' strips, the whole sequence's Intensity and Variation share a strip drawn the
+// same way (MakeMixerIntensityStrip).
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "Intensity.h"
 #include "StringResources.h"
 #include "MixerSlots.h"
 
@@ -28,8 +31,8 @@ namespace winrt::midisequencer::implementation
         constexpr double StripWidth = 112.0;
         constexpr double SmallKnobSize = 24.0;
         constexpr double PanKnobSize = 34.0;
-        constexpr double CapWidth = 28.0;
-        constexpr double CapHeight = 15.0;
+        constexpr double CapWidth = 30.0;
+        constexpr double CapHeight = 34.0;
         constexpr double FaderMargin = 4.0;
         constexpr int32_t MeterSegments = 24;
 
@@ -40,6 +43,33 @@ namespace winrt::midisequencer::implementation
         // room for the scale on the left and the meter on the right.
         constexpr double FaderAreaWidth = StripWidth - 2.0 - 2.0 * FaderMargin;
         constexpr double Groove = FaderAreaWidth / 2.0 + 2.0;
+
+        // The whole sequence's strip, Intensity and Variation side by side: two fader areas,
+        // each with its groove this far from its left, so "150" and its tick fit beside the cap.
+        constexpr double SequenceStripWidth = 136.0;
+        constexpr double SequenceGroove = 43.0;
+
+        // How big the whole sequence's strip and its parts are: in the mixer, the size of a track's
+        // strip; in the stage view's side panel, as wide as the panel, and big enough to read and
+        // move from further away (MakeIntensityStrip).
+        struct SequenceStripSizes
+        {
+            double Groove{};
+            double FaderHeight{};
+            double Caption{};
+            double Readout{};
+            double ReadoutHeight{};
+            double ReadoutWidth{};
+            double Scope{};
+            double Chip{};
+        };
+
+        constexpr SequenceStripSizes MixerSequenceStrip{ SequenceGroove, 48.0, 10.0, 12.0, 20.0, 46.0, 10.0, 20.0 };
+        constexpr SequenceStripSizes StageSequenceStrip{ 64.0, 200.0, 15.0, 22.0, 34.0, 76.0, 13.0, 26.0 };
+
+        // The letter on each track's Follow Intensity switch, and on the picture of it under the
+        // Intensity fader, which must match it.
+        constexpr wchar_t IntensityFlagCaption[] = L"I";
 
         // A drag this far moves a knob from one end to the other. With Shift, four times as far.
         constexpr double KnobDragPixels = 160.0;
@@ -112,8 +142,8 @@ namespace winrt::midisequencer::implementation
                 look.Track = Rgba(0, 0, 0, 0.12);
                 look.Groove = Rgba(0, 0, 0, 0.16);
                 look.GrooveRim = Rgba(0, 0, 0, 0.10);
-                look.CapTop = FromRgb(0xFFFFFF);
-                look.CapBottom = FromRgb(0xDADADA);
+                look.CapTop = FromRgb(0xBDBDBD);
+                look.CapBottom = FromRgb(0x909090);
                 look.CapRim = Rgba(0, 0, 0, 0.35);
                 look.CapLine = FromRgb(0x1A1A1A);
                 look.Tick = Rgba(0, 0, 0, 0.25);
@@ -135,10 +165,10 @@ namespace winrt::midisequencer::implementation
             look.Track = Rgba(255, 255, 255, 0.13);
             look.Groove = Rgba(0, 0, 0, 0.40);
             look.GrooveRim = Rgba(255, 255, 255, 0.10);
-            look.CapTop = FromRgb(0x6A6A6A);
-            look.CapBottom = FromRgb(0x3E3E3E);
+            look.CapTop = FromRgb(0xA8A8A8);
+            look.CapBottom = FromRgb(0x747474);
             look.CapRim = Rgba(0, 0, 0, 0.55);
-            look.CapLine = Rgba(255, 255, 255, 0.85);
+            look.CapLine = FromRgb(0x242424);
             look.Tick = Rgba(255, 255, 255, 0.28);
             look.TickStrong = Rgba(255, 255, 255, 0.55);
             look.Lcd = Rgba(0, 0, 0, 0.32);
@@ -261,17 +291,24 @@ namespace winrt::midisequencer::implementation
             return CapHeight / 2.0 + 1.0;
         }
 
-        void PlaceCap(FaderParts const& parts, double const position)
+        void PlaceCapAt(_In_ FaderParts const& parts, _In_ double const fraction)
         {
             auto const top = CapTravelTop();
             auto const bottom = std::max(top, parts.Height - top);
-            auto const y = bottom - (bottom - top) * position / 127.0;
+            auto const y = bottom - (bottom - top) * std::clamp(fraction, 0.0, 1.0);
             parts.CapShift.Y(y - CapHeight / 2.0);
         }
 
+        void PlaceCap(FaderParts const& parts, double const position)
+        {
+            PlaceCapAt(parts, position / 127.0);
+        }
+
         // Drags, double-clicks and the wheel, on top of the slider's own keyboard handling. The
-        // drag is relative, so pressing a control never makes it jump.
-        void AttachMoves(controls::Slider const& slider, std::function<double()> const& pixelsEndToEnd, double const standard)
+        // drag is relative, so pressing a control never makes it jump. It moves between the
+        // slider's Minimum and Maximum. Without a standard value, a double-click is left to the
+        // slider's owner.
+        void AttachMoves(_In_ controls::Slider const& slider, _In_ std::function<double()> const& pixelsEndToEnd, _In_ std::optional<double> const standard)
         {
             struct Drag
             {
@@ -321,7 +358,9 @@ namespace winrt::midisequencer::implementation
                     auto const fine = (args.KeyModifiers() & winrt::Windows::System::VirtualKeyModifiers::Shift) == winrt::Windows::System::VirtualKeyModifiers::Shift;
                     auto const span = std::max(1.0, pixelsEndToEnd()) * (fine ? 4.0 : 1.0);
                     auto const moved = drag->StartY - args.GetCurrentPoint(control).Position().Y;
-                    control.Value(std::round(std::clamp(drag->StartValue + moved * 127.0 / span, 0.0, 127.0)));
+                    auto const low = control.Minimum();
+                    auto const high = control.Maximum();
+                    control.Value(std::round(std::clamp(drag->StartValue + moved * (high - low) / span, low, high)));
                     args.Handled(true);
                 })), true);
 
@@ -343,14 +382,17 @@ namespace winrt::midisequencer::implementation
                 })), true);
 
             // A double-click puts it back where a General MIDI synth starts.
-            slider.DoubleTapped([weakSlider, standard](foundation::IInspectable const&, input::DoubleTappedRoutedEventArgs const& args)
+            if (standard.has_value())
             {
-                if (auto const control = weakSlider.get())
+                slider.DoubleTapped([weakSlider, value = *standard](foundation::IInspectable const&, input::DoubleTappedRoutedEventArgs const& args)
                 {
-                    control.Value(standard);
-                    args.Handled(true);
-                }
-            });
+                    if (auto const control = weakSlider.get())
+                    {
+                        control.Value(value);
+                        args.Handled(true);
+                    }
+                });
+            }
 
             slider.PointerWheelChanged([weakSlider](foundation::IInspectable const&, input::PointerRoutedEventArgs const& args)
             {
@@ -364,7 +406,7 @@ namespace winrt::midisequencer::implementation
                 auto const delta = args.GetCurrentPoint(control).Properties().MouseWheelDelta();
                 auto const fine = (args.KeyModifiers() & winrt::Windows::System::VirtualKeyModifiers::Shift) == winrt::Windows::System::VirtualKeyModifiers::Shift;
                 auto const step = (delta > 0 ? 1.0 : delta < 0 ? -1.0 : 0.0) * (fine ? 1.0 : 2.0);
-                control.Value(std::clamp(control.Value() + step, 0.0, 127.0));
+                control.Value(std::clamp(control.Value() + step, control.Minimum(), control.Maximum()));
                 args.Handled(true);
             });
         }
@@ -462,15 +504,15 @@ namespace winrt::midisequencer::implementation
             return slider;
         }
 
-        // The fader's groove and cap, inside the slider. The scale and the meter sit beside it.
-        controls::Slider MakeFader(controls::ControlTemplate const& shape, MixerLook const& look, std::shared_ptr<FaderParts>& parts)
+        // The fader's groove and cap, inside a slider with the mixer's template, its groove this far
+        // from the left of the fader's area. The scale and the meter sit beside it.
+        void DressFader(_In_ controls::Slider const& slider, _In_ MixerLook const& look, _In_ double const grooveAt, _Out_ std::shared_ptr<FaderParts>& parts)
         {
-            auto slider = BaseSlider(shape);
             slider.Orientation(controls::Orientation::Vertical);
             slider.Width(CapWidth);
             slider.VerticalAlignment(xaml::VerticalAlignment::Stretch);
             slider.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-            slider.Margin(xaml::Thickness{ Groove - CapWidth / 2.0, 0, 0, 0 });
+            slider.Margin(xaml::Thickness{ grooveAt - CapWidth / 2.0, 0, 0, 0 });
 
             controls::Grid inside{};
             inside.Background(Brush(winrt::Microsoft::UI::Colors::Transparent()));
@@ -495,16 +537,37 @@ namespace winrt::midisequencer::implementation
             cap.RenderTransform(shift);
 
             shapes::Rectangle face{};
-            face.RadiusX(3);
-            face.RadiusY(3);
+            face.RadiusX(2);
+            face.RadiusY(2);
             face.Fill(TopToBottom(look.CapTop, look.CapBottom));
             face.Stroke(Brush(look.CapRim));
             face.StrokeThickness(1);
             cap.Children().Append(face);
 
+            for (auto const top : { true, false })
+            {
+                shapes::Rectangle bevel{};
+                bevel.Height(2);
+                bevel.Margin(xaml::Thickness{ 2, 2, 2, 2 });
+                bevel.VerticalAlignment(top ? xaml::VerticalAlignment::Top : xaml::VerticalAlignment::Bottom);
+                bevel.Fill(Brush(top ? seq::Rgba(255, 255, 255, 0.45) : seq::Rgba(0, 0, 0, 0.30)));
+                cap.Children().Append(bevel);
+            }
+            for (auto const offset : { -9.0, -6.0, 6.0, 9.0 })
+            {
+                shapes::Rectangle grip{};
+                grip.Height(1);
+                grip.Margin(xaml::Thickness{ 5, 0, 5, 0 });
+                grip.VerticalAlignment(xaml::VerticalAlignment::Center);
+                grip.Fill(Brush(seq::Rgba(0, 0, 0, 0.22)));
+                media::TranslateTransform move{};
+                move.Y(offset);
+                grip.RenderTransform(move);
+                cap.Children().Append(grip);
+            }
             shapes::Rectangle line{};
-            line.Height(1.4);
-            line.Margin(xaml::Thickness{ 4, 0, 4, 0 });
+            line.Height(2);
+            line.Margin(xaml::Thickness{ 2, 0, 2, 0 });
             line.VerticalAlignment(xaml::VerticalAlignment::Center);
             line.Fill(Brush(look.CapLine));
             cap.Children().Append(line);
@@ -513,7 +576,67 @@ namespace winrt::midisequencer::implementation
             slider.Header(inside);
 
             parts = std::make_shared<FaderParts>(FaderParts{ shift, 0 });
+        }
+
+        controls::Slider MakeFader(controls::ControlTemplate const& shape, MixerLook const& look, std::shared_ptr<FaderParts>& parts)
+        {
+            auto slider = BaseSlider(shape);
+            DressFader(slider, look, Groove, parts);
             return slider;
+        }
+
+        // The scale beside a percent fader (Intensity and Variation): a label every 50%, 100%
+        // marked the way 100 is on a track's, and a tick every 10% between.
+        void DrawPercentScale(_In_ controls::Canvas const& scale, _In_ MixerLook const& look, _In_ double const height, _In_ double const grooveAt, _In_ int32_t const maximum)
+        {
+            scale.Children().Clear();
+
+            auto const top = CapTravelTop();
+            auto const bottom = std::max(top, height - top);
+            auto const yOf = [top, bottom, maximum](double value) { return bottom - (bottom - top) * value / std::max(1, maximum); };
+
+            for (int32_t value = 10; value < maximum; value += 10)
+            {
+                if (value % 50 == 0)
+                {
+                    continue;
+                }
+
+                shapes::Line tick{};
+                tick.X1(grooveAt - 15.0);
+                tick.X2(grooveAt - 12.0);
+                tick.Y1(yOf(value));
+                tick.Y2(yOf(value));
+                tick.Stroke(Brush(look.Tick));
+                tick.StrokeThickness(1);
+                tick.Opacity(0.6);
+                scale.Children().Append(tick);
+            }
+
+            for (int32_t value = 0; value <= maximum; value += 50)
+            {
+                auto const strong = value == 100;
+                auto const y = yOf(value);
+
+                shapes::Line tick{};
+                tick.X1(grooveAt - 18.0);
+                tick.X2(grooveAt - (strong ? 9.0 : 12.0));
+                tick.Y1(y);
+                tick.Y2(y);
+                tick.Stroke(Brush(strong ? look.TickStrong : look.Tick));
+                tick.StrokeThickness(1);
+                scale.Children().Append(tick);
+
+                controls::TextBlock label{};
+                label.Text(winrt::hstring{ std::to_wstring(value) });
+                label.FontSize(9);
+                label.Width(20);
+                label.TextAlignment(xaml::TextAlignment::Right);
+                label.Foreground(Brush(strong ? look.TickStrong : look.Tick));
+                controls::Canvas::SetLeft(label, grooveAt - 21.0 - 20.0);
+                controls::Canvas::SetTop(label, y - 6.5);
+                scale.Children().Append(label);
+            }
         }
 
         // The scale beside the fader: 0 to 127, with 100 marked where General MIDI synths start.
@@ -695,6 +818,7 @@ namespace winrt::midisequencer::implementation
             knob.HorizontalAlignment(xaml::HorizontalAlignment::Center);
             nameControl(knob, slot);
             AttachMoves(knob, []() { return KnobDragPixels; }, slot.Standard);
+            BindMixerStatusHints(knob, true);
             sendWhenMoved(knob, slot.Controller, [parts](double position) { DrawKnob(*parts, position); });
             DrawKnob(*parts, slot.Standard);
 
@@ -754,6 +878,7 @@ namespace winrt::midisequencer::implementation
         auto panKnob = MakeKnob(m_mixerSliderTemplate, look, m_palette.Accent, PanKnobSize, true, panParts);
         nameControl(panKnob, Pan);
         AttachMoves(panKnob, []() { return KnobDragPixels; }, Pan.Standard);
+        BindMixerStatusHints(panKnob, true);
 
         sendWhenMoved(panKnob, Pan.Controller, [panParts, weakText = winrt::make_weak(panValue), weakKnob = winrt::make_weak(panKnob)](double position)
         {
@@ -819,6 +944,7 @@ namespace winrt::midisequencer::implementation
         auto fader = MakeFader(m_mixerSliderTemplate, look, faderParts);
         nameControl(fader, Volume);
         AttachMoves(fader, [faderParts]() { return faderParts->Height - CapHeight - 2.0; }, Volume.Standard);
+        BindMixerStatusHints(fader, true);
         area.Children().Append(fader);
 
         // How hard the track's notes play, segment by segment from the bottom. The clear padding
@@ -923,18 +1049,18 @@ namespace winrt::midisequencer::implementation
         volumeControl.LaneMark = volumeMark;
         m_mixerControls.push_back(std::move(volumeControl));
 
-        // ---- M, S and W ----
+        // ---- M, S, T, I, E and W: six flags 17 wide, 1 apart, fit the strip's 108 ----
 
         controls::StackPanel buttons{};
         buttons.Orientation(controls::Orientation::Horizontal);
         buttons.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        buttons.Spacing(4);
+        buttons.Spacing(1);
         buttons.Margin(xaml::Thickness{ 0, 8, 0, 8 });
 
         auto const makeFlag = [&](wchar_t const* caption, bool on, seq::Color onFill, seq::Color onText, winrt::hstring const& tip, std::function<void(bool)> changed)
         {
             primitives::ToggleButton toggle{};
-            toggle.Width(24);
+            toggle.Width(17);
             toggle.Height(20);
             toggle.MinWidth(0);
             toggle.MinHeight(0);
@@ -965,11 +1091,17 @@ namespace winrt::midisequencer::implementation
             automation::AutomationProperties::SetName(toggle, tip);
             controls::ToolTipService::SetToolTip(toggle, winrt::box_value(tip));
 
-            toggle.Click([changed](foundation::IInspectable const& sender, auto&&)
+            // M and S have no handler here: AttachMomentaryFlag gives them theirs.
+            if (changed)
             {
-                auto const button = sender.try_as<primitives::ToggleButton>();
-                changed(button != nullptr && button.IsChecked() != nullptr && button.IsChecked().GetBoolean());
-            });
+                PassSpaceToTransport(toggle);
+
+                toggle.Click([changed](foundation::IInspectable const& sender, auto&&)
+                {
+                    auto const button = sender.try_as<primitives::ToggleButton>();
+                    changed(button != nullptr && button.IsChecked() != nullptr && button.IsChecked().GetBoolean());
+                });
+            }
 
             buttons.Children().Append(toggle);
             return toggle;
@@ -982,14 +1114,29 @@ namespace winrt::midisequencer::implementation
         view.Frame = frame;
         view.Meter = std::move(segments);
 
-        view.Mute = makeFlag(L"M", track.Muted, m_palette.Mute, dark, res::FormatString(L"MuteTrackFormat", track.Name), [weak, trackId](bool on)
+        // A click toggles; held longer, it holds (MainWindowMuteGroups.cpp, design section 76).
+        view.Mute = makeFlag(L"M", track.Muted, m_palette.Mute, dark, res::FormatString(L"MuteTrackFormat", track.Name), nullptr);
+        AttachMomentaryFlag(view.Mute, trackId, L'M', seq::MomentarySource::Mixer);
+
+        view.Solo = makeFlag(L"S", track.Soloed, m_palette.Solo, dark, res::FormatString(L"SoloTrackFormat", track.Name), nullptr);
+        AttachMomentaryFlag(view.Solo, trackId, L'S', seq::MomentarySource::Mixer);
+
+        // Live transpose (design section 66), the same switch as the T on the track's header.
+        view.Transpose = makeFlag(L"T", track.Transpose, m_palette.Transpose, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, TransposeFlagName(track), [weak, trackId](bool on)
         {
-            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'M', on); }
+            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'T', on); }
         });
 
-        view.Solo = makeFlag(L"S", track.Soloed, m_palette.Solo, dark, res::FormatString(L"SoloTrackFormat", track.Name), [weak, trackId](bool on)
+        // Intensity (design section 75): whether the sequence's Intensity scales its velocities.
+        view.Follows = makeFlag(IntensityFlagCaption, track.FollowsIntensity, m_palette.Accent, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, res::FormatString(L"MixerFollowsIntensityFormat", track.Name), [weak, trackId](bool on)
         {
-            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'S', on); }
+            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'I', on); }
+        });
+
+        // Performance effects (design section 74): whether Repeat, Half time and Fill act on it.
+        view.Effects = makeFlag(L"E", track.Effects, m_palette.Accent, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, res::FormatString(L"MixerEffectsFormat", track.Name), [weak, trackId](bool on)
+        {
+            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'E', on); }
         });
 
         view.Write = makeFlag(L"W", m_automationArmed.contains(trackId), m_palette.Record, seq::FromRgb(0xFFFFFF), res::FormatString(L"MixerWriteFormat", track.Name), [weak, trackId](bool on)
@@ -1013,7 +1160,11 @@ namespace winrt::midisequencer::implementation
 
         // ---- the track's Playback Offset, the same value Track setup shows ----
 
-        place(MakeMixerOffset(track, view), 4);
+        // With the track's mute group under it (MainWindowMuteGroups.cpp).
+        controls::StackPanel settings{};
+        settings.Children().Append(MakeMixerOffset(track, view));
+        settings.Children().Append(MakeMixerMuteGroup(track, view));
+        place(settings, 4);
 
         // ---- the name plate, in the track's color; selecting it selects the track ----
 
@@ -1085,7 +1236,7 @@ namespace winrt::midisequencer::implementation
                 strip.Frame.BorderBrush(selected ? BrushFor(m_palette.Accent) : Brush(winrt::Microsoft::UI::Colors::Transparent()));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show which track is selected in the mixer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which track is selected in the mixer.")
     }
 
     void MainWindow::UpdateMixerMeters() noexcept
@@ -1157,5 +1308,384 @@ namespace winrt::midisequencer::implementation
         catch (...)
         {
         }
+    }
+
+    // Intensity and Variation for the whole sequence (MainWindowIntensity.cpp), after the tracks'
+    // strips, in a strip of their own drawn like a track's.
+    xaml::UIElement MainWindow::MakeMixerIntensityStrip()
+    {
+        return MakeIntensityStrip(false);
+    }
+
+    // The strip for Intensity and Variation, in the mixer or, larger, in the stage view's side
+    // panel: each is a fader with a scale and a readout. Under each is what it acts on: a word for
+    // what it is, and a picture of the switch that has to be on, lit the way it is when it's on.
+    // The name plate says the strip is the whole sequence's rather than a track's.
+    _Use_decl_annotations_
+    xaml::UIElement MainWindow::MakeIntensityStrip(bool forStage)
+    {
+        auto const& size = forStage ? StageSequenceStrip : MixerSequenceStrip;
+
+        // The ones in the same place are made again with it.
+        std::erase_if(m_intensityViews, [forStage](IntensityControlView const& view) { return view.Stage == forStage; });
+
+        auto const look = LookFor(m_palette);
+        auto const text3 = BrushFor(m_palette.Text3);
+        auto const onText = m_palette.Light ? seq::FromRgb(0xFFFFFF) : seq::FromRgb(0x1A1A1A);
+
+        if (m_mixerSliderTemplate == nullptr)
+        {
+            m_mixerSliderTemplate = xaml::Markup::XamlReader::Load(SliderTemplateXaml).as<controls::ControlTemplate>();
+        }
+
+        // The same card as a track's strip. In the mixer, in a frame like a track's, a little
+        // apart from the last one.
+        controls::Border frame{ nullptr };
+
+        controls::Border card{};
+        card.CornerRadius(xaml::CornerRadius{ 7, 7, 7, 7 });
+        card.BorderThickness(xaml::Thickness{ 1, 1, 1, 1 });
+        card.BorderBrush(Brush(look.StripBorder));
+        card.Background(TopToBottom(look.StripTop, look.StripBottom));
+
+        if (forStage)
+        {
+            automation::AutomationProperties::SetName(card, res::GetString(L"IntensityStripName"));
+        }
+        else
+        {
+            frame = controls::Border{};
+            frame.Width(SequenceStripWidth + 6.0);
+            frame.Margin(xaml::Thickness{ 6, 0, 0, 0 });
+            frame.Padding(xaml::Thickness{ 1, 1, 1, 1 });
+            frame.BorderThickness(xaml::Thickness{ 2, 2, 2, 2 });
+            frame.BorderBrush(Brush(winrt::Microsoft::UI::Colors::Transparent()));
+            automation::AutomationProperties::SetName(frame, res::GetString(L"IntensityStripName"));
+            frame.Child(card);
+        }
+
+        controls::Grid grid{};
+
+        for (auto const height : { xaml::GridLengthHelper::Auto(), xaml::GridLength{ 1, xaml::GridUnitType::Star }, xaml::GridLengthHelper::Auto(),
+            xaml::GridLengthHelper::Auto(), xaml::GridLengthHelper::Auto() })
+        {
+            controls::RowDefinition row{};
+            row.Height(height);
+            grid.RowDefinitions().Append(row);
+        }
+
+        for (int32_t i = 0; i < 2; ++i)
+        {
+            controls::ColumnDefinition column{};
+            column.Width(xaml::GridLength{ 1, xaml::GridUnitType::Star });
+            grid.ColumnDefinitions().Append(column);
+        }
+
+        for (auto const variation : { false, true })
+        {
+            auto const place = [&grid, column = variation ? 1 : 0](xaml::FrameworkElement const& element, int32_t row)
+            {
+                controls::Grid::SetRow(element, row);
+                controls::Grid::SetColumn(element, column);
+                grid.Children().Append(element);
+            };
+
+            // MakeIntensityControl makes the slider with what it does, and keeps it and the text
+            // for its amount in m_intensityViews. The strip only draws them.
+            auto const slider = MakeIntensityControl(variation, forStage).as<controls::Slider>();
+            auto const amount = m_intensityViews.back().Value;
+            auto const maximum = variation ? seq::MaximumVariation : seq::MaximumIntensity;
+            auto const groove = size.Groove;
+
+            // The slider's own name says these to a screen reader. They wrap, rather than being
+            // cut off, when Windows makes text larger.
+            controls::TextBlock caption{};
+            caption.Text(res::GetString(variation ? L"VariationName" : L"IntensityName"));
+            caption.FontSize(size.Caption);
+            caption.Foreground(text3);
+            caption.TextWrapping(xaml::TextWrapping::Wrap);
+            caption.TextAlignment(xaml::TextAlignment::Center);
+            caption.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+            caption.Margin(xaml::Thickness{ 3, 9, 3, 0 });
+            automation::AutomationProperties::SetAccessibilityView(caption, automation::Peers::AccessibilityView::Raw);
+            place(caption, 0);
+
+            // ---- the fader and its scale ----
+
+            controls::Grid area{};
+            area.Margin(xaml::Thickness{ FaderMargin, 8, FaderMargin, 0 });
+            area.MinHeight(size.FaderHeight);
+
+            controls::Canvas scale{};
+            scale.IsHitTestVisible(false);
+            area.Children().Append(scale);
+
+            slider.Template(m_mixerSliderTemplate);
+            slider.UseSystemFocusVisuals(true);
+            slider.IsTabStop(true);
+
+            std::shared_ptr<FaderParts> parts{};
+            DressFader(slider, look, groove, parts);
+            AttachMoves(slider, [parts]() { return parts->Height - CapHeight - 2.0; }, std::nullopt);
+            BindMixerStatusHints(slider, true);
+            area.Children().Append(slider);
+
+            slider.ValueChanged([parts, maximum](auto&&, primitives::RangeBaseValueChangedEventArgs const& args)
+            {
+                PlaceCapAt(*parts, args.NewValue() / maximum);
+            });
+
+            area.SizeChanged([weakScale = winrt::make_weak(scale), weakSlider = winrt::make_weak(slider), parts, look, maximum, groove](foundation::IInspectable const&, xaml::SizeChangedEventArgs const& args)
+            {
+                parts->Height = args.NewSize().Height;
+
+                if (auto const canvas = weakScale.get())
+                {
+                    DrawPercentScale(canvas, look, parts->Height, groove, maximum);
+                }
+
+                if (auto const control = weakSlider.get())
+                {
+                    PlaceCapAt(*parts, control.Value() / maximum);
+                }
+            });
+
+            place(area, 1);
+
+            // ---- the amount, in a readout like a track's volume ----
+
+            amount.FontSize(size.Readout);
+            amount.Foreground(Brush(look.LcdText));
+            amount.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+            amount.VerticalAlignment(xaml::VerticalAlignment::Center);
+
+            controls::Border readout{};
+            readout.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+            readout.MinWidth(size.ReadoutWidth);
+            readout.MinHeight(size.ReadoutHeight);
+            readout.Margin(xaml::Thickness{ 0, 7, 0, 0 });
+            readout.Padding(xaml::Thickness{ 6, 0, 6, 0 });
+            readout.CornerRadius(xaml::CornerRadius{ 4, 4, 4, 4 });
+            readout.Background(Brush(look.Lcd));
+            readout.BorderBrush(Brush(look.LcdStroke));
+            readout.BorderThickness(xaml::Thickness{ 1, 1, 1, 1 });
+            readout.Child(amount);
+            place(readout, 2);
+
+            // ---- what it acts on: "Tracks" over the I switch, or "Generators" over the picture
+            // on the generator's Variation switch, each lit as it is when it's on ----
+
+            auto const scopeName = res::GetString(variation ? L"VariationScopeName" : L"IntensityScopeName");
+
+            controls::StackPanel scope{};
+            scope.Spacing(3);
+            scope.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+            scope.Margin(xaml::Thickness{ 3, 6, 3, 0 });
+            controls::ToolTipService::SetToolTip(scope, winrt::box_value(scopeName));
+
+            controls::TextBlock what{};
+            what.Text(res::GetString(variation ? L"MixerVariationScopeGenerators" : L"MixerIntensityScopeTracks"));
+            what.FontSize(size.Scope);
+            what.Foreground(text3);
+            what.TextWrapping(xaml::TextWrapping::Wrap);
+            what.TextAlignment(xaml::TextAlignment::Center);
+            what.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+            automation::AutomationProperties::SetAccessibilityView(what, automation::Peers::AccessibilityView::Raw);
+            scope.Children().Append(what);
+
+            controls::Border chip{};
+            chip.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+            chip.MinWidth(size.Chip * 0.85);
+            chip.MinHeight(size.Chip);
+            chip.Padding(xaml::Thickness{ 4, 1, 4, 1 });
+            chip.CornerRadius(xaml::CornerRadius{ 4, 4, 4, 4 });
+            chip.Background(Brush(m_palette.Accent));
+            automation::AutomationProperties::SetAccessibilityView(chip, automation::Peers::AccessibilityView::Raw);
+
+            if (variation)
+            {
+                controls::FontIcon glyph{};
+                glyph.Glyph(L"\uE9E9");
+                glyph.FontSize(size.Scope);
+                glyph.Foreground(Brush(onText));
+                glyph.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                glyph.VerticalAlignment(xaml::VerticalAlignment::Center);
+                chip.Child(glyph);
+            }
+            else
+            {
+                controls::TextBlock letter{};
+                letter.Text(IntensityFlagCaption);
+                letter.FontSize(size.Scope);
+                letter.FontWeight(winrt::Microsoft::UI::Text::FontWeights::Bold());
+                letter.Foreground(Brush(onText));
+                letter.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                letter.VerticalAlignment(xaml::VerticalAlignment::Center);
+                chip.Child(letter);
+            }
+
+            scope.Children().Append(chip);
+            place(scope, 3);
+        }
+
+        // ---- the name plate: the whole sequence's, not a track's ----
+
+        controls::Grid plate{};
+        plate.Margin(xaml::Thickness{ 4, 8, 4, 4 });
+
+        shapes::Rectangle bar{};
+        bar.RadiusX(4);
+        bar.RadiusY(4);
+        bar.Fill(Brush(look.Lcd));
+        bar.Stroke(Brush(look.LcdStroke));
+        bar.StrokeThickness(1);
+        plate.Children().Append(bar);
+
+        controls::TextBlock name{};
+        name.Text(res::GetString(L"MixerSequencePlate"));
+        name.FontSize(12);
+        name.FontWeight(winrt::Microsoft::UI::Text::FontWeights::Bold());
+        name.Foreground(Brush(look.LcdText));
+        name.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+        name.Padding(xaml::Thickness{ 6, 4, 6, 5 });
+        automation::AutomationProperties::SetAccessibilityView(name, automation::Peers::AccessibilityView::Raw);
+        plate.Children().Append(name);
+
+        controls::Grid::SetRow(plate, 4);
+        controls::Grid::SetColumnSpan(plate, 2);
+        grid.Children().Append(plate);
+
+        card.Child(grid);
+
+        if (forStage)
+        {
+            return card;
+        }
+
+        return frame;
+    }
+
+    // A start-up message that sets a level, in Track setup's list: its name, a bar lit in the
+    // accent as far as the level, the way the mixer's knobs are (from the middle for pan), and the
+    // value in a readout like the mixer's. A screen reader reads the whole line, such as
+    // "Reverb 40". It only shows the value.
+    _Use_decl_annotations_
+    xaml::FrameworkElement MainWindow::MakeStartupLevelRow(winrt::hstring const& name, winrt::hstring const& value, double level, bool fromCenter, winrt::hstring const& spoken)
+    {
+        auto const look = LookFor(m_palette);
+        level = std::clamp(level, 0.0, 1.0);
+
+        controls::Grid row{};
+        row.ColumnSpacing(10);
+        row.MinHeight(24);
+
+        for (auto const width : { xaml::GridLengthHelper::Auto(), xaml::GridLength{ 1, xaml::GridUnitType::Star }, xaml::GridLengthHelper::Auto() })
+        {
+            controls::ColumnDefinition column{};
+            column.Width(width);
+            row.ColumnDefinitions().Append(column);
+        }
+
+        // Wide enough that the bars of one track's list line up. It wraps, rather than being cut
+        // off, when Windows makes text larger.
+        controls::TextBlock label{};
+        label.Text(name);
+        label.FontSize(12);
+        label.MinWidth(76);
+        label.TextWrapping(xaml::TextWrapping::Wrap);
+        label.VerticalAlignment(xaml::VerticalAlignment::Center);
+        automation::AutomationProperties::SetName(label, spoken);
+        row.Children().Append(label);
+
+        // ---- the bar ----
+
+        controls::Grid bar{};
+        bar.Height(6);
+        bar.VerticalAlignment(xaml::VerticalAlignment::Center);
+        bar.IsHitTestVisible(false);
+        controls::Grid::SetColumn(bar, 1);
+
+        shapes::Rectangle groove{};
+        groove.RadiusX(3);
+        groove.RadiusY(3);
+        groove.Fill(Brush(look.Groove));
+        groove.Stroke(Brush(look.GrooveRim));
+        groove.StrokeThickness(1);
+        bar.Children().Append(groove);
+
+        shapes::Rectangle lit{};
+        lit.RadiusX(3);
+        lit.RadiusY(3);
+        lit.Width(0);
+        lit.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+        lit.Fill(Brush(m_palette.Accent));
+        bar.Children().Append(lit);
+
+        // Pan's middle is marked, like the center detent on its knob.
+        if (fromCenter)
+        {
+            shapes::Rectangle middle{};
+            middle.Width(1);
+            middle.Margin(xaml::Thickness{ 0, -2, 0, -2 });
+            middle.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+            middle.Fill(Brush(look.TickStrong));
+            bar.Children().Append(middle);
+        }
+
+        bar.SizeChanged([weakLit = winrt::make_weak(lit), level, fromCenter](foundation::IInspectable const&, xaml::SizeChangedEventArgs const& args)
+        {
+            try
+            {
+                auto const fill = weakLit.get();
+
+                if (fill == nullptr)
+                {
+                    return;
+                }
+
+                auto const width = std::max(0.0, static_cast<double>(args.NewSize().Width));
+                auto const at = width * level;
+
+                if (fromCenter)
+                {
+                    auto const middle = width / 2.0;
+                    fill.Margin(xaml::Thickness{ std::min(middle, at), 0, 0, 0 });
+                    fill.Width(std::abs(at - middle));
+                }
+                else
+                {
+                    fill.Width(at);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to draw a start-up message's level.")
+        });
+
+        row.Children().Append(bar);
+
+        // ---- the value, in a readout like the mixer's ----
+
+        controls::TextBlock amount{};
+        amount.Text(value);
+        amount.FontSize(11);
+        amount.FontFamily(media::FontFamily{ L"Cascadia Mono,Consolas" });
+        amount.Foreground(Brush(look.LcdText));
+        amount.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+        amount.VerticalAlignment(xaml::VerticalAlignment::Center);
+        automation::AutomationProperties::SetAccessibilityView(amount, automation::Peers::AccessibilityView::Raw);
+
+        controls::Border readout{};
+        readout.MinWidth(40);
+        readout.MinHeight(20);
+        readout.VerticalAlignment(xaml::VerticalAlignment::Center);
+        readout.Padding(xaml::Thickness{ 6, 0, 6, 0 });
+        readout.CornerRadius(xaml::CornerRadius{ 4, 4, 4, 4 });
+        readout.Background(Brush(look.Lcd));
+        readout.BorderBrush(Brush(look.LcdStroke));
+        readout.BorderThickness(xaml::Thickness{ 1, 1, 1, 1 });
+        readout.Child(amount);
+        controls::Grid::SetColumn(readout, 2);
+        row.Children().Append(readout);
+
+        return row;
     }
 }

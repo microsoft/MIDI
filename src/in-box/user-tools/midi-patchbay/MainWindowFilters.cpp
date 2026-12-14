@@ -124,7 +124,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& choice : choices)
             {
-                buttons.Items().Append(winrt::box_value(choice));
+                ::midiapp::AppendChoice(buttons.Items(), choice);
             }
 
             buttons.SelectedIndex(selected);
@@ -270,6 +270,16 @@ namespace winrt::midipatchbay::implementation
 
             auto const editingDone = wil::scope_exit([this]() { m_editingBlockId.clear(); });
 
+            // The curve editor in the inspector is let go while the dialog is open, so it is made
+            // again from the step as it is when the dialog is done, whether it was applied or not.
+            auto const inspectorAgain = wil::scope_exit([this]()
+                {
+                    if (m_editingKind == patchbay::BlockKind::ResponseCurve)
+                    {
+                        RefreshInspector();
+                    }
+                });
+
             m_editingKind = block->Kind;
             m_editingSettings = block->Settings;
             m_maskActiveCondition = 0;
@@ -292,6 +302,7 @@ namespace winrt::midipatchbay::implementation
             auto const result = co_await BlockDialog().ShowAsync();
 
             StopLearning();
+            StopCurveEditors(true);
 
             if (result == controls::ContentDialogResult::None)
             {
@@ -329,7 +340,8 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             StopLearning();
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to edit the step.");
+            StopCurveEditors(true);
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to edit the step.");
         }
     }
 
@@ -349,7 +361,7 @@ namespace winrt::midipatchbay::implementation
             settings.Transform = m_editingTransform;
             settings.Transform.IsActive = true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to collect the step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to collect the step's settings.")
 
         return settings;
     }
@@ -368,7 +380,7 @@ namespace winrt::midipatchbay::implementation
             RefreshMessageTypeSections();
             RefreshMaskBits();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to summarize the step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to summarize the step.")
     }
 
     void MainWindow::BuildBlockDialog() noexcept
@@ -450,6 +462,10 @@ namespace winrt::midipatchbay::implementation
                 BuildGateSections();
                 break;
 
+            case patchbay::BlockKind::ResponseCurve:
+                BuildResponseCurveDialog();
+                break;
+
             default:
                 BuildTransformSections();
                 break;
@@ -457,7 +473,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the step dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the step dialog.")
     }
 
     void MainWindow::BuildMessageTypeSections() noexcept
@@ -617,7 +633,7 @@ namespace winrt::midipatchbay::implementation
                 BlockDialogContent().Children().Append(Card(body));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the message type sections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the message type sections.")
     }
 
     void MainWindow::RefreshMessageTypeSections() noexcept
@@ -653,7 +669,7 @@ namespace winrt::midipatchbay::implementation
             show(m_systemGrid, m_systemOffText,
                 types[static_cast<size_t>(patchbay::UmpMessageType::System)]);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show which message type sections apply.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which message type sections apply.")
     }
 
     void MainWindow::BuildValueSetSection() noexcept
@@ -950,7 +966,7 @@ namespace winrt::midipatchbay::implementation
 
             RefreshValueSetUi();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the value section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the value section.")
     }
 
     _Use_decl_annotations_
@@ -994,7 +1010,7 @@ namespace winrt::midipatchbay::implementation
             RefreshValueSetUi();
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick a value.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick a value.")
     }
 
     void MainWindow::RefreshValueSetUi() noexcept
@@ -1102,7 +1118,7 @@ namespace winrt::midipatchbay::implementation
                 toggle.IsChecked(values.Contains(number));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to refresh the value picker.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the value picker.")
     }
 
     _Use_decl_annotations_
@@ -1164,7 +1180,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to find what feeds the step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find what feeds the step.")
 
         return sources;
     }
@@ -1209,26 +1225,30 @@ namespace winrt::midipatchbay::implementation
             auto weak = get_weak();
 
             midi2::MidiSession session{ nullptr };
+            uint32_t listening{ 0 };
 
             // Opening connections waits on the service, so it never happens on this thread. The
             // values arrive on the service's thread and are handed back here one at a time.
-            co_await patchbay::RunOnBackgroundAsync([&session, sources, isNotes, queue, weak, generation]()
+            co_await patchbay::RunOnBackgroundAsync([&session, &listening, sources, isNotes, queue, weak, generation]()
                 {
-                    try
+                    session = midi2::MidiSession::Create(resources::GetString(L"LearnSessionName"));
+
+                    if (session == nullptr)
                     {
-                        session = midi2::MidiSession::Create(resources::GetString(L"LearnSessionName"));
+                        MIDIAPP_LOG_WARNING(L"Learn couldn't create a MIDI session.");
+                        return;
+                    }
 
-                        if (session == nullptr)
-                        {
-                            return;
-                        }
-
-                        for (auto const& endpointDeviceId : sources)
+                    for (auto const& endpointDeviceId : sources)
+                    {
+                        // One source that can't be opened doesn't stop the others.
+                        try
                         {
                             auto connection = session.CreateEndpointConnection(winrt::hstring{ endpointDeviceId });
 
                             if (connection == nullptr)
                             {
+                                MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"Learn couldn't create a connection.", endpointDeviceId.c_str());
                                 continue;
                             }
 
@@ -1274,34 +1294,43 @@ namespace winrt::midipatchbay::implementation
                                                 });
                                         }
                                     }
-                                    catch (...)
-                                    {
-                                    }
+                                    MIDIAPP_CATCH_AND_LOG(L"Unable to hand a learned value to the window.")
                                 });
 
-                            connection.Open();
+                            if (!connection.Open())
+                            {
+                                MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"Learn couldn't open a connection.", endpointDeviceId.c_str());
+                                session.DisconnectEndpointConnection(connection.ConnectionId());
+                                continue;
+                            }
+
+                            listening++;
                         }
-                    }
-                    catch (...)
-                    {
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to listen to a source for Learn.")
                     }
                 });
 
-            // Stopped, or the dialog closed, while the connections were opening.
-            if (generation != m_learnGeneration || m_closing)
+            // Stopped, or the dialog closed, while the connections were opening. Or nothing could
+            // be opened, so nothing would ever arrive.
+            if (generation != m_learnGeneration || m_closing || listening == 0)
             {
                 if (session != nullptr)
                 {
                     patchbay::RunOnBackgroundAsync([session]()
                         {
-                            try
-                            {
-                                session.Close();
-                            }
-                            catch (...)
-                            {
-                            }
+                            session.Close();
                         });
+                }
+
+                if (listening == 0 && generation == m_learnGeneration && !m_closing)
+                {
+                    // StopLearning moves the generation on, so it goes before the message.
+                    StopLearning();
+
+                    if (m_learnStatusText != nullptr)
+                    {
+                        m_learnStatusText.Text(resources::GetString(L"FilterLearnCouldNotListen"));
+                    }
                 }
 
                 co_return;
@@ -1309,7 +1338,7 @@ namespace winrt::midipatchbay::implementation
 
             m_learnSession = session;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start learning.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start learning.")
     }
 
     void MainWindow::StopLearning() noexcept
@@ -1341,7 +1370,7 @@ namespace winrt::midipatchbay::implementation
                     });
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop learning.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop learning.")
     }
 
     _Use_decl_annotations_
@@ -1388,7 +1417,7 @@ namespace winrt::midipatchbay::implementation
             RefreshValueSetUi();
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to use a learned value.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use a learned value.")
     }
 
     void MainWindow::BuildMaskSection() noexcept
@@ -1543,7 +1572,7 @@ namespace winrt::midipatchbay::implementation
 
             RebuildMaskConditions();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the mask section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the mask section.")
     }
 
     void MainWindow::RebuildMaskConditions() noexcept
@@ -1657,7 +1686,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (uint8_t i = 0; i < mask.WordCount; i++)
                 {
-                    word.Items().Append(winrt::box_value(resources::FormatString(L"MaskWordFormat", static_cast<int>(i) + 1)));
+                    ::midiapp::AppendChoice(word.Items(), resources::FormatString(L"MaskWordFormat", static_cast<int>(i) + 1));
                 }
 
                 word.SelectedIndex((std::min)(static_cast<int32_t>(condition.Word), static_cast<int32_t>(mask.WordCount) - 1));
@@ -1833,9 +1862,9 @@ namespace winrt::midipatchbay::implementation
                 controls::ComboBox matchKind{};
                 matchKind.Header(winrt::box_value(resources::GetString(L"MaskMatch")));
                 matchKind.MinWidth(150);
-                matchKind.Items().Append(winrt::box_value(resources::GetString(L"MaskMatchExactly")));
-                matchKind.Items().Append(winrt::box_value(resources::GetString(L"MaskMatchAnyOf")));
-                matchKind.Items().Append(winrt::box_value(resources::GetString(L"MaskMatchBetween")));
+                ::midiapp::AppendChoice(matchKind.Items(), resources::GetString(L"MaskMatchExactly"));
+                ::midiapp::AppendChoice(matchKind.Items(), resources::GetString(L"MaskMatchAnyOf"));
+                ::midiapp::AppendChoice(matchKind.Items(), resources::GetString(L"MaskMatchBetween"));
                 matchKind.SelectedIndex(static_cast<int32_t>(condition.Match));
 
                 matchKind.SelectionChanged([weak, position](foundation::IInspectable const& sender, auto&&)
@@ -2015,6 +2044,6 @@ namespace winrt::midipatchbay::implementation
 
             RefreshMaskBits();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the mask conditions.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the mask conditions.")
     }
 }

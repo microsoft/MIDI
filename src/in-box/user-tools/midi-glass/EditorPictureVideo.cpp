@@ -223,7 +223,7 @@ namespace winrt::midiglass::implementation
             DrawPictureTimeline();
             StartVideoPlayheadTimer();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the video's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the video's settings.")
     }
 
     void EditorWindow::ResumeVideoPreview()
@@ -274,7 +274,7 @@ namespace winrt::midiglass::implementation
 
             RefreshPictureVideoPanel();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to play or stop the video.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play or stop the video.")
     }
 
     _Use_decl_annotations_
@@ -453,7 +453,7 @@ namespace winrt::midiglass::implementation
                 Place(m_timelinePlayhead, xAt(position) - (TimelinePlayheadWidth * 0.5), 0.0, TimelinePlayheadWidth, height);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the part of the video that plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the part of the video that plays.")
     }
 
     _Use_decl_annotations_
@@ -518,7 +518,7 @@ namespace winrt::midiglass::implementation
 
             DragPictureTimelineTo(x);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start moving an end of the part that plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start moving an end of the part that plays.")
     }
 
     _Use_decl_annotations_
@@ -539,7 +539,7 @@ namespace winrt::midiglass::implementation
 
             DragPictureTimelineTo(static_cast<double>(args.GetCurrentPoint(PictureTimeline()).Position().X));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to move an end of the part that plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move an end of the part that plays.")
     }
 
     _Use_decl_annotations_
@@ -675,7 +675,7 @@ namespace winrt::midiglass::implementation
 
             RefreshPictureVideoPanel();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set the part of the video that plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the part of the video that plays.")
     }
 
     // ---------------------------------------------------------------- the line that moves
@@ -744,7 +744,7 @@ namespace winrt::midiglass::implementation
 
             m_videoPlayheadTimer.Start();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to follow the video as it plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to follow the video as it plays.")
     }
 
     void EditorWindow::StopVideoPlayheadTimer()

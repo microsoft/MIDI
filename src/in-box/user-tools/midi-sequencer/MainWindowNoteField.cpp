@@ -13,6 +13,7 @@
 #include "pch.h"
 #include "MiddleC.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "NoteFieldText.h"
 #include "StringResources.h"
@@ -199,24 +200,24 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the field
 
     _Use_decl_annotations_
-    xaml::FrameworkElement MainWindow::MakeNoteField(NoteFieldSpec const& spec)
+    xaml::FrameworkElement ClipEditorController::MakeNoteField(NoteFieldSpec const& spec)
     {
         auto state = std::make_shared<FieldState>();
         state->Spec = spec;
         state->Value = std::min<uint8_t>(spec.Value, 127);
 
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
         auto const key = L"note:" + std::wstring{ spec.Label };
         auto const label = std::wstring{ spec.Label };
         auto const drums = spec.Drums;
-        auto const accent = BrushFor(m_palette.Accent);
-        auto const stroke = ThemeBrush(L"SeqStrokeStrongBrush");
-        auto const divider = ThemeBrush(L"SeqCardStrokeBrush");
+        auto const accent = App().BrushFor(App().m_palette.Accent);
+        auto const stroke = App().ThemeBrush(L"SeqStrokeStrongBrush");
+        auto const divider = App().ThemeBrush(L"SeqCardStrokeBrush");
 
         auto const textFor = [weak, drums](uint8_t value)
         {
             auto s = weak.get();
-            return s ? seq::NoteFieldText(value, drums, s->DrumNames(), seq::CurrentNoteSpelling()) : std::to_wstring(value);
+            return s ? seq::NoteFieldText(value, drums, s->App().DrumNames(), seq::CurrentNoteSpelling()) : std::to_wstring(value);
         };
 
         auto const show = [state, textFor, label]()
@@ -253,14 +254,14 @@ namespace winrt::midisequencer::implementation
                 s->AskToRefocus(key);
             }
 
-            s->DispatcherQueue().TryEnqueue([apply = state->Spec.Changed, value]()
+            if (!s->QueueEditorEdit([apply = state->Spec.Changed, value]()
             {
                 try
                 {
                     apply(value);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a note.")
-            });
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change a note.")
+            })) { MIDIAPP_LOG_WARNING(L"The dispatcher refused a pending note-field edit."); }
         };
 
         auto const setListening = [state, show, accent, stroke](bool on)
@@ -320,10 +321,23 @@ namespace winrt::midisequencer::implementation
         state->Box = winrt::make_weak(box);
         show();
 
-        box.GotFocus([state](foundation::IInspectable const& sender, auto&&)
+        box.GotFocus([weak, state, drums, commit](foundation::IInspectable const& sender, auto&&)
         {
             try
             {
+                auto s = weak.get();
+                if (!s) { return; }
+                s->m_editField = state->Box;
+                s->m_finishField = [weak, state, drums, commit]()
+                {
+                    auto view = weak.get();
+                    auto field = state->Box.get();
+                    if (!view || !field) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                    auto value = seq::ParseNoteField(std::wstring_view{ field.Text() }, drums, view->App().DrumNames());
+                    if (!value || state->Listening) { return seq::CommandNotAvailable(L"ClipEditorFinishField"); }
+                    commit(*value, false);
+                    return seq::CommandDone();
+                };
                 if (auto const underline = state->Underline.get())
                 {
                     underline.Visibility(xaml::Visibility::Visible);
@@ -336,7 +350,7 @@ namespace winrt::midisequencer::implementation
                     state->Spec.Focused();
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to focus a note.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to focus a note.")
         });
 
         box.LostFocus([state, show, commit, drums, weak](foundation::IInspectable const& sender, auto&&)
@@ -355,7 +369,7 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                auto const parsed = seq::ParseNoteField(std::wstring_view{ sender.as<controls::TextBox>().Text() }, drums, s->DrumNames());
+                auto const parsed = seq::ParseNoteField(std::wstring_view{ sender.as<controls::TextBox>().Text() }, drums, s->App().DrumNames());
 
                 if (parsed.has_value())
                 {
@@ -366,7 +380,7 @@ namespace winrt::midisequencer::implementation
                     show();
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read a note.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read a note.")
         });
 
         box.PreviewKeyDown([state, show, commit, drums, weak, textFor](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
@@ -382,7 +396,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 auto const box = sender.as<controls::TextBox>();
-                auto const typed = seq::ParseNoteField(std::wstring_view{ box.Text() }, drums, s->DrumNames());
+                auto const typed = seq::ParseNoteField(std::wstring_view{ box.Text() }, drums, s->App().DrumNames());
 
                 auto const step = [&](int32_t by)
                 {
@@ -427,7 +441,7 @@ namespace winrt::midisequencer::implementation
                 case VirtualKey::Escape:
                     if (state->Listening)
                     {
-                        s->StopNoteListen();
+                        s->App().StopNoteListen();
                         args.Handled(true);
                     }
                     else if (std::wstring_view{ box.Text() } != textFor(state->Value))
@@ -443,7 +457,7 @@ namespace winrt::midisequencer::implementation
                     break;
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a note.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change a note.")
         });
 
         RefocusIfAsked(box, key);
@@ -478,7 +492,7 @@ namespace winrt::midisequencer::implementation
             picker->Cursor = state->Value;
 
             controls::Flyout flyout{};
-            auto const secondary = s->BrushFor(s->m_palette.Text3);
+            auto const secondary = s->App().BrushFor(s->App().m_palette.Text3);
 
             controls::StackPanel panel{};
             panel.Spacing(8);
@@ -511,7 +525,7 @@ namespace winrt::midisequencer::implementation
             auto lower = arrow(L"\uE76B", L"NoteFieldOctaveDown");
             top.Children().Append(lower);
 
-            auto title = Text(winrt::hstring{}, s->BrushFor(s->m_palette.Text), 12);
+            auto title = Text(winrt::hstring{}, s->App().BrushFor(s->App().m_palette.Text), 12);
             title.HorizontalAlignment(xaml::HorizontalAlignment::Center);
             controls::Grid::SetColumn(title, 1);
             top.Children().Append(title);
@@ -540,7 +554,7 @@ namespace winrt::midisequencer::implementation
                 bottom.ColumnDefinitions().Append(column);
             }
 
-            auto current = Text(winrt::hstring{}, s->BrushFor(s->m_palette.Text), 12);
+            auto current = Text(winrt::hstring{}, s->App().BrushFor(s->App().m_palette.Text), 12);
             bottom.Children().Append(current);
 
             auto help = Text(res::GetString(L"NoteFieldPickerHelp"), secondary, 11);
@@ -619,12 +633,12 @@ namespace winrt::midisequencer::implementation
                     if (auto s = weak.get())
                     {
                         auto const chosen = static_cast<int32_t>(state->Value);
-                        DrawPianoKeys(args.DrawingSession(), s->m_palette, picker->First, seq::PickerLastNote(picker->First),
+                        DrawPianoKeys(args.DrawingSession(), s->App().m_palette, picker->First, seq::PickerLastNote(picker->First),
                             static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
                             [chosen](int32_t note) { return note == chosen; }, picker->Focused ? picker->Cursor : -1);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the keyboard.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to draw the keyboard.")
             });
 
             keys.GotFocus([picker](foundation::IInspectable const& sender, auto&&)
@@ -670,7 +684,7 @@ namespace winrt::midisequencer::implementation
 
                     choose(note);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a note.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to pick a note.")
             });
 
             keys.KeyDown([weak, picker, moveCursor, choose](foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
@@ -717,7 +731,7 @@ namespace winrt::midisequencer::implementation
 
                     args.Handled(true);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a note.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to pick a note.")
             });
 
             flyout.Opened([keys](auto&&, auto&&)
@@ -739,9 +753,9 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const names = s->DrumNames();
-            auto const text = s->BrushFor(s->m_palette.Text);
-            auto const secondary = s->BrushFor(s->m_palette.Text3);
+            auto const names = s->App().DrumNames();
+            auto const text = s->App().BrushFor(s->App().m_palette.Text);
+            auto const secondary = s->App().BrushFor(s->App().m_palette.Text3);
             auto const chosen = state->Value;
 
             controls::Flyout flyout{};
@@ -869,7 +883,7 @@ namespace winrt::midisequencer::implementation
                 {
                     fill(std::wstring_view{ sender.as<controls::TextBox>().Text() });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to find a drum.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to find a drum.")
             });
 
             find.KeyDown([list, choose](foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
@@ -903,7 +917,7 @@ namespace winrt::midisequencer::implementation
                         }
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a drum.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to pick a drum.")
             });
 
             list.ItemClick([choose](auto&&, controls::ItemClickEventArgs const& args)
@@ -912,7 +926,7 @@ namespace winrt::midisequencer::implementation
                 {
                     choose(TagNumber(args.ClickedItem()));
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a drum.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to pick a drum.")
             });
 
             flyout.Opened([find, list](auto&&, auto&&)
@@ -988,7 +1002,7 @@ namespace winrt::midisequencer::implementation
         frame.CornerRadius(xaml::CornerRadius{ 4, 4, 4, 4 });
         frame.BorderThickness(xaml::Thickness{ 1 });
         frame.BorderBrush(stroke);
-        frame.Background(ThemeBrush(L"SeqChipBrush"));
+        frame.Background(App().ThemeBrush(L"SeqChipBrush"));
         frame.Child(grid);
         state->Frame = winrt::make_weak(frame);
 
@@ -1001,7 +1015,7 @@ namespace winrt::midisequencer::implementation
                     drums ? showDrums(anchor) : showKeyboard(anchor);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the note picker.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the note picker.")
         });
 
         listen.Click([weak, state, setListening, commit, textFor](foundation::IInspectable const& sender, auto&&)
@@ -1017,7 +1031,7 @@ namespace winrt::midisequencer::implementation
 
                 if (state->Listening)
                 {
-                    s->StopNoteListen();
+                    s->App().StopNoteListen();
                     return;
                 }
 
@@ -1026,7 +1040,7 @@ namespace winrt::midisequencer::implementation
 
                 auto const button = winrt::make_weak(sender.as<primitives::ToggleButton>());
 
-                s->StartNoteListen([state, setListening, commit, textFor, button](uint8_t note)
+                s->m_ownedListenToken = s->App().StartNoteListen(s->TrackId(), [state, setListening, commit, textFor, button](uint8_t note)
                 {
                     setListening(false);
                     commit(note, true);
@@ -1046,7 +1060,7 @@ namespace winrt::midisequencer::implementation
                     }
                 });
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to listen for a key.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to listen for a key.")
         });
 
         // Esc stops listening wherever the focus is in the field.
@@ -1056,7 +1070,7 @@ namespace winrt::midisequencer::implementation
             {
                 if (auto s = weak.get())
                 {
-                    s->StopNoteListen();
+                    s->App().StopNoteListen();
                     args.Handled(true);
                 }
             }
@@ -1084,7 +1098,7 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- what it needs
 
-    bool MainWindow::EditorPlaysDrums() const noexcept
+    bool ClipEditorController::EditorPlaysDrums() const noexcept
     {
         auto const track = EditorTrack();
 
@@ -1099,7 +1113,7 @@ namespace winrt::midisequencer::implementation
         }
 
         // A track that keeps each message's channel plays the generator's own.
-        auto const clip = seq::FindClip(m_doc, m_editorClipId);
+        auto const clip = seq::FindClip(App().m_doc, ClipId());
         return clip != nullptr && clip->Generator.has_value() && clip->Generator->Channel == 9;
     }
 
@@ -1117,7 +1131,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::PreviewNote(uint8_t note) noexcept
+    void ClipEditorController::PreviewNote(uint8_t note) noexcept
     {
         try
         {
@@ -1131,10 +1145,10 @@ namespace winrt::midisequencer::implementation
 
             if (m_previewTimer == nullptr)
             {
-                m_previewTimer = DispatcherQueue().CreateTimer();
+                m_previewTimer = EditorQueue().CreateTimer();
                 m_previewTimer.IsRepeating(false);
                 m_previewTimer.Interval(PreviewTime);
-                m_previewTimer.Tick([weak = get_weak()](auto&&, auto&&)
+                m_previewTimer.Tick([weak = WeakEditor()](auto&&, auto&&)
                 {
                     if (auto s = weak.get(); s && s->m_previewNote >= 0)
                     {
@@ -1146,13 +1160,13 @@ namespace winrt::midisequencer::implementation
             m_previewTimer.Stop();
             m_previewTimer.Start();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a note.")
     }
 
     // ---------------------------------------------------------------- Listen
 
     _Use_decl_annotations_
-    void MainWindow::StartNoteListen(std::function<void(uint8_t)> heard, std::function<void()> ended) noexcept
+    uint64_t MainWindow::StartNoteListen(std::wstring const& trackId, std::function<void(uint8_t)> heard, std::function<void()> ended) noexcept
     {
         try
         {
@@ -1163,7 +1177,7 @@ namespace winrt::midisequencer::implementation
             uint16_t channels{ 0xFFFF };
 
             // The track's source when it has one, on its group and channels; otherwise any source.
-            if (auto const track = EditorTrack(); track != nullptr && !track->Source.Endpoint.IsEmpty() && m_directory != nullptr)
+            if (auto const track = seq::FindTrack(m_doc, trackId); track != nullptr && !track->Source.Endpoint.IsEmpty() && m_directory != nullptr)
             {
                 if (auto id = m_directory->ResolveId(track->Source.Endpoint); !id.empty())
                 {
@@ -1212,8 +1226,11 @@ namespace winrt::midisequencer::implementation
             m_noteListenTimer.Stop();
             m_noteListenTimer.Start();
             PrepareConnectionsAsync();
+            return m_noteListenToken;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to listen for a key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to listen for a key.")
+        StopNoteListen();
+        return 0;
     }
 
     void MainWindow::StopNoteListen() noexcept
@@ -1247,7 +1264,7 @@ namespace winrt::midisequencer::implementation
                 PrepareConnectionsAsync();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to stop listening for a key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop listening for a key.")
     }
 
     _Use_decl_annotations_
@@ -1282,7 +1299,7 @@ namespace winrt::midisequencer::implementation
 
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the key played.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the key played.")
     }
 
     _Use_decl_annotations_
@@ -1357,7 +1374,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the focus after a rebuild
 
     _Use_decl_annotations_
-    void MainWindow::AskToRefocus(std::wstring const& key) noexcept
+    void ClipEditorController::AskToRefocus(std::wstring const& key) noexcept
     {
         try
         {
@@ -1370,7 +1387,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::RefocusIfAsked(controls::Control const& control, std::wstring const& key) noexcept
+    void ClipEditorController::RefocusIfAsked(controls::Control const& control, std::wstring const& key) noexcept
     {
         try
         {

@@ -31,7 +31,7 @@ namespace winrt::midiglass::implementation
             SyncToDeviceLabel().Text(text);
             xaml::Automation::AutomationProperties::SetName(SyncToDeviceButton(), text);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to name the Sync to device button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to name the Sync to device button.")
     }
 
     _Use_decl_annotations_

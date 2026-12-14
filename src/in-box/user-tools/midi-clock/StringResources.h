@@ -7,27 +7,11 @@
 
 #pragma once
 
-namespace midiclock::resources
+// The strings code is shared by every tool. See midi-app-shared\MidiAppStrings.h.
+
+#include "MidiAppStrings.h"
+
+namespace midiclock
 {
-    // Looks up a string from Strings\<language>\Resources.resw. Never throws: if the
-    // resource subsystem is unavailable the key itself is returned so the UI still renders.
-    winrt::hstring GetString(std::wstring_view resourceKey) noexcept;
-
-    // Convenience for the very common "label: value" and templated messages. The format
-    // string comes from resources and uses std::format placeholders.
-    template <typename... TArgs>
-    winrt::hstring FormatString(std::wstring_view resourceKey, TArgs&&... args) noexcept
-    {
-        try
-        {
-            auto formatString = GetString(resourceKey);
-
-            return winrt::hstring{ std::vformat(
-                std::wstring_view{ formatString }, std::make_wformat_args(args...)) };
-        }
-        catch (...)
-        {
-            return GetString(resourceKey);
-        }
-    }
+    namespace resources = ::midiapp::resources;
 }

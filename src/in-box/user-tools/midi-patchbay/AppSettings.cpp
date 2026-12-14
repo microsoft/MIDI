@@ -80,6 +80,7 @@ namespace midipatchbay
     {
         LoadShared();
         midiapp::middlec::Initialize(SettingsKeyPath);
+        LOG_IF_FAILED(midiapp::valuedisplay::Initialize(SettingsKeyPath));
 
         m_sortOrder = ReadDword(ValueSortOrder, 0) == 1 ? PatchSortOrder::Name : PatchSortOrder::Newest;
         m_minimizeToNotificationArea = ReadDword(ValueMinimizeToNotificationArea, 0) != 0;

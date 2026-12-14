@@ -55,7 +55,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& item : items)
             {
-                box.Items().Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(box.Items(), item);
             }
 
             box.SelectedIndex(selected);
@@ -153,16 +153,17 @@ namespace winrt::midipatchbay::implementation
             _In_ std::function<void(int32_t)> const& apply)
         {
             auto const percent = scale == patchbay::ValueScale::Percent;
-            auto box = Number(header, 0, percent ? 100 : 127, patchbay::DisplayFromHundredths(hundredths, scale), tag);
+            auto const decimals = patchbay::ShownDecimals();
+            auto box = Number(header, 0, percent ? 100 : 127, patchbay::DisplayFromHundredths(hundredths, scale, decimals), tag);
 
             winrt::Windows::Globalization::NumberFormatting::DecimalFormatter formatter{};
 
             formatter.IntegerDigits(1);
-            formatter.FractionDigits(percent ? 2 : 0);
+            formatter.FractionDigits(decimals);
             formatter.IsGrouped(false);
 
             box.NumberFormatter(formatter);
-            box.Value(patchbay::DisplayFromHundredths(hundredths, scale));
+            box.Value(patchbay::DisplayFromHundredths(hundredths, scale, decimals));
 
             OnNumberChanged(box, [apply, scale](double value)
                 {
@@ -716,55 +717,13 @@ namespace winrt::midipatchbay::implementation
                 change, id + L"Protocol");
         }
 
-        bool ShowsValues(_In_ patchbay::ControllerMessage const& message) noexcept
-        {
-            return message.Kind == patchbay::ControllerMessageKind::Note || patchbay::IsValueMessageKind(message.Kind);
-        }
-
-        void AddScaleChoice(
-            _In_ controls::StackPanel const& host,
-            _In_ patchbay::ValueScale scale,
-            _In_ std::function<patchbay::ValueScale&(patchbay::BlockSettings&)> const& pick,
-            _In_ Change const& change,
-            _In_ Refresh const& refresh)
-        {
-            auto box = Choices(resources::GetString(L"TransformValueScale"),
-                { resources::GetString(L"TransformValueScaleSevenBit"), resources::GetString(L"TransformValueScalePercent") },
-                scale == patchbay::ValueScale::Percent ? 1 : 0, L"scale");
-
-            box.SelectionChanged([pick, change, refresh](foundation::IInspectable const& sender, auto&&)
-                {
-                    auto const index = SelectedIndexOf(sender);
-
-                    if (index < 0)
-                    {
-                        return;
-                    }
-
-                    auto const value = index == 1 ? patchbay::ValueScale::Percent : patchbay::ValueScale::SevenBit;
-
-                    if (change([&](patchbay::BlockSettings& s) { pick(s) = value; }))
-                    {
-                        refresh(L"scale");
-                    }
-                });
-
-            host.Children().Append(box);
-        }
-
         void AddButtonSettings(
             _In_ controls::StackPanel const& host,
             _In_ patchbay::ControllerButtonSettings const& button,
             _In_ Change const& change,
             _In_ Refresh const& refresh)
         {
-            auto const scale = button.Scale;
-
-            if (ShowsValues(button.Pressed) || (button.SendsWhenHeld() && ShowsValues(button.Held)))
-            {
-                AddScaleChoice(host, scale, [](patchbay::BlockSettings& s) -> patchbay::ValueScale& { return s.ControllerButton.Scale; },
-                    change, refresh);
-            }
+            auto const scale = patchbay::ShownScale();
 
             AddMessageControls(host, resources::GetString(L"ControllerWhenPressed"), button.Pressed, scale,
                 [](patchbay::BlockSettings& s) -> patchbay::ControllerMessage& { return s.ControllerButton.Pressed; },
@@ -837,7 +796,7 @@ namespace winrt::midipatchbay::implementation
             _In_ Refresh const& refresh)
         {
             auto const& target = axis.Target;
-            auto const scale = axis.Scale;
+            auto const scale = patchbay::ShownScale();
 
             // ------------------------------------------------------------ what it sends
             {
@@ -989,9 +948,6 @@ namespace winrt::midipatchbay::implementation
             // ------------------------------------------------------------ the shape
             host.Children().Append(Heading(resources::GetString(L"ControllerShapeHeader")));
 
-            AddScaleChoice(host, scale, [](patchbay::BlockSettings& s) -> patchbay::ValueScale& { return s.ControllerAxis.Scale; },
-                change, refresh);
-
             auto const rests = patchbay::AxisRest(axis) != patchbay::ControlRest::None;
 
             if (rests)
@@ -1092,7 +1048,7 @@ namespace winrt::midipatchbay::implementation
 
             FillControllerStepSettings(block, host);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the game controller step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the game controller step's settings.")
     }
 
     _Use_decl_annotations_
@@ -1493,7 +1449,7 @@ namespace winrt::midipatchbay::implementation
 
             m_stepSettingsFocus = FindTagged(host, L"player");
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the game controller step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the game controller step's settings.")
     }
 
     _Use_decl_annotations_
@@ -1602,7 +1558,7 @@ namespace winrt::midipatchbay::implementation
                 m_controllerLearnBlockId = blockId;
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start learning a game controller control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start learning a game controller control.")
     }
 
     void MainWindow::StopControllerLearn() noexcept
@@ -1689,7 +1645,7 @@ namespace winrt::midipatchbay::implementation
                     });
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to use the learned game controller control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the learned game controller control.")
     }
 
     _Use_decl_annotations_
@@ -1733,7 +1689,7 @@ namespace winrt::midipatchbay::implementation
             return resources::FormatString(hub.Read(player).Connected ? L"ControllerConnectedFormat" : L"ControllerMissingFormat",
                 patchbay::DescribeControllerPlayer(player));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to describe the game controller.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the game controller.")
 
         return {};
     }

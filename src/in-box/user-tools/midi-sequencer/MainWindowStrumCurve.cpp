@@ -15,6 +15,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "MainWindowStrumParts.h"
 #include "SequenceStrum.h"
@@ -137,13 +138,13 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeStrumCurveCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
+    controls::Border ClipEditorController::MakeStrumCurveCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
-        auto const label = BrushFor(m_palette.Text2);
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const label = App().BrushFor(App().m_palette.Text2);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         auto const inTicks = generator.StrumInTicks;
 
         controls::StackPanel content{};
@@ -184,6 +185,7 @@ namespace winrt::midisequencer::implementation
             shapes.Children().Append(chip);
         }
 
+        AttachGeneratorControllerMenu(shapes, seq::GeneratorControlStrumShape);
         content.Children().Append(shapes);
 
         // ---- the curve
@@ -240,7 +242,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const& colors = s->m_palette;
+            auto const& colors = s->App().m_palette;
             auto const geometry = Measure(*state, width, height);
             auto const small = CanvasFormat(10);
             auto const bottom = height - PlotBottom;
@@ -400,6 +402,26 @@ namespace winrt::midisequencer::implementation
             }
         });
 
+        AttachEditorStatusHints(curve, [state](seq::status::Context const& context)
+        {
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const width = static_cast<float>(canvas.ActualWidth());
+            auto const geometry = Measure(*state, width, static_cast<float>(canvas.ActualHeight()));
+            auto const at = context.Position;
+            auto const time = Distance(at, geometry.Points[geometry.TimeDot]) <= TimeGrab;
+            auto const bend = !time && geometry.BendDot < geometry.Points.size() && Distance(at, geometry.Points[geometry.BendDot]) <= BendGrab;
+            seq::status::Hints hints;
+            if (time || bend || (at.X >= PlotLeft && at.X <= width - PlotRight))
+            {
+                hints.push_back(seq::status::Gesture(L"ActionHintDrag", bend ? L"ActionHintStrumBend" : L"ActionHintStrumSpread"));
+            }
+            if (context.Focused)
+            {
+                hints.push_back(seq::status::Gesture(context.Shift ? L"ActionHintShiftLeftRight" : L"ActionHintLeftRight", L"ActionHintStrumSpread"));
+                hints.push_back(seq::status::Gesture(L"ActionHintUpDown", L"ActionHintStrumBend"));
+            }
+            return hints;
+        });
         curve.PointerPressed([state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             try
@@ -446,7 +468,7 @@ namespace winrt::midisequencer::implementation
                 canvas.Invalidate();
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start changing the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start changing the strum.")
         });
 
         curve.PointerMoved([state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -474,7 +496,7 @@ namespace winrt::midisequencer::implementation
                 canvas.Invalidate();
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the strum.")
         });
 
         // The edit is made once, when the drag ends, so the panel isn't built again under it.
@@ -504,7 +526,7 @@ namespace winrt::midisequencer::implementation
                     commitBend(state->Bend, false);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish changing the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish changing the strum.")
         };
 
         curve.PointerReleased(letGo);
@@ -556,7 +578,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the strum from the keyboard.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the strum from the keyboard.")
         });
 
         // Louder first strings: a slider at the right of the curve.
@@ -674,7 +696,7 @@ namespace winrt::midisequencer::implementation
         auto loose = Row(8);
         loose.Children().Append(Text(res::GetString(L"StrumHandTight"), secondary, 11));
 
-        auto handValue = Text(winrt::hstring{}, BrushFor(m_palette.Text), 11);
+        auto handValue = Text(winrt::hstring{}, App().BrushFor(App().m_palette.Text), 11);
         handValue.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
 
         auto hand = MakeGeneratorSlider(res::GetString(L"StrumHand"), 100, state->Hand, handValue, [weak, edit](double value)

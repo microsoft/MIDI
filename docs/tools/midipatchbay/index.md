@@ -84,6 +84,8 @@ A patch made by a newer version of Windows MIDI Patchbay can have steps this ver
 
 Windows MIDI Patchbay never saves a patch like that, because saving would lose what it couldn't read. Changes you make to it are lost when the app closes, and it doesn't start by itself when the app starts. Update Windows MIDI Services to change it.
 
+A newer version can also save a patch that this version can't read at all. That patch isn't shown in the library. A bar above the patches says it was made with a newer version, and importing it shows the same message. Update Windows MIDI Patchbay and the patch opens.
+
 ## Connection points
 
 Each endpoint on the canvas has two columns.
@@ -161,6 +163,7 @@ Transforms change messages on the way past. Between them they do everything the 
 - **Note mapper** sends one note as another. Notes you don't list go through unchanged. **Play** sends the new note so you can hear where it lands.
 - **Velocity rescaler** reshapes the ramp. **Heavier touch** makes it harder to play loud, and **Lighter touch** makes it easier. It can rescale into a narrower range so a light touch still speaks and a heavy one doesn't max out, or send every note at the same fixed velocity. Only note on messages are touched, and a MIDI 1.0 note on with velocity zero is a note off, so it's always left alone.
 - **Aftertouch rescaler** reshapes channel pressure and poly pressure. Input low is how hard you have to press before anything is sent, input high is how hard counts as full, and the output range sets what comes out. Slow rise makes full pressure harder to reach, and fast rise makes it easier. A pressure of zero means you let go of the key, so zero always goes out as zero and no sound is left bent.
+- **Response curve** reshapes velocity, a controller, or pressure with a curve you draw. See [Drawing a response curve](#drawing-a-response-curve) below.
 - **Control change mapper** moves a controller to a different number. Controllers you don't list are passed through.
 - **Control change values** changes what a controller's value does on its way out. See [Shaping controller values](#shaping-controller-values) below.
 - **Program and bank mapper** picks a different sound on the destination, for an instrument whose programs aren't laid out the way the music expects. The program numbers are the ones on the wire, 0 to 127, with the General MIDI name beside each one. It can also remap the bank, as controller 0 and controller 32 on MIDI 1.0 and as the bank a MIDI 2.0 program change carries. Most instruments only use the MSB half.
@@ -183,6 +186,39 @@ A rule applies to the controller number as it arrives at the step. If a control 
 
 Rules work on one message at a time. Some controllers split a value across two controller numbers for extra detail, such as CC 1 with CC 33. Those are best left without a rule, because each half would be shaped on its own.
 
+### Drawing a response curve
+
+A **Response curve** step reshapes a value with a graph you draw. The horizontal side is the value coming in. The vertical side is what goes out. A straight diagonal line changes nothing. Pull the line up in the middle and soft playing comes out louder. Pull it down and the same playing comes out softer.
+
+Under **What it reshapes**, pick **Velocity** (how hard each note is played), **Controller** (a pedal, a slider, the mod wheel), or **Pressure** (how hard a key or a pad is pressed after it goes down).
+
+To shape the curve:
+
+- **Drag a point** to move it. The first and last points can only move up and down, so every possible value has an answer.
+- **Double-click empty graph** to add a point. **Double-click a point** to take it away. A curve can have up to 32 points.
+- **Right-click a point** to pick its kind. A **Corner** is a sharp bend. **Smooth** rounds the line through the point. **Handles** gives the point two handles, one for each side, and you drag each one on its own.
+- **From the keyboard,** Tab moves from point to point, the arrow keys move the point one step, Shift with an arrow moves it ten, Insert adds a point after it, and Delete removes it. You can also type exact numbers in the **In** and **Out** boxes, or in the points table in the full editor.
+- **Start from…** replaces the points with a shape to begin from, such as **Heavier touch**, **Lighter touch**, **S curve**, **Invert**, **Narrow range**, **Fixed**, **Trim the ends**, or **Switch at halfway**. The points open as ordinary points you can keep changing.
+
+Points snap to the 128 steps of MIDI 1.0 by default, so a point lands where a MIDI 1.0 device can also send it. Turn off **Snap to MIDI 1.0 steps**, or hold Alt while you drag, to place a point anywhere.
+
+Under the graph, a sentence says what the curve does in words, such as how a note played at one level comes out. Turn on **Show what I play** and the graph listens to whatever feeds the step. It shows faint bars for the last 200 values and a dot where the last message came in. Then you can tune the curve to your own playing. It only listens. It never sends anything on.
+
+**Edit settings…** opens the full editor, where one step can hold up to eight curves. Use **Add a curve** to add one. Each curve says which notes or controllers it is for, under **This curve is for**:
+
+- For notes: every note, the white keys, the black keys, a range of notes, one note, or a list of notes.
+- For controllers: one controller, a range, or a list. **Learn** listens to what feeds the step and fills the controller in from the one you move.
+
+A message uses the first curve in the list that covers it. A message that no curve covers goes through unchanged, so you can shape just the black keys and leave the white keys alone. **Move up** and **Move down** change the order.
+
+Some things to know:
+
+- **Velocity** works on note on messages only. A MIDI 1.0 note on with velocity zero is a note off, so it's left alone, and a MIDI 1.0 note is never shaped to velocity zero. A MIDI 2.0 note on can be shaped to zero, because there it isn't a note off.
+- **Pressure** of zero means you let go, so zero always goes out as zero. A step that shapes pressure has one curve.
+- **MIDI 2.0 values** are shaped at their full resolution. MIDI 1.0 values come out as the exact step, from 0 to 127.
+- Some controllers pair up for extra detail, such as CC 1 with CC 33. Each half is shaped on its own, so it's best to leave a pair without a curve.
+- The numbers in the editor are shown the way **High-resolution values** is set in the app's settings. See [How values are shown](#how-values-are-shown). Changing that choice never changes your patch. The curve keeps its points to four decimal places of a percent.
+
 ### Converting one kind of message to another
 
 Some DAW controllers send a note from a pad where the DAW wants a control change, or the other way around. A **Message converter** step fixes that. Each row says what to listen for, under **Input**, and what to send instead, under **Output**. The first row that matches a message is used. A message that no row matches goes through unchanged.
@@ -204,7 +240,7 @@ To turn note 27 on channel 3 into control change 27 with a value of 50 on channe
 - **Send nothing**, for a DAW button that only wants the press.
 - **Toggle**. One press sends the "on" message, the next press sends the "off" one, and letting go sends nothing. That turns a pad into a latching switch.
 
-**A controller as a button.** A control change, pitch bend, or pressure usually moves smoothly. Under **Interpret as**, pick **A button** to treat it as one. **Pressed at** and above counts as pressed, and anything below it counts as let go. Only a change from one to the other sends anything, so a sustain pedal can play a note. **Pressed at** is shown in the step's **Value format**, as 0 to 127 or as a percentage.
+**A controller as a button.** A control change, pitch bend, or pressure usually moves smoothly. Under **Interpret as**, pick **A button** to treat it as one. **Pressed at** and above counts as pressed, and anything below it counts as let go. Only a change from one to the other sends anything, so a sustain pedal can play a note. **Pressed at** is shown the way **High-resolution values** is set in the app's settings.
 
 **Something that never lets go.** A program change, a timing clock, Start, Continue, Stop, or a value read as **Continuous value**, has no release. When a row turns one into a note, the note off is sent right after the note on, so no note is left sounding.
 
@@ -222,11 +258,17 @@ What the message converter can't do:
 - **No math.** It copies a number or a value, or sends one you pick. It doesn't add an offset or squeeze a range. To reshape a value, add a **Control change values** step after it.
 - **A message keeps its group.** To move it to another group, add a **Group mapper**.
 
-### Showing values as 0 to 127 or as a percentage
+### How values are shown
 
-MIDI 2.0 carries velocity in sixteen bits and controller values in thirty-two, so a percentage is what those values really mean, and that's how Windows MIDI Patchbay stores them. But plenty of controllers give each of the 128 MIDI 1.0 steps its own meaning, such as a pad color, and typing 0.79% when you mean step 1 is no fun.
+MIDI 2.0 carries velocity in sixteen bits and controller values in thirty-two, so a share of the whole range is what those values really mean, and that's how Windows MIDI Patchbay stores them. But plenty of controllers give each of the 128 MIDI 1.0 steps its own meaning, such as a pad color, and typing 0.79% when you mean step 1 is no fun.
 
-So the settings for the velocity rescaler, the aftertouch rescaler, and control change values steps start with a choice: **0 to 127** or **Percentage**. The value is the same either way; only the way you type it changes. A patch saved before this choice existed opens as 0 to 127, because that's all it could have meant. A new step starts as a percentage.
+So there is one choice for the whole app, and every step follows it. It's **High-resolution values**, under **Appearance and settings**. The velocity rescaler, the aftertouch rescaler, control change values, the controller and message converter steps, the logic steps, the velocity filter, and the response curve all show and read their values the way it says. See [Watching a connection](#watching-a-connection) for what the choice offers.
+
+- With **0-100%**, you type a percentage, like 63.52.
+- With **0-127**, you type a number on the MIDI 1.0 scale. A whole number is that exact MIDI 1.0 step. Type 63.5 for the middle.
+- With **Raw values**, these steps show 0-127 as whole numbers. They hold a share of the range rather than a count, so there's no raw number to show.
+
+Steps remember a value to one hundredth of a percent. That is about 0.013 on the 0-127 scale, so a value you type with more precision is rounded to the nearest one. The response curve is finer. It keeps its points to four decimal places of a percent. The choice of decimal places only changes how the number is shown. Changing it never changes a patch. A patch saved before this choice existed opens the same way, and an older version of the app still reads the files these steps save.
 
 ### MIDI 2.0 notes that carry an exact pitch
 
@@ -252,6 +294,8 @@ Logic steps look at what's in a message and decide what happens to it. They can 
 - **Gate** lets messages through only between one message and another. Pick what opens it and what closes it: a note on or off, a control change with a value at or above or below a number, a program change, Start, Continue, Stop, or an exact message typed in hex. When the same message opens and closes it, each one turns it the other way, like a footswitch. You can keep the opening and closing messages out or send them on, and choose whether it starts open. Note offs always get through, so no note is left sounding.
 
 To play notes only while a sequencer is playing, connect the sequencer's clock and the keyboard into a gate left as it starts: it opens on Start and closes on Stop.
+
+**Picking bits.** Where a logic step reads or writes a part of the message, **Bit field** picks any bits of one word. Type the word and the bits in **Word**, **From bit** and **To bit**, or drag across the numbered bits under them. The link under them opens the **UMP fields** page of [Windows MIDI Multitool]({{ site.baseurl }}/tools/midimultitool/), which shows every message's fields bit by bit.
 
 **Tags and memories have names.** Type a name, such as **Scene**, in the step that sets it, and pick the same name in the steps that read it. Capital letters don't matter. A patch can have up to 64 tags and 64 memories.
 
@@ -560,7 +604,17 @@ A trace doesn't run generators, and it doesn't wait for a message throttler. Wha
 
 ### Watching a connection
 
-Right-click a connection and select **Watch messages**, or select it and press **Ctrl+M**. A small window opens and lists every message that goes along that connection, as it goes. It shows the time, the message in hex with its name, and a description of it, the same way [MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/) does. Messages from **Trace messages…** show up there too, marked **Test**, so you can watch a test without a device plugged in.
+Right-click a connection and select **Watch messages**, or select it and press **Ctrl+M**. A small window opens and lists every message that goes along that connection, as it goes. It shows the time, the message in hex with its name, its channel (1–16) for channel voice messages, and a description. Messages from **Trace messages…** show up there too, marked **Test**, so you can watch a test without a device plugged in.
+
+Under **Appearance and settings**, **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear, and how the number boxes in the steps show them.
+
+- **0-100%** is the default. It shows a percentage.
+- **0-127** shows the same value on the MIDI 1.0 scale.
+- **Raw values** shows the exact whole number that was sent, such as 4,294,967,295 for a full 32-bit value. The digits are grouped the way your region groups them. It's the best choice when you're debugging.
+
+For **0-100%** and **0-127**, a second choice sets the decimal places, from 0 to 4. The default is 2. MIDI 1.0 values are 7 bits, so they always show as whole numbers from 0 to 127 whatever you pick. Traffic windows, copied descriptions, traces, live value readouts, and the number boxes in the steps use this preference. Controller numbers, note numbers, relative controller changes, and note attributes keep their own units. Raw hex, routed messages, and saved patches do not change.
+
+**Default for these MIDI apps** sets the shared choices for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a range and decimal places just for Patchbay. Changes apply here right away. Other open apps use a new shared default after you restart them.
 
 Right-click a step or an endpoint and select **Watch output** to watch all of its connections out at once. That window has a **Destination** column, so you can tell where each message went.
 

@@ -1,0 +1,21 @@
+{
+  "script": "typo-in-output.js",
+  "host": "patchbay",
+  "outputs": ["notes", "rest"],
+  "cases": [
+    {
+      "name": "Normally, the typo drops the message and counts it",
+      "checking": false,
+      "in": [ { "words": ["40903C00", "40000000"] } ],
+      "out": [],
+      "counters": { "ignored": 1 }
+    },
+    {
+      "name": "In checking mode, the same typo is an error that names it",
+      "checking": true,
+      "in": [ { "words": ["40903C00", "40000000"] } ],
+      "out": [],
+      "errors": { "count": 1, "last": "nots" }
+    }
+  ]
+}

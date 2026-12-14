@@ -14,6 +14,8 @@
 #include "pch.h"
 #include "MiddleC.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
+#include "DialogParts.h"
 
 #include "GeneratorKinds.h"
 #include "GeneratorNames.h"
@@ -72,15 +74,7 @@ namespace winrt::midisequencer::implementation
         // The step sizes the header offers: an arpeggiator also gets the chip speeds, first.
         std::vector<int64_t> StepChoices(bool arpeggiator)
         {
-            std::vector<int64_t> choices{};
-
-            if (arpeggiator)
-            {
-                choices.assign(std::begin(seq::ArpeggiatorChipRates), std::end(seq::ArpeggiatorChipRates));
-            }
-
-            choices.insert(choices.end(), std::begin(seq::PatternStepSizes), std::end(seq::PatternStepSizes));
-            return choices;
+            return seq::GeneratorStepChoices(arpeggiator);
         }
 
         double Percent(uint32_t value) noexcept
@@ -96,6 +90,37 @@ namespace winrt::midisequencer::implementation
         bool SameGenerator(seq::GeneratorSettings const& a, seq::GeneratorSettings const& b) noexcept
         {
             return seq::SameGeneratorSettings(a, b);
+        }
+
+        // The panel's expanders, in the order it shows them. A closed expander's content is still
+        // its child here, even though it isn't in the visual tree.
+        void FindExpanders(_In_opt_ xaml::DependencyObject const& node, _Inout_ std::vector<controls::Expander>& found)
+        {
+            if (!node)
+            {
+                return;
+            }
+
+            if (auto const expander = node.try_as<controls::Expander>())
+            {
+                found.push_back(expander);
+                FindExpanders(expander.Content().try_as<xaml::DependencyObject>(), found);
+            }
+            else if (auto const panel = node.try_as<controls::Panel>())
+            {
+                for (auto const& child : panel.Children())
+                {
+                    FindExpanders(child, found);
+                }
+            }
+            else if (auto const border = node.try_as<controls::Border>())
+            {
+                FindExpanders(border.Child(), found);
+            }
+            else if (auto const content = node.try_as<controls::ContentControl>())
+            {
+                FindExpanders(content.Content().try_as<xaml::DependencyObject>(), found);
+            }
         }
 
         controls::TextBlock Text(winrt::hstring const& text, media::Brush const& brush, double size = 12)
@@ -264,38 +289,38 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::NumberBox MainWindow::MakeGeneratorNumberBox(winrt::hstring const& name, double minimum, double maximum, double value, std::optional<bool> note)
+    controls::NumberBox ClipEditorController::MakeGeneratorNumberBox(winrt::hstring const& name, double minimum, double maximum, double value, std::optional<bool> note)
     {
         return MakeNumberBox(name, minimum, maximum, value, note);
     }
 
-    bool MainWindow::EditorShowsGenerator() const noexcept
+    bool ClipEditorController::EditorShowsGenerator() const noexcept
     {
-        if (m_editorClipId.empty())
+        if (ClipId().empty())
         {
             return false;
         }
 
-        auto const clip = seq::FindClip(m_doc, m_editorClipId);
+        auto const clip = seq::FindClip(App().m_doc, ClipId());
         return clip != nullptr && clip->Kind == seq::ClipKind::Generator && clip->Generator.has_value();
     }
 
-    void MainWindow::InitializeGeneratorEditor() noexcept
+    void ClipEditorController::InitializeGeneratorEditor() noexcept
     {
         try
         {
             m_updatingPatternUi = true;
 
             // The header's number box shows its spin pop-up for touch only.
-            midiapp::UseTouchSpinButtons(GeneratorBarsBox());
+            midiapp::UseTouchSpinButtons(Widgets().GeneratorBarsBox);
 
             // Which clip the box is being typed for: it commits as it loses the focus, which can
             // be after another clip has opened.
-            GeneratorBarsBox().GotFocus([weak = get_weak()](auto&&, auto&&)
+            Widgets().GeneratorBarsBox.GotFocus([weak = WeakEditor()](auto&&, auto&&)
             {
                 if (auto s = weak.get())
                 {
-                    s->m_generatorBarsClip = s->m_editorClipId;
+                    s->m_generatorBarsClip = s->ClipId();
                 }
             });
 
@@ -317,7 +342,7 @@ namespace winrt::midisequencer::implementation
             AddPatternSlideButton();
 
             // The rings drawing follows the editor's height, and what it plays the editor's width.
-            GeneratorPanel().SizeChanged([weak = get_weak()](auto&&, auto&&)
+            Widgets().GeneratorPanel.SizeChanged([weak = WeakEditor()](auto&&, auto&&)
             {
                 if (auto strong = weak.get()) { strong->FitGeneratorPanel(); }
             });
@@ -330,11 +355,11 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::UpdateGeneratorToolbar() noexcept
+    void ClipEditorController::UpdateGeneratorToolbar() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Generator.has_value())
             {
@@ -342,11 +367,11 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const& generator = *clip->Generator;
-            auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
+            auto const& meter = App().m_doc.Meter.empty() ? seq::MeterChange{} : App().m_doc.Meter.front();
 
             m_updatingPatternUi = true;
 
-            GeneratorTypeButton().Content(winrt::box_value(res::GetString(seq::GeneratorTypeKey(generator.Type))));
+            Widgets().GeneratorTypeButton.Content(winrt::box_value(res::GetString(seq::GeneratorTypeKey(generator.Type))));
 
             for (size_t i = 0; i < m_generatorTypeChoices.size(); ++i)
             {
@@ -356,7 +381,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            GeneratorBarsBox().Value(std::round(static_cast<double>(clip->Length) * 100.0 / static_cast<double>(seq::TicksPerBar(meter))) / 100.0);
+            Widgets().GeneratorBarsBox.Value(std::round(static_cast<double>(clip->Length) * 100.0 / static_cast<double>(seq::TicksPerBar(meter))) / 100.0);
 
             // An arpeggiator's Rate also has the chip speeds.
             auto const arpeggiator = generator.Type == seq::GeneratorType::Arpeggiator;
@@ -377,20 +402,23 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            GeneratorStepSizeCombo().SelectedIndex(sizeIndex);
-            GeneratorSameToggle().IsChecked(!generator.ChangesEachPass);
-            GeneratorChangesToggle().IsChecked(generator.ChangesEachPass);
+            Widgets().GeneratorStepSizeCombo.SelectedIndex(sizeIndex);
+            Widgets().GeneratorSameToggle.IsChecked(!generator.ChangesEachPass);
+            Widgets().GeneratorChangesToggle.IsChecked(generator.ChangesEachPass);
             UpdateHumanizeButtons();
 
             // The seed as words when it was typed as words, or as its number. It shows only when it
             // changes what the generator plays: an arpeggiator's random order, say, but not words.
             // An arpeggiator plays what it's given, so it shows neither the seed nor each pass,
             // unless its order is random.
-            GeneratorSeedBox().Text(clip->SeedWords.empty() ? winrt::hstring{ std::format(L"{:04X}", clip->Seed) } : winrt::hstring{ clip->SeedWords });
-            GeneratorSeedPart().Visibility(seq::GeneratorUsesSeed(generator) ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            GeneratorSeedTools().Visibility((generator.Type != seq::GeneratorType::Arpeggiator || generator.ArpOrder == seq::ArpeggiatorOrder::Random) &&
+            Widgets().GeneratorSeedBox.Text(clip->SeedWords.empty() ? winrt::hstring{ std::format(L"{:04X}", clip->Seed) } : winrt::hstring{ clip->SeedWords });
+            Widgets().GeneratorSeedPart.Visibility(seq::GeneratorUsesSeed(generator) ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            Widgets().GeneratorSeedTools.Visibility((generator.Type != seq::GeneratorType::Arpeggiator || generator.ArpOrder == seq::ArpeggiatorOrder::Random) &&
                 (generator.Type != seq::GeneratorType::BlockChords || seq::GeneratorUsesSeed(generator))
                 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+            // Freeze shows for a generator that changes each pass (MainWindowLiveControls.cpp).
+            UpdateFreezeButton();
 
             m_updatingPatternUi = false;
         }
@@ -400,13 +428,13 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::UpdateGeneratorInspector() noexcept
+    void ClipEditorController::UpdateGeneratorInspector() noexcept
     {
         // What the inspector said, what each type does and whether it repeats, is in the type list
         // and along the bottom of the generator now, so it isn't shown for generators at all.
         try
         {
-            NoteInspectorBody().Children().Clear();
+            Widgets().NoteInspectorBody.Children().Clear();
         }
         catch (...)
         {
@@ -414,7 +442,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    canvasXaml::CanvasControl MainWindow::MakeGeneratorCanvas(std::function<void(canvas::CanvasDrawingSession const&, float, float)> draw)
+    canvasXaml::CanvasControl ClipEditorController::MakeGeneratorCanvas(std::function<void(canvas::CanvasDrawingSession const&, float, float)> draw)
     {
         canvasXaml::CanvasControl canvas{};
         canvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
@@ -425,21 +453,206 @@ namespace winrt::midisequencer::implementation
             {
                 draw(args.DrawingSession(), static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()));
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw a generator.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to draw a generator.")
         });
+        WatchGeneratorCanvas(canvas, L"generator");
 
         m_generatorCanvases.push_back(canvas);
         return canvas;
     }
 
-    void MainWindow::UpdateGeneratorPanel() noexcept
+    _Use_decl_annotations_
+    void ClipEditorController::WatchGeneratorCanvas(canvasXaml::CanvasControl const& canvas, wchar_t const* what)
+    {
+        // The callers wire their own handlers onto these, so a stuck one is replaced by building
+        // the panel again rather than one canvas at a time (ThemeCanvas.h).
+        themeengine::WatchCanvas(canvas, what, [weak = WeakEditor()](canvasXaml::CanvasControl const& stale)
+        {
+            try
+            {
+                auto const view = weak.get();
+                if (!view || view->m_retired || !view->HoldsGeneratorCanvas(stale))
+                {
+                    return themeengine::CanvasReplacement::NotNeeded;
+                }
+
+                // Building the panel again would end a drag, and take a field from under the
+                // keyboard or words still waiting to be committed.
+                if (view->InGesture() || view->HasFocusedField() ||
+                    (view->m_generatorTextTimer != nullptr && view->m_generatorTextTimer.IsEnabled()))
+                {
+                    return themeengine::CanvasReplacement::Deferred;
+                }
+
+                return view->RecoverGeneratorPanel() ? themeengine::CanvasReplacement::Replaced : themeengine::CanvasReplacement::Failed;
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to replace a generator's drawings.")
+            return themeengine::CanvasReplacement::Failed;
+        });
+    }
+
+    _Use_decl_annotations_
+    bool ClipEditorController::HoldsGeneratorCanvas(canvasXaml::CanvasControl const& canvas) const
+    {
+        auto const holds = [&canvas](std::vector<canvasXaml::CanvasControl> const& canvases)
+        {
+            return std::find(canvases.begin(), canvases.end(), canvas) != canvases.end();
+        };
+
+        return holds(m_generatorCanvases) || holds(m_generatorTiles) ||
+            (m_generatorRecovery.has_value() && holds(m_generatorRecovery->Old));
+    }
+
+    _Use_decl_annotations_
+    void ClipEditorController::ReleaseGeneratorCanvases(std::vector<canvasXaml::CanvasControl> const& canvases) noexcept
+    {
+        for (auto const& canvas : canvases)
+        {
+            try
+            {
+                canvas.ReleasePointerCaptures();
+                canvas.RemoveFromVisualTree();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to release a generator's old drawing.")
+        }
+    }
+
+    void ClipEditorController::DropGeneratorRecovery() noexcept
+    {
+        if (!m_generatorRecovery.has_value())
+        {
+            return;
+        }
+
+        if (!m_generatorRecovery->Drafts.empty())
+        {
+            MIDIAPP_LOG_WARNING(L"A generator's panel that couldn't be built again was closed or now shows something else, so words not yet committed in it were not put back.");
+        }
+
+        ReleaseGeneratorCanvases(m_generatorRecovery->Old);
+        m_generatorRecovery.reset();
+    }
+
+    bool ClipEditorController::RecoverGeneratorPanel() noexcept
+    {
+        // Out of the member while the panel is built, so a refresh during the build can't use it or
+        // drop it. It goes back when this try fails, for the next one.
+        auto kept = std::exchange(m_generatorRecovery, std::nullopt);
+
+        try
+        {
+            auto const panel = Widgets().GeneratorPanel;
+
+            // After a failed try the panel is empty or partly built, so the next try uses what the
+            // first one kept.
+            if (!kept.has_value())
+            {
+                GeneratorRecovery fresh{};
+
+                if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr && clip->Generator.has_value())
+                {
+                    fresh.Clip = clip->Id;
+                    fresh.Type = clip->Generator->Type;
+                }
+
+                fresh.Across = panel.HorizontalOffset();
+                fresh.Down = panel.VerticalOffset();
+
+                // Words typed but not committed, such as a rule that isn't finished. The new fields
+                // show what's committed, so these go back in, in the same order.
+                fresh.FieldCount = m_generatorFields.size();
+
+                for (size_t i = 0; i < fresh.FieldCount; ++i)
+                {
+                    auto const& field = m_generatorFields[i];
+                    auto const box = field.Box.get();
+
+                    if (box && field.Kept && box.Text() != *field.Kept)
+                    {
+                        fresh.Drafts.push_back(GeneratorDraft{ i, box.Text(), box.SelectionStart(), box.SelectionLength() });
+                    }
+                }
+
+                // A rebuilt panel opens each expander as a new panel would, which can hide a rule
+                // that's still being written, so each goes back the way it was.
+                std::vector<controls::Expander> expanders{};
+                FindExpanders(Widgets().GeneratorBody, expanders);
+                fresh.Opened.reserve(expanders.size());
+
+                for (auto const& expander : expanders)
+                {
+                    fresh.Opened.push_back(expander.IsExpanded());
+                }
+
+                fresh.Old = m_generatorCanvases;
+                fresh.Old.insert(fresh.Old.end(), m_generatorTiles.begin(), m_generatorTiles.end());
+                kept = std::move(fresh);
+            }
+
+            // Built in full, even during an edit the panel already shows, since the panel is what's
+            // being replaced. A panel that wasn't built is never taken for a new one.
+            // BuildGeneratorPanel says why.
+            if (BuildGeneratorPanel())
+            {
+                std::vector<controls::Expander> expanders{};
+                FindExpanders(Widgets().GeneratorBody, expanders);
+
+                if (expanders.size() == kept->Opened.size())
+                {
+                    for (size_t i = 0; i < expanders.size(); ++i)
+                    {
+                        expanders[i].IsExpanded(kept->Opened[i]);
+                    }
+                }
+                else
+                {
+                    MIDIAPP_LOG_WARNING(L"A generator's panel was built again with different sections, so the open ones were not opened again.");
+                }
+
+                if (!kept->Drafts.empty())
+                {
+                    if (m_generatorFields.size() == kept->FieldCount)
+                    {
+                        for (auto const& draft : kept->Drafts)
+                        {
+                            if (auto const box = m_generatorFields[draft.Index].Box.get())
+                            {
+                                box.Text(draft.Text);
+                                box.Select(draft.Start, draft.Length);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        MIDIAPP_LOG_WARNING(L"A generator's panel was built again with different fields, so words not yet committed were not put back.");
+                    }
+                }
+
+                ReleaseGeneratorCanvases(kept->Old);
+
+                panel.UpdateLayout();
+                panel.ChangeView(foundation::IReference<double>{ kept->Across }, foundation::IReference<double>{ kept->Down }, nullptr, true);
+
+                return true;
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a generator's panel again.")
+
+        // The old drawings may be out of the panel by now. The watch asks again through one of
+        // them all the same (ThemeCanvas.cpp), and the next try puts back what this one kept, as
+        // does a refresh of the panel before then (UpdateGeneratorPanel).
+        m_generatorRecovery = std::move(kept);
+        return false;
+    }
+
+    bool ClipEditorController::UpdateGeneratorPanel() noexcept
     {
         try
         {
             // An edit the panel already shows, such as words being typed: only the drawings change.
             // The flag lasts the whole edit (EditGeneratorInPlace clears it), since an edit refreshes
             // the editor more than once.
-            if (m_keepGeneratorPanel && GeneratorBody().Children().Size() > 0)
+            if (m_keepGeneratorPanel && Widgets().GeneratorBody.Children().Size() > 0)
             {
                 for (auto const& canvas : m_generatorCanvases)
                 {
@@ -448,10 +661,35 @@ namespace winrt::midisequencer::implementation
 
                 UpdateGeneratorFooter();
                 UpdatePassCaption();
-                return;
+                return true;
             }
 
-            auto const body = GeneratorBody();
+            // A try at building the panel again failed, and kept the words not yet committed. This
+            // builds the panel as the next try would, so they go back in. What was kept for another
+            // clip, or another kind of generator, doesn't fit.
+            if (m_generatorRecovery.has_value())
+            {
+                auto const clip = seq::FindClip(App().m_doc, ClipId());
+
+                if (clip != nullptr && clip->Generator.has_value() && !m_generatorRecovery->Clip.empty() &&
+                    clip->Id == m_generatorRecovery->Clip && clip->Generator->Type == m_generatorRecovery->Type)
+                {
+                    return RecoverGeneratorPanel();
+                }
+            }
+
+            DropGeneratorRecovery();
+            return BuildGeneratorPanel();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the generator.")
+        return false;
+    }
+
+    bool ClipEditorController::BuildGeneratorPanel() noexcept
+    {
+        try
+        {
+            auto const body = Widgets().GeneratorBody;
             body.Children().Clear();
             m_ringCanvas = nullptr;
             m_passCaption = nullptr;
@@ -459,6 +697,8 @@ namespace winrt::midisequencer::implementation
             m_ringsRoll = nullptr;
             m_ringsRollTitle = nullptr;
             m_generatorCanvases.clear();
+            m_generatorTiles.clear();
+            m_generatorFields.clear();
             m_ringRows.clear();
             m_ringDrag = RingDrag{};
             m_lifePaint = LifePaint{};
@@ -469,11 +709,11 @@ namespace winrt::midisequencer::implementation
             m_listenSources = nullptr;
             m_fitGenerator = nullptr;
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Generator.has_value())
             {
-                return;
+                return true;
             }
 
             // A pass picked in another clip's drawing doesn't carry over.
@@ -484,20 +724,14 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const& generator = *clip->Generator;
-            auto const secondary = BrushFor(m_palette.Text3);
+            auto const secondary = App().BrushFor(App().m_palette.Text3);
             std::wstring const undoName{ res::GetString(L"UndoGeneratorSettings") };
 
             // An edit rebuilds this panel, so it runs after the control's event rather than inside
             // it, and only on the clip it was made for.
-            auto const edit = [queue = DispatcherQueue(), weak = get_weak(), undoName, clipId = clip->Id](std::function<void(seq::GeneratorSettings&)> change)
+            auto const edit = [defer = DeferClipEditorAction(), undoName](std::function<void(seq::GeneratorSettings&)> change)
             {
-                queue.TryEnqueue([weak, undoName, change, clipId]()
-                {
-                    if (auto window = weak.get(); window && window->m_editorClipId == clipId)
-                    {
-                        window->EditGenerator(undoName, change);
-                    }
-                });
+                defer([undoName, change = std::move(change)](ClipEditorController& window) { window.EditGenerator(undoName, change); });
             };
 
             switch (generator.Type)
@@ -563,17 +797,19 @@ namespace winrt::midisequencer::implementation
 
             FitGeneratorPanel();
             UpdatePassCaption();
+            return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the generator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the generator.")
+        return false;
     }
 
     // Shown again when devices come and go, so a track that gets its device after the sequence
     // opens says where it plays.
-    void MainWindow::UpdateGeneratorFooter() noexcept
+    void ClipEditorController::UpdateGeneratorFooter() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (m_generatorFooter == nullptr || clip == nullptr || !clip->Generator.has_value())
             {
@@ -586,8 +822,8 @@ namespace winrt::midisequencer::implementation
             if (auto const track = EditorTrack(); track != nullptr)
             {
                 // "Plays to" only goes in front of a device. A track without one says so on its own.
-                footer = track->Destination.Endpoint.IsEmpty() ? DescribeDestination(*track) :
-                    std::wstring{ res::FormatString(L"PatternPlaysToFormat", DescribeDestination(*track)) };
+                footer = track->Destination.Endpoint.IsEmpty() ? App().DescribeDestination(*track) :
+                    std::wstring{ res::FormatString(L"PatternPlaysToFormat", App().DescribeDestination(*track)) };
 
                 if (track->Destination.Channel < 0 && !track->Destination.Endpoint.IsEmpty())
                 {
@@ -617,12 +853,12 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- a Euclidean rhythm
 
     _Use_decl_annotations_
-    void MainWindow::AddEuclidSettings(controls::StackPanel const& body, seq::Clip const& clip, std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
+    void ClipEditorController::AddEuclidSettings(controls::StackPanel const& body, seq::Clip const& clip, std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
     {
         auto const& generator = *clip.Generator;
-        auto const secondary = BrushFor(m_palette.Text3);
-        auto const strong = BrushFor(m_palette.Text2);
-        auto const weak = get_weak();
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
+        auto const strong = App().BrushFor(App().m_palette.Text2);
+        auto const weak = WeakEditor();
 
         controls::Grid layout{};
         layout.ColumnSpacing(20);
@@ -636,7 +872,7 @@ namespace winrt::midisequencer::implementation
         m_ringCanvas = MakeGeneratorCanvas([weak](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const clip = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const clip = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (clip == nullptr || !clip->Generator.has_value() || clip->Generator->Type != seq::GeneratorType::Euclidean)
             {
@@ -644,18 +880,29 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const& rings = s->m_ringDrag.Active ? s->m_ringDrag.Rings : clip->Generator->Rings;
-            auto const playing = s->m_engine != nullptr && s->m_engine->IsPlaying() && s->m_editorPlayhead >= 0;
+            auto const playing = s->App().m_engine != nullptr && s->App().m_engine->IsPlaying() && s->m_editorPlayhead >= 0;
             auto const stepTicks = std::max<int64_t>(1, clip->Generator->StepTicks);
             auto const global = playing ? static_cast<int64_t>(s->m_editorPass) * seq::GeneratorStepCount(*clip) + s->m_editorPlayhead / stepTicks : -1;
             auto const turn = playing ? static_cast<double>(s->m_editorPlayhead) / static_cast<double>(std::max<int64_t>(1, clip->Length)) : -1.0;
 
-            seq::DrawRings(ds, width, height, rings, s->ClipColor(*clip), global, turn, s->m_selectedRing, s->m_palette);
+            seq::DrawRings(ds, width, height, rings, s->ClipColor(*clip), global, turn, s->m_selectedRing, s->App().m_palette);
         });
 
         automation::AutomationProperties::SetName(m_ringCanvas, res::GetString(L"GeneratorRingsDrawing"));
         controls::ToolTipService::SetToolTip(m_ringCanvas, winrt::box_value(res::GetString(L"GeneratorRingsTip")));
 
         m_ringCanvas.PointerPressed([weak](auto&&, input::PointerRoutedEventArgs const& args) { if (auto s = weak.get()) { s->OnRingPressed(args); } });
+        AttachEditorStatusHints(m_ringCanvas, [weak](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || !clip->Generator || view->App().m_readOnly) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const count = clip->Generator->Rings.size();
+            auto const geometry = seq::MeasureRings(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), count);
+            return seq::RingAtPoint(geometry, count, context.Position.X, context.Position.Y) == SIZE_MAX ? seq::status::Hints{} :
+                seq::status::Hints{ seq::status::Gesture(L"ActionHintDrag", L"ActionHintRotateRing") };
+        });
         m_ringCanvas.PointerMoved([weak](auto&&, input::PointerRoutedEventArgs const& args) { if (auto s = weak.get()) { s->OnRingMoved(args); } });
         m_ringCanvas.PointerReleased([weak](auto&&, auto&&) { if (auto s = weak.get()) { s->OnRingReleased(); } });
         m_ringCanvas.PointerCaptureLost([weak](auto&&, auto&&) { if (auto s = weak.get()) { s->OnRingReleased(); } });
@@ -669,7 +916,7 @@ namespace winrt::midisequencer::implementation
 
         controls::Border leftEdge{};
         leftEdge.BorderThickness(xaml::Thickness{ 0, 0, 1, 0 });
-        leftEdge.BorderBrush(BrushFor(m_palette.Divider));
+        leftEdge.BorderBrush(App().BrushFor(App().m_palette.Divider));
         leftEdge.Padding(xaml::Thickness{ 0, 0, 20, 0 });
         leftEdge.Child(left);
         Place(layout, leftEdge, 0, 0);
@@ -733,7 +980,7 @@ namespace winrt::midisequencer::implementation
             shapes::Ellipse dot{};
             dot.Width(8);
             dot.Height(8);
-            dot.Fill(BrushFor(seq::RingColor(color, i)));
+            dot.Fill(App().BrushFor(seq::RingColor(color, i)));
             Place(table, dot, row, 0);
 
             Place(table, Text(winrt::hstring{ std::to_wstring(number) }, strong), row, 1);
@@ -809,7 +1056,7 @@ namespace winrt::midisequencer::implementation
             remove.Height(RingRowHeight);
             remove.MinHeight(0);
             remove.Padding(xaml::Thickness{ 0 });
-            remove.Background(BrushFor(winrt::Microsoft::UI::Colors::Transparent()));
+            remove.Background(App().BrushFor(winrt::Microsoft::UI::Colors::Transparent()));
             remove.BorderThickness(xaml::Thickness{ 0 });
             automation::AutomationProperties::SetName(remove, res::FormatString(L"GeneratorRemoveRingFormat", number));
             controls::ToolTipService::SetToolTip(remove, winrt::box_value(res::FormatString(L"GeneratorRemoveRingFormat", number)));
@@ -846,7 +1093,7 @@ namespace winrt::midisequencer::implementation
             addContent.Children().Append(addText);
 
             controls::Button add{};
-            add.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>());
+            add.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>());
             add.Content(addContent);
             automation::AutomationProperties::SetName(add, res::GetString(L"GeneratorAddRing"));
             add.Click([edit](auto&&, auto&&)
@@ -871,7 +1118,7 @@ namespace winrt::midisequencer::implementation
         auto const roll = MakeGeneratorCanvas([weak](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value() || found->Length <= 0)
             {
@@ -886,7 +1133,7 @@ namespace winrt::midisequencer::implementation
                 clip.Generator->Rings = s->m_ringDrag.Rings;
             }
 
-            auto const& meter = s->m_doc.Meter.empty() ? seq::MeterChange{} : s->m_doc.Meter.front();
+            auto const& meter = s->App().m_doc.Meter.empty() ? seq::MeterChange{} : s->App().m_doc.Meter.front();
             auto const bar = seq::TicksPerBar(meter);
             auto const span = bar * 2;
 
@@ -921,10 +1168,10 @@ namespace winrt::midisequencer::implementation
                 high = static_cast<uint8_t>(std::min(127, high + 1));
             }
 
-            auto const playing = s->m_engine != nullptr && s->m_engine->IsPlaying() && s->m_editorPlayhead >= 0;
+            auto const playing = s->App().m_engine != nullptr && s->App().m_engine->IsPlaying() && s->m_editorPlayhead >= 0;
             auto const playhead = playing ? (static_cast<int64_t>(s->m_editorPass) * clip.Length + s->m_editorPlayhead) % span : -1;
 
-            seq::DrawRoll(ds, width, height, notes, span, bar, seq::TicksPerBeat(meter), low, high, RollKeyWidth, s->ClipColor(clip), playhead, s->m_palette);
+            seq::DrawRoll(ds, width, height, notes, span, bar, seq::TicksPerBeat(meter), low, high, RollKeyWidth, s->ClipColor(clip), playhead, s->App().m_palette);
         });
 
         automation::AutomationProperties::SetName(roll, res::GetString(L"GeneratorWhatItPlays"));
@@ -932,7 +1179,7 @@ namespace winrt::midisequencer::implementation
         controls::Border rollFrame{};
         rollFrame.CornerRadius(xaml::CornerRadius{ 4, 4, 4, 4 });
         rollFrame.BorderThickness(xaml::Thickness{ 1 });
-        rollFrame.BorderBrush(BrushFor(m_palette.StrokeStrong));
+        rollFrame.BorderBrush(App().BrushFor(App().m_palette.StrokeStrong));
         rollFrame.Height(UnderRollHeight);
         rollFrame.Child(roll);
         controls::Grid::SetColumnSpan(rollFrame, 2);
@@ -943,13 +1190,13 @@ namespace winrt::midisequencer::implementation
         body.Children().Append(layout);
     }
 
-    void MainWindow::RefreshRingRows() noexcept
+    void ClipEditorController::RefreshRingRows() noexcept
     {
         try
         {
             for (size_t i = 0; i < m_ringRows.size(); ++i)
             {
-                m_ringRows[i].Background(BrushFor(i == m_selectedRing ? seq::WithAlpha(m_palette.Accent, 0.10) : winrt::Microsoft::UI::Colors::Transparent()));
+                m_ringRows[i].Background(App().BrushFor(i == m_selectedRing ? seq::WithAlpha(App().m_palette.Accent, 0.10) : winrt::Microsoft::UI::Colors::Transparent()));
             }
 
             if (m_ringCanvas != nullptr)
@@ -962,7 +1209,7 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::FitGeneratorPanel() noexcept
+    void ClipEditorController::FitGeneratorPanel() noexcept
     {
         try
         {
@@ -978,7 +1225,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // As tall as the panel allows, leaving room for the caption and the line along the bottom.
-            auto const available = GeneratorPanel().ActualHeight() - 28.0 - 26.0 - 28.0;
+            auto const available = Widgets().GeneratorPanel.ActualHeight() - 28.0 - 26.0 - 28.0;
             auto const size = std::clamp(available, MinimumRingSize, MaximumRingSize);
 
             m_ringCanvas.Width(size);
@@ -992,7 +1239,7 @@ namespace winrt::midisequencer::implementation
             // What's left of the width once the panel's padding, the drawing with its edge and the
             // table have theirs. Beside the table the roll is as tall as the table, or a little
             // taller for a ring or two. Under it, it has a height of its own.
-            auto const left = GeneratorPanel().ActualWidth() - 40.0 - (size + 21.0) - 20.0 - RingsTableWidth - 20.0;
+            auto const left = Widgets().GeneratorPanel.ActualWidth() - 40.0 - (size + 21.0) - 20.0 - RingsTableWidth - 20.0;
             auto const beside = left >= MinimumBesideRollWidth;
 
             controls::Grid::SetRow(m_ringsRollTitle, beside ? 0 : 2);
@@ -1010,7 +1257,7 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::UpdatePassCaption() noexcept
+    void ClipEditorController::UpdatePassCaption() noexcept
     {
         try
         {
@@ -1019,7 +1266,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Generator.has_value())
             {
@@ -1029,7 +1276,7 @@ namespace winrt::midisequencer::implementation
             auto const steps = seq::GeneratorStepCount(*clip);
             winrt::hstring text{};
 
-            if (m_engine != nullptr && m_engine->IsPlaying() && m_editorPlayhead >= 0)
+            if (App().m_engine != nullptr && App().m_engine->IsPlaying() && m_editorPlayhead >= 0)
             {
                 auto const step = m_editorPlayhead / std::max<int64_t>(1, clip->Generator->StepTicks);
                 text = res::FormatString(L"GeneratorPassStepFormat", m_editorPass + 1, step + 1, steps);
@@ -1055,7 +1302,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    seq::Color MainWindow::ClipColor(seq::Clip const& clip) const
+    seq::Color ClipEditorController::ClipColor(seq::Clip const& clip) const
     {
         if (clip.Color.has_value())
         {
@@ -1067,13 +1314,13 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnRingPressed(input::PointerRoutedEventArgs const& args)
+    void ClipEditorController::OnRingPressed(input::PointerRoutedEventArgs const& args)
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
-            if (m_ringCanvas == nullptr || clip == nullptr || !clip->Generator.has_value() || m_readOnly)
+            if (m_ringCanvas == nullptr || clip == nullptr || !clip->Generator.has_value() || App().m_readOnly)
             {
                 return;
             }
@@ -1108,11 +1355,11 @@ namespace winrt::midisequencer::implementation
             RefreshRingRows();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick up a ring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick up a ring.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnRingMoved(input::PointerRoutedEventArgs const& args)
+    void ClipEditorController::OnRingMoved(input::PointerRoutedEventArgs const& args)
     {
         try
         {
@@ -1154,10 +1401,10 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to turn a ring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn a ring.")
     }
 
-    void MainWindow::OnRingReleased()
+    void ClipEditorController::OnRingReleased()
     {
         try
         {
@@ -1198,17 +1445,17 @@ namespace winrt::midisequencer::implementation
 
             QueueGeneratorPanelUpdate();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to turn a ring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn a ring.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnRingWheel(input::PointerRoutedEventArgs const& args)
+    void ClipEditorController::OnRingWheel(input::PointerRoutedEventArgs const& args)
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
-            if (m_ringCanvas == nullptr || clip == nullptr || !clip->Generator.has_value() || m_readOnly || m_ringDrag.Active)
+            if (m_ringCanvas == nullptr || clip == nullptr || !clip->Generator.has_value() || App().m_readOnly || m_ringDrag.Active)
             {
                 return;
             }
@@ -1266,13 +1513,13 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a ring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a ring.")
     }
 
     // ---------------------------------------------------------------- a chance melody
 
     _Use_decl_annotations_
-    controls::Slider MainWindow::MakeGeneratorSlider(winrt::hstring const& name, double maximum, double value, controls::TextBlock const& readout, std::function<void(double)> commit)
+    controls::Slider ClipEditorController::MakeGeneratorSlider(winrt::hstring const& name, double maximum, double value, controls::TextBlock const& readout, std::function<void(double)> commit)
     {
         controls::Slider slider{};
         slider.Minimum(0);
@@ -1288,7 +1535,7 @@ namespace winrt::midisequencer::implementation
         // Kept once it rests and isn't held, so a drag is one edit and the panel isn't rebuilt
         // under the pointer.
         auto const pending = std::make_shared<double>(value);
-        auto const held = std::make_shared<bool>(false);
+        auto const state = std::make_shared<SliderEdit>();
         auto const kept = std::make_shared<double>(value);
 
         xaml::DispatcherTimer rest{};
@@ -1303,9 +1550,17 @@ namespace winrt::midisequencer::implementation
             }
         };
 
-        rest.Tick([held, keep](foundation::IInspectable const& sender, auto&&)
+        state->Finish = [timer = winrt::make_weak(rest), keep](bool apply)
         {
-            if (!*held)
+            if (auto current = timer.get()) { current.Stop(); }
+            if (apply) { keep(); }
+        };
+        std::erase_if(m_sliderEdits, [](auto const& edit) { return edit.expired(); });
+        m_sliderEdits.emplace_back(state);
+
+        rest.Tick([state, keep](foundation::IInspectable const& sender, auto&&)
+        {
+            if (!state->Held)
             {
                 sender.as<xaml::DispatcherTimer>().Stop();
                 keep();
@@ -1320,30 +1575,36 @@ namespace winrt::midisequencer::implementation
             rest.Start();
         });
 
-        slider.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler([held](auto&&, auto&&)
+        slider.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler([state](auto&&, auto&&)
         {
-            *held = true;
+            state->Held = true;
         })), true);
 
-        auto const letGo = winrt::box_value(input::PointerEventHandler([held, rest, keep](auto&&, auto&&)
+        auto const letGo = winrt::box_value(input::PointerEventHandler([state, rest, keep](auto&&, auto&&)
         {
-            *held = false;
+            state->Held = false;
             rest.Stop();
             keep();
         }));
 
         slider.AddHandler(xaml::UIElement::PointerReleasedEvent(), letGo, true);
         slider.AddHandler(xaml::UIElement::PointerCaptureLostEvent(), letGo, true);
+        slider.Unloaded([state, rest, keep](auto&&, auto&&)
+        {
+            state->Held = false;
+            rest.Stop();
+            keep();
+        });
 
         return slider;
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddMelodySettings(controls::StackPanel const& body, seq::Clip const& clip, std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
+    void ClipEditorController::AddMelodySettings(controls::StackPanel const& body, seq::Clip const& clip, std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
     {
         auto const& generator = *clip.Generator;
-        auto const secondary = BrushFor(m_palette.Text3);
-        auto const strong = BrushFor(m_palette.Text2);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
+        auto const strong = App().BrushFor(App().m_palette.Text2);
 
         controls::Grid layout{};
         layout.ColumnSpacing(20);
@@ -1406,7 +1667,7 @@ namespace winrt::midisequencer::implementation
             form.Children().Append(grid);
         }
 
-        form.Children().Append(MakeChordTonesSwitch(generator, edit));
+        form.Children().Append(App().MakeChordTonesSwitch(generator, edit));
 
         auto const numberBox = [&](wchar_t const* nameKey, double minimum, double maximum, double value, std::optional<bool> note, std::function<void(seq::GeneratorSettings&, double)> apply)
         {
@@ -1436,7 +1697,7 @@ namespace winrt::midisequencer::implementation
 
         // How busy, and how much it keeps from the pass before, as sliders.
         auto const clipId = clip.Id;
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
 
         heading(L"GeneratorBusy");
         auto busyValue = Text(winrt::hstring{}, strong);
@@ -1444,6 +1705,8 @@ namespace winrt::midisequencer::implementation
         {
             edit([value](seq::GeneratorSettings& edited) { edited.Busy = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 100L)); });
         });
+        AttachGeneratorControllerMenu(busy, seq::GeneratorControlBusy);
+        AttachGeneratorControllerMenu(key, seq::GeneratorControlKey);
         pair(busy, busyValue, nullptr);
 
         heading(L"GeneratorKeep");
@@ -1472,12 +1735,12 @@ namespace winrt::midisequencer::implementation
         }
 
         controls::Button makeNotes{};
-        makeNotes.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
+        makeNotes.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
         makeNotes.Content(winrt::box_value(res::GetString(L"GeneratorMakeNotesFromPasses")));
         makeNotes.Margin(xaml::Thickness{ 0, 8, 0, 0 });
         makeNotes.Click([weak, clipId](auto&&, auto&&)
         {
-            if (auto s = weak.get(); s && s->m_editorClipId == clipId)
+            if (auto s = weak.get(); s && s->ClipId() == clipId)
             {
                 s->MakeNotesFromPattern();
             }
@@ -1486,7 +1749,7 @@ namespace winrt::midisequencer::implementation
 
         controls::Border formEdge{};
         formEdge.BorderThickness(xaml::Thickness{ 0, 0, 1, 0 });
-        formEdge.BorderBrush(BrushFor(m_palette.Divider));
+        formEdge.BorderBrush(App().BrushFor(App().m_palette.Divider));
         formEdge.Padding(xaml::Thickness{ 0, 0, 20, 0 });
         formEdge.Child(form);
         Place(layout, formEdge, 0, 0);
@@ -1551,10 +1814,10 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                auto const& meter = s->m_doc.Meter.empty() ? seq::MeterChange{} : s->m_doc.Meter.front();
-                auto const playing = s->m_engine != nullptr && s->m_engine->IsPlaying() && s->m_editorPlayhead >= 0 && s->m_editorPass % 4 == pass;
+                auto const& meter = s->App().m_doc.Meter.empty() ? seq::MeterChange{} : s->App().m_doc.Meter.front();
+                auto const playing = s->App().m_engine != nullptr && s->App().m_engine->IsPlaying() && s->m_editorPlayhead >= 0 && s->m_editorPass % 4 == pass;
 
-                seq::DrawRoll(ds, width, height, *notes, length, seq::TicksPerBar(meter), seq::TicksPerBeat(meter), low, high, 0.0f, color, playing ? s->m_editorPlayhead : -1, s->m_palette);
+                seq::DrawRoll(ds, width, height, *notes, length, seq::TicksPerBar(meter), seq::TicksPerBeat(meter), low, high, 0.0f, color, playing ? s->m_editorPlayhead : -1, s->App().m_palette);
             });
 
             canvas.Height(PassRollHeight);
@@ -1563,7 +1826,7 @@ namespace winrt::midisequencer::implementation
             controls::Border frame{};
             frame.CornerRadius(xaml::CornerRadius{ 4, 4, 4, 4 });
             frame.BorderThickness(xaml::Thickness{ 1 });
-            frame.BorderBrush(BrushFor(m_palette.StrokeStrong));
+            frame.BorderBrush(App().BrushFor(App().m_palette.StrokeStrong));
             frame.Child(canvas);
             Place(row, frame, 0, 1);
 
@@ -1577,18 +1840,18 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- edits
 
     _Use_decl_annotations_
-    void MainWindow::EditGenerator(std::wstring const& name, std::function<void(seq::GeneratorSettings&)> const& edit) noexcept
+    seq::UndoStepHandle ClipEditorController::EditGenerator(std::wstring const& name, std::function<void(seq::GeneratorSettings&)> const& edit) noexcept
     {
         try
         {
             // Words still being typed go in first, as an edit of their own.
             FlushGeneratorText();
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || clip->Kind != seq::ClipKind::Generator || !clip->Generator.has_value())
             {
-                return;
+                return seq::NoUndoStep;
             }
 
             auto after = *clip->Generator;
@@ -1598,26 +1861,28 @@ namespace winrt::midisequencer::implementation
             if (SameGenerator(*clip->Generator, after))
             {
                 UpdateGeneratorPanel();
-                return;
+                return seq::NoUndoStep;
             }
 
-            if (m_readOnly)
+            if (App().m_readOnly)
             {
-                ShowMessage(res::GetString(L"ReadOnlyEdit"));
+                App().ShowMessage(res::GetString(L"ReadOnlyEdit"));
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeClipGeneratorChange(m_editorClipId, *clip->Generator, std::move(after)));
+            changes.push_back(seq::MakeClipGeneratorChange(ClipId(), *clip->Generator, std::move(after)));
 
-            m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
-            DocumentChanged();
+            auto const handle = App().m_undo.ApplyAndCommit(App().m_doc, name, std::move(changes));
+            App().DocumentChanged();
             RefreshEditor();
+            return handle;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the generator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the generator.")
+        return seq::NoUndoStep;
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetGeneratorType(seq::GeneratorType type) noexcept
+    void ClipEditorController::SetGeneratorType(seq::GeneratorType type) noexcept
     {
         EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [type](seq::GeneratorSettings& generator)
         {
@@ -1669,7 +1934,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the header
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorBarsChanged(controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
+    void ClipEditorController::OnGeneratorBarsChanged(controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
     {
         try
         {
@@ -1678,19 +1943,19 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const value = args.NewValue();
 
             // Only a generator has this box, and a value it lets go of as another clip opens was
             // typed for the clip before: it changes nothing.
             if (clip == nullptr || clip->Kind != seq::ClipKind::Generator || !std::isfinite(value) ||
-                (!m_generatorBarsClip.empty() && m_generatorBarsClip != m_editorClipId))
+                (!m_generatorBarsClip.empty() && m_generatorBarsClip != ClipId()))
             {
                 UpdateGeneratorToolbar();
                 return;
             }
 
-            auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
+            auto const& meter = App().m_doc.Meter.empty() ? seq::MeterChange{} : App().m_doc.Meter.front();
             auto const bars = std::clamp(std::lround(value), 1L, 16L);
             auto const length = static_cast<int64_t>(bars) * seq::TicksPerBar(meter);
 
@@ -1705,22 +1970,22 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipSettingsChange(*clip, changed));
 
-            m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(L"UndoGeneratorSettings") }, std::move(changes));
-            DocumentChanged();
+            App().m_undo.ApplyAndCommit(App().m_doc, std::wstring{ res::GetString(L"UndoGeneratorSettings") }, std::move(changes));
+            App().DocumentChanged();
             RefreshEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the generator's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the generator's length.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorStepSizeChanged(foundation::IInspectable const&, controls::SelectionChangedEventArgs const&)
+    void ClipEditorController::OnGeneratorStepSizeChanged(foundation::IInspectable const&, controls::SelectionChangedEventArgs const&)
     {
         if (m_updatingPatternUi)
         {
             return;
         }
 
-        auto const index = GeneratorStepSizeCombo().SelectedIndex();
+        auto const index = Widgets().GeneratorStepSizeCombo.SelectedIndex();
         auto const choices = StepChoices(m_stepChoicesForArp);
 
         if (index < 0 || static_cast<size_t>(index) >= choices.size())
@@ -1746,42 +2011,44 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::FillGeneratorStepSizes(bool arpeggiator) noexcept
+    void ClipEditorController::FillGeneratorStepSizes(bool arpeggiator) noexcept
     {
         try
         {
             auto const updating = m_updatingPatternUi;
             m_updatingPatternUi = true;
 
-            GeneratorStepSizeCombo().Items().Clear();
+            Widgets().GeneratorStepSizeCombo.Items().Clear();
 
             for (auto const ticks : StepChoices(arpeggiator))
             {
-                GeneratorStepSizeCombo().Items().Append(winrt::box_value(res::GetString(L"PatternStepSize" + std::to_wstring(ticks))));
+                midiapp::AppendChoice(Widgets().GeneratorStepSizeCombo.Items(), res::GetString(L"PatternStepSize" + std::to_wstring(ticks)));
             }
 
+            // Wide enough for the longest choice (Whole note triplet, Chip 1/256).
+            dialogparts::FitComboToChoices(Widgets().GeneratorStepSizeCombo, 96.0);
             m_stepChoicesForArp = arpeggiator;
             m_updatingPatternUi = updating;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to list the step sizes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the step sizes.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorSameClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnGeneratorSameClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [](seq::GeneratorSettings& generator) { generator.ChangesEachPass = false; });
         UpdateGeneratorToolbar();
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorChangesClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnGeneratorChangesClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [](seq::GeneratorSettings& generator) { generator.ChangesEachPass = true; });
         UpdateGeneratorToolbar();
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorSeedKeyDown(foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
+    void ClipEditorController::OnGeneratorSeedKeyDown(foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
     {
         if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
         {
@@ -1796,38 +2063,38 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorSeedCommitted(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnGeneratorSeedCommitted(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         CommitGeneratorSeed();
     }
 
-    void MainWindow::CommitGeneratorSeed() noexcept
+    seq::CommandResult ClipEditorController::CommitGeneratorSeed() noexcept
     {
         try
         {
             if (m_updatingPatternUi)
             {
-                return;
+                return seq::CommandNotAvailable(L"ClipEditorFinishField");
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Generator.has_value())
             {
-                return;
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
             }
 
             // Up to eight hex digits are the seed itself. Anything else is words, which make the
             // seed and are kept, so the box still shows them (design section 28).
-            std::wstring text{ GeneratorSeedBox().Text() };
+            std::wstring text{ Widgets().GeneratorSeedBox.Text() };
             auto const first = text.find_first_not_of(L" \t");
             text = first == std::wstring::npos ? std::wstring{} : text.substr(first, text.find_last_not_of(L" \t") - first + 1);
 
             if (text.empty())
             {
-                ShowMessage(res::GetString(L"GeneratorSeedInvalid"));
+                App().ShowMessage(res::GetString(L"GeneratorSeedInvalid"));
                 UpdateGeneratorToolbar();
-                return;
+                return seq::CommandNotAvailable(L"GeneratorSeedInvalid");
             }
 
             auto const number = seq::SeedFromHex(text);
@@ -1837,7 +2104,7 @@ namespace winrt::midisequencer::implementation
             if (seed == clip->Seed && words == clip->SeedWords)
             {
                 UpdateGeneratorToolbar();
-                return;
+                return seq::CommandDone();
             }
 
             auto changed = *clip;
@@ -1847,10 +2114,13 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipSettingsChange(*clip, changed));
 
-            m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(L"UndoSeed") }, std::move(changes));
-            DocumentChanged();
+            App().m_undo.ApplyAndCommit(App().m_doc, std::wstring{ res::GetString(L"UndoSeed") }, std::move(changes));
+            if (App().ShowRefusedEdit()) { return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The clip seed edit was refused."); }
+            App().DocumentChanged();
             RefreshEditor();
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the seed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the seed.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Changing the clip seed threw.");
     }
 }

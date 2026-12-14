@@ -84,7 +84,7 @@ namespace winrt::midipatchbay::implementation
             SavePatchDialog().IsPrimaryButtonEnabled(
                 !patchbay::SanitizeStoredString(std::wstring{ SavePatchNameBox().Text() }).empty());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to validate the patch name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to validate the patch name.")
     }
 
     _Use_decl_annotations_
@@ -186,7 +186,7 @@ namespace winrt::midipatchbay::implementation
             UpdatePatchHeader();
             UpdateTitle();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to save the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the patch.")
     }
 
     // -------------------------------------------------------------- patch menu
@@ -290,7 +290,7 @@ namespace winrt::midipatchbay::implementation
 
             menu.ShowAt(anchor);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the patch menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the patch menu.")
     }
 
     winrt::fire_and_forget MainWindow::ShowDeletePatchDialogAsync()
@@ -326,7 +326,7 @@ namespace winrt::midipatchbay::implementation
                 ShowStatus(library.LastErrorMessage(), controls::InfoBarSeverity::Error);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to delete the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the patch.")
     }
 
     // ------------------------------------------------------- endpoint palette
@@ -370,7 +370,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to collect remembered endpoints.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to collect remembered endpoints.")
 
         return remembered;
     }
@@ -488,7 +488,7 @@ namespace winrt::midipatchbay::implementation
 
             menu.ShowAt(anchor);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the endpoint palette.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the endpoint palette.")
     }
 
     _Use_decl_annotations_
@@ -507,7 +507,7 @@ namespace winrt::midipatchbay::implementation
 
             AddRememberedEndpointToPatch(added, center);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add the endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the endpoint.")
     }
 
     _Use_decl_annotations_
@@ -575,7 +575,7 @@ namespace winrt::midipatchbay::implementation
                 m_canvas.BringIntoView(addedId);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add the endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the endpoint.")
     }
 
     // ------------------------------------------------------- create a loopback
@@ -602,7 +602,7 @@ namespace winrt::midipatchbay::implementation
             CreateLoopbackDialog().IsPrimaryButtonEnabled(
                 !patchbay::SanitizeStoredString(std::wstring{ LoopbackNameBox().Text() }).empty());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to validate the loopback name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to validate the loopback name.")
     }
 
     winrt::fire_and_forget MainWindow::ShowCreateLoopbackDialogAsync()
@@ -739,7 +739,7 @@ namespace winrt::midipatchbay::implementation
             ShowStatus(resources::FormatString(L"StatusLoopbackCreatedFormat", name),
                 controls::InfoBarSeverity::Success);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to create the loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the loopback.")
     }
 
     // --------------------------------------------- remove what is selected
@@ -853,7 +853,7 @@ namespace winrt::midipatchbay::implementation
             m_canvas.ClearSelection();
             CommitChange(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to remove the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove the selection.")
     }
 
     // ---------------------------------------------------------- test and menus
@@ -885,7 +885,7 @@ namespace winrt::midipatchbay::implementation
                 ShowLiveRouting(shown);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to turn live routing on or off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn live routing on or off.")
     }
 
     _Use_decl_annotations_
@@ -968,7 +968,7 @@ namespace winrt::midipatchbay::implementation
 
             menu.ShowAt(anchor);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the test menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the test menu.")
     }
 
     _Use_decl_annotations_
@@ -1131,7 +1131,7 @@ namespace winrt::midipatchbay::implementation
 
             menu.ShowAt(CanvasScroller(), options);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the menu.")
     }
 
     _Use_decl_annotations_
@@ -1196,6 +1196,6 @@ namespace winrt::midipatchbay::implementation
             ShowStatus(resources::FormatString(L"ErrorToolNotFoundFormat", toolExeName),
                 controls::InfoBarSeverity::Warning);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to launch a tool.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to launch a tool.")
     }
 }

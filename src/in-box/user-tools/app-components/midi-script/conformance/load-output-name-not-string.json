@@ -1,0 +1,10 @@
+{
+  "script": "load-output-name-not-string.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "A list with a number in it isn't a list of names",
+      "loadError": "outputs has to be a list of names"
+    }
+  ]
+}

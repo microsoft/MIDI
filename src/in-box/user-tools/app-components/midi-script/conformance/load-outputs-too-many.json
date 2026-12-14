@@ -1,0 +1,10 @@
+{
+  "script": "load-outputs-too-many.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "65 outputs is a load error",
+      "loadError": "outputs needs 1 to 64 names"
+    }
+  ]
+}

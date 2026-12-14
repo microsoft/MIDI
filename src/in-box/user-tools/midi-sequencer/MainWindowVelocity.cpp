@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
@@ -29,6 +30,26 @@ namespace winrt::midisequencer::implementation
         // How near an edge of the band picks it up, and how far a wheel notch moves the band: 10%.
         constexpr float GripReach = 6.0f;
         constexpr int32_t WheelMove = 6554;
+
+        struct VelocityHit
+        {
+            int Grip{};
+            bool Jump{};
+        };
+
+        VelocityHit HitVelocityBand(_In_ float width, _In_ float height, _In_ float x, _In_ float y,
+            _In_ uint16_t low, _In_ uint16_t high) noexcept
+        {
+            auto const top = seq::VelocityY(height, std::max(low, high));
+            auto const bottom = seq::VelocityY(height, std::min(low, high));
+            auto const middle = (top + bottom) / 2.0f;
+            auto const reach = std::min(GripReach, (bottom - top) / 3.0f);
+            if (x >= width - seq::VelocityGripRoom) { return { y <= middle ? 1 : 0, false }; }
+            if (std::abs(y - top) <= reach && y <= middle) { return { 1, false }; }
+            if (std::abs(y - bottom) <= reach) { return { 0, false }; }
+            if (y > top && y < bottom) { return { 2, false }; }
+            return { y < top ? 1 : 0, true };
+        }
 
         // Each shape's name, in VelocityShape's order. What it does is the same key with "Tip".
         constexpr std::array<wchar_t const*, 17> ShapeKeys{
@@ -65,11 +86,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddVelocity(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddVelocity(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const section = AddGeneratorSection(panel, L"GeneratorVelocity");
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
 
         // The ways this type sets velocity, its own first. Playing loud and soft as learned needs
         // a clip that said how loud; with none, it plays by surprise, and that chip is lit.
@@ -126,7 +147,7 @@ namespace winrt::midisequencer::implementation
         auto drawing = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -155,7 +176,7 @@ namespace winrt::midisequencer::implementation
                 high = drag.High;
             }
 
-            seq::DrawVelocities(ds, width, height, notes, steps, settings.StepTicks, low, high, s->PlayingGeneratorStep(*found), color, s->m_palette);
+            seq::DrawVelocities(ds, width, height, notes, steps, settings.StepTicks, low, high, s->PlayingGeneratorStep(*found), color, s->App().m_palette);
         });
 
         drawing.Width(DrawingWidth);
@@ -165,13 +186,27 @@ namespace winrt::midisequencer::implementation
         drawing.HorizontalAlignment(xaml::HorizontalAlignment::Left);
         automation::AutomationProperties::SetName(drawing, res::GetString(L"GeneratorVelocityBand"));
         controls::ToolTipService::SetToolTip(drawing, winrt::box_value(res::GetString(L"GeneratorVelocityBand")));
+        AttachEditorStatusHints(drawing, [weak](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || !clip->Generator || view->App().m_readOnly) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const& settings = *clip->Generator;
+            auto const hit = HitVelocityBand(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()),
+                context.Position.X, context.Position.Y, settings.VelocityLow, settings.VelocityHigh);
+            return seq::status::Hints{
+                seq::status::Gesture(L"ActionHintDrag", hit.Grip == 2 ? L"ActionHintMoveVelocityBand" : L"ActionHintResizeVelocityBand"),
+                seq::status::Gesture(L"ActionHintWheel", L"ActionHintMoveVelocityBand")
+            };
+        });
 
         drawing.PointerPressed([weak](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
-            if (found == nullptr || !found->Generator.has_value() || s->m_readOnly)
+            if (found == nullptr || !found->Generator.has_value() || s->App().m_readOnly)
             {
                 return;
             }
@@ -190,34 +225,13 @@ namespace winrt::midisequencer::implementation
             drag.High = drag.StartHigh;
             drag.From = seq::VelocityAtY(height, y);
 
-            auto const top = seq::VelocityY(height, drag.StartHigh);
-            auto const bottom = seq::VelocityY(height, drag.StartLow);
-            auto const middle = (top + bottom) / 2.0f;
-
             // On the grips at the right, the nearer edge. Elsewhere, near an edge picks up that
             // edge, inside the band moves the whole band, and outside it the nearer edge jumps
             // there. Near is a third of a narrow band at most, so its middle can still be moved.
-            auto const reach = std::min(GripReach, (bottom - top) / 3.0f);
-
-            if (point.X >= static_cast<float>(canvas.ActualWidth()) - seq::VelocityGripRoom)
+            auto const hit = HitVelocityBand(static_cast<float>(canvas.ActualWidth()), height, point.X, y, drag.StartLow, drag.StartHigh);
+            drag.Grip = hit.Grip;
+            if (hit.Jump)
             {
-                drag.Grip = y <= middle ? 1 : 0;
-            }
-            else if (std::abs(y - top) <= reach && y <= middle)
-            {
-                drag.Grip = 1;
-            }
-            else if (std::abs(y - bottom) <= reach)
-            {
-                drag.Grip = 0;
-            }
-            else if (y > top && y < bottom)
-            {
-                drag.Grip = 2;
-            }
-            else
-            {
-                drag.Grip = y < top ? 1 : 0;
                 (drag.Grip == 0 ? drag.Low : drag.High) = WholePercent(drag.From);
             }
 
@@ -299,7 +313,7 @@ namespace winrt::midisequencer::implementation
             auto s = weak.get();
             args.Handled(true);
 
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -333,11 +347,12 @@ namespace winrt::midisequencer::implementation
 
         // The same edges as boxes, in percent, for the keyboard and a screen reader. A box keeps its
         // focus as it changes the range, since only the drawing changes with it.
+        auto const defer = DeferClipEditorAction();
         auto const percentBox = [&](wchar_t const* nameKey, uint16_t value, bool lowest)
         {
             auto box = MakeGeneratorNumberBox(res::GetString(nameKey), 0, 100, Percent(value), false);
             box.Width(110);
-            box.ValueChanged([weak, lowest, clipId = clip.Id](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
+            box.ValueChanged([weak, lowest, defer](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
             {
                 auto s = weak.get();
                 auto const newValue = args.NewValue();
@@ -351,16 +366,15 @@ namespace winrt::midisequencer::implementation
 
                 // After the box's own event, since the boxes are set again to match. A box that lets
                 // go of its value as another clip opens changes nothing: the range was this clip's.
-                s->DispatcherQueue().TryEnqueue([weak, lowest, velocity, clipId]()
+                defer([lowest, velocity](ClipEditorController& window)
                 {
-                    auto window = weak.get();
-                    auto const found = window && window->m_editorClipId == clipId ? seq::FindClip(window->m_doc, clipId) : nullptr;
+                    auto const found = seq::FindClip(window.App().m_doc, window.ClipId());
 
                     if (found != nullptr && found->Generator.has_value())
                     {
                         auto const low = std::min(found->Generator->VelocityLow, found->Generator->VelocityHigh);
                         auto const high = std::max(found->Generator->VelocityLow, found->Generator->VelocityHigh);
-                        window->SetGeneratorVelocity(lowest ? velocity : low, lowest ? high : velocity);
+                        window.SetGeneratorVelocity(lowest ? velocity : low, lowest ? high : velocity);
                     }
                 });
             });
@@ -368,7 +382,7 @@ namespace winrt::midisequencer::implementation
             return box;
         };
 
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         m_velocityLowBox = percentBox(L"GeneratorVelocityFrom", std::min(generator.VelocityLow, generator.VelocityHigh), true);
         m_velocityHighBox = percentBox(L"GeneratorVelocityTo", std::max(generator.VelocityLow, generator.VelocityHigh), false);
 
@@ -382,7 +396,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetGeneratorVelocity(uint16_t low, uint16_t high) noexcept
+    void ClipEditorController::SetGeneratorVelocity(uint16_t low, uint16_t high) noexcept
     {
         try
         {
@@ -395,7 +409,7 @@ namespace winrt::midisequencer::implementation
             });
 
             // The boxes follow what was kept: a lowest typed above the highest swaps them.
-            auto const found = seq::FindClip(m_doc, m_editorClipId);
+            auto const found = seq::FindClip(App().m_doc, ClipId());
 
             if (found != nullptr && found->Generator.has_value() && m_velocityLowBox != nullptr && m_velocityHighBox != nullptr)
             {
@@ -405,6 +419,6 @@ namespace winrt::midisequencer::implementation
                 m_velocityHighBox.Value(Percent(std::max(found->Generator->VelocityLow, found->Generator->VelocityHigh)));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the velocity range.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the velocity range.")
     }
 }

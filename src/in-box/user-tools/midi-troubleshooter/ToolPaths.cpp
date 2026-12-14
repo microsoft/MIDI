@@ -82,7 +82,7 @@ namespace miditroubleshooter
                     return CombinePath(programFiles.get(), LR"(Windows MIDI Services\Tools)");
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to resolve the Program Files tools folder.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the Program Files tools folder.")
 
             return {};
         }
@@ -98,7 +98,7 @@ namespace miditroubleshooter
                     return CombinePath(programFiles.get(), LR"(Windows MIDI Services\Collect MIDI Logs)");
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to resolve the Collect MIDI Logs folder.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the Collect MIDI Logs folder.")
 
             return {};
         }
@@ -115,7 +115,7 @@ namespace miditroubleshooter
                     return ExpandEnvironment(value.value());
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read a registered tool path.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read a registered tool path.")
 
             return {};
         }
@@ -199,7 +199,7 @@ namespace miditroubleshooter
                     }
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to resolve the external tool paths.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the external tool paths.")
 
             g_locations = locations;
             g_locationsResolved = true;
@@ -237,7 +237,7 @@ namespace miditroubleshooter
                 }
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to resolve the executable folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the executable folder.")
 
         return {};
     }
@@ -264,7 +264,7 @@ namespace miditroubleshooter
 
             return CombinePath(windowsFolder, L"System32");
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to resolve the system folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the system folder.")
 
         return {};
     }

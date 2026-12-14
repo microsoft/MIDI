@@ -7,41 +7,11 @@
 
 #include "pch.h"
 #include "CommandLineOptions.h"
+#include "MidiAppCommandLine.h"
 
 namespace midibluetoothsetup
 {
-    namespace
-    {
-        bool IsSwitch(std::wstring const& argument, std::wstring_view const name) noexcept
-        {
-            if (argument.size() < 2)
-            {
-                return false;
-            }
-
-            if (argument[0] != L'-' && argument[0] != L'/')
-            {
-                return false;
-            }
-
-            auto body = std::wstring_view{ argument }.substr(1);
-
-            if (!body.empty() && body[0] == L'-')
-            {
-                body = body.substr(1);
-            }
-
-            if (body.size() != name.size())
-            {
-                return false;
-            }
-
-            return ::CompareStringOrdinal(
-                body.data(), static_cast<int>(body.size()),
-                name.data(), static_cast<int>(name.size()),
-                TRUE) == CSTR_EQUAL;
-        }
-    }
+    using ::midiapp::commandline::IsSwitchNamed;
 
     CommandLineOptions CommandLineOptions::Parse(std::vector<std::wstring> const& arguments) noexcept
     {
@@ -58,13 +28,13 @@ namespace midibluetoothsetup
                     continue;
                 }
 
-                if (IsSwitch(argument, L"?") || IsSwitch(argument, L"h") || IsSwitch(argument, L"help"))
+                if (IsSwitchNamed(argument, L"?") || IsSwitchNamed(argument, L"h") || IsSwitchNamed(argument, L"help"))
                 {
                     options.ShowHelp = true;
                     continue;
                 }
 
-                if (IsSwitch(argument, L"configfile"))
+                if (IsSwitchNamed(argument, L"configfile"))
                 {
                     if (i + 1 >= arguments.size() || arguments[i + 1].empty())
                     {
@@ -97,29 +67,6 @@ namespace midibluetoothsetup
 
     CommandLineOptions CommandLineOptions::ParseProcessCommandLine() noexcept
     {
-        std::vector<std::wstring> arguments{};
-
-        try
-        {
-            int count{ 0 };
-
-            auto const argv = ::CommandLineToArgvW(::GetCommandLineW(), &count);
-
-            if (argv != nullptr)
-            {
-                // index 0 is the executable
-                for (int i = 1; i < count; i++)
-                {
-                    arguments.emplace_back(argv[i]);
-                }
-
-                ::LocalFree(argv);
-            }
-        }
-        catch (...)
-        {
-        }
-
-        return Parse(arguments);
+        return Parse(::midiapp::commandline::ProcessArguments());
     }
 }

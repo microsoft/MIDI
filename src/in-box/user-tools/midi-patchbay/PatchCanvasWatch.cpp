@@ -76,7 +76,7 @@ namespace midipatchbay
                 controls::ToolTipService::SetToolTip(root, winrt::box_value(tip));
                 xaml::Automation::AutomationProperties::SetName(root, tip);
 
-                root.PointerPressed([this, number](auto&&, input::PointerRoutedEventArgs const& args)
+                root.PointerPressed(Guarded([this, number](auto&&, input::PointerRoutedEventArgs const& args)
                     {
                         args.Handled(true);
 
@@ -84,7 +84,7 @@ namespace midipatchbay
                         {
                             m_callbacks.WatchMarkClicked(number);
                         }
-                    });
+                    }));
 
                 root.Visibility(xaml::Visibility::Collapsed);
 
@@ -96,7 +96,7 @@ namespace midipatchbay
 
             RedrawWatchMarks();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show which connections are watched.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which connections are watched.")
     }
 
     void PatchCanvas::RedrawWatchMarks() noexcept
@@ -135,6 +135,6 @@ namespace midipatchbay
                 dot.Root.Visibility(xaml::Visibility::Visible);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to place the watched connections' dots.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place the watched connections' dots.")
     }
 }

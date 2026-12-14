@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorKinds.h"
 #include "GeneratorListen.h"
@@ -67,10 +68,9 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddListenSource(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddListenSource(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
-        auto const weak = get_weak();
         auto const listening = generator.ListenTo != seq::ListenKind::None && !generator.ListenId.empty();
 
         // The tracks, then the clips, under a heading each. Any clip but this one, and any track,
@@ -78,7 +78,7 @@ namespace winrt::midisequencer::implementation
         auto choices = std::make_shared<std::vector<SourceChoice>>();
 
         controls::ComboBox sources{};
-        sources.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallComboStyle")).as<xaml::Style>());
+        sources.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallComboStyle")).as<xaml::Style>());
         sources.MinWidth(220);
         sources.MaxWidth(260);
         automation::AutomationProperties::SetName(sources, res::GetString(L"ListenPick"));
@@ -106,18 +106,16 @@ namespace winrt::midisequencer::implementation
             choices->push_back(SourceChoice{});
         };
 
+        // Its value is its place in the list, which is also its place in choices.
         auto const choice = [&](std::wstring const& name, seq::ListenKind kind, std::wstring const& id)
         {
-            controls::ComboBoxItem item{};
-            item.Content(winrt::box_value(winrt::hstring{ name }));
-            automation::AutomationProperties::SetName(item, winrt::hstring{ name });
-            sources.Items().Append(item);
+            midiapp::AppendChoice(sources.Items(), name);
             choices->push_back(SourceChoice{ kind, id });
         };
 
         heading(L"ListenTracks");
 
-        seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
+        seq::ForEachTrack(App().m_doc, [&](seq::Track const& track, size_t)
         {
             if (!track.IsFolder)
             {
@@ -129,7 +127,7 @@ namespace winrt::midisequencer::implementation
 
         heading(L"ListenClips");
 
-        for (auto const& candidate : m_doc.Clips)
+        for (auto const& candidate : App().m_doc.Clips)
         {
             if (candidate.Id != clip.Id)
             {
@@ -147,7 +145,7 @@ namespace winrt::midisequencer::implementation
 
             if (listening ? (candidate.Kind == generator.ListenTo && candidate.Id == generator.ListenId)
                 : (generator.LearnFrom == seq::LearnSource::Clip && candidate.Kind == seq::ListenKind::Clip && !generator.LearnedFrom.empty() &&
-                    seq::FindClip(m_doc, candidate.Id) != nullptr && seq::FindClip(m_doc, candidate.Id)->Name == generator.LearnedFrom))
+                    seq::FindClip(App().m_doc, candidate.Id) != nullptr && seq::FindClip(App().m_doc, candidate.Id)->Name == generator.LearnedFrom))
             {
                 picked = static_cast<int32_t>(i);
             }
@@ -191,7 +189,8 @@ namespace winrt::midisequencer::implementation
         m_listenSources = sources;
 
         // Set after the list shows what's picked, so only a pick made here learns.
-        sources.SelectionChanged([weak, choices](foundation::IInspectable const& sender, auto&&)
+        auto const defer = DeferClipEditorAction();
+        sources.SelectionChanged([defer, choices](foundation::IInspectable const& sender, auto&&)
         {
             auto const index = sender.as<controls::ComboBox>().SelectedIndex();
 
@@ -203,25 +202,16 @@ namespace winrt::midisequencer::implementation
             // Learning builds the panel again, so it waits for the list's own event to finish.
             auto const chosen = (*choices)[static_cast<size_t>(index)];
 
-            if (auto s = weak.get())
-            {
-                s->DispatcherQueue().TryEnqueue([weak, chosen]()
-                {
-                    if (auto window = weak.get())
-                    {
-                        window->LearnFromSource(chosen.Kind, chosen.Id);
-                    }
-                });
-            }
+            defer([chosen](ClipEditorController& window) { window.LearnFromSource(chosen.Kind, chosen.Id); });
         });
 
         // Learn again, from the source picked.
         controls::Button learn{};
-        learn.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
+        learn.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
         learn.Content(winrt::box_value(res::GetString(L"LearnButton")));
         learn.IsEnabled(picked >= 0);
         learn.VerticalAlignment(xaml::VerticalAlignment::Center);
-        learn.Click([weak, choices, sources](auto&&, auto&&)
+        learn.Click([defer, choices, sources](auto&&, auto&&)
         {
             auto const index = sources.SelectedIndex();
 
@@ -232,15 +222,9 @@ namespace winrt::midisequencer::implementation
 
             auto const chosen = (*choices)[static_cast<size_t>(index)];
 
-            if (auto s = weak.get(); s && chosen.Kind != seq::ListenKind::None)
+            if (chosen.Kind != seq::ListenKind::None)
             {
-                s->DispatcherQueue().TryEnqueue([weak, chosen]()
-                {
-                    if (auto window = weak.get())
-                    {
-                        window->LearnFromSource(chosen.Kind, chosen.Id);
-                    }
-                });
+                defer([chosen](ClipEditorController& window) { window.LearnFromSource(chosen.Kind, chosen.Id); });
             }
         });
 
@@ -269,7 +253,7 @@ namespace winrt::midisequencer::implementation
         line.Height(14);
         line.Margin(xaml::Thickness{ 4, 0, 4, 0 });
         line.VerticalAlignment(xaml::VerticalAlignment::Center);
-        line.Background(BrushFor(m_palette.StrokeStrong));
+        line.Background(App().BrushFor(App().m_palette.StrokeStrong));
 
         controls::StackPanel row{};
         row.Orientation(controls::Orientation::Horizontal);
@@ -281,25 +265,25 @@ namespace winrt::midisequencer::implementation
         panel.Children().Append(row);
 
         // What it learned from, or is listening to.
-        auto const name = seq::ListenSourceName(m_doc, generator.ListenTo, generator.ListenId);
+        auto const name = seq::ListenSourceName(App().m_doc, generator.ListenTo, generator.ListenId);
 
         if (seq::ListensEachPass(generator) && !name.empty())
         {
-            panel.Children().Append(Text(res::FormatString(L"ListeningToFormat", name), BrushFor(m_palette.Text2)));
+            panel.Children().Append(Text(res::FormatString(L"ListeningToFormat", name), App().BrushFor(App().m_palette.Text2)));
         }
         else if ((generator.Type != seq::GeneratorType::Learn || generator.LearnFrom == seq::LearnSource::Clip) && !generator.LearnedFrom.empty() &&
             (!generator.Learned.empty() || generator.Type == seq::GeneratorType::Life || generator.Type == seq::GeneratorType::LifeDrums))
         {
-            panel.Children().Append(Text(res::FormatString(L"LearnedFromFormat", generator.LearnedFrom), BrushFor(m_palette.Text2)));
+            panel.Children().Append(Text(res::FormatString(L"LearnedFromFormat", generator.LearnedFrom), App().BrushFor(App().m_palette.Text2)));
         }
     }
 
     _Use_decl_annotations_
-    void MainWindow::LearnFromSource(seq::ListenKind kind, std::wstring const& id) noexcept
+    void ClipEditorController::LearnFromSource(seq::ListenKind kind, std::wstring const& id) noexcept
     {
         try
         {
-            auto const self = seq::FindClip(m_doc, m_editorClipId);
+            auto const self = seq::FindClip(App().m_doc, ClipId());
 
             if (self == nullptr || !self->Generator.has_value() || kind == seq::ListenKind::None)
             {
@@ -311,7 +295,7 @@ namespace winrt::midisequencer::implementation
             // listening can hear it when it plays, and what was learned before stays.
             auto const& generator = *self->Generator;
             auto const life = generator.Type == seq::GeneratorType::Life || generator.Type == seq::GeneratorType::LifeDrums;
-            auto const name = seq::ListenSourceName(m_doc, kind, id);
+            auto const name = seq::ListenSourceName(App().m_doc, kind, id);
 
             std::vector<seq::LearnedNote> learned{};
             std::vector<seq::LifeCell> start{};
@@ -321,7 +305,7 @@ namespace winrt::midisequencer::implementation
             {
                 auto const columns = static_cast<int32_t>(std::clamp<int64_t>(seq::GeneratorStepCount(*self), 1, seq::MaximumGeneratorSteps));
                 auto const rows = static_cast<int32_t>(std::max<size_t>(1, seq::LifeRowNotes(generator).size()));
-                auto const cells = seq::HeardCells(generator, seq::HearOnce(m_doc, *self, kind, id), columns);
+                auto const cells = seq::HeardCells(generator, seq::HearOnce(App().m_doc, *self, kind, id), columns);
                 heard = cells.size() >= 2;
 
                 // On the board as it starts now, scattered or drawn.
@@ -335,13 +319,13 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
-                learned = seq::LearnOnce(m_doc, generator.StepTicks, kind, id);
+                learned = seq::LearnOnce(App().m_doc, generator.StepTicks, kind, id);
                 heard = learned.size() >= 2;
             }
 
             if (!heard)
             {
-                ShowMessage(res::GetString(L"LearnNeedsNotes"));
+                App().ShowMessage(res::GetString(L"LearnNeedsNotes"));
             }
 
             EditGenerator(std::wstring{ res::GetString(L"UndoLearn") }, [kind, id, name, life, heard, learned = std::move(learned), start = std::move(start)](seq::GeneratorSettings& edited)
@@ -373,11 +357,11 @@ namespace winrt::midisequencer::implementation
                 m_listenSources.Focus(xaml::FocusState::Programmatic);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to learn from a clip or a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to learn from a clip or a track.")
     }
 
     _Use_decl_annotations_
-    int64_t MainWindow::ListenPassStart(seq::Clip const& clip, uint64_t pass) const noexcept
+    int64_t ClipEditorController::ListenPassStart(seq::Clip const& clip, uint64_t pass) const noexcept
     {
         // Where the clip's first placement puts the pass, for a source that's a track; a clip is
         // heard side by side, wherever it plays.
@@ -386,7 +370,7 @@ namespace winrt::midisequencer::implementation
 
         try
         {
-            seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
+            seq::ForEachTrack(App().m_doc, [&](seq::Track const& track, size_t)
             {
                 for (auto const& placement : track.Timeline)
                 {
@@ -408,7 +392,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    seq::GeneratorSettings MainWindow::ShownPassSettings(seq::Clip const& clip, uint64_t pass) const
+    seq::GeneratorSettings ClipEditorController::ShownPassSettings(seq::Clip const& clip, uint64_t pass) const
     {
         auto settings = *clip.Generator;
 
@@ -416,7 +400,7 @@ namespace winrt::midisequencer::implementation
         // Evolve carry what they heard from pass to pass instead: ShownPassHearing.
         if (seq::ListensEachPass(settings) && !seq::CarriesHearing(settings.Type))
         {
-            seq::ListenContext const listen{ &m_doc, nullptr };
+            seq::ListenContext const listen{ &App().m_doc, nullptr };
 
             if (auto heard = seq::HeardBefore(listen, clip, ListenPassStart(clip, pass), pass).Learned; heard.size() >= 2)
             {
@@ -428,14 +412,14 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    seq::PassHearing MainWindow::ShownPassHearing(seq::Clip const& clip, uint64_t pass) const
+    seq::PassHearing ClipEditorController::ShownPassHearing(seq::Clip const& clip, uint64_t pass) const
     {
         if (!clip.Generator.has_value() || !seq::CarriesHearing(clip.Generator->Type))
         {
             return {};
         }
 
-        seq::ListenContext const listen{ &m_doc, nullptr };
+        seq::ListenContext const listen{ &App().m_doc, nullptr };
         return seq::MakePassHearing(listen, clip, ListenPassStart(clip, pass), pass);
     }
 }

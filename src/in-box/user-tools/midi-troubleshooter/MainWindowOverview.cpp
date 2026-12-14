@@ -76,7 +76,7 @@ namespace winrt::miditroubleshooter::implementation
 
                 item.InfoBadge(badge);
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set a navigation dot.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to set a navigation dot.")
         }
     }
 
@@ -121,7 +121,7 @@ namespace winrt::miditroubleshooter::implementation
 
             winrt::get_self<OverviewPanel>(OverviewPagePanel())->Initialize(std::move(host));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up the overview page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the overview page.")
     }
 
     void MainWindow::RunStartupChecks() noexcept
@@ -141,7 +141,7 @@ namespace winrt::miditroubleshooter::implementation
             RefreshCrashSummaryAsync();
             winrt::get_self<SystemSettingsPanel>(SystemSettingsPagePanel())->Refresh();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to start the overview checks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the overview checks.")
     }
 
     _Use_decl_annotations_
@@ -175,7 +175,7 @@ namespace winrt::miditroubleshooter::implementation
 
             UpdateOverview();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to summarize the system settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to summarize the system settings.")
     }
 
     winrt::fire_and_forget MainWindow::RefreshCrashSummaryAsync() noexcept
@@ -234,7 +234,7 @@ namespace winrt::miditroubleshooter::implementation
 
             UpdateOverview();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to summarize the crash dumps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to summarize the crash dumps.")
     }
 
     void MainWindow::UpdateOverview() noexcept
@@ -250,7 +250,7 @@ namespace winrt::miditroubleshooter::implementation
 
             UpdateNavigationBadges();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the overview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the overview.")
     }
 
     void MainWindow::UpdateNavigationBadges() noexcept
@@ -295,7 +295,7 @@ namespace winrt::miditroubleshooter::implementation
                 settings.Problems > 0 ? 2 :
                 settings.ToReview > 0 ? 1 : 0);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the navigation dots.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the navigation dots.")
     }
 
     _Use_decl_annotations_
@@ -311,6 +311,6 @@ namespace winrt::miditroubleshooter::implementation
                 MainNavigation().SelectedItem(item);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open a page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a page.")
     }
 }

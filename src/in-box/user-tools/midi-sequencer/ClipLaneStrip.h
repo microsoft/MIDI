@@ -82,6 +82,7 @@ namespace midisequencer
         // The selected point, which Delete removes.
         void Select(_In_ size_t lane, _In_ size_t point) noexcept;
         bool HasSelection() const noexcept { return m_selectedLane != SIZE_MAX && m_selectedPoint != SIZE_MAX; }
+        size_t SelectedLane() const noexcept { return m_selectedLane; }
         size_t SelectedPoint() const noexcept { return m_selectedPoint; }
         void ClearSelection() noexcept;
         std::optional<ClipLaneEdit> DeleteSelection();
@@ -90,6 +91,7 @@ namespace midisequencer
         size_t CurrentLane() const noexcept;
         void SetCurrentLane(_In_ size_t lane) noexcept;
         void HideKeyboardFocus() noexcept { m_keyboardFocus = false; }
+        bool HasKeyboardFocus() const noexcept { return m_keyboardFocus; }
 
         // Where to open a menu for a lane or for one of its points.
         foundation::Point LaneAnchor(_In_ size_t lane) const noexcept;

@@ -17,6 +17,7 @@
 #include "SequenceRender.h"
 #include "StringResources.h"
 #include "MixerSlots.h"
+#include "PerformanceStates.h"
 
 namespace res = ::midisequencer::resources;
 
@@ -42,36 +43,11 @@ namespace winrt::midisequencer::implementation
         // twice the time since the last point, and this much more, it jumped rather than played.
         constexpr double JumpSlackSeconds = 0.5;
 
-        bool IsControllerMessage(seq::ClipEvent const& message, uint8_t controller) noexcept
-        {
-            auto const word0 = message.Words[0];
-            auto const type = word0 >> 28;
-
-            return (type == 0x2 || type == 0x4) && ((word0 >> 20) & 0x0F) == 0xB && ((word0 >> 8) & 0x7F) == controller;
-        }
-
         // A start-up message that sets the controller, MIDI 1.0 or MIDI 2.0, as a 32-bit value.
+        // Performance states keep the same values (PerformanceStates.h).
         std::optional<uint32_t> StartupValue(seq::Track const& track, uint8_t controller) noexcept
         {
-            for (auto const& message : track.Startup)
-            {
-                if (!IsControllerMessage(message, controller))
-                {
-                    continue;
-                }
-
-                if ((message.Words[0] >> 28) == 0x2)
-                {
-                    return seq::ScaleUp(message.Words[0] & 0x7F, 7, 32);
-                }
-
-                if (message.WordCount >= 2)
-                {
-                    return message.Words[1];
-                }
-            }
-
-            return std::nullopt;
+            return seq::StartupControllerValue(track, controller);
         }
 
         seq::ClipEvent ControllerMessage(uint8_t channel, uint8_t controller, uint32_t value) noexcept
@@ -90,16 +66,7 @@ namespace winrt::midisequencer::implementation
 
         void SetStartupValue(seq::Track& track, uint8_t controller, uint32_t value)
         {
-            for (auto& message : track.Startup)
-            {
-                if (IsControllerMessage(message, controller))
-                {
-                    message = ControllerMessage(static_cast<uint8_t>((message.Words[0] >> 16) & 0x0F), controller, value);
-                    return;
-                }
-            }
-
-            track.Startup.push_back(ControllerMessage(TrackChannel(track), controller, value));
+            seq::SetStartupControllerValue(track, controller, value);
         }
 
         seq::AutomationLane* ControllerLane(seq::Track& track, uint8_t controller) noexcept
@@ -123,6 +90,61 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- showing it
 
+    xaml::FrameworkElement MainWindow::CreateMixerPane()
+    {
+        auto const panel = MixerPanel();
+        auto const legacy = EditorPanel();
+        uint32_t index{};
+        if (legacy.Children().IndexOf(panel, index))
+        {
+            legacy.Children().RemoveAt(index);
+            controls::Grid::SetRowSpan(panel, 1);
+            panel.LosingFocus([weak = get_weak()](auto&&, input::LosingFocusEventArgs const& args)
+            {
+                try
+                {
+                    if (auto strong = weak.get())
+                    {
+                        for (auto node = args.NewFocusedElement().try_as<xaml::DependencyObject>(); node;
+                            node = media::VisualTreeHelper::GetParent(node))
+                        {
+                            if (node == strong->MixerPanel()) { return; }
+                        }
+                        strong->ReleaseMixerControls();
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to release Mixer controls when focus leaves.")
+            });
+        }
+        if (panel.Parent() || media::VisualTreeHelper::GetParent(panel))
+        {
+            throw winrt::hresult_illegal_method_call();
+        }
+        SetMixerPaneShown(true);
+        return panel;
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SetMixerPaneShown(bool show) noexcept
+    {
+        try
+        {
+            if (!show)
+            {
+                CommitMixerEdit();
+                ReleaseMixerControls();
+            }
+            MixerPanel().Visibility(show ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            MixerToggle().IsChecked(show);
+            if (show)
+            {
+                if (MixerStrips().Children().Size() == 0) { RebuildMixer(); }
+                else { RefreshMixer(); }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the Mixer pane.")
+    }
+
     bool MainWindow::MixerShown() noexcept
     {
         try
@@ -131,6 +153,7 @@ namespace winrt::midisequencer::implementation
         }
         catch (...)
         {
+            LOG_CAUGHT_EXCEPTION();
             return false;
         }
     }
@@ -140,6 +163,16 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (ShellPanesReady())
+            {
+                auto result = show ? OpenShellPane(L"pane.mixer") : HideShellPane(L"pane.mixer");
+                if (!result.IsDone())
+                {
+                    MixerToggle().IsChecked(IsShellPaneOpen(L"pane.mixer"));
+                    ReportShellDialogResult(result);
+                }
+                return;
+            }
             if (!show)
             {
                 CommitMixerEdit();
@@ -160,13 +193,17 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
+                ReleaseMixerControls();
+                ++m_deviceMastersGeneration;
+                m_deviceMastersPanel = nullptr;
                 MixerStrips().Children().Clear();
                 m_mixerControls.clear();
                 m_mixerTrackIds.clear();
                 m_mixerStrips.clear();
+                std::erase_if(m_intensityViews, [](IntensityControlView const& view) { return !view.Stage; });
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide the mixer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the mixer.")
     }
 
     _Use_decl_annotations_
@@ -187,6 +224,10 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            // Track setup's start-up levels take the mixer's look too, so they're drawn again
+            // with the strips when the colors change, whether the mixer is open or not.
+            UpdateSoundSection();
+
             if (!MixerShown())
             {
                 return;
@@ -205,6 +246,9 @@ namespace winrt::midisequencer::implementation
                 });
             }
 
+            ReleaseMixerControls();
+            ++m_deviceMastersGeneration;
+            m_deviceMastersPanel = nullptr;
             MixerStrips().Children().Clear();
             m_mixerControls.clear();
             m_mixerTrackIds.clear();
@@ -230,9 +274,13 @@ namespace winrt::midisequencer::implementation
                 MixerStrips().Children().Append(empty);
             }
 
+            // Intensity and Variation, for the whole sequence (MainWindowIntensity.cpp).
+            MixerStrips().Children().Append(MakeMixerIntensityStrip());
+            RefreshDeviceMasters();
+
             UpdateMixer(m_position);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to build the mixer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the mixer.")
     }
 
     void MainWindow::RefreshMixer() noexcept
@@ -279,13 +327,177 @@ namespace winrt::midisequencer::implementation
                 ColorMixerPlate(strip, track->Color);
                 strip.Mute.IsChecked(track->Muted);
                 strip.Solo.IsChecked(track->Soloed);
+                strip.Transpose.IsChecked(track->Transpose);
+                strip.Follows.IsChecked(track->FollowsIntensity);
+                strip.Effects.IsChecked(track->Effects);
                 strip.Write.IsChecked(m_automationArmed.contains(track->Id));
                 ShowMixerOffset(strip, *track);
+                ShowMixerMuteGroup(strip, *track);
             }
+
+            // M and S as they play now, with anything held (MainWindowMuteGroups.cpp).
+            ShowHeldMuteSolo();
+            RefreshDeviceMasters();
 
             UpdateMixer(m_position);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to refresh the mixer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the mixer.")
+    }
+
+    std::vector<seq::DeviceMasterTarget> MainWindow::CurrentDeviceMasterTargets()
+    {
+        return seq::DeviceMasterTargets(m_doc, StudioInputsNow(), ChordsDestination(), [this](seq::EndpointRef const& endpoint)
+            { return m_directory ? m_directory->ResolveId(endpoint) : std::wstring{}; });
+    }
+
+    void MainWindow::RefreshDeviceMasters()
+    {
+        auto targets = CurrentDeviceMasterTargets();
+        if (m_deviceMastersPanel && m_deviceMasters.Targets() == targets) { return; }
+        m_deviceMasters.Targets(std::move(targets));
+        auto const generation = ++m_deviceMastersGeneration;
+        uint32_t oldIndex{};
+        if (m_deviceMastersPanel && MixerStrips().Children().IndexOf(m_deviceMastersPanel, oldIndex))
+        {
+            MixerStrips().Children().RemoveAt(oldIndex);
+        }
+        controls::Grid panel;
+        panel.Width(272);
+        panel.Margin(xaml::Thickness{ 10, 0, 0, 0 });
+        panel.Padding(xaml::Thickness{ 14, 6, 6, 6 });
+        panel.BorderThickness(xaml::Thickness{ 1, 0, 0, 0 });
+        panel.BorderBrush(BrushFor(m_palette.Divider));
+        panel.RowSpacing(8);
+        for (auto const height : { xaml::GridLengthHelper::Auto(), xaml::GridLengthHelper::Auto(),
+            xaml::GridLength{ 1, xaml::GridUnitType::Star } })
+        {
+            controls::RowDefinition row;
+            row.Height(height);
+            panel.RowDefinitions().Append(row);
+        }
+        controls::TextBlock title;
+        title.Text(res::GetString(L"DeviceMastersTitle"));
+        title.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+        panel.Children().Append(title);
+        controls::TextBlock warning;
+        warning.Text(res::GetString(L"DeviceMastersWarning"));
+        warning.TextWrapping(xaml::TextWrapping::Wrap);
+        warning.FontSize(11);
+        warning.Foreground(BrushFor(m_palette.Text2));
+        controls::Grid::SetRow(warning, 1);
+        panel.Children().Append(warning);
+        controls::StackPanel list;
+        list.Spacing(14);
+        for (auto const& target : m_deviceMasters.Targets())
+        {
+            controls::StackPanel item;
+            item.Spacing(4);
+            auto const summary = m_directory->Resolve(target.Endpoint);
+            auto const name = summary ? summary->Live.Name : target.Endpoint.Name;
+            std::wstring port{ res::FormatString(L"GroupChoiceFormat", static_cast<uint32_t>(target.Key.second) + 1) };
+            if (summary)
+            {
+                auto const groupName = summary->Live.GroupName(target.Key.second, false);
+                if (!groupName.empty() && groupName != name) { port += L" - " + groupName; }
+            }
+            controls::TextBlock device;
+            device.Text(name);
+            device.TextWrapping(xaml::TextWrapping::Wrap);
+            device.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+            item.Children().Append(device);
+            controls::TextBlock group;
+            group.Text(port);
+            group.TextWrapping(xaml::TextWrapping::Wrap);
+            group.Foreground(BrushFor(m_palette.Text2));
+            item.Children().Append(group);
+            controls::NumberBox value;
+            value.Header(winrt::box_value(res::GetString(L"DeviceMasterRequested")));
+            value.PlaceholderText(res::GetString(L"DeviceMasterUnknown"));
+            value.Minimum(0);
+            value.Maximum(100);
+            value.SmallChange(1);
+            value.LargeChange(10);
+            midiapp::UseTouchSpinButtons(value);
+            auto const requested = m_deviceMasters.Requested(target.Key);
+            value.Value(requested ? *requested * 100.0 / 16383.0 : std::numeric_limits<double>::quiet_NaN());
+            automation::AutomationProperties::SetName(value, res::FormatString(L"DeviceMasterNameFormat", name, port));
+            automation::AutomationProperties::SetHelpText(value, res::GetString(L"DeviceMastersWarning"));
+            automation::AutomationProperties::SetAutomationId(value,
+                L"deviceMaster.requested:" + target.Key.first + L":" + std::to_wstring(target.Key.second));
+            auto const updating = std::make_shared<bool>(false);
+            value.ValueChanged([weak = get_weak(), key = target.Key, generation, updating]
+                (controls::NumberBox const& sender, controls::NumberBoxValueChangedEventArgs const& args)
+                {
+                    if (*updating) { return; }
+                    try
+                    {
+                        auto const window = weak.get();
+                        if (!window || window->m_closing || generation != window->m_deviceMastersGeneration) { return; }
+                        if (!std::isfinite(args.NewValue()))
+                        {
+                            *updating = true;
+                            auto restore = wil::scope_exit([updating]() noexcept { *updating = false; });
+                            auto const last = window->m_deviceMasters.Requested(key);
+                            sender.Value(last ? *last * 100.0 / 16383.0 : std::numeric_limits<double>::quiet_NaN());
+                            return;
+                        }
+                        auto const current = window->CurrentDeviceMasterTargets();
+                        if (current != window->m_deviceMasters.Targets())
+                        {
+                            window->RefreshDeviceMasters();
+                            window->ShowMessage(res::GetString(L"DeviceMasterUnavailable"));
+                            return;
+                        }
+                        if (!window->m_output || !window->m_deviceMasters.Request(key, args.NewValue(),
+                            [window, generation, document = window->m_document.Id()](seq::DeviceMasterTarget const& selected, uint16_t volume)
+                            {
+                                auto const words = seq::DeviceMasterMessage(selected.Key.second, volume);
+                                THROW_HR_IF(RO_E_CLOSED, window->m_closing || !window->m_output);
+                                THROW_HR_IF(E_CHANGED_STATE, generation != window->m_deviceMastersGeneration ||
+                                    document != window->m_document.Id() ||
+                                    window->CurrentDeviceMasterTargets() != window->m_deviceMasters.Targets());
+                                window->m_output->SendToResolvedEndpoint(selected.Endpoint, selected.Key.first,
+                                    0, words.data(), static_cast<uint8_t>(words.size()));
+                            }))
+                        {
+                            window->ShowMessage(res::GetString(L"DeviceMasterUnavailable"));
+                            *updating = true;
+                            auto restore = wil::scope_exit([updating]() noexcept { *updating = false; });
+                            auto const last = window->m_deviceMasters.Requested(key);
+                            sender.Value(last ? *last * 100.0 / 16383.0 : std::numeric_limits<double>::quiet_NaN());
+                        }
+                    }
+                    catch (...)
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        try
+                        {
+                            if (auto window = weak.get(); window && !window->m_closing)
+                            {
+                                window->ShowMessage(res::GetString(L"DeviceMasterUnavailable"));
+                            }
+                        }
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to report a device master request failure.")
+                    }
+                });
+            item.Children().Append(value);
+            list.Children().Append(item);
+        }
+        if (m_deviceMasters.Targets().empty())
+        {
+            controls::TextBlock empty;
+            empty.Text(res::GetString(L"DeviceMasterEmpty"));
+            empty.TextWrapping(xaml::TextWrapping::Wrap);
+            list.Children().Append(empty);
+        }
+        controls::ScrollViewer scroll;
+        scroll.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);
+        scroll.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+        scroll.Content(list);
+        controls::Grid::SetRow(scroll, 2);
+        panel.Children().Append(scroll);
+        m_deviceMastersPanel = panel;
+        MixerStrips().Children().Append(panel);
     }
 
     _Use_decl_annotations_
@@ -397,8 +609,9 @@ namespace winrt::midisequencer::implementation
 
             auto const message = ControllerMessage(TrackChannel(track), controller, value);
             SendNow(track.Destination, message.Words.data(), message.WordCount);
+            TapPerformance(track.Id, track.Destination, message.Words.data(), message.WordCount);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to send a mixer move.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send a mixer move.")
     }
 
     void MainWindow::SendWaitingMixerValues() noexcept
@@ -440,6 +653,7 @@ namespace winrt::midisequencer::implementation
                         send.SentAt = now;
                         send.Waiting.reset();
                         SendNow(track->Destination, message.Words.data(), message.WordCount);
+                        TapPerformance(track->Id, track->Destination, message.Words.data(), message.WordCount);
                     }
                     else
                     {
@@ -455,7 +669,7 @@ namespace winrt::midisequencer::implementation
                 ScheduleMixerSend(*next);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to send a mixer move.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send a mixer move.")
     }
 
     _Use_decl_annotations_
@@ -490,7 +704,7 @@ namespace winrt::midisequencer::implementation
             m_mixerSendTimer.Interval(std::chrono::duration_cast<foundation::TimeSpan>(wait));
             m_mixerSendTimer.Start();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to send a mixer move.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send a mixer move.")
     }
 
     // ---------------------------------------------------------------- moving a control
@@ -678,7 +892,7 @@ namespace winrt::midisequencer::implementation
             m_mixerCommitTimer.Stop();
             m_mixerCommitTimer.Start();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a mixer control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a mixer control.")
     }
 
     bool MainWindow::RecordMixerEdit() noexcept
@@ -726,7 +940,7 @@ namespace winrt::midisequencer::implementation
             m_undo.Commit(name, std::move(changes));
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to keep a mixer change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep a mixer change.")
 
         return false;
     }
@@ -739,11 +953,23 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::ReleaseMixerControls() noexcept
+    _Use_decl_annotations_
+    void MainWindow::ReleaseMixerControls(bool cancelPhysical) noexcept
     {
-        for (auto& control : m_mixerControls)
+        try
         {
-            control.TouchedAt = std::chrono::steady_clock::time_point{};
+            for (auto& control : m_mixerControls)
+            {
+                control.TouchedAt = {};
+                if (cancelPhysical && control.Slider) { control.Slider.ReleasePointerCaptures(); }
+            }
+            if (!cancelPhysical) { return; }
+            for (auto const& view : m_intensityViews)
+            {
+                if (!view.Stage && view.Slider) { view.Slider.ReleasePointerCaptures(); }
+            }
+            ReleaseHeldMuteSolo(seq::MomentarySource::Mixer);
         }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to release the Mixer controls.")
     }
 }

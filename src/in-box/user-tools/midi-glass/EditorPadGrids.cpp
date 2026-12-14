@@ -57,17 +57,17 @@ namespace winrt::midiglass::implementation
     {
         for (auto const* const key : ArrangementKeys)
         {
-            PadArrangementCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(PadArrangementCombo().Items(), resources::GetString(key));
         }
 
         for (auto const* const key : PadGridFunctionKeys)
         {
-            PadGridFunctionCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(PadGridFunctionCombo().Items(), resources::GetString(key));
         }
 
         for (auto const* const key : ReadoutSourceKeys)
         {
-            ReadoutSourceCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(ReadoutSourceCombo().Items(), resources::GetString(key));
         }
     }
 
@@ -254,7 +254,7 @@ namespace winrt::midiglass::implementation
 
                     apply(wanted);
                 }
-                MIDI_GLASS_CATCH_AND_LOG(L"Unable to change which pad grids this changes.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change which pad grids this changes.")
             };
 
         all.Checked(changed);
@@ -369,7 +369,7 @@ namespace winrt::midiglass::implementation
             ApplyControlEdit(id, [&](std::wstring const& controlId)
                 { return m_editor.SetReadout(controlId, wanted); });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change what this readout shows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change what this readout shows.")
     }
 
     // ---------------------------------------------------------------- a pad grid row
@@ -445,7 +445,7 @@ namespace winrt::midiglass::implementation
                     return true;
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change what this row does.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change what this row does.")
     }
 
     // ---------------------------------------------------------------- grid buttons
@@ -501,6 +501,6 @@ namespace winrt::midiglass::implementation
             UpdateStatusBar();
             MarkChanged();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add the grid buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the grid buttons.")
     }
 }

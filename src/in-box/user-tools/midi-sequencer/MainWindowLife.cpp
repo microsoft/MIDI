@@ -11,6 +11,7 @@
 #include "pch.h"
 #include "MiddleC.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
@@ -80,7 +81,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddLifeSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddLifeSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const drums = generator.Type == seq::GeneratorType::LifeDrums;
@@ -89,9 +90,9 @@ namespace winrt::midisequencer::implementation
         auto const rows = static_cast<int32_t>(std::max<size_t>(1, rowNotes.size()));
         auto const labelWidth = drums ? 112.0f : 34.0f;
         auto const color = ClipColor(clip);
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
         auto const clipId = clip.Id;
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
 
         // Each row's name and whether it's a root, worked out once for the drawing.
         auto names = std::make_shared<std::vector<std::wstring>>();
@@ -114,7 +115,7 @@ namespace winrt::midisequencer::implementation
         auto board = MakeGeneratorCanvas([weak, names, roots, layoutFor, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -141,18 +142,34 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            seq::DrawLifeBoard(ds, shown, layoutFor(width, height), *names, *roots, s->PlayingGeneratorStep(*found), color, s->m_palette);
+            seq::DrawLifeBoard(ds, shown, layoutFor(width, height), *names, *roots, s->PlayingGeneratorStep(*found), color, s->App().m_palette);
         });
 
         automation::AutomationProperties::SetName(board, res::GetString(L"LifeBoardName"));
         controls::ToolTipService::SetToolTip(board, winrt::box_value(res::GetString(L"LifeBoardTip")));
+        AttachEditorStatusHints(board, [weak, layoutFor, drums](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || !clip->Generator || view->App().m_readOnly) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const layout = layoutFor(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()));
+            int32_t column{}, row{};
+            auto const cell = seq::CellAtPoint(layout, context.Position.X, context.Position.Y, column, row);
+            if (drums && context.Position.X < layout.Left && row >= 0 && row < layout.Rows)
+            {
+                return seq::status::Hints{ seq::status::Gesture(L"ActionHintClick", L"ActionHintChooseDrum") };
+            }
+            return cell && view->ShownGeneratorPass(*clip) == 0 ?
+                seq::status::Hints{ seq::status::Gesture(L"ActionHintDrag", L"ActionHintPaintCells") } : seq::status::Hints{};
+        });
 
         board.PointerPressed([weak, layoutFor, drums](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
-            if (found == nullptr || !found->Generator.has_value() || s->m_readOnly)
+            if (found == nullptr || !found->Generator.has_value() || s->App().m_readOnly)
             {
                 return;
             }
@@ -173,6 +190,8 @@ namespace winrt::midisequencer::implementation
 
                 controls::MenuFlyout menu{};
                 auto const index = static_cast<size_t>(row);
+                auto const interaction = std::make_shared<seq::ClipEditorInteraction>(s->App().m_version);
+                auto const checkTarget = s->CheckClipEditorDialog(false, interaction);
                 auto const current = index < settings.DrumRows.size() ? settings.DrumRows[index] : uint8_t{ 0 };
 
                 if (settings.DrumRows.size() > 1)
@@ -184,9 +203,9 @@ namespace winrt::midisequencer::implementation
                     icon.Glyph(L"\uE74D");
                     remove.Icon(icon);
 
-                    remove.Click([weak, index](auto&&, auto&&)
+                    remove.Click([weak, index, checkTarget](auto&&, auto&&)
                     {
-                        if (auto window = weak.get())
+                        if (auto window = weak.get(); window && checkTarget())
                         {
                             window->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index](seq::GeneratorSettings& edited)
                             {
@@ -214,7 +233,7 @@ namespace winrt::midisequencer::implementation
                 auto const at = point.Position();
                 auto const canvasRef = winrt::make_weak(canvas);
 
-                choose.Click([weak, index, current, at, canvasRef](auto&&, auto&&)
+                choose.Click([weak, index, current, at, canvasRef, checkTarget, interaction](auto&&, auto&&)
                 {
                     auto window = weak.get();
 
@@ -224,14 +243,14 @@ namespace winrt::midisequencer::implementation
                     }
 
                     // Once the menu has closed.
-                    window->DispatcherQueue().TryEnqueue([weak, index, current, at, canvasRef]()
+                    window->EditorQueue().TryEnqueue([weak, index, current, at, canvasRef, checkTarget, interaction]()
                     {
                         try
                         {
                             auto again = weak.get();
                             auto const anchor = canvasRef.get();
 
-                            if (!again || anchor == nullptr)
+                            if (!again || anchor == nullptr || !checkTarget())
                             {
                                 return;
                             }
@@ -243,17 +262,18 @@ namespace winrt::midisequencer::implementation
                                 .Drums = true,
                                 .Width = 220,
                                 .FocusFirst = true,
-                                .Changed = [weak, index](uint8_t note)
+                                .Changed = [weak, index, checkTarget, interaction](uint8_t note)
                                 {
-                                    if (auto edited = weak.get())
+                                    if (auto edited = weak.get(); edited && checkTarget())
                                     {
-                                        edited->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index, note](seq::GeneratorSettings& settings)
+                                        auto const handle = edited->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index, note](seq::GeneratorSettings& settings)
                                         {
                                             if (index < settings.DrumRows.size())
                                             {
                                                 settings.DrumRows[index] = note;
                                             }
                                         });
+                                        interaction->AfterEdit(handle != seq::NoUndoStep, edited->App().m_version);
                                     }
                                 } });
 
@@ -264,7 +284,7 @@ namespace winrt::midisequencer::implementation
                             options.Position(at);
                             flyout.ShowAt(anchor, options);
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the drum.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to show the drum.")
                     });
                 });
 
@@ -365,7 +385,7 @@ namespace winrt::midisequencer::implementation
         auto strip = MakeGeneratorCanvas([weak, color, film, columns, rows](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -391,17 +411,27 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            seq::DrawFilmstrip(ds, height, film->second, layout, shown, playing, color, s->m_palette);
+            seq::DrawFilmstrip(ds, height, film->second, layout, shown, playing, color, s->App().m_palette);
         });
 
         strip.Height(48);
         automation::AutomationProperties::SetName(strip, res::GetString(L"LifeFilmName"));
         controls::ToolTipService::SetToolTip(strip, winrt::box_value(res::GetString(L"LifeFilmTip")));
+        AttachEditorStatusHints(strip, [weak, columns, rows](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || view->PlayingGeneratorStep(*clip) >= 0) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const layout = seq::MeasureFilmstrip(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), columns, rows, view->ShownGeneratorPass(*clip));
+            return seq::FilmPassAtPoint(layout, context.Position.X) == UINT64_MAX ? seq::status::Hints{} :
+                seq::status::Hints{ seq::status::Gesture(L"ActionHintClick", L"ActionHintShowPass") };
+        });
 
         strip.PointerPressed([weak, columns, rows](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || s->PlayingGeneratorStep(*found) >= 0)
             {
@@ -432,18 +462,18 @@ namespace winrt::midisequencer::implementation
         if (shownPass > 0 && PlayingGeneratorStep(clip) < 0)
         {
             controls::Button back{};
-            back.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
+            back.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
             back.Content(winrt::box_value(res::GetString(L"LifeBackToStart")));
             back.Click([weak](auto&&, auto&&) { if (auto s = weak.get()) { s->PickGeneratorPass(0); } });
             under.Children().Append(back);
 
             controls::Button startHere{};
-            startHere.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
+            startHere.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
             startHere.Content(winrt::box_value(res::GetString(L"LifeStartHere")));
             startHere.Click([weak, clipId, shownPass](auto&&, auto&&)
             {
                 auto s = weak.get();
-                auto const found = s ? seq::FindClip(s->m_doc, clipId) : nullptr;
+                auto const found = s ? seq::FindClip(s->App().m_doc, clipId) : nullptr;
 
                 if (found == nullptr || !found->Generator.has_value())
                 {
@@ -492,7 +522,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const panelHeight = s->GeneratorPanel().ActualHeight();
+            auto const panelHeight = s->Widgets().GeneratorPanel.ActualHeight();
 
             // Room for the settings and the key and range beside it, or for the settings alone
             // when the key and range goes under them.
@@ -568,13 +598,14 @@ namespace winrt::midisequencer::implementation
 
         if (generator.Scatter)
         {
-            auto densityValue = Text(winrt::hstring{}, BrushFor(m_palette.Text2));
+            auto densityValue = Text(winrt::hstring{}, App().BrushFor(App().m_palette.Text2));
             auto density = MakeGeneratorSlider(res::GetString(L"LifeDensity"), 90, generator.Density, densityValue, [edit](double value)
             {
                 edit([value](seq::GeneratorSettings& edited) { edited.Density = static_cast<uint8_t>(std::clamp(std::lround(value), 1L, 90L)); });
             });
 
             density.Width(220);
+            AttachGeneratorControllerMenu(density, seq::GeneratorControlDensity);
 
             controls::StackPanel row{};
             row.Orientation(controls::Orientation::Horizontal);
@@ -588,9 +619,12 @@ namespace winrt::midisequencer::implementation
         // A clip or a track whose notes land on the board as cells: once, at the start, or every pass.
         AddListenSource(AddGeneratorSection(settings, L"ListenTo"), clip, edit);
 
-        AddGeneratorSection(settings, L"LifeRule").Children().Append(MakeChipRow(
-            Strings({ L"LifeRuleLife", L"LifeRuleHighLife", L"LifeRuleSeeds" }), static_cast<size_t>(generator.Rule), res::GetString(L"LifeRule"),
-            [edit](size_t index) { edit([index](seq::GeneratorSettings& edited) { edited.Rule = static_cast<seq::LifeRule>(index); }); }));
+        {
+            auto rules = MakeChipRow(Strings({ L"LifeRuleLife", L"LifeRuleHighLife", L"LifeRuleSeeds" }), static_cast<size_t>(generator.Rule), res::GetString(L"LifeRule"),
+                [edit](size_t index) { edit([index](seq::GeneratorSettings& edited) { edited.Rule = static_cast<seq::LifeRule>(index); }); });
+            AttachGeneratorControllerMenu(rules, seq::GeneratorControlLifeRule);
+            AddGeneratorSection(settings, L"LifeRule").Children().Append(rules);
+        }
 
         if (!drums)
         {
@@ -647,10 +681,10 @@ namespace winrt::midisequencer::implementation
                 addContent.Orientation(controls::Orientation::Horizontal);
                 addContent.Spacing(6);
                 addContent.Children().Append(plus);
-                addContent.Children().Append(Text(res::GetString(L"LifeAddDrum"), BrushFor(m_palette.Text), 12));
+                addContent.Children().Append(Text(res::GetString(L"LifeAddDrum"), App().BrushFor(App().m_palette.Text), 12));
 
                 controls::Button add{};
-                add.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
+                add.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
                 add.Content(addContent);
                 add.HorizontalAlignment(xaml::HorizontalAlignment::Left);
                 automation::AutomationProperties::SetName(add, res::GetString(L"LifeAddDrum"));

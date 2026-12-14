@@ -162,6 +162,54 @@ void NewControlTests::AnAxisWithNoMessagesSendsNothing()
 
 // ------------------------------------------------------------------------- keys
 
+void NewControlTests::NewKeyboardNoteLabelsSurviveSavingAndLoading()
+{
+    glass::Page page{};
+    auto const control = glass::MakeNewControl(glass::ControlKind::PianoKeyboard, 0, 0, 1280, 800, L"Synth", page);
+
+    VERIFY_IS_TRUE(control.Keyboard.ShowNoteNames);
+
+    auto const read = glass::ReadLayoutFromJson(glass::WriteLayoutToJson(OneControl(control)));
+
+    VERIFY_IS_TRUE(read.Succeeded);
+    VERIFY_IS_TRUE(read.Document.Pages.front().Controls.front().Keyboard.ShowNoteNames);
+}
+
+void NewControlTests::KeyboardNoteLabelsDefaultOnUnlessExplicitlyDisabled()
+{
+    auto const read = glass::ReadLayoutFromJson(LR"({
+        "fileVersion": 1, "name": "Keyboard labels",
+        "pages": [{
+            "id": "page", "name": "Keys",
+            "controls": [
+                { "id": "missing", "kind": "pianoKeyboard" },
+                { "id": "empty", "kind": "pianoKeyboard", "keyboard": {} },
+                { "id": "on", "kind": "pianoKeyboard", "keyboard": { "showNoteNames": true } },
+                { "id": "off", "kind": "pianoKeyboard", "keyboard": { "showNoteNames": false } }
+            ]
+        }]
+    })");
+
+    VERIFY_IS_TRUE(read.Succeeded);
+
+    auto const verifyLabels = [](glass::LayoutDocument const& document)
+    {
+        auto const& controls = document.Pages.front().Controls;
+        VERIFY_ARE_EQUAL(size_t{ 4 }, controls.size());
+        VERIFY_IS_TRUE(controls[0].Keyboard.ShowNoteNames);
+        VERIFY_IS_TRUE(controls[1].Keyboard.ShowNoteNames);
+        VERIFY_IS_TRUE(controls[2].Keyboard.ShowNoteNames);
+        VERIFY_IS_FALSE(controls[3].Keyboard.ShowNoteNames);
+    };
+
+    verifyLabels(read.Document);
+
+    auto const reloaded = glass::ReadLayoutFromJson(glass::WriteLayoutToJson(read.Document));
+
+    VERIFY_IS_TRUE(reloaded.Succeeded);
+    verifyLabels(reloaded.Document);
+}
+
 void NewControlTests::AKeyboardOfTwentyFiveHasFifteenWhiteKeys()
 {
     auto const keyboard = TwoOctavesFromC3();

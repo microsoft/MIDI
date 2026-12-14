@@ -1,0 +1,10 @@
+{
+  "script": "load-setting-case.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "Setting names are exact, case and all",
+      "loadError": "FullScale isn't a midi.declare setting"
+    }
+  ]
+}

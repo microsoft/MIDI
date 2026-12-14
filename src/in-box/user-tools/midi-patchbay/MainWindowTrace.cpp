@@ -99,9 +99,9 @@ namespace winrt::midipatchbay::implementation
             auto const name = patchbay::DescribeChannelVoiceStatus(status);
             auto const channel = static_cast<int32_t>((message.Words[0] >> 16) & 0x0F) + 1;
 
-            auto const seven = [&message](patchbay::MessagePart part)
+            auto const value = [&message](patchbay::MessagePart part)
                 {
-                    return patchbay::DescribeLogicValue(PartOf(message, part), patchbay::LogicUnit::Value, patchbay::ValueScale::SevenBit);
+                    return patchbay::DescribeLogicValue(PartOf(message, part), patchbay::LogicUnit::Value);
                 };
 
             auto const whole = [&message](patchbay::MessagePart part)
@@ -115,19 +115,25 @@ namespace winrt::midipatchbay::implementation
             case 0x9:
                 return resources::FormatString(L"TraceNoteFormat", name,
                     patchbay::DescribeNote(static_cast<uint8_t>(whole(patchbay::MessagePart::Note) & 0x7F)),
-                    seven(patchbay::MessagePart::Velocity), channel);
+                    value(patchbay::MessagePart::Velocity), channel);
 
             case 0xB:
                 return resources::FormatString(L"TraceControlFormat", name,
-                    whole(patchbay::MessagePart::ControllerNumber), seven(patchbay::MessagePart::ControllerValue), channel);
+                    whole(patchbay::MessagePart::ControllerNumber), value(patchbay::MessagePart::ControllerValue), channel);
 
             case 0xC:
                 return resources::FormatString(L"TraceNumberFormat", name, whole(patchbay::MessagePart::Program), channel);
 
             case 0xD:
-                return resources::FormatString(L"TraceNumberFormat", name, seven(patchbay::MessagePart::Pressure), channel);
+                return resources::FormatString(L"TraceNumberFormat", name, value(patchbay::MessagePart::Pressure), channel);
 
             case 0xE:
+                if (type == 0x4 && message.WordCount >= 2)
+                {
+                    return resources::FormatString(L"TraceNumberFormat", name,
+                        patchbay::DescribeHighResolutionValue(message.Words[1], UINT32_MAX), channel);
+                }
+
                 return resources::FormatString(L"TraceNumberFormat", name,
                     patchbay::FieldValueOf(PartOf(message, patchbay::MessagePart::PitchBend), 14), channel);
 
@@ -164,7 +170,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& item : items)
             {
-                box.Items().Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(box.Items(), item);
             }
 
             box.SelectedIndex(selected);
@@ -243,7 +249,7 @@ namespace winrt::midipatchbay::implementation
             }
 
             // Messages come in from an endpoint with a link out of it.
-            std::vector<std::pair<std::wstring, std::wstring>> sources{};
+            std::vector<patchbay::PatchEndpoint> sources{};
 
             for (auto const& endpoint : patch->Endpoints)
             {
@@ -252,7 +258,7 @@ namespace winrt::midipatchbay::implementation
 
                 if (linked)
                 {
-                    sources.emplace_back(endpoint.Id, endpoint.DisplayName);
+                    sources.push_back(endpoint);
                 }
             }
 
@@ -278,20 +284,39 @@ namespace winrt::midipatchbay::implementation
             content.Children().Append(intro);
 
             // ------------------------------------------------- where they come in
-            std::vector<winrt::hstring> sourceNames{};
+            auto from = Choices(resources::GetString(L"TraceFrom"), {}, -1);
             int32_t selectedSource{ 0 };
 
             for (size_t i = 0; i < sources.size(); i++)
             {
-                sourceNames.push_back(winrt::hstring{ sources[i].second });
+                auto const& source = sources[i];
+                auto const live = patchbay::ResolveEndpoint(source);
 
-                if (sources[i].first == m_traceSourceId)
+                // An OSC connection isn't an endpoint, and neither is a device that isn't here and
+                // was saved by name only, so those are keyed by their id in the patch.
+                std::wstring endpointDeviceId{};
+                std::wstring imagePath{};
+
+                if (live)
+                {
+                    endpointDeviceId = live->EndpointDeviceId;
+                    imagePath = live->ImagePath;
+                }
+                else if (!source.IsOsc())
+                {
+                    endpointDeviceId = source.Match.EndpointDeviceId;
+                }
+
+                ::midiapp::AppendEndpointOrNamedChoice(from.Items(), source.DisplayName, endpointDeviceId, imagePath, source.Id);
+
+                if (source.Id == m_traceSourceId)
                 {
                     selectedSource = static_cast<int32_t>(i);
                 }
             }
 
-            auto from = Choices(resources::GetString(L"TraceFrom"), sourceNames, selectedSource);
+            from.SelectedIndex(selectedSource);
+
             auto group = Choices(resources::GetString(L"TraceGroup"), Sixteen(L"FilterGroupFormat"), m_traceGroup);
 
             content.Children().Append(Pair(from, group));
@@ -510,7 +535,7 @@ namespace winrt::midipatchbay::implementation
                 co_return;
             }
 
-            m_traceSourceId = sources[static_cast<size_t>(sourceIndex)].first;
+            m_traceSourceId = sources[static_cast<size_t>(sourceIndex)].Id;
             m_traceGroup = static_cast<uint8_t>(std::clamp(group.SelectedIndex(), 0, 15));
             m_traceMessages = *messages;
 
@@ -535,7 +560,7 @@ namespace winrt::midipatchbay::implementation
             FeedTraceToWatchWindows();
             ShowTraceStep();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to trace the messages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to trace the messages.")
     }
 
     void MainWindow::ShowTraceStep() noexcept
@@ -651,7 +676,7 @@ namespace winrt::midipatchbay::implementation
             for (auto const& [name, memory] : step.Memories)
             {
                 add(resources::FormatString(L"LogicMemoryNowFormat", name,
-                    patchbay::DescribeLogicValue(memory, patchbay::LogicUnit::Number, patchbay::ValueScale::SevenBit)));
+                    patchbay::DescribeLogicValue(memory, patchbay::LogicUnit::Number)));
             }
 
             TraceBar().Message(winrt::hstring{ text });
@@ -659,7 +684,7 @@ namespace winrt::midipatchbay::implementation
             TraceNextButton().IsEnabled(m_traceIndex + 1 < m_trace.Steps.size());
             TraceBar().IsOpen(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the trace.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the trace.")
     }
 
     void MainWindow::ClearTrace() noexcept
@@ -675,7 +700,7 @@ namespace winrt::midipatchbay::implementation
                 bar.IsOpen(false);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to put the canvas back after a trace.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the canvas back after a trace.")
     }
 
     // ---------------------------------------------------------------- live routing
@@ -717,7 +742,7 @@ namespace winrt::midipatchbay::implementation
             OnLiveRoutingTick();
             m_liveRoutingTimer.Start();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the live routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the live routing.")
     }
 
     void MainWindow::OnLiveRoutingTick() noexcept
@@ -783,6 +808,6 @@ namespace winrt::midipatchbay::implementation
                 m_canvas.LightUp(lit);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to light up the live routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to light up the live routing.")
     }
 }

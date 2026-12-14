@@ -144,16 +144,29 @@ namespace midisequencer
             }
         };
 
-        m_canvas = canvasXaml::CanvasControl{};
-        m_canvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
-        themeengine::KeepWholePixels(m_canvas);
-        m_canvas.ManipulationMode(input::ManipulationModes::Scale);
-        automation::AutomationProperties::SetAccessibilityView(m_canvas, automation::Peers::AccessibilityView::Raw);
+        m_tip = controls::ToolTip{};
+        m_canvas = MakeCanvas();
         m_host.Children().Append(m_canvas);
 
-        m_tip = controls::ToolTip{};
+        m_host.KeyDown([alive, this](auto&&, input::KeyRoutedEventArgs const& args)
+        {
+            if (alive.lock()) { OnKeyDown(args); }
+        });
 
-        m_canvas.Draw([alive, this](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
+        return m_host;
+    }
+
+    canvasXaml::CanvasControl TimelineBar::MakeCanvas()
+    {
+        std::weak_ptr<bool> const alive = m_alive;
+
+        canvasXaml::CanvasControl canvas{};
+        canvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
+        themeengine::KeepWholePixels(canvas);
+        canvas.ManipulationMode(input::ManipulationModes::Scale);
+        automation::AutomationProperties::SetAccessibilityView(canvas, automation::Peers::AccessibilityView::Raw);
+
+        canvas.Draw([alive, this](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
         {
             if (alive.lock())
             {
@@ -164,11 +177,11 @@ namespace midisequencer
                         Draw(ds, sender, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()));
                     });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the timeline's scroll bar.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to draw the timeline's scroll bar.")
             }
         });
 
-        m_canvas.CreateResources([alive, this](auto&&, auto&&)
+        canvas.CreateResources([alive, this](auto&&, auto&&)
         {
             if (alive.lock())
             {
@@ -176,61 +189,73 @@ namespace midisequencer
             }
         });
 
-        m_canvas.PointerPressed([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
+        canvas.PointerPressed([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
         {
             if (alive.lock()) { OnPressed(args); }
         });
 
-        m_canvas.PointerMoved([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
+        canvas.PointerMoved([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
         {
             if (alive.lock()) { OnMoved(args); }
         });
 
-        m_canvas.PointerReleased([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
+        canvas.PointerReleased([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
         {
             if (alive.lock()) { OnReleased(args, false); }
         });
 
-        m_canvas.PointerCaptureLost([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
+        canvas.PointerCaptureLost([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
         {
             if (alive.lock()) { OnReleased(args, true); }
         });
 
-        m_canvas.PointerExited([alive, this](auto&&, auto&&)
+        canvas.PointerExited([alive, this](auto&&, auto&&)
         {
             try
             {
                 if (alive.lock() && !m_dragging) { SetHover(Hit::None); }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the timeline's scroll bar.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to update the timeline's scroll bar.")
         });
 
-        m_canvas.PointerWheelChanged([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
+        canvas.PointerWheelChanged([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
         {
             if (alive.lock()) { OnWheel(args); }
         });
 
-        m_canvas.DoubleTapped([alive, this](auto&&, input::DoubleTappedRoutedEventArgs const& args)
+        canvas.DoubleTapped([alive, this](auto&&, input::DoubleTappedRoutedEventArgs const& args)
         {
             if (alive.lock()) { OnDoubleTapped(args); }
         });
 
-        m_canvas.RightTapped([alive, this](auto&&, input::RightTappedRoutedEventArgs const& args)
+        canvas.RightTapped([alive, this](auto&&, input::RightTappedRoutedEventArgs const& args)
         {
             if (alive.lock()) { OnRightTapped(args); }
         });
 
-        m_canvas.ManipulationDelta([alive, this](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
+        canvas.ManipulationDelta([alive, this](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
         {
             if (alive.lock()) { OnPinch(args); }
         });
 
-        m_host.KeyDown([alive, this](auto&&, input::KeyRoutedEventArgs const& args)
+        // Replaced when it stops drawing while it's shown (ThemeCanvas.h).
+        themeengine::WatchCanvas(canvas, L"timelineBar", [alive, this](canvasXaml::CanvasControl const& stale)
         {
-            if (alive.lock()) { OnKeyDown(args); }
+            try
+            {
+                auto const keep = alive.lock();
+                if (!keep || stale != m_canvas) { return themeengine::CanvasReplacement::NotNeeded; }
+                if (m_dragging) { return themeengine::CanvasReplacement::Deferred; }
+                auto const fresh = MakeCanvas();
+                if (!themeengine::ReplaceCanvas(stale, fresh)) { return themeengine::CanvasReplacement::Failed; }
+                m_canvas = fresh;
+                return themeengine::CanvasReplacement::Replaced;
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to replace the timeline's scroll bar.")
+            return themeengine::CanvasReplacement::Failed;
         });
 
-        return m_host;
+        return canvas;
     }
 
     _Use_decl_annotations_
@@ -357,7 +382,7 @@ namespace midisequencer
                 m_actions.ZoomToFit();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
     }
 
     TimelineBarModel TimelineBar::CurrentModel() const
@@ -899,9 +924,9 @@ namespace midisequencer
             if (model.Playhead >= 0)
             {
                 // On whole physical pixels, so it keeps its width as it moves (PixelSnap.h).
-                auto const scale = ds.Dpi() / 96.0f;
-                auto const lineWidth = WholePixels(1.5f, scale);
-                ds.FillRectangle(SnapToPixel(x(static_cast<double>(model.Playhead)) - lineWidth / 2.0f, scale), track.Y, lineWidth, track.Height, playheadColor);
+                auto const dpiScale = ds.Dpi() / 96.0f;
+                auto const lineWidth = WholePixels(1.5f, dpiScale);
+                ds.FillRectangle(SnapToPixel(x(static_cast<double>(model.Playhead)) - lineWidth / 2.0f, dpiScale), track.Y, lineWidth, track.Height, playheadColor);
             }
 
             // what's outside the view, veiled
@@ -1164,7 +1189,7 @@ namespace midisequencer
             m_layersCurrent = false;
             m_canvas.Invalidate();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a drag on the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a drag on the timeline's scroll bar.")
     }
 
     _Use_decl_annotations_
@@ -1220,7 +1245,7 @@ namespace midisequencer
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag on the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag on the timeline's scroll bar.")
     }
 
     _Use_decl_annotations_
@@ -1267,7 +1292,7 @@ namespace midisequencer
             m_layersCurrent = false;
             m_canvas.Invalidate();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a drag on the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a drag on the timeline's scroll bar.")
     }
 
     _Use_decl_annotations_
@@ -1302,7 +1327,7 @@ namespace midisequencer
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the timeline.")
     }
 
     _Use_decl_annotations_
@@ -1324,7 +1349,7 @@ namespace midisequencer
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline.")
     }
 
     _Use_decl_annotations_
@@ -1349,7 +1374,7 @@ namespace midisequencer
                 args.Handled(true);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
     }
 
     _Use_decl_annotations_
@@ -1411,7 +1436,7 @@ namespace midisequencer
                 args.Handled(true);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the timeline from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the timeline from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1462,6 +1487,6 @@ namespace midisequencer
             menu.ShowAt(m_canvas, options);
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the timeline scroll bar's menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the timeline scroll bar's menu.")
     }
 }

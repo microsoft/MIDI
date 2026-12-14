@@ -10,6 +10,7 @@
 // Small pieces the sequencer's dialogs and flyouts are built from in code, so they look and
 // read alike. Include after MainWindow.xaml.h.
 
+#include "DeviceListChoices.h"
 #include "StringResources.h"
 
 namespace winrt::midisequencer::implementation::dialogparts
@@ -31,6 +32,57 @@ namespace winrt::midisequencer::implementation::dialogparts
         }
 
         return joined;
+    }
+
+    // Makes a list wide enough to show its longest choice in full while it's closed: the
+    // text at the list's own font, its padding, and the drop-down arrow's column (32 in the
+    // ComboBox template) with the border. Never narrower than the minimum. A fixed width cut
+    // off choices such as "1/16 triplet" and "Whole note triplet" in the step lists.
+    inline void FitComboToChoices(_In_ controls::ComboBox const& combo, _In_ double minimum = 0.0) noexcept
+    {
+        try
+        {
+            if (combo == nullptr)
+            {
+                return;
+            }
+
+            auto const fontSize = combo.FontSize() > 0 ? combo.FontSize() : 12.0;
+            auto const unlimited = std::numeric_limits<float>::infinity();
+            double widest{ 0.0 };
+
+            for (auto const& item : combo.Items())
+            {
+                winrt::hstring text{};
+
+                if (auto const named = item.try_as<winrt::MidiAppShared::NamedChoice>(); named != nullptr)
+                {
+                    text = named.DisplayName();
+                }
+                else if (auto const endpoint = item.try_as<winrt::MidiAppShared::EndpointChoice>(); endpoint != nullptr)
+                {
+                    text = endpoint.DisplayName();
+                }
+                else
+                {
+                    continue;
+                }
+
+                controls::TextBlock probe{};
+                probe.Text(text);
+                probe.FontSize(fontSize);
+                probe.FontFamily(combo.FontFamily());
+                probe.Measure(winrt::Windows::Foundation::Size{ unlimited, unlimited });
+                widest = std::max(widest, static_cast<double>(probe.DesiredSize().Width));
+            }
+
+            auto const padding = combo.Padding();
+            constexpr double ArrowAndBorder = 32.0 + 12.0;
+            combo.Width(std::max(minimum, std::ceil(widest + padding.Left + padding.Right + ArrowAndBorder)));
+        }
+        catch (...)
+        {
+        }
     }
 
     inline controls::TextBlock Heading(_In_ winrt::hstring const& text)
@@ -76,7 +128,8 @@ namespace winrt::midisequencer::implementation::dialogparts
     }
 
     // The endpoint a list's choice means: the one saved, until the person picks another, so a
-    // device that isn't plugged in keeps its name.
+    // device that isn't plugged in keeps its name. The entry for a saved device that isn't here
+    // means the saved one too.
     inline ::midisequencer::EndpointRef ChosenEndpoint(_In_ controls::ComboBox const& combo, _In_ ::midisequencer::EndpointRef const& original, _In_ bool changed)
     {
         if (!changed)
@@ -84,14 +137,7 @@ namespace winrt::midisequencer::implementation::dialogparts
             return original;
         }
 
-        auto const choice = combo.SelectedItem().try_as<winrt::midisequencer::DeviceChoice>();
-
-        if (choice == nullptr || choice.EndpointDeviceId().empty())
-        {
-            return {};
-        }
-
-        return ::midisequencer::EndpointRef{ std::wstring{ choice.DisplayName() }, std::wstring{ choice.EndpointDeviceId() } };
+        return ::midisequencer::EndpointFromChoice(combo.SelectedItem(), original);
     }
 
     inline uint8_t ChosenGroup(_In_ controls::ComboBox const& combo, _In_ uint8_t fallback)

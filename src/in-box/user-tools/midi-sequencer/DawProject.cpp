@@ -466,6 +466,14 @@ namespace midisequencer
             return UnitFrom(node.Attribute(L"timeUnit"), inherited);
         }
 
+        // A point holds its value up to the next one unless it says it moves on in a straight line.
+        // The format makes hold the default, and only a real number can say linear.
+        bool Holds(_In_ XmlNode const& point) noexcept
+        {
+            auto const interpolation = point.Attribute(L"interpolation");
+            return interpolation == nullptr || *interpolation != L"linear";
+        }
+
         uint32_t ToFullScale(_In_ double normalized) noexcept
         {
             return static_cast<uint32_t>(std::llround(std::clamp(normalized, 0.0, 1.0) * FullScale));
@@ -553,13 +561,18 @@ namespace midisequencer
 
                 ReadScenes(project.Child(L"Scenes"));
 
-                if (m_tooLarge || m_work.Clips.size() > Limits.MaximumClips)
+                if (m_work.Clips.size() > Limits.MaximumClips)
+                {
+                    m_tooLarge = true;
+                }
+
+                FinishTracks(m_work.Tracks);
+
+                if (m_tooLarge)
                 {
                     m_result.Status = DawProjectStatus::TooLarge;
                     return;
                 }
-
-                SizeSlots(m_work.Tracks);
 
                 for (auto& clip : m_work.Clips)
                 {
@@ -905,12 +918,53 @@ namespace midisequencer
                 return track;
             }
 
-            void SizeSlots(_Inout_ std::vector<Track>& tracks)
+            void FinishTracks(_Inout_ std::vector<Track>& tracks)
             {
                 for (auto& track : tracks)
                 {
+                    if (m_tooLarge)
+                    {
+                        return;
+                    }
+
                     track.Slots.resize(m_result.Scenes.size());
-                    SizeSlots(track.Children);
+                    FinishTracks(track.Children);
+
+                    auto const found = m_trackPressure.find(track.Id);
+                    if (found == m_trackPressure.end() || found->second.empty())
+                    {
+                        continue;
+                    }
+
+                    // Track pressure follows the arrangement, not a note clip's loop or its linked
+                    // copies. Place it once, from the first message through the last (inclusive).
+                    auto& events = found->second;
+                    auto const [first, last] = std::minmax_element(events.begin(), events.end(),
+                        [](ClipEvent const& a, ClipEvent const& b) { return a.Tick < b.Tick; });
+                    auto const start = first->Tick;
+                    auto const length = last->Tick - start + 1;
+                    if (length > Limits.MaximumTick || m_work.Clips.size() >= Limits.MaximumClips || track.Timeline.size() >= Limits.MaximumPlacementsPerTrack)
+                    {
+                        m_tooLarge = true;
+                        return;
+                    }
+
+                    Clip clip{};
+                    clip.Id = NewId(L"c");
+                    clip.Name = track.Name;
+                    clip.Length = length;
+                    clip.Loop = false;
+                    clip.Origin = ClipOrigin::Imported;
+                    clip.OriginDetail = m_result.Application;
+                    clip.Events = std::move(events);
+                    for (auto& event : clip.Events)
+                    {
+                        event.Tick -= start;
+                    }
+
+                    auto const next = std::find_if(track.Timeline.begin(), track.Timeline.end(), [start](Placement const& placement) { return placement.Tick > start; });
+                    track.Timeline.insert(next, Placement{ clip.Id, start, 0 });
+                    m_work.Clips.push_back(std::move(clip));
                 }
             }
 
@@ -942,6 +996,11 @@ namespace midisequencer
 
                 for (auto const& child : lanes.Children)
                 {
+                    if (m_tooLarge)
+                    {
+                        return;
+                    }
+
                     auto const childOwner = OwnerOf(child, owner);
 
                     if (child.Name == L"Lanes")
@@ -975,8 +1034,7 @@ namespace midisequencer
                     {
                         std::vector<AutomationLane> lanesRead{};
 
-                        // A track has no messages of its own, so its poly pressure has no place.
-                        ReadPoints(child, unitHere, 0, 0, lanesRead, nullptr);
+                        ReadPoints(child, unitHere, 0, 0, lanesRead, m_trackPressure[track->Id], true);
 
                         for (auto& lane : lanesRead)
                         {
@@ -1317,7 +1375,7 @@ namespace midisequencer
                 }
                 else if (content.Name == L"Points")
                 {
-                    ReadPoints(content, unitHere, offset, base, out.Lanes, &out.Events);
+                    ReadPoints(content, unitHere, offset, base, out.Lanes, out.Events, false);
                 }
                 else if (content.Name == L"Clips")
                 {
@@ -1376,7 +1434,7 @@ namespace midisequencer
                 note.ReleaseVelocity = release.has_value() ? ToVelocity(*release) : DefaultReleaseVelocity;
 
                 // A note's own expressions, such as its pitch or pressure over time: one timeline, or
-                // lanes of them.
+                // lanes of them, which can hold lanes of their own.
                 for (auto const& child : node.Children)
                 {
                     if (child.Name == L"Points")
@@ -1385,29 +1443,41 @@ namespace midisequencer
                     }
                     else if (child.Name == L"Lanes")
                     {
-                        auto const lanesUnit = UnitOf(child, unit);
-
-                        for (auto const& inner : child.Children)
-                        {
-                            if (inner.Name == L"Points")
-                            {
-                                ReadNoteExpression(inner, note, lanesUnit, base, out);
-                            }
-                            else if (inner.Name == L"Lanes" && m_expressions.insert(&inner).second)
-                            {
-                                ++m_result.LeftOut.NoteExpressions;
-                            }
-                        }
+                        ReadNoteLanes(child, note, unit, base, out, 0);
                     }
                 }
 
                 out.Notes.push_back(note);
             }
 
-            // Counted once, however many clips play the content it's in.
-            void LeaveOutExpression(_In_ XmlNode const& points)
+            // Lanes inside lanes are read as deep as other content nests. Anything deeper is left out.
+            void ReadNoteLanes(_In_ XmlNode const& lanes, _In_ Note const& note, _In_ TimeUnit unit, _In_ int64_t base, _Inout_ Gathered& out, _In_ int depth)
             {
-                if (m_expressions.insert(&points).second)
+                if (depth > MaximumNesting)
+                {
+                    LeaveOutExpression(lanes);
+                    return;
+                }
+
+                auto const lanesUnit = UnitOf(lanes, unit);
+
+                for (auto const& inner : lanes.Children)
+                {
+                    if (inner.Name == L"Points")
+                    {
+                        ReadNoteExpression(inner, note, lanesUnit, base, out);
+                    }
+                    else if (inner.Name == L"Lanes")
+                    {
+                        ReadNoteLanes(inner, note, lanesUnit, base, out, depth + 1);
+                    }
+                }
+            }
+
+            // Counted once, however many clips play the content it's in.
+            void LeaveOutExpression(_In_ XmlNode const& timeline)
+            {
+                if (m_expressions.insert(&timeline).second)
                 {
                     ++m_result.LeftOut.NoteExpressions;
                 }
@@ -1487,7 +1557,7 @@ namespace midisequencer
             // A timeline of points as ticks and values, time 0 at origin. Base is where on the
             // timeline time 0 is, for points in seconds. A straight line between two points comes
             // in as steps, because messages don't glide.
-            std::vector<std::pair<int64_t, double>> ReadCurve(_In_ XmlNode const& points, _In_ TimeUnit unit, _In_ int64_t origin, _In_ int64_t base)
+            std::vector<std::pair<int64_t, double>> ReadCurve(_In_ XmlNode const& points, _In_ TimeUnit unit, _In_ int64_t origin, _In_ int64_t base, _In_ size_t maximum = Limits.MaximumLanePointsInSequence)
             {
                 struct Read
                 {
@@ -1513,8 +1583,7 @@ namespace midisequencer
                         continue;
                     }
 
-                    auto const interpolation = point.Attribute(L"interpolation");
-                    read.push_back(Read{ origin + Relative(*time, unit, base), *value, interpolation != nullptr && *interpolation == L"hold" });
+                    read.push_back(Read{ origin + Relative(*time, unit, base), *value, Holds(point) });
                 }
 
                 std::stable_sort(read.begin(), read.end(), [](Read const& a, Read const& b) { return a.Tick < b.Tick; });
@@ -1523,7 +1592,7 @@ namespace midisequencer
 
                 auto const add = [&](int64_t tick, double value)
                 {
-                    if (++m_points > Limits.MaximumLanePointsInSequence)
+                    if (++m_points > Limits.MaximumLanePointsInSequence || curve.size() >= maximum)
                     {
                         m_tooLarge = true;
                         return false;
@@ -1663,9 +1732,8 @@ namespace midisequencer
             }
 
             // Automation a sequence has a lane for: controllers, pitch bend, channel pressure and
-            // program. Values become 32 bits. Poly pressure, which is for one key, becomes messages
-            // in events, when there's a clip to hold them.
-            void ReadPoints(_In_ XmlNode const& points, _In_ TimeUnit unit, _In_ int64_t offset, _In_ int64_t base, _Inout_ std::vector<AutomationLane>& lanes, _Inout_opt_ std::vector<ClipEvent>* events)
+            // program. Values become 32 bits. Poly pressure, which is for one key, becomes messages.
+            void ReadPoints(_In_ XmlNode const& points, _In_ TimeUnit unit, _In_ int64_t offset, _In_ int64_t base, _Inout_ std::vector<AutomationLane>& lanes, _Inout_ std::vector<ClipEvent>& events, _In_ bool onTrack)
             {
                 auto const target = points.Child(L"Target");
                 auto const expression = target != nullptr ? target->Attribute(L"expression") : nullptr;
@@ -1679,20 +1747,35 @@ namespace midisequencer
                 if (*expression == L"polyPressure")
                 {
                     auto const key = Integer(target->Attribute(L"key"));
+                    auto const channelNumber = Integer(target->Attribute(L"channel"));
+                    auto const unitName = points.Attribute(L"unit");
+                    auto const percent = unitName != nullptr && *unitName == L"percent";
 
-                    if (events == nullptr || !key.has_value() || *key < 0 || *key > 127)
+                    // Without an explicit channel and pressure scale, don't guess what a track
+                    // target means. Keep the existing defaults for files with pressure in a clip.
+                    auto const knownChannel = channelNumber.has_value() && *channelNumber >= 0 && *channelNumber <= 15;
+                    auto const knownScale = unitName != nullptr && (percent || *unitName == L"normalized");
+                    if (!key.has_value() || *key < 0 || *key > 127 || (onTrack && (!knownChannel || !knownScale)))
                     {
                         ++m_result.LeftOut.OtherAutomation;
                         return;
                     }
 
-                    auto const channel = static_cast<uint8_t>(std::clamp<int64_t>(Integer(target->Attribute(L"channel")).value_or(0), 0, 15));
-                    auto const unitName = points.Attribute(L"unit");
-                    auto const percent = unitName != nullptr && *unitName == L"percent";
+                    auto const channel = static_cast<uint8_t>(std::clamp<int64_t>(channelNumber.value_or(0), 0, 15));
+                    auto const before = events.size();
+                    auto const maximum = onTrack ? Limits.MaximumEventsPerClip - before : Limits.MaximumLanePointsInSequence;
 
-                    for (auto const& [tick, raw] : ReadCurve(points, UnitOf(points, unit), offset, base))
+                    for (auto const& [tick, raw] : ReadCurve(points, UnitOf(points, unit), offset, base, maximum))
                     {
-                        events->push_back(PerNoteEvent(tick, PolyPressureStatus, channel, static_cast<uint8_t>(*key), 0, ToFullScale(percent ? raw / 100.0 : raw)));
+                        if (!onTrack || tick >= 0)
+                        {
+                            events.push_back(PerNoteEvent(tick, PolyPressureStatus, channel, static_cast<uint8_t>(*key), 0, ToFullScale(percent ? raw / 100.0 : raw)));
+                        }
+                    }
+
+                    if (onTrack && events.size() == before)
+                    {
+                        ++m_result.LeftOut.OtherAutomation;
                     }
 
                     return;
@@ -1767,12 +1850,10 @@ namespace midisequencer
                         normalized = *value / 127.0;
                     }
 
-                    auto const interpolation = point.Attribute(L"interpolation");
-
                     LanePoint read{};
                     read.Tick = std::max<int64_t>(0, offset + Relative(*time, unitHere, base));
                     read.Value = ToFullScale(normalized);
-                    read.Hold = interpolation != nullptr && *interpolation == L"hold";
+                    read.Hold = Holds(point);
                     lane.Points.push_back(read);
                 }
 
@@ -1878,6 +1959,7 @@ namespace midisequencer
             Sequence m_work{};
             TempoMap m_tempoMap{};
             std::unordered_map<std::wstring, std::wstring> m_trackIds{};
+            std::unordered_map<std::wstring, std::vector<ClipEvent>> m_trackPressure{};
             std::unordered_map<std::wstring, XmlNode const*> m_byId{};
             std::map<std::wstring, std::wstring> m_shared{};
             std::set<XmlNode const*> m_expressions{};

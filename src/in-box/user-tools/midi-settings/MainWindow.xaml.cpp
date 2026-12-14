@@ -11,6 +11,7 @@
 
 #include "App.xaml.h"
 #include "BackgroundWork.h"
+#include "DialogColors.h"
 #include "MidiPanic.h"
 #include "MidiServiceAvailability.h"
 #include "PopupBackdrop.h"
@@ -46,7 +47,7 @@ namespace winrt::midisettings::implementation
 
             return handle;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to resolve the window handle.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the window handle.")
 
         return nullptr;
     }
@@ -58,7 +59,7 @@ namespace winrt::midisettings::implementation
         {
             m_chrome.UpdateTitleBarInsets();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to update the title bar insets.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the title bar insets.")
     }
 
     // The console and this app can both change the synthesizer, and there is no change notification
@@ -75,12 +76,12 @@ namespace winrt::midisettings::implementation
                 return;
             }
 
-            RefreshSynthSettings();
+            RefreshSynthSettingsAsync();
 
             // The Configurations window may have made the first configuration.
             ShowFirstRunInvitation();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to refresh on activation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh on activation.")
     }
 
     _Use_decl_annotations_
@@ -122,6 +123,18 @@ namespace winrt::midisettings::implementation
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();
+
+            // Dialogs open outside the window's content, so they take the window's color from
+            // here, and follow the theme when Windows changes it.
+            midiapp::ColorDialogs(RootGrid());
+
+            RootGrid().ActualThemeChanged([weak = get_weak()](auto&&, auto&&)
+                {
+                    if (auto strong = weak.get())
+                    {
+                        midiapp::ColorDialogs(strong->RootGrid());
+                    }
+                });
 
             // Now that there is a window, a later launch has something to bring forward.
             ::midiapp::SingleInstance::PublishMainWindow(m_chrome.WindowHandle());
@@ -214,7 +227,7 @@ namespace winrt::midisettings::implementation
                     });
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     _Use_decl_annotations_
@@ -229,7 +242,7 @@ namespace winrt::midisettings::implementation
             m_chrome.ApplyAlwaysOnTop();
             ApplyConfigurationsAlwaysOnTop();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -260,11 +273,12 @@ namespace winrt::midisettings::implementation
                     if (auto strong = weak.get())
                     {
                         strong->m_chrome.ApplyTheme();
+                        midiapp::ColorDialogs(strong->RootGrid());
                         strong->ApplyConfigurationsAppearance();
                     }
                 });
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the appearance settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance settings.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -317,7 +331,7 @@ namespace winrt::midisettings::implementation
 
             m_toolbarItems.push_back({ TroubleshooterButton(), TroubleshooterIcon(), TroubleshooterLabel(), UtilityToolsSeparator(), native::MidiTool::Troubleshooter, 2 });
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to build the toolbar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the toolbar.")
     }
 
     void MainWindow::ApplyToolButtons() noexcept
@@ -336,7 +350,7 @@ namespace winrt::midisettings::implementation
 
             ApplyToolbarLayout();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to build the toolbar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the toolbar.")
     }
 
     _Use_decl_annotations_
@@ -355,7 +369,7 @@ namespace winrt::midisettings::implementation
                 icon.Source(midiapp::WindowChrome::LoadIconImageSourceFromFile(location.FullPath, 48));
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to load a toolbar icon.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load a toolbar icon.")
     }
 
     // Whatever does not fit moves into the overflow menu, from the right hand end. The labels
@@ -503,7 +517,7 @@ namespace winrt::midisettings::implementation
 
             BuildToolOverflowMenu(overflow);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to lay out the toolbar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the toolbar.")
     }
 
     _Use_decl_annotations_
@@ -523,7 +537,7 @@ namespace winrt::midisettings::implementation
                 button.Style(style);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change a toolbar button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a toolbar button.")
     }
 
     _Use_decl_annotations_
@@ -540,7 +554,7 @@ namespace winrt::midisettings::implementation
                 separator.Style(style);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change a toolbar separator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a toolbar separator.")
     }
 
     _Use_decl_annotations_
@@ -599,7 +613,7 @@ namespace winrt::midisettings::implementation
 
             ToolOverflowFlyout().Items().Append(labels);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to build the overflow menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the overflow menu.")
     }
 
     _Use_decl_annotations_
@@ -626,7 +640,7 @@ namespace winrt::midisettings::implementation
 
             ApplyToolbarLayout();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the toolbar labels.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the toolbar labels.")
     }
 
     _Use_decl_annotations_
@@ -719,7 +733,7 @@ namespace winrt::midisettings::implementation
             NoEndpointsText().Visibility(hasEndpoints ?
                 xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to switch the endpoint view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch the endpoint view.")
     }
 
     _Use_decl_annotations_
@@ -731,7 +745,7 @@ namespace winrt::midisettings::implementation
 
             ApplyViewMode();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to switch to the card view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch to the card view.")
     }
 
     _Use_decl_annotations_
@@ -743,6 +757,6 @@ namespace winrt::midisettings::implementation
 
             ApplyViewMode();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to switch to the list view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch to the list view.")
     }
 }

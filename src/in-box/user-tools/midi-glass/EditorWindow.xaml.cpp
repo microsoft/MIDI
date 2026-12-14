@@ -20,6 +20,7 @@
 #include "StringResources.h"
 #include "LayoutStore.h"
 #include "MiddleCPanel.h"
+#include "HighResolutionValuePanel.h"
 #include "ThemeStore.h"
 #include "PageTemplates.h"
 #include "PopupBackdrop.h"
@@ -75,7 +76,7 @@ namespace winrt::midiglass::implementation
 
             return true;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open the layout for editing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the layout for editing.")
 
         return false;
     }
@@ -148,8 +149,8 @@ namespace winrt::midiglass::implementation
 
             for (auto const size : { 4, 8, 16, 32 })
             {
-                GridSizeCombo().Items().Append(box_value(
-                    resources::FormatString(L"GridSizeFormat", std::to_wstring(size))));
+                ::midiapp::AppendChoice(GridSizeCombo().Items(), 
+                    resources::FormatString(L"GridSizeFormat", std::to_wstring(size)));
             }
 
             GridSizeCombo().SelectedIndex(1);
@@ -199,7 +200,7 @@ namespace winrt::midiglass::implementation
                 ShowLayoutSettings(true);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set up the editor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the editor window.")
     }
 
     void EditorWindow::ApplyAppearance() noexcept
@@ -247,7 +248,7 @@ namespace winrt::midiglass::implementation
             ::midiapp::ThemeBrushes::Current().RemoveSource(ThemeBrushSource());
             m_chrome.Shutdown();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to shut the editor window down cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shut the editor window down cleanly.")
     }
 
     // ---------------------------------------------------------------- saving
@@ -272,7 +273,7 @@ namespace winrt::midiglass::implementation
             UpdateSavedChip();
             UpdateStatusBar();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to note the change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to note the change.")
     }
 
     void EditorWindow::SaveNow()
@@ -303,7 +304,7 @@ namespace winrt::midiglass::implementation
 
             UpdateSavedChip();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to save the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the layout.")
     }
 
     void EditorWindow::UpdateSavedChip()
@@ -348,7 +349,7 @@ namespace winrt::midiglass::implementation
             UndoButton().IsEnabled(m_editor.CanUndo());
             RedoButton().IsEnabled(m_editor.CanRedo());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to update the saved chip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the saved chip.")
     }
 
     void EditorWindow::UpdateStatusBar()
@@ -475,7 +476,7 @@ namespace winrt::midiglass::implementation
                 LockButton(),
                 box_value(resources::GetString(allLocked ? L"EditorUnlockToolTip" : L"EditorLockToolTip")));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to update the status bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the status bar.")
     }
 
     // ---------------------------------------------------------------- toolbar
@@ -505,6 +506,25 @@ namespace winrt::midiglass::implementation
 
             auto weak = get_weak();
 
+            controls::StackPanel settingsPanel{};
+            settingsPanel.Spacing(12);
+            settingsPanel.Children().Append(::midiapp::MakeHighResolutionValuePanel(
+                [](std::wstring_view key) { return resources::GetString(key); },
+                []()
+                {
+                    App::ApplyValueDisplayToAllWindows();
+                }));
+            settingsPanel.Children().Append(::midiapp::MakeMiddleCPanel(
+                [](std::wstring_view key) { return resources::GetString(key); },
+                [weak]()
+                {
+                    if (auto strong = weak.get())
+                    {
+                        strong->BuildPage();
+                        strong->RefreshInspector();
+                    }
+                }));
+
             midiapp::ShowAppearanceFlyout(
                 AppearanceButton(),
                 ::midiglass::AppSettings::Current(),
@@ -516,19 +536,10 @@ namespace winrt::midiglass::implementation
                         App::ApplyAppearanceToAllWindows();
                     }
                 },
-                ::midiapp::MakeMiddleCPanel(
-                    [](std::wstring_view key) { return resources::GetString(key); },
-                    [weak]()
-                    {
-                        if (auto strong = weak.get())
-                        {
-                            strong->BuildPage();
-                            strong->RefreshInspector();
-                        }
-                    }),
+                settingsPanel,
                 midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
     }
 
     _Use_decl_annotations_
@@ -546,7 +557,7 @@ namespace winrt::midiglass::implementation
 
             App::ActivateLibraryWindow();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to go back to the library.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go back to the library.")
     }
 
     _Use_decl_annotations_
@@ -664,7 +675,7 @@ namespace winrt::midiglass::implementation
                 RootGrid().KeyboardAccelerators().Append(accelerator);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add the z-order shortcuts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the z-order shortcuts.")
     }
 
     _Use_decl_annotations_
@@ -699,7 +710,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the drawing order.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the drawing order.")
     }
 
     _Use_decl_annotations_
@@ -743,7 +754,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to arrange the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the selection.")
     }
 
     _Use_decl_annotations_
@@ -787,7 +798,7 @@ namespace winrt::midiglass::implementation
 
             App::OpenRuntimeWindow(m_filePath);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to run the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the layout.")
     }
 
     // ---------------------------------------------------------------- accelerators

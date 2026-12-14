@@ -1,4 +1,4 @@
-﻿// Copyright (c) Microsoft Corporation and Contributors.
+// Copyright (c) Microsoft Corporation and Contributors.
 // Licensed under the MIT License
 // ============================================================================
 // This is part of the Windows MIDI Services WinRT API and should be used
@@ -96,6 +96,30 @@ GetKSDriverSuppliedName(_In_ HANDLE hInstantiatedFilter, _Inout_ std::wstring& n
     }
 
     return E_NOTFOUND;
+}
+
+
+// The pin name the driver reports. Drivers aren't trusted to end it with a NUL, so the name is
+// read only as far as the size the driver returned. Empty when there's no name.
+std::wstring
+GetKSPinName(_In_ HANDLE filter, _In_ ULONG pinIndex)
+{
+    PVOID nameData{ nullptr };
+    ULONG nameDataSize{ 0 };
+
+    auto const hr = PinPropertyAllocate(filter, pinIndex, KSPROPSETID_Pin, KSPROPERTY_PIN_NAME, &nameData, &nameDataSize);
+
+    // allocated with new BYTE[], so it has to be freed as an array of bytes
+    std::unique_ptr<BYTE[]> owner{ static_cast<BYTE*>(nameData) };
+
+    if (FAILED(hr) || owner == nullptr || nameDataSize < sizeof(WCHAR))
+    {
+        return {};
+    }
+
+    auto const text = reinterpret_cast<WCHAR const*>(owner.get());
+
+    return std::wstring{ text, wcsnlen(text, nameDataSize / sizeof(WCHAR)) };
 }
 
 
@@ -439,6 +463,21 @@ int __cdecl main()
             deviceInfo.DeviceInstanceId = deviceInstanceId;
             deviceInfo.Name = parentDevice.Name();
 
+            // A capture card or webcam is also in the MEDIA class, and opening its filters makes
+            // Windows ask whether this tool may use the camera. No MIDI device has a camera or video
+            // capture interface, so those devices are skipped before anything is opened.
+            // {E5323777-F976-4F5B-9B55-B94699C46E44} is KSCATEGORY_VIDEO_CAMERA, and
+            // {6994AD05-93EF-11D0-A3CC-00A0C9223196} is KSCATEGORY_VIDEO.
+            winrt::hstring videoInterfaceSelector(
+                L"(System.Devices.InterfaceClassGuid:=\"{E5323777-F976-4F5B-9B55-B94699C46E44}\""\
+                L" OR System.Devices.InterfaceClassGuid:=\"{6994AD05-93EF-11D0-A3CC-00A0C9223196}\")"\
+                L" AND System.Devices.DeviceInstanceId:= \"" + deviceInstanceId + L"\"");
+
+            if (DeviceInformation::FindAllAsync(videoInterfaceSelector).get().Size() > 0)
+            {
+                continue;
+            }
+
             // enumerate all KS_CATEGORY_AUDIO filters for this parent media device
             winrt::hstring filterDeviceSelector(
                 L"System.Devices.InterfaceClassGuid:=\"{6994AD04-93EF-11D0-A3CC-00A0C9223196}\""\
@@ -493,29 +532,7 @@ int __cdecl main()
                             pinInfo.Number = pinIndex;
                             pinInfo.DataFormat = MidiDataFormats::MidiDataFormats_UMP;
 
-                            std::unique_ptr<WCHAR> pinNameData;
-                            ULONG pinNameDataSize{ 0 };
-
-                            auto pinNameHR = PinPropertyAllocate(
-                                hFilter.get(),
-                                pinIndex,
-                                KSPROPSETID_Pin,
-                                KSPROPERTY_PIN_NAME,
-                                (PVOID*)&pinNameData,
-                                &pinNameDataSize
-                            );
-
-                            if (SUCCEEDED(pinNameHR) || pinNameHR == HRESULT_FROM_WIN32(ERROR_SET_NOT_FOUND))
-                            {
-                                // Check to see if the pin has an iJack name
-                                if (pinNameDataSize > 0)
-                                {
-                                    std::wstring pinName{ pinNameData.get() };
-                                    pinInfo.Name = pinName;
-                                }
-                            }
-
-                            pinNameData.reset();
+                            pinInfo.Name = GetKSPinName(hFilter.get(), pinIndex);
 
                             KSPIN_DATAFLOW dataFlow = (KSPIN_DATAFLOW)0;
 
@@ -551,29 +568,7 @@ int __cdecl main()
                             isMidi1Filter = true;
                             isMidi1Device = true;
 
-                            std::unique_ptr<WCHAR> pinNameData;
-                            ULONG pinNameDataSize{ 0 };
-
-                            auto pinNameHR = PinPropertyAllocate(
-                                hFilter.get(),
-                                pinIndex,
-                                KSPROPSETID_Pin,
-                                KSPROPERTY_PIN_NAME,
-                                (PVOID*)&pinNameData,
-                                &pinNameDataSize
-                            );
-
-                            if (SUCCEEDED(pinNameHR) || pinNameHR == HRESULT_FROM_WIN32(ERROR_SET_NOT_FOUND))
-                            {
-                                // Check to see if the pin has an iJack name
-                                if (pinNameDataSize > 0)
-                                {
-                                    std::wstring pinName{ pinNameData.get() };
-                                    pinInfo.Name = pinName;
-                                }
-                            }
-
-                            pinNameData.reset();
+                            pinInfo.Name = GetKSPinName(hFilter.get(), pinIndex);
 
                             KSPIN_DATAFLOW dataFlow = (KSPIN_DATAFLOW)0;
 

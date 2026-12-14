@@ -12,6 +12,8 @@
 #include "PlaybackEngine.h"
 #include "RecordingTake.h"
 #include "SequenceEdits.h"
+#include "SequencePattern.h"
+#include "SequencePatternEvents.h"
 
 #include <windows.h>
 
@@ -250,6 +252,62 @@ void PlaybackEngineTests::AMuteIsHeardAtTheNextSweep()
     VERIFY_ARE_EQUAL(0x40904000u, ons[1].Words[0]);
 }
 
+void PlaybackEngineTests::AnEditWhilePlayingKeepsTheTiming()
+{
+    // An edit in the 20 ms between Play and the music's start, and one part way through a tick,
+    // leave every later note exactly on its beat.
+    for (auto const editAt : { PlayPressedAt + 5000, MusicStartsAt + 300400 })
+    {
+        Fixture f{};
+        auto sequence = KeysSequence();
+        f.Engine.SetSequence(Snapshot(sequence));
+        f.Engine.Play(0);
+
+        f.Now = editAt;
+        f.Engine.Sweep();
+        sequence.Tracks[0].Name = L"Edited";
+        f.Engine.SetSequence(Snapshot(sequence));
+
+        for (f.Now = editAt; f.Now < 2100000; f.Now += 5000)
+        {
+            f.Engine.Sweep();
+        }
+
+        auto const ons = NoteOns(f.Output.All());
+        VERIFY_ARE_EQUAL(size_t{ 3 }, ons.size());
+        VERIFY_ARE_EQUAL(At(0), ons[0].Timestamp);
+        VERIFY_ARE_EQUAL(At(960), ons[1].Timestamp);
+        VERIFY_ARE_EQUAL(At(1920), ons[2].Timestamp);
+
+        auto const all = f.Output.All();
+        VERIFY_IS_TRUE(std::any_of(all.begin(), all.end(), [](SentMessage const& message)
+        {
+            return message.Words[0] == 0x40803E00u && message.Timestamp == At(1440);
+        }));
+    }
+
+    // A tempo change while playing takes over from the tick playing then, which keeps the time
+    // it had: half speed from tick 1200, so beat 3 is played at 60 BPM from there.
+    Fixture f{};
+    auto sequence = KeysSequence();
+    f.Engine.SetSequence(Snapshot(sequence));
+    f.Engine.Play(0);
+
+    f.Now = At(960) + 400;
+    f.Engine.Sweep();
+    sequence.Tempo = { TempoPoint{ 0, 120.0, false }, TempoPoint{ 1200, 60.0, false } };
+    f.Engine.SetSequence(Snapshot(sequence));
+
+    for (; f.Now < 3100000; f.Now += 5000)
+    {
+        f.Engine.Sweep();
+    }
+
+    auto const ons = NoteOns(f.Output.All());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, ons.size());
+    VERIFY_ARE_EQUAL(At(1200) + 1000000 * 720 / TicksPerQuarterNote, ons[2].Timestamp);
+}
+
 void PlaybackEngineTests::SoloLeavesOnlyTheSoloedTracks()
 {
     auto sequence = KeysSequence();
@@ -421,6 +479,49 @@ void PlaybackEngineTests::StartingPartWayChasesTheChannelState()
 
     // Nothing from before the start plays.
     VERIFY_IS_TRUE(NoteOns(sent).empty());
+}
+
+void PlaybackEngineTests::StartingPartWayLeavesOutPatternEventSteps()
+{
+    // A pattern whose controller lane sends at its first and its ninth step, and a message of the
+    // clip's own before the start that a chase still sends.
+    auto pattern = MakeDrumPattern();
+    pattern.EventLanes = { MakePatternEventLane(LaneTarget::Controller, 74, 0, 16) };
+    pattern.EventLanes[0].Steps = { PatternEventStep{ .Index = 0, .Value = 0x40000000 }, PatternEventStep{ .Index = 8, .Value = 0xC0000000 } };
+
+    auto sequence = KeysSequence();
+    auto& clip = sequence.Clips[0];
+    clip.Kind = ClipKind::Pattern;
+    clip.Notes.clear();
+    clip.Pattern = pattern;
+    clip.Events = { testdata::MakeEvent(100, 0x20B00764) };
+    NormalizeSequence(sequence);
+
+    auto const isCutoff = [](SentMessage const& message)
+    {
+        auto const type = message.Words[0] >> 28;
+        return (type == 0x4 || type == 0x2) && ((message.Words[0] >> 20) & 0x0F) == 0xB && ((message.Words[0] >> 8) & 0x7F) == 74;
+    };
+
+    // From the first beat of the second half of the pattern: the step before it isn't chased.
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(sequence));
+    f.Engine.Play(960);
+
+    f.Now = MusicStartsAt + 2000000;
+    f.Engine.Sweep();
+
+    auto const sent = f.Output.All();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, static_cast<size_t>(std::count_if(sent.begin(), sent.end(), isCutoff)));
+
+    auto const later = std::find_if(sent.begin(), sent.end(), isCutoff);
+    VERIFY_IS_TRUE(later->Timestamp > 0);
+
+    // What the clip's own message set before the start is still chased.
+    VERIFY_IS_TRUE(std::any_of(sent.begin(), sent.end(), [](SentMessage const& message)
+    {
+        return message.Timestamp == 0 && ((message.Words[0] >> 8) & 0x7F) == 7;
+    }));
 }
 
 void PlaybackEngineTests::StartupMessagesGoFirst()

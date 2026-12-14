@@ -23,7 +23,7 @@ namespace winrt::midiglass::implementation
             ToolbarUpdateItem().Visibility(xaml::Visibility::Visible);
             CornerUpdateItem().Visibility(xaml::Visibility::Visible);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show that an update is ready.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show that an update is ready.")
     }
 
     _Use_decl_annotations_
@@ -42,6 +42,6 @@ namespace winrt::midiglass::implementation
                     App::ReloadRuntimeWindow(path);
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to load the update.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load the update.")
     }
 }

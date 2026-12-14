@@ -110,6 +110,10 @@ namespace midisequencer
     // The chord sounding at a tick, if any.
     ChordEvent const* ChordAt(_In_ HarmonyTrack const& harmony, _In_ int64_t tick) noexcept;
 
+    // Where the row's content ends: the end of its last chord, or its last key change when that
+    // comes later. 0 for an empty row. Hidden doesn't matter here.
+    int64_t HarmonyEndTick(_In_ HarmonyTrack const& harmony) noexcept;
+
     // Sorted, ticks and lengths in range (a length is at least 1), roots and basses 0 to 11, a
     // bass equal to the root dropped, two keys at one tick become the later one, and chords
     // never overlap (an earlier chord is cut short where a later one starts). Nothing over

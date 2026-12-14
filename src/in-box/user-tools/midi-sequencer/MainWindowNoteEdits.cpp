@@ -22,6 +22,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "DialogParts.h"
 #include "StringResources.h"
@@ -108,7 +109,7 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- before and after the playhead
 
-    std::optional<int64_t> MainWindow::RollPlayheadTick() const noexcept
+    std::optional<int64_t> ClipEditorController::RollPlayheadTick() const noexcept
     {
         try
         {
@@ -121,7 +122,7 @@ namespace winrt::midisequencer::implementation
             // before or after it.
             if (auto const where = EditorPlacement(); where.has_value())
             {
-                return m_position - where->Tick;
+                return App().m_position - where->Tick;
             }
         }
         catch (...)
@@ -132,7 +133,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SelectNotesAroundPlayhead(bool before) noexcept
+    void ClipEditorController::SelectNotesAroundPlayhead(bool before) noexcept
     {
         try
         {
@@ -148,25 +149,25 @@ namespace winrt::midisequencer::implementation
             settings.Tick = *playhead;
             SelectNotesWith(settings);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select the notes around the playhead.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select the notes around the playhead.")
     }
 
     // ---------------------------------------------------------------- by pitch range
 
-    winrt::fire_and_forget MainWindow::ShowSelectPitchRangeAsync()
+    winrt::fire_and_forget ClipEditorController::ShowSelectPitchRangeAsync()
     {
-        auto strong = get_strong();
+        auto strong = KeepEditor();
 
         try
         {
-            if (seq::FindClip(m_doc, m_editorClipId) == nullptr)
+            if (seq::FindClip(App().m_doc, ClipId()) == nullptr)
             {
                 co_return;
             }
 
             controls::StackPanel panel{};
             panel.Spacing(10);
-            panel.Children().Append(HelpText(res::GetString(L"SelectPitchHelp"), BrushFor(m_palette.Text2)));
+            panel.Children().Append(HelpText(res::GetString(L"SelectPitchHelp"), App().BrushFor(App().m_palette.Text2)));
 
             auto const noteBox = [&](wchar_t const* headerKey, wchar_t const* tipKey, double value)
             {
@@ -212,7 +213,8 @@ namespace winrt::midisequencer::implementation
             auto const to = noteBox(L"SelectPitchTo", L"SelectPitchToTip", m_selectPitch.High);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            auto const checkTarget = CheckClipEditorDialog(false);
+            dialog.XamlRoot(Widgets().EditorPanel.XamlRoot());
             dialog.Title(winrt::box_value(res::GetString(L"SelectPitchTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"NoteToolSelect"));
@@ -224,23 +226,24 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            if (!checkTarget()) { co_return; }
             m_selectPitch.Kind = seq::SelectKind::PitchRange;
             m_selectPitch.Low = std::round(std::clamp(BoxValue(from, 0.0), 0.0, 127.0));
             m_selectPitch.High = std::round(std::clamp(BoxValue(to, 127.0), 0.0, 127.0));
             SelectNotesWith(m_selectPitch);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select notes by pitch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select notes by pitch.")
     }
 
     // ---------------------------------------------------------------- change selected notes
 
-    winrt::fire_and_forget MainWindow::ShowChangeNotesAsync()
+    winrt::fire_and_forget ClipEditorController::ShowChangeNotesAsync()
     {
-        auto strong = get_strong();
+        auto strong = KeepEditor();
 
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || m_roll.Selection().empty())
             {
@@ -256,7 +259,7 @@ namespace winrt::midisequencer::implementation
 
             controls::StackPanel panel{};
             panel.Spacing(10);
-            panel.Children().Append(HelpText(res::GetString(L"ChangeNotesHelp"), BrushFor(m_palette.Text2)));
+            panel.Children().Append(HelpText(res::GetString(L"ChangeNotesHelp"), App().BrushFor(App().m_palette.Text2)));
 
             std::array<controls::ComboBox, 4> hows{ nullptr, nullptr, nullptr, nullptr };
             std::array<controls::NumberBox, 4> amounts{ nullptr, nullptr, nullptr, nullptr };
@@ -287,7 +290,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const key : howKeys)
                 {
-                    how.Items().Append(winrt::box_value(res::GetString(key)));
+                    midiapp::AppendChoice(how.Items(), res::GetString(key));
                 }
 
                 controls::NumberBox amount{};
@@ -374,7 +377,8 @@ namespace winrt::midisequencer::implementation
             }
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            auto const checkTarget = CheckClipEditorDialog(true);
+            dialog.XamlRoot(Widgets().EditorPanel.XamlRoot());
             dialog.Title(winrt::box_value(res::GetString(L"ChangeNotesTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"ChangeNotesApply"));
@@ -383,7 +387,7 @@ namespace winrt::midisequencer::implementation
 
             auto const result = co_await dialog.ShowAsync();
 
-            if (result != controls::ContentDialogResult::Primary)
+            if (result != controls::ContentDialogResult::Primary || !checkTarget())
             {
                 co_return;
             }
@@ -396,7 +400,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // The clip as it is now, in case it changed while the dialog was open.
-            auto const now = seq::FindClip(m_doc, m_editorClipId);
+            auto const now = seq::FindClip(App().m_doc, ClipId());
 
             if (now == nullptr || m_roll.Selection().empty())
             {
@@ -412,25 +416,25 @@ namespace winrt::midisequencer::implementation
 
             ApplyNoteToolResult(std::wstring{ res::GetString(L"UndoChangeNotes") }, seq::ChangeNotes(m_roll.Selection(), settings));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the selected notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the selected notes.")
     }
 
     // ---------------------------------------------------------------- move to another track
 
-    winrt::fire_and_forget MainWindow::ShowMoveNotesToTrackAsync()
+    winrt::fire_and_forget ClipEditorController::ShowMoveNotesToTrackAsync()
     {
-        auto strong = get_strong();
+        auto strong = KeepEditor();
 
         try
         {
-            if (seq::FindClip(m_doc, m_editorClipId) == nullptr || m_roll.Selection().empty())
+            if (seq::FindClip(App().m_doc, ClipId()) == nullptr || m_roll.Selection().empty())
             {
                 co_return;
             }
 
             if (!EditorPlacement().has_value())
             {
-                ShowMessage(res::GetString(L"MoveNotesNeedsTimeline"));
+                App().ShowMessage(res::GetString(L"MoveNotesNeedsTimeline"));
                 co_return;
             }
 
@@ -440,12 +444,12 @@ namespace winrt::midisequencer::implementation
             tracks.Header(winrt::box_value(res::GetString(L"MoveNotesTrack")));
             tracks.MinWidth(260);
 
-            seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
+            seq::ForEachTrack(App().m_doc, [&](seq::Track const& track, size_t)
             {
-                if (!track.IsFolder && track.Id != m_editorTrackId)
+                if (!track.IsFolder && track.Id != TrackId())
                 {
                     ids.push_back(track.Id);
-                    tracks.Items().Append(winrt::box_value(winrt::hstring{ track.Name }));
+                    midiapp::AppendChoice(tracks.Items(), winrt::hstring{ track.Name });
                 }
 
                 return true;
@@ -453,7 +457,7 @@ namespace winrt::midisequencer::implementation
 
             if (ids.empty())
             {
-                ShowMessage(res::GetString(L"MoveNotesNoTracks"));
+                App().ShowMessage(res::GetString(L"MoveNotesNoTracks"));
                 co_return;
             }
 
@@ -461,11 +465,12 @@ namespace winrt::midisequencer::implementation
 
             controls::StackPanel panel{};
             panel.Spacing(10);
-            panel.Children().Append(HelpText(res::GetString(L"MoveNotesHelp"), BrushFor(m_palette.Text2)));
+            panel.Children().Append(HelpText(res::GetString(L"MoveNotesHelp"), App().BrushFor(App().m_palette.Text2)));
             panel.Children().Append(tracks);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            auto const checkTarget = CheckClipEditorDialog(true);
+            dialog.XamlRoot(Widgets().EditorPanel.XamlRoot());
             dialog.Title(winrt::box_value(res::GetString(L"MoveNotesTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"MoveNotesApply"));
@@ -477,6 +482,7 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            if (!checkTarget()) { co_return; }
             auto const index = tracks.SelectedIndex();
 
             if (index >= 0 && static_cast<size_t>(index) < ids.size())
@@ -484,45 +490,45 @@ namespace winrt::midisequencer::implementation
                 MoveSelectionToTrack(ids[static_cast<size_t>(index)]);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to choose a track for the notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a track for the notes.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::MoveSelectionToTrack(std::wstring const& trackId) noexcept
+    void ClipEditorController::MoveSelectionToTrack(std::wstring const& trackId) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
-            auto const target = seq::FindTrack(m_doc, trackId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
+            auto const target = seq::FindTrack(App().m_doc, trackId);
             auto const where = EditorPlacement();
             auto const selection = m_roll.Selection();
 
-            if (clip == nullptr || target == nullptr || target->IsFolder || trackId == m_editorTrackId || selection.empty())
+            if (clip == nullptr || target == nullptr || target->IsFolder || trackId == TrackId() || selection.empty())
             {
                 return;
             }
 
             if (!where.has_value())
             {
-                ShowMessage(res::GetString(L"MoveNotesNeedsTimeline"));
+                App().ShowMessage(res::GetString(L"MoveNotesNeedsTimeline"));
                 return;
             }
 
-            auto plan = seq::PlanNoteMove(m_doc, *target, selection, where->Tick);
+            auto plan = seq::PlanNoteMove(App().m_doc, *target, selection, where->Tick);
             std::wstring const targetName{ target->Name };
             std::wstring const newName{ res::FormatString(L"MovedNotesClipNameFormat", clip->Name) };
             auto const origin = clip->Origin;
 
             // The pointers into the sequence aren't used after this: it's about to change.
             seq::ChangeList changes{};
-            auto notesOut = seq::MakeNoteChange(m_editorClipId, selection, {});
-            notesOut->Apply(m_doc);
+            auto notesOut = seq::MakeNoteChange(ClipId(), selection, {});
+            notesOut->Apply(App().m_doc);
             changes.push_back(std::move(notesOut));
 
             if (!plan.ClipId.empty())
             {
                 auto notesIn = seq::MakeNoteChange(plan.ClipId, {}, plan.Notes);
-                notesIn->Apply(m_doc);
+                notesIn->Apply(App().m_doc);
                 changes.push_back(std::move(notesIn));
             }
             else
@@ -532,32 +538,38 @@ namespace winrt::midisequencer::implementation
                 made.Notes = std::move(plan.Notes);
                 seq::SortClip(made);
 
-                auto const tracksBefore = m_doc.Tracks;
+                auto const tracksBefore = App().TracksBeforeEdit();
                 changes.push_back(seq::MakeClipPresenceChange(made, true));
 
                 seq::Placement placement{};
                 placement.ClipId = made.Id;
                 placement.Tick = plan.ClipSongTick;
-                m_doc.Clips.push_back(std::move(made));
+                App().m_doc.Clips.push_back(std::move(made));
 
-                if (auto const track = seq::FindTrack(m_doc, trackId); track != nullptr)
+                if (auto const track = seq::FindTrack(App().m_doc, trackId); track != nullptr)
                 {
                     auto const at = std::upper_bound(track->Timeline.begin(), track->Timeline.end(), placement.Tick,
                         [](int64_t tick, seq::Placement const& other) { return tick < other.Tick; });
                     track->Timeline.insert(at, std::move(placement));
                 }
 
-                changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+                changes.push_back(App().TracksChange(tracksBefore));
             }
 
             m_roll.ClearSelection();
-            Commit(std::wstring{ res::GetString(L"UndoMoveNotesToOtherTrack") }, std::move(changes));
+            if (!App().Commit(std::wstring{ res::GetString(L"UndoMoveNotesToOtherTrack") }, std::move(changes)))
+            {
+                m_roll.SetSelection(selection);
+                UpdateNoteInspector();
+                InvalidateEditor();
+                return;
+            }
 
             RefreshEditor();
-            InvalidateArrange();
-            ShowMessage(selection.size() == 1 ? res::FormatString(L"MovedNoteToOtherTrackFormat", targetName)
+            App().InvalidateArrange();
+            App().ShowMessage(selection.size() == 1 ? res::FormatString(L"MovedNoteToOtherTrackFormat", targetName)
                 : res::FormatString(L"MovedNotesToOtherTrackFormat", selection.size(), targetName));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the notes to another track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the notes to another track.")
     }
 }

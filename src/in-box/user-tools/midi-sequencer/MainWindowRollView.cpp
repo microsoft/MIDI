@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "StringResources.h"
 
@@ -43,13 +44,83 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::SetUpRollView()
+    _Use_decl_annotations_
+    void ClipEditorController::WireRollViewCanvas(canvasXaml::CanvasControl const& editorCanvas)
     {
-        auto weak = get_weak();
+        auto weak = WeakEditor();
+
+        // The bars follow what was drawn, once the drawing has its size.
+        editorCanvas.Draw([weak](auto&&, auto&&)
+        {
+            auto strong = weak.get();
+
+            if (!strong || strong->m_rollBarsQueued)
+            {
+                return;
+            }
+
+            try
+            {
+                strong->m_rollBarsQueued = strong->EditorQueue().TryEnqueue([weak]()
+                {
+                    if (auto again = weak.get())
+                    {
+                        again->m_rollBarsQueued = false;
+                        again->UpdateRollViewBars();
+                    }
+                });
+            }
+            catch (...)
+            {
+                strong->m_rollBarsQueued = false;
+            }
+        });
+
+        // A pinch on a touch screen zooms about the pinch. A touchpad's comes as Ctrl and the
+        // wheel, which OnRollViewWheel takes.
+        editorCanvas.ManipulationMode(input::ManipulationModes::Scale);
+        editorCanvas.ManipulationDelta([weak](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
+        {
+            auto strong = weak.get();
+
+            if (!strong)
+            {
+                return;
+            }
+
+            try
+            {
+                auto const scale = static_cast<double>(args.Delta().Scale);
+
+                if (!strong->EditorShowsPattern() && strong->m_roll.HasClip() && scale > 0.0 && std::abs(scale - 1.0) > 1.0e-4)
+                {
+                    auto position = args.Position();
+                    xaml::UIElement const canvas = strong->m_editorCanvas;
+
+                    if (auto const container = args.Container(); container != nullptr && container != canvas)
+                    {
+                        position = container.TransformToVisual(canvas).TransformPoint(position);
+                    }
+
+                    auto const span = seq::ZoomRollAbout(strong->m_roll.Span(), scale, static_cast<double>(position.X) - seq::PianoRoll::KeysWidth,
+                        strong->m_roll.ClipLength(), strong->m_roll.NotesWidth());
+                    strong->m_roll.SetSpan(span, static_cast<float>(strong->m_editorCanvas.ActualWidth()), strong->NotesEditorRollHeight());
+                    strong->InvalidateEditor();
+                }
+
+                args.Handled(true);
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the clip editor.")
+        });
+    }
+
+    void ClipEditorController::SetUpRollView()
+    {
+        auto weak = WeakEditor();
 
         // The canvas with a scroll bar under it and one on its right. They take room only while
         // they're shown, so they never sit on the notes or the lanes.
-        auto const host = EditorCanvasHost();
+        auto const host = Widgets().EditorCanvasHost;
         host.RowDefinitions().Append(controls::RowDefinition{});
         controls::RowDefinition barRow{};
         barRow.Height(xaml::GridLengthHelper::Auto());
@@ -99,7 +170,7 @@ namespace winrt::midisequencer::implementation
 
                 strong->m_editorCanvas.Invalidate();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the clip editor across.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the clip editor across.")
         });
 
         m_editorDownBar.ValueChanged([weak](auto&&, primitives::RangeBaseValueChangedEventArgs const& args)
@@ -126,77 +197,13 @@ namespace winrt::midisequencer::implementation
 
                 strong->m_editorCanvas.Invalidate();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the clip editor down.")
-        });
-
-        // The bars follow what was drawn, once the drawing has its size.
-        m_editorCanvas.Draw([weak](auto&&, auto&&)
-        {
-            auto strong = weak.get();
-
-            if (!strong || strong->m_rollBarsQueued)
-            {
-                return;
-            }
-
-            try
-            {
-                strong->m_rollBarsQueued = strong->DispatcherQueue().TryEnqueue([weak]()
-                {
-                    if (auto again = weak.get())
-                    {
-                        again->m_rollBarsQueued = false;
-                        again->UpdateRollViewBars();
-                    }
-                });
-            }
-            catch (...)
-            {
-                strong->m_rollBarsQueued = false;
-            }
-        });
-
-        // A pinch on a touch screen zooms about the pinch. A touchpad's comes as Ctrl and the
-        // wheel, which OnRollViewWheel takes.
-        m_editorCanvas.ManipulationMode(input::ManipulationModes::Scale);
-        m_editorCanvas.ManipulationDelta([weak](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
-        {
-            auto strong = weak.get();
-
-            if (!strong)
-            {
-                return;
-            }
-
-            try
-            {
-                auto const scale = static_cast<double>(args.Delta().Scale);
-
-                if (!strong->EditorShowsPattern() && strong->m_roll.HasClip() && scale > 0.0 && std::abs(scale - 1.0) > 1.0e-4)
-                {
-                    auto position = args.Position();
-                    xaml::UIElement const canvas = strong->m_editorCanvas;
-
-                    if (auto const container = args.Container(); container != nullptr && container != canvas)
-                    {
-                        position = container.TransformToVisual(canvas).TransformPoint(position);
-                    }
-
-                    auto const span = seq::ZoomRollAbout(strong->m_roll.Span(), scale, static_cast<double>(position.X) - seq::PianoRoll::KeysWidth,
-                        strong->m_roll.ClipLength(), strong->m_roll.NotesWidth());
-                    strong->m_roll.SetSpan(span, static_cast<float>(strong->m_editorCanvas.ActualWidth()), strong->NotesEditorRollHeight());
-                    strong->InvalidateEditor();
-                }
-
-                args.Handled(true);
-            }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the clip editor.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the clip editor down.")
         });
 
         // The zoom and row controls, at the right end of the notes toolbar.
-        auto const buttonStyle = RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
-        auto const toggleStyle = RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallToggleStyle")).as<xaml::Style>();
-        auto const labelStyle = RootGrid().Resources().Lookup(winrt::box_value(L"TransportLabelStyle")).as<xaml::Style>();
+        auto const buttonStyle = ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
+        auto const toggleStyle = ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallToggleStyle")).as<xaml::Style>();
+        auto const labelStyle = ResourceRoot().Resources().Lookup(winrt::box_value(L"TransportLabelStyle")).as<xaml::Style>();
 
         auto const describe = [](xaml::UIElement const& element, wchar_t const* nameKey, wchar_t const* tipKey)
         {
@@ -228,7 +235,7 @@ namespace winrt::midisequencer::implementation
             return made;
         };
 
-        auto const separator = [divider = NoteToolsSeparator().Fill()]()
+        auto const separator = [divider = Widgets().NoteToolsSeparator.Fill()]()
         {
             shapes::Rectangle line{};
             line.Width(1);
@@ -244,7 +251,17 @@ namespace winrt::midisequencer::implementation
         strip.VerticalAlignment(xaml::VerticalAlignment::Center);
         strip.Margin(xaml::Thickness{ 8, 0, 0, 0 });
 
-        strip.Children().Append(button(L"\uE71F", L"RollZoomOutName", L"RollZoomOutTip", [](MainWindow& window) { window.ZoomRoll(1.0 / ZoomStep); }));
+        auto const group = []()
+        {
+            controls::StackPanel panel;
+            panel.Orientation(controls::Orientation::Horizontal);
+            panel.Spacing(4);
+            panel.VerticalAlignment(xaml::VerticalAlignment::Center);
+            return panel;
+        };
+        auto const zoom = group();
+        strip.Children().Append(zoom);
+        zoom.Children().Append(button(L"\uE71F", L"RollZoomOutName", L"RollZoomOutTip", [](ClipEditorController& window) { window.ZoomRoll(1.0 / ZoomStep); }));
 
         m_rollZoomSlider = controls::Slider{};
         m_rollZoomSlider.Width(96);
@@ -268,21 +285,25 @@ namespace winrt::midisequencer::implementation
             auto const current = strong->m_roll.Span().PixelsPerTick;
             strong->ZoomRoll(seq::RollSliderToZoom(args.NewValue()) / current);
         });
-        strip.Children().Append(m_rollZoomSlider);
+        zoom.Children().Append(m_rollZoomSlider);
 
-        strip.Children().Append(button(L"\uE8A3", L"RollZoomInName", L"RollZoomInTip", [](MainWindow& window) { window.ZoomRoll(ZoomStep); }));
-        strip.Children().Append(button(L"\uE9A6", L"RollFitName", L"RollFitTip", [](MainWindow& window) { window.FitRoll(); }));
-        strip.Children().Append(separator());
+        zoom.Children().Append(button(L"\uE8A3", L"RollZoomInName", L"RollZoomInTip", [](ClipEditorController& window) { window.ZoomRoll(ZoomStep); }));
+        zoom.Children().Append(button(L"\uE9A6", L"RollFitName", L"RollFitTip", [](ClipEditorController& window) { window.FitRoll(); }));
+        auto const rows = group();
+        strip.Children().Append(rows);
+        rows.Children().Append(separator());
 
         controls::TextBlock rowsLabel{};
         rowsLabel.Style(labelStyle);
         rowsLabel.Text(res::GetString(L"RollRowsLabel"));
         automation::AutomationProperties::SetAccessibilityView(rowsLabel, automation::Peers::AccessibilityView::Raw);
-        strip.Children().Append(rowsLabel);
+        rows.Children().Append(rowsLabel);
 
-        strip.Children().Append(button(L"\uE738", L"RollRowsShorterName", L"RollRowsShorterTip", [](MainWindow& window) { window.ZoomRollRows(1.0 / RowStep); }));
-        strip.Children().Append(button(L"\uE710", L"RollRowsTallerName", L"RollRowsTallerTip", [](MainWindow& window) { window.ZoomRollRows(RowStep); }));
-        strip.Children().Append(separator());
+        rows.Children().Append(button(L"\uE738", L"RollRowsShorterName", L"RollRowsShorterTip", [](ClipEditorController& window) { window.ZoomRollRows(1.0 / RowStep); }));
+        rows.Children().Append(button(L"\uE710", L"RollRowsTallerName", L"RollRowsTallerTip", [](ClipEditorController& window) { window.ZoomRollRows(RowStep); }));
+        auto const preview = group();
+        strip.Children().Append(preview);
+        preview.Children().Append(separator());
 
         primitives::ToggleButton follow{};
         follow.Style(toggleStyle);
@@ -298,14 +319,14 @@ namespace winrt::midisequencer::implementation
                     seq::AppSettings::Current().RollFollowPlayhead(toggle.IsChecked() != nullptr && toggle.IsChecked().GetBoolean());
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change whether the piano roll follows the playhead.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the piano roll follows the playhead.")
         });
-        strip.Children().Append(follow);
+        preview.Children().Append(follow);
 
         // Play notes when selecting or moving them (MainWindowPreview.cpp).
-        AddHearNotesToggle(strip, toggleStyle);
+        AddHearNotesToggle(preview, toggleStyle);
 
-        auto const toolbar = NoteToolbar();
+        auto const toolbar = Widgets().NoteToolbar;
         controls::ColumnDefinition stripColumn{};
         stripColumn.Width(xaml::GridLengthHelper::Auto());
         toolbar.ColumnDefinitions().Append(stripColumn);
@@ -313,7 +334,7 @@ namespace winrt::midisequencer::implementation
         toolbar.Children().Append(strip);
     }
 
-    void MainWindow::OpenRollView() noexcept
+    void ClipEditorController::OpenRollView() noexcept
     {
         try
         {
@@ -322,13 +343,13 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const perBar = m_doc.Meter.empty() ? seq::TicksPerBar(seq::MeterChange{}) : seq::TicksPerBar(m_doc.Meter.front());
+            auto const perBar = App().m_doc.Meter.empty() ? seq::TicksPerBar(seq::MeterChange{}) : seq::TicksPerBar(App().m_doc.Meter.front());
             m_roll.OpenView(static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight(), perBar, m_roll.Playhead());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clip in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clip in the editor.")
     }
 
-    void MainWindow::UpdateRollViewBars() noexcept
+    void ClipEditorController::UpdateRollViewBars() noexcept
     {
         if (m_editorAcrossBar == nullptr || m_editorDownBar == nullptr)
         {
@@ -358,7 +379,7 @@ namespace winrt::midisequencer::implementation
                 bar.Value(std::clamp(value, 0.0, std::max(0.0, maximum)));
             };
 
-            auto const editorOpen = !m_editorClipId.empty() && !EditorShowsGenerator();
+            auto const editorOpen = !ClipId().empty() && !EditorShowsGenerator();
 
             if (editorOpen && EditorShowsPattern())
             {
@@ -414,11 +435,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::FollowRollPlayhead(int64_t playhead) noexcept
+    void ClipEditorController::FollowRollPlayhead(int64_t playhead) noexcept
     {
         try
         {
-            if (!seq::AppSettings::Current().RollFollowPlayhead() || m_engine == nullptr || !m_engine->IsPlaying() ||
+            if (!seq::AppSettings::Current().RollFollowPlayhead() || App().m_engine == nullptr || !App().m_engine->IsPlaying() ||
                 m_editorGesture || m_roll.InGesture() || !m_roll.HasClip() || EditorShowsPattern() || EditorShowsGenerator())
             {
                 return;
@@ -437,7 +458,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnRollViewWheel(input::PointerRoutedEventArgs const& args)
+    bool ClipEditorController::OnRollViewWheel(input::PointerRoutedEventArgs const& args)
     {
         auto const point = args.GetCurrentPoint(m_editorCanvas);
         auto const properties = point.Properties();
@@ -514,7 +535,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnRollViewKeyDown(VirtualKey key, bool control, bool shift)
+    bool ClipEditorController::OnRollViewKeyDown(VirtualKey key, bool control, bool shift)
     {
         if (!control)
         {
@@ -544,7 +565,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ZoomRoll(double factor) noexcept
+    void ClipEditorController::ZoomRoll(double factor) noexcept
     {
         try
         {
@@ -559,11 +580,11 @@ namespace winrt::midisequencer::implementation
                 static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight());
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the piano roll.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the piano roll.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::ZoomRollRows(double factor) noexcept
+    void ClipEditorController::ZoomRollRows(double factor) noexcept
     {
         try
         {
@@ -577,10 +598,10 @@ namespace winrt::midisequencer::implementation
                 static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight());
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the piano roll's row height.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the piano roll's row height.")
     }
 
-    void MainWindow::FitRoll() noexcept
+    void ClipEditorController::FitRoll() noexcept
     {
         try
         {
@@ -592,6 +613,6 @@ namespace winrt::midisequencer::implementation
             m_roll.FitToClip(static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight());
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to fit the clip in the piano roll.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the clip in the piano roll.")
     }
 }

@@ -1,0 +1,63 @@
+{
+  "script": "errors-and-blocks.js",
+  "host": "patchbay",
+  "names": { "run": ["octave"] },
+  "cases": [
+    {
+      "name": "With drop, a failed call's forwards and its message are thrown away",
+      "in": [ { "words": ["40B00700", "80000000"], "run": { "octave": 1 } } ],
+      "out": [],
+      "errors": { "count": 1, "last": "on purpose" }
+    },
+    {
+      "name": "With passThrough, a call that changes run and the words and then throws sends the message on with its original words and run values",
+      "onError": "passThrough",
+      "in": [ { "words": ["40B00700", "80000000"], "run": { "octave": 1 }, "timestamp": 5000 } ],
+      "out": [ { "output": 0, "words": ["40B00700", "80000000"], "from": "passThrough", "run": { "octave": 1 }, "timestamp": 5000 } ],
+      "errors": { "count": 1, "last": "on purpose" }
+    },
+    {
+      "name": "With passThrough, an unset run value stays unset",
+      "onError": "passThrough",
+      "in": [ { "words": ["40B00700", "80000000"] } ],
+      "out": [ { "output": 0, "words": ["40B00700", "80000000"], "from": "passThrough", "run": { "octave": null } } ]
+    },
+    {
+      "name": "In a block, a failed call throws away only its own forwards, and every message shares the block's timestamp",
+      "in": [
+        {
+          "block": [
+            { "words": ["40903C00", "C0000000"] },
+            { "words": ["40B00700", "80000000"] },
+            { "words": ["40803C00", "80000000"] }
+          ],
+          "timestamp": 7000
+        }
+      ],
+      "out": [
+        { "output": 0, "words": ["40903C00", "C0000000"], "timestamp": 7000 },
+        { "output": 0, "words": ["40803C00", "80000000"], "timestamp": 7000 }
+      ],
+      "errors": { "count": 1 }
+    },
+    {
+      "name": "In a block with passThrough, the failed message goes on in its place",
+      "onError": "passThrough",
+      "in": [
+        {
+          "block": [
+            { "words": ["40903C00", "C0000000"] },
+            { "words": ["40B00700", "80000000"], "run": { "octave": 4 } },
+            { "words": ["40803C00", "80000000"] }
+          ],
+          "timestamp": 7000
+        }
+      ],
+      "out": [
+        { "output": 0, "words": ["40903C00", "C0000000"], "timestamp": 7000 },
+        { "output": 0, "words": ["40B00700", "80000000"], "from": "passThrough", "run": { "octave": 4 }, "timestamp": 7000 },
+        { "output": 0, "words": ["40803C00", "80000000"], "timestamp": 7000 }
+      ]
+    }
+  ]
+}

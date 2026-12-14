@@ -79,7 +79,10 @@ namespace glass
     }
 
     _Use_decl_annotations_
-    FormattedMessage DescribeMessage(uint32_t const* words, uint32_t wordCount) noexcept
+    FormattedMessage DescribeMessage(
+        uint32_t const* words,
+        uint32_t wordCount,
+        midiapp::HighResolutionValueFormatter valueFormatter) noexcept
     {
         FormattedMessage result{};
 
@@ -167,18 +170,23 @@ namespace glass
             }
             else if (isMidi2)
             {
-                auto const asFraction = Fraction(static_cast<double>(second) / 4294967295.0);
+                auto const asFraction = valueFormatter != nullptr
+                    ? valueFormatter(second, UINT32_MAX)
+                    : Fraction(static_cast<double>(second) / 4294967295.0);
+                auto const velocity = (second >> 16) & 0xFFFF;
+                auto const velocityText = valueFormatter != nullptr
+                    ? valueFormatter(velocity, UINT16_MAX) : Number(velocity);
 
                 switch (status)
                 {
                 case 0x8:
                     result.Meaning = L"Note off " + Number(byte2 & 0x7F) + L" = " +
-                        Number(static_cast<int32_t>((second >> 16) & 0xFFFF)) + Attribute(byte3, second);
+                        velocityText + Attribute(byte3, second);
                     break;
 
                 case 0x9:
                     result.Meaning = L"Note on " + Number(byte2 & 0x7F) + L" = " +
-                        Number(static_cast<int32_t>((second >> 16) & 0xFFFF)) + Attribute(byte3, second);
+                        velocityText + Attribute(byte3, second);
                     break;
 
                 case 0xA:

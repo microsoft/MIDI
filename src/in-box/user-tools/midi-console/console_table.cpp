@@ -13,7 +13,7 @@
 #include "console_output.h"
 #include "console_table.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

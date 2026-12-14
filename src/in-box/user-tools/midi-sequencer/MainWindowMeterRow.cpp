@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppEditCommand.h"
 
 #include "StringResources.h"
 
@@ -59,7 +60,7 @@ namespace winrt::midisequencer::implementation
             RebuildLayout();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the Meter row.")
     }
 
     // ---------------------------------------------------------------- the header
@@ -174,7 +175,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click on the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click on the Meter row.")
     }
 
     _Use_decl_annotations_
@@ -220,7 +221,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag on the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag on the Meter row.")
     }
 
     void MainWindow::OnMeterDragReleased() noexcept
@@ -263,7 +264,7 @@ namespace winrt::midisequencer::implementation
             m_selectedMeter = selected;
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a drag on the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a drag on the Meter row.")
     }
 
     // ---------------------------------------------------------------- adding, changing and removing
@@ -283,28 +284,42 @@ namespace winrt::midisequencer::implementation
 
             PromptForMeter(std::max<int64_t>(1, NearestBar(m_doc.Meter, tick)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a double click on the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click on the Meter row.")
     }
 
-    void MainWindow::DeleteSelectedMeter() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::DeleteSelectedMeter(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const index = std::exchange(m_selectedMeter, SIZE_MAX);
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
+            auto const index = context ? context->Editing->Arrangement.Meter : m_selectedMeter;
+            if (index >= m_doc.Meter.size()) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+            if (m_selectedMeter == index) { m_selectedMeter = SIZE_MAX; }
             auto before = m_doc.Meter;
 
             // The first meter can't go.
-            if (index == 0 || index >= m_doc.Meter.size() || !seq::RemoveMeterChange(m_doc.Meter, index))
+            if (index == 0 || !seq::RemoveMeterChange(m_doc.Meter, index))
             {
                 InvalidateArrange();
-                return;
+                return seq::CommandNotAvailable(seq::FirstMapPointMessageKey);
             }
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeMeterChange(std::move(before), m_doc.Meter));
-            Commit(std::wstring{ res::GetString(L"UndoChangeMeter") }, std::move(changes));
+            auto const name = std::wstring{ res::GetString(L"UndoChangeMeter") };
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The meter deletion was refused.");
+            }
+            return seq::CommandDone(name);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to remove a meter change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove a meter change.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Deleting a meter change threw.");
     }
 
     // ---------------------------------------------------------------- the menu

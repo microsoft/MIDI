@@ -14,7 +14,7 @@
 #include <ftxui/component/event.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 
-namespace midi2console
+namespace midiconsole
 {
     // Escape is the prefix of every escape sequence, so FTXUI holds it back until its 50 ms
     // parser timeout decides no sequence followed. That timeout only runs on a read that finds

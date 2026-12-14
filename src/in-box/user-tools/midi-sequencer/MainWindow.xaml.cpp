@@ -13,6 +13,7 @@
 
 #include "App.xaml.h"
 #include "BackgroundWork.h"
+#include "DockManager.h"
 #include "StringResources.h"
 #include "resource.h"
 
@@ -52,37 +53,95 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            // Before any canvas is made, so a replaced one is in the trace. Anything the observer
+            // can't be told, such as its own failure, goes to the app log.
+            themeengine::LogCanvasProblems([](wchar_t const* message) noexcept
+            {
+                MIDIAPP_LOG_WARNING(message);
+            });
+
+            themeengine::ObserveCanvasReplacements([](themeengine::CanvasReplacementReport const& report)
+            {
+                using themeengine::CanvasReplacement;
+
+                std::wstring_view outcome{ L"watch" };
+                if (report.Outcome == CanvasReplacement::Replaced) { outcome = L"replaced"; }
+                else if (report.Outcome == CanvasReplacement::NotNeeded) { outcome = L"notNeeded"; }
+                else if (report.Outcome == CanvasReplacement::Deferred) { outcome = L"deferred"; }
+                else if (report.Outcome == CanvasReplacement::Failed) { outcome = L"failed"; }
+
+                auto detail = std::format(L"{} replaced={} outcome={} failures={}", report.What,
+                    report.Outcome == CanvasReplacement::Replaced, outcome, report.Failures);
+                if (report.GaveUp) { detail += L" gaveUp=true"; }
+                if (!report.Problem.empty()) { detail += std::format(L" problem={}", report.Problem); }
+
+                seq::TraceOperation(L"pane.canvas.replace", detail.c_str());
+
+                if (report.Outcome == CanvasReplacement::Failed || report.GaveUp || !report.Problem.empty())
+                {
+                    MIDIAPP_LOG_WARNING(detail.c_str());
+                }
+            });
+
+            TakeShellFixedPanesOutOfRootGrid();
+
             midiapp::SetEndpointErrorHandler([](std::wstring_view message)
             {
-                MIDI_SEQUENCER_LOG_INFO(std::wstring{ message }.c_str());
+                MIDIAPP_LOG_INFO(std::wstring{ message }.c_str());
             });
 
             midiapp::SetMidiCiErrorHandler([](std::wstring_view message, winrt::hresult)
             {
-                MIDI_SEQUENCER_LOG_INFO(std::wstring{ message }.c_str());
+                MIDIAPP_LOG_INFO(std::wstring{ message }.c_str());
             });
 
             InitializeStaticText();
-            InitializeWindowChrome();
-            ApplyPalette();
-
+            auto const chrome = InitializeWindowChrome();
+            if (FAILED(chrome))
             {
-                midiapp::ServiceUnavailableStrings serviceStrings{};
-                serviceStrings.Title = res::GetString(L"MidiServiceUnavailableTitle");
-                serviceStrings.LegacyApiModeMessage = res::GetString(L"MidiServiceUnavailableLegacyMessage");
-                serviceStrings.UnavailableMessage = res::GetString(L"MidiServiceUnavailableMessage");
-                serviceStrings.CloseButton = res::GetString(L"MidiServiceUnavailableClose");
-
-                // Explains once, at startup, why nothing works when the service can't be used.
-                midiapp::EnsureMidiServiceOrExplainAsync(RootGrid().XamlRoot(), serviceStrings);
+                LOG_IF_FAILED(chrome);
+                auto failure = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Unable to initialize the shell appearance.");
+                ReportShellDialogResult(failure);
+                Shutdown();
+                Close();
+                return;
             }
+            ApplyPalette();
 
             auto& settings = seq::AppSettings::Current();
             m_barWidth = settings.BarWidth();
             m_directory->ApplyOffsets(settings.ApplyDeviceOffsets());
 
             CreateCanvases();
+            InitializeShellSettings();
+            m_nativeTextCommands = std::make_unique<seq::NativeTextCommands>([weak = get_weak()](seq::CommandResult const& result) noexcept
+            {
+                try
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"nativeText", result).c_str());
+                    if (auto window = weak.get(); window && !window->m_closing)
+                    {
+                        window->ShowMessage(res::GetString(result.MessageKey));
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report a native text operation.")
+            });
+            m_nativeTextCommands->ObserveRoot(RootGrid().XamlRoot());
             InitializeKeyboard();
+            InitializeApplicationCommands(m_commandRegistry, [weak = get_weak()]
+            {
+                auto const strong = weak.get();
+                if (!strong)
+                {
+                    throw winrt::hresult_error(RO_E_CLOSED);
+                }
+                return strong->ReadApplicationCommandContext();
+            });
+#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
+            InitializeMcp();
+#endif
+            InitializeShellCommands();
+            InitializeStatusHints();
 
             // Launch quantize, snap and value display choices.
             {
@@ -94,7 +153,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = 0; i < launchChoices.size(); ++i)
                 {
-                    LaunchCombo().Items().Append(winrt::box_value(res::GetString(launchChoices[i].second)));
+                    midiapp::AppendChoice(LaunchCombo().Items(), res::GetString(launchChoices[i].second));
 
                     if (static_cast<uint32_t>(launchChoices[i].first) == settings.LaunchQuantizeTicks())
                     {
@@ -108,7 +167,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = 0; i < std::size(seq::SnapChoices); ++i)
                 {
-                    SnapCombo().Items().Append(winrt::box_value(res::GetString(seq::SnapChoices[i].Name)));
+                    midiapp::AppendChoice(SnapCombo().Items(), res::GetString(seq::SnapChoices[i].Name));
 
                     if (static_cast<uint32_t>(seq::SnapChoices[i].Ticks) == settings.SnapTicks())
                     {
@@ -117,14 +176,10 @@ namespace winrt::midisequencer::implementation
                 }
 
                 SnapCombo().SelectedIndex(selected);
-
-                ValuesAsCombo().Items().Append(winrt::box_value(res::GetString(L"ValuesMidi2")));
-                ValuesAsCombo().Items().Append(winrt::box_value(res::GetString(L"ValuesMidi1")));
-                ValuesAsCombo().Items().Append(winrt::box_value(res::GetString(L"ValuesPercent")));
-                ValuesAsCombo().SelectedIndex(static_cast<int32_t>(settings.ValuesAs()));
             }
 
             LauncherToggle().IsChecked(settings.ShowLauncher());
+            SceneHeaderHost().Visibility(settings.ShowLauncher() ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             m_headerWidth = settings.HeaderWidth();
             m_launcherWidth = settings.LauncherWidth();
             InitializeArrangeSplitters();
@@ -133,12 +188,11 @@ namespace winrt::midisequencer::implementation
 
             m_roll.SetPalette(&m_palette);
             m_roll.SetSnap(settings.SnapTicks());
-            m_roll.SetValuesAs(settings.ValuesAs());
 
             seq::RollStrings strings{};
             strings.Velocity = res::GetString(L"LaneVelocity");
-            strings.Midi2Velocity = res::GetString(L"LaneVelocity16");
-            strings.Midi1Velocity = res::GetString(L"LaneVelocity7");
+            strings.RawVelocity = res::GetString(L"LaneVelocity16");
+            strings.SevenBitVelocity = res::GetString(L"LaneVelocity7");
             strings.PercentVelocity = res::GetString(L"LaneVelocityPercent");
             strings.EmptyClip = res::GetString(L"EditorNoClip");
             strings.CopyNotes = res::GetString(L"UndoCopyNotes");
@@ -147,11 +201,7 @@ namespace winrt::midisequencer::implementation
 
             InitializePatternEditor();
             InitializeGeneratorEditor();
-
-            if (settings.ShowMixer())
-            {
-                ShowMixer(true);
-            }
+            InitializeLiveControls();
 
             m_frames = std::make_unique<midiapp::FrameTicker>(DispatcherQueue(), std::chrono::duration_cast<std::chrono::microseconds>(FrameInterval), [weak = get_weak()]()
             {
@@ -183,17 +233,6 @@ namespace winrt::midisequencer::implementation
                 }
             });
 
-            if (auto const appWindow = AppWindow(); appWindow != nullptr)
-            {
-                m_closingToken = appWindow.Closing([weak = get_weak()](auto&&, winrt::Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args)
-                {
-                    if (auto strong = weak.get())
-                    {
-                        strong->OnWindowClosing(args);
-                    }
-                });
-            }
-
             Closed([weak = get_weak()](auto&&, auto&&)
             {
                 if (auto strong = weak.get())
@@ -202,6 +241,23 @@ namespace winrt::midisequencer::implementation
                 }
             });
 
+            auto started = StartShellDocking();
+            if (!started.IsDone())
+            {
+                ReportShellDialogResult(started);
+                MIDIAPP_LOG_WARNING(L"Shell startup failed. Closing before opening the initial song or starting MIDI.");
+                auto const main = m_dockManager ? m_dockManager->Current().MainWindow() : nullptr;
+                auto const hosted = main && ShellWindowRoot(main->id);
+                Shutdown();
+                // There is no song to discard. The provider closes any hosts its first build created.
+                if (hosted && m_dockManager) { m_dockManager->CloseMain(); }
+                else { Close(); }
+                return;
+            }
+
+#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
+            StartMcp();
+#endif
             auto const& startup = App::StartupOptions();
 
             if (!startup.File.empty())
@@ -216,6 +272,15 @@ namespace winrt::midisequencer::implementation
             else
             {
                 NewDocument();
+            }
+
+            {
+                midiapp::ServiceUnavailableStrings serviceStrings{};
+                serviceStrings.Title = res::GetString(L"MidiServiceUnavailableTitle");
+                serviceStrings.LegacyApiModeMessage = res::GetString(L"MidiServiceUnavailableLegacyMessage");
+                serviceStrings.UnavailableMessage = res::GetString(L"MidiServiceUnavailableMessage");
+                serviceStrings.CloseButton = res::GetString(L"MidiServiceUnavailableClose");
+                midiapp::EnsureMidiServiceOrExplainAsync(RootGrid().XamlRoot(), serviceStrings);
             }
 
             midiapp::EndpointCatalog::Current().SetChangedHandler([weak = get_weak(), queue = DispatcherQueue()]()
@@ -237,6 +302,9 @@ namespace winrt::midisequencer::implementation
             StartMidiAsync();
             UpdateStatusBar();
 
+            // A performance recording left unfinished, such as by a crash, can still be saved.
+            OfferUnfinishedPerformancesAsync();
+
             // The first thing to have focus is the timeline, not the title bar's first button.
             if (m_scrollLaneCanvas != nullptr)
             {
@@ -245,7 +313,7 @@ namespace winrt::midisequencer::implementation
                 m_scrollLaneCanvas.Focus(xaml::FocusState::Programmatic);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::InitializeStaticText() noexcept
@@ -255,10 +323,10 @@ namespace winrt::midisequencer::implementation
             Title(res::GetString(L"AppDisplayName"));
             AppTitleTextBlock().Text(res::GetString(L"AppDisplayName"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set the window text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the window text.")
     }
 
-    void MainWindow::InitializeWindowChrome() noexcept
+    HRESULT MainWindow::InitializeWindowChrome() noexcept
     {
         try
         {
@@ -274,7 +342,7 @@ namespace winrt::midisequencer::implementation
             elements.LeftInset = TitleBarLeftInsetColumn();
             elements.RightInset = TitleBarRightInsetColumn();
 
-            m_chrome.Initialize(elements, seq::AppSettings::Current());
+            winrt::check_hresult(m_chrome.InitializeAppearance(elements, seq::AppSettings::Current()));
             m_chrome.SetWindowIconFromResource(IDI_APPICON);
 
             // The style picked in Appearance: its brushes, the colors the drawn parts use, and
@@ -304,10 +372,12 @@ namespace winrt::midisequencer::implementation
 
                     // The strips take their colors from the theme when they're built.
                     strong->RebuildMixer();
+                    strong->m_chrome.ApplyBackdrop();
                 }
             });
+            return S_OK;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        CATCH_RETURN();
     }
 
     void MainWindow::ApplyPalette() noexcept
@@ -326,7 +396,7 @@ namespace winrt::midisequencer::implementation
             ApplyStrips();
             ApplyPlates();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply the theme colors.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the theme colors.")
     }
 
     HWND MainWindow::WindowHandle() noexcept
@@ -367,14 +437,19 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::Space, VirtualKeyModifiers::None);
             add(VirtualKey::Z, VirtualKeyModifiers::Control);
             add(VirtualKey::Y, VirtualKeyModifiers::Control);
+            add(VirtualKey::Z, VirtualKeyModifiers::Control | VirtualKeyModifiers::Shift);
+            add(VirtualKey::A, VirtualKeyModifiers::Control);
+            add(static_cast<VirtualKey>(VK_OEM_COMMA), VirtualKeyModifiers::Control);
+            add(VirtualKey::F1, VirtualKeyModifiers::None);
             add(VirtualKey::Delete, VirtualKeyModifiers::None);
             add(VirtualKey::D, VirtualKeyModifiers::Control);
             add(VirtualKey::Home, VirtualKeyModifiers::None);
             add(VirtualKey::End, VirtualKeyModifiers::None);
-            add(VirtualKey::PageUp, VirtualKeyModifiers::None);
-            add(VirtualKey::PageDown, VirtualKeyModifiers::None);
-            add(VirtualKey::L, VirtualKeyModifiers::None);
-            add(VirtualKey::R, VirtualKeyModifiers::None);
+            add(VirtualKey::Subtract, VirtualKeyModifiers::None);
+            add(VirtualKey::Add, VirtualKeyModifiers::None);
+            add(VirtualKey::Divide, VirtualKeyModifiers::None);
+            add(VirtualKey::Multiply, VirtualKeyModifiers::None);
+            add(VirtualKey::NumberPad0, VirtualKeyModifiers::None);
             add(VirtualKey::T, VirtualKeyModifiers::Control);
             add(VirtualKey::T, VirtualKeyModifiers::None);
             add(VirtualKey::V, VirtualKeyModifiers::Control);
@@ -382,10 +457,19 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::X, VirtualKeyModifiers::Control);
             add(VirtualKey::G, VirtualKeyModifiers::Control);
 
+            // The stage view (MainWindowStage.cpp). Its menu item is hidden in the stage view, so
+            // the window has the key.
+            add(VirtualKey::F11, VirtualKeyModifiers::None);
+
+            // The setlist's previous and next song (MainWindowSetlist.cpp): keys a footswitch
+            // can send, which nothing else uses.
+            add(VirtualKey::F7, VirtualKeyModifiers::None);
+            add(VirtualKey::F8, VirtualKeyModifiers::None);
+
             // The keyboard accelerators' own tooltips would repeat what the buttons already say.
             RootGrid().KeyboardAcceleratorPlacementMode(input::KeyboardAcceleratorPlacementMode::Hidden);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the keyboard shortcuts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the keyboard shortcuts.")
     }
 
     _Use_decl_annotations_
@@ -393,131 +477,46 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (m_shellInputReady) { args.Handled(false); return; }
             using winrt::Windows::System::VirtualKey;
             using winrt::Windows::System::VirtualKeyModifiers;
+
+            // A footswitch's key steps through the setlist wherever the focus is, the stage view
+            // and a box being typed in included: F7 and F8 type nothing.
+            if (sender.Key() == VirtualKey::F7 || sender.Key() == VirtualKey::F8)
+            {
+                args.Handled(true);
+                RunWindowShortcut(sender.Key(), false);
+                return;
+            }
 
             // Typing in a box is typing, not a command, and a part of the window that has the
             // focus keeps the keys it uses itself (MainWindowKeyRouting.cpp). Ctrl shortcuts such
             // as Undo still work outside a box.
-            if (FocusTakesWindowKey(sender.Key(), sender.Modifiers() == VirtualKeyModifiers::Control))
+            auto const control = (sender.Modifiers() & VirtualKeyModifiers::Control) != VirtualKeyModifiers::None;
+            if (FocusTakesWindowKey(sender.Key(), control))
             {
                 args.Handled(false);
                 return;
             }
 
-            auto const control = sender.Modifiers() == VirtualKeyModifiers::Control;
-            args.Handled(true);
-
-            switch (sender.Key())
+            // The stage view keeps the transport's keys and leaves out editing what it hides.
+            if (m_stageShown && !StageKeepsShortcut(sender.Key(), control))
             {
-            case VirtualKey::Space:
-                if (m_engine != nullptr && m_engine->IsPlaying())
-                {
-                    Stop();
-                }
-                else
-                {
-                    Play(m_position);
-                }
-                break;
-
-            case VirtualKey::Z:
-                Undo();
-                break;
-
-            case VirtualKey::C:
-            case VirtualKey::X:
-            case VirtualKey::V:
-                // Notes, a pattern's steps or messages (MainWindowNoteClipboard.cpp).
-                args.Handled(OnClipboardKey(sender.Key()));
-                break;
-
-            case VirtualKey::Y:
-                Redo();
-                break;
-
-            case VirtualKey::Delete:
-                if (m_selectedLanePoint != SIZE_MAX || m_selectedTempoPoint != SIZE_MAX)
-                {
-                    DeleteSelectedAutomationPoint();
-                }
-                else if (m_selectedChord != SIZE_MAX || m_selectedKey != SIZE_MAX)
-                {
-                    DeleteSelectedHarmony();
-                }
-                else if (m_selectedMeter != SIZE_MAX)
-                {
-                    DeleteSelectedMeter();
-                }
-                else if (!m_roll.Selection().empty() && !m_editorClipId.empty())
-                {
-                    ApplyRollEdit(m_roll.DeleteSelection());
-                }
-                else
-                {
-                    DeleteSelectedPlacement();
-                }
-                break;
-
-            case VirtualKey::D:
-                if (control)
-                {
-                    DuplicateSelectedPlacement();
-                }
-                break;
-
-            case VirtualKey::Home:
-                SetPosition(0);
-                break;
-
-            case VirtualKey::End:
-            case VirtualKey::PageUp:
-            case VirtualKey::PageDown:
-                // MainWindowTransportKeys.cpp
-                if (sender.Key() == VirtualKey::End)
-                {
-                    GoToSongEnd();
-                }
-                else
-                {
-                    StepBar(sender.Key() == VirtualKey::PageDown);
-                }
-                break;
-
-            case VirtualKey::L:
-                LoopToggle().IsChecked(!LoopToggle().IsChecked().GetBoolean());
-                ApplyEngineSettings();
-                InvalidateArrange();
-                break;
-
-            case VirtualKey::R:
-                RecordButton().IsChecked(!RecordButton().IsChecked().GetBoolean());
-                OnRecordClick(nullptr, nullptr);
-                break;
-
-            case VirtualKey::T:
-                if (control)
-                {
-                    AddTrack(false);
-                }
-                else
-                {
-                    // Tap tempo (MainWindowBeatDetect.cpp).
-                    TapTempoNow();
-                }
-                break;
-
-            case VirtualKey::G:
-                // Go to position (MainWindowPlayheadPosition.cpp).
-                ShowPositionEntry();
-                break;
-
-            default:
                 args.Handled(false);
-                break;
+                return;
             }
+
+            args.Handled(true);
+            if (sender.Key() == VirtualKey::Z && control &&
+                (sender.Modifiers() & VirtualKeyModifiers::Shift) != VirtualKeyModifiers::None)
+            {
+                InvokeApplicationCommand(L"edit.redo", commandkit::Source::Key);
+                return;
+            }
+            args.Handled(RunWindowShortcut(sender.Key(), control));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to run a keyboard shortcut.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run a keyboard shortcut.")
     }
 
     _Use_decl_annotations_
@@ -553,26 +552,13 @@ namespace winrt::midisequencer::implementation
                 {
                     if (auto strong = weak.get())
                     {
-                        auto const& settings = seq::AppSettings::Current();
-
-                        strong->m_chrome.ApplyTheme();
-                        midiapp::TintToolTips(settings.UseCustomBackgroundColor(), settings.BackgroundColorArgb());
-                        strong->ColorDialogs();
-
-                        // A style made of a material takes the window color into its own colors.
-                        std::optional<uint32_t> const tint = settings.UseCustomBackgroundColor()
-                            ? std::optional<uint32_t>{ settings.BackgroundColorArgb() | 0xFF000000u } : std::nullopt;
-
-                        if (strong->m_style != nullptr && strong->m_style->WindowColor == themeengine::WindowColorUse::Material && tint != strong->m_styleTint)
-                        {
-                            strong->RefreshStyle();
-                        }
+                        strong->RefreshStyle();
                     }
                 },
                 nullptr,
                 MakeStylePicker());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the appearance settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance settings.")
     }
 
     _Use_decl_annotations_
@@ -580,10 +566,16 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            seq::AppSettings::Current().AlwaysOnTop(AlwaysOnTopToggle().IsChecked().GetBoolean());
-            m_chrome.ApplyAlwaysOnTop();
+            if (!m_loaded || !m_appearanceSettings || m_closing || m_syncingAlwaysOnTop) { return; }
+            auto const on = AlwaysOnTopToggle().IsChecked().GetBoolean();
+            if (!ChangeShellSetting(L"settings.alwaysOnTop", on ? L"1" : L"0"))
+            {
+                auto const wasSyncing = std::exchange(m_syncingAlwaysOnTop, true);
+                auto restore = wil::scope_exit([this, wasSyncing]() noexcept { m_syncingAlwaysOnTop = wasSyncing; });
+                AlwaysOnTopToggle().IsChecked(seq::AppSettings::Current().AlwaysOnTop());
+            }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     void MainWindow::UpdateTitle() noexcept
@@ -600,19 +592,32 @@ namespace winrt::midisequencer::implementation
             auto const title = res::FormatString(L"WindowTitleFormat", name);
             Title(title);
             AppTitleTextBlock().Text(title);
+            if (m_shellStarted && m_dockManager && !m_closing)
+            {
+                std::wstring const mainTitle{ title };
+                m_dockManager->SetMainTitle(mainTitle, mainTitle);
+            }
+
+            // The setlist's place follows the sequence that's open (MainWindowSetlist.cpp).
+            UpdateSetlistViews();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the window title.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the window title.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowMessage(winrt::hstring const& text) noexcept
+    void MainWindow::ShowMessage(winrt::hstring const& text, std::source_location source) noexcept
     {
         try
         {
             MessageStatusText().Text(text);
+            if (text == res::GetString(seq::UnexpectedFailureMessageKey))
+            {
+                seq::TraceOperation(L"status.unexpected", L"display", source);
+            }
         }
         catch (...)
         {
+            seq::TraceOperationFailure(L"status.message", L"display", LOG_CAUGHT_EXCEPTION(), source);
         }
     }
 
@@ -670,7 +675,7 @@ namespace winrt::midisequencer::implementation
 
             ClockOutStatusText().Text(L"");
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the status bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the status bar.")
     }
 
     // Where the tempo comes from and where the clock goes.
@@ -730,7 +735,7 @@ namespace winrt::midisequencer::implementation
                 followers == 1 ? res::FormatString(L"ClockStatusSendingOneFormat", bpmText) :
                 res::FormatString(L"ClockStatusSendingFormat", bpmText, followers));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the clock status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the clock status.")
     }
 
     void MainWindow::OnServiceTimer() noexcept
@@ -756,6 +761,9 @@ namespace winrt::midisequencer::implementation
             {
                 m_position = tick;
                 StopAtSongEndIfDue(previous);
+
+                // A setlist's next song waiting for the end of this one (MainWindowSetlist.cpp).
+                SetlistStopAtSongEndIfDue(previous);
                 playing = m_engine->IsPlaying();
             }
 
@@ -775,6 +783,7 @@ namespace winrt::midisequencer::implementation
 
             UpdatePlayhead();
             UpdateDisplays(m_position);
+            UpdateLiveTransposeButton();
             RecordArpeggiatedNotes();
             RefreshArpeggiatorPanel();
             RecordPlayedNotes();
@@ -795,6 +804,10 @@ namespace winrt::midisequencer::implementation
             }
 
             InvalidateLaunchers();
+            UpdateSceneThen();
+
+            // A performance state waiting for its bar or its scene (MainWindowPerformanceStates.cpp).
+            WatchStateRecalls();
 
             if (m_recording)
             {
@@ -811,7 +824,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
 
-            if (!m_editorClipId.empty())
+            if (!m_editorClipId.empty() || !m_editorPanes.empty())
             {
                 InvalidateEditor();
             }
@@ -824,20 +837,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the playback display.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnWindowClosing(winrt::Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args)
-    {
-        try
-        {
-            if (!ReadyToClose())
-            {
-                args.Cancel(true);
-            }
-        }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle closing the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the playback display.")
     }
 
     bool MainWindow::ReadyToClose() noexcept
@@ -856,7 +856,20 @@ namespace winrt::midisequencer::implementation
                 return false;
             }
 
-            if (m_closeConfirmed)
+            if (m_askingToClose)
+            {
+                return false;
+            }
+
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                ReportShellDialogResult(prepared);
+                CompleteWindowCloseRequest(std::move(prepared));
+                return false;
+            }
+
+            if (m_closeConfirmed && !m_dockManager)
             {
                 return true;
             }
@@ -877,10 +890,31 @@ namespace winrt::midisequencer::implementation
             CommitMixerEdit();
             FlushGeneratorText();
 
-            if (!m_dirty)
+            // These controls can finish more work than the first preflight. Never use dirty as
+            // evidence that all drafts are resolved, including after an approved posted close.
+            auto check = seq::CheckSongClose(m_closeConfirmed ? m_shellCloseApproval : std::nullopt,
+                [this]() { return PrepareSongTransition(); },
+                [this]() { return seq::SongCloseState{ m_document.Id(), m_version, m_dirty }; });
+            if (!check.Result.IsDone())
             {
+                ReportShellDialogResult(check.Result);
+                CompleteWindowCloseRequest(std::move(check.Result));
+                return false;
+            }
+            if (!check.NeedsSave)
+            {
+                prepared = PrepareStageHostChange(true);
+                if (!prepared.IsDone())
+                {
+                    ReportShellDialogResult(prepared);
+                    CompleteWindowCloseRequest(std::move(prepared));
+                    return false;
+                }
+                ReleaseMixerControls();
                 return true;
             }
+            m_closeConfirmed = false;
+            m_shellCloseApproval.reset();
 
             // A sequence with a file saves itself as it goes; this is the one still waiting. A file
             // from a newer version, or one that wouldn't save, asks instead, and so does every
@@ -898,7 +932,8 @@ namespace winrt::midisequencer::implementation
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
-            return true;
+            ReportWindowCloseFailure();
+            return false;
         }
     }
 
@@ -909,15 +944,18 @@ namespace winrt::midisequencer::implementation
             // Another save started since keeps the request until it's done too.
             if (!m_saving && std::exchange(m_closeRequested, false) && ReadyToClose())
             {
-                Close();
+                CloseApprovedWindow();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the window after saving.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the window after saving.")
     }
 
     winrt::fire_and_forget MainWindow::AskAboutUnsavedChanges()
     {
         auto strong = get_strong();
+        auto const document = m_document.Id();
+        m_askingToClose = true;
+        auto finished = wil::scope_exit([this] { m_askingToClose = false; });
 
         try
         {
@@ -931,6 +969,25 @@ namespace winrt::midisequencer::implementation
             dialog.DefaultButton(controls::ContentDialogButton::Primary);
 
             auto const result = co_await dialog.ShowAsync();
+            finished.reset();
+
+            if (m_closing || document != m_document.Id())
+            {
+                CompleteWindowCloseRequest(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandStale(seq::StaleReason::DocumentChanged));
+                co_return;
+            }
+
+            if (result == controls::ContentDialogResult::Primary || result == controls::ContentDialogResult::Secondary)
+            {
+                auto prepared = PrepareSongTransition();
+                if (!prepared.IsDone())
+                {
+                    ReportShellDialogResult(prepared);
+                    CompleteWindowCloseRequest(std::move(prepared));
+                    co_return;
+                }
+            }
 
             if (result == controls::ContentDialogResult::Primary)
             {
@@ -943,19 +1000,91 @@ namespace winrt::midisequencer::implementation
             else if (result == controls::ContentDialogResult::Secondary)
             {
                 m_closeConfirmed = true;
-                Close();
+                CloseApprovedWindow(true);
+            }
+            else
+            {
+                CompleteWindowCloseRequest(seq::CommandCanceled(seq::CanceledReason::Person));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask about unsaved changes.")
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            finished.reset();
+            ReportWindowCloseFailure();
+        }
     }
+    _Use_decl_annotations_
+    void MainWindow::CloseApprovedWindow(bool discard) noexcept
+    {
+        try
+        {
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                ReportShellDialogResult(prepared);
+                CompleteWindowCloseRequest(std::move(prepared));
+                return;
+            }
+            FlushGeneratorText();
+            if (!discard && m_dirty)
+            {
+                m_closeConfirmed = false;
+                if (!ReadyToClose()) { return; }
+                m_closeConfirmed = true;
+            }
+
+            prepared = PrepareStageHostChange(true);
+            if (!prepared.IsDone())
+            {
+                ReportShellDialogResult(prepared);
+                CompleteWindowCloseRequest(std::move(prepared));
+                return;
+            }
+
+            ReleaseMixerControls();
+            if (m_dockManager)
+            {
+                m_shellCloseApproval = seq::SongCloseApproval{ m_document.Id(), m_version, discard };
+                auto const handle = WindowHandle();
+                THROW_HR_IF(E_HANDLE, !handle);
+                // CloseMain bypasses mainWindowMayClose. A posted close must recheck drafts.
+                THROW_LAST_ERROR_IF(!::PostMessageW(handle, WM_CLOSE, 0, 0));
+            }
+            else { Close(); }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            ReportWindowCloseFailure();
+        }
+    }
+
     void MainWindow::Shutdown() noexcept
     {
-        if (m_closing)
+        if (m_shutdownStarted)
         {
             return;
         }
 
+        m_shutdownStarted = true;
+        auto finished = wil::scope_exit([this]() noexcept
+        {
+            // Release backdrops before native close, even if other shutdown work fails.
+            if (!std::exchange(m_shellChromeDetached, true))
+            {
+                m_chrome.SavePlacement();
+                m_chrome.Shutdown();
+            }
+            m_shutdownFinished = true;
+            if (m_shellShutdownRequested) { ContinueShellShutdown(); }
+        });
+        BeginShellShutdown();
         m_closing = true;
+#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
+        CloseMcp();
+#endif
+        if (!m_shellShutdownRequested || m_shellTeardownReleased) { CloseShellCommandFacilities(); }
 
         // The event list belongs to this window, and goes with it.
         CloseEventList();
@@ -984,6 +1113,9 @@ namespace winrt::midisequencer::implementation
                 m_engine->StopThread();
             }
 
+            // A performance being recorded is saved before the window goes.
+            FinishPerformanceAtClose();
+
             StopRemoteControl();
             CloseCiLinks();
 
@@ -1004,11 +1136,8 @@ namespace winrt::midisequencer::implementation
             }
 
             midiapp::EndpointCatalog::Current().Stop();
-
-            m_chrome.SavePlacement();
-            m_chrome.Shutdown();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to shut down cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shut down cleanly.")
     }
 
     _Use_decl_annotations_
@@ -1021,13 +1150,38 @@ namespace winrt::midisequencer::implementation
                 args.AcceptedOperation(winrt::Windows::ApplicationModel::DataTransfer::DataPackageOperation::Copy);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to accept a drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to accept a drag.")
     }
 
     _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::OnRootDrop(foundation::IInspectable, xaml::DragEventArgs args)
     {
         auto strong = get_strong();
+
+        // Held until the items are read: without it, the data can go away once this returns
+        // at the first await
+        xaml::DragOperationDeferral deferral{ nullptr };
+
+        try
+        {
+            deferral = args.GetDeferral();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hold a drop while its files are read.")
+
+        auto complete = wil::scope_exit([&deferral]() noexcept
+            {
+                try
+                {
+                    if (deferral != nullptr)
+                    {
+                        deferral.Complete();
+                    }
+                }
+                catch (...)
+                {
+                    // Expected when the drag source has already gone
+                }
+            });
 
         try
         {
@@ -1051,39 +1205,23 @@ namespace winrt::midisequencer::implementation
 
                     if (_wcsicmp(extension.c_str(), L".midisequence") == 0)
                     {
-                        if (CanReplaceDocument())
-                        {
-                            OpenFileAsync(path);
-                        }
-                        else
-                        {
-                            OpenInNewWindow(path);
-                        }
-                    }
-                    else
-                    {
-                        ImportFile(path);
+                        // A file from a newer version is found before the open song is touched.
+                        OpenChosenSequenceAsync(path);
+                        break;
                     }
 
+                    auto prepared = PrepareSongTransition();
+                    if (!prepared.IsDone())
+                    {
+                        ReportShellDialogResult(prepared);
+                        co_return;
+                    }
+
+                    ImportFile(path);
                     break;
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a dropped file.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnCloseWindowClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            // Window.Close doesn't raise AppWindow.Closing, so this asks about unsaved changes itself.
-            if (ReadyToClose())
-            {
-                m_closeConfirmed = true;
-                Close();
-            }
-        }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a dropped file.")
     }
 }

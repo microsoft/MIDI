@@ -552,7 +552,7 @@ namespace winrt::midimultitool::implementation
             m_bendRpn2.Text(winrt::hstring{ text::Hex(::midicalc::PitchBendRangeRpnData(semitones, rangeCentsPart), 8) });
             m_bendRpn1.Text(winrt::hstring{ Bytes({ 0xB0, 0x65, 0x00, 0xB0, 0x64, 0x00, 0xB0, 0x06, semitones, 0xB0, 0x26, rangeCentsPart }) });
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to work out the pitch bend.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to work out the pitch bend.")
     }
 
     void MainWindow::UpdateScaling() noexcept
@@ -614,7 +614,7 @@ namespace winrt::midimultitool::implementation
                 m_scaleCells[i][2].Text(winrt::hstring{ text::Number(100.0 * scaled / ::midicalc::MaximumForBits(target), 2, true) + L"%" });
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to scale the value.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scale the value.")
     }
 
     void MainWindow::UpdateUmpTiming() noexcept
@@ -647,7 +647,7 @@ namespace winrt::midimultitool::implementation
                 ? res::FormatString(L"M2DcValue", text::Number(*dc, 3), text::Number(*perTick, 3))
                 : winrt::hstring{ L"\u2014" });
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to work out the UMP timing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to work out the UMP timing.")
     }
 
     void MainWindow::UpdateDecoder() noexcept
@@ -834,6 +834,6 @@ namespace winrt::midimultitool::implementation
                 m_mfrResult.Text(mfrText.empty() ? winrt::hstring{} : res::GetString(L"M2MfrInvalid"));
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to decode the UMP words.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to decode the UMP words.")
     }
 }

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace midi2console
+namespace midiconsole
 {
     // Value formatters shared by every command so that a guid, a boolean or a timestamp looks
     // the same wherever it appears.

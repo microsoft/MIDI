@@ -76,6 +76,7 @@ namespace midisequencer
         auto const number = static_cast<uint8_t>((word0 >> 8) & 0x7F);
 
         auto noteOn = false;
+        auto noteOff = false;
         auto controller = false;
         uint32_t value{ 0 };
 
@@ -83,16 +84,18 @@ namespace midisequencer
         {
             value = word0 & 0x7F;
             noteOn = status == 0x9 && value > 0;
+            noteOff = status == 0x8 || (status == 0x9 && value == 0);
             controller = status == 0xB;
         }
         else if (type == 0x4 && wordCount >= 2)
         {
             noteOn = status == 0x9 && (words[1] >> 16) > 0;
+            noteOff = status == 0x8 || (status == 0x9 && (words[1] >> 16) == 0);
             controller = status == 0xB;
             value = words[1] >> 25;
         }
 
-        if (!noteOn && !controller)
+        if (!noteOn && !noteOff && !controller)
         {
             return std::nullopt;
         }
@@ -100,12 +103,42 @@ namespace midisequencer
         if (channel == RemoteSequenceChannel)
         {
             // The sequence's own commands are on group 1 only.
-            if (group != 0 || !noteOn)
+            if (group != 0)
             {
                 return std::nullopt;
             }
 
             RemoteCommand command{};
+
+            // Intensity and Variation follow a fader or a knob (design section 75).
+            if (controller && (number == RemoteControllerIntensity || number == RemoteControllerVariation))
+            {
+                command.Action = number == RemoteControllerIntensity ? RemoteAction::Intensity : RemoteAction::Variation;
+                command.Wide = type == 0x4;
+                command.Value = command.Wide ? words[1] : (word0 & 0x7F);
+                return command;
+            }
+
+            // A performance effect is held while its note is on.
+            if (number >= RemoteNoteFirstEffect && number < RemoteNoteFirstEffect + RemoteEffectCount && (noteOn || noteOff))
+            {
+                command.Action = RemoteAction::Effect;
+                command.Effect = static_cast<uint8_t>(number - RemoteNoteFirstEffect);
+                command.On = noteOn;
+                return command;
+            }
+
+            if (!noteOn)
+            {
+                return std::nullopt;
+            }
+
+            if (number >= RemoteNoteFirstState && number < RemoteNoteFirstState + RemoteStateCount)
+            {
+                command.Action = RemoteAction::RecallState;
+                command.State = static_cast<uint8_t>(number - RemoteNoteFirstState);
+                return command;
+            }
 
             if (number < RemoteMaximumScenes)
             {
@@ -124,6 +157,9 @@ namespace midisequencer
             case RemoteNoteLoop: command.Action = RemoteAction::Loop; break;
             case RemoteNoteMetronome: command.Action = RemoteAction::Metronome; break;
             case RemoteNoteGoToStart: command.Action = RemoteAction::GoToStart; break;
+            case RemoteNoteLiveTranspose: command.Action = RemoteAction::LiveTranspose; break;
+            case RemoteNoteSetlistNext: command.Action = RemoteAction::SetlistNext; break;
+            case RemoteNoteSetlistPrevious: command.Action = RemoteAction::SetlistPrevious; break;
             default: return std::nullopt;
             }
 
@@ -157,6 +193,12 @@ namespace midisequencer
             return std::nullopt;
         }
 
+        // A note off on a track's channel does nothing.
+        if (!controller)
+        {
+            return std::nullopt;
+        }
+
         command.On = value >= 64;
 
         switch (number)
@@ -164,6 +206,10 @@ namespace midisequencer
         case RemoteControllerMute: command.Action = RemoteAction::Mute; break;
         case RemoteControllerSolo: command.Action = RemoteAction::Solo; break;
         case RemoteControllerArm: command.Action = RemoteAction::Arm; break;
+        case RemoteControllerTranspose: command.Action = RemoteAction::Transpose; break;
+        case RemoteControllerFreeze: command.Action = RemoteAction::Freeze; break;
+        case RemoteControllerMomentaryMute: command.Action = RemoteAction::MomentaryMute; break;
+        case RemoteControllerMomentarySolo: command.Action = RemoteAction::MomentarySolo; break;
         default: return std::nullopt;
         }
 
@@ -216,6 +262,10 @@ namespace midisequencer
             sendSwitch(now.Muted, before != nullptr ? &before->Muted : nullptr, RemoteControllerMute);
             sendSwitch(now.Soloed, before != nullptr ? &before->Soloed : nullptr, RemoteControllerSolo);
             sendSwitch(now.Armed, before != nullptr ? &before->Armed : nullptr, RemoteControllerArm);
+            sendSwitch(now.Transpose, before != nullptr ? &before->Transpose : nullptr, RemoteControllerTranspose);
+            sendSwitch(now.Frozen, before != nullptr ? &before->Frozen : nullptr, RemoteControllerFreeze);
+            sendSwitch(now.MuteHeld, before != nullptr ? &before->MuteHeld : nullptr, RemoteControllerMomentaryMute);
+            sendSwitch(now.SoloHeld, before != nullptr ? &before->SoloHeld : nullptr, RemoteControllerMomentarySolo);
         }
 
         auto const transport = [&](bool on, bool was, uint8_t note)
@@ -230,6 +280,22 @@ namespace midisequencer
         transport(now.Recording, before != nullptr && before->Recording, RemoteNoteRecord);
         transport(now.Loop, before != nullptr && before->Loop, RemoteNoteLoop);
         transport(now.Metronome, before != nullptr && before->Metronome, RemoteNoteMetronome);
+        transport(now.LiveTranspose, before != nullptr && before->LiveTranspose, RemoteNoteLiveTranspose);
+
+        for (size_t effect = 0; effect < RemoteEffectCount; ++effect)
+        {
+            transport(now.Effects[effect], before != nullptr && before->Effects[effect], static_cast<uint8_t>(RemoteNoteFirstEffect + effect));
+        }
+
+        if (before == nullptr || before->Intensity != now.Intensity)
+        {
+            messages.push_back(Midi1Word(0, 0xB, RemoteSequenceChannel, RemoteControllerIntensity, now.Intensity));
+        }
+
+        if (before == nullptr || before->Variation != now.Variation)
+        {
+            messages.push_back(Midi1Word(0, 0xB, RemoteSequenceChannel, RemoteControllerVariation, now.Variation));
+        }
 
         return messages;
     }

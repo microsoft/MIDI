@@ -66,6 +66,10 @@ namespace midisequencer
     // True for every other condition: those are checked elsewhere.
     bool FillConditionHolds(_In_ StepCondition condition, _In_ uint64_t pass, _In_ uint8_t fillEvery) noexcept;
 
+    // The fill pass of the cycle a pass is in, so Fill and Not fill read it as a fill. The Fill
+    // performance effect (design section 74) plays every pass this way while it's held.
+    uint64_t FillPassOf(_In_ uint64_t pass, _In_ uint8_t fillEvery) noexcept;
+
     // Whether any step of the pattern has a Fill or a Not fill condition.
     bool PatternHasFills(_In_ PatternSettings const& pattern) noexcept;
 

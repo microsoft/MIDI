@@ -14,6 +14,7 @@
 #include "BackgroundWork.h"
 #include "ChordText.h"
 #include "GeneralMidi.h"
+#include "MidiAppUtf8.h"
 #include "StringResources.h"
 #include "TimeText.h"
 
@@ -98,29 +99,6 @@ namespace winrt::midiplayer::implementation
 
         constexpr wchar_t PlayGlyph[] = L"\uE768";
         constexpr wchar_t PauseGlyph[] = L"\uE769";
-
-        std::wstring WidenUtf8Text(std::string const& value) noexcept
-        {
-            if (value.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::MultiByteToWideChar(
-                CP_UTF8, 0, value.data(), static_cast<int>(value.size()), nullptr, 0);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::wstring wide(static_cast<size_t>(required), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, 0, value.data(), static_cast<int>(value.size()), wide.data(), required);
-
-            return wide;
-        }
 
         // The key signature in force at a tick, as sharps, or flats when negative. C major when
         // the file has none, which most do not.
@@ -252,7 +230,7 @@ namespace winrt::midiplayer::implementation
                 UpdateNowPlayingText();
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to add files to the queue.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add files to the queue.")
     }
 
     _Use_decl_annotations_
@@ -298,7 +276,7 @@ namespace winrt::midiplayer::implementation
 
             AddFilesAsync(paths, false);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to open files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open files.")
     }
 
     _Use_decl_annotations_
@@ -314,7 +292,7 @@ namespace winrt::midiplayer::implementation
                 args.DragUIOverride().IsContentVisible(true);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to handle the drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the drag.")
     }
 
     _Use_decl_annotations_
@@ -365,7 +343,7 @@ namespace winrt::midiplayer::implementation
 
             AddFilesAsync(paths, false);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to handle the dropped files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the dropped files.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -407,7 +385,7 @@ namespace winrt::midiplayer::implementation
 
             UpdateEmptyLayout();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to rebuild the queue list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rebuild the queue list.")
     }
 
     void MainWindow::UpdateCurrentQueueRow() noexcept
@@ -438,7 +416,7 @@ namespace winrt::midiplayer::implementation
                 }
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the current queue row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the current queue row.")
     }
 
     _Use_decl_annotations_
@@ -453,7 +431,7 @@ namespace winrt::midiplayer::implementation
             UnloadCurrentFile();
             ClearStatus();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to clear the queue.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the queue.")
     }
 
     _Use_decl_annotations_
@@ -486,7 +464,7 @@ namespace winrt::midiplayer::implementation
 
             UpdateTransportState();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to remove the file from the queue.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove the file from the queue.")
     }
 
     _Use_decl_annotations_
@@ -516,7 +494,7 @@ namespace winrt::midiplayer::implementation
                 StartCurrentAsync(true);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to play the chosen file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play the chosen file.")
     }
 
     void MainWindow::UpdateQueueVisibility() noexcept
@@ -528,7 +506,7 @@ namespace winrt::midiplayer::implementation
 
             QueueBody().Visibility(show ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show or hide the queue.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the queue.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -584,7 +562,7 @@ namespace winrt::midiplayer::implementation
                 native::TrackRowData data{};
 
                 data.TrackIndex = index;
-                data.DisplayName = WidenUtf8Text(track.Name);
+                data.DisplayName = midiapp::Utf8ToWide(track.Name);
                 data.NoteCount = track.NoteCount;
                 data.ChannelMask = track.ChannelMask;
                 data.IsPercussion =
@@ -595,7 +573,7 @@ namespace winrt::midiplayer::implementation
                 // is not wired up yet - see GeneralMidi.h.
                 if (!track.InstrumentName.empty())
                 {
-                    data.PatchName = WidenUtf8Text(track.InstrumentName);
+                    data.PatchName = midiapp::Utf8ToWide(track.InstrumentName);
                 }
                 else
                 {
@@ -623,7 +601,7 @@ namespace winrt::midiplayer::implementation
             ApplyTrackStatesToEngine();
             RenderNoteRoll();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to rebuild the track list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rebuild the track list.")
     }
 
     void MainWindow::ApplyTrackStatesToEngine() noexcept
@@ -657,7 +635,7 @@ namespace winrt::midiplayer::implementation
             m_noteRoll.SetAudibleTracks(audible);
             m_keyboardRoll.SetAudibleTracks(audible);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to apply the track states.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the track states.")
     }
 
     void MainWindow::RefreshTrackRowStates() noexcept
@@ -697,7 +675,7 @@ namespace winrt::midiplayer::implementation
             ApplyTrackStatesToEngine();
             RenderNoteRoll();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to refresh the track rows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the track rows.")
     }
 
     _Use_decl_annotations_
@@ -719,7 +697,7 @@ namespace winrt::midiplayer::implementation
 
             RefreshTrackRowStates();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to mute the track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to mute the track.")
     }
 
     _Use_decl_annotations_
@@ -743,7 +721,7 @@ namespace winrt::midiplayer::implementation
 
             RefreshTrackRowStates();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to solo the track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to solo the track.")
     }
 
     _Use_decl_annotations_
@@ -775,7 +753,7 @@ namespace winrt::midiplayer::implementation
                 m_noteRoll.Render(m_engine.Position().Microseconds, host.ActualWidth(), host.ActualHeight());
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to draw the notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the notes.")
     }
 
     void MainWindow::UpdateTrackActivity(uint32_t tick) noexcept
@@ -814,7 +792,7 @@ namespace winrt::midiplayer::implementation
                 implementation->SetSoundingNoteCount(count);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the track activity.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the track activity.")
     }
 
     void MainWindow::UpdateTempoDisplay(double beatsPerMinute) noexcept
@@ -842,7 +820,7 @@ namespace winrt::midiplayer::implementation
 
             TempoText().Text(res::FormatString(L"LiveTempoFormat", rounded));
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the tempo.")
     }
 
     void MainWindow::UpdateChordDisplay(uint32_t tick) noexcept
@@ -878,7 +856,7 @@ namespace winrt::midiplayer::implementation
 
             if (semitones == 0)
             {
-                ChordText().Text(winrt::hstring{ WidenUtf8Text(chord->Text) });
+                ChordText().Text(winrt::hstring{ midiapp::Utf8ToWide(chord->Text) });
                 return;
             }
 
@@ -888,9 +866,9 @@ namespace winrt::midiplayer::implementation
                 KeySignatureAtTick(*m_currentSequence, chord->Tick),
                 semitones);
 
-            ChordText().Text(winrt::hstring{ WidenUtf8Text(native::TransposeChordSymbol(chord->Text, semitones, keySignature)) });
+            ChordText().Text(winrt::hstring{ midiapp::Utf8ToWide(native::TransposeChordSymbol(chord->Text, semitones, keySignature)) });
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the chord.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the chord.")
     }
 
     void MainWindow::UpdateLyricDisplay(uint32_t tick) noexcept
@@ -918,9 +896,9 @@ namespace winrt::midiplayer::implementation
 
             LyricText().Text(line == nullptr
                 ? winrt::hstring{}
-                : winrt::hstring{ WidenUtf8Text(line->Text) });
+                : winrt::hstring{ midiapp::Utf8ToWide(line->Text) });
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the lyrics.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the lyrics.")
     }
 
     _Use_decl_annotations_
@@ -931,7 +909,7 @@ namespace winrt::midiplayer::implementation
             native::AppSettings::Current().ShowQueue(QueueToggle().IsChecked().GetBoolean());
             UpdateQueueVisibility();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the queue setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the queue setting.")
     }
 
     _Use_decl_annotations_
@@ -945,7 +923,7 @@ namespace winrt::midiplayer::implementation
 
             ApplyViewMode();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the view.")
     }
 
     void MainWindow::ApplyViewMode() noexcept
@@ -957,7 +935,7 @@ namespace winrt::midiplayer::implementation
 
             RenderNoteRoll();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to switch the view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch the view.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -986,7 +964,7 @@ namespace winrt::midiplayer::implementation
 
             return m_session != nullptr;
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to create the MIDI session.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the MIDI session.")
 
         return false;
     }
@@ -1157,7 +1135,7 @@ namespace winrt::midiplayer::implementation
 
             UpdateTransportState();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to start the current file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the current file.")
 
         m_busy = false;
     }
@@ -1180,7 +1158,7 @@ namespace winrt::midiplayer::implementation
             UpdatePositionDisplay();
             UpdateTransportState();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to move to the next file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move to the next file.")
     }
 
     _Use_decl_annotations_
@@ -1210,7 +1188,7 @@ namespace winrt::midiplayer::implementation
             UpdatePositionDisplay();
             UpdateTransportState();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to start or pause playback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start or pause playback.")
     }
 
     _Use_decl_annotations_
@@ -1224,7 +1202,7 @@ namespace winrt::midiplayer::implementation
             UpdatePositionDisplay();
             UpdateTransportState();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to stop playback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop playback.")
     }
 
     _Use_decl_annotations_
@@ -1249,7 +1227,7 @@ namespace winrt::midiplayer::implementation
                 StartCurrentAsync(wasPlaying);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to the previous file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the previous file.")
     }
 
     _Use_decl_annotations_
@@ -1266,7 +1244,7 @@ namespace winrt::midiplayer::implementation
                 StartCurrentAsync(wasPlaying);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to the next file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the next file.")
     }
 
     _Use_decl_annotations_
@@ -1277,7 +1255,7 @@ namespace winrt::midiplayer::implementation
             native::AppSettings::Current().RepeatQueue(RepeatToggle().IsChecked().GetBoolean());
             UpdateTransportState();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the repeat setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the repeat setting.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1317,7 +1295,7 @@ namespace winrt::midiplayer::implementation
 
             UpdatePositionDisplay();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to seek.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to seek.")
     }
 
     _Use_decl_annotations_
@@ -1345,7 +1323,7 @@ namespace winrt::midiplayer::implementation
 
             UpdatePositionDisplay();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to seek.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to seek.")
     }
 
     _Use_decl_annotations_
@@ -1392,7 +1370,7 @@ namespace winrt::midiplayer::implementation
 
             args.Handled(true);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to move the slider by a page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the slider by a page.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1419,7 +1397,7 @@ namespace winrt::midiplayer::implementation
 
             UpdateSpeedDisplay();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the speed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the speed.")
     }
 
     _Use_decl_annotations_
@@ -1432,7 +1410,7 @@ namespace winrt::midiplayer::implementation
             SpeedSlider().Focus(xaml::FocusState::Programmatic);
             SpeedSlider().Value(SpeedSliderWrittenSpeed);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to reset the speed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset the speed.")
     }
 
     void MainWindow::UpdateSpeedDisplay() noexcept
@@ -1447,7 +1425,7 @@ namespace winrt::midiplayer::implementation
             // The tempo shown is the tempo heard, so it follows the slider straight away.
             UpdateTempoDisplay(m_engine.Position().BeatsPerMinute * m_engine.PlaybackRate());
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show the speed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the speed.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1485,7 +1463,7 @@ namespace winrt::midiplayer::implementation
             m_lastChord = nullptr;
             UpdateChordDisplay(m_engine.Position().Tick);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the key.")
     }
 
     _Use_decl_annotations_
@@ -1498,7 +1476,7 @@ namespace winrt::midiplayer::implementation
             TransposeSlider().Focus(xaml::FocusState::Programmatic);
             TransposeSlider().Value(0.0);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go back to the original key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go back to the original key.")
     }
 
     void MainWindow::UpdateTransposeDisplay() noexcept
@@ -1522,7 +1500,7 @@ namespace winrt::midiplayer::implementation
 
             ResetTransposeButton().IsEnabled(semitones != 0);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show the key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the key.")
     }
 
     _Use_decl_annotations_
@@ -1567,7 +1545,7 @@ namespace winrt::midiplayer::implementation
                 TransportButtons().HorizontalAlignment(alignment);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to arrange the speed and key controls.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the speed and key controls.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1608,7 +1586,7 @@ namespace winrt::midiplayer::implementation
                 break;
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to play or pause from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play or pause from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1622,7 +1600,7 @@ namespace winrt::midiplayer::implementation
 
             AnnounceShortcutResult(res::GetString(L"AnnounceStopped"));
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to stop from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1636,7 +1614,7 @@ namespace winrt::midiplayer::implementation
 
             AnnounceCurrentTitle();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to the previous file from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the previous file from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1650,7 +1628,7 @@ namespace winrt::midiplayer::implementation
 
             AnnounceCurrentTitle();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to the next file from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the next file from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1662,7 +1640,7 @@ namespace winrt::midiplayer::implementation
 
             SeekFromShortcut(-ShortcutSeekMicroseconds);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to seek back from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to seek back from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1674,7 +1652,7 @@ namespace winrt::midiplayer::implementation
 
             SeekFromShortcut(ShortcutSeekMicroseconds);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to seek forward from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to seek forward from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1686,7 +1664,7 @@ namespace winrt::midiplayer::implementation
 
             SetSpeedFromShortcut(SpeedSlider().Value() - ShortcutSpeedStepPercent);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to slow down from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to slow down from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1698,7 +1676,7 @@ namespace winrt::midiplayer::implementation
 
             SetSpeedFromShortcut(SpeedSlider().Value() + ShortcutSpeedStepPercent);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to speed up from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to speed up from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1710,7 +1688,7 @@ namespace winrt::midiplayer::implementation
 
             SetSpeedFromShortcut(SpeedSliderWrittenSpeed);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go back to normal speed from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go back to normal speed from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1722,7 +1700,7 @@ namespace winrt::midiplayer::implementation
 
             SetTransposeFromShortcut(m_engine.TransposeSemitones() + ShortcutTransposeStepSemitones);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to transpose up from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to transpose up from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1734,7 +1712,7 @@ namespace winrt::midiplayer::implementation
 
             SetTransposeFromShortcut(m_engine.TransposeSemitones() - ShortcutTransposeStepSemitones);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to transpose down from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to transpose down from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1746,7 +1724,7 @@ namespace winrt::midiplayer::implementation
 
             SetTransposeFromShortcut(0);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go back to the original key from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go back to the original key from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1763,7 +1741,7 @@ namespace winrt::midiplayer::implementation
 
             AnnounceShortcutResult(res::GetString(repeat ? L"AnnounceRepeatOn" : L"AnnounceRepeatOff"));
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the repeat setting from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the repeat setting from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1797,7 +1775,7 @@ namespace winrt::midiplayer::implementation
 
             AnnouncePosition();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to seek from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to seek from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1818,7 +1796,7 @@ namespace winrt::midiplayer::implementation
                 L"AnnounceSpeedFormat",
                 static_cast<int32_t>(std::lround(SpeedSlider().Value()))));
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the speed from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the speed from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1862,7 +1840,7 @@ namespace winrt::midiplayer::implementation
 
             AnnounceShortcutResult(message);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the key from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the key from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1873,7 +1851,7 @@ namespace winrt::midiplayer::implementation
             // Any element in the window will do; the message is what is read.
             midiapp::AnnounceToScreenReader(NowPlayingTitleText(), message, ShortcutAnnouncementActivity);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to announce the result of a shortcut.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to announce the result of a shortcut.")
     }
 
     void MainWindow::AnnounceCurrentTitle() noexcept
@@ -1887,7 +1865,7 @@ namespace winrt::midiplayer::implementation
                 AnnounceShortcutResult(winrt::hstring{ current.value().Title });
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to announce the file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to announce the file.")
     }
 
     void MainWindow::AnnouncePosition() noexcept
@@ -1906,7 +1884,7 @@ namespace winrt::midiplayer::implementation
                 native::FormatDuration(position.Microseconds),
                 native::FormatDuration(position.DurationMicroseconds)));
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to announce the position.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to announce the position.")
     }
 
     bool MainWindow::PositionSliderHasFocus() noexcept
@@ -1934,7 +1912,7 @@ namespace winrt::midiplayer::implementation
 
             ShowGoToTimeAsync();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to open Go to time.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open Go to time.")
     }
 
     winrt::fire_and_forget MainWindow::ShowGoToTimeAsync()
@@ -1989,7 +1967,7 @@ namespace winrt::midiplayer::implementation
 
             AnnouncePosition();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to go to a time.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to a time.")
     }
 
     _Use_decl_annotations_
@@ -2000,7 +1978,7 @@ namespace winrt::midiplayer::implementation
             // Straight into the box, so the customer can type at once.
             GoToTimeBox().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to focus the time box.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to focus the time box.")
     }
 
     _Use_decl_annotations_
@@ -2030,7 +2008,7 @@ namespace winrt::midiplayer::implementation
 
             m_goToTimeTarget = target;
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to read the time.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the time.")
     }
 
     _Use_decl_annotations_
@@ -2045,7 +2023,7 @@ namespace winrt::midiplayer::implementation
             GoToTimeBox().SelectAll();
             GoToTimeBox().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show the problem with the time.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the problem with the time.")
     }
 
     void MainWindow::StartPositionTimer() noexcept
@@ -2067,7 +2045,7 @@ namespace winrt::midiplayer::implementation
 
             m_positionTicker->Start();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to start the position timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the position timer.")
     }
 
     void MainWindow::StopPositionTimer() noexcept
@@ -2150,7 +2128,7 @@ namespace winrt::midiplayer::implementation
                 UpdateTransportState();
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the position.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the position.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -2190,7 +2168,7 @@ namespace winrt::midiplayer::implementation
 
             if (m_currentSequence != nullptr && !m_currentSequence->Copyright.empty())
             {
-                auto const copyright = WidenUtf8Text(m_currentSequence->Copyright);
+                auto const copyright = midiapp::Utf8ToWide(m_currentSequence->Copyright);
 
                 if (!copyright.empty())
                 {
@@ -2200,7 +2178,7 @@ namespace winrt::midiplayer::implementation
 
             NowPlayingDetailText().Text(winrt::hstring{ detail });
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the now playing text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the now playing text.")
     }
 
     void MainWindow::UpdateTransportState() noexcept
@@ -2229,7 +2207,7 @@ namespace winrt::midiplayer::implementation
 
             OpenFilesButton().IsEnabled(!m_busy);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the transport.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the transport.")
     }
 
     _Use_decl_annotations_
@@ -2241,7 +2219,7 @@ namespace winrt::midiplayer::implementation
             StatusInfoBar().Message(message);
             StatusInfoBar().IsOpen(true);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show the status message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the status message.")
     }
 
     void MainWindow::ClearStatus() noexcept
@@ -2250,6 +2228,6 @@ namespace winrt::midiplayer::implementation
         {
             StatusInfoBar().IsOpen(false);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to clear the status message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the status message.")
     }
 }

@@ -1302,6 +1302,15 @@
   <data name="MonitorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Resize the message monitor</value>
   </data>
+  <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Resize the action list</value>
+  </data>
+  <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
+    <value>Drag up or down, or use the Up and Down arrow keys.</value>
+  </data>
+  <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Resize the action list. Drag up or down, or use the Up and Down arrow keys.</value>
+  </data>
   <data name="CollapseLeftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Fold the tool pane away</value>
   </data>
@@ -1607,6 +1616,10 @@
   </data>
   <data name="KeyNamesCheck.Content" xml:space="preserve">
     <value>Show note names</value>
+  </data>
+  <data name="KeyNoteLabelFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A key's note name and MIDI note number on one line. {0} is the name, such as C3, and {1} is the number, such as 60.</comment>
   </data>
   <data name="KeyVelocityCheck.Content" xml:space="preserve">
     <value>Velocity by touch position</value>
@@ -7034,5 +7047,68 @@
   </data>
   <data name="MiddleCSaveFailed" xml:space="preserve">
     <value>The middle C setting couldn't be saved.</value>
+  </data>
+  <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
+  <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
+  <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="SettingHighResolutionValues" xml:space="preserve">
+    <value>High-resolution values</value>
+  </data>
+  <data name="HighResolutionSevenBit" xml:space="preserve">
+    <value>0-127</value>
+  </data>
+  <data name="HighResolutionPercent" xml:space="preserve">
+    <value>0-100%</value>
+  </data>
+  <data name="HighResolutionRaw" xml:space="preserve">
+    <value>Raw values</value>
+  </data>
+  <data name="SettingHighResolutionValuesHint" xml:space="preserve">
+    <value>Choose how MIDI 2.0 messages and normalized control readouts appear. Explicitly configured units, sent messages, and saved layouts stay unchanged.</value>
+  </data>
+  <data name="HighResolutionPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>{0} is the value, with the chosen number of decimal places.</comment>
+  </data>
+  <data name="HighResolutionDefaultLabel" xml:space="preserve">
+    <value>Default for these MIDI apps</value>
+  </data>
+  <data name="HighResolutionAppLabel" xml:space="preserve">
+    <value>In this app</value>
+  </data>
+  <data name="HighResolutionUseDefault" xml:space="preserve">
+    <value>Use default ({0})</value>
+    <comment>{0} is the default range, such as 0-100%.</comment>
+  </data>
+  <data name="HighResolutionDecimalsDefaultLabel" xml:space="preserve">
+    <value>Decimal places for the default</value>
+  </data>
+  <data name="HighResolutionDecimalsAppLabel" xml:space="preserve">
+    <value>Decimal places in this app</value>
+  </data>
+  <data name="HighResolutionUseDefaultDecimals" xml:space="preserve">
+    <value>Use default ({0})</value>
+    <comment>{0} is a number with that many decimal places, such as 1.00.</comment>
+  </data>
+  <data name="HighResolutionDefaultHelp" xml:space="preserve">
+    <value>Applies to Glass, Patchbay, and Monitor. Other open apps use a new default after you restart them.</value>
+  </data>
+  <data name="HighResolutionInvalidDefault" xml:space="preserve">
+    <value>The saved default is invalid or unreadable. Using 0-100%.</value>
+  </data>
+  <data name="HighResolutionInvalidDecimalsDefault" xml:space="preserve">
+    <value>The saved default for decimal places is invalid or unreadable. Using 2.</value>
+  </data>
+  <data name="HighResolutionInvalidOverride" xml:space="preserve">
+    <value>This app's saved choice is invalid or unreadable. Using the default.</value>
+  </data>
+  <data name="HighResolutionInvalidDecimalsOverride" xml:space="preserve">
+    <value>This app's saved decimal places are invalid or unreadable. Using the default.</value>
+  </data>
+  <data name="HighResolutionDecimalsHelp" xml:space="preserve">
+    <value>Decimal places apply to 0-127 and 0-100% only. Raw values and MIDI 1.0 values are always whole numbers.</value>
+  </data>
+  <data name="HighResolutionSaveFailed" xml:space="preserve">
+    <value>The choice couldn't be saved. Your previous choice is still in use.</value>
   </data>
 </root>

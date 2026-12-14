@@ -314,7 +314,7 @@ namespace winrt::miditroubleshooter::implementation
                     winrt::get_self<TransportItem>(list.GetAt(i))->Update(rows[i]);
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to fill a transport list.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to fill a transport list.")
         }
 
         // The data context of a control inside a DataTemplate is the row it was realized for.
@@ -357,7 +357,7 @@ namespace winrt::miditroubleshooter::implementation
 
             snapshot.Gathered = true;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to gather the service snapshot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to gather the service snapshot.")
 
         return snapshot;
     }
@@ -399,7 +399,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             m_refreshInFlight = false;
 
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to refresh the service state.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to refresh the service state.");
         }
     }
 
@@ -464,7 +464,7 @@ namespace winrt::miditroubleshooter::implementation
 
             sessions.Names = winrt::hstring{ names };
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to summarize the service for the overview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to summarize the service for the overview.")
     }
 
     _Use_decl_annotations_
@@ -498,7 +498,7 @@ namespace winrt::miditroubleshooter::implementation
             SetManualStartButton().IsEnabled(
                 service.Installed && service.StartMode != native::ServiceStartMode::Manual);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the service status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the service status.")
     }
 
     _Use_decl_annotations_
@@ -636,7 +636,7 @@ namespace winrt::miditroubleshooter::implementation
                 winrt::hstring{} :
                 res::FormatString(L"SessionsSummaryConnectionsFormat", totalConnections));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the active sessions.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the active sessions.")
     }
 
     _Use_decl_annotations_
@@ -910,7 +910,7 @@ namespace winrt::miditroubleshooter::implementation
                 awaitingRestart,
                 serviceRunning);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the transports.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the transports.")
     }
 
     _Use_decl_annotations_
@@ -978,7 +978,7 @@ namespace winrt::miditroubleshooter::implementation
             summary.Problems = problems;
             summary.AwaitingRestart = awaitingRestart;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the transports summary.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the transports summary.")
     }
 
     _Use_decl_annotations_
@@ -998,7 +998,7 @@ namespace winrt::miditroubleshooter::implementation
                 CopyToClipboard(item.EndpointDeviceId());
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to copy an endpoint id.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy an endpoint id.")
     }
 
     _Use_decl_annotations_
@@ -1079,7 +1079,7 @@ namespace winrt::miditroubleshooter::implementation
                 OnMidiServiceRestarted();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to restart the service.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restart the service.")
     }
 
     _Use_decl_annotations_
@@ -1112,7 +1112,7 @@ namespace winrt::miditroubleshooter::implementation
 
             RequestServiceRefreshAsync();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the service to start automatically.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the service to start automatically.")
     }
 
     _Use_decl_annotations_
@@ -1145,7 +1145,7 @@ namespace winrt::miditroubleshooter::implementation
 
             RequestServiceRefreshAsync();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the service to start on demand.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the service to start on demand.")
     }
 
     _Use_decl_annotations_
@@ -1234,7 +1234,7 @@ namespace winrt::miditroubleshooter::implementation
 
             RequestServiceRefreshAsync();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to switch a transport on or off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch a transport on or off.")
     }
 
     _Use_decl_annotations_
@@ -1275,6 +1275,6 @@ namespace winrt::miditroubleshooter::implementation
                 RequestServiceRefreshAsync();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to restart the service for the transport changes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restart the service for the transport changes.")
     }
 }

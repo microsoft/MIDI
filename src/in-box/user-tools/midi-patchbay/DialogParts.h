@@ -180,6 +180,6 @@ namespace midipatchbay::parts
             canvas.Children().Append(reference);
             canvas.Children().Append(shaped);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw a curve preview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw a curve preview.")
     }
 }

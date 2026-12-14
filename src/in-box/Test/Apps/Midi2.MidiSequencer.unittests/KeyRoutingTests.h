@@ -24,4 +24,6 @@ public:
     TEST_METHOD(TheClipEditorAndTheLauncherTakeDeleteButNotSpace);
     TEST_METHOD(ListsSlidersAndTheTimelineBarKeepHomeEndAndThePageKeys);
     TEST_METHOD(BoxesTakeEveryKeyAndDrawingsLeaveTheCtrlKeys);
+    TEST_METHOD(AStagePadTakesSpaceSoItLaunchesInsteadOfPlaying);
+    TEST_METHOD(ATracksMuteOrSoloLeavesSpaceToPlayAndStop);
 };

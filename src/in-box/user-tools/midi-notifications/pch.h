@@ -43,7 +43,7 @@
 #include "notification_settings_defs.h"
 #include "resource.h"
 
-#include "..\midi-app-shared\SingleInstance.h"
+#include "..\app-components\midi-app-shared\SingleInstance.h"
 
 #include "AppSettings.h"
 #include "ToastSender.h"

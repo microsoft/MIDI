@@ -23,6 +23,7 @@
 #include "PadGrid.h"
 #include "Fretboard.h"
 #include "SpinButtons.h"
+#include "DeviceChoices.h"
 
 namespace resources = ::midiglass::resources;
 
@@ -216,7 +217,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const& item : items)
             {
-                combo.Items().Append(box_value(item));
+                ::midiapp::AppendChoice(combo.Items(), item);
             }
 
             combo.SelectedIndex(selected);
@@ -336,7 +337,7 @@ namespace winrt::midiglass::implementation
 
             m_remoteBringIntoView = -1;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the MIDI remote control rules.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the MIDI remote control rules.")
     }
 
     void EditorWindow::AddRemoteRuleCards()
@@ -580,36 +581,34 @@ namespace winrt::midiglass::implementation
         when.Spacing(8.0);
 
         {
-            std::vector<winrt::hstring> devices{ resources::GetString(L"RemoteAnyDevice") };
+            auto combo = MakeCombo(L"RemoteDeviceHeader", {}, -1, 180.0);
+            std::vector<std::wstring> names{ std::wstring{} };
             int32_t selected{ 0 };
 
-            for (size_t at = 0; at < document.Devices.size(); ++at)
-            {
-                devices.push_back(winrt::hstring{ document.Devices[at].Name });
-
-                if (document.Devices[at].Name == rule.When.DeviceName)
-                {
-                    selected = static_cast<int32_t>(at + 1);
-                }
-            }
-
-            // A name that is not in the table any more is shown as itself, so a renamed device
-            // is visible rather than quietly read as "any".
-            if (selected == 0 && !rule.When.DeviceName.empty())
-            {
-                devices.push_back(winrt::hstring{ rule.When.DeviceName });
-                selected = static_cast<int32_t>(devices.size() - 1);
-            }
-
-            auto combo = MakeCombo(L"RemoteDeviceHeader", devices, selected, 180.0);
-            std::vector<std::wstring> names{ std::wstring{} };
+            ::midiapp::AppendChoice(combo.Items(), resources::GetString(L"RemoteAnyDevice"));
 
             for (auto const& device : document.Devices)
             {
+                if (device.Name == rule.When.DeviceName)
+                {
+                    selected = static_cast<int32_t>(names.size());
+                }
+
+                ::midiglass::AppendDeviceChoice(combo.Items(), device);
                 names.push_back(device.Name);
             }
 
+            // A name that is not in the table any more is shown as itself, so a renamed device
+            // is visible rather than quietly read as "any". With no device behind it, it isn't
+            // an endpoint, so it is keyed by the name.
+            if (selected == 0 && !rule.When.DeviceName.empty())
+            {
+                selected = static_cast<int32_t>(names.size());
+                ::midiapp::AppendKeyedChoice(combo.Items(), rule.When.DeviceName, rule.When.DeviceName);
+            }
+
             names.push_back(rule.When.DeviceName);
+            combo.SelectedIndex(selected);
 
             combo.SelectionChanged([change, names](auto&& sender, auto&&)
                 {
@@ -1152,7 +1151,7 @@ namespace winrt::midiglass::implementation
         fields.Opacity(tell.Enabled ? 1.0 : 0.5);
 
         {
-            std::vector<winrt::hstring> devices{};
+            auto combo = MakeCombo(L"RemoteTellDeviceHeader", {}, -1, 180.0);
             std::vector<std::wstring> names{};
             int32_t selected{ -1 };
 
@@ -1163,11 +1162,11 @@ namespace winrt::midiglass::implementation
                     selected = static_cast<int32_t>(names.size());
                 }
 
-                devices.push_back(winrt::hstring{ device.Name });
+                ::midiglass::AppendDeviceChoice(combo.Items(), device);
                 names.push_back(device.Name);
             }
 
-            auto combo = MakeCombo(L"RemoteTellDeviceHeader", devices, selected, 180.0);
+            combo.SelectedIndex(selected);
             combo.IsEnabled(tell.Enabled);
 
             combo.SelectionChanged([change, names](auto&& sender, auto&&)
@@ -1301,7 +1300,7 @@ namespace winrt::midiglass::implementation
                     });
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change a MIDI remote control rule.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a MIDI remote control rule.")
     }
 
     // ---------------------------------------------------------------- hearing and learning
@@ -1339,7 +1338,7 @@ namespace winrt::midiglass::implementation
                 m_remoteFlashTimer.Start();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to light a MIDI remote control rule.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to light a MIDI remote control rule.")
     }
 
     void EditorWindow::SweepRemoteFlashes()
@@ -1372,7 +1371,7 @@ namespace winrt::midiglass::implementation
                 m_remoteFlashTimer.Stop();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to put a MIDI remote control rule out.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put a MIDI remote control rule out.")
     }
 
     _Use_decl_annotations_
@@ -1416,7 +1415,7 @@ namespace winrt::midiglass::implementation
                     });
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start learning a MIDI remote control rule.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start learning a MIDI remote control rule.")
     }
 
     _Use_decl_annotations_
@@ -1463,7 +1462,7 @@ namespace winrt::midiglass::implementation
 
             SetRemoteLearnRule(-1);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to use what arrived for a MIDI remote control rule.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use what arrived for a MIDI remote control rule.")
 
         return true;
     }
@@ -1517,7 +1516,7 @@ namespace winrt::midiglass::implementation
                 m_surfaceStatesShown = true;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show which controls are turned off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which controls are turned off.")
     }
 
     _Use_decl_annotations_
@@ -1559,7 +1558,7 @@ namespace winrt::midiglass::implementation
                 m_surfaceStatesShown = true;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a control a rule turned off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a control a rule turned off.")
     }
 
     void EditorWindow::ForgetTryControlStates()
@@ -1639,7 +1638,7 @@ namespace winrt::midiglass::implementation
             m_settingsPane = L"remote";
             ShowLayoutSettings(true);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add a MIDI remote control rule for this control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a MIDI remote control rule for this control.")
     }
 
     _Use_decl_annotations_

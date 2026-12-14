@@ -41,6 +41,14 @@ namespace midisequencer
         ClipEditor,
 
         PatternEditor,
+
+        // A scene pad in the stage view (design section 73): Space launches it, as Enter does.
+        StagePad,
+
+        // A track's M or S on its header or mixer strip (design section 76). It takes none of the
+        // window's keys, so Space plays and stops there, as on R, T, I and E (which are Other).
+        // Enter, which isn't one of them, clicks it, and held down holds it.
+        TrackFlag,
     };
 
     // The window's shortcuts that a focused part might want for itself.
@@ -69,10 +77,12 @@ namespace midisequencer
             return true;
         }
 
-        // Ctrl shortcuts such as Undo work everywhere else.
+        // Ctrl shortcuts such as Undo work everywhere else. A list, a slider and the bar under the
+        // timeline keep Ctrl+Home and Ctrl+End too, which go to the start and end of the song
+        // anywhere else.
         if (control)
         {
-            return false;
+            return part == FocusedPart::PageKeys && (key == WindowKey::Home || key == WindowKey::End);
         }
 
         switch (part)
@@ -89,6 +99,9 @@ namespace midisequencer
         case FocusedPart::ClipEditor:
         case FocusedPart::Launcher:
             return key == WindowKey::Delete;
+
+        case FocusedPart::StagePad:
+            return key == WindowKey::Space;
 
         default:
             return false;

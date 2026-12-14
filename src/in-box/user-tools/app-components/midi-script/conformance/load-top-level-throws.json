@@ -1,0 +1,10 @@
+{
+  "script": "load-top-level-throws.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "An error thrown by top-level code is a load error",
+      "loadError": "at load"
+    }
+  ]
+}

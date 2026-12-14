@@ -228,6 +228,25 @@ namespace midipatchbay
         static media::ImageSource LoadEndpointImage(_In_ std::wstring const& path, _In_ int32_t pixelHeight) noexcept;
 
     private:
+        // XAML can still raise an event on one of the canvas's elements after the window that
+        // owns the canvas has gone: a layout pass, or a pointer capture lost while it closes.
+        // Every XAML handler is wrapped in this, so it does nothing once Shutdown has run or the
+        // canvas is destroyed. Handlers run on the UI thread, which is also where the canvas is
+        // shut down, so the check can't go stale while the handler runs.
+        template <typename THandler>
+        auto Guarded(_In_ THandler handler) const
+        {
+            return [alive = std::weak_ptr<bool const>{ m_alive }, handler = std::move(handler)](auto&&... args)
+                {
+                    if (!alive.expired())
+                    {
+                        handler(std::forward<decltype(args)>(args)...);
+                    }
+                };
+        }
+
+        std::shared_ptr<bool const> m_alive{ std::make_shared<bool const>(true) };
+
         struct PortVisual
         {
             PortKey Key{};

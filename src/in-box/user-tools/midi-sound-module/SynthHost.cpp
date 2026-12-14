@@ -295,7 +295,7 @@ namespace midisoundmodule
 
             m_started = true;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to start the synth host.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the synth host.")
     }
 
     void SynthHost::Shutdown() noexcept
@@ -331,7 +331,7 @@ namespace midisoundmodule
                             m_session = nullptr;
                         }
                     }
-                    MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to close the MIDI session.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI session.")
                 });
 
             {
@@ -356,7 +356,7 @@ namespace midisoundmodule
 
             m_started = false;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to shut the synth host down cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shut the synth host down cleanly.")
     }
 
     _Use_decl_annotations_
@@ -377,7 +377,7 @@ namespace midisoundmodule
 
             m_commandReady.notify_one();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to queue synth work.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to queue synth work.")
     }
 
     void SynthHost::ControlThread() noexcept
@@ -411,7 +411,7 @@ namespace midisoundmodule
             {
                 command();
             }
-            MIDI_SF2SYNTH_CATCH_AND_LOG(L"Synth work failed.")
+            MIDIAPP_CATCH_AND_LOG(L"Synth work failed.")
         }
     }
 
@@ -457,7 +457,7 @@ namespace midisoundmodule
                     sf::ServicePropertyRequests(*instance->Core, *instance->Wire);
                 }
             }
-            MIDI_SF2SYNTH_CATCH_AND_LOG(L"The worker pass failed.")
+            MIDIAPP_CATCH_AND_LOG(L"The worker pass failed.")
 
             running.clear();
             m_workerPasses.fetch_add(1, std::memory_order_acq_rel);
@@ -492,7 +492,7 @@ namespace midisoundmodule
 
             if (!midi2::MidiApi::EnsureServiceAvailable())
             {
-                MIDI_SF2SYNTH_LOG_WARNING(L"The MIDI service is not available.");
+                MIDIAPP_LOG_WARNING(L"The MIDI service is not available.");
                 return false;
             }
 
@@ -500,7 +500,7 @@ namespace midisoundmodule
 
             return m_session != nullptr;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to open a MIDI session.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a MIDI session.")
 
         return false;
     }
@@ -586,7 +586,7 @@ namespace midisoundmodule
 
             PostCommand([this, definition]() { StartInstance(definition); });
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to start a synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a synth.")
     }
 
     _Use_decl_annotations_
@@ -596,7 +596,7 @@ namespace midisoundmodule
         {
             PostCommand([this, id]() { StopInstance(id); });
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to stop a synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop a synth.")
     }
 
     _Use_decl_annotations_
@@ -606,7 +606,7 @@ namespace midisoundmodule
         {
             PostCommand([this, id, name]() { RenameInstance(id, name); });
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to rename a synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename a synth.")
     }
 
     _Use_decl_annotations_
@@ -627,7 +627,7 @@ namespace midisoundmodule
                     RaiseChanged();
                 });
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to remove a synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove a synth.")
     }
 
     _Use_decl_annotations_
@@ -647,7 +647,7 @@ namespace midisoundmodule
                 }
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change a synth's volume.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a synth's volume.")
     }
 
     void SynthHost::SilenceAll() noexcept
@@ -661,7 +661,7 @@ namespace midisoundmodule
                 instance->Core->RequestSilence();
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to silence the synths.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to silence the synths.")
     }
 
     _Use_decl_annotations_
@@ -672,7 +672,7 @@ namespace midisoundmodule
             m_audio.SetSettings(settings);
             m_workerWake.SetEvent();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change the audio settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the audio settings.")
     }
 
     sf::AudioEngineStatus SynthHost::AudioStatus() const
@@ -723,7 +723,7 @@ namespace midisoundmodule
 
             update(status);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to update a synth's status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update a synth's status.")
     }
 
     _Use_decl_annotations_
@@ -734,7 +734,7 @@ namespace midisoundmodule
             std::lock_guard<std::mutex> guard(m_statusLock);
             m_status.erase(id);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to remove a synth's status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove a synth's status.")
     }
 
     void SynthHost::RaiseChanged() noexcept
@@ -746,7 +746,7 @@ namespace midisoundmodule
                 m_changed();
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"The status change handler failed.")
+        MIDIAPP_CATCH_AND_LOG(L"The status change handler failed.")
     }
 
     _Use_decl_annotations_
@@ -759,7 +759,7 @@ namespace midisoundmodule
                 m_session.DisconnectEndpointConnection(instance.Connection.ConnectionId());
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to discard a half created endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to discard a half created endpoint.")
 
         instance.Wire.reset();
         instance.Connection = nullptr;
@@ -1023,7 +1023,7 @@ namespace midisoundmodule
 
             RaiseChanged();
 
-            MIDI_SF2SYNTH_LOG_INFO(L"Synth started.");
+            MIDIAPP_LOG_INFO(L"Synth started.");
         }
         catch (std::bad_alloc const&)
         {
@@ -1031,12 +1031,12 @@ namespace midisoundmodule
         }
         catch (winrt::hresult_error const& ex)
         {
-            MIDI_SF2SYNTH_LOG_HRESULT_EXCEPTION(ex, L"Unable to create the synth's endpoint.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to create the synth's endpoint.");
             fail(SynthFailure::EndpointFailed);
         }
         catch (...)
         {
-            MIDI_SF2SYNTH_LOG_GENERAL_EXCEPTION(L"Unable to create the synth's endpoint.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to create the synth's endpoint.");
             fail(SynthFailure::EndpointFailed);
         }
     }
@@ -1080,7 +1080,7 @@ namespace midisoundmodule
                 instance->Device.ClientEndpointInUseChanged(instance->InUseToken);
                 instance->Device.StreamConfigRequestReceived(instance->StreamConfigToken);
             }
-            MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to remove the synth's event handlers.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to remove the synth's event handlers.")
 
             try
             {
@@ -1091,7 +1091,7 @@ namespace midisoundmodule
                     m_session.DisconnectEndpointConnection(instance->Connection.ConnectionId());
                 }
             }
-            MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to disconnect the synth's endpoint.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect the synth's endpoint.")
 
             // The wire is left to the instance. If the worker overran the wait above it still
             // holds the instance and may be sending a reply through it, and the instance frees
@@ -1112,7 +1112,7 @@ namespace midisoundmodule
 
             RaiseChanged();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to stop the synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the synth.")
     }
 
     _Use_decl_annotations_
@@ -1132,16 +1132,16 @@ namespace midisoundmodule
 
             if (!instance.Device.UpdateEndpointName(newName))
             {
-                MIDI_SF2SYNTH_LOG_WARNING(L"The endpoint name could not be updated.");
+                MIDIAPP_LOG_WARNING(L"The endpoint name could not be updated.");
             }
 
             if (!instance.Device.UpdateFunctionBlock(MakeFunctionBlock(newName)))
             {
-                MIDI_SF2SYNTH_LOG_WARNING(L"The function block name could not be updated.");
+                MIDIAPP_LOG_WARNING(L"The function block name could not be updated.");
             }
 
             instance.Definition.Name = name;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to rename the synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the synth.")
     }
 }

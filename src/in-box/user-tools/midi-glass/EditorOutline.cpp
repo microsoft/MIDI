@@ -921,7 +921,7 @@ namespace winrt::midiglass::implementation
 
             SyncPaletteSelection();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to build the palette.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the palette.")
     }
 
     // Exactly one tile is armed at a time, and clicking the armed one puts the tool away.
@@ -940,7 +940,7 @@ namespace winrt::midiglass::implementation
             SyncPaletteSelection();
             UpdateStatusBar();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to arm a palette entry.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to arm a palette entry.")
     }
 
     // Double click is the other instinct: put one on the page now, at the first free spot,
@@ -962,7 +962,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add a control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a control.")
     }
 
     // ---------------------------------------------------------------- dragging a tile onto the page
@@ -987,7 +987,7 @@ namespace winrt::midiglass::implementation
             m_paletteDragId.clear();
             m_paletteDragPressed = sender.CapturePointer(args.Pointer());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start a palette drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a palette drag.")
     }
 
     _Use_decl_annotations_
@@ -1060,7 +1060,7 @@ namespace winrt::midiglass::implementation
             UpdateOverlay();
             RefreshInspectorGeometry();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to drag a palette entry onto the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag a palette entry onto the page.")
     }
 
     _Use_decl_annotations_
@@ -1098,7 +1098,7 @@ namespace winrt::midiglass::implementation
             UpdateStatusBar();
             MarkChanged();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to finish a palette drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a palette drag.")
     }
 
     void EditorWindow::SyncPaletteSelection()
@@ -1162,7 +1162,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add a control to the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a control to the page.")
     }
 
     // ---------------------------------------------------------------- outline
@@ -1287,7 +1287,7 @@ namespace winrt::midiglass::implementation
 
             SelectOutlineRowForSelection();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rebuild the outline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rebuild the outline.")
     }
 
     // A group whose every member is selected shows as its heading. Anything else selected shows
@@ -1341,7 +1341,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to follow the selection in the outline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to follow the selection in the outline.")
     }
 
     // A group's heading picks every member. A member's own row picks that one alone, the way a
@@ -1413,7 +1413,7 @@ namespace winrt::midiglass::implementation
             RefreshInspector();
             UpdateStatusBar();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to select from the outline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select from the outline.")
     }
 
     // A right click on a row that is not picked picks it, the way a file list does, so the menu
@@ -1451,7 +1451,7 @@ namespace winrt::midiglass::implementation
 
             OutlineList().SelectedItems().Append(item);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to pick the row under the menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick the row under the menu.")
     }
 
     _Use_decl_annotations_
@@ -1469,7 +1469,7 @@ namespace winrt::midiglass::implementation
             OutlineUngroupItem().IsEnabled(!m_tryMode && m_editor.SelectionHasGroup());
             OutlineRenameItem().IsEnabled(CanRename());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to fill in the outline menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the outline menu.")
     }
 
     _Use_decl_annotations_

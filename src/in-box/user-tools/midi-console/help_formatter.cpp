@@ -16,7 +16,7 @@
 #include "help_formatter.h"
 #include "strings.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

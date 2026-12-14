@@ -4,7 +4,7 @@ Refreshes the list of manufacturer SysEx IDs that the Windows MIDI Services tool
 
 .DESCRIPTION
 Reads the MIDI Association's table of assigned SysEx ID numbers and writes it to
-src\in-box\user-tools\midi-app-shared\MidiSysExIds.json, which MIDI Explorer builds in. New IDs
+src\in-box\user-tools\app-components\midi-app-shared\MidiSysExIds.json, which MIDI Explorer builds in. New IDs
 are assigned every week or so, so run this before each release and check the result in with it.
 
 The app has its own "Refresh SysEx ID list" command for people who want newer names between
@@ -21,7 +21,7 @@ The page to read. Defaults to https://midi.org/sysexidtable
 pwsh -File build\update-midi-sysex-ids.ps1
 #>
 param(
-    [string]$OutFile = (Join-Path $PSScriptRoot '..\src\in-box\user-tools\midi-app-shared\MidiSysExIds.json'),
+    [string]$OutFile = (Join-Path $PSScriptRoot '..\src\in-box\user-tools\app-components\midi-app-shared\MidiSysExIds.json'),
     [string]$Source = 'https://midi.org/sysexidtable'
 )
 

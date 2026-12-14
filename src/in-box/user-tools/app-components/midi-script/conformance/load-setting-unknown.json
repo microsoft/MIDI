@@ -1,0 +1,10 @@
+{
+  "script": "load-setting-unknown.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "An unknown setting is a load error",
+      "loadError": "speed isn't a midi.declare setting"
+    }
+  ]
+}

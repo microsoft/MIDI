@@ -82,7 +82,7 @@ namespace winrt::midipatchbay::implementation
                 InspectorPanel().Width(std::clamp(static_cast<double>(width), MinimumInspectorWidth, MaximumInspectorWidth));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set up the resize bars.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the resize bars.")
     }
 
     _Use_decl_annotations_
@@ -95,7 +95,7 @@ namespace winrt::midipatchbay::implementation
             InspectorPanel().Visibility(visibility);
             InspectorSplitter().Visibility(visibility);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show or hide the details panel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the details panel.")
     }
 
     _Use_decl_annotations_
@@ -125,7 +125,7 @@ namespace winrt::midipatchbay::implementation
 
             args.Handled(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start resizing a panel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start resizing a panel.")
     }
 
     _Use_decl_annotations_
@@ -173,7 +173,7 @@ namespace winrt::midipatchbay::implementation
 
             args.Handled(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to resize a panel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize a panel.")
     }
 
     _Use_decl_annotations_
@@ -200,7 +200,7 @@ namespace winrt::midipatchbay::implementation
                 static_cast<int32_t>(std::lround(PalettePanel().Width())),
                 static_cast<int32_t>(std::lround(InspectorPanel().Width())));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to finish resizing a panel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish resizing a panel.")
     }
 
     // A bar that looks exactly like the line beside it gives nobody a reason to try dragging it,
@@ -214,7 +214,7 @@ namespace winrt::midipatchbay::implementation
         {
             HighlightSplitter(sender, true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to highlight a resize bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to highlight a resize bar.")
     }
 
     _Use_decl_annotations_
@@ -229,7 +229,7 @@ namespace winrt::midipatchbay::implementation
                 HighlightSplitter(sender, false);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to clear a resize bar highlight.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear a resize bar highlight.")
     }
 
     _Use_decl_annotations_
@@ -272,7 +272,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to size the palette tiles.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to size the palette tiles.")
     }
 
     void MainWindow::FitBlockDialogToWindow() noexcept
@@ -284,6 +284,6 @@ namespace winrt::midipatchbay::implementation
             BlockDialogBody().Width((std::min)(static_cast<double>(space.Width), MaximumBlockDialogWidth));
             BlockDialogBody().MaxHeight(space.Height);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to size the step dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to size the step dialog.")
     }
 }

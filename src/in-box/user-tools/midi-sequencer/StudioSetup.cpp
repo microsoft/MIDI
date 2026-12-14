@@ -101,6 +101,32 @@ namespace midisequencer
             rowFor(inputs.FollowedClock, inputs.FollowedClockGroup).SetsTempo = true;
         }
 
+        if (!inputs.TransposeSource.IsEmpty())
+        {
+            if (inputs.TransposeSourceGroup >= 0)
+            {
+                rowFor(inputs.TransposeSource, static_cast<uint8_t>(inputs.TransposeSourceGroup)).Transpose = true;
+            }
+            else
+            {
+                // Any group, like a track that records from any group.
+                auto groups = sourceGroups ? sourceGroups(inputs.TransposeSource) : uint16_t{ 0 };
+
+                if (groups == 0)
+                {
+                    groups = 1;
+                }
+
+                for (uint8_t group = 0; group < 16; ++group)
+                {
+                    if ((groups & (1u << group)) != 0)
+                    {
+                        rowFor(inputs.TransposeSource, group).Transpose = true;
+                    }
+                }
+            }
+        }
+
         std::unordered_set<std::wstring> applied{};
 
         for (auto const& setting : inputs.Sync)

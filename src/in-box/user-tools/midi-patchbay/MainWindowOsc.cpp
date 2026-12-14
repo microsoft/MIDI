@@ -22,6 +22,7 @@
 #include "SpinButtons.h"
 #include "StringResources.h"
 #include "ThemeBrushes.h"
+#include "MidiAppUtf8.h"
 
 #include <midi_timestamp.h>
 
@@ -84,7 +85,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& item : items)
             {
-                box.Items().Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(box.Items(), item);
             }
 
             box.SelectedIndex(selected);
@@ -180,7 +181,7 @@ namespace winrt::midipatchbay::implementation
                             menu.Items().Append(item);
                         }
                     }
-                    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the OSC apps on the network.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to list the OSC apps on the network.")
                 });
 
             button.Flyout(flyout);
@@ -281,7 +282,7 @@ namespace winrt::midipatchbay::implementation
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the OSC connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the OSC connection.")
 
         return false;
     }
@@ -549,7 +550,7 @@ namespace winrt::midipatchbay::implementation
 
             AddRememberedEndpointToPatch(added, point);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add an OSC connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add an OSC connection.")
     }
 }
 
@@ -1006,7 +1007,7 @@ namespace winrt::midipatchbay::implementation
                 content.Children().Append(section);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the OSC connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the OSC connection.")
 
         BuildOscRowsAndTiming(endpoint);
     }
@@ -1037,7 +1038,7 @@ namespace winrt::midipatchbay::implementation
             RebuildCanvas();
             RefreshInspector();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the OSC connection's rows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the OSC connection's rows.")
     }
 
     _Use_decl_annotations_
@@ -1124,7 +1125,7 @@ namespace winrt::midipatchbay::implementation
                         controls::TextBox root{};
                         root.Header(winrt::box_value(resources::GetString(L"OscRootHeader")));
                         root.PlaceholderText(resources::GetString(L"OscRootPlaceholder"));
-                        root.Text(winrt::hstring{ std::wstring{ row.Root.begin(), row.Root.end() } });
+                        root.Text(winrt::hstring{ midiapp::Utf8ToWide(row.Root) });
 
                         auto rootError = Line(resources::GetString(L"OscRootInvalid"), 11, L"SystemFillColorCriticalBrush");
                         rootError.Visibility(xaml::Visibility::Collapsed);
@@ -1209,7 +1210,7 @@ namespace winrt::midipatchbay::implementation
                             controls::TextBox address{};
                             address.Header(winrt::box_value(resources::GetString(L"OscRuleAddressHeader")));
                             address.PlaceholderText(resources::GetString(L"OscRuleAddressPlaceholder"));
-                            address.Text(winrt::hstring{ std::wstring{ rule.Address.begin(), rule.Address.end() } });
+                            address.Text(winrt::hstring{ midiapp::Utf8ToWide(rule.Address) });
 
                             auto addressError = Line(resources::GetString(L"OscRuleAddressInvalid"), 11, L"SystemFillColorCriticalBrush");
                             addressError.TextWrapping(xaml::TextWrapping::Wrap);
@@ -1769,7 +1770,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateOscStatus();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the OSC connection's rows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the OSC connection's rows.")
     }
 }
 
@@ -2038,7 +2039,7 @@ namespace winrt::midipatchbay::implementation
                     {
                         controls::HyperlinkButton add{};
                         add.Content(winrt::box_value(resources::FormatString(L"OscHeardAddRuleFormat",
-                            std::wstring{ rule.Address.begin(), rule.Address.end() }, patchbay::OscRuleSummary(rule))));
+                            midiapp::Utf8ToWide(rule.Address), patchbay::OscRuleSummary(rule))));
                         add.Padding(xaml::ThicknessHelper::FromLengths(0, 2, 0, 2));
 
                         add.Click([weak, endpointId, rule](auto&&, auto&&)
@@ -2081,7 +2082,7 @@ namespace winrt::midipatchbay::implementation
                 m_oscHeardPanel.Children().Append(entry);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the OSC connection's status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the OSC connection's status.")
     }
 
     void MainWindow::RecheckOscFirewall() noexcept
@@ -2110,7 +2111,7 @@ namespace winrt::midipatchbay::implementation
                     }
                 }(get_weak());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read Windows Firewall.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read Windows Firewall.")
     }
 
     void MainWindow::UpdateOscFirewallBar() noexcept
@@ -2348,7 +2349,7 @@ namespace winrt::midipatchbay::implementation
             m_oscFirewallBar.Visibility(xaml::Visibility::Visible);
             m_oscFirewallBar.IsOpen(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the firewall bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the firewall bar.")
     }
 
     winrt::fire_and_forget MainWindow::AllowOscThroughFirewallAsync(long networks)
@@ -2412,6 +2413,6 @@ namespace winrt::midipatchbay::implementation
             m_oscFirewallAllowing = false;
             UpdateOscFirewallBar();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to allow Windows MIDI Patchbay through Windows Firewall.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to allow Windows MIDI Patchbay through Windows Firewall.")
     }
 }

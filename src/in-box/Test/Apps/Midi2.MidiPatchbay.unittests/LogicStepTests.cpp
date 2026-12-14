@@ -852,6 +852,22 @@ void LogicStepTests::PutValueNeverChangesTheMessageType()
     VERIFY_ARE_EQUAL(0xF0000000u, midi2.Words[1]);
 }
 
+void LogicStepTests::TheGroupPartIsOnlyWhereTheTypeHasOne()
+{
+    PartPlace const group{ MessagePart::Group };
+
+    uint32_t note[]{ 0x25903C64u };
+    VERIFY_ARE_EQUAL(5u, ReadPart(group, note, 1).Raw);
+    VERIFY_IS_TRUE(WritePart(group, PlainValue(9), note, 1));
+    VERIFY_ARE_EQUAL(0x29903C64u, note[0]);
+
+    // A type the spec reserves has no group, so there's nothing to read or write.
+    uint32_t reserved[]{ 0x65123456u };
+    VERIFY_IS_FALSE(ReadPart(group, reserved, 1).HasValue);
+    VERIFY_IS_FALSE(WritePart(group, PlainValue(9), reserved, 1));
+    VERIFY_ARE_EQUAL(0x65123456u, reserved[0]);
+}
+
 void LogicStepTests::ValuesCompareTheSameInBothProtocols()
 {
     auto const patch = VelocitySplit();
@@ -1496,4 +1512,7 @@ void LogicStepTests::ATraceMakesTheMessagesItSays()
     // The group a trace runs on replaces the one in the message, except where there is none.
     VERIFY_ARE_EQUAL(0x25933C64u, WithTraceGroup(noteOn, 5).Words[0]);
     VERIFY_ARE_EQUAL(0xF0000000u, WithTraceGroup(*ReadTraceWords(L"F0000000"), 5).Words[0]);
+
+    // A type the spec reserves has no group, so its bits are left alone.
+    VERIFY_ARE_EQUAL(0x63123456u, WithTraceGroup(*ReadTraceWords(L"63123456"), 5).Words[0]);
 }

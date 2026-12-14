@@ -32,7 +32,7 @@ namespace winrt::midiglass::implementation
 
             ::midiglass::devicesync::SendLayoutAsync(RootGrid().XamlRoot(), std::wstring{ m_menuCard.FilePath() }, false);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to send a layout to another PC.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send a layout to another PC.")
     }
 
     _Use_decl_annotations_
@@ -56,7 +56,7 @@ namespace winrt::midiglass::implementation
                     }
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open the Receive screen.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Receive screen.")
     }
 
     _Use_decl_annotations_
@@ -71,6 +71,6 @@ namespace winrt::midiglass::implementation
         {
             ::midiglass::devicesync::ShowPairedDevicesAsync(RootGrid().XamlRoot());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the paired PCs.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the paired PCs.")
     }
 }

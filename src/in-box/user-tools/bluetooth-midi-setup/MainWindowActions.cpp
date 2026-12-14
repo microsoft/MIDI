@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "MidiAppBackgroundWork.h"
 
 #include "StringResources.h"
 #include "AppearanceFlyout.h"
@@ -147,7 +148,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             CustomizeImageBox().Text(importedName);
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to choose an image.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose an image.")
     }
 
     _Use_decl_annotations_
@@ -159,7 +160,7 @@ namespace winrt::midibluetoothsetup::implementation
             // endpoint may well be using it.
             CustomizeImageBox().Text(winrt::hstring{});
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to clear the image.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the image.")
     }
 
     _Use_decl_annotations_
@@ -173,7 +174,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -257,7 +258,7 @@ namespace winrt::midibluetoothsetup::implementation
                 },
                 extra);
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to open the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the settings.")
     }
 
 
@@ -407,7 +408,7 @@ namespace winrt::midibluetoothsetup::implementation
 
                     RequestRefreshAsync();
                 }
-                MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of pairing a device.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of pairing a device.")
             });
     }
 
@@ -504,7 +505,7 @@ namespace winrt::midibluetoothsetup::implementation
 
                     RequestRefreshAsync();
                 }
-                MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of connecting a device.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of connecting a device.")
             });
     }
 
@@ -577,7 +578,7 @@ namespace winrt::midibluetoothsetup::implementation
 
                     RequestRefreshAsync();
                 }
-                MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of disconnecting a device.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of disconnecting a device.")
             });
     }
 
@@ -662,7 +663,7 @@ namespace winrt::midibluetoothsetup::implementation
 
                     RequestRefreshAsync();
                 }
-                MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of forgetting a device.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of forgetting a device.")
             });
     }
 
@@ -682,7 +683,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             SetDevicesStatus(res::GetString(L"StatusEndpointIdCopied"));
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to copy the endpoint id.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the endpoint id.")
     }
 
     _Use_decl_annotations_
@@ -702,7 +703,7 @@ namespace winrt::midibluetoothsetup::implementation
                 SetDevicesStatus(res::GetString(L"StatusMonitorNotAvailable"));
             }
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for an endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for an endpoint.")
     }
 
 
@@ -873,31 +874,33 @@ namespace winrt::midibluetoothsetup::implementation
         winrt::hstring errorMessage{};
         bool succeeded{ false };
 
-        try
-        {
-            midi2bt::MidiBluetoothOfflineRetentionConfig config{ seconds };
-
-            auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(config);
-
-            if (sendResponse != nullptr &&
-                sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
+        co_await midiapp::RunOnBackgroundAsync([&succeeded, &errorMessage, seconds]()
             {
-                auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+                midi2bt::MidiBluetoothOfflineRetentionConfig config{ seconds };
 
-                succeeded = saveResponse != nullptr && saveResponse.Success();
+                auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(config);
 
-                if (!succeeded && saveResponse != nullptr)
+                if (sendResponse != nullptr &&
+                    sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
                 {
-                    errorMessage = saveResponse.ErrorMessage();
+                    auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+
+                    succeeded = saveResponse != nullptr && saveResponse.Success();
+
+                    if (!succeeded && saveResponse != nullptr)
+                    {
+                        errorMessage = saveResponse.ErrorMessage();
+                    }
                 }
-            }
-            else if (sendResponse != nullptr)
-            {
-                errorMessage = sendResponse.ServiceErrorMessage();
-            }
-        }
-        catch (...)
+                else if (sendResponse != nullptr)
+                {
+                    errorMessage = sendResponse.ServiceErrorMessage();
+                }
+            });
+
+        if (m_closing)
         {
+            co_return;
         }
 
         if (succeeded)
@@ -955,34 +958,36 @@ namespace winrt::midibluetoothsetup::implementation
         winrt::hstring errorMessage{};
         bool succeeded{ false };
 
-        try
-        {
-            midi2bt::MidiBluetoothOfflineRetentionConfig config{ deviceId, seconds };
-
-            auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(config);
-
-            if (sendResponse != nullptr &&
-                sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
+        co_await midiapp::RunOnBackgroundAsync([&succeeded, &errorMessage, deviceId, seconds]()
             {
-                auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+                midi2bt::MidiBluetoothOfflineRetentionConfig config{ deviceId, seconds };
 
-                succeeded = saveResponse != nullptr && saveResponse.Success();
+                auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(config);
 
-                if (!succeeded && saveResponse != nullptr)
+                if (sendResponse != nullptr &&
+                    sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
                 {
-                    errorMessage = saveResponse.ErrorMessage();
+                    auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+
+                    succeeded = saveResponse != nullptr && saveResponse.Success();
+
+                    if (!succeeded && saveResponse != nullptr)
+                    {
+                        errorMessage = saveResponse.ErrorMessage();
+                    }
                 }
-            }
-            else if (sendResponse != nullptr)
-            {
-                errorMessage = sendResponse.ServiceErrorMessage();
-            }
-        }
-        catch (...)
-        {
-        }
+                else if (sendResponse != nullptr)
+                {
+                    errorMessage = sendResponse.ServiceErrorMessage();
+                }
+            });
 
         item.IsBusy(false);
+
+        if (m_closing)
+        {
+            co_return;
+        }
 
         if (succeeded)
         {
@@ -1027,7 +1032,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of customizing a device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of customizing a device.")
     }
 
 
@@ -1087,7 +1092,7 @@ namespace winrt::midibluetoothsetup::implementation
 
                     RequestRefreshAsync();
                 }
-                MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of publishing this PC.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of publishing this PC.")
             });
     }
 
@@ -1152,7 +1157,7 @@ namespace winrt::midibluetoothsetup::implementation
 
                     RequestRefreshAsync();
                 }
-                MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of stopping the peripheral.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of stopping the peripheral.")
             });
     }
 
@@ -1246,7 +1251,7 @@ namespace winrt::midibluetoothsetup::implementation
 
                     RequestRefreshAsync();
                 }
-                MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of the decision.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of the decision.")
             });
 
         co_return response != nullptr && response.Success();
@@ -1303,7 +1308,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to report the result of customizing the connected device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of customizing the connected device.")
     }
 
     _Use_decl_annotations_
@@ -1322,6 +1327,6 @@ namespace winrt::midibluetoothsetup::implementation
 
             SetPeripheralStatus(res::GetString(L"StatusEndpointIdCopied"));
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to copy the endpoint id.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the endpoint id.")
     }
 }

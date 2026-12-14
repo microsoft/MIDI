@@ -7,7 +7,9 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppEditCommand.h"
 
+#include "SequencePatternEvents.h"
 #include "SequenceRender.h"
 #include "StringResources.h"
 
@@ -19,7 +21,6 @@ namespace winrt::midisequencer::implementation
     {
         constexpr double TicksPerFourFourBar = 3840.0;
         constexpr double DragThreshold = 4.0;
-        constexpr double LaneTop = 4294967295.0;
 
         // How near a point the pointer has to be to pick it up, in pixels.
         constexpr float PointReach = 6.0f;
@@ -74,52 +75,9 @@ namespace winrt::midisequencer::implementation
             return std::format(L"{:g}", std::round(bpm * 100.0) / 100.0);
         }
 
-        // Where a lane's value is shown and typed: percent, plus or minus from the center for pitch
-        // bend, and the program number counted from 1.
-        double LaneValueToUnits(seq::LaneTarget target, uint32_t value)
-        {
-            switch (target)
-            {
-            case seq::LaneTarget::Program:
-                return static_cast<double>(seq::ScaleDown(value, 32, 7) + 1);
-
-            case seq::LaneTarget::PitchBend:
-                return (static_cast<double>(value) - 2147483648.0) / (value >= 0x80000000u ? 2147483647.0 : 2147483648.0) * 100.0;
-
-            default:
-                return static_cast<double>(value) / LaneTop * 100.0;
-            }
-        }
-
-        std::optional<uint32_t> UnitsToLaneValue(seq::LaneTarget target, double units)
-        {
-            switch (target)
-            {
-            case seq::LaneTarget::Program:
-                if (units < 1.0 || units > 128.0)
-                {
-                    return std::nullopt;
-                }
-
-                return seq::ScaleUp(static_cast<uint32_t>(std::lround(units)) - 1, 7, 32);
-
-            case seq::LaneTarget::PitchBend:
-                if (units < -100.0 || units > 100.0)
-                {
-                    return std::nullopt;
-                }
-
-                return static_cast<uint32_t>(std::clamp<long long>(std::llround(2147483648.0 + units / 100.0 * (units >= 0 ? 2147483647.0 : 2147483648.0)), 0, 0xFFFFFFFFLL));
-
-            default:
-                if (units < 0.0 || units > 100.0)
-                {
-                    return std::nullopt;
-                }
-
-                return static_cast<uint32_t>(std::llround(units / 100.0 * LaneTop));
-            }
-        }
+        // The automation lane's value as shown and typed is shared with the pattern event lanes:
+        // percent, plus or minus from the center for pitch bend, and the program counted from 1.
+        // (seq::LaneValueToUnits and seq::UnitsToLaneValue, in SequencePatternEvents.h.)
 
         bool IsMeterDenominator(int32_t value) noexcept
         {
@@ -250,7 +208,7 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     std::wstring MainWindow::LaneValueText(seq::AutomationLane const& lane, uint32_t value) const
     {
-        auto const units = LaneValueToUnits(lane.Target, value);
+        auto const units = seq::LaneValueToUnits(lane.Target, value);
 
         switch (lane.Target)
         {
@@ -371,11 +329,11 @@ namespace winrt::midisequencer::implementation
                 m_autosaveTimer.Start();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide automation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide automation.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditLanes(std::wstring const& trackId, std::wstring const& name, std::function<void(std::vector<seq::AutomationLane>&)> const& edit)
+    seq::CommandResult MainWindow::EditLanes(std::wstring const& trackId, std::wstring const& name, std::function<void(std::vector<seq::AutomationLane>&)> const& edit)
     {
         try
         {
@@ -383,7 +341,7 @@ namespace winrt::midisequencer::implementation
 
             if (lanes == nullptr)
             {
-                return;
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
             }
 
             auto before = *lanes;
@@ -400,9 +358,14 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipLanesChange(trackId, std::move(before), *lanes));
             }
 
-            Commit(name, std::move(changes));
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The automation edit was refused.");
+            }
+            return seq::CommandDone(name);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the automation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the automation.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Editing automation threw.");
     }
 
     _Use_decl_annotations_
@@ -439,16 +402,32 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowAddLaneDialog(std::wstring const& trackId)
+    void MainWindow::ShowAddLaneDialog(std::wstring const& trackId, std::function<void(PickedLane const&)> picked, std::optional<seq::EditorContext> invoking)
     {
-        [](winrt::com_ptr<MainWindow> strong, std::wstring trackId) -> winrt::fire_and_forget
+        [](winrt::com_ptr<MainWindow> strong, std::wstring trackId, std::function<void(PickedLane const&)> picked, std::optional<seq::EditorContext> invoking) -> winrt::fire_and_forget
         {
             try
             {
-                // A track's lanes, or a clip's, which play on the channel its track keeps.
+                auto const song = strong->m_document.Id();
+
+                // An editor that asked about another song has nothing to add to this one.
+                if (invoking.has_value() && invoking->Document != song)
+                {
+                    co_return;
+                }
+
+                // A track's lanes, or a clip's, which play on the channel its track keeps: the
+                // asking editor's track when one asked, otherwise the main editor's.
                 auto const track = seq::FindTrack(strong->m_doc, trackId);
                 auto const clip = track == nullptr ? seq::FindClip(strong->m_doc, trackId) : nullptr;
-                auto const player = track != nullptr ? track : strong->EditorTrack();
+                seq::Track const* player = track;
+
+                if (player == nullptr)
+                {
+                    player = invoking.has_value() ?
+                        (invoking->TrackId.empty() ? nullptr : seq::FindTrack(strong->m_doc, invoking->TrackId)) :
+                        strong->EditorTrack();
+                }
 
                 if ((track == nullptr || track->IsFolder) && clip == nullptr)
                 {
@@ -468,7 +447,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const key : { L"LaneKindController", L"LaneKindPitchBend", L"LaneKindChannelPressure", L"LaneKindProgram", L"LaneKindRegistered", L"LaneKindAssignable" })
                 {
-                    kind.Items().Append(winrt::box_value(res::GetString(key)));
+                    midiapp::AppendChoice(kind.Items(), res::GetString(key));
                 }
 
                 kind.SelectedIndex(0);
@@ -538,7 +517,7 @@ namespace winrt::midisequencer::implementation
 
                 controls::ContentDialog dialog{};
                 dialog.XamlRoot(strong->Content().XamlRoot());
-                dialog.Title(winrt::box_value(res::FormatString(L"AddLaneTitleFormat", trackName)));
+                dialog.Title(winrt::box_value(res::FormatString(picked ? L"AddEventLaneTitleFormat" : L"AddLaneTitleFormat", trackName)));
                 dialog.Content(panel);
                 dialog.PrimaryButtonText(res::GetString(L"AddLaneAdd"));
                 dialog.CloseButtonText(res::GetString(L"DialogCancel"));
@@ -585,10 +564,29 @@ namespace winrt::midisequencer::implementation
                     }
                 }
 
+                // A pattern's event lane is made by whoever asked: it's not a lane of automation.
+                // The asking editor checks again that it still shows the same clip on the same
+                // track before it changes anything.
+                if (picked)
+                {
+                    if (invoking.has_value() && strong->m_document.Id() != invoking->Document)
+                    {
+                        co_return;
+                    }
+
+                    picked(PickedLane{ target, number, laneChannel, Trim(std::wstring{ name.Text() }).substr(0, 128) });
+                    co_return;
+                }
+
                 auto lane = seq::MakeLane(target, number, laneChannel);
                 lane.Name = Trim(std::wstring{ name.Text() }).substr(0, 128);
 
-                // The track or the clip can have gone while the dialog was open.
+                // The track or the clip can have gone while the dialog was open, or the song with it.
+                if (!strong->StillApplies(L"tempo.addLane", seq::EditPreconditions{ .Document = song }))
+                {
+                    co_return;
+                }
+
                 auto const lanes = strong->LanesOwnedBy(trackId);
 
                 if (lanes == nullptr)
@@ -619,8 +617,8 @@ namespace winrt::midisequencer::implementation
                     lanes.push_back(lane);
                 });
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add an automation lane.")
-        }(get_strong(), trackId);
+            MIDIAPP_CATCH_AND_LOG(L"Unable to add an automation lane.")
+        }(get_strong(), trackId, std::move(picked), std::move(invoking));
     }
 
     _Use_decl_annotations_
@@ -753,14 +751,14 @@ namespace winrt::midisequencer::implementation
                 target == seq::LaneTarget::Program ? L"LaneValuePromptProgram" :
                 target == seq::LaneTarget::PitchBend ? L"LaneValuePromptBend" : L"LaneValuePromptPercent");
 
-            auto const units = LaneValueToUnits(target, current.Value);
+            auto const units = seq::LaneValueToUnits(target, current.Value);
             auto const initial = target == seq::LaneTarget::Program ? std::format(L"{}", std::lround(units)) : std::format(L"{:g}", std::round(units * 10.0) / 10.0);
 
             s->ShowTextPrompt(title, winrt::hstring{ initial }, [weak, change, target](std::wstring const& text)
             {
                 auto strong = weak.get();
                 auto const typed = ParseNumber(text);
-                auto const value = typed.has_value() ? UnitsToLaneValue(target, *typed) : std::nullopt;
+                auto const value = typed.has_value() ? seq::UnitsToLaneValue(target, *typed) : std::nullopt;
 
                 if (!strong)
                 {
@@ -1015,7 +1013,7 @@ namespace winrt::midisequencer::implementation
                 ShowTempoFlyout(anchor);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the tempo settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the tempo settings.")
     }
 
     _Use_decl_annotations_
@@ -1103,7 +1101,7 @@ namespace winrt::midisequencer::implementation
 
         for (size_t i = 0; i < denominators.size(); ++i)
         {
-            denominator.Items().Append(winrt::box_value(res::GetString(L"MeterBeatNote" + std::to_wstring(static_cast<int>(denominators[i])))));
+            midiapp::AppendChoice(denominator.Items(), res::GetString(L"MeterBeatNote" + std::to_wstring(static_cast<int>(denominators[i]))));
 
             if (denominators[i] == meter[meterIndex].Denominator)
             {
@@ -1211,6 +1209,9 @@ namespace winrt::midisequencer::implementation
         numerator.ValueChanged([applyMeter](auto&&, auto&&) { applyMeter(); });
         denominator.SelectionChanged([applyMeter](auto&&, auto&&) { applyMeter(); });
 
+        // Live tempo (MainWindowLiveTempo.cpp): Tempo to…, Half tempo and Double tempo.
+        AppendLiveTempoControls(panel, flyout);
+
         flyout.Content(panel);
         midiapp::UseMenuBackdrop(flyout);
         flyout.ShowAt(anchor);
@@ -1229,35 +1230,42 @@ namespace winrt::midisequencer::implementation
         m_selectedMeter = SIZE_MAX;
     }
 
-    void MainWindow::DeleteSelectedAutomationPoint() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::DeleteSelectedAutomationPoint(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            if (m_selectedTempoPoint != SIZE_MAX)
+            if (context)
             {
-                auto const index = m_selectedTempoPoint;
-                m_selectedTempoPoint = SIZE_MAX;
-
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
+            auto const tempo = context ? context->Editing->Arrangement.TempoPoint : m_selectedTempoPoint;
+            if (tempo != SIZE_MAX)
+            {
+                if (tempo >= m_doc.Tempo.size()) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                if (m_selectedTempoPoint == tempo) { m_selectedTempoPoint = SIZE_MAX; }
                 auto before = m_doc.Tempo;
 
-                if (seq::RemoveTempoPoint(m_doc.Tempo, index))
+                if (seq::RemoveTempoPoint(m_doc.Tempo, tempo))
                 {
+                    auto const name = std::wstring{ res::GetString(L"UndoChangeTempo") };
                     seq::ChangeList changes{};
                     changes.push_back(seq::MakeTempoChange(std::move(before), m_doc.Tempo));
-                    Commit(std::wstring{ res::GetString(L"UndoChangeTempo") }, std::move(changes));
-                }
-                else
-                {
-                    InvalidateArrange();
+                    if (!Commit(name, std::move(changes)))
+                    {
+                        return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The tempo deletion was refused.");
+                    }
+                    return seq::CommandDone(name);
                 }
 
-                return;
+                InvalidateArrange();
+                return seq::CommandNotAvailable(seq::FirstMapPointMessageKey);
             }
 
-            auto const trackId = m_selectedLaneTrackId;
-            auto const laneId = m_selectedLaneId;
-            auto const index = m_selectedLanePoint;
-            ClearAutomationSelection();
+            auto const trackId = context ? context->Editing->Arrangement.LaneOwnerId : m_selectedLaneTrackId;
+            auto const laneId = context ? context->Editing->Arrangement.LaneId : m_selectedLaneId;
+            auto const index = context ? context->Editing->Arrangement.LanePoint : m_selectedLanePoint;
 
             auto const track = seq::FindTrack(m_doc, trackId);
             auto const lane = track != nullptr ? seq::FindLane(track->Lanes, laneId) : nullptr;
@@ -1265,10 +1273,14 @@ namespace winrt::midisequencer::implementation
             if (lane == nullptr || index >= lane->Points.size())
             {
                 InvalidateArrange();
-                return;
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
             }
 
-            EditLanes(trackId, std::wstring{ res::GetString(L"UndoDeletePoint") }, [&](std::vector<seq::AutomationLane>& lanes)
+            if (m_selectedLaneTrackId == trackId && m_selectedLaneId == laneId && m_selectedLanePoint == index)
+            {
+                ClearAutomationSelection();
+            }
+            return EditLanes(trackId, std::wstring{ res::GetString(L"UndoDeletePoint") }, [&](std::vector<seq::AutomationLane>& lanes)
             {
                 if (auto found = seq::FindLane(lanes, laneId); found != nullptr && index < found->Points.size())
                 {
@@ -1276,7 +1288,8 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a point.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a point.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Deleting an automation or tempo point threw.");
     }
 
     // ---------------------------------------------------------------- pointing at points
@@ -1647,7 +1660,7 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeTrackLanesChange(drag.TrackId, std::move(drag.LanesBefore), track->Lanes));
             Commit(std::wstring{ res::GetString(drag.What == PointDrag::Kind::Pencil ? L"UndoDrawAutomation" : L"UndoEditAutomation") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish an automation edit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish an automation edit.")
     }
 
     _Use_decl_annotations_

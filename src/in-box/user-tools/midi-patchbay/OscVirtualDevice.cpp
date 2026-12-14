@@ -9,6 +9,7 @@
 #include "OscVirtualDevice.h"
 #include "OscText.h"
 #include "StringResources.h"
+#include "UmpMessageFacts.h"
 
 #include <winrt/Windows.Devices.Midi2.Transports.Virtual.h>
 
@@ -112,23 +113,12 @@ namespace midipatchbay
             }
         }
 
-        uint8_t UmpWords(_In_ uint32_t firstWord) noexcept
-        {
-            switch (firstWord >> 28)
-            {
-            case 0x0: case 0x1: case 0x2: case 0x6: case 0x7: return 1;
-            case 0x3: case 0x4: case 0x8: case 0x9: case 0xA: return 2;
-            case 0xB: case 0xC: return 3;
-            default: return 4;
-            }
-        }
-
         class Device final : public OscVirtualDevice
         {
         public:
-            explicit Device(_In_ Handler handler) :
-                m_handler{ std::move(handler) }
+            explicit Device(_In_ Handler handler)
             {
+                m_receiver->Target = std::move(handler);
             }
 
             ~Device() noexcept override
@@ -199,9 +189,12 @@ namespace midipatchbay
                     return false;
                 }
 
-                auto const token = connection.MessageReceived([this](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
+                // The handler holds the receiver, not this device: revoking the token below doesn't
+                // wait for a call already running, so a late call must never reach a device that
+                // has gone.
+                auto const token = connection.MessageReceived([receiver = m_receiver](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
                     {
-                        Deliver(args);
+                        Deliver(*receiver, args);
                     });
 
                 // The device has to be on the connection before it opens, or the endpoint other
@@ -234,9 +227,9 @@ namespace midipatchbay
 
                     while (position < wordCount)
                     {
-                        auto const length = UmpWords(words[position]);
+                        auto const length = midiapp::UmpMessageFacts::WordCount(words[position]);
 
-                        if (position + length > wordCount)
+                        if (length == 0 || position + length > wordCount)
                         {
                             break;
                         }
@@ -260,8 +253,16 @@ namespace midipatchbay
             }
 
         private:
+            // What the service's thread reaches. Shared with the MessageReceived handler, so it
+            // outlives the device.
+            struct Receiver
+            {
+                std::mutex Lock{};
+                Handler Target{};
+            };
+
             // On the service's thread. Holds the lock while the handler runs, so Close waits for it.
-            void Deliver(_In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept
+            static void Deliver(_In_ Receiver& receiver, _In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept
             {
                 try
                 {
@@ -273,11 +274,11 @@ namespace midipatchbay
                         return;
                     }
 
-                    std::scoped_lock guard{ m_lock };
+                    std::scoped_lock guard{ receiver.Lock };
 
-                    if (m_handler)
+                    if (receiver.Target)
                     {
-                        m_handler(args.Timestamp(), words, count);
+                        receiver.Target(args.Timestamp(), words, count);
                     }
                 }
                 catch (...)
@@ -290,8 +291,8 @@ namespace midipatchbay
             {
                 try
                 {
-                    std::scoped_lock guard{ m_lock };
-                    m_handler = nullptr;
+                    std::scoped_lock guard{ m_receiver->Lock };
+                    m_receiver->Target = nullptr;
                 }
                 catch (...)
                 {
@@ -323,8 +324,7 @@ namespace midipatchbay
                 m_session = nullptr;
             }
 
-            std::mutex m_lock{};
-            Handler m_handler{};
+            std::shared_ptr<Receiver> m_receiver{ std::make_shared<Receiver>() };
 
             midi2::MidiSession m_session{ nullptr };
             midi2virtual::MidiVirtualDevice m_device{ nullptr };
@@ -370,7 +370,7 @@ namespace midipatchbay
             if (!device->Open(shape, madeEndpoint))
             {
                 tryAgain = !madeEndpoint;
-                MIDI_PATCHBAY_LOG_WARNING(L"Unable to show an OSC connection to other apps as a MIDI device.");
+                MIDIAPP_LOG_WARNING(L"Unable to show an OSC connection to other apps as a MIDI device.");
                 return nullptr;
             }
 
@@ -380,7 +380,7 @@ namespace midipatchbay
         {
             // Not known how far it got.
             tryAgain = false;
-            MIDI_PATCHBAY_LOG_WARNING(L"Unable to show an OSC connection to other apps as a MIDI device.");
+            MIDIAPP_LOG_WARNING(L"Unable to show an OSC connection to other apps as a MIDI device.");
             return nullptr;
         }
     }

@@ -10,8 +10,12 @@
 #include <windows.h>
 
 #include "CapabilityInquiry.h"
+#include "MidiAppUtf8.h"
 #include "SpinGuard.h"
 #include "TextMatch.h"
+
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
 
 #include <MidiCiProgramList.h>
 
@@ -130,24 +134,6 @@ namespace midipatchbay
             return MixValue(hash, text.size());
         }
 
-        uint8_t WordsFor(_In_ uint32_t word) noexcept
-        {
-            switch (word >> 28)
-            {
-            case 0x0: case 0x1: case 0x2: case 0x6: case 0x7:
-                return 1;
-
-            case 0x3: case 0x4: case 0x8: case 0x9: case 0xA:
-                return 2;
-
-            case 0xB: case 0xC:
-                return 3;
-
-            default:
-                return 4;
-            }
-        }
-
         // Answers made while the lock is held, and sent once it isn't.
         class Collector final : public CiReplyWriter
         {
@@ -169,9 +155,9 @@ namespace midipatchbay
 
                 while (i < m_words.size())
                 {
-                    auto const count = WordsFor(m_words[i]);
+                    auto const count = midiapp::UmpMessageFacts::WordCount(m_words[i]);
 
-                    if (i + count > m_words.size())
+                    if (count == 0 || i + count > m_words.size())
                     {
                         break;
                     }
@@ -267,52 +253,6 @@ namespace midipatchbay
                 for (int shift = 12; shift >= 0; shift -= 4)
                 {
                     result += Digits[(c >> shift) & 0x0F];
-                }
-            }
-
-            return result;
-        }
-
-        std::string Utf8From(_In_ std::wstring_view text)
-        {
-            std::string result{};
-            result.reserve(text.size());
-
-            for (size_t i = 0; i < text.size(); i++)
-            {
-                uint32_t c = text[i];
-
-                if (c >= 0xD800 && c <= 0xDBFF && i + 1 < text.size() && text[i + 1] >= 0xDC00 && text[i + 1] <= 0xDFFF)
-                {
-                    c = 0x10000 + ((c - 0xD800) << 10) + (static_cast<uint32_t>(text[i + 1]) - 0xDC00);
-                    i++;
-                }
-                else if (c >= 0xD800 && c <= 0xDFFF)
-                {
-                    c = 0xFFFD;
-                }
-
-                if (c < 0x80)
-                {
-                    result += static_cast<char>(c);
-                }
-                else if (c < 0x800)
-                {
-                    result += static_cast<char>(0xC0 | (c >> 6));
-                    result += static_cast<char>(0x80 | (c & 0x3F));
-                }
-                else if (c < 0x10000)
-                {
-                    result += static_cast<char>(0xE0 | (c >> 12));
-                    result += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-                    result += static_cast<char>(0x80 | (c & 0x3F));
-                }
-                else
-                {
-                    result += static_cast<char>(0xF0 | (c >> 18));
-                    result += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
-                    result += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-                    result += static_cast<char>(0x80 | (c & 0x3F));
                 }
             }
 
@@ -732,7 +672,7 @@ namespace midipatchbay
                     continue;
                 }
 
-                *target = Utf8From(text.GetString());
+                *target = midiapp::WideToUtf8(text.GetString());
             }
         }
 
@@ -924,7 +864,7 @@ namespace midipatchbay
 
         void Track(_Inout_ CiResponderState& state, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept
         {
-            auto const midi2 = (words[0] >> 28) == TypeMidi2;
+            auto const midi2 = midiapp::UmpMessageFacts::MessageType(words[0]) == TypeMidi2;
 
             if (midi2 && wordCount < 2)
             {
@@ -2423,7 +2363,7 @@ namespace midipatchbay
     {
         packet = SysExPacket{};
 
-        if (words == nullptr || wordCount < 2 || (words[0] >> 28) != TypeSysEx7)
+        if (words == nullptr || wordCount < 2 || midiapp::UmpMessageFacts::MessageType(words[0]) != TypeSysEx7)
         {
             return false;
         }
@@ -2642,7 +2582,7 @@ namespace midipatchbay
             return false;
         }
 
-        auto const type = words[0] >> 28;
+        auto const type = midiapp::UmpMessageFacts::MessageType(words[0]);
 
         if (type == TypeMidi1 || type == TypeMidi2)
         {

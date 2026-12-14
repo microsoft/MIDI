@@ -90,7 +90,7 @@ namespace midipatchbay
 
             return m_token != 0;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start a game controller step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a game controller step.")
 
         return false;
     }
@@ -140,7 +140,7 @@ namespace midipatchbay
                 m_axisMachine.Release(m_axis, sink);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop a game controller step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop a game controller step.")
     }
 
     _Use_decl_annotations_
@@ -164,7 +164,7 @@ namespace midipatchbay
                 m_axisMachine.Update(m_axis, nowMilliseconds, reading.Connected, ControlValue(reading, m_axis.Control), sink);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to handle a game controller reading.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a game controller reading.")
     }
 
     _Use_decl_annotations_
@@ -188,6 +188,6 @@ namespace midipatchbay
                 m_axisMachine.Update(m_axis, nowMilliseconds, reading.Connected, HidControlValue(reading, m_axis.DeviceControl), sink);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to handle a game controller reading.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a game controller reading.")
     }
 }

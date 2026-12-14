@@ -21,12 +21,14 @@ public:
     TEST_METHOD(NotesGoOutAtTheirTimes);
     TEST_METHOD(OnlyTheLookAheadIsHandedOver);
     TEST_METHOD(AMuteIsHeardAtTheNextSweep);
+    TEST_METHOD(AnEditWhilePlayingKeepsTheTiming);
     TEST_METHOD(SoloLeavesOnlyTheSoloedTracks);
     TEST_METHOD(AMidi1DestinationGetsMidi1);
     TEST_METHOD(StopEndsWhatItStarted);
     TEST_METHOD(ARestartDoesntCutTheNewNotes);
     TEST_METHOD(AMidi1NoteEndsWithOneWord);
     TEST_METHOD(StartingPartWayChasesTheChannelState);
+    TEST_METHOD(StartingPartWayLeavesOutPatternEventSteps);
     TEST_METHOD(StartupMessagesGoFirst);
     TEST_METHOD(TheMetronomeClicksOnTheBeat);
     TEST_METHOD(ClockOutSends24PulsesAQuarterNote);

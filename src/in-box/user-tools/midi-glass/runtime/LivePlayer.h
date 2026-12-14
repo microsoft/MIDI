@@ -14,6 +14,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <vector>
 
@@ -457,6 +458,10 @@ namespace glass
 
         LayoutDocument m_document{};
 
+        // Rebuilt on the UI thread when the layout or its devices change, and read on the
+        // service's callback thread to resolve feedback. The UI thread takes the lock only to
+        // rebuild; the callback thread takes it shared around each lookup.
+        mutable std::shared_mutex m_engineLock{};
         BindingEngine m_engine{};
         ActionPlanSet m_plans{};
         DeviceCatalog m_devices{};

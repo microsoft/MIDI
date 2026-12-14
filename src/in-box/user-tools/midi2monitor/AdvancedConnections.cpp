@@ -70,7 +70,7 @@ namespace midi2monitor
                     session.DisconnectEndpointConnection(open.Connection.ConnectionId());
                 }
             }
-            MIDI_MONITOR_CATCH_AND_LOG(L"Unable to close an advanced mode connection.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to close an advanced mode connection.")
 
             open.Raw = nullptr;
             open.Connection = nullptr;
@@ -123,7 +123,7 @@ namespace midi2monitor
 
                 return true;
             }
-            MIDI_MONITOR_CATCH_AND_LOG(L"Unable to open an advanced mode connection.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open an advanced mode connection.")
 
             Close(session, capture, open);
 
@@ -160,7 +160,7 @@ namespace midi2monitor
 
             m_state = std::move(state);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to start the advanced mode connection thread.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the advanced mode connection thread.")
     }
 
     _Use_decl_annotations_
@@ -326,7 +326,7 @@ namespace midi2monitor
                     session = nullptr;
                 }
             }
-            MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the advanced mode connections.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to update the advanced mode connections.")
 
             state->OpenCount.store(open.size(), std::memory_order_relaxed);
 
@@ -351,7 +351,7 @@ namespace midi2monitor
                 session.Close();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to close the advanced mode connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the advanced mode connections.")
 
         state->OpenCount.store(0, std::memory_order_relaxed);
     }

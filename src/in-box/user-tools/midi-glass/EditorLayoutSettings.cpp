@@ -610,10 +610,11 @@ namespace winrt::midiglass::implementation
             {
                 auto const& page = document.Pages[other];
 
-                destinationCombo.Items().Append(box_value(winrt::hstring{
+                ::midiapp::AppendKeyedChoice(destinationCombo.Items(),
                     page.Name.empty()
                         ? std::wstring{ resources::GetString(L"UntitledPage") }
-                        : page.Name }));
+                        : page.Name,
+                    page.Id);
             }
 
             destinationCombo.SelectedIndex(0);
@@ -677,7 +678,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to remove the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove the page.")
 
         m_openDialog = nullptr;
     }
@@ -727,7 +728,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rename the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the page.")
 
         m_openDialog = nullptr;
     }
@@ -1157,6 +1158,9 @@ namespace winrt::midiglass::implementation
                 row.Children().Append(picture);
                 row.Children().Append(text);
 
+                // the row is the item, so it carries the endpoint it stands for
+                row.Tag(box_value(winrt::hstring{ endpoint.EndpointDeviceId }));
+
                 endpointList.Items().Append(row);
             }
 
@@ -1188,7 +1192,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const* const key : MatchModeKeys)
             {
-                modeCombo.Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(modeCombo.Items(), resources::GetString(key));
             }
 
             modeCombo.SelectedIndex(0);
@@ -1267,7 +1271,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the device table.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the device table.")
 
         m_openDialog = nullptr;
     }
@@ -1349,7 +1353,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to remove the device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove the device.")
 
         m_openDialog = nullptr;
     }
@@ -1404,7 +1408,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rename the device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the device.")
 
         m_openDialog = nullptr;
     }

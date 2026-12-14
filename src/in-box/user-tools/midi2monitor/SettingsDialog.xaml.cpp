@@ -12,6 +12,7 @@
 #include "MainWindow.xaml.h"
 #include "MessageRowPanel.h"
 #include "MiddleCPanel.h"
+#include "HighResolutionValuePanel.h"
 #include "SpinButtons.h"
 #include "StringResources.h"
 
@@ -35,6 +36,16 @@ namespace winrt::midi2monitor::implementation
         try
         {
             auto& settings = native::AppSettings::Current();
+
+            ValueDisplayHost().Content(midiapp::MakeHighResolutionValuePanel(
+                [](std::wstring_view key) { return res::GetString(key); },
+                [weak = get_weak()]()
+                {
+                    if (auto strong = weak.get(); strong && strong->m_owner != nullptr)
+                    {
+                        winrt::get_self<MainWindow>(strong->m_owner)->RefreshColumnsAfterReset();
+                    }
+                }));
 
             MiddleCHost().Content(midiapp::MakeMiddleCPanel(
                 [](std::wstring_view key) { return res::GetString(key); },
@@ -76,7 +87,7 @@ namespace winrt::midi2monitor::implementation
 
             m_initializing = false;
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to initialize the settings dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to initialize the settings dialog.")
     }
 
     _Use_decl_annotations_
@@ -117,7 +128,7 @@ namespace winrt::midi2monitor::implementation
                 theme == native::AppTheme::Dark ? xaml::ElementTheme::Dark :
                 xaml::ElementTheme::Default);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the theme.")
     }
 
     _Use_decl_annotations_
@@ -148,7 +159,7 @@ namespace winrt::midi2monitor::implementation
                 winrt::get_self<MainWindow>(m_owner)->ApplyBackdrop();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the window backdrop.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the window backdrop.")
     }
 
     void SettingsDialog::UpdateBackgroundColorState() noexcept
@@ -159,7 +170,7 @@ namespace winrt::midi2monitor::implementation
 
             BackgroundColorPicker().IsEnabled(settings.UseCustomBackgroundColor());
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the background color controls.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the background color controls.")
     }
 
     _Use_decl_annotations_
@@ -183,7 +194,7 @@ namespace winrt::midi2monitor::implementation
                 winrt::get_self<MainWindow>(m_owner)->ApplyBackgroundColor();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the custom background color setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the custom background color setting.")
     }
 
     _Use_decl_annotations_
@@ -211,7 +222,7 @@ namespace winrt::midi2monitor::implementation
                 winrt::get_self<MainWindow>(m_owner)->ApplyBackgroundColor();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the background color.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the background color.")
     }
 
     _Use_decl_annotations_
@@ -242,7 +253,7 @@ namespace winrt::midi2monitor::implementation
                 winrt::get_self<MainWindow>(m_owner)->ApplyRetention();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the retained message count.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the retained message count.")
     }
 
     _Use_decl_annotations_
@@ -258,7 +269,7 @@ namespace winrt::midi2monitor::implementation
                 winrt::get_self<MainWindow>(m_owner)->RefreshColumnsAfterReset();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to reset the columns.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset the columns.")
     }
 
     _Use_decl_annotations_
@@ -275,7 +286,7 @@ namespace winrt::midi2monitor::implementation
 
             native::AppSettings::Current().AskBeforeClear(isChecked != nullptr && isChecked.Value());
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the clear confirmation setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the clear confirmation setting.")
     }
 
     _Use_decl_annotations_
@@ -297,6 +308,6 @@ namespace winrt::midi2monitor::implementation
                 winrt::get_self<MainWindow>(m_owner)->ApplyActivitySetting();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the activity setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the activity setting.")
     }
 }

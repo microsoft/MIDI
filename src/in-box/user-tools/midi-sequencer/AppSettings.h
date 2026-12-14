@@ -8,13 +8,19 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include "ClockSync.h"
 #include "NoteSpelling.h"
+#include "TransposeSource.h"
 
+#include <memory>
 #include <string>
 #include <vector>
+#include <winrt/base.h>
 
 namespace midisequencer
 {
+    class AppearanceEditGate;
+
     using midiapp::AppTheme;
     using midiapp::WindowBackdrop;
     using midiapp::WindowPlacementInfo;
@@ -50,45 +56,11 @@ namespace midisequencer
         bool RecordFrom{ true };
     };
 
-    // Where MIDI Time Code goes, if anywhere.
-    struct TimeCodeSetting
-    {
-        // Off keeps the device, so turning it on again needs no new choice.
-        bool Enabled{ false };
+    // Where MIDI Time Code goes, and the device whose clock the sequencer follows: TimeCodeSetting
+    // and FollowClockSetting, in ClockSync.h.
 
-        std::wstring EndpointId{};
-        std::wstring EndpointName{};
-        uint8_t Group{ 0 };
-
-        // midiapp::MidiTimeCodeFrameRate: 0 is 24, 1 is 25, 2 is 29.97 drop and 3 is 30.
-        int32_t Rate{ 3 };
-
-        // The time code at the top of the sequence.
-        std::wstring Start{ L"01:00:00:00" };
-
-        bool IsOn() const noexcept { return Enabled && (!EndpointId.empty() || !EndpointName.empty()); }
-    };
-
-    // The device whose MIDI clock the sequencer follows, when it doesn't keep its own tempo.
-    struct FollowClockSetting
-    {
-        // Off keeps the device, so following it again needs no new choice.
-        bool Enabled{ false };
-
-        std::wstring EndpointId{};
-        std::wstring EndpointName{};
-        uint8_t Group{ 0 };
-
-        bool IsOn() const noexcept { return Enabled && (!EndpointId.empty() || !EndpointName.empty()); }
-    };
-
-    // How values are shown in the editors. The file always holds MIDI 2.0 resolution.
-    enum class ValueDisplay : uint32_t
-    {
-        Midi2 = 0,      // 16-bit velocity, 32-bit controllers
-        Midi1 = 1,      // 0 to 127
-        Percent = 2,
-    };
+    // How velocities are shown is the High-resolution values setting this app shares with the
+    // other MIDI apps (HighResolutionValueSettings.h), started in Load. See VelocityValues.h.
 
     // Settings that belong to this PC rather than to a sequence, because they name a device or
     // describe how this person likes to work.
@@ -203,9 +175,6 @@ namespace midisequencer
         static constexpr double MinimumLauncherWidth = 120.0;
         static constexpr double MaximumLauncherWidth = 4000.0;
 
-        ValueDisplay ValuesAs() const noexcept { return m_valuesAs; }
-        void ValuesAs(ValueDisplay value) noexcept;
-
         // How note, chord and key names are spelled: follow the key (the default), always sharps
         // or always flats. Setting it also tells NoteSpelling.h, so every name follows at once.
         NoteSpelling NoteNames() const noexcept { return m_noteNames; }
@@ -243,6 +212,19 @@ namespace midisequencer
         bool StopAtSongEnd() const noexcept { return m_stopAtSongEnd; }
         void StopAtSongEnd(_In_ bool value) noexcept;
 
+        // Performance states (design section 80): a state recalled by hand or by a remote control
+        // while playing waits for the next bar line, or is heard straight away. On by default.
+        bool RecallStatesAtNextBar() const noexcept { return m_recallStatesAtNextBar; }
+        void RecallStatesAtNextBar(_In_ bool value) noexcept;
+
+        // Record performance (design section 68): where each recording goes, empty for
+        // Documents\Windows MIDI Sequencer\Performances, and what kind of file it is.
+        std::wstring const& PerformanceFolder() const noexcept { return m_performanceFolder; }
+        void PerformanceFolder(_In_ std::wstring const& value) noexcept;
+
+        bool PerformanceAsClipFile() const noexcept { return m_performanceAsClipFile; }
+        void PerformanceAsClipFile(_In_ bool value) noexcept;
+
         // The devices that follow this sequencer's clock, and where time code goes.
         std::vector<ClockOutputSetting> const& ClockOutputs() const noexcept { return m_clockOutputs; }
         void ClockOutputs(_In_ std::vector<ClockOutputSetting> const& value) noexcept;
@@ -257,11 +239,20 @@ namespace midisequencer
         std::wstring RecentSequencesText() const noexcept;
         void RecentSequencesText(_In_ std::wstring const& value) const noexcept;
 
+        // The setlists opened or saved on this PC (design section 79), in the same form.
+        std::wstring RecentSetlistsText() const noexcept;
+        void RecentSetlistsText(_In_ std::wstring const& value) const noexcept;
+
         TimeCodeSetting const& TimeCode() const noexcept { return m_timeCode; }
         void TimeCode(_In_ TimeCodeSetting const& value) noexcept;
 
         FollowClockSetting const& FollowClock() const noexcept { return m_followClock; }
         void FollowClock(_In_ FollowClockSetting const& value) noexcept;
+
+        // The keyboard whose keys set live transpose, which of its keys do, and how they're
+        // played (design section 67). No source until one is set.
+        TransposeSourceSettings const& TransposeSource() const noexcept { return m_transposeSource; }
+        void TransposeSource(_In_ TransposeSourceSettings const& value) noexcept;
 
         // Whether the sequencer makes its own MIDI endpoint for remote control. Off by default,
         // so a PC's device lists don't get an endpoint nobody asked for.
@@ -272,6 +263,25 @@ namespace midisequencer
         // a theme any more falls back to Night drive when the window applies it.
         std::wstring const& StyleId() const noexcept { return m_styleId; }
         void StyleId(_In_ std::wstring const& value) noexcept;
+
+        // Shell appearance uses checked storage so a failed write cannot become an undo step.
+        std::wstring WindowingAppearance() const;
+        void WindowingAppearance(_In_ std::wstring const& value) const;
+
+#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
+        // Permissions use checked storage and never enter the edit journal.
+        bool McpEnabled() const;
+        void McpEnabled(_In_ bool enabled) const;
+        std::wstring McpApprovals() const;
+        void McpApprovals(_In_ std::wstring const& value) const;
+#endif
+
+        // UI-thread notification after the main window has applied the settings. True means
+        // theme resource keys changed, not just the colors of the existing brushes.
+        winrt::event<winrt::delegate<bool>> AppearanceApplied;
+
+        // UI-thread only, shared by every window; never persisted with the preferences.
+        std::shared_ptr<AppearanceEditGate> AppearanceEdits();
 
         static constexpr wchar_t DefaultStyleId[] = L"night-drive";
 
@@ -285,6 +295,7 @@ namespace midisequencer
 
     private:
         AppSettings() noexcept;
+        static constexpr wchar_t SettingsKeyPath[]{ LR"(Software\Microsoft\Windows MIDI Services\Tools\midisequencer)" };
 
         bool m_metronomeEnabled{ false };
         bool m_metronomeOnlyWhileRecording{ false };
@@ -315,7 +326,6 @@ namespace midisequencer
         double m_editorHeight{ 300 };
         double m_headerWidth{ DefaultHeaderWidth };
         double m_launcherWidth{ DefaultLauncherWidth };
-        ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
         NoteSpelling m_noteNames{ NoteSpelling::FollowKey };
         uint8_t m_customBlackKeys{ CommonBlackKeys };
         std::wstring m_lastFolder{};
@@ -324,11 +334,16 @@ namespace midisequencer
         bool m_hearRollNotes{ false };
         bool m_showAsPlayed{ true };
         bool m_stopAtSongEnd{ false };
+        bool m_recallStatesAtNextBar{ true };
+        std::wstring m_performanceFolder{};
+        bool m_performanceAsClipFile{ false };
         std::vector<ClockOutputSetting> m_clockOutputs{};
         std::vector<PortSetting> m_portsOff{};
         TimeCodeSetting m_timeCode{};
         FollowClockSetting m_followClock{};
+        TransposeSourceSettings m_transposeSource{};
         bool m_remoteControlEnabled{ false };
         std::wstring m_styleId{ DefaultStyleId };
+        std::shared_ptr<AppearanceEditGate> m_appearanceEditGate{};
     };
 }

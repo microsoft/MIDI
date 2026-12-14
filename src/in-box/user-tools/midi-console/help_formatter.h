@@ -10,7 +10,7 @@
 
 #include <CLI/CLI.hpp>
 
-namespace midi2console
+namespace midiconsole
 {
     // CLI11's stock formatter jams every alias into the name column, which runs into the
     // description, and it has no color. This one puts aliases on their own line and styles the

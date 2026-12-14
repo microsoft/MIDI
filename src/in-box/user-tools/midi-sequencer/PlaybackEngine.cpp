@@ -7,6 +7,7 @@
 
 #include "PlaybackEngine.h"
 
+#include "Intensity.h"
 #include "MessageTranslation.h"
 #include "MidiClipFile.h"
 #include "SequenceRender.h"
@@ -97,13 +98,22 @@ namespace midisequencer
             return;
         }
 
+        m_intensity = std::clamp<int32_t>(sequence->Intensity, 0, 150);
+
         if (m_playing && m_clock.Now)
         {
-            // Keep the music where it is: the new tempo map takes over from here. What was already
-            // handed over stays handed over.
+            // Keep the music where it is. A segment pins a whole tick to the moment it plays, so
+            // the place is the last whole tick at or before now (or the start, in the moment
+            // between Play and the music's start), at the time the map in use gives it: not now,
+            // which is part way through that tick. Pinning the tick to now moved everything still
+            // to come later by the part of a tick gone by, or, before the start, earlier by the
+            // time left until it.
             auto const now = m_clock.Now();
-            auto const tick = TickAtTimestamp(now);
+            auto const anchor = std::max(now, m_segment.StartTimestamp);
+            auto const tick = std::max(m_segment.StartTick, TickAtTimestamp(anchor));
+            auto const tickAt = std::min(anchor, TimestampAtTick(tick));
             auto const unwrapped = Unwrap(tick);
+            auto const tempoBefore = m_tempoPoints;
 
             // A note whose track is gone, or plays somewhere else now, ends now: nothing in the new
             // sequence would end it, and the connection it went out on may close next.
@@ -125,25 +135,49 @@ namespace midisequencer
                         note.OffTimestamp = note.OnTimestamp >= now ? note.OnTimestamp + 1 : now;
                         m_output.Send(note.Endpoint, note.OffTimestamp, note.OffWords, note.WordCount);
                         note.HandedOver = true;
+                        TapNoteOff(note);
                     }
                 }
             }
 
             m_sequence = std::move(sequence);
-            m_tempo = TempoMap{ m_sequence->Tempo };
-            m_fastestTempo = FastestTempo(m_sequence->Tempo);
             ++m_editCount;
+            RebuildTempoLocked();
+
+            // The same tempo map: the stretch of playback goes on exactly as it was.
+            if (m_tempoPoints == tempoBefore)
+            {
+                PlanSceneThenLocked();
+                return;
+            }
+
+            // A new tempo map takes over from that tick. What was already handed over stays
+            // handed over.
             m_segment.StartTick = tick;
-            m_segment.StartTimestamp = now;
-            m_segment.StartSeconds = m_tempo.SecondsAtTick(tick);
+            m_segment.StartTimestamp = tickAt;
             m_segment.UnwrappedStart = unwrapped;
+            RebuildTempoLocked();
+            m_segment.StartSeconds = m_tempo.SecondsAtTick(tick);
             m_history.clear();
+
+            // A tempo changed while playing, such as by tap tempo, goes into a performance being
+            // recorded from here.
+            if (m_tap != nullptr && !m_following)
+            {
+                PerformanceEvent tempo{};
+                tempo.Kind = PerformanceEventKind::Tempo;
+                tempo.Timestamp = tickAt;
+                tempo.BeatsPerMinute = m_tempo.BeatsPerMinuteAtTick(tick);
+                TapEvent(std::move(tempo));
+            }
+
+            PlanSceneThenLocked();
             return;
         }
 
         m_sequence = std::move(sequence);
-        m_tempo = TempoMap{ m_sequence->Tempo };
-        m_fastestTempo = FastestTempo(m_sequence->Tempo);
+        RebuildTempoLocked();
+        PlanSceneThenLocked();
     }
 
     _Use_decl_annotations_
@@ -175,6 +209,9 @@ namespace midisequencer
                 m_settings.LoopEnabled = false;
             }
         }
+
+        // A scene's Then counts bars around the loop.
+        PlanSceneThenLocked();
     }
 
     _Use_decl_annotations_
@@ -360,19 +397,25 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    void PlaybackEngine::SendStartup(Track const& track, uint64_t timestamp)
+    void PlaybackEngine::SendStartup(Track const& track, uint64_t timestamp, uint64_t beat, bool send)
     {
         auto const info = LookupDestination(track.Destination);
 
         for (auto message : track.Startup)
         {
             ApplyDestination(track.Destination, message.Words, message.WordCount);
-            SendTo(track.Destination.Endpoint, info.SpeaksMidi2, timestamp, message.Words.data(), message.WordCount);
+
+            if (send)
+            {
+                SendTo(track.Destination.Endpoint, info.SpeaksMidi2, timestamp, message.Words.data(), message.WordCount);
+            }
+
+            TapMessage(track, beat, message.Words.data(), message.WordCount);
         }
     }
 
     _Use_decl_annotations_
-    void PlaybackEngine::SendChase(Track const& track, int64_t fromTick, uint64_t timestamp, size_t* passesLeft)
+    void PlaybackEngine::SendChase(Track const& track, int64_t fromTick, uint64_t timestamp, uint64_t beat, size_t* passesLeft, bool send)
     {
         if (fromTick <= 0)
         {
@@ -393,7 +436,9 @@ namespace midisequencer
 
         for (auto& message : earlier)
         {
-            if (message.Kind != RenderedKind::Other || !IsChannelVoice(message.Words[0]))
+            // A pattern's event steps are only for what's still to play: a jump into the middle of a
+            // pattern doesn't send the ones that came before.
+            if (message.Kind != RenderedKind::Other || message.Origin == RenderedOrigin::PatternEventStep || !IsChannelVoice(message.Words[0]))
             {
                 continue;
             }
@@ -422,7 +467,12 @@ namespace midisequencer
 
         for (auto const& [key, message] : last)
         {
-            SendTo(track.Destination.Endpoint, info.SpeaksMidi2, timestamp, message.Words.data(), message.WordCount);
+            if (send)
+            {
+                SendTo(track.Destination.Endpoint, info.SpeaksMidi2, timestamp, message.Words.data(), message.WordCount);
+            }
+
+            TapMessage(track, beat, message.Words.data(), message.WordCount);
         }
     }
 
@@ -459,15 +509,38 @@ namespace midisequencer
 
         auto const now = m_clock.Now();
 
+        // Live transpose: a jump keeps the amount playing now, and a start the one set while stopped.
+        ResetTransposeLocked(m_playing && now >= m_segment.StartTimestamp ? TransposeAt(Unwrap(TickAtTimestamp(now))) : TransposeAt(m_segment.UnwrappedStart));
+
+        // A chord from the keyboard is kept the same way, and starts again where this does.
+        auto const liveChord = (m_playing && now >= m_segment.StartTimestamp ? LiveChordAt(Unwrap(TickAtTimestamp(now))) : LiveChordAt(m_segment.UnwrappedStart)).Chord;
+
+        // A live tempo (design section 77) carries on from a jump, ramp and all. At a start there's
+        // none: Stop put the song's back.
+        auto const liveTempoFrom = m_playing && now >= m_segment.StartTimestamp ? Unwrap(TickAtTimestamp(now)) : m_segment.UnwrappedStart;
+        auto const jumpingLiveTempo = m_playing;
+
         m_segment.StartTick = std::max<int64_t>(0, fromTick);
 
         // Late enough that the device needing its messages earliest still gets them in time.
         m_segment.StartTimestamp = startTimestamp != 0
             ? std::max(startTimestamp, now + 1)
             : now + (StartLeadMicroseconds + LongestLeadMicroseconds()) * m_clock.TicksPerSecond / 1000000;
-        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_segment.UnwrappedStart = m_segment.StartTick;
+
+        if (jumpingLiveTempo)
+        {
+            ShiftLiveTempo(m_liveTempo, liveTempoFrom, m_segment.UnwrappedStart);
+        }
+
+        RebuildTempoLocked();
+        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_history.clear();
+        ResetLiveChordLocked(liveChord);
+
+        // Performance effects start again with the music: Fill held carries on, and a time
+        // effect waits to be pressed again.
+        ResetEffectsLocked();
 
         // A start inside the loop's end plays on; the loop applies only from inside it.
         m_renderedUntil.clear();
@@ -489,22 +562,76 @@ namespace midisequencer
             }
         }
 
+        // So does the count for the last scene's Then.
+        RestartSceneThenLocked();
+
         auto const startTick = m_segment.StartTick;
+
+        // A performance being recorded starts here, or notes a jump here.
+        auto const wasPlaying = m_playing;
+
+        if (m_tap != nullptr)
+        {
+            PerformanceEvent event{};
+            event.Kind = wasPlaying ? PerformanceEventKind::Marker : PerformanceEventKind::Start;
+            event.Marker = PerformanceMarkerKind::Jump;
+            event.Timestamp = m_segment.StartTimestamp;
+            TapEvent(std::move(event));
+            TapStateAt(startTick, m_segment.StartTimestamp);
+
+            if (!wasPlaying && m_transposeBase != 0 && m_sequence->LiveTranspose)
+            {
+                auto transpose = TransposeMarker(m_transposeBase, startTick);
+                transpose.Timestamp = m_segment.StartTimestamp;
+                TapEvent(std::move(transpose));
+            }
+
+            if (!wasPlaying && m_liveChordBase.Chord.has_value())
+            {
+                auto chord = LiveChordMarker(m_liveChordBase.Chord, startTick);
+                chord.Timestamp = m_segment.StartTimestamp;
+                TapEvent(std::move(chord));
+            }
+
+            if (!wasPlaying && m_fillBase)
+            {
+                auto fill = EffectMarker(PerformanceEffect::Fill);
+                fill.Timestamp = m_segment.StartTimestamp;
+                TapEvent(std::move(fill));
+            }
+        }
+
+        // Markers waiting from before a jump are gone with what they marked. One left from while
+        // stopped, such as a scene launched to start playback, goes at the start.
+        if (wasPlaying)
+        {
+            m_tapWaiting.clear();
+        }
+        else
+        {
+            for (auto& [at, marker] : m_tapWaiting)
+            {
+                at = m_segment.UnwrappedStart;
+            }
+        }
+
+        m_tapUntil = startTick;
 
         // One budget of passes for catching every track up, however many there are.
         auto passesLeft = MaximumRenderedPasses;
+        auto const beat = m_segment.StartTimestamp;
 
-        ForEachTrack(*m_sequence, [this, startTick, &passesLeft](Track const& track, size_t)
+        ForEachTrack(*m_sequence, [this, startTick, beat, &passesLeft](Track const& track, size_t)
         {
             if (!track.IsFolder)
             {
-                SendStartup(track, 0);
+                SendStartup(track, 0, beat);
 
                 auto const state = m_launch.find(track.Id);
 
                 if (state == m_launch.end() || state->second.Mode == TrackPlayMode::Timeline)
                 {
-                    SendChase(track, startTick, 0, &passesLeft);
+                    SendChase(track, startTick, 0, beat, &passesLeft);
                 }
             }
 
@@ -630,6 +757,17 @@ namespace midisequencer
         auto const now = m_clock.Now();
         auto const again = now + (static_cast<uint64_t>(m_settings.LookAheadMicroseconds) + 10000) * m_clock.TicksPerSecond / 1000000;
 
+        // A performance being recorded ends here: what's still held ends with it.
+        if (m_tap != nullptr)
+        {
+            PerformanceEvent stop{};
+            stop.Kind = PerformanceEventKind::Stop;
+            stop.Timestamp = now;
+            TapEvent(std::move(stop));
+        }
+
+        m_tapWaiting.clear();
+
         // Now, for what's sounding, and again once everything already handed over has played.
         SendSilence(0);
         SendSilence(again);
@@ -670,6 +808,22 @@ namespace midisequencer
         m_history.clear();
         m_sounding.clear();
 
+        // A live tempo ends with the music: the song's own tempo again, with Half tempo or Double
+        // tempo as last asked for (design section 77).
+        ClearLiveTempo(m_liveTempo);
+        RebuildTempoLocked();
+        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
+
+        // Live transpose goes back to as written (Pete, December 7 2026). A key pressed while
+        // stopped sets where the next Play starts.
+        ResetTransposeLocked(0);
+
+        // So do chords from the keyboard: back to the row.
+        ResetLiveChordLocked(std::nullopt);
+
+        // And performance effects end. Only Fill still held is kept, for the next Play.
+        ResetEffectsLocked();
+
         // Keys still down stay down, but nothing latched plays on, and the next keys start their
         // order from the beginning.
         for (auto& [id, keys] : m_keys)
@@ -683,6 +837,10 @@ namespace midisequencer
         {
             state.Pending = false;
         }
+
+        // A scene's Then waits for the next Play, and starts counting again there.
+        m_sceneFollow.Started = false;
+        m_sceneFollow.Counting = false;
     }
 
     _Use_decl_annotations_
@@ -697,8 +855,9 @@ namespace midisequencer
         }
 
         m_segment.StartTick = std::max<int64_t>(0, tick);
-        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_segment.UnwrappedStart = m_segment.StartTick;
+        RebuildTempoLocked();
+        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_history.clear();
     }
 
@@ -747,7 +906,8 @@ namespace midisequencer
                 ? static_cast<double>(timestamp - segment.StartTimestamp)
                 : -static_cast<double>(segment.StartTimestamp - timestamp);
 
-            auto const tick = m_tempo.TickAtSeconds(segment.StartSeconds + elapsed / static_cast<double>(m_clock.TicksPerSecond));
+            auto const& tempo = segment.Tempo != nullptr ? *segment.Tempo : m_tempo;
+            auto const tick = tempo.TickAtSeconds(segment.StartSeconds + elapsed / static_cast<double>(m_clock.TicksPerSecond));
             return std::max(segment.StartTick, tick);
         };
 
@@ -824,6 +984,7 @@ namespace midisequencer
         auto& keys = m_keys[track.Id];
         keys.Used = false;
         options.Arpeggiator = &keys;
+        options.Frozen = &m_frozen;
 
         // Lanes send where they are after a start, the loop going round, an edit made while
         // playing, or a mute ending. Otherwise they send only where they change.
@@ -845,29 +1006,75 @@ namespace midisequencer
         auto const end = Unwrap(horizonTick);
 
         // A launch or a stop that falls inside this stretch splits it: what played before, up to
-        // that point, and what plays after, from it. A muted track still moves on, so unmuting it
-        // doesn't play what was skipped.
-        for (int guard = 0; cursor < end && guard < 8; ++guard)
+        // that point, and what plays after, from it. So does a performance effect starting or
+        // ending on a track with Effects on (PlaybackEngineEffects.cpp). A muted track still moves
+        // on, so unmuting it doesn't play what was skipped.
+        auto const effects = EffectsTrack(track);
+
+        for (int guard = 0; cursor < end && guard < 16; ++guard)
         {
+            if (StartEffectRunIfDue(track, cursor, lead))
+            {
+                startValues = true;
+            }
+
             auto stretchEnd = end;
-            auto const switching = state.Pending && state.PendingAtUnwrapped < end;
+            auto switching = state.Pending && state.PendingAtUnwrapped < end;
 
             if (switching)
             {
                 stretchEnd = std::max(cursor, state.PendingAtUnwrapped);
             }
 
+            // An effect that changes first ends the stretch there, and the launch waits for the next.
+            auto const effectCut = effects ? NextTimeEffectChange(cursor, stretchEnd) : stretchEnd;
+            auto const cutting = effectCut < stretchEnd;
+
+            if (cutting)
+            {
+                stretchEnd = effectCut;
+                switching = false;
+            }
+
             if (stretchEnd > cursor)
             {
-                messages.clear();
-                options.LaneStartValues = startValues;
-                options.HearEpoch = HearingEpoch();
-                RenderMode(track, state, cursor, stretchEnd, options, messages);
-                startValues = false;
+                // A live transpose change inside the stretch splits it too, so each piece is
+                // rendered, and its generators read the Key and chords row, at one amount. So does
+                // a chord from the keyboard, on every track, and Fill on tracks with Effects on.
+                auto const transposes = TransposesTrack(track);
 
-                if (audible)
+                for (auto piece = cursor; piece < stretchEnd;)
                 {
-                    auto const clampOffsAt = switching ? Wrap(stretchEnd) : SegmentEnd();
+                    auto const pieceEnd = NextFillChange(piece, NextLiveChordChange(piece, transposes ? NextTransposeChange(piece, stretchEnd) : stretchEnd));
+                    auto const amount = transposes ? TransposeAt(piece) : 0;
+
+                    messages.clear();
+                    options.LaneStartValues = startValues;
+                    options.HearEpoch = HearingEpoch();
+                    options.HarmonyShift = amount;
+                    options.HarmonyShiftInScaleSteps = m_transposeSettings.Mode == TransposeMode::ScaleSteps;
+                    options.NoTransposeKey = m_transposeSettings.NoTransposeKey;
+                    options.Fill = effects && FillAt(piece);
+                    SetLiveChordOptions(piece, options);
+                    RenderEffect(track, state, piece, pieceEnd, options, messages);
+                    startValues = false;
+                    piece = pieceEnd;
+
+                    if (!audible)
+                    {
+                        continue;
+                    }
+
+                    // What a repeat takes its slice from: what was heard, before it's moved.
+                    if (effects || m_effectPlayed.contains(track.Id))
+                    {
+                        KeepEffectPlayed(track, messages, pieceEnd);
+                    }
+
+                    // Moved once, here, so what's recorded is what's heard.
+                    MoveForLiveTranspose(track.Id, transposes, amount, messages);
+
+                    auto const clampOffsAt = switching || cutting ? Wrap(stretchEnd) : SegmentEnd();
 
                     // What an arpeggiator played, for recording, before the destination changes it.
                     // The window takes these every frame; a window that doesn't loses the oldest.
@@ -913,6 +1120,7 @@ namespace midisequencer
                         m_output.Send(note.Endpoint, note.OffTimestamp, note.OffWords, note.WordCount);
                         ++m_counters.MessagesSent;
                         note.HandedOver = true;
+                        TapNoteOff(note);
                     }
                 }
 
@@ -929,11 +1137,12 @@ namespace midisequencer
                 state.ClipStartUnwrapped = state.PendingAtUnwrapped;
                 state.Pending = false;
                 startValues = true;
+                ReanchorEffect(track.Id, stretchEnd);
 
                 // Back on the timeline part way through: each channel gets what it would have by now.
                 if (state.Mode == TrackPlayMode::Timeline && audible)
                 {
-                    SendChase(track, Wrap(stretchEnd), EarlierBy(TimestampAtTick(Wrap(stretchEnd)), lead));
+                    SendChase(track, Wrap(stretchEnd), EarlierBy(TimestampAtTick(Wrap(stretchEnd)), lead), TimestampAtTick(Wrap(stretchEnd)));
                 }
             }
 
@@ -1116,12 +1325,19 @@ namespace midisequencer
             {
                 auto const start = starts.find(key);
                 QueueNoteOff(track.Id, track.Destination.Endpoint, info.SpeaksMidi2, start != starts.end() ? start->second.first : 0,
-                    timestamp, lead, message.Words.data(), message.WordCount, limit, start != starts.end() ? start->second.second : uint16_t{ 0 });
+                    timestamp, lead, message.Words.data(), message.WordCount, limit, start != starts.end() ? start->second.second : uint16_t{ 0 }, message.ReadsChords);
                 continue;
             }
 
             if (message.Kind == RenderedKind::NoteOn)
             {
+                // Intensity (design section 75), so what's recorded is what's heard. A note's end
+                // keeps its number, so it still ends the note.
+                if (track.FollowsIntensity && m_intensity != 100)
+                {
+                    ScaleNoteVelocity(message.Words.data(), message.WordCount, m_intensity);
+                }
+
                 // A MIDI 2.0 velocity is 16 bits; a MIDI 1.0 one is scaled up to match.
                 auto const type = message.Words[0] >> 28;
                 auto const velocity = type == 0x4 ? static_cast<uint16_t>(message.Words[1] >> 16)
@@ -1131,6 +1347,239 @@ namespace midisequencer
             }
 
             SendTo(track.Destination.Endpoint, info.SpeaksMidi2, timestamp, message.Words.data(), message.WordCount);
+            TapMessage(track, TimestampAtTick(message.Tick), message.Words.data(), message.WordCount);
+        }
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::SetIntensity(int32_t percent)
+    {
+        std::scoped_lock guard{ m_lock };
+        m_intensity = std::clamp(percent, 0, 150);
+    }
+
+    // ---------------------------------------------------------------- live transpose
+
+    _Use_decl_annotations_
+    void PlaybackEngine::SetTransposeAmount(uint64_t timestamp, int32_t amount, bool rightAway)
+    {
+        amount = std::clamp(amount, -MaximumLiveTranspose, MaximumLiveTranspose);
+
+        std::scoped_lock guard{ m_lock };
+
+        // Stopped, it's what the next Play starts with.
+        if (!m_playing || !m_clock.Now)
+        {
+            ResetTransposeLocked(amount);
+            return;
+        }
+
+        auto const now = m_clock.Now();
+        auto const at = timestamp == 0 || timestamp > now ? now : timestamp;
+
+        // A key pressed before this stretch of playback began counts from its start.
+        auto const tick = at >= m_segment.StartTimestamp ? std::max(m_segment.StartTick, TickAtTimestamp(at)) : m_segment.StartTick;
+        auto const when = rightAway ? TransposeTakesEffect::RightAway : m_transposeSettings.TakesEffect;
+
+        // A bar line past the loop's end is where the loop goes round.
+        auto const effect = std::min(TransposeTakesEffectAt(m_sequence != nullptr ? m_sequence->Meter : std::vector<MeterChange>{ MeterChange{} }, tick, when), SegmentEnd());
+        auto const unwrapped = Unwrap(effect);
+
+        // A later key replaces one still waiting.
+        auto const previous = TransposeAt(unwrapped);
+        std::erase_if(m_transposeChanges, [unwrapped](auto const& change) { return change.first >= unwrapped; });
+        m_transposeChanges.emplace_back(unwrapped, amount);
+
+        // A performance being recorded notes the change where it takes effect.
+        if (m_tap != nullptr && m_sequence != nullptr && m_sequence->LiveTranspose && amount != previous)
+        {
+            std::erase_if(m_tapWaiting, [unwrapped](auto const& waiting)
+            {
+                return waiting.first >= unwrapped &&
+                    (waiting.second.Marker == PerformanceMarkerKind::Transpose || waiting.second.Marker == PerformanceMarkerKind::TransposeSteps);
+            });
+
+            if (m_tapWaiting.size() < 256)
+            {
+                m_tapWaiting.emplace_back(unwrapped, TransposeMarker(amount, effect));
+            }
+        }
+
+        // Keys hammered faster than the music plays: the oldest settle into where it started.
+        constexpr size_t MaximumWaiting = 64;
+
+        while (m_transposeChanges.size() > MaximumWaiting)
+        {
+            m_transposeBase = m_transposeChanges.front().second;
+            m_transposeChanges.erase(m_transposeChanges.begin());
+        }
+    }
+
+    _Use_decl_annotations_
+    PerformanceEvent PlaybackEngine::TransposeMarker(int32_t amount, int64_t tick) const
+    {
+        PerformanceEvent marker{};
+        marker.Kind = PerformanceEventKind::Marker;
+        marker.Marker = PerformanceMarkerKind::Transpose;
+        marker.Amount = amount;
+
+        if (m_transposeSettings.Mode == TransposeMode::ScaleSteps && m_sequence != nullptr)
+        {
+            auto const scale = TransposeScaleAt(*m_sequence, tick);
+            marker.Marker = PerformanceMarkerKind::TransposeSteps;
+            marker.Amount = TransposeStepsForAmount(scale, m_transposeSettings.NoTransposeKey, amount);
+        }
+
+        return marker;
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::SetTransposeSettings(LiveTransposeSettings const& settings)
+    {
+        std::scoped_lock guard{ m_lock };
+        m_transposeSettings = settings;
+    }
+
+    int32_t PlaybackEngine::TransposeAmount() const
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (!m_playing || !m_clock.Now)
+        {
+            return m_transposeBase;
+        }
+
+        auto const now = m_clock.Now();
+        return now < m_segment.StartTimestamp ? TransposeAt(m_segment.UnwrappedStart) : TransposeAt(Unwrap(TickAtTimestamp(now)));
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::ResetTransposeLocked(int32_t amount)
+    {
+        m_transposeBase = amount;
+        m_transposeChanges.clear();
+        m_transposedNotes.clear();
+    }
+
+    _Use_decl_annotations_
+    int32_t PlaybackEngine::TransposeAt(int64_t unwrapped) const noexcept
+    {
+        auto amount = m_transposeBase;
+
+        for (auto const& [at, changed] : m_transposeChanges)
+        {
+            if (at > unwrapped)
+            {
+                break;
+            }
+
+            amount = changed;
+        }
+
+        return amount;
+    }
+
+    _Use_decl_annotations_
+    int64_t PlaybackEngine::NextTransposeChange(int64_t afterUnwrapped, int64_t until) const noexcept
+    {
+        for (auto const& [at, changed] : m_transposeChanges)
+        {
+            if (at > afterUnwrapped)
+            {
+                return std::min(at, until);
+            }
+        }
+
+        return until;
+    }
+
+    _Use_decl_annotations_
+    bool PlaybackEngine::TransposesTrack(Track const& track) const noexcept
+    {
+        return m_playing && m_sequence != nullptr && m_sequence->LiveTranspose && track.Transpose && !track.IsFolder;
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::MoveForLiveTranspose(std::wstring const& trackId, bool transposes, int32_t amount, std::vector<RenderedMessage>& messages)
+    {
+        auto sent = m_transposedNotes.find(trackId);
+
+        // Nothing moved and nothing still sounding moved: as written.
+        if (!transposes && (sent == m_transposedNotes.end() || sent->second.empty()))
+        {
+            return;
+        }
+
+        if (sent == m_transposedNotes.end())
+        {
+            sent = m_transposedNotes.emplace(trackId, std::unordered_map<uint32_t, uint8_t>{}).first;
+        }
+
+        auto& started = sent->second;
+
+        // By scale steps (design section 70), each note counts the steps in the scale where it plays.
+        auto const bySteps = transposes && amount != 0 && m_transposeSettings.Mode == TransposeMode::ScaleSteps && m_sequence != nullptr;
+        auto const movedNumber = [&](uint8_t const number, int64_t const tick)
+        {
+            if (!bySteps)
+            {
+                return TransposeNoteNumber(number, amount);
+            }
+
+            auto const scale = TransposeScaleAt(*m_sequence, tick);
+            return MoveNoteByScaleSteps(number, scale, TransposeStepsForAmount(scale, m_transposeSettings.NoTransposeKey, amount));
+        };
+
+        // A note's end comes out of the same render as its start, so each end goes to the number
+        // its start was sent as, whatever the amount is by then. Oldest first, for a note started
+        // again before it ended.
+        std::unordered_map<uint32_t, std::vector<uint8_t>> ends{};
+
+        for (auto& message : messages)
+        {
+            if (message.SkipsLiveTranspose)
+            {
+                continue;
+            }
+
+            auto const number = MessageNoteNumber(message.Words.data(), message.WordCount);
+
+            if (!number.has_value())
+            {
+                continue;
+            }
+
+            auto const key = (message.Words[0] & 0x0F0F0000u) | (static_cast<uint32_t>(*number) << 8);
+            auto moved = transposes ? movedNumber(*number, message.Tick) : *number;
+
+            if (message.Kind == RenderedKind::NoteOn)
+            {
+                if (transposes)
+                {
+                    started[key] = moved;
+                }
+                else
+                {
+                    started.erase(key);
+                }
+
+                ends[key].push_back(moved);
+            }
+            else if (auto const end = ends.find(key); message.Kind == RenderedKind::NoteOff && end != ends.end() && !end->second.empty())
+            {
+                moved = end->second.front();
+                end->second.erase(end->second.begin());
+            }
+            else if (auto const playing = started.find(key); playing != started.end())
+            {
+                // A per-note message, or an end whose start came earlier: the note that's sounding.
+                moved = playing->second;
+            }
+
+            if (moved != *number)
+            {
+                SetMessageNoteNumber(message.Words.data(), message.WordCount, moved);
+            }
         }
     }
 
@@ -1145,7 +1594,8 @@ namespace midisequencer
         uint32_t const* words,
         uint8_t wordCount,
         uint64_t limit,
-        uint16_t velocity)
+        uint16_t velocity,
+        bool readsChords)
     {
         if (endpoint.IsEmpty() || wordCount == 0)
         {
@@ -1169,12 +1619,14 @@ namespace midisequencer
         note.OffTimestamp = std::max(offTimestamp, onTimestamp + 1);
         note.Lead = lead;
         note.Velocity = velocity;
+        note.ReadsChords = readsChords;
 
         if (note.OffTimestamp <= limit)
         {
             m_output.Send(note.Endpoint, note.OffTimestamp, note.OffWords, note.WordCount);
             ++m_counters.MessagesSent;
             note.HandedOver = true;
+            TapNoteOff(note);
         }
 
         m_sounding.push_back(std::move(note));
@@ -1190,8 +1642,309 @@ namespace midisequencer
                 m_output.Send(note.Endpoint, note.OffTimestamp, note.OffWords, note.WordCount);
                 ++m_counters.MessagesSent;
                 note.HandedOver = true;
+                TapNoteOff(note);
             }
         }
+    }
+
+    // ---------------------------------------------------------------- record performance
+
+    _Use_decl_annotations_
+    void PlaybackEngine::SetPerformanceTap(std::shared_ptr<PerformanceTap> tap)
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (tap == m_tap)
+        {
+            return;
+        }
+
+        auto const now = m_clock.Now ? m_clock.Now() : 0;
+
+        // The one taken away ends now.
+        if (m_tap != nullptr && m_playing)
+        {
+            PerformanceEvent stop{};
+            stop.Kind = PerformanceEventKind::Stop;
+            stop.Timestamp = now;
+            m_tap->Add(std::move(stop));
+        }
+
+        m_tap = std::move(tap);
+        m_tapWaiting.clear();
+        m_tapFollowedBeatsPerMinute = 0;
+
+        if (m_tap == nullptr || !m_playing || m_sequence == nullptr)
+        {
+            return;
+        }
+
+        // Turned on while playing: it starts now, with what each channel has by now, as if
+        // playback had started here. What was already handed over isn't in it.
+        auto const start = std::max(now, m_segment.StartTimestamp);
+
+        PerformanceEvent event{};
+        event.Kind = PerformanceEventKind::Start;
+        event.Timestamp = start;
+        TapEvent(std::move(event));
+
+        auto const tick = start > m_segment.StartTimestamp ? std::max(m_segment.StartTick, TickAtTimestamp(start)) : m_segment.StartTick;
+        TapStateAt(tick, start);
+        TapAllChannels(start);
+
+        // Tags and changes from here on, but not the ones already passed.
+        m_tapUntil = std::max(m_tapUntil, tick);
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::TapMessage(Track const& track, uint64_t beat, uint32_t const* words, uint8_t wordCount)
+    {
+        if (m_tap == nullptr || track.Destination.Endpoint.IsEmpty() || wordCount == 0 || wordCount > 4)
+        {
+            return;
+        }
+
+        PerformanceEvent event{};
+        event.Kind = PerformanceEventKind::Message;
+        event.Timestamp = beat;
+        event.TrackId = track.Id;
+        event.WordCount = wordCount;
+        std::copy_n(words, wordCount, event.Words.begin());
+        m_tap->Add(std::move(event));
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::TapNoteOff(SoundingNote const& note)
+    {
+        // The metronome's clicks belong to no track and aren't recorded.
+        if (m_tap == nullptr || note.TrackId.empty() || note.WordCount == 0)
+        {
+            return;
+        }
+
+        // At its beat: the time it was handed over with, plus what was taken off for the device.
+        auto const beat = static_cast<int64_t>(note.OffTimestamp) + note.Lead;
+
+        PerformanceEvent event{};
+        event.Kind = PerformanceEventKind::Message;
+        event.Timestamp = static_cast<uint64_t>(std::max<int64_t>(1, beat));
+        event.TrackId = note.TrackId;
+        event.WordCount = std::min<uint8_t>(note.WordCount, 2);
+        std::copy_n(note.OffWords, event.WordCount, event.Words.begin());
+        m_tap->Add(std::move(event));
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::TapEvent(PerformanceEvent&& event)
+    {
+        if (m_tap != nullptr)
+        {
+            m_tap->Add(std::move(event));
+        }
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::TapStateAt(int64_t tick, uint64_t timestamp)
+    {
+        if (m_tap == nullptr || m_sequence == nullptr)
+        {
+            return;
+        }
+
+        PerformanceEvent tempo{};
+        tempo.Kind = PerformanceEventKind::Tempo;
+        tempo.Timestamp = timestamp;
+        tempo.BeatsPerMinute = m_following && m_followTicksPerSecond > 0
+            ? m_followTicksPerSecond * 60.0 / static_cast<double>(TicksPerQuarterNote)
+            : m_tempo.BeatsPerMinuteAtTick(tick);
+        m_tapFollowedBeatsPerMinute = tempo.BeatsPerMinute;
+        m_tapFollowedPulse = m_followNextPulse;
+        TapEvent(std::move(tempo));
+
+        PerformanceEvent meter{};
+        meter.Kind = PerformanceEventKind::Meter;
+        meter.Timestamp = timestamp;
+        meter.Meter = MeterAtTick(m_sequence->Meter.empty() ? std::vector<MeterChange>{ MeterChange{} } : m_sequence->Meter, tick);
+        TapEvent(std::move(meter));
+
+        if (m_sequence->Harmony.has_value())
+        {
+            KeyChange const* key{ nullptr };
+
+            for (auto const& change : m_sequence->Harmony->Keys)
+            {
+                if (change.Tick > tick)
+                {
+                    break;
+                }
+
+                key = &change;
+            }
+
+            if (key == nullptr && !m_sequence->Harmony->Keys.empty())
+            {
+                key = &m_sequence->Harmony->Keys.front();
+            }
+
+            if (key != nullptr)
+            {
+                PerformanceEvent event{};
+                event.Kind = PerformanceEventKind::Key;
+                event.Timestamp = timestamp;
+                event.Key = *key;
+                TapEvent(std::move(event));
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::TapAllChannels(uint64_t timestamp)
+    {
+        if (m_tap == nullptr || m_sequence == nullptr)
+        {
+            return;
+        }
+
+        auto const tick = timestamp > m_segment.StartTimestamp ? std::max(m_segment.StartTick, TickAtTimestamp(timestamp)) : m_segment.StartTick;
+        auto passesLeft = MaximumRenderedPasses;
+
+        ForEachTrack(*m_sequence, [this, tick, timestamp, &passesLeft](Track const& track, size_t)
+        {
+            if (!track.IsFolder)
+            {
+                SendStartup(track, 0, timestamp, false);
+
+                auto const state = m_launch.find(track.Id);
+
+                if (state == m_launch.end() || state->second.Mode == TrackPlayMode::Timeline)
+                {
+                    SendChase(track, tick, 0, timestamp, &passesLeft, false);
+                }
+            }
+
+            return true;
+        });
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::SweepPerformance(uint64_t now)
+    {
+        if (m_tap == nullptr || m_sequence == nullptr)
+        {
+            return;
+        }
+
+        auto const horizon = PlanUntil(now + LookAheadTicks());
+        auto const to = std::min(TickAtTimestamp(horizon), SegmentEnd());
+        auto const from = m_tapUntil;
+
+        if (to <= from)
+        {
+            return;
+        }
+
+        auto const inside = [from, to](int64_t tick) { return tick >= from && tick < to; };
+
+        // The tempo map's changes, and a ramp a step every sixteenth note, as the clock outputs
+        // do: the map as played, with any live tempo in it (design section 77). Following another
+        // clock, the tempo comes from its pulses instead (FollowPulse).
+        if (!m_following)
+        {
+            auto const& points = m_tempoPoints;
+
+            for (size_t i = 0; i < points.size(); ++i)
+            {
+                auto const& point = points[i];
+
+                if (point.RampToNext && i + 1 < points.size())
+                {
+                    constexpr int64_t Step = TicksPerQuarterNote / 4;
+                    auto const end = points[i + 1].Tick;
+                    auto first = std::max(point.Tick, from);
+                    first = point.Tick + ((first - point.Tick + Step - 1) / Step) * Step;
+
+                    for (auto at = first; at < std::min(end, to); at += Step)
+                    {
+                        PerformanceEvent tempo{};
+                        tempo.Kind = PerformanceEventKind::Tempo;
+                        tempo.Timestamp = TimestampAtTick(at);
+                        tempo.BeatsPerMinute = m_tempo.BeatsPerMinuteAtTick(at);
+                        TapEvent(std::move(tempo));
+                    }
+                }
+                else if (inside(point.Tick))
+                {
+                    PerformanceEvent tempo{};
+                    tempo.Kind = PerformanceEventKind::Tempo;
+                    tempo.Timestamp = TimestampAtTick(point.Tick);
+                    tempo.BeatsPerMinute = point.BeatsPerMinute;
+                    TapEvent(std::move(tempo));
+                }
+            }
+        }
+
+        // Meter and key as written, where the music passes them. One where the music started
+        // was put in by TapStateAt, and the recorder keeps only changes.
+        for (auto const& change : m_sequence->Meter)
+        {
+            if (inside(change.Tick))
+            {
+                PerformanceEvent meter{};
+                meter.Kind = PerformanceEventKind::Meter;
+                meter.Timestamp = TimestampAtTick(change.Tick);
+                meter.Meter = change;
+                TapEvent(std::move(meter));
+            }
+        }
+
+        if (m_sequence->Harmony.has_value())
+        {
+            for (auto const& key : m_sequence->Harmony->Keys)
+            {
+                if (inside(key.Tick))
+                {
+                    PerformanceEvent event{};
+                    event.Kind = PerformanceEventKind::Key;
+                    event.Timestamp = TimestampAtTick(key.Tick);
+                    event.Key = key;
+                    TapEvent(std::move(event));
+                }
+            }
+        }
+
+        // Each tag on the Tempo and meter track the music passes, the one it starts on included.
+        for (auto const& tag : m_sequence->Tags)
+        {
+            if (inside(tag.Tick) && !tag.Text.empty())
+            {
+                PerformanceEvent marker{};
+                marker.Kind = PerformanceEventKind::Marker;
+                marker.Marker = PerformanceMarkerKind::Tag;
+                marker.Timestamp = TimestampAtTick(tag.Tick);
+                marker.Text = tag.Text;
+                TapEvent(std::move(marker));
+            }
+        }
+
+        // Scene launches and transpose changes, once the music gets to them.
+        auto const toUnwrapped = Unwrap(to);
+
+        for (auto it = m_tapWaiting.begin(); it != m_tapWaiting.end();)
+        {
+            if (it->first < toUnwrapped)
+            {
+                auto marker = std::move(it->second);
+                marker.Timestamp = TimestampAtTick(std::max(m_segment.StartTick, Wrap(it->first)));
+                TapEvent(std::move(marker));
+                it = m_tapWaiting.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+
+        m_tapUntil = to;
     }
 
     uint64_t PlaybackEngine::LookAheadTicks() const noexcept
@@ -1356,7 +2109,8 @@ namespace midisequencer
             return;
         }
 
-        auto const& points = m_sequence->Tempo;
+        // As played, with any live tempo in it.
+        auto const& points = m_tempoPoints;
 
         for (size_t i = 0; i < points.size(); ++i)
         {
@@ -1517,7 +2271,10 @@ namespace midisequencer
             return;
         }
 
+        // A scene's Then due soon is queued before anything plays past it.
+        FireSceneThenIfDue(now);
         WrapLoopIfDue(now);
+        FireSceneThenIfDue(now);
 
         bool anySolo{ false };
 
@@ -1531,9 +2288,29 @@ namespace midisequencer
         SendDueNoteOffs(now + LookAheadTicks());
 
         SweepTracks(m_sequence->Tracks, now, anySolo, false, false);
+        SweepPerformance(now);
         SweepMetronome(now);
         SweepClockOutputs(now);
         SweepTimeCodeOutputs(now);
+
+        // Live transpose changes played long ago settle into the amount, so the list stays short.
+        if (now >= m_segment.StartTimestamp)
+        {
+            auto const settled = Unwrap(TickAtTimestamp(now)) - TicksPerQuarterNote * 8;
+
+            while (!m_transposeChanges.empty() && m_transposeChanges.front().first <= settled)
+            {
+                m_transposeBase = m_transposeChanges.front().second;
+                m_transposeChanges.erase(m_transposeChanges.begin());
+            }
+
+            // Chords from the keyboard the same way.
+            while (!m_liveChordChanges.empty() && m_liveChordChanges.front().AtUnwrapped <= settled)
+            {
+                m_liveChordBase = std::move(m_liveChordChanges.front());
+                m_liveChordChanges.erase(m_liveChordChanges.begin());
+            }
+        }
 
         // Notes that have ended don't need ending again. They stay a little longer, so a short one
         // between two of the mixer's looks still shows on its meter.
@@ -1609,6 +2386,7 @@ namespace midisequencer
 
             SendDueNoteOffs(loopEndTimestamp + LookAheadTicks());
             SweepTracks(m_sequence->Tracks, loopEndTimestamp, anySolo, false, false);
+            SweepPerformance(loopEndTimestamp);
             SweepMetronome(loopEndTimestamp);
             SweepClockOutputs(loopEndTimestamp);
             SweepTimeCodeOutputs(loopEndTimestamp);
@@ -1627,7 +2405,9 @@ namespace midisequencer
 
             SendDueNoteOffs(loopEndTimestamp);
 
+            // The stretch keeps the tempo map it played with, which a live tempo may change next.
             m_history.push_back(m_segment);
+            m_history.back().Tempo = std::make_shared<TempoMap const>(m_tempo);
 
             if (m_history.size() > 8)
             {
@@ -1637,13 +2417,21 @@ namespace midisequencer
             Segment next{};
             next.StartTick = m_settings.LoopStart;
             next.StartTimestamp = loopEndTimestamp;
-            next.StartSeconds = m_tempo.SecondsAtTick(m_settings.LoopStart);
             next.UnwrappedStart = m_segment.UnwrappedStart + (m_settings.LoopEnd - m_segment.StartTick);
             m_segment = next;
+
+            // A live tempo carries on round the loop (design section 77).
+            RebuildTempoLocked();
+            m_segment.StartSeconds = m_tempo.SecondsAtTick(m_settings.LoopStart);
 
             m_renderedUntil.clear();
             m_metronomeUntil = m_settings.LoopStart;
             m_clockUntil = m_settings.LoopStart;
+
+            // A performance being recorded carries straight on, with the tempo, meter and key the
+            // loop's start has.
+            m_tapUntil = m_settings.LoopStart;
+            TapStateAt(m_settings.LoopStart, loopEndTimestamp);
 
             // A device following the clock is told where the loop went back to, before its next
             // pulse. Start and stop aren't sent: those would make it start again from the top.
@@ -1768,7 +2556,7 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    void PlaybackEngine::LaunchScene(std::vector<SceneLaunch> const& launches, LaunchQuantize quantize, int32_t slot)
+    void PlaybackEngine::LaunchScene(std::vector<SceneLaunch> const& launches, LaunchQuantize quantize, int32_t slot, std::wstring const& sceneName)
     {
         int64_t startFrom{ -1 };
 
@@ -1790,6 +2578,18 @@ namespace midisequencer
                 startFrom = m_segment.StartTick;
             }
 
+            // A performance being recorded notes the scene where it takes over: the launch point
+            // while playing, or the start for one that starts playback.
+            if (m_tap != nullptr && m_tapWaiting.size() < 256)
+            {
+                PerformanceEvent marker{};
+                marker.Kind = PerformanceEventKind::Marker;
+                marker.Marker = PerformanceMarkerKind::Scene;
+                marker.Amount = slot;
+                marker.Text = sceneName;
+                m_tapWaiting.emplace_back(m_playing ? QuantizePoint(quantize) : m_segment.UnwrappedStart, std::move(marker));
+            }
+
             for (auto const& launch : launches)
             {
                 if (!launch.TrackId.empty())
@@ -1798,6 +2598,10 @@ namespace midisequencer
                     QueueLaunch(launch.TrackId, stops ? TrackPlayMode::Stopped : TrackPlayMode::Clip, launch.ClipId, quantize, stops ? -1 : slot);
                 }
             }
+
+            // Its Then takes over from the last scene's, counting from where it takes over, or
+            // from Play.
+            FollowSceneLocked(slot, m_playing, m_playing ? QuantizePoint(quantize) : 0);
         }
 
         if (startFrom >= 0)
@@ -1827,6 +2631,9 @@ namespace midisequencer
             QueueLaunch(trackId, TrackPlayMode::Timeline, std::wstring{}, quantize, -1);
             return;
         }
+
+        // Every track back to the timeline: no scene plays, so no Then is waiting.
+        m_sceneFollow = SceneFollow{};
 
         std::vector<std::wstring> ids{};
 
@@ -1920,7 +2727,8 @@ namespace midisequencer
             ? static_cast<double>(timestamp - segment->StartTimestamp)
             : -static_cast<double>(segment->StartTimestamp - timestamp);
 
-        auto const tick = m_tempo.TickAtSeconds(segment->StartSeconds + elapsed / static_cast<double>(m_clock.TicksPerSecond));
+        auto const& tempo = segment->Tempo != nullptr ? *segment->Tempo : m_tempo;
+        auto const tick = tempo.TickAtSeconds(segment->StartSeconds + elapsed / static_cast<double>(m_clock.TicksPerSecond));
         return segment->UnwrappedStart + (tick - segment->StartTick);
     }
 
@@ -1938,6 +2746,10 @@ namespace midisequencer
 
         // The music can't change whose clock it keeps to part way through.
         StopLocked();
+
+        // Another device's clock sets the tempo, so Half tempo and Double tempo end too.
+        m_liveTempo = LiveTempo{};
+        RebuildTempoLocked();
 
         m_following = following;
         m_followPace = midiapp::ClockFollower{};
@@ -1993,6 +2805,25 @@ namespace midisequencer
             m_segment.StartSeconds = seconds;
             m_segment.UnwrappedStart = tick;
             m_history.clear();
+
+            // A performance being recorded gets the followed tempo as it changes, at most once a
+            // beat, so a clock that wavers doesn't fill the file with tempo changes.
+            if (m_tap != nullptr)
+            {
+                auto const bpm = m_followTicksPerSecond * 60.0 / static_cast<double>(TicksPerQuarterNote);
+
+                if (std::abs(bpm - m_tapFollowedBeatsPerMinute) >= 0.1 && m_followNextPulse >= m_tapFollowedPulse + midiapp::MidiClocksPerBeat)
+                {
+                    PerformanceEvent tempo{};
+                    tempo.Kind = PerformanceEventKind::Tempo;
+                    tempo.Timestamp = timestamp;
+                    tempo.BeatsPerMinute = bpm;
+                    TapEvent(std::move(tempo));
+
+                    m_tapFollowedBeatsPerMinute = bpm;
+                    m_tapFollowedPulse = m_followNextPulse;
+                }
+            }
 
             first = !m_followAnchored;
             m_followAnchored = true;

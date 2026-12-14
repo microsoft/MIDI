@@ -22,7 +22,7 @@
 #include "return_codes.h"
 #include "strings.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

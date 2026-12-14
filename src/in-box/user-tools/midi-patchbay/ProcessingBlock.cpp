@@ -14,13 +14,11 @@
 // Shared with MIDI Glass, in midi-app-shared. Header only and pure.
 #include "FontNames.h"
 
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
+
 #include <algorithm>
 #include <cmath>
-
-// Uses PVOID and UNREFERENCED_PARAMETER, so it comes after windows.h.
-#include <ump_helpers.h>
-
-namespace internal = ::WindowsMidiServicesInternal;
 
 namespace midipatchbay
 {
@@ -71,6 +69,7 @@ namespace midipatchbay
             { BlockKind::ControllerButton, BlockCategory::GameController, L"controllerButton" },
             { BlockKind::ControllerAxis, BlockCategory::GameController, L"controllerAxis" },
             { BlockKind::MessageConverter, BlockCategory::Transform, L"messageConverter" },
+            { BlockKind::ResponseCurve, BlockCategory::Transform, L"responseCurve" },
         };
 
         static_assert(std::size(Kinds) == BlockKindCount);
@@ -536,7 +535,7 @@ namespace midipatchbay
 
         bool IsChannelVoice(_In_ uint32_t word0, _Out_ bool& isMidi2) noexcept
         {
-            auto const messageType = static_cast<uint8_t>((word0 >> 28) & 0x0F);
+            auto const messageType = midiapp::UmpMessageFacts::MessageType(word0);
 
             isMidi2 = messageType == static_cast<uint8_t>(UmpMessageType::Midi2ChannelVoice);
 
@@ -1685,24 +1684,24 @@ namespace midipatchbay
         }
 
         case BlockKind::GroupFilter:
-            if (!internal::MessageHasGroupField(words[0]))
+            if (!midiapp::UmpMessageFacts::HasGroup(words[0]))
             {
                 return true;
             }
 
-            return settings.Groups[internal::GetGroupIndexFromFirstWord(words[0]) & 0x0F];
+            return settings.Groups[midiapp::UmpMessageFacts::GroupIndex(words[0])];
 
         case BlockKind::MessageMaskFilter:
             return settings.Mask.Passes(words, wordCount);
 
         case BlockKind::GroupMap:
-            if (internal::MessageHasGroupField(words[0]))
+            if (midiapp::UmpMessageFacts::HasGroup(words[0]))
             {
-                auto const mapped = settings.GroupMap[internal::GetGroupIndexFromFirstWord(words[0]) & 0x0F];
+                auto const mapped = settings.GroupMap[midiapp::UmpMessageFacts::GroupIndex(words[0])];
 
                 if (mapped >= 0 && mapped < 16)
                 {
-                    words[0] = internal::GetFirstWordWithNewGroup(words[0], static_cast<uint8_t>(mapped));
+                    words[0] = midiapp::UmpMessageFacts::WithGroupIndex(words[0], static_cast<uint8_t>(mapped));
                 }
             }
 
@@ -1717,6 +1716,10 @@ namespace midipatchbay
         case BlockKind::ControlChangeValue:
         case BlockKind::ProgramMap:
             settings.Transform.Apply(words, wordCount);
+            return true;
+
+        case BlockKind::ResponseCurve:
+            ApplyResponseCurves(settings.ResponseCurve, words, wordCount);
             return true;
 
         // Nothing comes into a generator. The route graph never sends it anything; this is for
@@ -1784,6 +1787,9 @@ namespace midipatchbay
 
         case BlockKind::MessageConverter:
             return settings.Converter.Rows.empty();
+
+        case BlockKind::ResponseCurve:
+            return ResponseCurveChangesNothing(settings.ResponseCurve);
 
         // Both decide where each message goes, so they always run.
         case BlockKind::NoteDistributor:
@@ -2035,6 +2041,10 @@ namespace midipatchbay
 
             case BlockKind::MessageConverter:
                 MessageConverterToJson(settings.Converter, object);
+                break;
+
+            case BlockKind::ResponseCurve:
+                ResponseCurveToJson(settings.ResponseCurve, object);
                 break;
 
             case BlockKind::NoteDistributor:
@@ -2421,6 +2431,10 @@ namespace midipatchbay
 
             case BlockKind::MessageConverter:
                 settings.Converter = MessageConverterFromJson(object);
+                break;
+
+            case BlockKind::ResponseCurve:
+                settings.ResponseCurve = ResponseCurveFromJson(object);
                 break;
 
             case BlockKind::ClockDivider:
@@ -2847,6 +2861,10 @@ namespace midipatchbay
                 signature += MessageConverterSignature(settings.Converter);
                 break;
 
+            case BlockKind::ResponseCurve:
+                signature += ResponseCurveSignature(settings.ResponseCurve);
+                break;
+
             case BlockKind::NoteDistributor:
             {
                 auto const& distributor = settings.Distributor;
@@ -3017,7 +3035,7 @@ namespace midipatchbay
         }
 
         // Clock, start and song position are all system messages; nothing else is counted.
-        if (((words[0] >> 28) & 0x0F) != static_cast<uint32_t>(UmpMessageType::System))
+        if (midiapp::UmpMessageFacts::MessageType(words[0]) != static_cast<uint8_t>(UmpMessageType::System))
         {
             return true;
         }

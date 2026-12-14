@@ -21,6 +21,7 @@ namespace winrt::midimultitool::implementation
         {
             m_navIcons.Add(NavGroupMidi2(), pictures::Midi2Group);
             m_navIcons.Add(NavMidi2(), pictures::Midi2Values);
+            m_navIcons.Add(NavUmpFields(), pictures::UmpFields);
             m_navIcons.Add(NavTranslate(), pictures::Translate);
             m_navIcons.Add(NavGroupNotes(), pictures::NotesGroup);
             m_navIcons.Add(NavPitch(), pictures::Pitch);
@@ -36,6 +37,6 @@ namespace winrt::midimultitool::implementation
 
             m_navIcons.Start(RootGrid());
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to set up the menu pictures.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the menu pictures.")
     }
 }

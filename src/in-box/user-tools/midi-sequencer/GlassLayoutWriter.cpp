@@ -32,8 +32,8 @@ namespace midisequencer
         constexpr double TrackPitch = 72;
         constexpr double TrackNameWidth = 120;
         constexpr double SwitchX = 152;
-        constexpr double SwitchPitch = 64;
-        constexpr double SwitchWidth = 56;
+        constexpr double SwitchPitch = 48;
+        constexpr double SwitchWidth = 40;
         constexpr double StopX = 344;
         constexpr double FirstPadX = 416;
         constexpr double PadPitch = 104;
@@ -287,12 +287,13 @@ namespace midisequencer
             double Width{ PadWidth };
         };
 
-        std::array<TransportButton, 8> const transport{ {
+        std::array<TransportButton, 9> const transport{ {
             { &text.Play, RemoteNotePlay, true, 1, PadWidth },
             { &text.Stop, RemoteNoteStopTransport, false, Neutral, PadWidth },
             { &text.Record, RemoteNoteRecord, true, 3, PadWidth },
             { &text.Loop, RemoteNoteLoop, true, 0, PadWidth },
             { &text.Metronome, RemoteNoteMetronome, true, 0, PadWidth },
+            { &text.LiveTranspose, RemoteNoteLiveTranspose, true, 4, PadWidth },
             { &text.GoToStart, RemoteNoteGoToStart, false, Neutral, PadWidth },
             { &text.StopAll, RemoteNoteStop, false, Neutral, PadWidth },
             { &text.BackToTimeline, RemoteNoteToTimeline, false, Neutral, 136 },
@@ -375,10 +376,11 @@ namespace midisequencer
                 label.SetNamedValue(L"style", Text(L"bare"));
                 label.SetNamedValue(L"labelPlaced", Text(L"insideCenter"));
 
-                std::array<std::pair<std::wstring const*, uint8_t>, 3> const switches{ {
+                std::array<std::pair<std::wstring const*, uint8_t>, 4> const switches{ {
                     { &text.Mute, RemoteControllerMute },
                     { &text.Solo, RemoteControllerSolo },
                     { &text.Arm, RemoteControllerArm },
+                    { &text.Transpose, RemoteControllerTranspose },
                 } };
 
                 for (size_t k = 0; k < switches.size(); ++k)

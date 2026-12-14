@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MidiOutput.h"
+#include "MidiAppBackgroundWork.h"
 #include "MidiEndpointHelpers.h"
 #include "MidiServiceAvailability.h"
 #include "StringResources.h"
@@ -49,6 +50,8 @@ namespace midimultitool
     MidiOutput::MidiOutput(winrt::Microsoft::UI::Dispatching::DispatcherQueue const& queue) :
         m_queue(queue)
     {
+        // read here, on the UI thread, for the session the thread pool opens later
+        m_service->SessionName = res::GetString(L"AppTitle");
     }
 
     MidiOutput::~MidiOutput()
@@ -183,63 +186,87 @@ namespace midimultitool
     }
 
     _Use_decl_annotations_
-    std::optional<std::wstring> MidiOutput::Send(
-        std::wstring const& endpointId,
-        std::vector<uint32_t> const& now,
-        std::vector<uint32_t> const& later,
-        uint32_t holdMilliseconds) noexcept
+    winrt::Windows::Foundation::IAsyncAction MidiOutput::QueueServiceWork(std::function<void(ServiceState&)> work)
     {
-        try
-        {
-            return SendSchedule(endpointId, { { 0u, now }, { holdMilliseconds, later } });
-        }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-            return L"PlayErrorSendFailed";
-        }
+        auto const previous = m_serviceWorkTail;
+        auto const service = m_service;
+
+        m_serviceWorkTail = [](
+            winrt::Windows::Foundation::IAsyncAction previous,
+            std::shared_ptr<ServiceState> service,
+            std::function<void(ServiceState&)> work) -> winrt::Windows::Foundation::IAsyncAction
+            {
+                if (previous != nullptr)
+                {
+                    // never fails: RunOnBackgroundAsync logs what its work throws
+                    co_await previous;
+                }
+
+                co_await midiapp::RunOnBackgroundAsync([&service, &work]()
+                    {
+                        work(*service);
+                    });
+            }(previous, service, std::move(work));
+
+        return m_serviceWorkTail;
     }
 
     _Use_decl_annotations_
-    std::optional<std::wstring> MidiOutput::SendSchedule(
+    winrt::Windows::Foundation::IAsyncOperation<winrt::hstring> MidiOutput::SendScheduleAsync(
+        std::wstring endpointId,
+        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule)
+    {
+        if (endpointId.empty())
+        {
+            co_return winrt::hstring{ L"PlayErrorNoDevice" };
+        }
+
+        auto const problem = std::make_shared<std::wstring>(L"PlayErrorSendFailed");
+
+        co_await QueueServiceWork([endpointId, schedule = std::move(schedule), problem](ServiceState& service)
+            {
+                *problem = SendNow(service, endpointId, schedule);
+            });
+
+        co_return winrt::hstring{ *problem };
+    }
+
+    _Use_decl_annotations_
+    std::wstring MidiOutput::SendNow(
+        ServiceState& service,
         std::wstring const& endpointId,
         std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule) noexcept
     {
         try
         {
-            if (endpointId.empty())
+            if (service.Connection != nullptr && !midiapp::EndpointIdsMatch(winrt::hstring{ service.ConnectionEndpointId }, winrt::hstring{ endpointId }))
             {
-                return L"PlayErrorNoDevice";
+                service.Session.DisconnectEndpointConnection(service.Connection.ConnectionId());
+                service.Connection = nullptr;
+                service.ConnectionEndpointId.clear();
             }
 
-            if (m_connection != nullptr && !midiapp::EndpointIdsMatch(winrt::hstring{ m_connectionEndpointId }, winrt::hstring{ endpointId }))
-            {
-                m_session.DisconnectEndpointConnection(m_connection.ConnectionId());
-                m_connection = nullptr;
-                m_connectionEndpointId.clear();
-            }
-
-            if (!EnsureSession())
+            if (!EnsureSession(service))
             {
                 return L"PlayErrorNoSession";
             }
 
-            if (m_connection == nullptr)
+            if (service.Connection == nullptr)
             {
-                auto connection = m_session.CreateEndpointConnection(endpointId);
+                auto connection = service.Session.CreateEndpointConnection(endpointId);
 
                 if (connection == nullptr || !connection.Open())
                 {
                     if (connection != nullptr)
                     {
-                        m_session.DisconnectEndpointConnection(connection.ConnectionId());
+                        service.Session.DisconnectEndpointConnection(connection.ConnectionId());
                     }
 
                     return L"PlayErrorOpenFailed";
                 }
 
-                m_connection = connection;
-                m_connectionEndpointId = endpointId;
+                service.Connection = connection;
+                service.ConnectionEndpointId = endpointId;
             }
 
             // one start time for the whole schedule, so the gaps between are exact
@@ -256,7 +283,7 @@ namespace midimultitool
                     ? midi2::MidiClock::TimestampConstantSendImmediately()
                     : midi2::MidiClock::OffsetTimestampByMilliseconds(start, at);
 
-                auto const result = m_connection.SendMultipleMessagesWordList(when, words);
+                auto const result = service.Connection.SendMultipleMessagesWordList(when, words);
 
                 if (!midi2::MidiEndpointConnection::SendMessageSucceeded(result))
                 {
@@ -264,7 +291,7 @@ namespace midimultitool
                 }
             }
 
-            return std::nullopt;
+            return {};
         }
         catch (...)
         {
@@ -273,16 +300,17 @@ namespace midimultitool
         }
     }
 
-    bool MidiOutput::EnsureSession() noexcept
+    _Use_decl_annotations_
+    bool MidiOutput::EnsureSession(ServiceState& service) noexcept
     {
         try
         {
-            if (m_session == nullptr)
+            if (service.Session == nullptr)
             {
-                m_session = midi2::MidiSession::Create(res::GetString(L"AppTitle"));
+                service.Session = midi2::MidiSession::Create(service.SessionName);
             }
 
-            return m_session != nullptr;
+            return service.Session != nullptr;
         }
         catch (...)
         {
@@ -296,84 +324,120 @@ namespace midimultitool
     {
         try
         {
-            if (midiapp::EndpointIdsMatch(winrt::hstring{ endpointId }, winrt::hstring{ m_inputEndpointId }) && (m_input != nullptr || endpointId.empty()))
+            if (midiapp::EndpointIdsMatch(winrt::hstring{ endpointId }, winrt::hstring{ m_inputEndpointId }) && (m_inputOpen || endpointId.empty()))
             {
                 return;
             }
 
-            StopListening();
+            // a later choice replaces one still opening
+            m_inputEndpointId.clear();
+            m_inputOpen = false;
 
-            if (endpointId.empty() || !EnsureSession())
-            {
-                return;
-            }
-
-            auto connection = m_session.CreateEndpointConnection(endpointId);
-
-            if (connection == nullptr)
-            {
-                return;
-            }
-
-            auto const frequency = static_cast<double>(midi2::MidiClock::TimestampFrequency());
-
-            // the service calls from its own thread: read the word there, and hand it to the UI
-            // thread without waiting
-            m_inputToken = connection.MessageReceived(
-                [weak = weak_from_this(), queue = m_queue, frequency](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
-                {
-                    try
-                    {
-                        auto const message = ::midicalc::ReadInputMessage(args.PeekFirstWord());
-
-                        if (!message)
-                        {
-                            return;
-                        }
-
-                        auto const seconds = frequency > 0.0 ? static_cast<double>(args.Timestamp()) / frequency : 0.0;
-
-                        queue.TryEnqueue([weak, value = *message, seconds]()
-                            {
-                                if (auto output = weak.lock())
-                                {
-                                    output->Deliver(value, seconds);
-                                }
-                            });
-                    }
-                    CATCH_LOG()
-                });
-
-            if (!connection.Open())
-            {
-                connection.MessageReceived(m_inputToken);
-                m_session.DisconnectEndpointConnection(connection.ConnectionId());
-                return;
-            }
-
-            m_input = connection;
-            m_inputEndpointId = endpointId;
+            ListenToAsync(endpointId, ++m_listenGeneration);
         }
         CATCH_LOG()
     }
 
-    void MidiOutput::StopListening() noexcept
+    _Use_decl_annotations_
+    winrt::fire_and_forget MidiOutput::ListenToAsync(std::wstring endpointId, uint64_t generation)
     {
         try
         {
-            if (m_input != nullptr)
-            {
-                m_input.MessageReceived(m_inputToken);
+            auto const weak = weak_from_this();
+            auto const queue = m_queue;
+            auto const opened = std::make_shared<bool>(false);
 
-                if (m_session != nullptr)
+            co_await QueueServiceWork([endpointId, weak, queue, opened](ServiceState& service)
                 {
-                    m_session.DisconnectEndpointConnection(m_input.ConnectionId());
-                }
+                    StopListening(service);
 
-                m_input = nullptr;
+                    if (endpointId.empty() || !EnsureSession(service))
+                    {
+                        return;
+                    }
+
+                    auto connection = service.Session.CreateEndpointConnection(endpointId);
+
+                    if (connection == nullptr)
+                    {
+                        return;
+                    }
+
+                    auto const frequency = static_cast<double>(midi2::MidiClock::TimestampFrequency());
+
+                    // the service calls from its own thread: read the word there, and hand it to the UI
+                    // thread without waiting
+                    auto const token = connection.MessageReceived(
+                        [weak, queue, frequency](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
+                        {
+                            try
+                            {
+                                auto const message = ::midicalc::ReadInputMessage(args.PeekFirstWord());
+
+                                if (!message)
+                                {
+                                    return;
+                                }
+
+                                auto const seconds = frequency > 0.0 ? static_cast<double>(args.Timestamp()) / frequency : 0.0;
+
+                                queue.TryEnqueue([weak, value = *message, seconds]()
+                                    {
+                                        if (auto output = weak.lock())
+                                        {
+                                            output->Deliver(value, seconds);
+                                        }
+                                    });
+                            }
+                            CATCH_LOG()
+                        });
+
+                    if (!connection.Open())
+                    {
+                        connection.MessageReceived(token);
+                        service.Session.DisconnectEndpointConnection(connection.ConnectionId());
+                        return;
+                    }
+
+                    service.Input = connection;
+                    service.InputToken = token;
+                    *opened = true;
+                });
+
+            auto const output = weak.lock();
+
+            if (output == nullptr || output->m_listenGeneration != generation)
+            {
+                // closed, or a later ListenTo is already queued and stops this connection first
+                co_return;
             }
 
-            m_inputEndpointId.clear();
+            if (*opened)
+            {
+                output->m_inputEndpointId = endpointId;
+                output->m_inputOpen = true;
+            }
+        }
+        CATCH_LOG()
+    }
+
+    _Use_decl_annotations_
+    void MidiOutput::StopListening(ServiceState& service) noexcept
+    {
+        try
+        {
+            if (service.Input != nullptr)
+            {
+                service.Input.MessageReceived(service.InputToken);
+                service.InputToken = {};
+
+                if (service.Session != nullptr)
+                {
+                    service.Session.DisconnectEndpointConnection(service.Input.ConnectionId());
+                }
+
+                service.Input = nullptr;
+            }
         }
         CATCH_LOG()
     }
@@ -407,11 +471,35 @@ namespace midimultitool
         CATCH_LOG()
     }
 
+    _Use_decl_annotations_
+    void MidiOutput::CloseService(ServiceState& service) noexcept
+    {
+        StopListening(service);
+
+        try
+        {
+            if (service.Session != nullptr)
+            {
+                if (service.Connection != nullptr)
+                {
+                    service.Session.DisconnectEndpointConnection(service.Connection.ConnectionId());
+                    service.Connection = nullptr;
+                }
+
+                service.Session.Close();
+                service.Session = nullptr;
+            }
+        }
+        CATCH_LOG()
+    }
+
     void MidiOutput::Close() noexcept
     {
         try
         {
-            StopListening();
+            ++m_listenGeneration;
+            m_inputEndpointId.clear();
+            m_inputOpen = false;
 
             if (m_watcher != nullptr)
             {
@@ -422,17 +510,11 @@ namespace midimultitool
                 m_watcher = nullptr;
             }
 
-            if (m_session != nullptr)
-            {
-                if (m_connection != nullptr)
+            // after anything still queued, and off the UI thread like the rest
+            QueueServiceWork([](ServiceState& service)
                 {
-                    m_session.DisconnectEndpointConnection(m_connection.ConnectionId());
-                    m_connection = nullptr;
-                }
-
-                m_session.Close();
-                m_session = nullptr;
-            }
+                    CloseService(service);
+                });
         }
         CATCH_LOG()
     }

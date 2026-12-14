@@ -358,7 +358,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     _Use_decl_annotations_
@@ -378,7 +378,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -462,7 +462,7 @@ namespace winrt::midiloopbacksetup::implementation
                 },
                 extra);
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to open the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the settings.")
     }
 
     _Use_decl_annotations_
@@ -490,7 +490,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to change pages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change pages.")
     }
 
     void MainWindow::ShowLoopbackPage(bool const showLoopbacks) noexcept
@@ -651,7 +651,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             m_refreshTimer.Start();
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to start the refresh timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the refresh timer.")
     }
 
     void MainWindow::StopRefreshTimer() noexcept
@@ -825,7 +825,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             SelectUsablePageOnce(snapshot);
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to show the current set of loopbacks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the current set of loopbacks.")
     }
 
     // Basic loopbacks lead because that is the familiar kind, but landing on a page whose
@@ -899,7 +899,7 @@ namespace winrt::midiloopbacksetup::implementation
                 MainNavigation().SelectedItem(BasicLoopbacksNavigationItem().as<foundation::IInspectable>());
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to choose the opening page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the opening page.")
     }
 
     void MainWindow::ApplyLoopbacks(ServiceSnapshot const& snapshot) noexcept
@@ -1028,7 +1028,7 @@ namespace winrt::midiloopbacksetup::implementation
             NoLoopbacksText().Visibility(
                 m_loopbacks.Size() == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to show the current loopbacks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the current loopbacks.")
     }
 
     void MainWindow::ApplyBasicLoopbacks(ServiceSnapshot const& snapshot) noexcept
@@ -1133,7 +1133,7 @@ namespace winrt::midiloopbacksetup::implementation
             NoBasicLoopbacksText().Visibility(
                 m_basicLoopbacks.Size() == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to show the current basic loopbacks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the current basic loopbacks.")
     }
 
     _Use_decl_annotations_
@@ -1296,6 +1296,6 @@ namespace winrt::midiloopbacksetup::implementation
                 }
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to update the list of loopbacks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the list of loopbacks.")
     }
 }

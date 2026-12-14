@@ -75,7 +75,7 @@ namespace winrt::midi2monitor::implementation
 
             RefreshEndpointList();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
     }
 
     void MainWindow::StopEndpointWatcher() noexcept
@@ -94,7 +94,7 @@ namespace winrt::midi2monitor::implementation
             m_watcher.Stop();
             m_watcher = nullptr;
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
     }
 
     void MainWindow::RefreshEndpointList() noexcept
@@ -176,7 +176,7 @@ namespace winrt::midi2monitor::implementation
                 RefreshSourcesList();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
     }
 
     winrt::hstring MainWindow::SelectedEndpointDeviceId() noexcept
@@ -190,7 +190,7 @@ namespace winrt::midi2monitor::implementation
                 return choice.EndpointDeviceId();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the selected endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected endpoint.")
 
         return {};
     }
@@ -204,7 +204,7 @@ namespace winrt::midi2monitor::implementation
                 return static_cast<uint8_t>(std::clamp(choice.Value(), 0, 16));
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the selected group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected group.")
 
         return 0;
     }
@@ -218,7 +218,7 @@ namespace winrt::midi2monitor::implementation
                 return static_cast<uint8_t>(std::clamp(choice.Value(), 0, 16));
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the selected channel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected channel.")
 
         return 0;
     }
@@ -238,7 +238,7 @@ namespace winrt::midi2monitor::implementation
             UpdateCommandStates();
             SaveSimpleSelection();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to handle the endpoint selection change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the endpoint selection change.")
     }
 
     _Use_decl_annotations_
@@ -256,7 +256,7 @@ namespace winrt::midi2monitor::implementation
             UpdateWindowTitle();
             SaveSimpleSelection();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to handle the group selection change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the group selection change.")
     }
 
     _Use_decl_annotations_
@@ -272,7 +272,7 @@ namespace winrt::midi2monitor::implementation
             ApplyFilterToPipeline();
             SaveSimpleSelection();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to handle the channel selection change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the channel selection change.")
     }
 
     void MainWindow::RefreshGroupList() noexcept
@@ -380,7 +380,7 @@ namespace winrt::midi2monitor::implementation
                 StartMonitoring();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to refresh the group list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the group list.")
     }
 
     _Use_decl_annotations_
@@ -396,7 +396,7 @@ namespace winrt::midi2monitor::implementation
                 }
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to locate the group choice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to locate the group choice.")
 
         // fall back to "All groups"
         return 0;
@@ -491,7 +491,7 @@ namespace winrt::midi2monitor::implementation
             // re-evaluates whenever the selection changes and would make it visible again.
             panel.Children().RemoveAt(imageIndex);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to lay out the endpoint list item.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the endpoint list item.")
     }
 
     _Use_decl_annotations_
@@ -544,7 +544,7 @@ namespace winrt::midi2monitor::implementation
                 endpointName = choice.DisplayName();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the selected endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected endpoint.")
 
         if (endpointId.empty())
         {
@@ -595,12 +595,12 @@ namespace winrt::midi2monitor::implementation
         }
         catch (winrt::hresult_error const& ex)
         {
-            MIDI_MONITOR_LOG_HRESULT_EXCEPTION(ex, L"hresult error opening the MIDI connection.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"hresult error opening the MIDI connection.");
             failureBodyKey = L"ConnectionOpenFailedBody";
         }
         catch (...)
         {
-            MIDI_MONITOR_LOG_GENERAL_EXCEPTION(L"Exception opening the MIDI connection.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Exception opening the MIDI connection.");
             failureBodyKey = L"ConnectionOpenFailedBody";
         }
 
@@ -670,12 +670,12 @@ namespace winrt::midi2monitor::implementation
 
             m_pipeline.CaptureEnabled(true);
 
-            MIDI_MONITOR_LOG_INFO(L"Monitoring started.");
+            MIDIAPP_LOG_INFO(L"Monitoring started.");
 
             UpdateCommandStates();
             UpdateWindowTitle();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to finish starting monitoring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish starting monitoring.")
     }
 
     _Use_decl_annotations_
@@ -712,7 +712,7 @@ namespace winrt::midi2monitor::implementation
                 session = nullptr;
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to tear down the MIDI connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to tear down the MIDI connection.")
     }
 
     _Use_decl_annotations_
@@ -754,7 +754,7 @@ namespace winrt::midi2monitor::implementation
             UpdateCommandStates();
             UpdateWindowTitle();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to stop monitoring cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop monitoring cleanly.")
     }
 
     void MainWindow::UpdateCommandStates() noexcept
@@ -804,7 +804,7 @@ namespace winrt::midi2monitor::implementation
                         .Lookup(winrt::box_value(L"AccentButtonStyle")).as<xaml::Style>());
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the command states.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the command states.")
     }
 
     void MainWindow::UpdateCaptureButtonLayout() noexcept
@@ -845,7 +845,7 @@ namespace winrt::midi2monitor::implementation
                 controls::Grid::SetColumnSpan(button, 1);
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to reposition the capture button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reposition the capture button.")
     }
 
     void MainWindow::UpdateWindowTitle() noexcept
@@ -870,7 +870,7 @@ namespace winrt::midi2monitor::implementation
             Title(title);
             AppTitleTextBlock().Text(title);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the window title.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the window title.")
     }
 
     winrt::hstring MainWindow::DescribeSelectedGroup() noexcept
@@ -887,7 +887,7 @@ namespace winrt::midi2monitor::implementation
             midi2::MidiGroup const group{ static_cast<uint8_t>(groupNumber - 1) };
             return group.ToString();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to describe the selected group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the selected group.")
 
         return {};
     }
@@ -905,7 +905,7 @@ namespace winrt::midi2monitor::implementation
 
             return res::FormatString(L"ChannelChoiceFormat", static_cast<int32_t>(channelNumber));
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to describe the selected channel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the selected channel.")
 
         return {};
     }

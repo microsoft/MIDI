@@ -1,0 +1,69 @@
+{
+  "script": "scale.js",
+  "host": "patchbay",
+  "checking": true,
+  "names": {
+    "run": ["level"],
+    "shared": ["level", "read", "atSeven", "atSixteen", "atMessageScale", "sameAsValue", "sameAtMessageScale", "sameAsController"]
+  },
+  "cases": [
+    {
+      "name": "A velocity stored from a MIDI 1.0 note reads as its own number, and matches a MIDI 1.0 note's velocity",
+      "shared": { "level": { "raw": 64, "range": 127, "kind": "velocity" } },
+      "in": [ { "words": ["20903C40"] } ],
+      "sharedAfter": { "read": 64, "atSeven": 64, "atSixteen": 32768, "sameAsValue": 1, "sameAtMessageScale": 1 }
+    },
+    {
+      "name": "A velocity stored from a MIDI 2.0 note doesn't match a MIDI 1.0 velocity directly, but does through midi.readAt",
+      "shared": { "level": { "raw": 32768, "range": 65535, "kind": "velocity" } },
+      "in": [ { "words": ["20903C40"] } ],
+      "sharedAfter": { "read": 32768, "atSeven": 64, "atSixteen": 32768, "atMessageScale": 64, "sameAsValue": 0, "sameAtMessageScale": 1 }
+    },
+    {
+      "name": "A velocity stored from a MIDI 1.0 note matches a MIDI 2.0 velocity through midi.readAt",
+      "shared": { "level": { "raw": 64, "range": 127, "kind": "velocity" } },
+      "in": [ { "words": ["40903C00", "80000000"] } ],
+      "sharedAfter": { "read": 64, "atMessageScale": 32768, "sameAsValue": 0, "sameAtMessageScale": 1 }
+    },
+    {
+      "name": "A scaled controller value reads as its own number",
+      "shared": { "level": { "raw": 64, "range": 127, "kind": "value" } },
+      "in": [ { "words": ["20B00740"] } ],
+      "sharedAfter": { "read": 64, "sameAsValue": 1, "sameAsController": 0 }
+    },
+    {
+      "name": "A plain controller number compares with m.controller",
+      "shared": { "level": 7 },
+      "in": [ { "words": ["20B00740"] } ],
+      "sharedAfter": { "read": 7, "atSeven": 7, "atSixteen": 7, "sameAsController": 1, "sameAsValue": 0 }
+    },
+    {
+      "name": "A percent always reads on the 32-bit scale",
+      "shared": { "level": { "raw": 5000, "range": 10000, "kind": "percent" } },
+      "in": [ { "words": ["20B00740"] } ],
+      "sharedAfter": { "read": 2147483648 }
+    },
+    {
+      "name": "Unset reads as undefined, and writing undefined leaves the value unset",
+      "in": [ { "words": ["20903C40"] } ],
+      "sharedAfter": { "level": null, "read": null, "atSeven": null, "sameAsValue": 0 }
+    },
+    {
+      "name": "Zero is set, not unset",
+      "shared": { "level": 0 },
+      "in": [ { "words": ["20903C40"] } ],
+      "sharedAfter": { "level": 0, "read": 0, "atSeven": 0, "atSixteen": 0, "sameAsValue": 0 }
+    },
+    {
+      "name": "A script's write replaces a scaled value with a plain one",
+      "shared": { "level": { "raw": 64, "range": 127, "kind": "velocity" }, "read": { "raw": 1, "range": 127, "kind": "velocity" } },
+      "in": [ { "words": ["20903C40"] } ],
+      "sharedAfter": { "level": { "raw": 64, "range": 127, "kind": "velocity" }, "read": 64 }
+    },
+    {
+      "name": "A forward keeps a run value's scale and kind, even on a message of a different kind",
+      "in": [ { "words": ["20B00740"], "run": { "level": { "raw": 64, "range": 127, "kind": "velocity" } } } ],
+      "out": [ { "output": 0, "words": ["20B00740"], "run": { "level": { "raw": 64, "range": 127, "kind": "velocity" } } } ]
+    }
+  ]
+}

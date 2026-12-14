@@ -10,6 +10,8 @@
 #include "ReportViewerWindow.xaml.h"
 
 #include "BackgroundWork.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 #include "ProcessRunner.h"
 #include "ReportFile.h"
 #include "StringResources.h"
@@ -47,7 +49,7 @@ namespace winrt::miditroubleshooter::implementation
             {
                 box.Select(static_cast<int32_t>(box.Text().size()), 0);
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to scroll a report to the end.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to scroll a report to the end.")
         }
 
         void ShowArrivedOutput(_Inout_ LiveReportOutput& live, _In_ controls::TextBox const& box) noexcept
@@ -79,7 +81,7 @@ namespace winrt::miditroubleshooter::implementation
 
                 ScrollToEnd(box);
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a report as it arrives.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show a report as it arrives.")
         }
 
         // Windows ends a crashed program with its exception status, and those all have the top bit set.
@@ -93,33 +95,10 @@ namespace winrt::miditroubleshooter::implementation
             try
             {
                 // UTF-8 with a byte order mark, which is what the WinRT file writer produced
-                auto const required = ::WideCharToMultiByte(
-                    CP_UTF8, 0, contents.c_str(), static_cast<int>(contents.size()), nullptr, 0, nullptr, nullptr);
+                std::string utf8{ "\xEF\xBB\xBF" };
+                utf8 += midiapp::WideToUtf8(contents);
 
-                std::string utf8{};
-
-                if (required > 0)
-                {
-                    utf8.resize(static_cast<size_t>(required));
-
-                    ::WideCharToMultiByte(
-                        CP_UTF8, 0, contents.c_str(), static_cast<int>(contents.size()),
-                        utf8.data(), required, nullptr, nullptr);
-                }
-
-                std::ofstream stream{ path, std::ios::binary | std::ios::trunc };
-
-                if (!stream.is_open())
-                {
-                    return false;
-                }
-
-                constexpr char byteOrderMark[]{ '\xEF', '\xBB', '\xBF' };
-
-                stream.write(byteOrderMark, sizeof(byteOrderMark));
-                stream.write(utf8.data(), static_cast<std::streamsize>(utf8.size()));
-
-                return stream.good();
+                return midiapp::WriteFileBytes(path, utf8).Succeeded();
             }
             catch (...)
             {
@@ -433,7 +412,7 @@ namespace winrt::miditroubleshooter::implementation
                 statusText.Text(res::GetString(L"DiagnosticsComplete"));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to run a diagnostics report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run a diagnostics report.")
     }
 
     void MainWindow::UpdateDiagnosticsCursor() noexcept
@@ -459,7 +438,7 @@ namespace winrt::miditroubleshooter::implementation
             MidiDiagOutputBox().IsHitTestVisible(!m_midiDiagRunning);
             MidiKsInfoOutputBox().IsHitTestVisible(!m_midiKsInfoRunning);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the pointer on the diagnostics page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the pointer on the diagnostics page.")
     }
 
     _Use_decl_annotations_
@@ -471,7 +450,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             MidiDiagStatusText().Text(res::GetString(L"DiagnosticsCopied"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to report the copy.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report the copy.")
     }
 
     _Use_decl_annotations_
@@ -483,7 +462,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             MidiKsInfoStatusText().Text(res::GetString(L"DiagnosticsCopied"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to report the copy.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report the copy.")
     }
 
     _Use_decl_annotations_
@@ -553,7 +532,7 @@ namespace winrt::miditroubleshooter::implementation
 
             MidiDiagStatusText().Text(res::GetString(L"DiagnosticsZipFailed"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to save the report as a zip file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the report as a zip file.")
     }
 
     // The report this page just ran, when there is one. Otherwise a report file the customer
@@ -604,7 +583,7 @@ namespace winrt::miditroubleshooter::implementation
 
             ShowReportViewer(std::move(loaded));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a report in the viewer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a report in the viewer.")
     }
 
     _Use_decl_annotations_
@@ -640,7 +619,7 @@ namespace winrt::miditroubleshooter::implementation
             viewer->ShowReport(std::move(report));
             viewer->BringToFront();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open the report viewer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the report viewer.")
     }
 
     // Offered when mididiag found the service stuck. A dump taken now shows the developers where
@@ -706,7 +685,7 @@ namespace winrt::miditroubleshooter::implementation
 
             banner.IsOpen(true);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to save a memory dump of the MIDI service.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save a memory dump of the MIDI service.")
     }
 
     _Use_decl_annotations_
@@ -739,8 +718,8 @@ namespace winrt::miditroubleshooter::implementation
                 co_return;
             }
 
-            MIDI_TSHOOT_LOG_WARNING(L"Unable to write the report file.");
+            MIDIAPP_LOG_WARNING(L"Unable to write the report file.");
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to save the report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the report.")
     }
 }

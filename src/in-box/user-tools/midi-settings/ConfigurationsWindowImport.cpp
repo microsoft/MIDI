@@ -101,7 +101,7 @@ namespace winrt::midisettings::implementation
 
             ApplyWorkState();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the Import page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the Import page.")
     }
 
     void ConfigurationsWindow::ResetImport() noexcept
@@ -125,7 +125,7 @@ namespace winrt::midisettings::implementation
             ImportDoneStatusBar().IsOpen(false);
             ImportRestartBar().IsOpen(false);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to put the Import page back.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the Import page back.")
     }
 
     foundation::IAsyncAction ConfigurationsWindow::OpenPackageAsync(std::wstring path)
@@ -214,7 +214,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to open a configuration package.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to open a configuration package.");
         }
     }
 
@@ -238,7 +238,7 @@ namespace winrt::midisettings::implementation
 
             co_await OpenPackageAsync(path);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to choose a package.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a package.")
     }
 
     _Use_decl_annotations_
@@ -262,7 +262,7 @@ namespace winrt::midisettings::implementation
                 args.AcceptedOperation(datatransfer::DataPackageOperation::None);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to accept a dropped file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to accept a dropped file.")
     }
 
     _Use_decl_annotations_
@@ -302,7 +302,7 @@ namespace winrt::midisettings::implementation
                 }
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to open a dropped package.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a dropped package.")
     }
 
     _Use_decl_annotations_
@@ -318,7 +318,7 @@ namespace winrt::midisettings::implementation
             ResetImport();
             ShowImportPanel(ImportPanel::Start);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to cancel an import.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to cancel an import.")
     }
 
     _Use_decl_annotations_
@@ -409,7 +409,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to import a package.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to import a package.");
         }
     }
 
@@ -490,7 +490,7 @@ namespace winrt::midisettings::implementation
 
             UndoImportButton().Visibility(m_importUndone ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show what the import did.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what the import did.")
     }
 
     _Use_decl_annotations_
@@ -673,7 +673,7 @@ namespace winrt::midisettings::implementation
             // where the restart is offered until it happens
             SelectPage(L"configurations");
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to finish an import.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish an import.")
     }
 
     _Use_decl_annotations_
@@ -766,7 +766,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to undo an import.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to undo an import.");
         }
     }
 }

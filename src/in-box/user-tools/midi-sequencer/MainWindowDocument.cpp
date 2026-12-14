@@ -16,6 +16,7 @@
 #include "SequenceSerializer.h"
 #include "StandardMidiFileBridge.h"
 #include "StringResources.h"
+#include "SettingsView.h"
 
 #include "midi_file_smf_reader.h"
 
@@ -30,98 +31,6 @@ namespace winrt::midisequencer::implementation
         // A sequence file is JSON text; far above anything a person makes, and still finite.
         constexpr uint64_t MaximumSequenceFileBytes = 512ull * 1024 * 1024;
         constexpr uint64_t MaximumClipFileBytes = 256ull * 1024 * 1024;
-
-        _Use_decl_annotations_
-        bool ReadAllBytes(std::wstring const& path, std::vector<uint8_t>& bytes, uint64_t maximum) noexcept
-        {
-            try
-            {
-                wil::unique_hfile file{ ::CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
-
-                if (!file)
-                {
-                    return false;
-                }
-
-                LARGE_INTEGER size{};
-
-                if (!::GetFileSizeEx(file.get(), &size) || size.QuadPart < 0 || static_cast<uint64_t>(size.QuadPart) > maximum)
-                {
-                    return false;
-                }
-
-                bytes.resize(static_cast<size_t>(size.QuadPart));
-                size_t offset{ 0 };
-
-                while (offset < bytes.size())
-                {
-                    DWORD read{ 0 };
-                    auto const chunk = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 16u * 1024 * 1024));
-
-                    if (!::ReadFile(file.get(), bytes.data() + offset, chunk, &read, nullptr) || read == 0)
-                    {
-                        return false;
-                    }
-
-                    offset += read;
-                }
-
-                return true;
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-
-        // Written beside the file, then swapped in, so a crash part way never leaves half a file.
-        _Use_decl_annotations_
-        bool WriteAllBytes(std::wstring const& path, void const* data, size_t size) noexcept
-        {
-            try
-            {
-                auto const temporary = path + L".saving";
-
-                {
-                    wil::unique_hfile file{ ::CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr) };
-
-                    if (!file)
-                    {
-                        return false;
-                    }
-
-                    auto const* bytes = static_cast<uint8_t const*>(data);
-                    size_t offset{ 0 };
-
-                    while (offset < size)
-                    {
-                        DWORD written{ 0 };
-                        auto const chunk = static_cast<DWORD>(std::min<size_t>(size - offset, 16u * 1024 * 1024));
-
-                        if (!::WriteFile(file.get(), bytes + offset, chunk, &written, nullptr) || written == 0)
-                        {
-                            return false;
-                        }
-
-                        offset += written;
-                    }
-
-                    ::FlushFileBuffers(file.get());
-                }
-
-                if (!::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-                {
-                    ::DeleteFileW(temporary.c_str());
-                    return false;
-                }
-
-                return true;
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
 
         _Use_decl_annotations_
         std::wstring FileStem(std::wstring const& path)
@@ -200,57 +109,9 @@ namespace winrt::midisequencer::implementation
 
     using namespace documentfiles;
 
-    namespace
-    {
-        // Whether a folder is there, without waiting long on a share that's gone, which can take
-        // a minute to say so. A share that doesn't answer in time counts as gone. Never throws:
-        // std::filesystem::exists does for a share that's been removed, which took the file
-        // dialogs with it.
-        bool FolderIsThere(_In_ std::wstring const& folder) noexcept
-        {
-            try
-            {
-                if (folder.empty())
-                {
-                    return false;
-                }
-
-                auto const drive = folder.size() >= 2 && folder[1] == L':' ? folder.substr(0, 2) + L"\\" : std::wstring{};
-                auto const network = folder.starts_with(L"\\\\") || (!drive.empty() && ::GetDriveTypeW(drive.c_str()) == DRIVE_REMOTE);
-
-                if (!network)
-                {
-                    std::error_code error{};
-                    return std::filesystem::is_directory(folder, error);
-                }
-
-                auto const answer = std::make_shared<std::promise<bool>>();
-                auto there = answer->get_future();
-
-                std::thread([answer, folder]()
-                {
-                    try
-                    {
-                        std::error_code error{};
-                        answer->set_value(std::filesystem::is_directory(folder, error));
-                    }
-                    catch (...)
-                    {
-                    }
-                }).detach();
-
-                return there.wait_for(std::chrono::milliseconds{ 1500 }) == std::future_status::ready && there.get();
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-    }
-
     // ---------------------------------------------------------------- new and open
 
-    void MainWindow::NewDocument() noexcept
+    seq::CommandResult MainWindow::NewDocument() noexcept
     {
         try
         {
@@ -275,12 +136,13 @@ namespace winrt::midisequencer::implementation
             doc.Clips.push_back(std::move(clip));
 
             seq::NormalizeSequence(doc);
-            ShowNewDocument(std::move(doc));
+            return SwitchSong(seq::SongSource::New, std::move(doc), std::wstring{}, seq::SequenceReadResult{});
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a new sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a new sequence.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Creating the sequence threw.");
     }
 
-    void MainWindow::OpenSample() noexcept
+    seq::CommandResult MainWindow::OpenSample() noexcept
     {
         try
         {
@@ -329,59 +191,331 @@ namespace winrt::midisequencer::implementation
                 synth = seq::EndpointDirectory::MakeRef(found->Live);
             }
 
-            ShowNewDocument(seq::MakeSampleSequence(text, synth));
+            return SwitchSong(seq::SongSource::Sample, seq::MakeSampleSequence(text, synth), std::wstring{}, seq::SequenceReadResult{});
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the sample sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the sample sequence.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Opening the sample threw.");
     }
 
-    _Use_decl_annotations_
-    void MainWindow::ShowNewDocument(seq::Sequence doc) noexcept
+    void MainWindow::EnsureSongReplacementSubscriptions()
+    {
+        if (m_songReplacementSubscribed)
+        {
+            return;
+        }
+
+        // Install all the consumers together, before the first switch can change the document.
+        // Weak references keep these subscriptions from keeping the window alive.
+        seq::SongReplacedNotifier subscribers{};
+        auto const weak = get_weak();
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->RebuildLayout();
+            }
+        });
+
+        // Publication belongs to the application, not to any view subscription.
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->Publish();
+            }
+        });
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->OpenFirstClipInEditor();
+                strong->RebuildHeaders();
+            }
+        });
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->RefreshMixer();
+            }
+        });
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                // Keep an open Event list window and its filters, but replace its song snapshot now.
+                strong->RefreshEventList();
+            }
+        });
+
+        // Connection preparation also stays application-owned, in its existing order.
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                auto const fromFile = seq::SongComesFromFile(replaced.Source);
+
+                if (fromFile)
+                {
+                    strong->PrepareConnectionsAsync();
+                }
+                else
+                {
+                    strong->RefreshEndpoints();
+                }
+            }
+        });
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->UpdateTitle();
+                strong->UpdateSavedState();
+                strong->UpdateUndoButtons();
+
+                if (!seq::SongComesFromFile(replaced.Source))
+                {
+                    strong->UpdateTransport();
+                }
+
+                // The toolbar displays, Mixer values and the existing Stage view.
+                strong->UpdateDisplays(0);
+            }
+        });
+
+        m_songReplaced = std::move(subscribers);
+        m_songReplacementSubscribed = true;
+    }
+
+    seq::CommandResult MainWindow::PrepareSongTransition() noexcept
     {
         try
         {
-            m_doc = std::move(doc);
-            m_path.clear();
-            m_dirty = false;
-            m_readOnly = false;
-            m_savedAt.reset();
-            m_autosaved = false;
-            m_undo.Clear();
-            m_selectedTrackId.clear();
-            m_selectedTrackIds.clear();
-            m_selectionAnchorId.clear();
-            m_selectedPlacement = SIZE_MAX;
-            m_wantsDefaultDestination = true;
+            auto const owner = get_strong();
+            if (m_closing)
+            {
+                return seq::CommandCanceled(seq::CanceledReason::Closing);
+            }
+
+            auto result = m_sequencerSettingsPages ?
+                m_sequencerSettingsPages->FinishColorEdit(true) : seq::CommandDone();
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (result.IsDone())
+            {
+                result = seq::PrepareSongTransition(
+                    [this]() { return TryFinishEventListEdits(); },
+                    [this]() { return TryFinishMixerEdits(); });
+            }
+            if (result.IsDone()) { result = TryFinishClipEditorEdits(); }
+            if (!result.IsDone())
+            {
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.prepareTransition", result).c_str());
+                ShowMessage(res::GetString(result.MessageKey));
+                result.MessageShown = true;
+            }
+            return result;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish pending song edits.")
+
+        try
+        {
+            return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"song.prepareTransition threw");
+        }
+        catch (...)
+        {
+            return seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+        }
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::SwitchSong(seq::SongSource source, seq::Sequence doc, std::wstring const& path, seq::SequenceReadResult const& result) noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const switchingDocument = m_document.Id();
+            auto const fromFile = seq::SongComesFromFile(source);
+
+            if (fromFile && !result.Succeeded())
+            {
+                // A file from a newer version has its own message and its own command failure, so
+                // a caller can tell it from a file that isn't a sequence.
+                auto const newer = result.Status == seq::SequenceReadStatus::NewerFormat;
+                ShowMessage(res::FormatString(newer ? L"NewerSequenceFileOneFormat" : L"OpenNotASequenceFormat", FileStem(path)));
+
+                auto failed = seq::CommandFailed(newer ? L"CommandFailedOpenNewerFormat" : L"CommandFailedOpen", L"read status " + std::to_wstring(static_cast<int>(result.Status)));
+                MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"song.switch", failed).c_str());
+                return failed;
+            }
+
+            if (m_closing)
+            {
+                auto canceled = seq::CommandCanceled(seq::CanceledReason::Closing);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.switch", canceled).c_str());
+                return canceled;
+            }
+
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                return prepared;
+            }
+
+            EnsureSongReplacementSubscriptions();
+
+            // The caller has made the save decision. Cancel anything still pending before the
+            // old clip storage goes away, even when the next song happens to reuse its clip IDs.
+            if (m_generatorTextTimer != nullptr)
+            {
+                m_generatorTextTimer.Stop();
+            }
+
+            m_generatorTextPending.reset();
+            m_generatorTextClip.clear();
             m_mixerEdit = MixerEdit{};
+            CloseEditor();
+            ResetClipEditors();
+
+            if (auto const manager = m_dockManager.get())
+            {
+                auto const version = m_version;
+                auto const navigation = m_editorNavigation;
+                auto retired = RetireShellClipEditors();
+                if (m_closing) { retired = seq::CommandCanceled(seq::CanceledReason::Closing); }
+                else if (m_document.Id() != switchingDocument) { retired = seq::CommandStale(seq::StaleReason::DocumentChanged); }
+                else if (m_version != version) { retired = seq::CommandStale(seq::StaleReason::VersionChanged); }
+                else if (m_dockManager.get() != manager || m_editorNavigation != navigation)
+                {
+                    retired = seq::CommandCanceled(seq::CanceledReason::Superseded);
+                }
+                if (!retired.IsDone())
+                {
+                    MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.switch", retired).c_str());
+                    return retired;
+                }
+            }
+
+            auto const stopPlayback = [this]()
+            {
+                if (m_engine != nullptr)
+                {
+                    m_engine->Stop();
+                    ForgetPlaybackState();
+                }
+            };
+
+            // Playback stops before a song from a file goes in, and after the old song's state is
+            // cleared for a new song or the sample. Both are the order each has always had.
+            if (fromFile)
+            {
+                stopPlayback();
+
+                if (doc.Name.empty())
+                {
+                    doc.Name = FileStem(path);
+                }
+            }
+
+            // A new DocumentId, ids for its placements, a clean history and saved state, and a new
+            // version (AppDocument::Replace). A file from a newer version is marked, which changes
+            // how it's saved.
+            auto const before = m_document.Id();
+            ReleaseStageControls();
+            ReleaseMixerControls();
+            m_document.Replace(std::move(doc), fromFile ? path : std::wstring{}, fromFile && result.FromNewerVersion);
+
+            CompletePendingSave(seq::CommandStale(seq::StaleReason::DocumentChanged));
+
+            // A setlist's tempo is for the song it opened (MainWindowSetlist.cpp), which sets it after this.
+            m_setlistTempo = 0;
+            ForgetLiveControls();
+            ForgetStateRecalls();
+
+            // A new song's first track plays to the synth once it's found. A song from a file keeps
+            // the destinations it has.
+            m_wantsDefaultDestination = !fromFile;
+
+            // Nothing from the old song stays selected, the Ctrl selection and the launcher's slot
+            // included (AppSelection::Clear). A mixer change that wasn't kept is dropped, not applied
+            // to the new song.
+            m_selection.Clear();
+            m_selectionBeforeEdit.reset();
             m_automationArmed.clear();
             m_mixerTrackIds.clear();
-            ++m_version;
 
-            if (m_engine != nullptr)
+            // Tracks the old song's import left waiting for the synth aren't in this one.
+            m_awaitingSynth.clear();
+
+            if (!fromFile)
             {
-                m_engine->Stop();
-                ForgetPlaybackState();
+                stopPlayback();
             }
 
             m_position = 0;
             m_scrollX = 0;
             m_scrollY = 0;
 
-            RebuildLayout();
-            Publish();
-            OpenFirstClipInEditor();
-            RebuildHeaders();
-            RefreshMixer();
+            auto const failed = m_songReplaced.Raise(seq::SongReplaced{ before, m_document.Id(), source });
 
-            // Put the synth on the new tracks straight away when it's already been found.
-            RefreshEndpoints();
+            if (failed > 0)
+            {
+                MIDIAPP_LOG_WARNING((L"song.switch: " + std::to_wstring(failed) + L" listener(s) failed").c_str());
+            }
 
-            UpdateTitle();
-            UpdateSavedState();
-            UpdateUndoButtons();
-            UpdateTransport();
-            UpdateDisplays(0);
+            // A song that opens with two event lanes sending one message from a track plays them
+            // both, and says so unless something more important needs the message.
+            auto const collisions = TakeNewEventCollisions(true);
+
+            if (fromFile)
+            {
+                if (m_readOnly)
+                {
+                    ShowMessage(res::GetString(L"OpenedNewerVersion"));
+                }
+                else if (result.SkippedItems > 0)
+                {
+                    ShowMessage(res::FormatString(L"OpenedWithSkippedFormat", result.SkippedItems));
+                }
+                else
+                {
+                    ShowEventCollisions(collisions);
+                }
+
+                try
+                {
+                    seq::AppSettings::Current().LastFolder(std::filesystem::path{ path }.parent_path().wstring());
+                }
+                catch (...)
+                {
+                }
+
+                RememberRecentSequence(path);
+            }
+
+            if (failed > 0)
+            {
+                auto failure = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"song replaced, but a view could not refresh");
+                ShowMessage(res::GetString(failure.MessageKey));
+                return failure;
+            }
+
+            return seq::CommandDoneWithAdditions({}, {}, m_doc);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a new sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to replace the song.")
+
+        try
+        {
+            return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"song.switch threw");
+        }
+        catch (...)
+        {
+            return seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+        }
     }
 
     bool MainWindow::CanReplaceDocument() const noexcept
@@ -404,15 +538,15 @@ namespace winrt::midisequencer::implementation
 
                 m_selectedTrackId = track.Id;
                 m_selectedPlacement = 0;
-                OpenClipInEditor(track.Timeline.front().ClipId, track.Id);
+                OpenClipInEditor(track.Timeline.front().ClipId, track.Id, track.Timeline.front().RuntimeId);
                 return false;
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the first clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the first clip.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OpenInNewWindow(std::wstring const& path, bool sample) noexcept
+    seq::CommandResult MainWindow::OpenInNewWindow(std::wstring const& path, bool sample) noexcept
     {
         try
         {
@@ -421,7 +555,9 @@ namespace winrt::midisequencer::implementation
 
             if (length == 0 || length >= self.size())
             {
-                return;
+                LOG_LAST_ERROR();
+                ShowMessage(res::GetString(L"CommandFailedNewWindow"));
+                return seq::CommandFailed(L"CommandFailedNewWindow", L"Reading the executable path failed.");
             }
 
             self.resize(length);
@@ -436,84 +572,83 @@ namespace winrt::midisequencer::implementation
             info.lpParameters = arguments.empty() ? nullptr : arguments.c_str();
             info.nShow = SW_SHOWNORMAL;
 
-            ::ShellExecuteExW(&info);
+            if (!::ShellExecuteExW(&info))
+            {
+                LOG_LAST_ERROR();
+                ShowMessage(res::GetString(L"CommandFailedNewWindow"));
+                return seq::CommandFailed(L"CommandFailedNewWindow", L"ShellExecuteExW failed.");
+            }
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open another window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open another window.")
+        return seq::CommandFailed(L"CommandFailedNewWindow", L"Opening another window threw.");
     }
 
+    // A sequence file the person chose: the Open command, a recent sequence or a drop. A file from
+    // a newer version is found from its first bytes before anything touches the song that's open,
+    // so no pending edit of it is finished and no other window starts. Then pending edits are
+    // finished, and the file opens here or in a window of its own, as it always has.
     _Use_decl_annotations_
-    void MainWindow::OnNewClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    winrt::fire_and_forget MainWindow::OpenChosenSequenceAsync(std::wstring path, seq::CommandCompletion complete)
     {
+        auto strong = get_strong();
+
         try
         {
-            if (CanReplaceDocument())
-            {
-                NewDocument();
-            }
-            else
-            {
-                OpenInNewWindow(std::wstring{});
-            }
-        }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a new sequence.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnOpenSampleClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            if (CanReplaceDocument())
-            {
-                OpenSample();
-            }
-            else
-            {
-                OpenInNewWindow(std::wstring{}, true);
-            }
-        }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the sample sequence.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnOpenClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            auto const path = ShowFileDialog(false, std::wstring{}, {
-                { std::wstring{ res::GetString(L"FileTypeSequence") }, L"*.midisequence" },
-                { std::wstring{ res::GetString(L"FileTypeAllMidi") }, L"*.midisequence;*.mid;*.midi;*.kar;*.rmi;*.smf;*.midi2" },
-                { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" },
-                { std::wstring{ res::GetString(L"FileTypeMusicXml") }, L"*.musicxml;*.mxl;*.xml" },
-                { std::wstring{ res::GetString(L"FileTypeCapture") }, L"*.csv" } });
-
-            if (path.empty())
-            {
-                return;
-            }
-
+            auto const document = m_document.Id();
             auto const extension = std::filesystem::path{ path }.extension().wstring();
 
-            if (_wcsicmp(extension.c_str(), L".midisequence") != 0)
+            if (_wcsicmp(extension.c_str(), L".midisequence") == 0)
             {
-                ImportFile(path);
-                return;
+                auto newer{ false };
+
+                co_await ::midisequencer::RunOnBackgroundAsync([&]()
+                {
+                    newer = midiapp::FileStartsWithZipSignature(path);
+                });
+
+                if (m_closing || document != m_document.Id())
+                {
+                    complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandStale(seq::StaleReason::DocumentChanged));
+                    co_return;
+                }
+
+                if (newer)
+                {
+                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", FileStem(path)));
+
+                    auto failed = seq::CommandFailed(L"CommandFailedOpenNewerFormat", L"The sequence file is from a newer version.");
+                    failed.MessageShown = true;
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"file.open", failed).c_str());
+                    complete(std::move(failed));
+                    co_return;
+                }
+            }
+
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
+                co_return;
             }
 
             if (CanReplaceDocument())
             {
-                OpenFileAsync(path);
+                OpenFileAsync(path, complete);
             }
             else
             {
-                OpenInNewWindow(path);
+                complete(OpenInNewWindow(path));
             }
+            co_return;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a chosen sequence file.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Opening the chosen sequence threw."));
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::OpenFileAsync(std::wstring path)
+    winrt::fire_and_forget MainWindow::OpenFileAsync(std::wstring path, seq::CommandCompletion complete)
     {
         auto strong = get_strong();
 
@@ -524,152 +659,162 @@ namespace winrt::midisequencer::implementation
             if (_wcsicmp(extension.c_str(), L".midisequence") != 0)
             {
                 // A MIDI file from Explorer: a new sequence made from it.
-                ImportFile(path);
+                auto prepared = PrepareSongTransition();
+                if (!prepared.IsDone())
+                {
+                    complete(std::move(prepared));
+                    co_return;
+                }
+
+                ImportFile(path, complete);
                 co_return;
             }
 
-            std::vector<uint8_t> bytes{};
-            bool read{ false };
+            // A sequence file is read before the song that's open is touched: pending edits are
+            // finished only after the read says the file can replace it (below), so a file from a
+            // newer version changes nothing.
+            seq::Sequence doc{};
+            seq::SequenceReadResult result{};
+            bool parsed{ false };
 
-            co_await ::midisequencer::RunOnBackgroundAsync([&]() { read = ReadAllBytes(path, bytes, MaximumSequenceFileBytes); });
+            // Taken before the read, so that when it's done this open can tell whether it may
+            // still replace the song (SongSwitch.h).
+            auto const ticket = m_songOpens.Start(m_document.Id());
+
+            // Read and parsed away from the window, because a sequence file can be large
+            co_await ::midisequencer::RunOnBackgroundAsync([&]()
+            {
+                // A file from a newer version is recognized even when it's too big to read.
+                auto const read = seq::ReadSequenceFile(path, MaximumSequenceFileBytes, doc);
+
+                if (read.has_value())
+                {
+                    result = *read;
+                    parsed = true;
+                }
+            });
 
             // The window may have closed while the file was read.
             if (m_closing)
             {
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"file.open", seq::CommandCanceled(seq::CanceledReason::Closing)).c_str());
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                co_return;
+            }
+
+            // A file that couldn't be read, or a parse that threw, leaves a result that looks like
+            // a success, so it's checked apart
+            if (!parsed)
+            {
+                ShowMessage(res::FormatString(L"OpenFailedFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The sequence could not be read or parsed."));
+                co_return;
+            }
+
+            // Another open may have started, another song may be open, or this one may have been
+            // changed while the file was read. Its edits are kept rather than lost. Nothing waits
+            // between this check and the switch. A file that isn't a sequence changes nothing, so
+            // SwitchSong says so as it always has.
+            auto check = result.Succeeded() ? m_songOpens.Check(ticket, m_document.Id(), true) : seq::CommandDone();
+            if (result.Succeeded() && check.IsDone())
+            {
+                check = PrepareSongTransition();
+                if (check.IsDone())
+                {
+                    check = m_songOpens.Check(ticket, m_document.Id(), CanReplaceDocument());
+                }
+            }
+
+            if (!check.IsDone())
+            {
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"file.open", check).c_str());
+
+                // A newer open replaces the song instead, so there's nothing to say.
+                if (check.Status == seq::CommandStatus::Stale)
+                {
+                    ShowMessage(res::GetString(check.MessageKey));
+                }
+
+                complete(check);
+                co_return;
+            }
+
+            complete(SwitchSong(seq::SongSource::File, std::move(doc), path, result));
+            co_return;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a sequence file.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Opening the sequence threw."));
+    }
+
+    // ---------------------------------------------------------------- import
+
+    // Read and converted away from the window, because a Standard MIDI File can be large.
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::ImportStandardMidiFileAsync(std::wstring path, seq::CommandCompletion complete)
+    {
+        auto strong = get_strong();
+
+        try
+        {
+            auto const song = m_document.Id();
+            auto const fileName = std::filesystem::path{ path }.filename().wstring();
+            seq::ImportedStandardMidiFile imported{};
+            bool read{ false };
+
+            co_await ::midisequencer::RunOnBackgroundAsync([&]()
+            {
+                midifile::MidiSequence file{};
+
+                if (!midifile::ReadStandardMidiFile(path, file).Succeeded())
+                {
+                    return;
+                }
+
+                imported = seq::ImportStandardMidiFile(file, fileName);
+                read = true;
+            });
+
+            if (m_closing)
+            {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 co_return;
             }
 
             if (!read)
             {
-                ShowMessage(res::FormatString(L"OpenFailedFormat", FileStem(path)));
+                ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The Standard MIDI File could not be read."));
                 co_return;
             }
 
-            std::string_view utf8{ reinterpret_cast<char const*>(bytes.data()), bytes.size() };
-
-            // A byte order mark is allowed, and ignored.
-            if (utf8.size() >= 3 && static_cast<uint8_t>(utf8[0]) == 0xEF && static_cast<uint8_t>(utf8[1]) == 0xBB && static_cast<uint8_t>(utf8[2]) == 0xBF)
-            {
-                utf8.remove_prefix(3);
-            }
-
-            OpenSequenceText(path, seq::FromUtf8(utf8));
-        }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a sequence file.")
-    }
-
-    _Use_decl_annotations_
-    bool MainWindow::OpenSequenceText(std::wstring const& path, std::wstring const& text) noexcept
-    {
-        try
-        {
-            seq::Sequence doc{};
-            auto const result = seq::ReadSequenceJson(text, doc);
-
-            if (!result.Succeeded())
-            {
-                ShowMessage(res::FormatString(L"OpenNotASequenceFormat", FileStem(path)));
-                return false;
-            }
-
-            if (m_engine != nullptr)
-            {
-                m_engine->Stop();
-                ForgetPlaybackState();
-            }
-
-            if (doc.Name.empty())
-            {
-                doc.Name = FileStem(path);
-            }
-
-            m_doc = std::move(doc);
-            m_path = path;
-            m_dirty = false;
-            m_readOnly = result.FromNewerVersion;
-            m_savedAt.reset();
-            m_autosaved = false;
-            m_undo.Clear();
-            m_wantsDefaultDestination = false;
-            m_selectedTrackId.clear();
-            m_selectedTrackIds.clear();
-            m_selectionAnchorId.clear();
-            m_selectedPlacement = SIZE_MAX;
-            m_mixerEdit = MixerEdit{};
-            m_automationArmed.clear();
-            m_mixerTrackIds.clear();
-            m_position = 0;
-            m_scrollX = 0;
-            m_scrollY = 0;
-            ++m_version;
-
-            CloseEditor();
-            RebuildLayout();
-            Publish();
-            OpenFirstClipInEditor();
-            RebuildHeaders();
-            RefreshMixer();
-            PrepareConnectionsAsync();
-
-            UpdateTitle();
-            UpdateSavedState();
-            UpdateUndoButtons();
-            UpdateDisplays(0);
-
-            if (m_readOnly)
-            {
-                ShowMessage(res::GetString(L"OpenedNewerVersion"));
-            }
-            else if (result.SkippedItems > 0)
-            {
-                ShowMessage(res::FormatString(L"OpenedWithSkippedFormat", result.SkippedItems));
-            }
-
-            try
-            {
-                seq::AppSettings::Current().LastFolder(std::filesystem::path{ path }.parent_path().wstring());
-            }
-            catch (...)
-            {
-            }
-
-            RememberRecentSequence(path);
-
-            return true;
-        }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read a sequence.")
-
-        return false;
-    }
-
-    // ---------------------------------------------------------------- import
-
-    _Use_decl_annotations_
-    void MainWindow::ImportStandardMidiFile(std::wstring const& path) noexcept
-    {
-        try
-        {
-            midifile::MidiSequence file{};
-            auto const result = midifile::ReadStandardMidiFile(path, file);
-
-            if (!result.Succeeded())
-            {
-                ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
-                return;
-            }
-
-            auto imported = seq::ImportStandardMidiFile(file, std::filesystem::path{ path }.filename().wstring());
             BoundImportedTiming(imported.Tempo, imported.Meter);
 
             if (imported.Tracks.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
-                return;
+                complete(seq::CommandNotAvailable(L"CommandNotAvailableNothingToImport"));
+                co_return;
+            }
+
+            // It goes in the song it was asked for, which may not be open any more.
+            seq::CommandResult applicable{};
+            if (!StillApplies(L"file.importStandardMidiFile", seq::EditPreconditions{ .Document = song }, &applicable))
+            {
+                complete(std::move(applicable));
+                co_return;
+            }
+
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
+                co_return;
             }
 
             seq::ChangeList changes{};
 
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
+            auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);
 
             if (IsDefaultTempo(m_doc) && m_doc.Tags.empty())
             {
@@ -766,9 +911,13 @@ namespace winrt::midisequencer::implementation
                 m_doc.Harmony = std::move(after);
             }
 
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
+            {
+                complete(seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The imported tracks were refused."));
+                co_return;
+            }
 
             auto message = res::FormatString(L"ImportedFormat", FileStem(path), imported.Tracks.size());
 
@@ -779,37 +928,71 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(message);
             PrepareConnectionsAsync();
+            complete(seq::CommandDoneWithAdditions(std::wstring{ res::GetString(L"UndoImport") }, objectsBefore, m_doc));
+            co_return;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Importing the Standard MIDI File threw."));
     }
 
+    // Read and converted away from the window, the same as a Standard MIDI File.
     _Use_decl_annotations_
-    void MainWindow::ImportClipFile(std::wstring const& path) noexcept
+    winrt::fire_and_forget MainWindow::ImportClipFileAsync(std::wstring path, seq::CommandCompletion complete)
     {
+        auto strong = get_strong();
+
         try
         {
-            std::vector<uint8_t> bytes{};
+            auto const song = m_document.Id();
+            seq::ImportedClipFile imported{};
+            bool read{ false };
 
-            if (!ReadAllBytes(path, bytes, MaximumClipFileBytes))
+            co_await ::midisequencer::RunOnBackgroundAsync([&]()
             {
-                ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
-                return;
+                auto bytes = midiapp::ReadFileBytes(path, MaximumClipFileBytes);
+
+                if (!bytes.Succeeded())
+                {
+                    return;
+                }
+
+                seq::ClipFile file{};
+
+                if (!seq::ReadClipFile(bytes.Bytes, file).Succeeded())
+                {
+                    return;
+                }
+
+                imported = seq::ImportClipFile(file);
+                read = true;
+            });
+
+            if (m_closing)
+            {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                co_return;
             }
 
-            seq::ClipFile file{};
-            auto const result = seq::ReadClipFile(bytes, file);
-
-            if (!result.Succeeded())
+            if (!read)
             {
                 ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
-                return;
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The clip file could not be read."));
+                co_return;
             }
 
-            auto imported = seq::ImportClipFile(file);
             BoundImportedTiming(imported.Tempo, imported.Meter);
 
+            // It goes in the song it was asked for, which may not be open any more.
+            seq::CommandResult applicable{};
+            if (!StillApplies(L"file.importClipFile", seq::EditPreconditions{ .Document = song }, &applicable))
+            {
+                complete(std::move(applicable));
+                co_return;
+            }
+
             seq::ChangeList changes{};
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
+            auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);
 
             if (IsDefaultTempo(m_doc))
             {
@@ -861,9 +1044,13 @@ namespace winrt::midisequencer::implementation
             m_doc.Tracks.push_back(std::move(track));
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
             m_doc.Clips.push_back(std::move(clip));
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
+            {
+                complete(seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The imported clip was refused."));
+                co_return;
+            }
 
             auto message = res::FormatString(L"ImportedFormat", FileStem(path), 1);
 
@@ -874,56 +1061,105 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(message);
             PrepareConnectionsAsync();
+            complete(seq::CommandDoneWithAdditions(std::wstring{ res::GetString(L"UndoImport") }, objectsBefore, m_doc));
+            co_return;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Importing the clip file threw."));
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnImportStandardMidiFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void MainWindow::RunFileCommand(seq::ApplicationCommandRequest request, seq::CommandCompletion complete) noexcept
     {
         try
         {
-            auto const path = ShowFileDialog(false, std::wstring{}, {
-                { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid;*.midi;*.kar;*.rmi;*.smf" } });
-
-            if (!path.empty())
+            auto path = request.Arguments.Path.value_or(std::wstring{});
+            if (!request.Arguments.Path)
             {
-                ImportStandardMidiFile(path);
+                auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
+                using Operation = seq::ApplicationCommand;
+                switch (request.Operation)
+                {
+                case Operation::ImportStandardMidiFile:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid;*.midi;*.kar;*.rmi;*.smf" } });
+                    break;
+                case Operation::ImportClipFile:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeClipFile") }, L"*.midi2" } });
+                    break;
+                case Operation::ImportDawProject:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" } });
+                    break;
+                case Operation::ImportMusicXml:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeMusicXml") }, L"*.musicxml;*.mxl;*.xml" } });
+                    break;
+                case Operation::ImportCapture:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeCapture") }, L"*.csv" } });
+                    break;
+                case Operation::ExportStandardMidiFile:
+                    path = ShowFileDialog(true, name + L".mid", { { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid" } });
+                    break;
+                case Operation::ExportClipFiles:
+                    path = ShowFileDialog(false, {}, {}, true);
+                    break;
+                case Operation::ExportDawProject:
+                    path = ShowFileDialog(true, name + L".dawproject", { { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" } });
+                    break;
+                case Operation::ExportMusicXml:
+                    path = ShowFileDialog(true, name + L".musicxml", { { std::wstring{ res::GetString(L"FileTypeMusicXml") }, L"*.musicxml" } });
+                    break;
+                case Operation::ExportLyrics:
+                    path = ShowFileDialog(true, name + L".lrc", { { std::wstring{ res::GetString(L"FileTypeLyrics") }, L"*.lrc" } });
+                    break;
+                default:
+                    complete(seq::CommandNotAvailable(seq::CommandUnknownMessageKey));
+                    return;
+                }
+            }
+
+            if (path.empty())
+            {
+                complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                return;
+            }
+            if (m_closing || request.Context.Document != m_document.Id())
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandStale(seq::StaleReason::DocumentChanged));
+                return;
+            }
+
+            using Operation = seq::ApplicationCommand;
+            switch (request.Operation)
+            {
+            case Operation::ImportStandardMidiFile: ImportStandardMidiFileAsync(std::move(path), complete); return;
+            case Operation::ImportClipFile: ImportClipFileAsync(std::move(path), complete); return;
+            case Operation::ImportDawProject: ImportDawProjectAsync(std::move(path), complete); return;
+            case Operation::ImportMusicXml: ImportMusicXmlAsync(std::move(path), complete); return;
+            case Operation::ImportCapture: ImportCaptureAsync(std::move(path), complete); return;
+            case Operation::ExportStandardMidiFile: complete(ExportStandardMidiFile(path, request.Context)); return;
+            case Operation::ExportClipFiles: complete(ExportClipFiles(path, request.Context)); return;
+            case Operation::ExportDawProject: complete(ExportDawProject(path, request.Context)); return;
+            case Operation::ExportMusicXml: ExportMusicXmlAsync(std::move(path), request.Context, complete); return;
+            case Operation::ExportLyrics: complete(ExportLyrics(path, request.Context)); return;
+            default: complete(seq::CommandNotAvailable(seq::CommandUnknownMessageKey)); return;
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnImportClipFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            auto const path = ShowFileDialog(false, std::wstring{}, {
-                { std::wstring{ res::GetString(L"FileTypeClipFile") }, L"*.midi2" } });
-
-            if (!path.empty())
-            {
-                ImportClipFile(path);
-            }
-        }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the file command.")
+        complete(seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The file command threw."));
     }
 
     // ---------------------------------------------------------------- export
 
     _Use_decl_annotations_
-    void MainWindow::OnExportStandardMidiFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    seq::CommandResult MainWindow::ExportStandardMidiFile(std::wstring const& path, seq::CommandContext const& context) noexcept
     {
         try
         {
-            auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
-            auto const path = ShowFileDialog(true, name + L".mid", {
-                { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid" } });
-
-            if (path.empty())
+            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                { .Document = context.Document, .Version = context.DocumentVersion });
+            if (stale != seq::StaleReason::None)
             {
-                return;
+                return seq::CommandStale(stale);
             }
 
             seq::ClipFileText text{};
@@ -937,10 +1173,10 @@ namespace winrt::midisequencer::implementation
 
             auto const exported = seq::ExportStandardMidiFile(m_doc, {}, text);
 
-            if (!exported.Succeeded || !WriteAllBytes(path, exported.Bytes.data(), exported.Bytes.size()))
+            if (!exported.Succeeded || !midiapp::WriteFileBytes(path, exported.Bytes.data(), exported.Bytes.size()).Succeeded())
             {
                 ShowMessage(res::FormatString(L"ExportFailedFormat", FileStem(path)));
-                return;
+                return seq::CommandFailed(L"CommandFailedExport", L"The Standard MIDI file could not be exported.");
             }
 
             if (exported.SkippedMessages > 0)
@@ -951,21 +1187,22 @@ namespace winrt::midisequencer::implementation
             {
                 ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
             }
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to export a Standard MIDI File.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export a Standard MIDI File.")
+        return seq::CommandFailed(L"CommandFailedExport", L"Exporting the Standard MIDI file threw.");
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnExportClipFilesClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    seq::CommandResult MainWindow::ExportClipFiles(std::wstring const& folder, seq::CommandContext const& context) noexcept
     {
         try
         {
-            // One clip file per track until the MIDI Container File is published (design section 11).
-            auto const folder = ShowFileDialog(false, std::wstring{}, {}, true);
-
-            if (folder.empty())
+            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                { .Document = context.Document, .Version = context.DocumentVersion });
+            if (stale != seq::StaleReason::None)
             {
-                return;
+                return seq::CommandStale(stale);
             }
 
             seq::ClipFileText text{};
@@ -992,7 +1229,7 @@ namespace winrt::midisequencer::implementation
                 auto const bytes = seq::WriteClipFile(clip);
                 auto const path = (std::filesystem::path{ folder } / (stem + L" - " + SafeFileName(track.Name) + L".midi2")).wstring();
 
-                if (WriteAllBytes(path, bytes.data(), bytes.size()))
+                if (midiapp::WriteFileBytes(path, bytes.data(), bytes.size()).Succeeded())
                 {
                     ++written;
                 }
@@ -1007,69 +1244,140 @@ namespace winrt::midisequencer::implementation
             if (failed > 0)
             {
                 ShowMessage(res::FormatString(L"ExportClipFilesFailedFormat", failed));
+                return seq::CommandFailed(L"CommandFailedExport", L"One or more MIDI 2.0 clip files could not be written.");
             }
             else
             {
                 ShowMessage(res::FormatString(L"ExportedClipFilesFormat", written));
             }
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to export MIDI 2.0 clip files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export MIDI 2.0 clip files.")
+        return seq::CommandFailed(L"CommandFailedExport", L"Exporting the MIDI 2.0 clip files threw.");
     }
 
     // ---------------------------------------------------------------- save
 
     _Use_decl_annotations_
-    void MainWindow::OnSaveClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        SaveAsync(false);
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnSaveAsClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        SaveAsync(true);
-    }
-
-    _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::SaveAsync(bool chooseName)
+    winrt::fire_and_forget MainWindow::SaveAsync(bool chooseName, seq::CommandCompletion complete, seq::DocumentId document)
     {
         auto strong = get_strong();
+        auto const savingForClose = m_closeConfirmed;
+        auto observesClose = false;
 
         try
         {
+            if (savingForClose)
+            {
+                auto const original = complete;
+                complete = seq::CommandCompletion{ [weak = get_weak(), original](seq::CommandResult result) noexcept
+                {
+                    try
+                    {
+                        if (!result.IsDone())
+                        {
+                            if (auto window = weak.get()) { window->CompleteWindowCloseRequest(result); }
+                        }
+                        original(std::move(result));
+                    }
+                    catch (...)
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        auto failure = seq::CommandFailed(L"CommandFailedSave", L"Completing the close-driven save threw.");
+                        if (auto window = weak.get()) { window->CompleteWindowCloseRequest(failure); }
+                        original(std::move(failure));
+                    }
+                } };
+                observesClose = true;
+            }
+
+            if (document == seq::NoDocument)
+            {
+                document = m_document.Id();
+            }
+            if (m_closing || document != m_document.Id())
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandStale(seq::StaleReason::DocumentChanged));
+                co_return;
+            }
+
             // One save at a time: this one runs when the one writing now is done.
             if (m_saving)
             {
                 m_savePending = std::max<uint8_t>(m_savePending, chooseName ? uint8_t{ 2 } : uint8_t{ 1 });
+                m_pendingSaveDocument = document;
+                if (complete)
+                {
+                    auto superseded = std::exchange(m_pendingSaveCompletion, std::move(complete));
+                    superseded(seq::CommandCanceled(seq::CanceledReason::Superseded));
+                }
                 co_return;
             }
 
-            // A mixer change still waiting, and words still being typed, go on the history before
-            // they go in the file.
-            CommitMixerEdit();
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
+                co_return;
+            }
+
+            // Set before the file dialog, which runs the window's timers while it's open, so an
+            // autosave can't write the same file while this one is choosing where to write.
+            m_saving = true;
+            auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
+
+            // Words still being typed go on the history before they go in the file.
             FlushGeneratorText();
 
             auto path = m_path;
 
             // A file from a newer version is never saved over: its settings this version doesn't
-            // know about would be lost. A copy can be saved.
-            if (m_readOnly)
-            {
-                chooseName = true;
-            }
-
-            if (chooseName || path.empty())
+            // know about would be lost. A copy can be saved (AppDocument::SaveAsksForName).
+            if (m_document.SaveAsksForName(chooseName))
             {
                 auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
 
                 path = ShowFileDialog(true, name + L".midisequence", {
                     { std::wstring{ res::GetString(L"FileTypeSequence") }, L"*.midisequence" } });
 
+                if (m_closing || document != m_document.Id())
+                {
+                    writing.reset();
+                    complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandStale(seq::StaleReason::DocumentChanged));
+                    RunPendingSave();
+                    co_return;
+                }
+
                 if (path.empty())
                 {
                     m_closeConfirmed = false;
+
+                    // Whatever waited for this one, and an autosave it held off, can go now.
+                    writing.reset();
+
+                    if (m_dirty && m_autosaveTimer != nullptr)
+                    {
+                        m_autosaveTimer.Stop();
+                        m_autosaveTimer.Start();
+                    }
+
+                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                    RunPendingSave();
+                    CloseIfAsked();
                     co_return;
                 }
+
+                prepared = PrepareSongTransition();
+                if (!prepared.IsDone())
+                {
+                    writing.reset();
+                    complete(std::move(prepared));
+                    RunPendingSave();
+                    co_return;
+                }
+                FlushGeneratorText();
             }
 
             if (m_doc.Name.empty())
@@ -1085,10 +1393,19 @@ namespace winrt::midisequencer::implementation
             auto const text = seq::ToUtf8(seq::WriteSequenceJson(m_doc));
             bool saved{ false };
 
-            m_saving = true;
-            auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
-            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = WriteAllBytes(path, text.data(), text.size()); });
+            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
             writing.reset();
+
+            // The captured song may have been written, but its completion must never change
+            // the path or saved state of a replacement song.
+            if (m_closing || document != m_document.Id())
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    savingForClose ? seq::CommandStale(seq::StaleReason::DocumentChanged) :
+                    saved ? seq::CommandDone() : seq::CommandFailed(L"CommandFailedSave", L"Writing the previous song failed."));
+                RunPendingSave();
+                co_return;
+            }
 
             if (!saved)
             {
@@ -1097,8 +1414,19 @@ namespace winrt::midisequencer::implementation
                 m_closeSaveFailed = m_closeSaveFailed || m_closeConfirmed;
                 m_closeConfirmed = false;
                 ShowMessage(res::FormatString(L"SaveFailedFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedSave", L"Writing the sequence file failed."));
                 RunPendingSave();
                 CloseIfAsked();
+                co_return;
+            }
+
+            // A floating pane can acquire a draft during the write without changing the version.
+            prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                if (!observesClose) { CompleteWindowCloseRequest(prepared); }
+                complete(std::move(prepared));
+                RunPendingSave();
                 co_return;
             }
 
@@ -1121,6 +1449,7 @@ namespace winrt::midisequencer::implementation
             }
 
             RememberRecentSequence(path);
+            complete(seq::CommandDone());
 
             if (m_closeConfirmed)
             {
@@ -1131,7 +1460,7 @@ namespace winrt::midisequencer::implementation
                 }
                 else
                 {
-                    Close();
+                    CloseApprovedWindow();
                 }
 
                 co_return;
@@ -1145,22 +1474,80 @@ namespace winrt::midisequencer::implementation
 
             RunPendingSave();
             CloseIfAsked();
+            co_return;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to save the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the sequence.")
+        auto failure = seq::CommandFailed(L"CommandFailedSave", L"Saving the sequence threw.");
+        if (savingForClose && !observesClose) { CompleteWindowCloseRequest(failure); }
+        complete(std::move(failure));
+        RunPendingSave();
+        CloseIfAsked();
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::CompletePendingSave(seq::CommandResult result) noexcept
+    {
+        try
+        {
+            m_savePending = 0;
+            m_pendingSaveDocument = seq::NoDocument;
+            auto complete = std::exchange(m_pendingSaveCompletion, {});
+            complete(std::move(result));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to complete a save that was waiting.")
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::FinishPendingSaveAfterWrite(seq::DocumentId writtenDocument, bool saved) noexcept
+    {
+        try
+        {
+            if (m_savePending == 0)
+            {
+                return true;
+            }
+
+            auto result = m_document.PendingSaveResult(
+                m_pendingSaveDocument, writtenDocument, saved, m_savePending == 2, m_closing, m_closeRequested);
+            if (result)
+            {
+                auto const done = result->IsDone();
+                CompletePendingSave(std::move(*result));
+                return done;
+            }
+
+            RunPendingSave();
+            return false;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a save after a setlist write.")
+
+        CompletePendingSave(seq::CommandFailed(L"CommandFailedSave", L"Completing the pending save threw."));
+        return false;
     }
 
     void MainWindow::RunPendingSave() noexcept
     {
+        seq::CommandCompletion complete{};
         try
         {
-            if (m_savePending != 0 && !m_closing)
+            if (m_closing)
+            {
+                CompletePendingSave(seq::CommandCanceled(seq::CanceledReason::Closing));
+            }
+            else if (m_savePending != 0)
             {
                 auto const chooseName = m_savePending == 2;
                 m_savePending = 0;
-                SaveAsync(chooseName);
+                auto const document = std::exchange(m_pendingSaveDocument, seq::NoDocument);
+                complete = std::exchange(m_pendingSaveCompletion, {});
+                SaveAsync(chooseName, complete, document);
             }
+            return;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a save that was waiting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a save that was waiting.")
+        auto failed = seq::CommandFailed(L"CommandFailedSave", L"Starting the pending save threw.");
+        if (complete) { complete(std::move(failed)); }
+        else { CompletePendingSave(std::move(failed)); }
     }
 
     winrt::fire_and_forget MainWindow::AutosaveAsync()
@@ -1170,8 +1557,8 @@ namespace winrt::midisequencer::implementation
         try
         {
             // Only a sequence that already has a file saves itself, and only when that's on. A new
-            // one asks for a name first.
-            if (m_path.empty() || !m_dirty || m_readOnly || m_closing || !seq::AppSettings::Current().AutoSave())
+            // one asks for a name first (AppDocument::SavesByItself).
+            if (!m_document.SavesByItself(m_closing, seq::AppSettings::Current().AutoSave()))
             {
                 co_return;
             }
@@ -1183,19 +1570,34 @@ namespace winrt::midisequencer::implementation
             }
 
             // Words still being typed go in the file too.
+            auto const finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone())
+            {
+                if (finished.Status == seq::CommandStatus::NotAvailable)
+                {
+                    if (m_document.AutosaveWaits()) { m_autosaveTimer.Start(); }
+                }
+                else
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"file.autosave", finished).c_str());
+                    ShowMessage(res::GetString(finished.MessageKey));
+                }
+                co_return;
+            }
             FlushGeneratorText();
 
             auto const path = m_path;
+            auto const document = m_document.Id();
             auto const version = m_version;
             auto const text = seq::ToUtf8(seq::WriteSequenceJson(m_doc));
             bool saved{ false };
 
             m_saving = true;
             auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
-            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = WriteAllBytes(path, text.data(), text.size()); });
+            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
             writing.reset();
 
-            if (saved && path == m_path)
+            if (saved && !m_closing && document == m_document.Id() && path == m_path)
             {
                 // Edits made while it was saving still need saving.
                 m_dirty = version != m_version;
@@ -1215,8 +1617,11 @@ namespace winrt::midisequencer::implementation
 
             RunPendingSave();
             CloseIfAsked();
+            co_return;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to save the sequence automatically.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the sequence automatically.")
+        RunPendingSave();
+        CloseIfAsked();
     }
 
     void MainWindow::UpdateSavedState() noexcept
@@ -1279,7 +1684,7 @@ namespace winrt::midisequencer::implementation
                 SavedStatusText().Text(L"");
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show whether the sequence is saved.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show whether the sequence is saved.")
     }
 
     // ---------------------------------------------------------------- dialogs
@@ -1287,97 +1692,23 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     std::wstring MainWindow::ShowFileDialog(bool save, std::wstring const& defaultName, std::vector<std::pair<std::wstring, std::wstring>> const& filters, bool folders, std::wstring const& startFolder) noexcept
     {
-        // The Win32 dialog, not the WinRT picker: the picker does nothing in an elevated process
-        // or over an open ContentDialog, which is how it has failed silently in this family before.
         try
         {
-            wil::com_ptr<IFileDialog> dialog{};
-
-            if (save)
-            {
-                dialog = wil::CoCreateInstance<IFileSaveDialog>(CLSID_FileSaveDialog, CLSCTX_INPROC_SERVER).query<IFileDialog>();
-            }
-            else
-            {
-                dialog = wil::CoCreateInstance<IFileOpenDialog>(CLSID_FileOpenDialog, CLSCTX_INPROC_SERVER).query<IFileDialog>();
-            }
-
-            FILEOPENDIALOGOPTIONS options{};
-            dialog->GetOptions(&options);
-            options |= FOS_FORCEFILESYSTEM;
-
-            if (folders)
-            {
-                options |= FOS_PICKFOLDERS;
-            }
-
-            dialog->SetOptions(options);
-
-            std::vector<COMDLG_FILTERSPEC> specs{};
-
-            for (auto const& [name, pattern] : filters)
-            {
-                specs.push_back(COMDLG_FILTERSPEC{ name.c_str(), pattern.c_str() });
-            }
-
-            if (!specs.empty())
-            {
-                dialog->SetFileTypes(static_cast<UINT>(specs.size()), specs.data());
-                dialog->SetFileTypeIndex(1);
-            }
-
-            if (save && !defaultName.empty())
-            {
-                dialog->SetFileName(defaultName.c_str());
-
-                auto const extension = std::filesystem::path{ defaultName }.extension().wstring();
-
-                if (extension.size() > 1)
-                {
-                    dialog->SetDefaultExtension(extension.c_str() + 1);
-                }
-            }
-
-            auto folder = startFolder.empty() ? seq::AppSettings::Current().LastFolder() : startFolder;
-
-            if (!FolderIsThere(folder))
-            {
-                folder = DocumentsFolder(L"MIDI Sequences");
-            }
-
-            if (!folder.empty())
-            {
-                wil::com_ptr<IShellItem> start{};
-
-                if (SUCCEEDED(::SHCreateItemFromParsingName(folder.c_str(), nullptr, IID_PPV_ARGS(&start))))
-                {
-                    dialog->SetFolder(start.get());
-                }
-            }
-
-            if (FAILED(dialog->Show(WindowHandle())))
-            {
-                return {};
-            }
-
-            wil::com_ptr<IShellItem> item{};
-
-            if (FAILED(dialog->GetResult(&item)) || item == nullptr)
-            {
-                return {};
-            }
-
-            wil::unique_cotaskmem_string path{};
-
-            if (FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) || path == nullptr)
-            {
-                return {};
-            }
-
-            return std::wstring{ path.get() };
+            std::wstring path{};
+            auto const root = Content() ? Content().XamlRoot() : nullptr;
+            auto const result = ShowFileDialogInRoot(root, save, defaultName, filters, path, folders, startFolder);
+            return result.IsDone() ? path : std::wstring{};
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a file dialog.")
-
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            try
+            {
+                auto result = seq::CommandFailed(L"CommandFailedFileDialog", L"The legacy file dialog host could not be read.");
+                ReportShellDialogResult(result);
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to report a file dialog host failure.")
+        }
         return {};
     }
 
@@ -1408,36 +1739,148 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- edits and undo
 
     _Use_decl_annotations_
-    void MainWindow::Commit(std::wstring const& name, seq::ChangeList changes)
+    bool MainWindow::Commit(std::wstring const& name, seq::ChangeList changes)
     {
-        // A mixer change still waiting was made first, so it goes on the history first.
-        RecordMixerEdit();
-        m_undo.Commit(name, std::move(changes));
+        // A waiting mixer change goes first, but only after this edit passes validation.
+        m_undo.Commit(name, std::move(changes), [this]() { RecordMixerEdit(); });
+
+        if (ShowRefusedEdit())
+        {
+            return false;
+        }
+
+        m_selectionBeforeEdit.reset();
         DocumentChanged();
+        return true;
+    }
+
+    std::vector<seq::Track> MainWindow::TracksBeforeEdit()
+    {
+        m_selectionBeforeEdit = m_selection.CaptureBeforeEdit(m_document.Id(), m_doc.Tracks);
+        m_selectionBeforeEdit->EditorNotes = m_roll.Selection();
+        return m_doc.Tracks;
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditTracks(std::wstring const& name, std::function<void(seq::Sequence&)> const& edit)
+    seq::CommandResult MainWindow::EditTracks(std::wstring const& name, std::function<void(seq::Sequence&)> const& edit)
     {
         try
         {
-            auto const before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             edit(m_doc);
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
-            Commit(name, std::move(changes));
+            changes.push_back(TracksChange(std::move(before)));
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The track edit was refused.");
+            }
+            return seq::CommandDone(name);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the tracks.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Editing tracks threw.");
+    }
+
+    _Use_decl_annotations_
+    std::unique_ptr<seq::SequenceChange> MainWindow::TracksChange(std::vector<seq::Track> before)
+    {
+        // New placements get their ids before the after-state is kept, so undo and redo bring back
+        // the same ids. A placement that kept its id, moved or not, isn't touched.
+        m_document.AssignNewPlacementIds();
+
+        return seq::MakeTracksChange(std::move(before), m_doc.Tracks);
+    }
+
+    bool MainWindow::ShowRefusedEdit() noexcept
+    {
+        try
+        {
+            auto refusal = m_document.TakeRefusal();
+
+            if (!refusal)
+            {
+                return false;
+            }
+
+            // The song is already back the way it was (AppDocument::CheckCommit). Nothing went on
+            // the history, so it isn't changed and doesn't save.
+            auto const result = seq::AppDocument::RefusalResult(*refusal);
+            MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"song.edit", result).c_str());
+            ShowMessage(res::GetString(result.MessageKey));
+
+            auto const before = std::exchange(m_selectionBeforeEdit, std::nullopt);
+
+            if (before.has_value())
+            {
+                m_selection.RestoreBeforeEdit(*before, m_document.Id(), m_doc);
+            }
+
+            m_renderer.InvalidateCaches();
+            RebuildLayout();
+            Publish();
+
+            if (before.has_value() && before->Document == m_document.Id() && !m_editorClipId.empty())
+            {
+                OpenClipInEditor(m_editorClipId, m_editorTrackId);
+                m_roll.SetSelection(before->EditorNotes);
+                UpdateNoteInspector();
+                InvalidateEditor();
+            }
+            else
+            {
+                RefreshEditor();
+            }
+
+            RefreshMixer();
+            UpdateUndoButtons();
+            UpdateStatusBar();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a refused edit.")
+
+        return true;
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::StillApplies(
+        std::wstring_view commandId, seq::EditPreconditions const& preconditions, seq::CommandResult* result) noexcept
+    {
+        try
+        {
+            auto const problem = seq::CheckPreconditions(m_doc, m_document.Id(), m_version, preconditions);
+
+            if (problem == seq::StaleReason::None)
+            {
+                if (result) { *result = seq::CommandDone(); }
+                return true;
+            }
+
+            auto const stale = seq::CommandStale(problem);
+            if (result) { *result = stale; }
+            MIDIAPP_LOG_INFO(seq::DescribeForLog(commandId, stale).c_str());
+            ShowMessage(res::GetString(stale.MessageKey));
+            return false;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check that the work still applies.")
+
+        if (result) { *result = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Checking the edit preconditions threw."); }
+        return false;
     }
 
     void MainWindow::DocumentChanged() noexcept
     {
         try
         {
+            if (ShowRefusedEdit())
+            {
+                return;
+            }
+
+            m_selectionBeforeEdit.reset();
+
             m_dirty = true;
             m_wantsDefaultDestination = false;
             ++m_version;
+            ReconcileClipEditors();
 
             // Placements may have moved, so a Ctrl selection's indexes no longer hold.
             m_morePlacements.clear();
@@ -1463,17 +1906,21 @@ namespace winrt::midisequencer::implementation
             UpdateUndoButtons();
             UpdateStatusBar();
 
+            // An undo, a changed destination or a new placement can make two event lanes send the
+            // same message from one track. That's a warning, not a refusal.
+            ShowEventCollisions(TakeNewEventCollisions(false));
+
             // An import or an undo can change the tempo and meter under a stopped playhead.
             UpdateDisplays(m_position);
             UpdateLyricsBar();
 
-            if (m_autosaveTimer != nullptr && !m_path.empty() && !m_readOnly)
+            if (m_autosaveTimer != nullptr && m_document.AutosaveWaits())
             {
                 m_autosaveTimer.Stop();
                 m_autosaveTimer.Start();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a change to the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a change to the sequence.")
     }
 
     void MainWindow::Publish() noexcept
@@ -1486,9 +1933,24 @@ namespace winrt::midisequencer::implementation
             }
 
             UpdateEchoRoutes();
+            UpdateLiveControlRoutes();
             PrepareConnectionsAsync();
+
+            // The sequence's live transpose button, which a new or opened sequence sets too.
+            UpdateLiveTransposeButton();
+
+            // And its Intensity and Variation (MainWindowIntensity.cpp).
+            UpdateIntensityControls();
+
+            // And its performance states (MainWindowPerformanceStates.cpp).
+            UpdateStateViews();
+
+            if (!m_closing && m_deviceMastersPanel) { RefreshDeviceMasters(); }
+
+            // And Studio setup's and Clock and sync's pages, which list what it uses.
+            CheckSettingsStatePages();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to hand the sequence to the engine.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hand the sequence to the engine.")
     }
 
     bool MainWindow::GestureActive() const noexcept
@@ -1497,78 +1959,128 @@ namespace winrt::midisequencer::implementation
             m_clipDrag.Pressed || m_tagDrag.Active || m_rowResize.Active || m_pointDrag.What != PointDrag::Kind::None ||
             m_harmonyDrag.Kind != HarmonyDragKind::None || m_meterDrag.Active ||
             m_ringDrag.Active || m_rangeDrag.Active || m_velocityDrag.Active || m_lifePaint.Active ||
-            m_roll.InGesture() || m_pattern.InGesture() || m_clipLanes.InGesture();
+            m_roll.InGesture() || m_pattern.InGesture() || m_clipLanes.InGesture() || ClipEditorPaneGestureActive();
     }
 
-    void MainWindow::Undo() noexcept
+    seq::CommandResult MainWindow::Undo() noexcept
     {
         try
         {
-            if (GestureActive())
+            if (GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()))
             {
-                return;
+                return seq::CommandNotAvailable(seq::GestureMessageKey);
             }
 
             // Words still being typed, then a mixer change still waiting: the last things done, so
             // the first undone.
+            auto finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone()) { return finished; }
             FlushGeneratorText();
+            // A Studio setup or Clock and sync choice still waiting, or a start or offset still
+            // being typed, is kept first, so it's what Undo takes back.
+            SettleSettingsStatePages();
             auto const recorded = RecordMixerEdit();
 
-            if (m_undo.Undo(m_doc))
+            // Selection follows its placement ids; the editor tabs reconcile in DocumentChanged.
+            auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
+
+            // The journal takes back the last edit, in the order edits were made (EditJournal.h).
+            seq::SettingsJournalTarget* settings = m_appearanceSettings.get();
+            if (m_pageSettings) { settings = m_pageSettings.get(); }
+            if (m_shellSettingsJournal) { settings = m_shellSettingsJournal.get(); }
+            auto const step = m_document.Journal.Undo(m_doc, settings);
+
+            if (step.ChangedSong())
             {
                 m_roll.ClearSelection();
                 m_selectedPlacement = SIZE_MAX;
                 ClearAutomationSelection();
-                ReleaseMixerControls();
+                ReleaseMixerControls(false);
                 DocumentChanged();
+                RestoreClipSelection(remembered);
             }
-            else if (recorded)
+            else
             {
-                DocumentChanged();
+                if (step.Result.Status == seq::CommandStatus::Failed)
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"edit.undo", step.Result).c_str());
+                }
+
+                if (recorded)
+                {
+                    DocumentChanged();
+                }
             }
+            UpdateUndoButtons();
+            return step.Result;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to undo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to undo.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Undo threw.");
     }
 
-    void MainWindow::Redo() noexcept
+    seq::CommandResult MainWindow::Redo() noexcept
     {
         try
         {
-            if (GestureActive())
+            if (GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()))
             {
-                return;
+                return seq::CommandNotAvailable(seq::GestureMessageKey);
             }
 
             // Words still being typed, or a mixer change still waiting, are new edits, which leave
             // nothing to redo.
+            auto finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone()) { return finished; }
             FlushGeneratorText();
+            SettleSettingsStatePages();
             auto const recorded = RecordMixerEdit();
 
-            if (m_undo.Redo(m_doc))
+            auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
+
+            seq::SettingsJournalTarget* settings = m_appearanceSettings.get();
+            if (m_pageSettings) { settings = m_pageSettings.get(); }
+            if (m_shellSettingsJournal) { settings = m_shellSettingsJournal.get(); }
+            auto const step = m_document.Journal.Redo(m_doc, settings);
+
+            if (step.ChangedSong())
             {
                 m_roll.ClearSelection();
                 m_selectedPlacement = SIZE_MAX;
                 ClearAutomationSelection();
-                ReleaseMixerControls();
+                ReleaseMixerControls(false);
                 DocumentChanged();
+                RestoreClipSelection(remembered);
             }
-            else if (recorded)
+            else
             {
-                DocumentChanged();
+                if (step.Result.Status == seq::CommandStatus::Failed)
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"edit.redo", step.Result).c_str());
+                }
+
+                if (recorded)
+                {
+                    DocumentChanged();
+                }
             }
+            UpdateUndoButtons();
+            return step.Result;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to redo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to redo.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Redo threw.");
     }
 
     void MainWindow::UpdateUndoButtons() noexcept
     {
         try
         {
-            UndoButton().IsEnabled(m_undo.CanUndo());
-            RedoButton().IsEnabled(m_undo.CanRedo());
+            auto const& journal = m_document.Journal;
+            auto const blocked = GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive());
+            UndoButton().IsEnabled(!blocked && journal.CanUndo());
+            RedoButton().IsEnabled(!blocked && journal.CanRedo());
 
-            auto const undoName = m_undo.UndoName();
-            auto const redoName = m_undo.RedoName();
+            auto const undoName = journal.UndoName();
+            auto const redoName = journal.RedoName();
 
             auto const undoText = undoName.empty() ? res::GetString(L"UndoNothing") : res::FormatString(L"UndoFormat", undoName);
             auto const redoText = redoName.empty() ? res::GetString(L"RedoNothing") : res::FormatString(L"RedoFormat", redoName);
@@ -1579,18 +2091,22 @@ namespace winrt::midisequencer::implementation
             automation::AutomationProperties::SetHelpText(UndoButton(), undoText);
             automation::AutomationProperties::SetHelpText(RedoButton(), redoText);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the undo buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the undo buttons.")
+
+        try { if (auto refresh = m_refreshShellMenu) { refresh(); } }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update shell menu command state.")
+        if (auto const hints = m_actionHints) { hints->Refresh(); }
     }
 
     _Use_decl_annotations_
     void MainWindow::OnUndoClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        Undo();
+        InvokeApplicationCommand(L"edit.undo", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
     void MainWindow::OnRedoClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        Redo();
+        InvokeApplicationCommand(L"edit.redo", commandkit::Source::Button);
     }
 }

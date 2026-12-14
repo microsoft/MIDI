@@ -78,7 +78,15 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <PropertyGroup>
+    <SharedComponentsCopyLooseStrings>false</SharedComponentsCopyLooseStrings>
+  </PropertyGroup>
+  <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
+  <Import Project="SequencerFeatures.props" />
+  <Import Project="..\app-components\scripting\CommandScript.props" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
   <PropertyGroup Label="UserMacros" />
   <!-- libmidi2 translates MIDI 1.0 messages to MIDI 2.0 for clip file export -->
   <PropertyGroup Label="Vcpkg">
@@ -105,18 +113,20 @@
       <PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\midi-app-shared;$(ProjectDir)..\theme-engine</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(ProjectDir)..\app-components\theme-engine;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(SettingsModelIncludeDir);$(SettingsViewIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Midl>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir)..\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
     </Midl>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;ole32.lib;uuid.lib;advapi32.lib;pathcch.lib;dwmapi.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;shcore.lib;ole32.lib;uuid.lib;advapi32.lib;pathcch.lib;dwmapi.lib;comctl32.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)SettingsModel\;$(WindowingLibDir)SettingsView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -141,12 +151,14 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="AppSettings.h" />
+    <ClInclude Include="SequencerAutomation.h" />
     <ClInclude Include="ArrangeLayout.h" />
     <ClInclude Include="ArrangeRenderer.h" />
     <ClInclude Include="GeneratorView.h" />
     <ClInclude Include="BackgroundWork.h" />
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="DeviceChoice.h" />
+    <ClInclude Include="DeviceListChoices.h" />
     <ClInclude Include="DeviceProperties.h" />
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="EndpointDirectory.h" />
@@ -154,11 +166,33 @@
     <ClInclude Include="Midi2ProtocolUpgrade.h" />
     <ClInclude Include="MidiClipFile.h" />
     <ClInclude Include="PianoRoll.h" />
+    <ClInclude Include="ClipEditorTabs.h" />
+    <ClInclude Include="ClipEditorController.h" />
+    <ClInclude Include="ClipEditorControllerMembers.h" />
+    <ClInclude Include="ClipEditorWidgets.h" />
+    <ClInclude Include="ClipEditorTools.h" />
     <ClInclude Include="ClipLaneStrip.h" />
     <ClInclude Include="PatternEditor.h" />
     <ClInclude Include="PlaybackEngine.h" />
     <ClInclude Include="RecordingTake.h" />
     <ClInclude Include="RemoteControl.h" />
+    <ClInclude Include="LiveTranspose.h" />
+    <ClInclude Include="TransposeSource.h" />
+    <ClInclude Include="LiveChords.h" />
+    <ClInclude Include="KeepPlayedNotes.h" />
+    <ClInclude Include="TransposeSteps.h" />
+    <ClInclude Include="SceneThen.h" />
+    <ClInclude Include="StageView.h" />
+    <ClInclude Include="ThirdPartyNotices.h" />
+    <ClInclude Include="LiveControls.h" />
+    <ClInclude Include="GeneratorControls.h" />
+    <ClInclude Include="PerformanceRecorder.h" />
+    <ClInclude Include="PerformanceEffects.h" />
+    <ClInclude Include="DeviceMasterVolume.h" />
+    <ClInclude Include="LiveTempo.h" />
+    <ClInclude Include="MuteGroups.h" />
+    <ClInclude Include="PerformanceStates.h" />
+    <ClInclude Include="Intensity.h" />
     <ClInclude Include="RemoteEndpoint.h" />
     <ClInclude Include="GlassLayoutWriter.h" />
     <ClInclude Include="SampleSequence.h" />
@@ -175,11 +209,39 @@
     <ClInclude Include="SequenceRender.h" />
     <ClInclude Include="SequenceSerializer.h" />
     <ClInclude Include="SequenceUndo.h" />
+    <ClInclude Include="PlacementIdentity.h" />
+    <ClInclude Include="EditJournal.h" />
+    <ClInclude Include="AppCommand.h" />
+    <ClInclude Include="AppSettingsCommand.h" />
+    <ClInclude Include="AppCommandBindings.h" />
+    <ClInclude Include="AppEditCommand.h" />
+    <ClInclude Include="ClipboardAccess.h" />
+    <ClInclude Include="AppearanceSettings.h" />
+    <ClInclude Include="ShellSettingsJournal.h" />
+    <ClInclude Include="PageSettingsJournal.h" />
+    <ClInclude Include="SequencerSettingsCatalog.h" />
+    <ClInclude Include="SequencerSettingsPages.h" />
+    <ClInclude Include="SequencerShortcuts.h" />
+    <ClInclude Include="NativeTextCommands.h" />
+    <ClInclude Include="ShellInformationCommands.h" />
+    <ClInclude Include="ShellCommandTargets.h" />
+    <ClInclude Include="SequencerLayout.h" />
+    <ClInclude Include="AppDocument.h" />
+    <ClInclude Include="AppSelection.h" />
+    <ClInclude Include="SongSwitch.h" />
+    <ClInclude Include="FocusRouting.h" />
+    <ClInclude Include="SequencerHostAppearance.h" />
+    <ClInclude Include="ResourceCopyPath.h" />
+    <ClInclude Include="SequencerResources.h" />
+    <ClInclude Include="SequencerControlRow.h" />
     <ClInclude Include="SessionEngineOutput.h" />
     <ClInclude Include="SourceMonitor.h" />
     <ClInclude Include="StandardMidiFileBridge.h" />
     <ClInclude Include="StudioSetup.h" />
+    <ClInclude Include="ClockSync.h" />
+    <ClInclude Include="SettingsStatePage.h" />
     <ClInclude Include="RecentSequences.h" />
+    <ClInclude Include="Setlist.h" />
     <ClInclude Include="TrackSound.h" />
     <ClInclude Include="MixerSlots.h" />
     <ClInclude Include="ClipIcons.h" />
@@ -189,27 +251,42 @@
     <ClInclude Include="NoteClipboard.h" />
     <ClInclude Include="ChordClipboard.h" />
     <ClInclude Include="HooktheoryPaste.h" />
+    <ClInclude Include="MusicXmlExport.h" />
     <ClInclude Include="MusicXmlImport.h" />
+    <ClInclude Include="MusicXmlLyricChoice.h" />
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceEventList.h" />
-    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
-    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
-    <ClInclude Include="..\midi-app-shared\EventListRows.h" />
-    <ClInclude Include="..\midi-app-shared\EventListWindow.h" />
-    <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppBackgroundWork.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SingleInstance.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppStartup.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppFileIo.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppUtf8.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppCommandLine.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppTelemetry.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValue.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValuePanel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\HighResolutionValueSettings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EventListRows.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EventListWindow.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\UmpDescriber.h" />
     <ClInclude Include="SequenceHumanize.h" />
     <ClInclude Include="SequencePatternTiming.h" />
     <ClInclude Include="SequencePatternDynamics.h" />
+    <ClInclude Include="SequencePatternEvents.h" />
     <ClInclude Include="SequencePatternSlide.h" />
     <ClInclude Include="NoteSpelling.h" />
+    <ClInclude Include="VelocityValues.h" />
     <ClInclude Include="NoteFieldText.h" />
     <ClInclude Include="GeneratorParts.h" />
     <ClInclude Include="StrumLane.h" />
     <ClInclude Include="PreviewVoices.h" />
     <ClInclude Include="ClipSelection.h" />
     <ClInclude Include="BeatDetect.h" />
-    <ClInclude Include="..\midi-app-shared\BeatFinder.h" />
-    <ClInclude Include="..\midi-app-shared\TapTempo.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\BeatFinder.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\TapTempo.h" />
     <ClInclude Include="MainWindowStrumParts.h" />
     <ClInclude Include="MainWindowGeneratorPictures.h" />
     <ClInclude Include="NoteField.h" />
@@ -226,29 +303,30 @@
     <ClInclude Include="HarmonyFollow.h" />
     <ClInclude Include="HarmonySong.h" />
     <ClInclude Include="PixelSnap.h" />
-    <ClInclude Include="..\midi-app-shared\FrameTicker.h" />
-    <ClInclude Include="..\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\FrameTicker.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
     <ClInclude Include="SequenceProvenance.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="ThemePalette.h" />
     <ClInclude Include="WrapPanel.h" />
+    <ClInclude Include="PaneContentHost.h" />
     <ClInclude Include="TimelineBar.h" />
     <ClInclude Include="TimelineBarHost.h" />
     <ClInclude Include="TimelineView.h" />
     <ClInclude Include="RollView.h" />
     <!-- the theme engine, which other apps take too; see theme-engine\README.md -->
-    <ClInclude Include="..\theme-engine\ThemeColor.h" />
-    <ClInclude Include="..\theme-engine\ThemeSyntax.h" />
-    <ClInclude Include="..\theme-engine\ThemeStyle.h" />
-    <ClInclude Include="..\theme-engine\ThemeDefinition.h" />
-    <ClInclude Include="..\theme-engine\ThemeResolver.h" />
-    <ClInclude Include="..\theme-engine\ThemeLibrary.h" />
-    <ClInclude Include="..\theme-engine\ThemeXaml.h" />
-    <ClInclude Include="..\theme-engine\ThemePainter.h" />
-    <ClInclude Include="..\theme-engine\ThemePlates.h" />
-    <ClInclude Include="..\theme-engine\ThemePixels.h" />
-    <ClInclude Include="..\theme-engine\ThemeCanvas.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemeColor.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemeSyntax.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemeStyle.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemeDefinition.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemeResolver.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemeLibrary.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemeXaml.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemePainter.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemePlates.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemePixels.h" />
+    <ClInclude Include="..\app-components\theme-engine\ThemeCanvas.h" />
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
     </ClInclude>
@@ -259,30 +337,30 @@
     <ClInclude Include="..\..\Inc\midi_file_smf_reader.h" />
     <ClInclude Include="..\..\Inc\midi_file_smf_writer.h" />
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
-    <ClInclude Include="..\midi-app-shared\LiveRegion.h" />
-    <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
-    <ClInclude Include="..\midi-app-shared\NoteNames.h" />
-    <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
-    <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
-    <ClInclude Include="..\midi-app-shared\WindowChrome.h" />
-    <ClInclude Include="..\midi-app-shared\MidiEndpointHelpers.h" />
-    <ClInclude Include="..\midi-app-shared\AppearanceFlyout.h" />
-    <ClInclude Include="..\midi-app-shared\MidiServiceStatus.h" />
-    <ClInclude Include="..\midi-app-shared\MidiServiceAvailability.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointMatch.h" />
-    <ClInclude Include="..\midi-app-shared\EndpointCatalog.h" />
-    <ClInclude Include="..\midi-app-shared\ContentProvenance.h" />
-    <ClInclude Include="..\midi-app-shared\ClockFollower.h" />
-    <ClInclude Include="..\midi-app-shared\MidiTimeCode.h" />
-    <ClInclude Include="..\midi-app-shared\ZipArchive.h" />
-    <ClInclude Include="..\midi-app-shared\Deflate.h" />
-    <ClInclude Include="..\midi-app-shared\GeneralMidi.h" />
-    <ClInclude Include="..\midi-app-shared\MidiCiAppPresence.h" />
-    <ClInclude Include="..\midi-app-shared\MidiCiProgramListQuery.h" />
-    <ClInclude Include="..\midi-app-shared\SpinButtons.h" />
-    <ClInclude Include="..\midi-app-shared\PopupBackdrop.h" />
-    <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\LiveRegion.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PreviewBuild.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NoteNames.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\NamedChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointChoice.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppSettings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\WindowChrome.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiEndpointHelpers.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiServiceStatus.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiServiceAvailability.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointMatch.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\EndpointCatalog.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ContentProvenance.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ClockFollower.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiTimeCode.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ZipArchive.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\Deflate.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\GeneralMidi.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiAppPresence.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiProgramListQuery.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -290,23 +368,33 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
+    <ClCompile Include="AppMcpSettings.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+    <ClCompile Include="MainWindowMcp.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+    <ClCompile Include="SequencerAutomation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="ArrangeRenderer.cpp" />
     <ClCompile Include="GeneratorView.cpp" />
-    <ClCompile Include="BackgroundWork.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="DeviceChoice.cpp" />
     <ClCompile Include="DeviceProperties.cpp" />
     <ClCompile Include="EndpointDirectory.cpp" />
     <ClCompile Include="PianoRoll.cpp" />
+    <ClCompile Include="ClipEditorTabs.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="PianoRollPlayed.cpp" />
     <ClCompile Include="ClipLaneStrip.cpp" />
     <ClCompile Include="PatternEditor.cpp" />
     <ClCompile Include="SourceMonitor.cpp" />
-    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\SingleInstance.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="ThemePalette.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="WrapPanel.cpp" />
+    <ClCompile Include="PaneContentHost.cpp" />
     <ClCompile Include="TimelineBar.cpp" />
     <ClCompile Include="TimelineBarHost.cpp" />
     <ClCompile Include="MainWindowTimelineBar.cpp" />
@@ -320,12 +408,16 @@
     <ClCompile Include="MainWindowChordSuggest.cpp" />
     <ClCompile Include="MainWindowChordFollow.cpp" />
     <ClCompile Include="MainWindowChordAssistant.cpp" />
-    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleC.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
-    <ClCompile Include="..\midi-app-shared\FrameTicker.cpp" />
-    <ClCompile Include="..\midi-app-shared\ChordTheory.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\HighResolutionValuePanel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\HighResolutionValueSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\FrameTicker.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ChordTheory.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="ArrangeRendererHarmony.cpp" />
@@ -339,33 +431,34 @@
     <ClCompile Include="MainWindowMixerOffset.cpp" />
     <ClCompile Include="MainWindowPatternTools.cpp" />
     <ClCompile Include="MainWindowTrackColor.cpp" />
-    <ClCompile Include="..\theme-engine\ThemePlates.cpp" />
-    <ClCompile Include="..\theme-engine\ThemeCanvas.cpp" />
+    <ClCompile Include="..\app-components\theme-engine\ThemePlates.cpp" />
+    <ClCompile Include="..\app-components\theme-engine\ThemeCanvas.cpp" />
     <ClCompile Include="TimelineView.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowStyle.cpp" />
+    <ClCompile Include="SequencerHostAppearance.cpp" />
     <ClCompile Include="ArrangeRendererParts.cpp" />
-    <ClCompile Include="..\theme-engine\ThemePainter.cpp" />
-    <ClCompile Include="..\theme-engine\ThemeColor.cpp">
+    <ClCompile Include="..\app-components\theme-engine\ThemePainter.cpp" />
+    <ClCompile Include="..\app-components\theme-engine\ThemeColor.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\theme-engine\ThemeSyntax.cpp">
+    <ClCompile Include="..\app-components\theme-engine\ThemeSyntax.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\theme-engine\ThemeStyle.cpp">
+    <ClCompile Include="..\app-components\theme-engine\ThemeStyle.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\theme-engine\ThemeDefinition.cpp">
+    <ClCompile Include="..\app-components\theme-engine\ThemeDefinition.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\theme-engine\ThemeResolver.cpp">
+    <ClCompile Include="..\app-components\theme-engine\ThemeResolver.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\theme-engine\ThemeLibrary.cpp">
+    <ClCompile Include="..\app-components\theme-engine\ThemeLibrary.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\theme-engine\ThemeXaml.cpp" />
+    <ClCompile Include="..\app-components\theme-engine\ThemeXaml.cpp" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
@@ -375,14 +468,34 @@
     <ClCompile Include="MainWindowArrange.cpp" />
     <ClCompile Include="MainWindowAutomation.cpp" />
     <ClCompile Include="MainWindowClock.cpp" />
+    <ClCompile Include="MainWindowSettingsStatePages.cpp" />
+    <ClCompile Include="MainWindowPageSettings.cpp" />
     <ClCompile Include="MainWindowDocument.cpp" />
     <ClCompile Include="MainWindowImport.cpp" />
     <ClCompile Include="MainWindowLyrics.cpp" />
     <ClCompile Include="MainWindowProvenance.cpp" />
     <ClCompile Include="ArrangeRendererLyrics.cpp" />
     <ClCompile Include="MainWindowEditor.cpp" />
+    <ClCompile Include="MainWindowClipEditorTabs.cpp" />
+    <ClCompile Include="ClipEditorController.cpp" />
+    <ClCompile Include="ClipEditorControlLayout.cpp" />
+    <ClCompile Include="ClipEditorWidgets.cpp" />
     <ClCompile Include="MainWindowPlayback.cpp" />
     <ClCompile Include="MainWindowRemote.cpp" />
+    <ClCompile Include="MainWindowTranspose.cpp" />
+    <ClCompile Include="MainWindowTransposeSource.cpp" />
+    <ClCompile Include="MainWindowLiveChords.cpp" />
+    <ClCompile Include="MainWindowKeepNotes.cpp" />
+    <ClCompile Include="MainWindowSceneThen.cpp" />
+    <ClCompile Include="MainWindowStage.cpp" />
+    <ClCompile Include="MainWindowStagePane.cpp" />
+    <ClCompile Include="MainWindowEffects.cpp" />
+    <ClCompile Include="MainWindowLiveTempo.cpp" />
+    <ClCompile Include="MainWindowMuteGroups.cpp" />
+    <ClCompile Include="MainWindowPerformanceStates.cpp" />
+    <ClCompile Include="MainWindowIntensity.cpp" />
+    <ClCompile Include="MainWindowLiveControls.cpp" />
+    <ClCompile Include="MainWindowPerformance.cpp" />
     <ClCompile Include="MainWindowPattern.cpp" />
     <ClCompile Include="MainWindowGenerator.cpp" />
     <ClCompile Include="MainWindowArpeggiator.cpp" />
@@ -392,10 +505,14 @@
     <ClCompile Include="MainWindowArrangeDrag.cpp" />
     <ClCompile Include="MainWindowMixer.cpp" />
     <ClCompile Include="MainWindowMixerStrip.cpp" />
+    <ClCompile Include="DeviceMasterVolume.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MainWindowDevices.cpp" />
     <ClCompile Include="MainWindowStudio.cpp" />
     <ClCompile Include="MainWindowPorts.cpp" />
     <ClCompile Include="MainWindowRecent.cpp" />
+    <ClCompile Include="MainWindowSetlist.cpp" />
     <ClCompile Include="MainWindowSound.cpp" />
     <ClCompile Include="MainWindowPatternTemplates.cpp" />
     <ClCompile Include="ClipIcons.cpp" />
@@ -432,19 +549,25 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowHooktheory.cpp" />
+    <ClCompile Include="MusicXmlExport.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MusicXmlImport.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MusicXmlLyricChoice.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowMusicXml.cpp" />
     <ClCompile Include="SequenceEventList.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\EventListRows.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\EventListRows.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\EventListWindow.cpp" />
-    <ClCompile Include="..\midi-app-shared\EventListWindowCells.cpp" />
-    <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EventListWindow.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EventListWindowCells.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\UmpDescriber.cpp" />
     <ClCompile Include="MainWindowEventList.cpp" />
     <ClCompile Include="SequenceBlockChords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -459,7 +582,12 @@
     </ClCompile>
     <ClCompile Include="MainWindowPatternTiming.cpp" />
     <ClCompile Include="PatternEditorTiming.cpp" />
+    <ClCompile Include="PatternEditorEvents.cpp" />
+    <ClCompile Include="MainWindowPatternEvents.cpp" />
     <ClCompile Include="SequencePatternDynamics.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SequencePatternEvents.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowPatternDynamics.cpp" />
@@ -469,6 +597,9 @@
     <ClCompile Include="MainWindowPatternSlide.cpp" />
     <ClCompile Include="PatternEditorDynamics.cpp" />
     <ClCompile Include="NoteSpelling.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="VelocityValues.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="NoteFieldText.cpp">
@@ -500,7 +631,38 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowTransportKeys.cpp" />
+    <ClCompile Include="MainWindowTransportSpeed.cpp" />
     <ClCompile Include="MainWindowKeyRouting.cpp" />
+    <ClCompile Include="MainWindowShellKeys.cpp" />
+    <ClCompile Include="MainWindowShellClose.cpp" />
+    <ClCompile Include="MainWindowShellCommands.cpp" />
+    <ClCompile Include="MainWindowShellMenu.cpp" />
+    <ClCompile Include="MainWindowShellDialogs.cpp" />
+    <ClCompile Include="MainWindowShellPanes.cpp" />
+    <ClCompile Include="MainWindowShellEditorClose.cpp" />
+    <ClCompile Include="MainWindowShellEditors.cpp" />
+    <ClCompile Include="MainWindowShellTransitions.cpp" />
+    <ClCompile Include="MainWindowShellLayouts.cpp" />
+    <ClCompile Include="MainWindowShellLayoutSlots.cpp" />
+    <ClCompile Include="MainWindowShellLayoutApply.cpp" />
+    <ClCompile Include="MainWindowShellShutdown.cpp" />
+    <ClCompile Include="MainWindowShellStartup.cpp" />
+    <ClCompile Include="MainWindowShellToolbar.cpp" />
+    <ClCompile Include="MainWindowShellStatusHints.cpp" />
+    <ClCompile Include="MainWindowArrangeStatusHints.cpp" />
+    <ClCompile Include="ClipEditorStatusHints.cpp" />
+    <ClInclude Include="StatusHints.h" />
+    <ClCompile Include="MainWindowShellPalette.cpp" />
+    <ClCompile Include="MainWindowScript.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+    <ClCompile Include="SequencerControlRow.cpp" />
+    <ClCompile Include="MainWindowShellAppearance.cpp" />
+    <ClCompile Include="MainWindowShellShortcuts.cpp" />
+    <ClCompile Include="MainWindowShellSettings.cpp" />
+    <ClCompile Include="MainWindowShellSettingsWindow.cpp" />
+    <ClCompile Include="NativeTextCommands.cpp" />
+    <ClCompile Include="ShellInformationCommands.cpp" />
+    <ClCompile Include="ShellCommandTargets.cpp" />
+    <ClCompile Include="MainWindowCommands.cpp" />
     <ClCompile Include="MainWindowPlayheadPosition.cpp" />
     <ClCompile Include="ClipSelection.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -509,10 +671,10 @@
     <ClCompile Include="BeatDetect.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\BeatFinder.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\BeatFinder.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\TapTempo.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\TapTempo.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowBeatDetect.cpp" />
@@ -534,6 +696,9 @@
     <ClCompile Include="StudioSetup.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="ClockSync.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="ArrangeLayout.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -543,10 +708,10 @@
     <ClCompile Include="Midi2ProtocolUpgrade.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\UmpProtocolTranslation.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\UmpProtocolTranslation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClInclude Include="..\midi-app-shared\UmpProtocolTranslation.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\UmpProtocolTranslation.h" />
     <ClCompile Include="MidiClipFile.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -557,6 +722,75 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="RemoteControl.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LiveTranspose.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="TransposeSource.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LiveChords.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="TransposeSteps.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineLiveChords.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineKeepNotes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="KeepPlayedNotes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SceneThen.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="StageView.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ThirdPartyNotices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineSceneThen.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LiveControls.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GeneratorControls.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineEffects.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LiveTempo.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Setlist.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineLiveTempo.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PerformanceEffects.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MuteGroups.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PerformanceStates.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Intensity.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineFreeze.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PerformanceRecorder.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GlassLayoutWriter.cpp">
@@ -611,6 +845,56 @@
     <ClCompile Include="SequenceUndo.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="PlacementIdentity.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="EditJournal.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="AppCommand.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="AppSettingsCommand.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="AppCommandBindings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="AppEditCommand.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SequencerLayout.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowEditCommands.cpp" />
+    <ClCompile Include="MainWindowClipboardCommands.cpp" />
+    <ClCompile Include="AppearanceSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ShellSettingsJournal.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PageSettingsJournal.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SequencerSettingsCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SequencerSettingsPages.cpp" />
+    <ClCompile Include="SettingsStatePage.cpp" />
+    <ClCompile Include="SequencerShortcuts.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="AppAppearanceSettings.cpp" />
+    <ClCompile Include="AppDocument.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="AppSelection.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SongSwitch.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="SessionEngineOutput.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -654,42 +938,42 @@
     <ClCompile Include="..\..\Inc\midi_file_smf_writer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />
-    <ClCompile Include="..\midi-app-shared\WindowChrome.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiEndpointHelpers.cpp" />
-    <ClCompile Include="..\midi-app-shared\AppearanceFlyout.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiServiceStatus.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiServiceAvailability.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointCatalog.cpp" />
-    <ClCompile Include="..\midi-app-shared\EndpointMatch.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\NamedChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointChoice.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiAppSettings.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\WindowChrome.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiEndpointHelpers.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\AppearanceFlyout.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiServiceStatus.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiServiceAvailability.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointCatalog.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\EndpointMatch.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\ContentProvenance.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ContentProvenance.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\ClockFollower.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ClockFollower.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\MidiTimeCode.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\MidiTimeCode.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\ZipArchive.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ZipArchive.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\Deflate.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\Deflate.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\GeneralMidi.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\GeneralMidi.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\midi-app-shared\MidiCiAppPresence.cpp" />
-    <ClCompile Include="..\midi-app-shared\MidiCiProgramListQuery.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiAppPresence.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProgramListQuery.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Midl Include="..\midi-app-shared\MidiAppShared.idl" />
+    <Midl Include="..\app-components\midi-app-shared\MidiAppShared.idl" />
     <Midl Include="MainWindow.idl">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Midl>
@@ -700,6 +984,9 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Page Include="MainWindow.xaml">
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="ClipEditorTemplate.xaml">
       <SubType>Designer</SubType>
     </Page>
   </ItemGroup>
@@ -715,6 +1002,27 @@
     <None Include="Themes\tactile.json" />
     <None Include="Themes\aluminum.json" />
     <None Include="Themes\vellum.json" />
+    <!-- Notices\ThirdPartyNotices.txt is generated from the rest by New-ThirdPartyNotices.ps1. -->
+    <None Include="Notices\ThirdPartyNotices.txt" />
+    <None Include="Notices\notices.json" />
+    <None Include="Notices\New-ThirdPartyNotices.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Licenses for Microsoft libraries in the app. Help > About doesn't list them, so they're
+         installed as files instead, in the Tools folder's Licenses folder. notices.json lists them
+         under redistributed, and New-ThirdPartyNotices.ps1 -Check fails if this list differs. -->
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.CppWinRT.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.ImplementationLibrary.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Web.WebView2.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
   </ItemGroup>
   <ItemGroup>
     <None Include="vcpkg.json" />
@@ -738,6 +1046,21 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe" Condition="'$(SequencerScriptsAndMcp)' == 'true'">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj" Condition="'$(SequencerScriptsAndMcp)' == 'true'">
+      <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="$(DockingModelProject)" />
+    <ProjectReference Include="$(DockingViewProject)" />
+    <ProjectReference Include="$(SettingsModelProject)" />
+    <ProjectReference Include="$(SettingsViewProject)" />
+    <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>
     </ProjectReference>

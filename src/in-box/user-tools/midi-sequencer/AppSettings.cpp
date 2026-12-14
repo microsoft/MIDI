@@ -7,7 +7,10 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "AppearanceSettings.h"
 #include "MiddleC.h"
+// The shared High-resolution values setting, without losing the GetObject the Json code here needs.
+#include "VelocityValues.h"
 
 #include "MidiTimeCode.h"
 
@@ -19,8 +22,6 @@ namespace midisequencer
 {
     namespace
     {
-        constexpr wchar_t SettingsKeyPath[] = LR"(Software\Microsoft\Windows MIDI Services\Tools\midisequencer)";
-
         constexpr wchar_t ValueMetronomeEnabled[] = L"MetronomeEnabled";
         constexpr wchar_t ValueMetronomeOnlyWhileRecording[] = L"MetronomeOnlyWhileRecording";
         constexpr wchar_t ValueMetronomeEndpointId[] = L"MetronomeEndpointId";
@@ -49,7 +50,6 @@ namespace midisequencer
         constexpr wchar_t ValueEditorHeight[] = L"EditorHeight";
         constexpr wchar_t ValueHeaderWidth[] = L"HeaderWidth";
         constexpr wchar_t ValueLauncherWidth[] = L"LauncherWidth";
-        constexpr wchar_t ValueValuesAs[] = L"ValuesAs";
         constexpr wchar_t ValueNoteNames[] = L"NoteNames";
     constexpr wchar_t ValueNoteNamesCustomFlats[] = L"NoteNamesCustomFlats";
         constexpr wchar_t ValueLastFolder[] = L"LastFolder";
@@ -58,17 +58,21 @@ namespace midisequencer
         constexpr wchar_t ValueHearRollNotes[] = L"HearRollNotes";
         constexpr wchar_t ValueShowAsPlayed[] = L"ShowAsPlayed";
         constexpr wchar_t ValueStopAtSongEnd[] = L"StopAtSongEnd";
+        constexpr wchar_t ValueRecallStatesAtNextBar[] = L"RecallStatesAtNextBar";
+        constexpr wchar_t ValuePerformanceFolder[] = L"PerformanceFolder";
+        constexpr wchar_t ValuePerformanceFormat[] = L"PerformanceFormat";
         constexpr wchar_t ValueClockOutputs[] = L"ClockOutputs";
         constexpr wchar_t ValueTimeCode[] = L"TimeCode";
         constexpr wchar_t ValueFollowClock[] = L"FollowClock";
+        constexpr wchar_t ValueTransposeSource[] = L"TransposeSource";
         constexpr wchar_t ValueClockSendsTempo[] = L"ClockSendsTempo";
         constexpr wchar_t ValueRemoteControlEnabled[] = L"RemoteControlEnabled";
         constexpr wchar_t ValuePortsOff[] = L"PortsOff";
         constexpr wchar_t ValueRecentSequences[] = L"RecentSequences";
+        constexpr wchar_t ValueRecentSetlists[] = L"RecentSetlists";
         constexpr wchar_t ValueStyle[] = L"Style";
-
-        // A theme id is short lowercase letters, digits and '-'; anything else in the registry is ignored.
-        constexpr size_t MaximumStyleIdLength = 64;
+        constexpr wchar_t ValueWindowingAppearance[] = L"WindowingAppearance";
+        constexpr DWORD MaximumWindowingAppearanceBytes = 1024 * 1024;
 
         // Text read back from the registry is capped like anything else read from outside.
         constexpr size_t MaximumSettingText = 1024;
@@ -330,6 +334,58 @@ namespace midisequencer
             return std::wstring{ o.Stringify() };
         }
 
+        TransposeSourceSettings ParseTransposeSource(_In_ std::wstring const& text) noexcept
+        {
+            TransposeSourceSettings setting{};
+
+            try
+            {
+                json::JsonObject o{ nullptr };
+
+                if (text.empty() || !json::JsonObject::TryParse(text, o))
+                {
+                    return setting;
+                }
+
+                setting.Endpoint.Id = CappedString(o, L"id");
+                setting.Endpoint.Name = CappedString(o, L"name");
+                setting.Group = static_cast<int8_t>(std::clamp(NumberOr(o, L"group", -1), -1.0, 15.0));
+                setting.Channel = static_cast<int8_t>(std::clamp(NumberOr(o, L"channel", -1), -1.0, 15.0));
+                setting.OnlyKeysInRange = BoolOr(o, L"onlyKeysInRange", false);
+                setting.LowestKey = static_cast<uint8_t>(std::clamp(NumberOr(o, L"lowestKey", 36), 0.0, 127.0));
+                setting.HighestKey = static_cast<uint8_t>(std::clamp(NumberOr(o, L"highestKey", 47), 0.0, 127.0));
+                setting.Playing.NoTransposeKey = static_cast<uint8_t>(std::clamp(NumberOr(o, L"noTransposeKey", 60), 0.0, 127.0));
+                setting.Playing.TakesEffect = static_cast<TransposeTakesEffect>(std::clamp(NumberOr(o, L"takesEffect", 0), 0.0, 2.0));
+                setting.Playing.WhileHeld = BoolOr(o, L"whileHeld", false);
+                setting.KeysDo = static_cast<TransposeKeysDo>(std::clamp(NumberOr(o, L"keysDo", 0), 0.0, 1.0));
+                setting.Playing.Mode = static_cast<TransposeMode>(std::clamp(NumberOr(o, L"moveBy", 0), 0.0, 1.0));
+            }
+            catch (...)
+            {
+                setting = TransposeSourceSettings{};
+            }
+
+            return setting;
+        }
+
+        std::wstring WriteTransposeSource(_In_ TransposeSourceSettings const& setting)
+        {
+            json::JsonObject o{};
+            o.SetNamedValue(L"id", json::JsonValue::CreateStringValue(setting.Endpoint.Id));
+            o.SetNamedValue(L"name", json::JsonValue::CreateStringValue(setting.Endpoint.Name));
+            o.SetNamedValue(L"group", json::JsonValue::CreateNumberValue(setting.Group));
+            o.SetNamedValue(L"channel", json::JsonValue::CreateNumberValue(setting.Channel));
+            o.SetNamedValue(L"onlyKeysInRange", json::JsonValue::CreateBooleanValue(setting.OnlyKeysInRange));
+            o.SetNamedValue(L"lowestKey", json::JsonValue::CreateNumberValue(setting.LowestKey));
+            o.SetNamedValue(L"highestKey", json::JsonValue::CreateNumberValue(setting.HighestKey));
+            o.SetNamedValue(L"noTransposeKey", json::JsonValue::CreateNumberValue(setting.Playing.NoTransposeKey));
+            o.SetNamedValue(L"takesEffect", json::JsonValue::CreateNumberValue(static_cast<double>(setting.Playing.TakesEffect)));
+            o.SetNamedValue(L"whileHeld", json::JsonValue::CreateBooleanValue(setting.Playing.WhileHeld));
+            o.SetNamedValue(L"keysDo", json::JsonValue::CreateNumberValue(static_cast<double>(setting.KeysDo)));
+            o.SetNamedValue(L"moveBy", json::JsonValue::CreateNumberValue(static_cast<double>(setting.Playing.Mode)));
+            return std::wstring{ o.Stringify() };
+        }
+
         // Snap and launch values a person can pick. Anything else in the registry is ignored.
         bool IsKnownGrid(uint32_t ticks) noexcept
         {
@@ -347,6 +403,58 @@ namespace midisequencer
         {
             return bars == 1 || bars == 2 || bars == 4 || bars == 8 || bars == 16;
         }
+
+        // The old Value format, read without a default so a missing one can be told apart. A
+        // value of another type was never a choice, so it's passed on as a number that isn't one.
+        std::optional<uint32_t> ReadOldValueFormat(_In_z_ wchar_t const* keyPath) noexcept
+        {
+            DWORD type{};
+            DWORD value{};
+            DWORD size{ sizeof(value) };
+            auto const status = ::RegGetValueW(HKEY_CURRENT_USER, keyPath, OldValueFormatName,
+                RRF_RT_ANY | RRF_NOEXPAND, &type, &value, &size);
+
+            if (status == ERROR_SUCCESS && type == REG_DWORD && size == sizeof(value))
+            {
+                return value;
+            }
+
+            if (status == ERROR_SUCCESS || status == ERROR_MORE_DATA)
+            {
+                return UINT32_MAX;
+            }
+
+            // Missing, or unreadable just now: it's left for the next start.
+            return std::nullopt;
+        }
+
+        // Velocities are shown the way the High-resolution values setting says, which this app
+        // shares with Glass, Patchbay and Monitor. The first time this build runs, the Value
+        // format the app saved before moves into the app's own choice there.
+        void StartValueDisplay(_In_z_ wchar_t const* keyPath) noexcept
+        {
+            try
+            {
+                // A choice that couldn't be read can't be compared with the old one.
+                if (FAILED(LOG_IF_FAILED(midiapp::valuedisplay::Initialize(keyPath))))
+                {
+                    return;
+                }
+
+                OldValueFormatMove move{};
+                move.SetOverride = [](midiapp::ValueDisplayScale scale) { return midiapp::valuedisplay::SetOverride(scale); };
+                move.SetOverrideDecimalPlaces = [](int32_t places) { return midiapp::valuedisplay::SetOverrideDecimalPlaces(places); };
+                move.DeleteOld = [keyPath]()
+                {
+                    auto const status = ::RegDeleteKeyValueW(HKEY_CURRENT_USER, keyPath, OldValueFormatName);
+                    return status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND ? S_OK : HRESULT_FROM_WIN32(status);
+                };
+
+                auto const hasOverride = midiapp::valuedisplay::Current().Override.State != midiapp::valuedisplay::ValueState::Missing;
+                LOG_IF_FAILED(MoveOldValueFormat(ReadOldValueFormat(keyPath), hasOverride, move));
+            }
+            CATCH_LOG();
+        }
     }
 
     AppSettings::AppSettings() noexcept :
@@ -360,10 +468,20 @@ namespace midisequencer
         return instance;
     }
 
+    std::shared_ptr<AppearanceEditGate> AppSettings::AppearanceEdits()
+    {
+        if (!m_appearanceEditGate)
+        {
+            m_appearanceEditGate = std::make_shared<AppearanceEditGate>();
+        }
+        return m_appearanceEditGate;
+    }
+
     void AppSettings::Load() noexcept
     {
         LoadShared();
         midiapp::middlec::Initialize(SettingsKeyPath);
+        StartValueDisplay(SettingsKeyPath);
 
         m_metronomeEnabled = ReadDword(ValueMetronomeEnabled, 0) != 0;
         m_metronomeOnlyWhileRecording = ReadDword(ValueMetronomeOnlyWhileRecording, 0) != 0;
@@ -405,9 +523,6 @@ namespace midisequencer
         m_headerWidth = std::clamp(static_cast<double>(ReadDword(ValueHeaderWidth, static_cast<uint32_t>(DefaultHeaderWidth))), MinimumHeaderWidth, MaximumHeaderWidth);
         m_launcherWidth = std::clamp(static_cast<double>(ReadDword(ValueLauncherWidth, static_cast<uint32_t>(DefaultLauncherWidth))), MinimumLauncherWidth, MaximumLauncherWidth);
 
-        auto const valuesAs = ReadDword(ValueValuesAs, 0);
-        m_valuesAs = valuesAs <= 2 ? static_cast<ValueDisplay>(valuesAs) : ValueDisplay::Midi2;
-
         m_noteNames = NoteSpellingFromNumber(ReadDword(ValueNoteNames, 0));
         SetNoteSpelling(m_noteNames);
         m_customBlackKeys = static_cast<uint8_t>(ReadDword(ValueNoteNamesCustomFlats, CommonBlackKeys) & AllBlackKeysMask);
@@ -419,6 +534,9 @@ namespace midisequencer
         m_hearRollNotes = ReadDword(ValueHearRollNotes, 0) != 0;
         m_showAsPlayed = ReadDword(ValueShowAsPlayed, 1) != 0;
         m_stopAtSongEnd = ReadDword(ValueStopAtSongEnd, 0) != 0;
+        m_recallStatesAtNextBar = ReadDword(ValueRecallStatesAtNextBar, 1) != 0;
+        m_performanceFolder = ReadString(ValuePerformanceFolder, L"");
+        m_performanceAsClipFile = ReadDword(ValuePerformanceFormat, 0) == 1;
 
         // Devices saved before tempo became a choice for each one keep the setting they all had.
         auto const clockSendsTempo = ReadDword(ValueClockSendsTempo, 1) != 0;
@@ -426,12 +544,42 @@ namespace midisequencer
         m_portsOff = ParsePortsOff(ReadString(ValuePortsOff, L""));
         m_timeCode = ParseTimeCode(ReadString(ValueTimeCode, L""));
         m_followClock = ParseFollowClock(ReadString(ValueFollowClock, L""));
+        m_transposeSource = ParseTransposeSource(ReadString(ValueTransposeSource, L""));
         m_remoteControlEnabled = ReadDword(ValueRemoteControlEnabled, 0) != 0;
 
         auto style = ReadString(ValueStyle, DefaultStyleId);
-        auto const validStyle = !style.empty() && style.size() <= MaximumStyleIdLength &&
-            std::all_of(style.begin(), style.end(), [](wchar_t c) { return (c >= L'a' && c <= L'z') || (c >= L'0' && c <= L'9') || c == L'-'; });
+        auto const validStyle = IsValidAppearanceStyleId(style);
         m_styleId = validStyle ? style : std::wstring{ DefaultStyleId };
+    }
+
+    std::wstring AppSettings::WindowingAppearance() const
+    {
+        DWORD bytes{};
+        auto const status = ::RegGetValueW(HKEY_CURRENT_USER, SettingsKeyPath, ValueWindowingAppearance,
+            RRF_RT_REG_SZ, nullptr, nullptr, &bytes);
+        if (status == ERROR_FILE_NOT_FOUND) { return {}; }
+        THROW_IF_WIN32_ERROR(status);
+        THROW_HR_IF(E_INVALIDARG, bytes < sizeof(wchar_t) || bytes > MaximumWindowingAppearanceBytes ||
+            bytes % sizeof(wchar_t) != 0);
+        std::wstring value(bytes / sizeof(wchar_t), L'\0');
+        THROW_IF_WIN32_ERROR(::RegGetValueW(HKEY_CURRENT_USER, SettingsKeyPath, ValueWindowingAppearance,
+            RRF_RT_REG_SZ, nullptr, value.data(), &bytes));
+        THROW_HR_IF(E_INVALIDARG, bytes < sizeof(wchar_t) || bytes % sizeof(wchar_t) != 0);
+        value.resize(bytes / sizeof(wchar_t) - 1);
+        THROW_HR_IF(E_INVALIDARG, value.find(L'\0') != std::wstring::npos);
+        return value;
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::WindowingAppearance(std::wstring const& value) const
+    {
+        THROW_HR_IF(E_INVALIDARG, value.size() >= MaximumWindowingAppearanceBytes / sizeof(wchar_t) ||
+            value.find(L'\0') != std::wstring::npos);
+        wil::unique_hkey key{};
+        THROW_IF_WIN32_ERROR(::RegCreateKeyExW(HKEY_CURRENT_USER, SettingsKeyPath, 0, nullptr,
+            REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, nullptr, key.put(), nullptr));
+        THROW_IF_WIN32_ERROR(::RegSetValueExW(key.get(), ValueWindowingAppearance, 0, REG_SZ,
+            reinterpret_cast<BYTE const*>(value.c_str()), static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t))));
     }
 
     void AppSettings::MetronomeEnabled(bool value) noexcept
@@ -611,12 +759,6 @@ namespace midisequencer
         WriteDword(ValueLauncherWidth, static_cast<uint32_t>(std::lround(m_launcherWidth)));
     }
 
-    void AppSettings::ValuesAs(ValueDisplay value) noexcept
-    {
-        m_valuesAs = value;
-        WriteDword(ValueValuesAs, static_cast<uint32_t>(value));
-    }
-
     _Use_decl_annotations_
     void AppSettings::NoteNames(NoteSpelling value) noexcept
     {
@@ -674,6 +816,33 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    void AppSettings::RecallStatesAtNextBar(bool value) noexcept
+    {
+        m_recallStatesAtNextBar = value;
+        WriteDword(ValueRecallStatesAtNextBar, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::PerformanceFolder(std::wstring const& value) noexcept
+    {
+        try
+        {
+            m_performanceFolder = value;
+            WriteString(ValuePerformanceFolder, value);
+        }
+        catch (...)
+        {
+        }
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::PerformanceAsClipFile(bool value) noexcept
+    {
+        m_performanceAsClipFile = value;
+        WriteDword(ValuePerformanceFormat, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
     void AppSettings::ClockOutputs(std::vector<ClockOutputSetting> const& value) noexcept
     {
         try
@@ -725,6 +894,17 @@ namespace midisequencer
         WriteString(ValueRecentSequences, value);
     }
 
+    std::wstring AppSettings::RecentSetlistsText() const noexcept
+    {
+        return ReadString(ValueRecentSetlists, L"");
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::RecentSetlistsText(std::wstring const& value) const noexcept
+    {
+        WriteString(ValueRecentSetlists, value);
+    }
+
     _Use_decl_annotations_
     void AppSettings::TimeCode(TimeCodeSetting const& value) noexcept
     {
@@ -745,6 +925,19 @@ namespace midisequencer
         {
             m_followClock = value;
             WriteString(ValueFollowClock, WriteFollowClock(m_followClock));
+        }
+        catch (...)
+        {
+        }
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::TransposeSource(TransposeSourceSettings const& value) noexcept
+    {
+        try
+        {
+            m_transposeSource = value;
+            WriteString(ValueTransposeSource, WriteTransposeSource(m_transposeSource));
         }
         catch (...)
         {

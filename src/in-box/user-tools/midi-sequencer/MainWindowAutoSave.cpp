@@ -53,7 +53,7 @@ namespace winrt::midisequencer::implementation
                     strong->m_autosaveTimer.Stop();
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change saving automatically.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change saving automatically.")
         });
 
         return toggle;

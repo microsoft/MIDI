@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppEditCommand.h"
 #include "PixelSnap.h"
 
 #include "GeneratorNames.h"
@@ -132,6 +133,12 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     media::SolidColorBrush MainWindow::HeaderBackground(seq::ArrangeRow const& row) const
     {
+        if (row.Kind == seq::ArrangeRowKind::Lane)
+        {
+            auto parent = row;
+            parent.Kind = seq::ArrangeRowKind::Track;
+            return HeaderBackground(parent);
+        }
         // A style that draws the headers draws them behind the row (PlateHeaderRow).
         if ((row.Kind == seq::ArrangeRowKind::Track || row.Kind == seq::ArrangeRowKind::Folder || row.Kind == seq::ArrangeRowKind::Tempo) && HeadersPlated())
         {
@@ -250,88 +257,21 @@ namespace winrt::midisequencer::implementation
             return canvas;
         };
 
-        m_rulerCanvas = make(RulerHost(), false);
-        m_pinnedLaneCanvas = make(PinnedLaneHost(), false);
-        m_scrollLaneCanvas = make(ScrollLaneHost(), true);
-        m_pinnedLauncherCanvas = make(PinnedLauncherHost(), false);
-        m_scrollLauncherCanvas = make(ScrollLauncherHost(), false);
+        m_rulerCanvas = MakeArrangeCanvas(ArrangeCanvas::Ruler);
+        RulerHost().Children().Append(m_rulerCanvas);
+        m_pinnedLaneCanvas = MakeArrangeCanvas(ArrangeCanvas::PinnedLanes);
+        PinnedLaneHost().Children().Append(m_pinnedLaneCanvas);
+        m_scrollLaneCanvas = MakeArrangeCanvas(ArrangeCanvas::ScrollLanes);
+        ScrollLaneHost().Children().InsertAt(0, m_scrollLaneCanvas);
+        m_pinnedLauncherCanvas = MakeArrangeCanvas(ArrangeCanvas::PinnedLauncher);
+        PinnedLauncherHost().Children().Append(m_pinnedLauncherCanvas);
+        m_scrollLauncherCanvas = MakeArrangeCanvas(ArrangeCanvas::ScrollLauncher);
+        ScrollLauncherHost().Children().Append(m_scrollLauncherCanvas);
         m_editorCanvas = make(EditorCanvasHost(), false);
         m_editorCanvas.IsTabStop(true);
         automation::AutomationProperties::SetName(m_editorCanvas, res::GetString(L"EditorCanvasName"));
-        automation::AutomationProperties::SetName(m_scrollLaneCanvas, res::GetString(L"TimelineCanvasName"));
-        automation::AutomationProperties::SetName(m_scrollLauncherCanvas, res::GetString(L"LauncherCanvasName"));
 
         auto weak = get_weak();
-
-        m_rulerCanvas.Draw([weak](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
-        {
-            if (auto strong = weak.get())
-            {
-                try
-                {
-                    auto context = strong->DrawContext();
-                    context.Creator = sender;
-                    strong->m_steadyRuler.Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
-                    {
-                        strong->m_renderer.DrawRuler(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()), context);
-                    });
-                }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the ruler.")
-            }
-        });
-
-        auto const drawLanes = [weak](bool pinned)
-        {
-            return [weak, pinned](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
-            {
-                if (auto strong = weak.get())
-                {
-                    try
-                    {
-                        auto const& rows = pinned ? strong->m_layout.Pinned : strong->m_layout.Scrolling;
-                        auto context = strong->DrawContext();
-                        context.Creator = sender;
-                        strong->m_steadyLanes[pinned ? 0 : 1].Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
-                        {
-                            strong->m_renderer.DrawLanes(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
-                                rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
-                            strong->DrawClipBox(ds, pinned);
-                            strong->DrawKeyboardFocus(ds, sender);
-                        });
-                    }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the timeline.")
-                }
-            };
-        };
-
-        m_pinnedLaneCanvas.Draw(drawLanes(true));
-        m_scrollLaneCanvas.Draw(drawLanes(false));
-
-        auto const drawLauncher = [weak](bool pinned)
-        {
-            return [weak, pinned](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
-            {
-                if (auto strong = weak.get())
-                {
-                    try
-                    {
-                        auto const& rows = pinned ? strong->m_layout.Pinned : strong->m_layout.Scrolling;
-                        auto context = strong->DrawContext();
-                        context.Creator = sender;
-                        strong->m_steadyLaunchers[pinned ? 0 : 1].Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
-                        {
-                            strong->m_renderer.DrawLauncher(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
-                                rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
-                            strong->DrawKeyboardFocus(ds, sender);
-                        });
-                    }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the clip launcher.")
-                }
-            };
-        };
-
-        m_pinnedLauncherCanvas.Draw(drawLauncher(true));
-        m_scrollLauncherCanvas.Draw(drawLauncher(false));
 
         m_editorCanvas.Draw([weak](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
         {
@@ -351,131 +291,8 @@ namespace winrt::midisequencer::implementation
                         }
                     });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the clip editor.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to draw the clip editor.")
             }
-        });
-
-        // Lanes
-        for (auto const pinned : { true, false })
-        {
-            auto const canvas = pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas;
-
-            canvas.PointerPressed([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLanePressed(pinned, args); }
-            });
-
-            canvas.PointerMoved([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneMoved(pinned, args); }
-            });
-
-            // The razor's line goes when the mouse leaves the lanes.
-            canvas.PointerExited([weak](auto&&, auto&&)
-            {
-                if (auto strong = weak.get(); strong && strong->m_razor && !strong->m_razorTrackId.empty())
-                {
-                    strong->m_razorTrackId.clear();
-                    strong->InvalidateArrange();
-                }
-            });
-
-            canvas.PointerReleased([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
-            });
-
-            canvas.PointerCaptureLost([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
-            });
-
-            canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneWheel(args); }
-            });
-
-            canvas.DoubleTapped([weak, pinned](auto&&, input::DoubleTappedRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneDoubleTapped(pinned, args); }
-            });
-
-            canvas.RightTapped([weak, pinned](auto&&, input::RightTappedRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneRightTapped(pinned, args); }
-            });
-
-            auto const launcher = pinned ? m_pinnedLauncherCanvas : m_scrollLauncherCanvas;
-
-            launcher.PointerPressed([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherPressed(pinned, args); }
-            });
-
-            launcher.DoubleTapped([weak, pinned](auto&&, input::DoubleTappedRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherDoubleTapped(pinned, args); }
-            });
-
-            launcher.RightTapped([weak, pinned](auto&&, input::RightTappedRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherRightTapped(pinned, args); }
-            });
-
-            launcher.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherWheel(args, false); }
-            });
-        }
-
-        m_rulerCanvas.PointerPressed([weak](auto&&, input::PointerRoutedEventArgs const& args)
-        {
-            if (auto strong = weak.get()) { strong->OnRulerPressed(args); }
-        });
-
-        m_rulerCanvas.PointerMoved([weak](auto&&, input::PointerRoutedEventArgs const& args)
-        {
-            if (auto strong = weak.get()) { strong->OnRulerMoved(args); }
-        });
-
-        m_rulerCanvas.PointerReleased([weak](auto&&, input::PointerRoutedEventArgs const& args)
-        {
-            if (auto strong = weak.get()) { strong->OnRulerReleased(args); }
-        });
-
-        // Lost part way through a drag, say to Alt+Tab: what was dragged so far stays, and the drag
-        // ends, so the pointer passing over later changes nothing.
-        m_rulerCanvas.PointerCaptureLost([weak](auto&&, auto&&)
-        {
-            // A preview stops too: no note is left sounding.
-            if (auto strong = weak.get())
-            {
-                strong->StopSongPreview();
-            }
-
-            try
-            {
-                if (auto strong = weak.get(); strong && strong->m_rulerDragging)
-                {
-                    strong->m_rulerDragging = false;
-                    strong->m_loopGrab = LoopGrab::None;
-
-                    if (strong->m_playheadDragging)
-                    {
-                        strong->FinishPlayheadDrag();
-                    }
-                    else if (strong->m_rulerMoved)
-                    {
-                        strong->ApplyEngineSettings();
-                    }
-                }
-            }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to end a drag on the ruler.")
-        });
-
-        m_rulerCanvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
-        {
-            if (auto strong = weak.get()) { strong->OnLaneWheel(args); }
         });
 
         m_editorCanvas.PointerPressed([weak](auto&&, input::PointerRoutedEventArgs const& args)
@@ -574,11 +391,301 @@ namespace winrt::midisequencer::implementation
             if (auto strong = weak.get()) { strong->OnLauncherWheel(args, true); }
         });
 
-        // A wider launcher may show every scene, and a narrower one fewer.
-        m_scrollLauncherCanvas.SizeChanged([weak](auto&&, xaml::SizeChangedEventArgs const&)
+    }
+
+    _Use_decl_annotations_
+    canvasXaml::CanvasControl& MainWindow::ArrangeCanvasSlot(ArrangeCanvas kind) noexcept
+    {
+        switch (kind)
         {
-            if (auto strong = weak.get()) { strong->ScrollScenes(strong->m_sceneScrollX); }
+        case ArrangeCanvas::Ruler: return m_rulerCanvas;
+        case ArrangeCanvas::PinnedLanes: return m_pinnedLaneCanvas;
+        case ArrangeCanvas::ScrollLanes: return m_scrollLaneCanvas;
+        case ArrangeCanvas::PinnedLauncher: return m_pinnedLauncherCanvas;
+        default: return m_scrollLauncherCanvas;
+        }
+    }
+
+    // One of the arrangement's canvases, with every handler it needs. It's made again when it
+    // stops drawing while it's shown (ThemeCanvas.h), so nothing else may add handlers to it.
+    _Use_decl_annotations_
+    canvasXaml::CanvasControl MainWindow::MakeArrangeCanvas(ArrangeCanvas kind)
+    {
+        auto const weak = get_weak();
+        auto const pinned = kind == ArrangeCanvas::PinnedLanes || kind == ArrangeCanvas::PinnedLauncher;
+        auto const lanes = kind == ArrangeCanvas::PinnedLanes || kind == ArrangeCanvas::ScrollLanes;
+        auto const launcher = kind == ArrangeCanvas::PinnedLauncher || kind == ArrangeCanvas::ScrollLauncher;
+
+        canvasXaml::CanvasControl canvas{};
+        canvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
+
+        // These are drawn again many times a second while a sequence plays; a size that isn't a
+        // whole number of DIPs and pixels makes Win2D shake them by a pixel (ThemeCanvas.h).
+        themeengine::KeepWholePixels(canvas);
+
+        if (kind == ArrangeCanvas::ScrollLanes)
+        {
+            automation::AutomationProperties::SetName(canvas, res::GetString(L"TimelineCanvasName"));
+        }
+        else if (kind == ArrangeCanvas::ScrollLauncher)
+        {
+            automation::AutomationProperties::SetName(canvas, res::GetString(L"LauncherCanvasName"));
+        }
+
+        if (lanes)
+        {
+            canvas.Draw([weak, pinned](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
+            {
+                if (auto strong = weak.get())
+                {
+                    try
+                    {
+                        auto const& rows = pinned ? strong->m_layout.Pinned : strong->m_layout.Scrolling;
+                        auto context = strong->DrawContext();
+                        context.Creator = sender;
+                        strong->m_steadyLanes[pinned ? 0 : 1].Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
+                        {
+                            strong->m_renderer.DrawLanes(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
+                                rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
+                            strong->DrawClipBox(ds, pinned);
+                            strong->DrawKeyboardFocus(ds, sender);
+                        });
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the timeline.")
+                }
+            });
+
+            canvas.PointerPressed([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLanePressed(pinned, args); }
+            });
+
+            canvas.PointerMoved([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneMoved(pinned, args); }
+            });
+
+            // The razor's line goes when the mouse leaves the lanes.
+            canvas.PointerExited([weak](auto&&, auto&&)
+            {
+                if (auto strong = weak.get(); strong && strong->m_razor && !strong->m_razorTrackId.empty())
+                {
+                    strong->m_razorTrackId.clear();
+                    strong->InvalidateArrange();
+                }
+            });
+
+            canvas.PointerReleased([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
+            });
+
+            canvas.PointerCaptureLost([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
+            });
+
+            canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneWheel(args); }
+            });
+
+            canvas.DoubleTapped([weak, pinned](auto&&, input::DoubleTappedRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneDoubleTapped(pinned, args); }
+            });
+
+            canvas.RightTapped([weak, pinned](auto&&, input::RightTappedRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneRightTapped(pinned, args); }
+            });
+        }
+        else if (launcher)
+        {
+            canvas.Draw([weak, pinned](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
+            {
+                if (auto strong = weak.get())
+                {
+                    try
+                    {
+                        auto const& rows = pinned ? strong->m_layout.Pinned : strong->m_layout.Scrolling;
+                        auto context = strong->DrawContext();
+                        context.Creator = sender;
+                        strong->m_steadyLaunchers[pinned ? 0 : 1].Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
+                        {
+                            strong->m_renderer.DrawLauncher(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
+                                rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
+                            strong->DrawKeyboardFocus(ds, sender);
+                        });
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the clip launcher.")
+                }
+            });
+
+            canvas.PointerPressed([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLauncherPressed(pinned, args); }
+            });
+
+            canvas.DoubleTapped([weak, pinned](auto&&, input::DoubleTappedRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLauncherDoubleTapped(pinned, args); }
+            });
+
+            canvas.RightTapped([weak, pinned](auto&&, input::RightTappedRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLauncherRightTapped(pinned, args); }
+            });
+
+            canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLauncherWheel(args, false); }
+            });
+
+            HookLauncherDrag(canvas, pinned);
+        }
+        else
+        {
+            canvas.Draw([weak](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
+            {
+                if (auto strong = weak.get())
+                {
+                    try
+                    {
+                        auto context = strong->DrawContext();
+                        context.Creator = sender;
+                        strong->m_steadyRuler.Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
+                        {
+                            strong->m_renderer.DrawRuler(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()), context);
+                        });
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the ruler.")
+                }
+            });
+
+            canvas.PointerPressed([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnRulerPressed(args); }
+            });
+
+            canvas.PointerMoved([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnRulerMoved(args); }
+            });
+
+            canvas.PointerReleased([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnRulerReleased(args); }
+            });
+
+            // Lost part way through a drag, say to Alt+Tab: what was dragged so far stays, and the drag
+            // ends, so the pointer passing over later changes nothing.
+            canvas.PointerCaptureLost([weak](auto&&, auto&&)
+            {
+                // A preview stops too: no note is left sounding.
+                if (auto strong = weak.get())
+                {
+                    strong->StopSongPreview();
+                }
+
+                try
+                {
+                    if (auto strong = weak.get(); strong && strong->m_rulerDragging)
+                    {
+                        strong->m_rulerDragging = false;
+                        strong->m_loopGrab = LoopGrab::None;
+
+                        if (strong->m_playheadDragging)
+                        {
+                            strong->FinishPlayheadDrag();
+                        }
+                        else if (strong->m_rulerMoved)
+                        {
+                            strong->ApplyEngineSettings();
+                        }
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to end a drag on the ruler.")
+            });
+
+            canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneWheel(args); }
+            });
+        }
+
+        if (kind == ArrangeCanvas::ScrollLanes || kind == ArrangeCanvas::ScrollLauncher)
+        {
+            HookArrangeCanvasKeyboard(canvas, launcher);
+        }
+
+        if (!launcher)
+        {
+            HookTimelinePinch(canvas);
+        }
+
+        // A wider launcher may show every scene, and a narrower one fewer.
+        if (kind == ArrangeCanvas::ScrollLauncher)
+        {
+            canvas.SizeChanged([weak](auto&&, xaml::SizeChangedEventArgs const&)
+            {
+                if (auto strong = weak.get()) { strong->ScrollScenes(strong->m_sceneScrollX); }
+            });
+        }
+
+        std::wstring what{ L"launcher" };
+
+        switch (kind)
+        {
+        case ArrangeCanvas::Ruler: what = L"ruler"; break;
+        case ArrangeCanvas::PinnedLanes: what = L"pinnedLanes"; break;
+        case ArrangeCanvas::ScrollLanes: what = L"lanes"; break;
+        case ArrangeCanvas::PinnedLauncher: what = L"pinnedLauncher"; break;
+        default: break;
+        }
+
+        themeengine::WatchCanvas(canvas, std::move(what), [weak, kind](canvasXaml::CanvasControl const& stale)
+        {
+            try
+            {
+                auto const strong = weak.get();
+
+                if (!strong || strong->m_closing)
+                {
+                    return themeengine::CanvasReplacement::NotNeeded;
+                }
+
+                auto& slot = strong->ArrangeCanvasSlot(kind);
+
+                if (stale != slot)
+                {
+                    return themeengine::CanvasReplacement::NotNeeded;
+                }
+
+                // A new canvas would lose a clip, launcher or selection drag that's under way.
+                if (strong->GestureActive())
+                {
+                    return themeengine::CanvasReplacement::Deferred;
+                }
+
+                auto const fresh = strong->MakeArrangeCanvas(kind);
+
+                if (!themeengine::ReplaceCanvas(stale, fresh))
+                {
+                    return themeengine::CanvasReplacement::Failed;
+                }
+
+                slot = fresh;
+                strong->InvalidateArrange();
+                strong->InvalidateLaunchers();
+                return themeengine::CanvasReplacement::Replaced;
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to replace a timeline canvas.")
+            return themeengine::CanvasReplacement::Failed;
         });
+
+        AttachArrangeStatusHints(canvas, kind);
+        return canvas;
     }
 
     void MainWindow::OnArrangeSizeChanged() noexcept
@@ -590,7 +697,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to lay out the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the timeline.")
     }
 
     seq::ArrangeDrawContext MainWindow::DrawContext()
@@ -790,7 +897,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to lay out the tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the tracks.")
     }
 
     void MainWindow::RebuildHeaders() noexcept
@@ -822,7 +929,7 @@ namespace winrt::midisequencer::implementation
             PositionHeaders();
             UpdateLaneChips(m_position);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to build the track headers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the track headers.")
     }
 
     void MainWindow::PositionHeaders() noexcept
@@ -1207,7 +1314,7 @@ namespace winrt::midisequencer::implementation
 
         place(info, 4);
 
-        // M, S and R
+        // M, S, R and T
         if (row.Kind != seq::ArrangeRowKind::Tempo && track != nullptr)
         {
             controls::StackPanel buttons{};
@@ -1258,15 +1365,25 @@ namespace winrt::midisequencer::implementation
                 automation::AutomationProperties::SetName(toggle, res::FormatString(nameKey, track->Name));
                 controls::ToolTipService::SetToolTip(toggle, winrt::box_value(res::FormatString(nameKey, track->Name)));
 
-                toggle.Click([weak = get_weak(), id = track->Id, flag](foundation::IInspectable const& sender, auto&&)
+                if (flag == L'M' || flag == L'S')
                 {
-                    if (auto strong = weak.get())
+                    // A click toggles; held longer, it holds (MainWindowMuteGroups.cpp).
+                    AttachMomentaryFlag(toggle, track->Id, flag, seq::MomentarySource::Header);
+                }
+                else
+                {
+                    PassSpaceToTransport(toggle);
+
+                    toggle.Click([weak = get_weak(), id = track->Id, flag](foundation::IInspectable const& sender, auto&&)
                     {
-                        auto const button = sender.try_as<primitives::ToggleButton>();
-                        auto const value = button != nullptr && button.IsChecked() != nullptr && button.IsChecked().GetBoolean();
-                        strong->ToggleTrackFlag(id, flag, value);
-                    }
-                });
+                        if (auto strong = weak.get())
+                        {
+                            auto const button = sender.try_as<primitives::ToggleButton>();
+                            auto const value = button != nullptr && button.IsChecked() != nullptr && button.IsChecked().GetBoolean();
+                            strong->ToggleTrackFlag(id, flag, value);
+                        }
+                    });
+                }
 
                 buttons.Children().Append(toggle);
                 toggles.emplace_back(toggle, kind);
@@ -1280,12 +1397,26 @@ namespace winrt::midisequencer::implementation
             if (!track->IsFolder)
             {
                 makeFlag(L'R', m_armed.contains(track->Id), m_palette.Record, seq::FromRgb(0xFFFFFF), m_palette.Light ? m_palette.RecordText : seq::FromRgb(0xFF8A8E), L"ArmTrackFormat", L"record");
+
+                // Live transpose (design section 66). Its name says the amount while it's moving notes.
+                makeFlag(L'T', track->Transpose, m_palette.Transpose, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, m_palette.Text3, L"LiveTransposeTrackFormat", L"transpose");
+
+                if (auto const named = toggles.back().first; named != nullptr)
+                {
+                    auto const transposeName = TransposeFlagName(*track);
+                    automation::AutomationProperties::SetName(named, transposeName);
+                    controls::ToolTipService::SetToolTip(named, winrt::box_value(transposeName));
+                }
             }
             else
             {
-                controls::Border blank{};
-                blank.Width(compact ? 20 : 22);
-                buttons.Children().Append(blank);
+                // Folders have no R and no T.
+                for (int32_t blanks = 0; blanks < 2; ++blanks)
+                {
+                    controls::Border blank{};
+                    blank.Width(compact ? 20 : 22);
+                    buttons.Children().Append(blank);
+                }
             }
 
             place(buttons, 5);
@@ -1376,6 +1507,19 @@ namespace winrt::midisequencer::implementation
 
         AddRowGrip(grid, row);
         PlateHeaderRow(row, track, grid, strip, toggles, light);
+        AttachStatusHints(grid, [weak = get_weak(), trackId = row.TrackId, document = m_document.Id()](auto const& context)
+        {
+            auto window = weak.get();
+            if (!window || window->m_document.Id() != document) { return seq::status::Hints{}; }
+            if (auto native = seq::status::Native(context)) { return *native; }
+            if (!seq::FindTrack(window->m_doc, trackId)) { return seq::status::Hints{}; }
+            using seq::status::Gesture;
+            return seq::status::Hints{
+                Gesture(context.Control ? L"ActionHintCtrlClick" : context.Shift ? L"ActionHintShiftClick" : L"ActionHintClick", L"ActionHintSelectTracks"),
+                Gesture(L"ActionHintDrag", L"ActionHintMoveTracks"),
+                Gesture(L"ActionHintRightClick", L"ActionHintOpenMenu")
+            };
+        });
 
         return grid;
     }
@@ -1416,9 +1560,15 @@ namespace winrt::midisequencer::implementation
             columns.Append(column);
         };
 
-        // strip, indent (to line up under the track's name), name, value, add
-        addColumn(Pixels(4));
-        addColumn(Pixels(14.0 * static_cast<double>(row.Depth) + 22.0));
+        auto capWidth = 4.0;
+        if (auto const theme = m_headerPlates.Theme(); theme && theme->HasPart(L"header.cap"))
+        {
+            auto const cap = theme->Part(L"header.cap", {}, theme->TrackColor(track->Color));
+            capWidth = cap->Width.value_or(4.0) + cap->Margin[1] + cap->Margin[3];
+        }
+        // Keep the track's nesting and device-picture space, then indent the child by 16 pixels.
+        auto const indent = row.Depth > 0 ? 14.0 * static_cast<double>(row.Depth) - 6.0 : 0.0;
+        addColumn(Pixels(capWidth + indent + 76.0));
         addColumn(Star());
         addColumn(Auto());
         addColumn(Auto());
@@ -1429,10 +1579,12 @@ namespace winrt::midisequencer::implementation
             grid.Children().Append(element);
         };
 
-        shapes::Rectangle strip{};
-        strip.Fill(BrushFor(seq::FromRgb(track->Color)));
-        strip.Opacity(0.35);
-        place(strip, 0);
+        PlateHeaderRow(row, track, grid, nullptr, {}, nullptr);
+        shapes::Rectangle shade{};
+        shade.Fill(BrushFor(seq::Rgba(0, 0, 0, m_palette.Light ? 0.06 : 0.14)));
+        shade.IsHitTestVisible(false);
+        controls::Grid::SetColumnSpan(shade, 4);
+        grid.Children().Append(shade);
 
         controls::StackPanel info{};
         info.VerticalAlignment(xaml::VerticalAlignment::Center);
@@ -1440,6 +1592,7 @@ namespace winrt::midisequencer::implementation
         controls::TextBlock name{};
         name.Text(winrt::hstring{ LaneName(lane) });
         name.FontSize(12);
+        name.Foreground(BrushFor(m_palette.Text2));
         name.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
         name.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
         name.TextWrapping(xaml::TextWrapping::NoWrap);
@@ -1460,7 +1613,7 @@ namespace winrt::midisequencer::implementation
 
         info.Children().Append(sub);
 
-        place(info, 2);
+        place(info, 1);
 
         // The value at the playhead, in a chip like the comps'.
         controls::Grid chip{};
@@ -1483,7 +1636,7 @@ namespace winrt::midisequencer::implementation
         value.HorizontalAlignment(xaml::HorizontalAlignment::Center);
         value.Foreground(BrushFor(m_palette.Text2));
         chip.Children().Append(value);
-        place(chip, 3);
+        place(chip, 2);
 
         m_laneChips.push_back(LaneChip{ track->Id, lane.Id, value });
 
@@ -1509,7 +1662,7 @@ namespace winrt::midisequencer::implementation
             if (auto strong = weak.get()) { strong->ShowAddLaneDialog(id); }
         });
 
-        place(add, 4);
+        place(add, 3);
 
         grid.Tapped([weak = get_weak(), id = track->Id](auto&&, input::TappedRoutedEventArgs const& args)
         {
@@ -1629,6 +1782,8 @@ namespace winrt::midisequencer::implementation
         {
             m_headerPlates.Remove(L"scenes");
             SceneHeaderHost().Children().Clear();
+            m_sceneThenParts.clear();
+            m_sceneThenShown.reset();
 
             m_sceneHeaderPanel = controls::StackPanel{};
             m_sceneHeaderPanel.Orientation(controls::Orientation::Horizontal);
@@ -1705,72 +1860,50 @@ namespace winrt::midisequencer::implementation
 
                 automation::AutomationProperties::SetName(button, accessible);
                 controls::ToolTipService::SetToolTip(button, winrt::box_value(accessible));
+                AddSceneThenParts(content, play, button, accessible);
 
                 button.Click([weak = get_weak(), scene](auto&&, auto&&)
                 {
                     if (auto strong = weak.get()) { strong->LaunchScene(scene); }
                 });
 
-                button.RightTapped([weak = get_weak(), scene, element = winrt::make_weak(button)](auto&&, input::RightTappedRoutedEventArgs const& args)
+                // The scene's menu (MainWindowSceneThen.cpp): a right-click, a long press,
+                // Shift+F10 or the Menu key, so Then and Recall a state work from the keyboard too.
+                button.ContextRequested([weak = get_weak(), scene, element = winrt::make_weak(button)](auto&&, input::ContextRequestedEventArgs const& args)
                 {
-                    auto strong = weak.get();
-                    auto anchor = element.get();
-
-                    if (!strong || !anchor)
+                    try
                     {
-                        return;
-                    }
+                        auto strong = weak.get();
+                        auto anchor = element.get();
 
-                    controls::MenuFlyout menu{};
-
-                    controls::MenuFlyoutItem rename{};
-                    rename.Text(res::GetString(L"MenuRenameScene"));
-                    rename.Click([weak, scene](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get(); window && scene < window->m_doc.Scenes.size())
+                        if (!strong || !anchor)
                         {
-                            window->ShowTextPrompt(res::GetString(L"RenameSceneTitle"), winrt::hstring{ window->m_doc.Scenes[scene].Name }, [weak, scene](std::wstring const& text)
-                            {
-                                if (auto inner = weak.get(); inner && scene < inner->m_doc.Scenes.size())
-                                {
-                                    auto scenes = inner->m_doc.Scenes;
-                                    scenes[scene].Name = text.substr(0, 100);
-
-                                    seq::ChangeList changes{};
-                                    changes.push_back(seq::MakeScenesChange(inner->m_doc.Scenes, scenes));
-                                    inner->m_doc.Scenes = std::move(scenes);
-                                    inner->Commit(std::wstring{ res::GetString(L"UndoRenameScene") }, std::move(changes));
-                                }
-                            });
+                            return;
                         }
-                    });
-                    menu.Items().Append(rename);
 
-                    controls::MenuFlyoutItem add{};
-                    add.Text(res::GetString(L"MenuAddScene"));
-                    add.Click([weak](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get()) { window->AddScene(); }
-                    });
-                    menu.Items().Append(add);
+                        args.Handled(true);
 
-                    controls::MenuFlyoutItem remove{};
-                    remove.Text(res::GetString(L"MenuDeleteScene"));
-                    remove.IsEnabled(strong->m_doc.Scenes.size() > 1);
-                    remove.Click([weak, scene](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get()) { window->DeleteScene(scene); }
-                    });
-                    menu.Items().Append(remove);
+                        foundation::Point point{};
+                        std::optional<foundation::Point> at{};
 
-                    primitives::FlyoutShowOptions options{};
-                    options.Position(args.GetPosition(anchor));
-                    menu.ShowAt(anchor, options);
-                    args.Handled(true);
+                        if (args.TryGetPosition(anchor, point))
+                        {
+                            at = point;
+                        }
+
+                        strong->ShowSceneMenu(scene, anchor, at);
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to show a scene's menu.")
                 });
 
                 m_sceneHeaderPanel.Children().Append(button);
             }
+
+            UpdateSceneThen();
+
+            // The stage view's pads are the same scenes (MainWindowStage.cpp); they're made again
+            // only when the scenes or the colors changed.
+            UpdateStageView();
 
             controls::Button add{};
             add.Width(AddSceneWidth);
@@ -1798,7 +1931,7 @@ namespace winrt::midisequencer::implementation
             m_sceneHeaderPanel.Children().Append(add);
             SceneHeaderHost().Children().Append(m_sceneHeaderPanel);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to build the scene headers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the scene headers.")
     }
 
     void MainWindow::UpdateScrollBars() noexcept
@@ -1859,7 +1992,7 @@ namespace winrt::midisequencer::implementation
             auto const tick = (anchorX + m_scrollX) / (m_barWidth / TicksPerFourFourBar);
             SetTimelineView(seq::ZoomAbout(TimelineView(), barWidth / m_barWidth, tick, TimelineLimits()));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline.")
     }
 
     _Use_decl_annotations_
@@ -1964,7 +2097,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select a track.")
     }
 
     _Use_decl_annotations_
@@ -1994,7 +2127,7 @@ namespace winrt::midisequencer::implementation
                 m_autosaveTimer.Start();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open or close a folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open or close a folder.")
     }
 
     _Use_decl_annotations_
@@ -2002,6 +2135,24 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (flag == L'T')
+            {
+                SetTrackTranspose(trackId, value);
+                return;
+            }
+
+            if (flag == L'I')
+            {
+                SetTrackFollowsIntensity(trackId, value);
+                return;
+            }
+
+            if (flag == L'E')
+            {
+                SetTrackEffects(trackId, value);
+                return;
+            }
+
             if (flag == L'R')
             {
                 if (value)
@@ -2033,20 +2184,18 @@ namespace winrt::midisequencer::implementation
 
             EditTracks(name, [&](seq::Sequence& doc)
             {
-                if (auto track = seq::FindTrack(doc, trackId); track != nullptr)
+                if (flag == L'M')
                 {
-                    if (flag == L'M')
-                    {
-                        track->Muted = value;
-                    }
-                    else
-                    {
-                        track->Soloed = value;
-                    }
+                    // Unmuting a track in a mute group mutes the rest of the group (design section 76).
+                    seq::SetTrackMuted(doc, trackId, value);
+                }
+                else if (auto track = seq::FindTrack(doc, trackId); track != nullptr)
+                {
+                    track->Soloed = value;
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a track.")
     }
 
     _Use_decl_annotations_
@@ -2211,6 +2360,72 @@ namespace winrt::midisequencer::implementation
             menu.Items().Append(colors);
         }
 
+        // Score notation: whether a MusicXML export writes the track as drums or as pitched notes.
+        // Auto writes channel 10 as drums. Only the score changes: the track's channel, routing
+        // and playback stay the same.
+        if (!track->IsFolder)
+        {
+            controls::MenuFlyoutSubItem notation{};
+            notation.Text(res::GetString(L"MenuScoreNotation"));
+            controls::ToolTipService::SetToolTip(notation, winrt::box_value(res::GetString(L"MenuScoreNotationToolTip")));
+
+            struct NotationChoice
+            {
+                seq::TrackNotation Value;
+                wchar_t const* Key;
+            };
+
+            static constexpr NotationChoice choices[]{
+                { seq::TrackNotation::Auto, L"MenuScoreNotationAuto" },
+                { seq::TrackNotation::Pitched, L"MenuScoreNotationPitched" },
+                { seq::TrackNotation::Percussion, L"MenuScoreNotationPercussion" },
+            };
+
+            auto const document = m_document.Id();
+
+            for (auto const& choice : choices)
+            {
+                controls::RadioMenuFlyoutItem item{};
+                item.Text(res::GetString(choice.Key));
+                item.GroupName(L"TrackNotation");
+                item.IsChecked(track->Notation == choice.Value);
+                item.Click([weak, trackId, document, value = choice.Value](auto&&, auto&&)
+                {
+                    try
+                    {
+                        if (auto s = weak.get())
+                        {
+                            if (s->m_document.Id() != document)
+                            {
+                                auto const stale = seq::CommandStale(seq::StaleReason::DocumentChanged);
+                                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"track.scoreNotation", stale).c_str());
+                                s->ShowMessage(res::GetString(stale.MessageKey));
+                                return;
+                            }
+
+                            // Picking the one already chosen changes nothing, so it isn't an undo step.
+                            if (auto const current = seq::FindTrack(s->m_doc, trackId); current == nullptr || current->IsFolder || current->Notation == value)
+                            {
+                                return;
+                            }
+
+                            s->EditTracks(std::wstring{ res::GetString(L"UndoScoreNotation") }, [&](seq::Sequence& doc)
+                            {
+                                if (auto t = seq::FindTrack(doc, trackId); t != nullptr && !t->IsFolder)
+                                {
+                                    t->Notation = value;
+                                }
+                            });
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the track's score notation.")
+                });
+                notation.Items().Append(item);
+            }
+
+            menu.Items().Append(notation);
+        }
+
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
         add(res::GetString(L"MenuMoveUp"), L"\uE74A", [weak, trackId]()
@@ -2291,10 +2506,23 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddTrack(bool folder) noexcept
+    seq::CommandResult MainWindow::AddTrack(bool folder, std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
+            if (context)
+            {
+                if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                    { .Document = context->Document, .Version = context->DocumentVersion });
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+                if (!context->Editing) { return seq::CommandNotAvailable(seq::EditTargetMessageKey); }
+            }
+            auto const after = context ? context->Editing->Arrangement.TrackId : m_selectedTrackId;
+            if (!after.empty() && !seq::FindTrack(m_doc, after))
+            {
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
+            }
             auto const stem = std::wstring{ res::GetString(folder ? L"DefaultFolderName" : L"DefaultTrackName") };
             auto track = seq::MakeTrack(m_doc, seq::NextName(m_doc, stem), folder);
             track.Slots.resize(m_doc.Scenes.size());
@@ -2306,7 +2534,7 @@ namespace winrt::midisequencer::implementation
                 seq::EndpointRef endpoint{};
                 uint8_t group{ 0 };
 
-                if (auto const selected = seq::FindTrack(m_doc, m_selectedTrackId); selected != nullptr && !selected->IsFolder && !selected->Destination.Endpoint.IsEmpty())
+                if (auto const selected = seq::FindTrack(m_doc, after); selected != nullptr && !selected->IsFolder && !selected->Destination.Endpoint.IsEmpty())
                 {
                     endpoint = selected->Destination.Endpoint;
                     group = selected->Destination.Group;
@@ -2322,14 +2550,14 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const id = track.Id;
-            auto const after = m_selectedTrackId;
 
-            EditTracks(std::wstring{ res::GetString(folder ? L"UndoAddFolder" : L"UndoAddTrack") }, [&](seq::Sequence& doc)
+            auto result = EditTracks(std::wstring{ res::GetString(folder ? L"UndoAddFolder" : L"UndoAddTrack") }, [&](seq::Sequence& doc)
             {
                 // A new track goes after the selected one; inside a folder that's selected and open,
                 // unless that's deeper than a sequence file keeps.
                 seq::InsertTrackAfter(doc, after, std::move(track));
             });
+            if (!result.IsDone()) { return result; }
 
             SelectTrack(id);
 
@@ -2344,8 +2572,11 @@ namespace winrt::midisequencer::implementation
                     InvalidateLaunchers();
                 }
             }
+            result.CreatedIds.push_back(id);
+            return result;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a track.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Adding a track threw.");
     }
 
     _Use_decl_annotations_
@@ -2353,7 +2584,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             if (!seq::RemoveTrack(m_doc, trackId).has_value())
             {
@@ -2361,7 +2592,7 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -2382,7 +2613,7 @@ namespace winrt::midisequencer::implementation
 
             Commit(std::wstring{ res::GetString(L"UndoDeleteTrack") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a track.")
     }
 
     _Use_decl_annotations_
@@ -2416,13 +2647,13 @@ namespace winrt::midisequencer::implementation
                 });
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to rename a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename a track.")
     }
 
     _Use_decl_annotations_
     void MainWindow::OnAddTrackClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        AddTrack(false);
+        InvokeApplicationCommand(L"track.addTrack", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -2432,22 +2663,52 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetLauncherVisible(bool visible) noexcept
+    seq::CommandResult MainWindow::SetLauncherVisible(bool visible) noexcept
     {
         try
         {
+            // View > Launcher and a shortcut change the button too, so all three agree.
+            if (LauncherShown() != visible) { LauncherToggle().IsChecked(visible); }
             SceneHeaderHost().Visibility(visible ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             seq::AppSettings::Current().ShowLauncher(visible);
             ApplyArrangeColumns();
             InvalidateLaunchers();
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the clip launcher.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing or hiding the clip launcher threw.");
+    }
+
+    bool MainWindow::LauncherShown() noexcept
+    {
+        try
+        {
+            auto const checked = LauncherToggle().IsChecked();
+            return checked != nullptr && checked.Value();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_
     void MainWindow::OnLauncherToggleClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        SetLauncherVisible(LauncherToggle().IsChecked().GetBoolean());
+        try
+        {
+            // The same command as View > Launcher. The button has already turned, so it gives that state.
+            auto const requested = LauncherShown();
+            auto const invocation = InvokeApplicationCommand(L"arrange.launcher", commandkit::Source::Button,
+                seq::ApplicationCommandArguments{ .On = requested });
+            if (!invocation->Result || !invocation->Result->IsDone())
+            {
+                // Refused, as during a drag: the launcher didn't change, so the button goes back.
+                LauncherToggle().IsChecked(!requested);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the clip launcher button.")
     }
 
     // ---------------------------------------------------------------- the timeline
@@ -2630,10 +2891,11 @@ namespace winrt::midisequencer::implementation
             seq::ClipRef const hitRef{ hit.Row->TrackId, hit.Placement };
             auto const selection = onClip ? SelectedClips() : std::vector<seq::ClipRef>{};
             auto const inSelection = std::find(selection.begin(), selection.end(), hitRef) != selection.end();
-            auto const picking = control && onClip && m_selectedPlacement != SIZE_MAX;
-            auto const ranging = shift && !control && onClip && m_selectedPlacement != SIZE_MAX;
-            auto const boxAdding = control && hit.Placement == SIZE_MAX;
-            auto const keep = picking || ranging || boxAdding;
+            auto const press = seq::SelectionForClipPress(control, shift, hit.Row->Kind == seq::ArrangeRowKind::Track, hit.Placement, m_selectedPlacement);
+            auto const picking = press.Pick;
+            auto const ranging = press.Range;
+            auto const boxAdding = press.AddBox;
+            auto const keep = press.Keep();
             auto const grouped = inSelection && selection.size() > 1 && !hit.OnRightEdge;
 
             if ((hit.Row->Kind == seq::ArrangeRowKind::Track || hit.Row->Kind == seq::ArrangeRowKind::Folder) && !keep && !grouped)
@@ -2691,7 +2953,7 @@ namespace winrt::midisequencer::implementation
                 m_dragStart = point.Position();
                 m_dragOriginalLength = EffectiveLength(m_doc, placement);
                 m_dragLength = m_dragOriginalLength;
-                m_dragTracksBefore = m_doc.Tracks;
+                m_dragTracksBefore = TracksBeforeEdit();
             }
             else
             {
@@ -2725,15 +2987,16 @@ namespace winrt::midisequencer::implementation
 
             canvas.CapturePointer(args.Pointer());
 
-            if (m_editorClipId != placement.ClipId && !keep)
+            auto const editor = m_clipEditors.Find(m_document.Id(), m_editorClipId);
+            if (!keep && (m_editorClipId != placement.ClipId || !editor || editor->Context.Placement != placement.RuntimeId))
             {
-                OpenClipInEditor(placement.ClipId, track->Id);
+                OpenClipInEditor(placement.ClipId, track->Id, placement.RuntimeId);
             }
 
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click on the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click on the timeline.")
     }
 
     _Use_decl_annotations_
@@ -2885,7 +3148,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag a clip.")
     }
 
     _Use_decl_annotations_
@@ -2961,7 +3224,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = 0; i < track->Timeline.size(); ++i)
                 {
-                    if (track->Timeline[i] == moved)
+                    if (track->Timeline[i].RuntimeId == moved.RuntimeId)
                     {
                         m_selectedPlacement = i;
                         break;
@@ -2978,12 +3241,12 @@ namespace winrt::midisequencer::implementation
 
             // The tracks as they were when the drag began, and as they are now.
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(std::move(m_dragTracksBefore), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(m_dragTracksBefore)));
             m_dragTracksBefore.clear();
 
             Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish dragging a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish dragging a clip.")
     }
 
     _Use_decl_annotations_
@@ -3023,7 +3286,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the timeline.")
     }
 
     _Use_decl_annotations_
@@ -3050,7 +3313,7 @@ namespace winrt::midisequencer::implementation
 
             OnLaneWheel(args);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the clip launcher.")
     }
 
     _Use_decl_annotations_
@@ -3223,13 +3486,13 @@ namespace winrt::midisequencer::implementation
             }
             else if (m_editorCanvas != nullptr)
             {
-                ShowMixer(false);
+                if (!ShellPanesReady()) { ShowMixer(false); }
                 m_editorCanvas.Focus(xaml::FocusState::Programmatic);
             }
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a double click on the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click on the timeline.")
     }
 
     _Use_decl_annotations_
@@ -3285,7 +3548,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the timeline menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the timeline menu.")
     }
 
     _Use_decl_annotations_
@@ -3299,6 +3562,8 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const clipId = track->Timeline[placement].ClipId;
+        auto const document = m_document.Id();
+        auto const placementId = track->Timeline[placement].RuntimeId;
         auto const uses = seq::CountClipUses(m_doc, clipId);
 
         controls::MenuFlyout menu{};
@@ -3321,7 +3586,25 @@ namespace winrt::midisequencer::implementation
             menu.Items().Append(item);
         };
 
-        add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, clipId, trackId]() { if (auto s = weak.get()) { s->ShowMixer(false); s->OpenClipInEditor(clipId, trackId); } });
+        add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, clipId, trackId, document, placementId]()
+        {
+            try
+            {
+                if (auto s = weak.get())
+                {
+                    if (s->m_document.Id() != document)
+                    {
+                        auto const stale = seq::CommandStale(seq::StaleReason::DocumentChanged);
+                        MIDIAPP_LOG_INFO(seq::DescribeForLog(L"clip.openEditor", stale).c_str());
+                        s->ShowMessage(res::GetString(stale.MessageKey));
+                        return;
+                    }
+                    if (!s->ShellPanesReady()) { s->ShowMixer(false); }
+                    s->OpenClipInEditor(clipId, trackId, placementId);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open the captured clip in the editor.")
+        });
         add(res::GetString(L"MenuRenameClip"), L"\uE8AC", [weak, clipId]() { if (auto s = weak.get()) { s->RenameClip(clipId); } });
         auto const selectedCount = static_cast<uint32_t>(SelectedClips().size());
         add(selectedCount > 1 ? res::FormatString(L"MenuDuplicateClipsFormat", selectedCount) : res::GetString(L"MenuDuplicateClip"), L"\uE8C8", [weak]() { if (auto s = weak.get()) { s->DuplicateSelectedPlacement(); } });
@@ -3483,7 +3766,15 @@ namespace winrt::midisequencer::implementation
         }
         else if (row.Kind == seq::ArrangeRowKind::Tempo && (!m_doc.Harmony || m_doc.Harmony->Hidden))
         {
-            add(res::GetString(L"MenuShowKeyAndChords"), L"\uE8D6", [weak]() { if (auto s = weak.get()) { s->ShowHarmonyRow(); } });
+            add(res::GetString(L"MenuShowKeyAndChords"), L"\uE8D6", [weak]()
+            {
+                try
+                {
+                    // The same command as Sequence > Key and chords.
+                    if (auto s = weak.get()) { s->InvokeApplicationCommand(L"harmony.keyAndChords", commandkit::Source::Menu, { .On = true }); }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the Key and chords row from the lane menu.")
+            });
         }
 
         if (row.Kind == seq::ArrangeRowKind::Meter)
@@ -3554,7 +3845,7 @@ namespace winrt::midisequencer::implementation
             m_rulerCanvas.CapturePointer(args.Pointer());
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click on the ruler.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click on the ruler.")
     }
 
     _Use_decl_annotations_
@@ -3648,7 +3939,7 @@ namespace winrt::midisequencer::implementation
             LoopToggle().IsChecked(true);
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag on the ruler.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag on the ruler.")
     }
 
     _Use_decl_annotations_
@@ -3698,7 +3989,7 @@ namespace winrt::midisequencer::implementation
             auto const tick = std::max<int64_t>(0, static_cast<int64_t>((x + m_scrollX) / (m_barWidth / TicksPerFourFourBar)));
             SetPosition(seq::SnapTick(tick, std::max<int64_t>(SnapGrid(), 1)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a click on the ruler.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a click on the ruler.")
     }
 
     // ---------------------------------------------------------------- clips on the timeline
@@ -3739,7 +4030,7 @@ namespace winrt::midisequencer::implementation
             seq::StartInSongKey(clip, m_doc, start);
 
             auto const clipId = clip.Id;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
@@ -3749,7 +4040,7 @@ namespace winrt::midisequencer::implementation
             target->Timeline.push_back(seq::Placement{ clipId, start, 0 });
             std::stable_sort(target->Timeline.begin(), target->Timeline.end(), [](seq::Placement const& a, seq::Placement const& b) { return a.Tick < b.Tick; });
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (size_t i = 0; i < target->Timeline.size(); ++i)
             {
@@ -3761,11 +4052,14 @@ namespace winrt::midisequencer::implementation
             }
 
             m_selectedTrackId = trackId;
-            Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes)))
+            {
+                return;
+            }
             FollowSelectionInInspector();
             OpenClipInEditor(clipId, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a clip.")
     }
 
     void MainWindow::DeleteSelectedPlacement() noexcept
@@ -3785,12 +4079,12 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             auto target = seq::FindTrack(m_doc, m_selectedTrackId);
             target->Timeline.erase(target->Timeline.begin() + static_cast<ptrdiff_t>(m_selectedPlacement));
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -3806,7 +4100,7 @@ namespace winrt::midisequencer::implementation
 
             Commit(std::wstring{ res::GetString(L"UndoDeleteClip") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a clip.")
     }
 
     void MainWindow::DuplicateSelectedPlacement() noexcept
@@ -3857,7 +4151,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to duplicate a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to duplicate a clip.")
     }
 
     _Use_decl_annotations_
@@ -3886,19 +4180,22 @@ namespace winrt::midisequencer::implementation
             copy.Unknown = original->Unknown != nullptr ? json::JsonObject::Parse(original->Unknown.Stringify()) : nullptr;
 
             auto const copyId = copy.Id;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(copy, true));
             m_doc.Clips.push_back(std::move(copy));
 
             seq::FindTrack(m_doc, trackId)->Timeline[placement].ClipId = copyId;
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
-            Commit(std::wstring{ res::GetString(L"UndoMakeUnique") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoMakeUnique") }, std::move(changes)))
+            {
+                return;
+            }
             OpenClipInEditor(copyId, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make a clip unique.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a clip unique.")
     }
 
     _Use_decl_annotations_
@@ -3942,7 +4239,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a tag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a tag.")
     }
 
     _Use_decl_annotations_
@@ -3982,7 +4279,7 @@ namespace winrt::midisequencer::implementation
                 strong->DocumentChanged();
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to rename a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename a clip.")
     }
 
     // ---------------------------------------------------------------- scenes and the launcher
@@ -3994,20 +4291,23 @@ namespace winrt::midisequencer::implementation
             auto scenes = m_doc.Scenes;
             scenes.push_back(seq::Scene{ seq::NewId(L"s"), std::wstring{}, nullptr });
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             seq::ChangeList changes{};
             changes.push_back(seq::MakeScenesChange(m_doc.Scenes, scenes));
             m_doc.Scenes = std::move(scenes);
 
             ForEachTrackMutable(m_doc.Tracks, [&](seq::Track& track) { track.Slots.resize(m_doc.Scenes.size()); });
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
-            Commit(std::wstring{ res::GetString(L"UndoAddScene") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoAddScene") }, std::move(changes)))
+            {
+                return;
+            }
 
             // The new scene is the last, so the end of the launcher shows it and the button again.
             ScrollScenes(std::numeric_limits<double>::max());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a scene.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a scene.")
     }
 
     _Use_decl_annotations_
@@ -4023,7 +4323,7 @@ namespace winrt::midisequencer::implementation
             auto scenes = m_doc.Scenes;
             scenes.erase(scenes.begin() + static_cast<ptrdiff_t>(scene));
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             seq::ChangeList changes{};
             changes.push_back(seq::MakeScenesChange(m_doc.Scenes, scenes));
             m_doc.Scenes = std::move(scenes);
@@ -4038,7 +4338,7 @@ namespace winrt::midisequencer::implementation
                 track.Slots.resize(m_doc.Scenes.size());
             });
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -4053,7 +4353,7 @@ namespace winrt::midisequencer::implementation
             m_selectedSlot = SIZE_MAX;
             Commit(std::wstring{ res::GetString(L"UndoDeleteScene") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a scene.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a scene.")
     }
 
     _Use_decl_annotations_
@@ -4074,6 +4374,16 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            // A scene that starts playback has its performance state in first, so it's heard from
+            // the first note (MainWindowPerformanceStates.cpp).
+            if (!m_engine->IsPlaying())
+            {
+                if (auto const state = seq::SceneRecallsState(m_doc, static_cast<int32_t>(scene)); state != nullptr)
+                {
+                    ApplyState(state->Id);
+                }
+            }
+
             // Every track takes part: an empty slot in the scene stops its track.
             std::vector<seq::PlaybackEngine::SceneLaunch> launches{};
 
@@ -4087,10 +4397,15 @@ namespace winrt::midisequencer::implementation
                 return true;
             });
 
-            m_engine->LaunchScene(launches, LaunchQuantize(), static_cast<int32_t>(scene));
+            auto const name = !m_doc.Scenes[scene].Name.empty()
+                ? m_doc.Scenes[scene].Name
+                : std::wstring{ res::FormatString(L"SceneNumberFormat", scene + 1) };
+
+            m_engine->LaunchScene(launches, LaunchQuantize(), static_cast<int32_t>(scene), name);
             RefreshLaunchViews();
+            WatchStateRecalls();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to launch a scene.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to launch a scene.")
     }
 
     _Use_decl_annotations_
@@ -4138,7 +4453,7 @@ namespace winrt::midisequencer::implementation
 
             RefreshLaunchViews();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to launch a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to launch a clip.")
     }
 
     _Use_decl_annotations_
@@ -4174,7 +4489,7 @@ namespace winrt::midisequencer::implementation
             seq::StartInSongKey(clip, m_doc, 0);
 
             auto const clipId = clip.Id;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
@@ -4184,15 +4499,18 @@ namespace winrt::midisequencer::implementation
             target->Slots.resize(m_doc.Scenes.size());
             target->Slots[scene] = clipId;
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             m_selectedSlotTrackId = trackId;
             m_selectedSlot = scene;
 
-            Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes)))
+            {
+                return;
+            }
             OpenClipInEditor(clipId, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make a clip in a slot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a clip in a slot.")
     }
 
     _Use_decl_annotations_
@@ -4220,7 +4538,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to place a clip on the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place a clip on the timeline.")
     }
 
     _Use_decl_annotations_
@@ -4235,11 +4553,11 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             seq::FindTrack(m_doc, trackId)->Slots[scene].clear();
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -4253,7 +4571,7 @@ namespace winrt::midisequencer::implementation
 
             Commit(std::wstring{ res::GetString(L"UndoDeleteClip") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a clip from a slot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a clip from a slot.")
     }
 
     _Use_decl_annotations_
@@ -4337,9 +4655,6 @@ namespace winrt::midisequencer::implementation
 
             auto const clipId = scene < track->Slots.size() ? track->Slots[scene] : std::wstring{};
 
-            // The triangle at the cell's top left plays it; the rest of the cell opens it.
-            auto const xInSlot = static_cast<double>(point.Position().X) + m_sceneScrollX - static_cast<double>(scene) * SceneWidth;
-
             if (m_slotTake.has_value() && m_slotTake->TrackId == trackId && m_slotTake->Scene == scene)
             {
                 // The slot being recorded into: the take ends at the end of this bar. The second
@@ -4360,13 +4675,13 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
-                if (xInSlot < 22.0)
+                if (IsSlotLaunchHit(scene, point.Position()))
                 {
                     LaunchSlot(trackId, scene);
                 }
                 else
                 {
-                    if (m_editorClipId != clipId)
+                    if (m_editorClipId != clipId || m_editorTrackId != trackId)
                     {
                         OpenClipInEditor(clipId, trackId);
                     }
@@ -4379,7 +4694,14 @@ namespace winrt::midisequencer::implementation
             InvalidateLaunchers();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click in the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click in the clip launcher.")
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::IsSlotLaunchHit(size_t scene, foundation::Point position) const noexcept
+    {
+        auto const xInSlot = static_cast<double>(position.X) + m_sceneScrollX - static_cast<double>(scene) * SceneWidth;
+        return xInSlot < 22.0;
     }
 
     _Use_decl_annotations_
@@ -4419,7 +4741,7 @@ namespace winrt::midisequencer::implementation
             // it; the double click itself does nothing more, or it would undo the second.
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a double click in the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click in the clip launcher.")
     }
 
     _Use_decl_annotations_
@@ -4443,7 +4765,7 @@ namespace winrt::midisequencer::implementation
             ShowSlotMenu(hit->first, hit->second, canvas, position);
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clip launcher menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clip launcher menu.")
     }
 
     _Use_decl_annotations_
@@ -4524,7 +4846,14 @@ namespace winrt::midisequencer::implementation
         else
         {
             add(res::GetString(L"MenuLaunchClip"), L"\uE768", [weak, trackId, scene]() { if (auto s = weak.get()) { s->LaunchSlot(trackId, scene); } });
-            add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, trackId, clipId]() { if (auto s = weak.get()) { s->ShowMixer(false); s->OpenClipInEditor(clipId, trackId); } });
+            add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, trackId, clipId]()
+            {
+                if (auto s = weak.get())
+                {
+                    if (!s->ShellPanesReady()) { s->ShowMixer(false); }
+                    s->OpenClipInEditor(clipId, trackId);
+                }
+            });
             add(res::GetString(L"MenuRenameClip"), L"\uE8AC", [weak, clipId]() { if (auto s = weak.get()) { s->RenameClip(clipId); } });
             add(res::GetString(L"MenuPlaceOnTimeline"), L"\uE8A5", [weak, trackId, scene]() { if (auto s = weak.get()) { s->PlaceSlotClipOnTimeline(trackId, scene); } });
             menu.Items().Append(controls::MenuFlyoutSeparator{});
@@ -4541,62 +4870,6 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::ShowTextPrompt(winrt::hstring const& title, winrt::hstring const& initial, std::function<void(std::wstring const&)> done)
     {
-        [](winrt::com_ptr<MainWindow> strong, winrt::hstring title, winrt::hstring initial, std::function<void(std::wstring const&)> done) -> winrt::fire_and_forget
-        {
-            try
-            {
-                controls::TextBox box{};
-                box.Text(initial);
-                box.SelectAll();
-                box.MinWidth(280);
-                automation::AutomationProperties::SetName(box, title);
-
-                controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
-                dialog.Title(winrt::box_value(title));
-                dialog.Content(box);
-                dialog.PrimaryButtonText(res::GetString(L"DialogOk"));
-                dialog.CloseButtonText(res::GetString(L"DialogCancel"));
-                dialog.DefaultButton(controls::ContentDialogButton::Primary);
-                dialog.RequestedTheme(strong->RootGrid().ActualTheme());
-
-                // Enter accepts. Hide reports None, the same as Escape, so Enter says so first.
-                auto const accepted = std::make_shared<bool>(false);
-
-                box.KeyDown([accepted, weak = winrt::make_weak(dialog)](auto&&, input::KeyRoutedEventArgs const& args)
-                {
-                    if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-                    {
-                        *accepted = true;
-                        args.Handled(true);
-
-                        if (auto d = weak.get())
-                        {
-                            d.Hide();
-                        }
-                    }
-                });
-
-                auto const result = co_await dialog.ShowAsync();
-
-                if (result == controls::ContentDialogResult::Primary)
-                {
-                    *accepted = true;
-                }
-
-                std::wstring text{ box.Text() };
-
-                // Trim, so "  Verse " is "Verse".
-                auto const first = text.find_first_not_of(L" \t");
-                auto const last = text.find_last_not_of(L" \t");
-                text = first == std::wstring::npos ? std::wstring{} : text.substr(first, last - first + 1);
-
-                if (*accepted && done)
-                {
-                    done(text);
-                }
-            }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask for text.")
-        }(get_strong(), title, initial, std::move(done));
+        ShowTextPromptInRoot(Content() ? Content().XamlRoot() : nullptr, title, initial, std::move(done));
     }
 }

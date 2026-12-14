@@ -10,6 +10,7 @@
 
 #include "BackgroundWork.h"
 #include "GlassLayoutWriter.h"
+#include "Intensity.h"
 #include "RemoteControl.h"
 #include "StringResources.h"
 
@@ -196,6 +197,13 @@ namespace winrt::midisequencer::implementation
             }
 
             m_remoteShown.reset();
+
+            // A surface that goes away can't let go of an effect, a mute or a solo it holds.
+            if (!m_closing)
+            {
+                ReleaseEffects(seq::EffectSource::Remote);
+                ReleaseHeldMuteSolo(seq::MomentarySource::Remote);
+            }
         }
         catch (...)
         {
@@ -209,6 +217,13 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            // A controller learned for a generator's setting, or one Learn is waiting for, before the
+            // map (MainWindowLiveControls.cpp).
+            if (!m_closing && m_remote != nullptr && HearRemoteControls(words, wordCount))
+            {
+                return;
+            }
+
             auto const command = seq::ParseRemoteMessage(words, wordCount);
 
             if (!command.has_value() || m_closing || m_remote == nullptr)
@@ -222,7 +237,8 @@ namespace winrt::midisequencer::implementation
             auto const forTrack =
                 command->Action == seq::RemoteAction::LaunchSlot || command->Action == seq::RemoteAction::StopTrack ||
                 command->Action == seq::RemoteAction::TrackToTimeline || command->Action == seq::RemoteAction::Mute ||
-                command->Action == seq::RemoteAction::Solo || command->Action == seq::RemoteAction::Arm;
+                command->Action == seq::RemoteAction::Solo || command->Action == seq::RemoteAction::Arm ||
+                command->Action == seq::RemoteAction::Transpose || command->Action == seq::RemoteAction::Freeze;
 
             if (forTrack && trackId.empty())
             {
@@ -265,10 +281,54 @@ namespace winrt::midisequencer::implementation
                 break;
             }
 
+            case seq::RemoteAction::MomentaryMute:
+            case seq::RemoteAction::MomentarySolo:
+                // Held while 64 and up (design section 76, MainWindowMuteGroups.cpp).
+                HoldTrackFlag(trackId, command->Action == seq::RemoteAction::MomentaryMute ? L'M' : L'S', seq::MomentarySource::Remote, command->On);
+                break;
+
             case seq::RemoteAction::Arm:
                 if (m_armed.contains(trackId) != command->On)
                 {
                     ToggleTrackFlag(trackId, L'R', command->On);
+                }
+                break;
+
+            case seq::RemoteAction::Transpose:
+                // Like mute and solo, only a change is an edit to undo.
+                if (auto const track = seq::FindTrack(m_doc, trackId); track != nullptr && !track->IsFolder && track->Transpose != command->On)
+                {
+                    ToggleTrackFlag(trackId, L'T', command->On);
+                }
+                break;
+
+            case seq::RemoteAction::Freeze:
+                // The generators the track plays now (design section 72). A surface sends its switch's state.
+                if (TrackFrozen(trackId) != command->On)
+                {
+                    FreezeTrack(trackId, command->On);
+                }
+                break;
+
+            case seq::RemoteAction::LiveTranspose:
+                SetLiveTransposeOn(!m_doc.LiveTranspose);
+                break;
+
+            case seq::RemoteAction::Intensity:
+            case seq::RemoteAction::Variation:
+            {
+                // Intensity and Variation (design section 75), from the bottom of the travel to the top.
+                auto const target = command->Action == seq::RemoteAction::Intensity ? seq::SequenceControlIntensity : seq::SequenceControlVariation;
+                seq::HeardController const heard{ 0, seq::RemoteSequenceChannel, 0, command->Value, command->Wide };
+                SetSequenceControl(target, seq::ScaleController(heard, *seq::SequenceControlRange(target)));
+                break;
+            }
+
+            case seq::RemoteAction::Effect:
+                // Held while the note is on (MainWindowEffects.cpp).
+                if (command->Effect < seq::PerformanceEffectCount)
+                {
+                    HoldEffect(static_cast<seq::PerformanceEffect>(command->Effect), seq::EffectSource::Remote, command->On);
                 }
                 break;
 
@@ -299,23 +359,17 @@ namespace winrt::midisequencer::implementation
             case seq::RemoteAction::Play:
                 if (m_engine != nullptr && !m_engine->IsPlaying())
                 {
-                    Play(m_position);
+                    InvokeApplicationCommand(L"transport.playStop", commandkit::Source::Other,
+                        seq::ApplicationCommandArguments{ .On = true });
                 }
                 break;
 
             case seq::RemoteAction::Stop:
-                Stop();
+                InvokeApplicationCommand(L"transport.stop", commandkit::Source::Other);
                 break;
 
             case seq::RemoteAction::Record:
-                if (m_recording)
-                {
-                    StopRecording();
-                }
-                else
-                {
-                    StartRecording();
-                }
+                InvokeApplicationCommand(L"record.record", commandkit::Source::Other);
                 break;
 
             case seq::RemoteAction::Loop:
@@ -332,6 +386,7 @@ namespace winrt::midisequencer::implementation
                 ApplyEngineSettings();
                 PrepareConnectionsAsync();
                 UpdateTransport();
+                CheckSettingsStatePages();
                 break;
             }
 
@@ -340,13 +395,24 @@ namespace winrt::midisequencer::implementation
                 ScrollToTick(0);
                 break;
 
+            case seq::RemoteAction::SetlistNext:
+            case seq::RemoteAction::SetlistPrevious:
+                // The setlist (MainWindowSetlist.cpp, design section 79).
+                StepSetlist(command->Action == seq::RemoteAction::SetlistNext);
+                break;
+
+            case seq::RemoteAction::RecallState:
+                // Performance states 1 to 8 (MainWindowPerformanceStates.cpp, design section 80).
+                RecallStateByNumber(command->State);
+                break;
+
             default:
                 break;
             }
 
             UpdateRemoteFeedback();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to act on a remote control message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to act on a remote control message.")
     }
 
     // ---------------------------------------------------------------- what goes back
@@ -380,12 +446,26 @@ namespace winrt::midisequencer::implementation
             state.Muted.push_back(track != nullptr && track->Muted);
             state.Soloed.push_back(track != nullptr && track->Soloed);
             state.Armed.push_back(m_armed.contains(id));
+            state.Transpose.push_back(track != nullptr && track->Transpose);
+            state.Frozen.push_back(TrackFrozen(id));
+            state.MuteHeld.push_back(m_heldMutes.IsHeld(id));
+            state.SoloHeld.push_back(m_heldSolos.IsHeld(id));
         }
 
         state.Playing = m_engine != nullptr && m_engine->IsPlaying();
         state.Recording = m_recording || m_slotRecording;
         state.Loop = LoopToggle().IsChecked() != nullptr && LoopToggle().IsChecked().GetBoolean();
         state.Metronome = MetronomeToggle().IsChecked() != nullptr && MetronomeToggle().IsChecked().GetBoolean();
+        state.LiveTranspose = m_doc.LiveTranspose;
+
+        for (size_t effect = 0; effect < state.Effects.size() && effect < seq::PerformanceEffectCount; ++effect)
+        {
+            state.Effects[effect] = m_effectsHeld.IsHeld(static_cast<seq::PerformanceEffect>(effect));
+        }
+
+        state.Intensity = seq::ControllerPosition(*seq::SequenceControlRange(seq::SequenceControlIntensity), m_doc.Intensity);
+        state.Variation = seq::ControllerPosition(*seq::SequenceControlRange(seq::SequenceControlVariation), m_doc.Variation);
+
         return state;
     }
 
@@ -419,22 +499,80 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- the dialog
 
-    _Use_decl_annotations_
-    void MainWindow::OnRemoteControlClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void MainWindow::ShowRemoteControlDialog()
     {
         try
         {
-            ShowRemoteControlDialog();
+            ShowRemoteControlDialogImpl(Content().XamlRoot(), std::nullopt, {});
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the remote control settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the remote control dialog.")
     }
 
-    void MainWindow::ShowRemoteControlDialog()
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::CheckDialogCommandContext(
+        seq::CommandContext const& context, xaml::XamlRoot const& root, seq::DialogContextScope scope)
     {
-        [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
+        try
+        {
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!context.ShellTarget || context.ShellTarget->Id == 0)
+            {
+                return seq::CommandNotAvailable(seq::CommandShellMessageKey);
+            }
+            if (root == nullptr || !IsShellCommandTargetCurrent(context, root))
+            {
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
+            }
+            auto const stale = seq::CheckDialogDocumentContext(m_doc, m_document.Id(), m_version, context, scope);
+            return stale == seq::StaleReason::None ? seq::CommandDone() : seq::CommandStale(stale);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the captured dialog target.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Checking the dialog target threw.");
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowRemoteControlDialog(
+        xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    {
+        try
+        {
+            ShowRemoteControlDialogImpl(root, std::move(context), complete);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            try
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Starting the remote control dialog threw."));
+            }
+            CATCH_LOG()
+        }
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowRemoteControlDialogImpl(
+        xaml::XamlRoot const& root, std::optional<seq::CommandContext> context, seq::CommandCompletion complete)
+    {
+        [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root,
+            std::optional<seq::CommandContext> context, seq::CommandCompletion complete) -> winrt::fire_and_forget
         {
             try
             {
+                auto const check = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context]
+                    (seq::DialogContextScope scope = seq::DialogContextScope::DocumentVersion)
+                {
+                    auto window = weak.get();
+                    if (!window || window->m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                    auto host = weakRoot.get();
+                    if (context) { return window->CheckDialogCommandContext(*context, host, scope); }
+                    return host != nullptr && host.Content() != nullptr ? seq::CommandDone() :
+                        seq::CommandNotAvailable(seq::CommandShellMessageKey);
+                };
+                auto applicable = check();
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto strong = weak.get();
+                if (!strong) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
                 auto const secondary = strong->BrushFor(strong->m_palette.Text2);
                 auto const name = std::wstring{ res::GetString(L"RemoteEndpointName") };
 
@@ -479,54 +617,118 @@ namespace winrt::midisequencer::implementation
                 panel.Children().Append(makeLayout);
                 panel.Children().Append(note(res::GetString(L"RemoteMakeLayoutHelp")));
 
-                enabled.Toggled([weak = strong->get_weak(), weakSwitch = winrt::make_weak(enabled)](auto&&, auto&&)
+                controls::ContentDialog dialog{};
+                auto ended = std::make_shared<bool>(false);
+                auto const dismiss = [weakDialog = winrt::make_weak(dialog), complete, ended](seq::CommandResult result) noexcept
                 {
-                    auto window = weak.get();
-                    auto toggle = weakSwitch.get();
-
-                    if (!window || !toggle)
+                    if (std::exchange(*ended, true)) { return; }
+                    try
                     {
-                        return;
+                        if (auto open = weakDialog.get()) { open.Hide(); }
                     }
-
-                    seq::AppSettings::Current().RemoteControlEnabled(toggle.IsOn());
-
-                    if (toggle.IsOn())
+                    CATCH_LOG()
+                    try { complete(std::move(result)); }
+                    CATCH_LOG()
+                };
+                enabled.Toggled([weak, weakSwitch = winrt::make_weak(enabled), check, dismiss, ended](auto&&, auto&&) noexcept
+                {
+                    if (*ended) { return; }
+                    try
                     {
-                        window->StartRemoteControlAsync();
+                        auto current = check(seq::DialogContextScope::Host);
+                        if (!current.IsDone()) { dismiss(std::move(current)); return; }
+                        auto window = weak.get();
+                        auto toggle = weakSwitch.get();
+                        if (!window || !toggle) { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); return; }
+
+                        seq::AppSettings::Current().RemoteControlEnabled(toggle.IsOn());
+
+                        if (toggle.IsOn())
+                        {
+                            window->StartRemoteControlAsync();
+                        }
+                        else
+                        {
+                            window->StopRemoteControl(true);
+                            window->ShowMessage(res::GetString(L"RemoteOff"));
+                        }
                     }
-                    else
+                    catch (...)
                     {
-                        window->StopRemoteControl(true);
-                        window->ShowMessage(res::GetString(L"RemoteOff"));
+                        LOG_CAUGHT_EXCEPTION();
+                        try { dismiss(seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Changing remote control threw.")); }
+                        CATCH_LOG()
                     }
                 });
 
-                controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
+                dialog.XamlRoot(root);
                 dialog.Title(winrt::box_value(res::GetString(L"RemoteDialogTitle")));
                 dialog.Content(panel);
                 dialog.CloseButtonText(res::GetString(L"DialogDone"));
                 dialog.DefaultButton(controls::ContentDialogButton::Close);
                 dialog.RequestedTheme(strong->RootGrid().ActualTheme());
 
-                makeLayout.Click([weak = strong->get_weak(), weakDialog = winrt::make_weak(dialog)](auto&&, auto&&)
+                makeLayout.Click([weak, weakDialog = winrt::make_weak(dialog), check, dismiss, ended](auto&&, auto&&) noexcept
                 {
-                    if (auto open = weakDialog.get())
+                    if (*ended) { return; }
+                    try
                     {
-                        open.Hide();
+                        auto current = check(seq::DialogContextScope::Host);
+                        if (!current.IsDone()) { dismiss(std::move(current)); return; }
+                        if (auto open = weakDialog.get()) { open.Hide(); }
+                        if (auto window = weak.get()) { window->MakeGlassLayoutAsync(); }
                     }
-
-                    if (auto window = weak.get())
+                    catch (...)
                     {
-                        window->MakeGlassLayoutAsync();
+                        LOG_CAUGHT_EXCEPTION();
+                        try { dismiss(seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Starting the remote layout action threw.")); }
+                        CATCH_LOG()
                     }
                 });
 
+                auto closed = strong->Closed(winrt::auto_revoke, [dismiss](auto&&, auto&&) noexcept
+                {
+                    try { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); }
+                    CATCH_LOG()
+                });
+                xaml::FrameworkElement::Unloaded_revoker unloaded{};
+                if (auto content = root.Content().try_as<xaml::FrameworkElement>())
+                {
+                    unloaded = content.Unloaded(winrt::auto_revoke, [weak, dismiss](auto&&, auto&&) noexcept
+                    {
+                        try
+                        {
+                            auto window = weak.get();
+                            dismiss(!window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                                seq::CommandStale(seq::StaleReason::ObjectGone));
+                        }
+                        CATCH_LOG()
+                    });
+                    if (context) { dialog.RequestedTheme(content.ActualTheme()); }
+                }
+                applicable = check();
+                if (*ended) { co_return; }
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                strong = nullptr;
                 co_await dialog.ShowAsync();
+                applicable = check(seq::DialogContextScope::Host);
+                if (std::exchange(*ended, true)) { co_return; }
+                complete(std::move(applicable));
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the remote control settings.")
-        }(get_strong());
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                try
+                {
+                    auto window = weak.get();
+                    auto result = !window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        (context ? window->CheckDialogCommandContext(*context, root, seq::DialogContextScope::Host) : seq::CommandDone());
+                    complete(result.IsDone() ? seq::CommandFailed(L"CommandFailedRemoteControlDialog",
+                        L"Showing the remote control dialog threw.") : std::move(result));
+                }
+                CATCH_LOG()
+            }
+        }(get_weak(), root, std::move(context), std::move(complete));
     }
 
     // ---------------------------------------------------------------- MIDI Glass
@@ -558,12 +760,14 @@ namespace winrt::midisequencer::implementation
             text.Record = res::GetString(L"GlassRecord");
             text.Loop = res::GetString(L"GlassLoop");
             text.Metronome = res::GetString(L"GlassMetronome");
+            text.LiveTranspose = res::GetString(L"GlassLiveTranspose");
             text.GoToStart = res::GetString(L"GlassGoToStart");
             text.StopAll = res::GetString(L"GlassStopAll");
             text.BackToTimeline = res::GetString(L"GlassBackToTimeline");
             text.Mute = res::GetString(L"GlassMute");
             text.Solo = res::GetString(L"GlassSolo");
             text.Arm = res::GetString(L"GlassArm");
+            text.Transpose = res::GetString(L"GlassTranspose");
             text.StopTrack = res::GetString(L"GlassStopTrack");
             text.EmptySlot = res::GetString(L"GlassEmptySlot");
             text.SceneName = [](size_t scene) { return std::wstring{ res::FormatString(L"SceneNumberFormat", scene + 1) }; };
@@ -638,6 +842,6 @@ namespace winrt::midisequencer::implementation
 
             ::ShellExecuteExW(&info);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make a MIDI Glass layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a MIDI Glass layout.")
     }
 }

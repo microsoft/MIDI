@@ -86,6 +86,31 @@ void ClipSelectionTests::ShiftClickOnOneTrackPicksTheClipsBetween()
     VERIFY_IS_TRUE(picked[2] == (ClipRef{ L"a", 3 }));
 }
 
+void ClipSelectionTests::ModifiersOnlyKeepAnExistingClipSelection()
+{
+    for (auto const control : { false, true })
+    {
+        for (auto const shift : { false, true })
+        {
+            // With no selection, a right edge still resizes even with either modifier held.
+            auto const first = SelectionForClipPress(control, shift, true, 0, SIZE_MAX);
+            VERIFY_IS_FALSE(first.Keep());
+            VERIFY_IS_FALSE(first.Pick);
+            VERIFY_IS_FALSE(first.Range);
+        }
+    }
+    auto const toggle = SelectionForClipPress(true, true, true, 1, 0);
+    VERIFY_IS_TRUE(toggle.Pick);
+    VERIFY_IS_FALSE(toggle.Range);
+    VERIFY_IS_TRUE(toggle.Keep());
+    auto const range = SelectionForClipPress(false, true, true, 1, 0);
+    VERIFY_IS_TRUE(range.Range);
+    VERIFY_IS_TRUE(range.Keep());
+    VERIFY_IS_FALSE(SelectionForClipPress(false, false, true, 1, 0).Keep());
+    VERIFY_IS_FALSE(SelectionForClipPress(true, true, false, 1, 0).Keep());
+    VERIFY_IS_TRUE(SelectionForClipPress(true, false, true, SIZE_MAX, SIZE_MAX).AddBox);
+}
+
 void ClipSelectionTests::ShiftClickAcrossTracksPicksTheRectangle()
 {
     auto const sequence = ThreeTracks();

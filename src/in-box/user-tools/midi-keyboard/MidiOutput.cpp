@@ -93,11 +93,11 @@ namespace midikeyboard
                 m_connection = connection;
             }
 
-            MIDI_KEYBOARD_LOG_INFO_WITH_ENDPOINT(L"Connected.", endpointDeviceId.c_str());
+            MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"Connected.", endpointDeviceId.c_str());
 
             return ConnectResult::Success;
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to connect to the endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to connect to the endpoint.")
 
         return ConnectResult::ConnectionFailed;
     }
@@ -118,7 +118,7 @@ namespace midikeyboard
                 m_session.DisconnectEndpointConnection(m_connection.ConnectionId());
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to disconnect the endpoint connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect the endpoint connection.")
 
         m_connection = nullptr;
 
@@ -129,7 +129,7 @@ namespace midikeyboard
                 m_session.Close();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to close the session.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the session.")
 
         m_session = nullptr;
     }
@@ -166,7 +166,7 @@ namespace midikeyboard
             connection.SendSingleMessageWords(
                 midi2::MidiClock::TimestampConstantSendImmediately(), word0, data);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to send the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the message.")
     }
 
     _Use_decl_annotations_

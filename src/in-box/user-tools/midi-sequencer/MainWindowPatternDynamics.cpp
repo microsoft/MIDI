@@ -13,6 +13,8 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
+#include "ClipboardAccess.h"
 
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
@@ -73,7 +75,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetPatternDynamicsStrings(seq::PatternStrings& strings)
+    void ClipEditorController::SetPatternDynamicsStrings(seq::PatternStrings& strings)
     {
         strings.BadgeFill = res::GetString(L"PatternBadgeFill");
         strings.BadgeNotFill = res::GetString(L"PatternBadgeNotFill");
@@ -84,18 +86,18 @@ namespace winrt::midisequencer::implementation
         // The editor belongs to this window and only calls this while it draws.
         strings.VelocityTitle = [this](seq::PatternLane const& lane)
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const mode = clip != nullptr && clip->Pattern.has_value() ? clip->Pattern->Mode : seq::PatternMode::Drums;
             auto const name = mode == seq::PatternMode::Melodic ? std::wstring{ res::GetString(L"PatternNoteRow") } : PatternLaneName(lane, mode);
             return std::wstring{ res::FormatString(L"PatternVelocityTitleFormat", name) };
         };
     }
 
-    void MainWindow::AddPatternDynamicsButtons() noexcept
+    void ClipEditorController::AddPatternDynamicsButtons() noexcept
     {
         try
         {
-            auto const style = RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
+            auto const style = ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
 
             controls::FontIcon icon{};
             icon.Glyph(L"\uE995");
@@ -120,7 +122,7 @@ namespace winrt::midisequencer::implementation
             // Built as it opens, from the pattern open then.
             controls::Flyout flyout{};
             flyout.Placement(controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
-            flyout.Opening([weak = get_weak()](foundation::IInspectable const& sender, foundation::IInspectable const&)
+            flyout.Opening([weak = WeakEditor()](foundation::IInspectable const& sender, foundation::IInspectable const&)
             {
                 try
                 {
@@ -131,7 +133,7 @@ namespace winrt::midisequencer::implementation
                         return;
                     }
 
-                    auto const clip = seq::FindClip(strong->m_doc, strong->m_editorClipId);
+                    auto const clip = seq::FindClip(strong->App().m_doc, strong->ClipId());
 
                     if (clip == nullptr || !clip->Pattern.has_value())
                     {
@@ -139,26 +141,8 @@ namespace winrt::midisequencer::implementation
                     }
 
                     auto const& pattern = *clip->Pattern;
-                    auto const clipId = clip->Id;
-
                     // Each change is one undo step, after the control's event, on the pattern it was opened for.
-                    auto const edit = [weak, clipId](std::function<void(seq::PatternSettings&)> change)
-                    {
-                        if (auto s = weak.get())
-                        {
-                            s->DispatcherQueue().TryEnqueue([weak, clipId, change]()
-                            {
-                                try
-                                {
-                                    if (auto t = weak.get(); t && t->m_editorClipId == clipId)
-                                    {
-                                        t->EditPattern(std::wstring{ res::GetString(L"UndoPatternDynamics") }, change);
-                                    }
-                                }
-                                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the pattern's dynamics.")
-                            });
-                        }
-                    };
+                    auto const edit = strong->DeferredPatternChange(std::wstring{ res::GetString(L"UndoPatternDynamics") });
 
                     // A number box that sets one of the pattern's amounts.
                     auto const amount = [&edit](wchar_t const* headerKey, wchar_t const* helpKey, uint8_t minimum, uint8_t maximum, uint8_t value, uint8_t seq::PatternSettings::* field)
@@ -200,24 +184,24 @@ namespace winrt::midisequencer::implementation
                         seq::MinimumFillEvery, seq::MaximumFillEvery, pattern.FillEvery, &seq::PatternSettings::FillEvery));
 
                     auto keys = Text(res::GetString(L"PatternDynamicsKeys"), 11);
-                    keys.Foreground(strong->BrushFor(strong->m_palette.Text3));
+                    keys.Foreground(strong->App().BrushFor(strong->App().m_palette.Text3));
                     panel.Children().Append(keys);
 
                     sender.as<controls::Flyout>().Content(panel);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the pattern's dynamics.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern's dynamics.")
             });
 
             button.Flyout(flyout);
             m_patternDynamicsButton = button;
-            PatternToolbarItems().Children().Append(button);
+            AppendControlGroup(Widgets().PatternToolbarItems, button);
 
             // The velocity strip under the steps.
             primitives::ToggleButton bars{};
-            bars.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallToggleStyle")).try_as<xaml::Style>());
+            bars.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallToggleStyle")).try_as<xaml::Style>());
             bars.Content(Text(res::GetString(L"PatternVelocityBars")));
             Describe(bars, res::GetString(L"PatternVelocityBars"), res::GetString(L"PatternVelocityBarsHelp"));
-            bars.Click([weak = get_weak()](foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
+            bars.Click([weak = WeakEditor()](foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
             {
                 try
                 {
@@ -228,16 +212,16 @@ namespace winrt::midisequencer::implementation
                         strong->InvalidateEditor();
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the velocity bars.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the velocity bars.")
             });
 
             m_patternVelocityToggle = bars;
-            PatternToolbarItems().Children().Append(bars);
+            AppendControlGroup(Widgets().PatternToolbarItems, bars);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add the dynamics buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the dynamics buttons.")
     }
 
-    void MainWindow::UpdatePatternDynamicsButtons() noexcept
+    void ClipEditorController::UpdatePatternDynamicsButtons() noexcept
     {
         try
         {
@@ -246,11 +230,11 @@ namespace winrt::midisequencer::implementation
                 m_patternVelocityToggle.IsChecked(m_pattern.VelocityStripShown());
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the pattern's dynamics.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern's dynamics.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddStepDynamicsSettings(
+    void ClipEditorController::AddStepDynamicsSettings(
         seq::PatternStep const& step,
         std::function<void(xaml::UIElement const&, double)> const& section,
         std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit)
@@ -258,9 +242,9 @@ namespace winrt::midisequencer::implementation
         controls::ComboBox level{};
         level.Header(winrt::box_value(res::GetString(L"PatternLevel")));
         level.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-        level.Items().Append(winrt::box_value(res::GetString(L"PatternLevelNormal")));
-        level.Items().Append(winrt::box_value(res::GetString(L"PatternAccent")));
-        level.Items().Append(winrt::box_value(res::GetString(L"PatternLevelGhost")));
+        midiapp::AppendChoice(level.Items(), res::GetString(L"PatternLevelNormal"));
+        midiapp::AppendChoice(level.Items(), res::GetString(L"PatternAccent"));
+        midiapp::AppendChoice(level.Items(), res::GetString(L"PatternLevelGhost"));
         level.SelectedIndex(static_cast<int32_t>(seq::LevelOf(step)));
         Describe(level, res::GetString(L"PatternLevel"), res::GetString(L"PatternLevelHelp"));
 
@@ -281,13 +265,13 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnPatternLevelClick(seq::PatternHit const& hit) noexcept
+    bool ClipEditorController::OnPatternLevelClick(seq::PatternHit const& hit) noexcept
     {
         try
         {
             using winrt::Windows::System::VirtualKey;
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (!KeyIsDown(VirtualKey::Shift) || KeyIsDown(VirtualKey::Control) || clip == nullptr || !clip->Pattern.has_value() ||
                 hit.Lane >= clip->Pattern->Lanes.size())
@@ -323,13 +307,13 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnPatternDynamicsKey(winrt::Windows::System::VirtualKey key, bool shift) noexcept
+    bool ClipEditorController::OnPatternDynamicsKey(winrt::Windows::System::VirtualKey key, bool shift) noexcept
     {
         try
         {
             using winrt::Windows::System::VirtualKey;
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Pattern.has_value() || !m_pattern.HasSelection())
             {
@@ -397,13 +381,14 @@ namespace winrt::midisequencer::implementation
 
             // Ctrl+C copies the lane's steps. Ctrl+V pastes them into the selected lane, and
             // Ctrl+Shift+V as a new lane. With nothing copied here, Ctrl+V pastes messages as before.
+            if (m_owner) { return false; } // The shell resolves the pane's effective clipboard shortcuts.
             if (key == VirtualKey::C && control && !alt)
             {
                 CopyPatternLaneSteps(laneIndex);
                 return true;
             }
 
-            if (key == VirtualKey::V && control && !alt && m_patternLaneClipboard.has_value())
+            if (key == VirtualKey::V && control && !alt && App().m_patternLaneClipboard.has_value())
             {
                 PastePatternLaneSteps(laneIndex, shift);
                 return true;
@@ -418,7 +403,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditPatternLane(std::wstring const& laneId, std::wstring const& name, std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept
+    void ClipEditorController::EditPatternLane(std::wstring const& laneId, std::wstring const& name, std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept
     {
         try
         {
@@ -433,63 +418,107 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::CopyPatternLaneSteps(size_t lane) noexcept
+    winrt::fire_and_forget MainWindow::CopyPatternLaneSteps(size_t lane, std::optional<seq::CommandContext> context,
+        seq::CommandCompletion complete)
     {
+        auto strong = get_strong();
+        bool published{ false };
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto command = context ? std::move(*context) : CaptureEditCommandContext(CaptureApplicationCommandContext());
+            auto applicable = CheckEditCommandContext(command, true, false);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+            auto const clip = seq::FindClip(m_doc, command.Editor->ClipId);
 
             if (clip == nullptr || !clip->Pattern.has_value())
             {
-                return;
+                complete(seq::CommandNotAvailable(seq::NoClipEditorMessageKey));
+                co_return;
+            }
+            if (context)
+            {
+                auto const found = std::find_if(clip->Pattern->Lanes.begin(), clip->Pattern->Lanes.end(),
+                    [&](seq::PatternLane const& value) { return value.Id == command.Editing->PatternLaneId; });
+                if (found == clip->Pattern->Lanes.end()) { complete(seq::CommandStale(seq::StaleReason::ObjectGone)); co_return; }
+                lane = static_cast<size_t>(std::distance(clip->Pattern->Lanes.begin(), found));
             }
 
             auto copy = seq::CopyPatternLane(*clip->Pattern, lane);
 
             if (!copy.has_value())
             {
-                return;
+                complete(seq::CommandNotAvailable(seq::EditSelectionMessageKey));
+                co_return;
             }
 
             // A picture of the lane for people goes on the Windows clipboard. Pasting reads only
             // the copy kept here.
             auto const name = clip->Pattern->Mode == seq::PatternMode::Melodic ? std::wstring{ res::GetString(L"PatternNoteRow") } : PatternLaneName(copy->Lane, clip->Pattern->Mode);
             auto const text = seq::PatternLaneText(*copy, name);
-            m_patternLaneClipboard = std::move(copy);
-
-            try
+            winrt::Windows::ApplicationModel::DataTransfer::DataPackage package{};
+            package.SetText(text);
+            published = co_await seq::clipboard::PublishAsync(std::move(package));
+            auto result = seq::FinishClipboardCommand(published, false, [&]()
             {
-                winrt::Windows::ApplicationModel::DataTransfer::DataPackage package{};
-                package.SetText(text);
-                winrt::Windows::ApplicationModel::DataTransfer::Clipboard::SetContent(package);
-            }
-            catch (...)
+                return CheckEditCommandContext(command, true, false);
+            }, [&]()
             {
-                // The copy inside the app still pastes.
+                m_patternLaneClipboard = std::move(copy);
+                return seq::CommandDone();
+            });
+            if (!result.IsDone())
+            {
+                ShowMessage(res::GetString(result.MessageKey));
+                complete(std::move(result));
+                co_return;
             }
 
             ShowMessage(res::FormatString(L"PatternStepsCopiedFormat", name));
+            complete(std::move(result));
+            co_return;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to copy the lane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the lane.")
+        auto failure = seq::ClipboardCommandFailed(published, false);
+        ShowMessage(res::GetString(failure.MessageKey));
+        complete(std::move(failure));
     }
 
     _Use_decl_annotations_
-    void MainWindow::PastePatternLaneSteps(size_t lane, bool asNewLane) noexcept
+    seq::CommandResult MainWindow::PastePatternLaneSteps(size_t lane, bool asNewLane,
+        std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
-
-            if (!m_patternLaneClipboard.has_value() || clip == nullptr || !clip->Pattern.has_value() || lane >= clip->Pattern->Lanes.size())
+            if (context)
             {
-                return;
+                auto applicable = CheckEditCommandContext(*context, true, false);
+                if (!applicable.IsDone()) { return applicable; }
             }
+            auto const clip = seq::FindClip(m_doc, context ? context->Editor->ClipId : m_editorClipId);
+            auto const copied = context ? context->Editing->PatternCopy : m_patternLaneClipboard;
 
-            auto const copy = *m_patternLaneClipboard;
+            if (!copied || clip == nullptr || !clip->Pattern.has_value())
+            {
+                return seq::CommandNotAvailable(seq::PasteFormatMessageKey);
+            }
+            if (context)
+            {
+                auto const found = std::find_if(clip->Pattern->Lanes.begin(), clip->Pattern->Lanes.end(),
+                    [&](seq::PatternLane const& value) { return value.Id == context->Editing->PatternLaneId; });
+                if (found == clip->Pattern->Lanes.end()) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                lane = static_cast<size_t>(std::distance(clip->Pattern->Lanes.begin(), found));
+                if (asNewLane && clip->Pattern->Mode != seq::PatternMode::Drums)
+                {
+                    return seq::CommandNotAvailable(seq::PasteFormatMessageKey);
+                }
+            }
+            if (lane >= clip->Pattern->Lanes.size()) { return seq::CommandNotAvailable(seq::EditSelectionMessageKey); }
+
+            auto const copy = *copied;
 
             // A melodic pattern has one lane, so there it pastes into that lane.
             if (asNewLane && clip->Pattern->Mode == seq::PatternMode::Drums)
@@ -497,25 +526,32 @@ namespace winrt::midisequencer::implementation
                 if (clip->Pattern->Lanes.size() >= seq::MaximumPatternLanes)
                 {
                     ShowMessage(res::GetString(L"PatternPasteLaneNoRoom"));
-                    return;
+                    return seq::CommandNotAvailable(L"PatternPasteLaneNoRoom");
                 }
 
-                EditPattern(std::wstring{ res::GetString(L"UndoPasteLane") }, [copy](seq::PatternSettings& pattern) { seq::PasteAsNewLane(pattern, copy); });
-                return;
+                return EditPattern(std::wstring{ res::GetString(L"UndoPasteLane") },
+                    [copy](seq::PatternSettings& pattern) { seq::PasteAsNewLane(pattern, copy); }, context);
             }
 
-            EditPatternLane(clip->Pattern->Lanes[lane].Id, std::wstring{ res::GetString(L"UndoPasteSteps") }, [copy](seq::PatternSettings& pattern, size_t index)
+            auto const laneId = clip->Pattern->Lanes[lane].Id;
+            return EditPattern(std::wstring{ res::GetString(L"UndoPasteSteps") }, [copy, laneId](seq::PatternSettings& pattern)
             {
-                return seq::PasteLaneSteps(pattern, index, copy);
-            });
+                auto const found = std::find_if(pattern.Lanes.begin(), pattern.Lanes.end(),
+                    [&](seq::PatternLane const& value) { return value.Id == laneId; });
+                if (found != pattern.Lanes.end())
+                {
+                    seq::PasteLaneSteps(pattern, static_cast<size_t>(std::distance(pattern.Lanes.begin(), found)), copy);
+                }
+            }, context);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to paste the steps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste the steps.")
+        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting the pattern lane threw.");
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddLaneEditingItems(controls::MenuFlyout const& menu, size_t laneIndex)
+    void ClipEditorController::AddLaneEditingItems(controls::MenuFlyout const& menu, size_t laneIndex)
     {
-        auto const clip = seq::FindClip(m_doc, m_editorClipId);
+        auto const clip = seq::FindClip(App().m_doc, ClipId());
 
         if (clip == nullptr || !clip->Pattern.has_value() || laneIndex >= clip->Pattern->Lanes.size())
         {
@@ -526,26 +562,8 @@ namespace winrt::midisequencer::implementation
         auto const laneId = pattern.Lanes[laneIndex].Id;
         auto const hasSteps = !pattern.Lanes[laneIndex].Steps.empty();
         auto const note = pattern.Mode == seq::PatternMode::Melodic ? m_pattern.NextNote() : pattern.Lanes[laneIndex].Note;
-        auto weak = get_weak();
-
         // Run from the menu, after it has closed.
-        auto const later = [weak](std::function<void(MainWindow&)> action)
-        {
-            if (auto strong = weak.get())
-            {
-                strong->DispatcherQueue().TryEnqueue([weak, action]()
-                {
-                    try
-                    {
-                        if (auto again = weak.get())
-                        {
-                            action(*again);
-                        }
-                    }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane.")
-                });
-            }
-        };
+        auto const later = DeferClipEditorAction();
 
         auto const item = [&menu](wchar_t const* textKey, wchar_t const* helpKey, wchar_t const* glyph, wchar_t const* keysKey, bool enabled, std::function<void()> action)
         {
@@ -565,6 +583,7 @@ namespace winrt::midisequencer::implementation
             entry.Icon(icon);
             entry.Click([action](auto&&, auto&&) { action(); });
             menu.Items().Append(entry);
+            return entry;
         };
 
         menu.Items().Append(controls::MenuFlyoutSeparator{});
@@ -574,7 +593,7 @@ namespace winrt::midisequencer::implementation
             item(by < 0 ? L"MenuPatternShiftLeft" : L"MenuPatternShiftRight", L"MenuPatternShiftHelp", by < 0 ? L"\uE76B" : L"\uE76C",
                 by < 0 ? L"MenuPatternShiftLeftKeys" : L"MenuPatternShiftRightKeys", hasSteps, [later, laneId, by]()
             {
-                later([laneId, by](MainWindow& window)
+                later([laneId, by](ClipEditorController& window)
                 {
                     window.EditPatternLane(laneId, std::wstring{ res::GetString(L"UndoShiftLane") }, [by](seq::PatternSettings& pattern, size_t index) { return seq::ShiftLaneSteps(pattern, index, by); });
                 });
@@ -583,7 +602,7 @@ namespace winrt::midisequencer::implementation
 
         item(L"MenuPatternReverse", L"MenuPatternReverseHelp", L"\uE8AB", nullptr, hasSteps, [later, laneId]()
         {
-            later([laneId](MainWindow& window)
+            later([laneId](ClipEditorController& window)
             {
                 window.EditPatternLane(laneId, std::wstring{ res::GetString(L"UndoReverseLane") }, [](seq::PatternSettings& pattern, size_t index) { return seq::ReverseLaneSteps(pattern, index); });
             });
@@ -606,7 +625,7 @@ namespace winrt::midisequencer::implementation
             entry.Text(res::FormatString(L"MenuPatternRandomFillFormat", static_cast<uint32_t>(density)));
             entry.Click([later, laneId, density, note](auto&&, auto&&)
             {
-                later([laneId, density, note](MainWindow& window)
+                later([laneId, density, note](ClipEditorController& window)
                 {
                     auto const seed = seq::MakeSeed();
                     window.EditPatternLane(laneId, std::wstring{ res::GetString(L"UndoRandomFill") }, [density, seed, note](seq::PatternSettings& pattern, size_t index)
@@ -623,7 +642,7 @@ namespace winrt::midisequencer::implementation
 
         item(L"MenuPatternClearLane", L"MenuPatternClearLaneHelp", L"\uE894", nullptr, hasSteps, [later, laneId]()
         {
-            later([laneId](MainWindow& window)
+            later([laneId](ClipEditorController& window)
             {
                 window.EditPatternLane(laneId, std::wstring{ res::GetString(L"UndoClearPatternLane") }, [](seq::PatternSettings& pattern, size_t index) { return seq::ClearLaneSteps(pattern, index); });
             });
@@ -631,24 +650,24 @@ namespace winrt::midisequencer::implementation
 
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
-        item(L"MenuPatternCopySteps", L"MenuPatternCopyHelp", L"\uE8C8", L"MenuPatternCopyKeys", true, [later, laneId]()
+        auto const captured = PatternLaneContext(laneIndex);
+        auto const command = [&](wchar_t const* key, wchar_t const* help, wchar_t const* glyph, std::wstring id, bool enabled)
         {
-            later([laneId](MainWindow& window)
+            auto entry = item(key, help, glyph, nullptr, enabled, [weak = WeakEditor(), captured, id]()
             {
-                if (auto const clip = seq::FindClip(window.m_doc, window.m_editorClipId); clip != nullptr && clip->Pattern.has_value())
+                if (auto view = weak.get())
                 {
-                    auto const& lanes = clip->Pattern->Lanes;
-                    auto const found = std::find_if(lanes.begin(), lanes.end(), [&laneId](seq::PatternLane const& lane) { return lane.Id == laneId; });
-
-                    if (found != lanes.end())
-                    {
-                        window.CopyPatternLaneSteps(static_cast<size_t>(std::distance(lanes.begin(), found)));
-                    }
+                    view->App().InvokeApplicationCommandInContext(id, commandkit::Source::Menu, captured);
                 }
             });
-        });
+            auto keys = App().m_commandRegistry.Effective(id);
+            if (keys.empty() && id == L"clipboard.pastePatternSteps") { keys = App().m_commandRegistry.Effective(L"edit.paste"); }
+            if (!keys.empty()) { entry.KeyboardAcceleratorTextOverride(commandkit::DisplayText(keys.front())); }
+            if (m_owner) { automation::AutomationProperties::SetAutomationId(entry, winrt::hstring{ id + L"@pane.clipEditor:" + ClipId() }); }
+        };
+        command(L"MenuPatternCopySteps", L"MenuPatternCopyHelp", L"\uE8C8", L"edit.copy", true);
 
-        auto const copied = m_patternLaneClipboard.has_value();
+        auto const copied = App().m_patternLaneClipboard.has_value();
 
         for (auto const asNewLane : { false, true })
         {
@@ -657,24 +676,8 @@ namespace winrt::midisequencer::implementation
                 continue;
             }
 
-            item(asNewLane ? L"MenuPatternPasteLane" : L"MenuPatternPasteSteps", asNewLane ? L"MenuPatternPasteLaneHelp" : L"MenuPatternPasteHelp", L"\uE77F",
-                asNewLane ? L"MenuPatternPasteLaneKeys" : L"MenuPatternPasteKeys", copied && (!asNewLane || pattern.Lanes.size() < seq::MaximumPatternLanes),
-                [later, laneId, asNewLane]()
-            {
-                later([laneId, asNewLane](MainWindow& window)
-                {
-                    if (auto const clip = seq::FindClip(window.m_doc, window.m_editorClipId); clip != nullptr && clip->Pattern.has_value())
-                    {
-                        auto const& lanes = clip->Pattern->Lanes;
-                        auto const found = std::find_if(lanes.begin(), lanes.end(), [&laneId](seq::PatternLane const& lane) { return lane.Id == laneId; });
-
-                        if (found != lanes.end())
-                        {
-                            window.PastePatternLaneSteps(static_cast<size_t>(std::distance(lanes.begin(), found)), asNewLane);
-                        }
-                    }
-                });
-            });
+            command(asNewLane ? L"MenuPatternPasteLane" : L"MenuPatternPasteSteps", asNewLane ? L"MenuPatternPasteLaneHelp" : L"MenuPatternPasteHelp", L"\uE77F",
+                asNewLane ? L"clipboard.pasteAsNewPatternLane" : L"clipboard.pastePatternSteps", copied && (!asNewLane || pattern.Lanes.size() < seq::MaximumPatternLanes));
         }
     }
 }

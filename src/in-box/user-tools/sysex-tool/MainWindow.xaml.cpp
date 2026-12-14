@@ -12,6 +12,7 @@
 #include "SysExRow.h"
 
 #include "App.xaml.h"
+#include "MidiAppBackgroundWork.h"
 #include "PopupBackdrop.h"
 #include "SpinButtons.h"
 #include "StringResources.h"
@@ -129,6 +130,7 @@ namespace winrt::midisysextool::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        strong->m_closed = true;
                         strong->m_chrome.SavePlacement();
                         strong->CancelSend();
                         strong->StopReceiving();
@@ -150,7 +152,7 @@ namespace winrt::midisysextool::implementation
             // tabbing begin without drawing a focus rectangle on launch
             EndpointComboBox().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -190,7 +192,7 @@ namespace winrt::midisysextool::implementation
             // 32px source for a 16px slot, so it stays crisp on a high DPI display
             AppTitleBarIcon().Source(midiapp::WindowChrome::LoadIconImageSource(IDI_APPICON, 32));
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     void MainWindow::InitializeCollections() noexcept
@@ -217,7 +219,7 @@ namespace winrt::midisysextool::implementation
                     }
                 });
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to build the collections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the collections.")
     }
 
     void MainWindow::InitializeControlsFromSettings() noexcept
@@ -246,7 +248,7 @@ namespace winrt::midisysextool::implementation
 
             ApplyTaskToLayout();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to apply the saved settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the saved settings.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -302,7 +304,7 @@ namespace winrt::midisysextool::implementation
 
             RefreshEndpointList();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
     }
 
     void MainWindow::StopEndpointWatcher() noexcept
@@ -321,7 +323,7 @@ namespace winrt::midisysextool::implementation
             m_watcher.Stop();
             m_watcher = nullptr;
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
     }
 
     void MainWindow::RefreshEndpointList() noexcept
@@ -380,7 +382,7 @@ namespace winrt::midisysextool::implementation
 
             EndpointComboBox().SelectedIndex(selectedIndex);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
     }
 
     void MainWindow::RefreshGroupList() noexcept
@@ -453,7 +455,7 @@ namespace winrt::midisysextool::implementation
 
             GroupComboBox().SelectedIndex(selectedIndex);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to refresh the group list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the group list.")
     }
 
     winrt::hstring MainWindow::SelectedEndpointDeviceId() noexcept
@@ -465,7 +467,7 @@ namespace winrt::midisysextool::implementation
                 return choice.EndpointDeviceId();
             }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to read the selected endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected endpoint.")
 
         return {};
     }
@@ -479,7 +481,7 @@ namespace winrt::midisysextool::implementation
                 return static_cast<uint8_t>(std::clamp(choice.Value(), 0, 16));
             }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to read the selected group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected group.")
 
         return 0;
     }
@@ -563,7 +565,7 @@ namespace winrt::midisysextool::implementation
             // removal rather than collapse: the binding re-evaluates when the DataContext changes
             panel.Children().RemoveAt(imageIndex);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to adjust the endpoint item template.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to adjust the endpoint item template.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -590,7 +592,7 @@ namespace winrt::midisysextool::implementation
             UpdateCommandStates();
             UpdateStatus();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to switch the task.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch the task.")
     }
 
     _Use_decl_annotations_
@@ -633,56 +635,96 @@ namespace winrt::midisysextool::implementation
                 native::AppSettings::Current().TransferSpacingMilliseconds(static_cast<uint32_t>(spacing));
             }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to save the transfer settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the transfer settings.")
     }
 
     // ------------------------------------------------------------------------------------
     // Connection
     // ------------------------------------------------------------------------------------
 
-    bool MainWindow::EnsureConnection() noexcept
+    foundation::IAsyncOperation<bool> MainWindow::EnsureConnectionAsync()
     {
-        try
+        auto lifetime = get_strong();
+
+        auto const endpointId = SelectedEndpointDeviceId();
+
+        if (endpointId.empty())
         {
-            auto const endpointId = SelectedEndpointDeviceId();
-
-            if (endpointId.empty())
-            {
-                return false;
-            }
-
-            if (m_connection != nullptr && m_connectedEndpointId == endpointId)
-            {
-                return true;
-            }
-
-            CloseConnection();
-
-            if (m_session == nullptr)
-            {
-                m_session = midi2::MidiSession::Create(res::GetString(L"AppDisplayName"));
-            }
-
-            if (m_session == nullptr)
-            {
-                return false;
-            }
-
-            auto connection = m_session.CreateEndpointConnection(endpointId);
-
-            if (connection == nullptr || !connection.Open())
-            {
-                return false;
-            }
-
-            m_connection = connection;
-            m_connectedEndpointId = endpointId;
-
-            return true;
+            co_return false;
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to open the endpoint connection.")
 
-        return false;
+        if (m_connection != nullptr && m_connectedEndpointId == endpointId)
+        {
+            co_return true;
+        }
+
+        CloseConnection();
+
+        m_connecting = true;
+        UpdateCommandStates();
+
+        auto const clearConnecting = wil::scope_exit([this]() noexcept
+            {
+                m_connecting = false;
+                UpdateCommandStates();
+            });
+
+        if (m_pendingDisconnect != nullptr)
+        {
+            auto const pending = m_pendingDisconnect;
+            co_await pending;
+            m_pendingDisconnect = nullptr;
+        }
+
+        auto session = m_session;
+        auto const sessionName = res::GetString(L"AppDisplayName");
+        midi2::MidiEndpointConnection connection{ nullptr };
+
+        co_await midiapp::RunOnBackgroundAsync([&session, &connection, sessionName, endpointId]()
+            {
+                if (session == nullptr)
+                {
+                    session = midi2::MidiSession::Create(sessionName);
+                }
+
+                if (session == nullptr)
+                {
+                    return;
+                }
+
+                auto const candidate = session.CreateEndpointConnection(endpointId);
+
+                if (candidate != nullptr && candidate.Open())
+                {
+                    connection = candidate;
+                }
+                else if (candidate != nullptr)
+                {
+                    session.DisconnectEndpointConnection(candidate.ConnectionId());
+                }
+            });
+
+        if (session != nullptr)
+        {
+            m_session = session;
+        }
+
+        if (connection == nullptr)
+        {
+            co_return false;
+        }
+
+        m_connection = connection;
+        m_connectedEndpointId = endpointId;
+
+        if (m_closed)
+        {
+            // the window closed while the connection was opening
+            CloseConnection();
+            co_return false;
+        }
+
+        co_return true;
     }
 
     void MainWindow::CloseConnection() noexcept
@@ -694,15 +736,21 @@ namespace winrt::midisysextool::implementation
                 return;
             }
 
-            if (m_session != nullptr)
-            {
-                m_session.DisconnectEndpointConnection(m_connection.ConnectionId());
-            }
+            auto const session = m_session;
+            auto const connection = m_connection;
 
             m_connection = nullptr;
             m_connectedEndpointId = {};
+
+            if (session != nullptr)
+            {
+                m_pendingDisconnect = midiapp::RunOnBackgroundAsync([session, connection]()
+                    {
+                        session.DisconnectEndpointConnection(connection.ConnectionId());
+                    });
+            }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to close the endpoint connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the endpoint connection.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -712,6 +760,11 @@ namespace winrt::midisysextool::implementation
     _Use_decl_annotations_
     void MainWindow::OnPrimaryClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
+        if (m_connecting)
+        {
+            return;
+        }
+
         if (IsReceiveTask())
         {
             if (m_receiver != nullptr)
@@ -720,7 +773,7 @@ namespace winrt::midisysextool::implementation
             }
             else
             {
-                StartReceiving();
+                StartReceivingAsync();
             }
 
             return;
@@ -750,7 +803,7 @@ namespace winrt::midisysextool::implementation
 
             auto const groupNumber = SelectedGroupNumber();
 
-            if (!EnsureConnection() || groupNumber == 0)
+            if (groupNumber == 0 || !co_await EnsureConnectionAsync())
             {
                 StatusText().Text(res::GetString(L"SendErrorNoDestination"));
                 co_return;
@@ -854,7 +907,7 @@ namespace winrt::midisysextool::implementation
             SendProgressBar().IsIndeterminate(false);
             SendProgressBar().Value(0);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to reset the transfer progress.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset the transfer progress.")
     }
 
     void MainWindow::CancelSend() noexcept
@@ -866,7 +919,7 @@ namespace winrt::midisysextool::implementation
                 m_sendOperation.Cancel();
             }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to cancel the transfer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to cancel the transfer.")
     }
 
     _Use_decl_annotations_
@@ -893,7 +946,7 @@ namespace winrt::midisysextool::implementation
                 static_cast<int64_t>(m_sendTotalBytes),
                 static_cast<int64_t>(messagesSent)));
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to show the transfer progress.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the transfer progress.")
     }
 
     _Use_decl_annotations_
@@ -953,23 +1006,32 @@ namespace winrt::midisysextool::implementation
             UpdateCommandStates();
             UpdateStatus();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to choose the file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the file.")
     }
 
     // ------------------------------------------------------------------------------------
     // Receiving
     // ------------------------------------------------------------------------------------
 
-    void MainWindow::StartReceiving() noexcept
+    winrt::fire_and_forget MainWindow::StartReceivingAsync()
     {
+        auto lifetime = get_strong();
+
         try
         {
             auto const groupNumber = SelectedGroupNumber();
 
-            if (!EnsureConnection() || groupNumber == 0)
+            if (groupNumber == 0 || !co_await EnsureConnectionAsync())
             {
                 StatusText().Text(res::GetString(L"ReceiveErrorNoSource"));
-                return;
+                co_return;
+            }
+
+            // the task, the device or the group may have changed while the connection opened
+            if (m_closed || !IsReceiveTask() || m_receiver != nullptr || m_connection == nullptr ||
+                SelectedGroupNumber() != groupNumber)
+            {
+                co_return;
             }
 
             midi2::MidiGroup const group{ static_cast<uint8_t>(groupNumber - 1) };
@@ -979,7 +1041,8 @@ namespace winrt::midisysextool::implementation
             m_receiver = midi2sysex::MidiSystemExclusiveReceiver{ m_connection, group, 256 };
 
             m_receiverToken = m_receiver.BytesReceived(
-                [weak = get_weak(), queue = m_dispatcherQueue](auto&&, midi2sysex::MidiSystemExclusiveReceivedEventArgs const& args)
+                [pending = m_pending, weak = get_weak(), queue = m_dispatcherQueue](
+                    auto&&, midi2sysex::MidiSystemExclusiveReceivedEventArgs const& args)
                 {
                     if (queue == nullptr || args == nullptr)
                     {
@@ -988,26 +1051,47 @@ namespace winrt::midisysextool::implementation
 
                     // copied off the callback thread: the display runs on the UI thread
                     auto const view = args.Bytes();
-                    auto bytes = std::make_shared<std::vector<uint8_t>>(view.Size());
 
-                    if (view.Size() > 0)
+                    if (view == nullptr || view.Size() == 0)
                     {
-                        view.GetMany(0, winrt::array_view<uint8_t>{ bytes->data(), bytes->data() + bytes->size() });
+                        return;
                     }
 
-                    queue.TryEnqueue([weak, bytes]()
-                        {
-                            if (auto strong = weak.get())
+                    std::vector<uint8_t> chunk(view.Size());
+                    view.GetMany(0, winrt::array_view<uint8_t>{ chunk.data(), chunk.data() + chunk.size() });
+
+                    bool schedule{ false };
+
+                    {
+                        std::scoped_lock lock{ pending->Lock };
+
+                        // the buffer keeps no more than this, so there's no point holding more here
+                        auto const room = ::midisysextool::SysExBuffer::MaximumBytes -
+                            std::min(pending->Bytes.size(), ::midisysextool::SysExBuffer::MaximumBytes);
+                        auto const kept = std::min(room, chunk.size());
+
+                        pending->Bytes.insert(pending->Bytes.end(), chunk.begin(), chunk.begin() + kept);
+                        pending->DroppedBytes += chunk.size() - kept;
+
+                        schedule = !std::exchange(pending->RefreshScheduled, true);
+                    }
+
+                    if (schedule)
+                    {
+                        queue.TryEnqueue([weak]()
                             {
-                                strong->OnBytesReceived(*bytes);
-                            }
-                        });
+                                if (auto strong = weak.get())
+                                {
+                                    strong->ScheduleDisplayRefresh();
+                                }
+                            });
+                    }
                 });
 
             // the receiver reports bytes only, so the UMP view needs the words from the
             // connection itself
             m_messageReceivedToken = m_connection.MessageReceived(
-                [weak = get_weak(), queue = m_dispatcherQueue, groupIndex = group.Index()](
+                [pending = m_pending, weak = get_weak(), queue = m_dispatcherQueue, groupIndex = group.Index()](
                     auto&&, midi2::MidiMessageReceivedEventArgs const& args)
                 {
                     if (queue == nullptr || args == nullptr)
@@ -1035,26 +1119,43 @@ namespace winrt::midisysextool::implementation
                         return;
                     }
 
-                    queue.TryEnqueue([weak, word0, word1]()
+                    bool schedule{ false };
+
+                    {
+                        std::scoped_lock lock{ pending->Lock };
+
+                        if (pending->Words.size() + 2 <= ::midisysextool::SysExBuffer::MaximumWords)
                         {
-                            if (auto strong = weak.get())
+                            pending->Words.push_back(word0);
+                            pending->Words.push_back(word1);
+                        }
+
+                        schedule = !std::exchange(pending->RefreshScheduled, true);
+                    }
+
+                    if (schedule)
+                    {
+                        queue.TryEnqueue([weak]()
                             {
-                                strong->OnSysEx7WordsReceived(word0, word1);
-                            }
-                        });
+                                if (auto strong = weak.get())
+                                {
+                                    strong->ScheduleDisplayRefresh();
+                                }
+                            });
+                    }
                 });
 
             if (!m_receiver.Start())
             {
                 StopReceiving();
                 StatusText().Text(res::GetString(L"ReceiveErrorStartFailed"));
-                return;
+                co_return;
             }
 
             UpdateCommandStates();
             UpdateStatus();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to start receiving.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start receiving.")
     }
 
     void MainWindow::StopReceiving() noexcept
@@ -1090,29 +1191,35 @@ namespace winrt::midisysextool::implementation
             UpdateCommandStates();
             UpdateStatus();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to stop receiving.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop receiving.")
     }
 
-    _Use_decl_annotations_
-    void MainWindow::OnBytesReceived(std::vector<uint8_t> const& bytes) noexcept
+    void MainWindow::DrainPendingReceive() noexcept
     {
         try
         {
+            std::vector<uint8_t> bytes{};
+            std::vector<uint32_t> words{};
+            uint64_t dropped{ 0 };
+
+            {
+                std::scoped_lock lock{ m_pending->Lock };
+
+                bytes.swap(m_pending->Bytes);
+                words.swap(m_pending->Words);
+                dropped = std::exchange(m_pending->DroppedBytes, 0);
+                m_pending->RefreshScheduled = false;
+            }
+
             m_buffer.AppendBytes(bytes.data(), bytes.size());
-            ScheduleDisplayRefresh();
-        }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to record the received bytes.")
-    }
+            m_buffer.CountDroppedBytes(dropped);
 
-    _Use_decl_annotations_
-    void MainWindow::OnSysEx7WordsReceived(uint32_t word0, uint32_t word1) noexcept
-    {
-        try
-        {
-            m_buffer.AppendDisplayWords(word0, word1);
-            ScheduleDisplayRefresh();
+            for (size_t i = 0; i + 1 < words.size(); i += 2)
+            {
+                m_buffer.AppendDisplayWords(words[i], words[i + 1]);
+            }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to record the received words.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to record the received data.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1125,6 +1232,14 @@ namespace winrt::midisysextool::implementation
         {
             m_buffer.Reset(native::AppSettings::Current().InitialReceiveBufferKb() * 1024);
 
+            {
+                std::scoped_lock lock{ m_pending->Lock };
+
+                m_pending->Bytes.clear();
+                m_pending->Words.clear();
+                m_pending->DroppedBytes = 0;
+            }
+
             m_rows.Clear();
             m_renderedByteCount = 0;
             m_renderedWordCount = 0;
@@ -1133,7 +1248,7 @@ namespace winrt::midisysextool::implementation
 
             SendProgressText().Text(L"");
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to reset the display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset the display.")
     }
 
     void MainWindow::UpdateRowBrushes() noexcept
@@ -1165,7 +1280,7 @@ namespace winrt::midisysextool::implementation
                 DumpListView().ItemsSource(m_rows);
             }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to update the row brushes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the row brushes.")
     }
 
     void MainWindow::ScheduleDisplayRefresh() noexcept
@@ -1177,20 +1292,21 @@ namespace winrt::midisysextool::implementation
                 m_displayTimer.Start();
             }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to schedule the display refresh.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to schedule the display refresh.")
     }
 
     void MainWindow::RefreshDisplay() noexcept
     {
         try
         {
+            DrainPendingReceive();
             AppendRows();
             UpdateStatus();
 
             // Save and Clear depend on the buffer, which fills while receiving is still running
             UpdateCommandStates();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to refresh the display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the display.")
     }
 
     void MainWindow::AppendRows() noexcept
@@ -1266,7 +1382,7 @@ namespace winrt::midisysextool::implementation
                 m_renderedWordCount += 2;
             }
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to build the message rows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the message rows.")
     }
 
     _Use_decl_annotations_
@@ -1319,7 +1435,7 @@ namespace winrt::midisysextool::implementation
 
             FillByteInlines(root.Children().GetAt(2).try_as<controls::TextBlock>(), row, m_framingBrush, m_dataBrush);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to color the dump row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to color the dump row.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1421,7 +1537,7 @@ namespace winrt::midisysextool::implementation
             {
                 auto const receiving = m_receiver != nullptr;
 
-                PrimaryButton().IsEnabled(ready);
+                PrimaryButton().IsEnabled(ready && !m_connecting);
                 PrimaryButtonText().Text(res::GetString(receiving ? L"StopReceivingButton" : L"StartReceivingButton"));
                 PrimaryButtonIcon().Glyph(receiving ? L"\uE71A" : L"\uE768");
 
@@ -1430,7 +1546,7 @@ namespace winrt::midisysextool::implementation
             }
             else
             {
-                PrimaryButton().IsEnabled(m_isSending || (ready && !m_sendFilePath.empty()));
+                PrimaryButton().IsEnabled(!m_connecting && (m_isSending || (ready && !m_sendFilePath.empty())));
                 PrimaryButtonText().Text(res::GetString(m_isSending ? L"CancelSendButton" : L"SendButton"));
                 PrimaryButtonIcon().Glyph(m_isSending ? L"\uE711" : L"\uE724");
 
@@ -1442,10 +1558,10 @@ namespace winrt::midisysextool::implementation
             // the button changes purpose, so its accessible name has to follow the label
             xaml::Automation::AutomationProperties::SetName(PrimaryButton(), PrimaryButtonText().Text());
 
-            EndpointComboBox().IsEnabled(!m_isSending && m_receiver == nullptr);
-            GroupComboBox().IsEnabled(!m_isSending && m_receiver == nullptr);
+            EndpointComboBox().IsEnabled(!m_connecting && !m_isSending && m_receiver == nullptr);
+            GroupComboBox().IsEnabled(!m_connecting && !m_isSending && m_receiver == nullptr);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to update the command states.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the command states.")
     }
 
     void MainWindow::UpdateStatus() noexcept
@@ -1487,13 +1603,21 @@ namespace winrt::midisysextool::implementation
                     static_cast<int32_t>(MaximumDisplayRows));
             }
 
+            if (m_buffer.ReachedLimit())
+            {
+                status += L"  ";
+                status += res::FormatString(L"ReceiveStatusLimitFormat",
+                    static_cast<int32_t>(::midisysextool::SysExBuffer::MaximumBytes / (1024 * 1024)));
+            }
+
             StatusText().Text(winrt::hstring{ status });
 
-            StatusText().Foreground(::midiapp::ThemeBrushes::Current().Get(stats.DisallowedBytes > 0
+            StatusText().Foreground(::midiapp::ThemeBrushes::Current().Get(
+                    (stats.DisallowedBytes > 0 || m_buffer.ReachedLimit())
                     ? L"SystemFillColorCriticalBrush"
                     : L"TextFillColorSecondaryBrush"));
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to update the status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the status.")
     }
 
     void MainWindow::UpdateWindowTitle() noexcept
@@ -1518,7 +1642,7 @@ namespace winrt::midisysextool::implementation
             Title(title);
             AppTitleTextBlock().Text(title);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to update the window title.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the window title.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1540,7 +1664,7 @@ namespace winrt::midisysextool::implementation
 
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     void MainWindow::SetLibraryFolder(std::wstring const& folder) noexcept
@@ -1554,7 +1678,7 @@ namespace winrt::midisysextool::implementation
 
             native::AppSettings::Current().LibraryFolder(folder);
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to save the library folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the library folder.")
     }
 
     _Use_decl_annotations_
@@ -1675,7 +1799,7 @@ namespace winrt::midisysextool::implementation
                 extra,
                 midiapp::MakeUmpPrimerLink(res::GetString(L"UmpPrimerLink")));
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to open the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the settings.")
     }
 
     _Use_decl_annotations_
@@ -1696,6 +1820,6 @@ namespace winrt::midisysextool::implementation
             dialog.Content(body);
             dialog.ShowAsync();
         }
-        MIDI_SYSEXTOOL_CATCH_AND_LOG(L"Unable to show the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the message.")
     }
 }

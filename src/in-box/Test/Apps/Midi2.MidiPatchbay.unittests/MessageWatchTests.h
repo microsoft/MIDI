@@ -26,6 +26,8 @@ public:
     TEST_METHOD(AFanCopiesToEveryWindowWatching);
     TEST_METHOD(ClockAndActiveSensingAreRecognized);
     TEST_METHOD(WordsAndTimesReadTheWayTheMonitorShowsThem);
+    TEST_METHOD(ChannelVoiceRowsShowHumanChannelNumbers);
+    TEST_METHOD(HighResolutionValuesKeepDecimalStepsOnBothScales);
     TEST_METHOD(TheHistoryKeepsTheNewestAndFindsRowsByNumber);
     TEST_METHOD(RoutingHandsOverWhatGoesAlongEachLink);
     TEST_METHOD(ATraceSaysWhatWentAlongEachLink);

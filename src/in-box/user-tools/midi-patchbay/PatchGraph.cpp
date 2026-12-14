@@ -459,7 +459,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to analyze the patch for loops.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to analyze the patch for loops.")
 
         return analysis;
     }

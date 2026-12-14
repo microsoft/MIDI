@@ -71,7 +71,7 @@ namespace winrt::midiplayer::implementation
             RaisePropertyChanged(L"MuteAccessibleName");
             RaisePropertyChanged(L"SoloAccessibleName");
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update a track row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update a track row.")
     }
 
     void TrackItem::IsMuted(bool value) noexcept

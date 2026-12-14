@@ -9,6 +9,9 @@
 
 #include "LogicSteps.h"
 
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
+
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -22,7 +25,6 @@ namespace midipatchbay
         constexpr uint32_t TypeMidi2 = 0x4;
         constexpr uint32_t TypeData128 = 0x5;
         constexpr uint32_t TypeFlexData = 0xD;
-        constexpr uint32_t TypeStream = 0xF;
 
         constexpr uint8_t StatusRegisteredPerNote = 0x0;
         constexpr uint8_t StatusAssignablePerNote = 0x1;
@@ -60,12 +62,6 @@ namespace midipatchbay
         bool IsChannelVoice(_In_ uint32_t word) noexcept
         {
             return MessageType(word) == TypeMidi1 || MessageType(word) == TypeMidi2;
-        }
-
-        // Utility and stream messages have no group.
-        bool HasGroup(_In_ uint32_t word) noexcept
-        {
-            return MessageType(word) != 0x0 && MessageType(word) != TypeStream;
         }
 
         bool CarriesNote(_In_ uint32_t word) noexcept
@@ -376,7 +372,7 @@ namespace midipatchbay
 
         if (place.Part == MessagePart::Group)
         {
-            return HasGroup(word) ? PlainValue(GroupOf(word)) : LogicValue{};
+            return midiapp::UmpMessageFacts::HasGroup(word) ? PlainValue(GroupOf(word)) : LogicValue{};
         }
 
         if (place.Part == MessagePart::Bits)
@@ -531,12 +527,12 @@ namespace midipatchbay
 
         if (place.Part == MessagePart::Group)
         {
-            if (!HasGroup(word))
+            if (!midiapp::UmpMessageFacts::HasGroup(word))
             {
                 return false;
             }
 
-            word = (word & ~0x0F000000u) | (ClampWhole(value, 15) << 24);
+            word = midiapp::UmpMessageFacts::WithGroupIndex(word, static_cast<uint8_t>(ClampWhole(value, 15)));
             return true;
         }
 

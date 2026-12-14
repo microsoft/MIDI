@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "SequenceArpeggiator.h"
 #include "StringResources.h"
@@ -77,11 +78,11 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::AddHumanizeButtons() noexcept
+    void ClipEditorController::AddHumanizeButtons() noexcept
     {
         try
         {
-            auto const style = RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
+            auto const style = ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
 
             auto const make = [&]()
             {
@@ -110,7 +111,7 @@ namespace winrt::midisequencer::implementation
                 // Built as it opens, from the clip open then.
                 controls::Flyout flyout{};
                 flyout.Placement(controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
-                flyout.Opening([weak = get_weak()](foundation::IInspectable const& sender, foundation::IInspectable const&)
+                flyout.Opening([weak = WeakEditor()](foundation::IInspectable const& sender, foundation::IInspectable const&)
                 {
                     try
                     {
@@ -121,7 +122,7 @@ namespace winrt::midisequencer::implementation
                             return;
                         }
 
-                        auto const clip = seq::FindClip(strong->m_doc, strong->m_editorClipId);
+                        auto const clip = seq::FindClip(strong->App().m_doc, strong->ClipId());
 
                         if (clip == nullptr || (!clip->Pattern.has_value() && !clip->Generator.has_value()))
                         {
@@ -130,6 +131,10 @@ namespace winrt::midisequencer::implementation
 
                         auto const amount = clip->Pattern.has_value() ? clip->Pattern->Humanize : clip->Generator->Humanize;
                         auto const clipId = clip->Id;
+                        auto const edit = [defer = strong->DeferClipEditorAction(), clipId](std::function<void(seq::HumanizeAmount&)> change)
+                        {
+                            defer([clipId, change = std::move(change)](ClipEditorController& window) { window.EditHumanize(clipId, change); });
+                        };
 
                         controls::StackPanel panel{};
                         panel.Spacing(10);
@@ -141,27 +146,27 @@ namespace winrt::midisequencer::implementation
                         panel.Children().Append(Text(res::GetString(L"HumanizeHelp")));
 
                         auto timing = Number(L"NoteToolTimingMs", L"HumanizeTimingHelp", seq::MaximumHumanizeMs, amount.TimingMs);
-                        timing.ValueChanged([weak, clipId](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
+                        timing.ValueChanged([edit](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
                         {
                             auto const value = args.NewValue();
 
-                            if (auto s = weak.get(); s && std::isfinite(value) && value != args.OldValue())
+                            if (std::isfinite(value) && value != args.OldValue())
                             {
                                 auto const ms = static_cast<uint8_t>(std::clamp<long>(std::lround(value), 0L, seq::MaximumHumanizeMs));
-                                s->EditHumanize(clipId, [ms](seq::HumanizeAmount& edited) { edited.TimingMs = ms; });
+                                edit([ms](seq::HumanizeAmount& edited) { edited.TimingMs = ms; });
                             }
                         });
                         panel.Children().Append(timing);
 
                         auto velocity = Number(L"NoteToolVelocityPercent", L"HumanizeVelocityHelp", seq::MaximumHumanizeVelocity, amount.VelocityPercent);
-                        velocity.ValueChanged([weak, clipId](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
+                        velocity.ValueChanged([edit](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
                         {
                             auto const value = args.NewValue();
 
-                            if (auto s = weak.get(); s && std::isfinite(value) && value != args.OldValue())
+                            if (std::isfinite(value) && value != args.OldValue())
                             {
                                 auto const percent = static_cast<uint8_t>(std::clamp<long>(std::lround(value), 0L, seq::MaximumHumanizeVelocity));
-                                s->EditHumanize(clipId, [percent](seq::HumanizeAmount& edited) { edited.VelocityPercent = percent; });
+                                edit([percent](seq::HumanizeAmount& edited) { edited.VelocityPercent = percent; });
                             }
                         });
                         panel.Children().Append(velocity);
@@ -171,20 +176,17 @@ namespace winrt::midisequencer::implementation
                         tighter.IsChecked(amount.TighterOnBeat);
                         automation::AutomationProperties::SetHelpText(tighter, res::GetString(L"HumanizeTighterHelp"));
                         controls::ToolTipService::SetToolTip(tighter, winrt::box_value(res::GetString(L"HumanizeTighterHelp")));
-                        tighter.Click([weak, clipId](foundation::IInspectable const& box, xaml::RoutedEventArgs const&)
+                        tighter.Click([edit](foundation::IInspectable const& box, xaml::RoutedEventArgs const&)
                         {
                             auto const checked = box.as<controls::CheckBox>().IsChecked();
                             auto const on = checked != nullptr && checked.Value();
 
-                            if (auto s = weak.get())
-                            {
-                                s->EditHumanize(clipId, [on](seq::HumanizeAmount& edited) { edited.TighterOnBeat = on; });
-                            }
+                            edit([on](seq::HumanizeAmount& edited) { edited.TighterOnBeat = on; });
                         });
                         panel.Children().Append(tighter);
 
                         // What changes from pass to pass, and what keys held live can't do.
-                        auto const secondary = strong->BrushFor(strong->m_palette.Text3);
+                        auto const secondary = strong->App().BrushFor(strong->App().m_palette.Text3);
                         auto passes = Text(res::GetString(clip->Pattern.has_value() ? L"HumanizeEachPassPattern" : L"HumanizeEachPassGenerator"), 11);
                         passes.Foreground(secondary);
                         panel.Children().Append(passes);
@@ -198,7 +200,7 @@ namespace winrt::midisequencer::implementation
 
                         sender.as<controls::Flyout>().Content(panel);
                     }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the humanize settings.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to show the humanize settings.")
                 });
 
                 button.Flyout(flyout);
@@ -206,19 +208,19 @@ namespace winrt::midisequencer::implementation
             };
 
             m_patternHumanizeButton = make();
-            PatternToolbarItems().Children().Append(m_patternHumanizeButton);
+            AppendControlGroup(Widgets().PatternToolbarItems, m_patternHumanizeButton);
 
             m_generatorHumanizeButton = make();
-            GeneratorTools().Children().Append(m_generatorHumanizeButton);
+            AppendControlGroup(Widgets().GeneratorTools, m_generatorHumanizeButton);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add the humanize buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the humanize buttons.")
     }
 
-    void MainWindow::UpdateHumanizeButtons() noexcept
+    void ClipEditorController::UpdateHumanizeButtons() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
@@ -245,41 +247,25 @@ namespace winrt::midisequencer::implementation
                 show(m_generatorHumanizeButton, clip->Generator->Humanize);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the humanize amount.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the humanize amount.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditHumanize(std::wstring const& clipId, std::function<void(seq::HumanizeAmount&)> const& change) noexcept
+    void ClipEditorController::EditHumanize(std::wstring const& clipId, std::function<void(seq::HumanizeAmount&)> const& change) noexcept
     {
         try
         {
-            // After the control's event, and only on the clip it was opened for.
-            DispatcherQueue().TryEnqueue([weak = get_weak(), clipId, change]()
+            auto const clip = seq::FindClip(App().m_doc, clipId);
+            std::wstring const name{ res::GetString(L"UndoHumanize") };
+            if (clip && clip->Pattern)
             {
-                try
-                {
-                    auto strong = weak.get();
-
-                    if (strong == nullptr || strong->m_editorClipId != clipId)
-                    {
-                        return;
-                    }
-
-                    auto const clip = seq::FindClip(strong->m_doc, clipId);
-                    std::wstring const name{ res::GetString(L"UndoHumanize") };
-
-                    if (clip != nullptr && clip->Pattern.has_value())
-                    {
-                        strong->EditPattern(name, [&change](seq::PatternSettings& pattern) { change(pattern.Humanize); });
-                    }
-                    else if (clip != nullptr && clip->Generator.has_value())
-                    {
-                        strong->EditGenerator(name, [&change](seq::GeneratorSettings& generator) { change(generator.Humanize); });
-                    }
-                }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change humanize.")
-            });
+                EditPattern(name, [&](seq::PatternSettings& pattern) { change(pattern.Humanize); });
+            }
+            else if (clip && clip->Generator)
+            {
+                EditGenerator(name, [&](seq::GeneratorSettings& generator) { change(generator.Humanize); });
+            }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change humanize.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change humanize.")
     }
 }

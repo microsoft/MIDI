@@ -20,6 +20,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "StringResources.h"
 
@@ -36,7 +37,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorPreviewClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorPreviewClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         UseRollTool(seq::RollTool::Preview);
     }
@@ -65,22 +66,22 @@ namespace winrt::midisequencer::implementation
 
             SendNow(voice.Destination, words, 2);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a previewed note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a previewed note.")
     }
 
     // ---------------------------------------------------------------- the clip editor
 
     _Use_decl_annotations_
-    void MainWindow::StartEditorPreview(foundation::Point position) noexcept
+    void ClipEditorController::StartEditorPreview(foundation::Point position) noexcept
     {
         m_editorPreviewing = true;
         MoveEditorPreview(position);
     }
 
     _Use_decl_annotations_
-    void MainWindow::MoveEditorPreview(foundation::Point position) noexcept
+    void ClipEditorController::MoveEditorPreview(foundation::Point position) noexcept
     {
-        auto const send = [this](seq::PreviewVoice const& voice, bool on) { SendPreviewVoice(voice, on); };
+        auto const send = [this](seq::PreviewVoice const& voice, bool on) { App().SendPreviewVoice(voice, on); };
 
         try
         {
@@ -89,7 +90,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const track = EditorTrack();
             std::vector<seq::PreviewVoice> voices{};
 
@@ -105,14 +106,14 @@ namespace winrt::midisequencer::implementation
         {
             // Whatever went wrong, nothing is left sounding.
             m_editorPreview.StopAll(send);
-            MIDI_SEQUENCER_LOG_GENERAL_EXCEPTION(L"Unable to preview the notes under the pointer.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to preview the notes under the pointer.");
         }
     }
 
-    void MainWindow::StopEditorPreview() noexcept
+    void ClipEditorController::StopEditorPreview() noexcept
     {
         m_editorPreviewing = false;
-        m_editorPreview.StopAll([this](seq::PreviewVoice const& voice, bool on) { SendPreviewVoice(voice, on); });
+        m_editorPreview.StopAll([this](seq::PreviewVoice const& voice, bool on) { App().SendPreviewVoice(voice, on); });
     }
 
     // ---------------------------------------------------------------- the track view's ruler
@@ -142,7 +143,7 @@ namespace winrt::midisequencer::implementation
         catch (...)
         {
             m_songPreview.StopAll(send);
-            MIDI_SEQUENCER_LOG_GENERAL_EXCEPTION(L"Unable to preview the notes under the pointer.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to preview the notes under the pointer.");
         }
     }
 
@@ -155,12 +156,13 @@ namespace winrt::midisequencer::implementation
     void MainWindow::StopAllPreviews() noexcept
     {
         StopEditorPreview();
+        for (auto const& pane : m_editorPanes) { pane->StopEditorPreview(); }
         StopSongPreview();
     }
 
     // ---------------------------------------------------------------- hearing notes as they're picked
 
-    void MainWindow::HearHeldNote() noexcept
+    void ClipEditorController::HearHeldNote() noexcept
     {
         try
         {
@@ -194,18 +196,18 @@ namespace winrt::midisequencer::implementation
             seq::BuildNoteOn(value, track->Destination.Group, on);
             seq::BuildNoteOff(value, track->Destination.Group, off);
 
-            SendNow(track->Destination, on, 2);
+            App().SendNow(track->Destination, on, 2);
 
             // The note off goes now as well, for the service to send a moment later, so nothing
             // here has to remember the note or keep a timer (as Hear steps does).
             auto const later = midi2::MidiClock::Now() + midi2::MidiClock::TimestampFrequency() * HeardNoteMilliseconds / 1000;
-            SendNow(track->Destination, off, 2, later);
+            App().SendNow(track->Destination, off, 2, later);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a note.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddHearNotesToggle(controls::StackPanel const& strip, xaml::Style const& toggleStyle)
+    void ClipEditorController::AddHearNotesToggle(controls::StackPanel const& strip, xaml::Style const& toggleStyle)
     {
         primitives::ToggleButton hear{};
         hear.Style(toggleStyle);
@@ -222,7 +224,7 @@ namespace winrt::midisequencer::implementation
                     seq::AppSettings::Current().HearRollNotes(toggle.IsChecked() != nullptr && toggle.IsChecked().GetBoolean());
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change whether notes are heard as they're picked.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change whether notes are heard as they're picked.")
         });
         strip.Children().Append(hear);
     }

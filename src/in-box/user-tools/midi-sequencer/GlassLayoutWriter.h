@@ -8,7 +8,8 @@
 #pragma once
 
 // Makes a MIDI Glass layout for a sequence (design section 16): a pad for each launcher slot, a
-// button for each scene, the transport, and mute, solo and arm for each track, all sending to the
+// button for each scene, the transport with live transpose, and mute, solo, arm and live
+// transpose for each track, all sending to the
 // sequencer's remote control endpoint, found by its name. It follows the published format in
 // docs/kb/midi-glass-layouts-for-agents.md and the remote control map in RemoteControl.h.
 //
@@ -49,12 +50,14 @@ namespace midisequencer
         std::wstring Record{};
         std::wstring Loop{};
         std::wstring Metronome{};
+        std::wstring LiveTranspose{};
         std::wstring GoToStart{};
         std::wstring StopAll{};
         std::wstring BackToTimeline{};
         std::wstring Mute{};
         std::wstring Solo{};
         std::wstring Arm{};
+        std::wstring Transpose{};
         std::wstring StopTrack{};
         std::wstring EmptySlot{};
 

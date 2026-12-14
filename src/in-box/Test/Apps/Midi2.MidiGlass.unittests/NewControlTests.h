@@ -27,6 +27,8 @@ public:
 
     // ---- keys ----
 
+    TEST_METHOD(NewKeyboardNoteLabelsSurviveSavingAndLoading);
+    TEST_METHOD(KeyboardNoteLabelsDefaultOnUnlessExplicitlyDisabled);
     TEST_METHOD(AKeyboardOfTwentyFiveHasFifteenWhiteKeys);
     TEST_METHOD(ATouchOnTheLeftEdgeIsTheLowestKey);
     TEST_METHOD(ABlackKeyWinsOverTheWhiteOneBehindIt);

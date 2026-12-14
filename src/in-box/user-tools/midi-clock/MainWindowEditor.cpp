@@ -177,7 +177,7 @@ namespace winrt::midiclock::implementation
             // the list was frozen while the dialog was up
             RefreshEndpointList();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to edit the clock.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to edit the clock.")
     }
 
     _Use_decl_annotations_
@@ -318,7 +318,7 @@ namespace winrt::midiclock::implementation
 
             EditInfoBar().IsOpen(false);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to fill in the clock editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the clock editor.")
     }
 
     _Use_decl_annotations_
@@ -392,7 +392,7 @@ namespace winrt::midiclock::implementation
 
             EditGroupComboBox().SelectedIndex(selectedIndex);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to fill in the group list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the group list.")
     }
 
     native::ClockDefinition MainWindow::ReadEditor() noexcept
@@ -463,7 +463,7 @@ namespace winrt::midiclock::implementation
 
             definition.StartTimeCode = midiapp::ClampPosition(definition.StartTimeCode, definition.FrameRate);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to read the clock editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the clock editor.")
 
         return definition;
     }
@@ -518,7 +518,7 @@ namespace winrt::midiclock::implementation
                 EditTimingExpander().IsExpanded(EditOffsetNumberBox().Value() != 0.0);
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to update the clock editor for its kind.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the clock editor for its kind.")
     }
 
     void MainWindow::RefreshEditorTimingCaptions() noexcept
@@ -570,7 +570,7 @@ namespace winrt::midiclock::implementation
                 EditStartTimeCodeCaption().Text(res::GetString(L"StartTimeCodeNotUnderstood"));
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to update the timing captions.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the timing captions.")
     }
 
     _Use_decl_annotations_
@@ -583,7 +583,7 @@ namespace winrt::midiclock::implementation
             RefreshEditorKindVisibility();
             RefreshEditorTimingCaptions();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the clock kind.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the clock kind.")
     }
 
     _Use_decl_annotations_
@@ -595,7 +595,7 @@ namespace winrt::midiclock::implementation
         {
             RefreshEditorTimingCaptions();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the frame rate.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the frame rate.")
     }
 
     _Use_decl_annotations_
@@ -607,7 +607,7 @@ namespace winrt::midiclock::implementation
         {
             RefreshEditorTimingCaptions();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to read the starting timecode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the starting timecode.")
     }
 
     _Use_decl_annotations_
@@ -619,7 +619,7 @@ namespace winrt::midiclock::implementation
         {
             RefreshEditorTimingCaptions();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the clock ratio.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the clock ratio.")
     }
 
     _Use_decl_annotations_
@@ -631,7 +631,7 @@ namespace winrt::midiclock::implementation
         {
             RefreshEditorTimingCaptions();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the swing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the swing.")
     }
 
     _Use_decl_annotations_
@@ -650,7 +650,7 @@ namespace winrt::midiclock::implementation
 
             m_suppressTempoHandlers = previous;
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to set the tempo controls.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tempo controls.")
     }
 
     _Use_decl_annotations_
@@ -676,7 +676,7 @@ namespace winrt::midiclock::implementation
 
             SetEditorTempo(value);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the tempo.")
     }
 
     _Use_decl_annotations_
@@ -693,7 +693,7 @@ namespace winrt::midiclock::implementation
 
             SetEditorTempo(args.NewValue());
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the tempo.")
     }
 
     _Use_decl_annotations_
@@ -713,7 +713,7 @@ namespace winrt::midiclock::implementation
 
             EditInfoBar().IsOpen(false);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to update the group list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the group list.")
     }
 
     _Use_decl_annotations_
@@ -736,7 +736,7 @@ namespace winrt::midiclock::implementation
                 TapTempoHintTextBlock().Text(res::GetString(L"TapTempoKeepTapping"));
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to read the tapped tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the tapped tempo.")
     }
 
     _Use_decl_annotations_
@@ -756,7 +756,7 @@ namespace winrt::midiclock::implementation
                 EditInfoBar().IsOpen(true);
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to validate the clock editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to validate the clock editor.")
     }
 
     _Use_decl_annotations_

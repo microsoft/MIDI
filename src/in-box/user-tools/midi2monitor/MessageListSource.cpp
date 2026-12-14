@@ -135,7 +135,7 @@ namespace midi2monitor
 
             RaiseChange(collections::CollectionChange::Reset, 0);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to reset the message list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset the message list.")
     }
 
     bool MessageListSource::Refresh() noexcept
@@ -201,7 +201,7 @@ namespace midi2monitor
 
             return appended > 0;
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to refresh the message list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the message list.")
 
         return false;
     }
@@ -213,7 +213,7 @@ namespace midi2monitor
         {
             m_vectorChanged(*this, winrt::make<VectorChangedArgs>(change, index));
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to raise a message list change notification.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to raise a message list change notification.")
     }
 
     _Use_decl_annotations_
@@ -250,7 +250,7 @@ namespace midi2monitor
                 }
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the repeat counts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the repeat counts.")
     }
 
     _Use_decl_annotations_

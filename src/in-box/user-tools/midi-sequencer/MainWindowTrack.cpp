@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "DeviceListChoices.h"
 #include "SequenceSerializer.h"
 #include "StringResources.h"
 
@@ -79,7 +80,7 @@ namespace winrt::midisequencer::implementation
             RefreshInspector();
             OnArrangeSizeChanged();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the track setup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the track setup.")
     }
 
     // Track setup, while it's open, shows the track selected last, by its name or by one of its
@@ -115,7 +116,7 @@ namespace winrt::midisequencer::implementation
             TrackNameBox().Text(winrt::hstring{ track->Name });
             m_inspectorUpdating = false;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the selected track's setup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected track's setup.")
     }
 
     void MainWindow::HideInspector() noexcept
@@ -127,7 +128,7 @@ namespace winrt::midisequencer::implementation
             InspectorColumn().Width(xaml::GridLength{ 0, xaml::GridUnitType::Pixel });
             OnArrangeSizeChanged();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to hide the track setup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hide the track setup.")
     }
 
     void MainWindow::RefreshInspector() noexcept
@@ -159,8 +160,10 @@ namespace winrt::midisequencer::implementation
 
             TrackPinToggle().IsChecked(track->Pinned);
 
-            // Swatches
+            // Swatches. The ten and the custom color, 20 wide and 4 apart, are 260 across: inside
+            // the body's 271, clear of the scroll bar that draws over its right edge.
             TrackSwatches().Children().Clear();
+            TrackSwatches().Spacing(4);
 
             auto const& swatches = seq::TrackColorSwatches();
 
@@ -310,6 +313,7 @@ namespace winrt::midisequencer::implementation
             }
 
             EchoSwitch().IsOn(track->Source.Echo);
+            FillKeepNotesChoices(track->Source.KeepNotes);
 
             // Playing
             FillEndpointCombo(DestinationEndpointCombo(), false, track->Destination.Endpoint);
@@ -319,6 +323,9 @@ namespace winrt::midisequencer::implementation
             UpdateDeviceDescriptions();
             UpdateProtocolNote();
             UpdatePlaybackOffset(*track);
+            FollowsIntensitySwitch().IsOn(track->FollowsIntensity);
+            TrackEffectsSwitch().IsOn(track->Effects);
+            FillMuteGroupChoices(MuteGroupCombo(), track->MuteGroup);
 
             // The sound, and the other start-up messages in words.
             UpdateSoundSection();
@@ -337,7 +344,7 @@ namespace winrt::midisequencer::implementation
     {
         auto const items = winrt::single_threaded_observable_vector<foundation::IInspectable>();
 
-        items.Append(winrt::make<DeviceChoice>(res::GetString(sources ? L"NoSourceChoice" : L"NoDestinationChoice"), winrt::hstring{}, nullptr, winrt::hstring{}));
+        items.Append(midiapp::MakeChoice(res::GetString(sources ? L"NoSourceChoice" : L"NoDestinationChoice"), seq::NoEndpointChoice));
 
         int32_t selectedIndex{ 0 };
         auto const selectedId = selected.IsEmpty() ? std::wstring{} : m_directory->ResolveId(selected);
@@ -348,7 +355,7 @@ namespace winrt::midisequencer::implementation
             auto const& live = summary.Live;
             auto const count = sources ? live.SourceGroupCount() : live.DestinationGroupCount();
 
-            if (count <= 0)
+            if (count <= 0 || live.EndpointDeviceId.empty())
             {
                 continue;
             }
@@ -359,8 +366,8 @@ namespace winrt::midisequencer::implementation
                 found = true;
             }
 
-            items.Append(winrt::make<DeviceChoice>(winrt::hstring{ live.Name }, winrt::hstring{ live.EndpointDeviceId },
-                seq::DevicePicture(summary.PicturePath, 18), winrt::hstring{ live.Description }));
+            midiapp::AppendEndpointChoice(items, live.Name, live.EndpointDeviceId, summary.PicturePath);
+            m_deviceDescriptions[live.EndpointDeviceId] = live.Description;
         }
 
         // A saved device that isn't here still shows, so the choice isn't lost by looking at it.
@@ -368,12 +375,70 @@ namespace winrt::midisequencer::implementation
         {
             auto const name = selected.Name.empty() ? std::wstring{ res::GetString(L"UnknownEndpoint") } : selected.Name;
             selectedIndex = static_cast<int32_t>(items.Size());
-            items.Append(winrt::make<DeviceChoice>(
-                winrt::hstring{ name + L" " + std::wstring{ res::GetString(L"NotConnectedSuffix") } }, winrt::hstring{ selected.Id }, nullptr, winrt::hstring{}));
+            items.Append(midiapp::MakeKeyedChoice(name + L" " + std::wstring{ res::GetString(L"NotConnectedSuffix") }, selected.Name, seq::SavedEndpointChoice));
+        }
+
+        // Once for each list, the first time it's filled.
+        if (combo.ItemsSource() == nullptr)
+        {
+            ShowDeviceDescriptions(combo);
         }
 
         combo.ItemsSource(items);
         combo.SelectedIndex(selectedIndex);
+    }
+
+    // The shared EndpointChoice carries no description, so the list's items get theirs as
+    // tooltips when it opens, once their containers are made.
+    _Use_decl_annotations_
+    void MainWindow::ShowDeviceDescriptions(controls::ComboBox const& combo) noexcept
+    {
+        try
+        {
+            combo.DropDownOpened([weak = get_weak()](foundation::IInspectable const& sender, foundation::IInspectable const&)
+            {
+                try
+                {
+                    auto const list = sender.as<controls::ComboBox>();
+
+                    list.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak, weakList = winrt::make_weak(list)]()
+                    {
+                        try
+                        {
+                            auto const strong = weak.get();
+                            auto const current = weakList.get();
+
+                            if (!strong || !current)
+                            {
+                                return;
+                            }
+
+                            auto const items = current.Items();
+
+                            for (uint32_t index = 0; index < items.Size(); ++index)
+                            {
+                                auto const choice = items.GetAt(index).try_as<appshared::EndpointChoice>();
+                                auto const container = choice != nullptr ? current.ContainerFromIndex(static_cast<int32_t>(index)) : nullptr;
+
+                                if (container == nullptr)
+                                {
+                                    continue;
+                                }
+
+                                auto const found = strong->m_deviceDescriptions.find(std::wstring{ choice.EndpointDeviceId() });
+                                auto const description = found != strong->m_deviceDescriptions.end() ? found->second : std::wstring{};
+
+                                // Null rather than empty, so no empty tooltip shows.
+                                controls::ToolTipService::SetToolTip(container, description.empty() ? nullptr : winrt::box_value(winrt::hstring{ description }));
+                            }
+                        }
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to show the device descriptions.")
+                    });
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the device descriptions.")
+            });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the device descriptions.")
     }
 
     _Use_decl_annotations_
@@ -384,7 +449,7 @@ namespace winrt::midisequencer::implementation
 
         if (allowAny)
         {
-            items.Append(winrt::make<appshared::implementation::NamedChoice>(res::GetString(L"AnyGroup"), -1));
+            items.Append(midiapp::MakeChoice(res::GetString(L"AnyGroup"), -1));
         }
 
         auto const live = m_directory->Resolve(endpoint);
@@ -424,7 +489,7 @@ namespace winrt::midisequencer::implementation
                 text += L" " + std::wstring{ res::GetString(L"TurnedOffSuffix") };
             }
 
-            items.Append(winrt::make<appshared::implementation::NamedChoice>(winrt::hstring{ text }, group));
+            items.Append(midiapp::MakeChoice(winrt::hstring{ text }, group));
         }
 
         combo.ItemsSource(items);
@@ -443,7 +508,7 @@ namespace winrt::midisequencer::implementation
         if (allowAny)
         {
             auto const key = combo == SourceChannelCombo() ? L"AnyChannel" : L"KeepChannel";
-            items.Append(winrt::make<appshared::implementation::NamedChoice>(res::GetString(key), -1));
+            items.Append(midiapp::MakeChoice(res::GetString(key), -1));
         }
 
         for (int32_t channel = 0; channel < 16; ++channel)
@@ -453,7 +518,7 @@ namespace winrt::midisequencer::implementation
                 selectedIndex = static_cast<int32_t>(items.Size());
             }
 
-            items.Append(winrt::make<appshared::implementation::NamedChoice>(res::FormatString(format, channel + 1), channel));
+            items.Append(midiapp::MakeChoice(res::FormatString(format, channel + 1), channel));
         }
 
         combo.ItemsSource(items);
@@ -509,7 +574,7 @@ namespace winrt::midisequencer::implementation
 
             ProtocolNote().Text(winrt::hstring{ note });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to describe the protocol.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the protocol.")
     }
 
     // ---------------------------------------------------------------- inspector events
@@ -557,7 +622,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to rename the track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the track.")
     }
 
     _Use_decl_annotations_
@@ -618,17 +683,10 @@ namespace winrt::midisequencer::implementation
 
             auto source = track->Source;
 
-            if (auto const choice = SourceEndpointCombo().SelectedItem().try_as<winrt::midisequencer::DeviceChoice>(); choice != nullptr)
+            if (auto const choice = SourceEndpointCombo().SelectedItem(); choice != nullptr)
             {
-                source.Endpoint = choice.EndpointDeviceId().empty()
-                    ? seq::EndpointRef{}
-                    : seq::EndpointRef{ std::wstring{ choice.DisplayName() }, std::wstring{ choice.EndpointDeviceId() } };
-
-                // The not-connected entry keeps the saved name.
-                if (!choice.EndpointDeviceId().empty() && !m_directory->Resolve(source.Endpoint).has_value())
-                {
-                    source.Endpoint = track->Source.Endpoint;
-                }
+                // The not-connected entry keeps the saved device.
+                source.Endpoint = seq::EndpointFromChoice(choice, track->Source.Endpoint);
             }
 
             // A new device starts on any group.
@@ -661,7 +719,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change where the track records from.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where the track records from.")
     }
 
     _Use_decl_annotations_
@@ -750,7 +808,7 @@ namespace winrt::midisequencer::implementation
 
             LaunchKeyboard(sideA->EndpointDeviceId, 0, channel, programsFrom, programsGroup);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to record from MIDI Keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to record from MIDI Keyboard.")
     }
 
     _Use_decl_annotations_
@@ -772,16 +830,9 @@ namespace winrt::midisequencer::implementation
 
             auto destination = track->Destination;
 
-            if (auto const choice = DestinationEndpointCombo().SelectedItem().try_as<winrt::midisequencer::DeviceChoice>(); choice != nullptr)
+            if (auto const choice = DestinationEndpointCombo().SelectedItem(); choice != nullptr)
             {
-                destination.Endpoint = choice.EndpointDeviceId().empty()
-                    ? seq::EndpointRef{}
-                    : seq::EndpointRef{ std::wstring{ choice.DisplayName() }, std::wstring{ choice.EndpointDeviceId() } };
-
-                if (!choice.EndpointDeviceId().empty() && !m_directory->Resolve(destination.Endpoint).has_value())
-                {
-                    destination.Endpoint = track->Destination.Endpoint;
-                }
+                destination.Endpoint = seq::EndpointFromChoice(choice, track->Destination.Endpoint);
             }
 
             if (sender == DestinationEndpointCombo())
@@ -836,7 +887,7 @@ namespace winrt::midisequencer::implementation
 
             RefreshEndpoints();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change where the track plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where the track plays.")
     }
 
     _Use_decl_annotations_
@@ -853,6 +904,6 @@ namespace winrt::midisequencer::implementation
 
             LaunchKeyboard(m_directory->ResolveId(track->Destination.Endpoint), track->Destination.Group, track->Destination.Channel);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
     }
 }

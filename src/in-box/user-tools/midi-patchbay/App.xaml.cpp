@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "App.xaml.h"
+#include "XamlErrors.h"
 #include "LibraryWindow.xaml.h"
 #include "MainWindow.xaml.h"
 
@@ -81,7 +82,7 @@ namespace winrt::midipatchbay::implementation
 
             projected.Activate();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the patch.")
     }
 
     void App::ActivateLibraryWindow()
@@ -93,7 +94,7 @@ namespace winrt::midipatchbay::implementation
                 winrt::get_self<LibraryWindow>(g_libraryWindow)->BringForward();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to bring the library forward.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring the library forward.")
     }
 
     void App::ApplyAppearanceToEditors()
@@ -108,7 +109,7 @@ namespace winrt::midipatchbay::implementation
                 winrt::get_self<MainWindow>(editor)->ApplyAppearance();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to apply the appearance to the editors.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the appearance to the editors.")
     }
 
     void App::CloseAllEditors()
@@ -123,7 +124,7 @@ namespace winrt::midipatchbay::implementation
                 editor.Close();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the editors.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the editors.")
     }
 
     App::App()
@@ -139,24 +140,8 @@ namespace winrt::midipatchbay::implementation
     {
         UNREFERENCED_PARAMETER(sender);
 
-        try
-        {
-            TraceLoggingWrite(
-                MidiPatchbayTelemetryProvider::Provider(),
-                MIDI_PATCHBAY_TRACE_EVENT_ERROR,
-                TraceLoggingString(__FUNCTION__, MIDI_PATCHBAY_TRACE_LOCATION_FIELD),
-                TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDI_PATCHBAY_TRACE_MESSAGE_FIELD),
-                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDI_PATCHBAY_TRACE_HRESULT_FIELD),
-                TraceLoggingWideString(args.Message().c_str(), MIDI_PATCHBAY_TRACE_ERROR_FIELD));
-
-            // the app stays usable rather than terminating in front of the customer, and the
-            // routes it is running stay up
-            args.Handled(true);
-        }
-        catch (...)
-        {
-        }
+        // The routes this app runs stay up whatever happens in a window.
+        ::midiapp::HandleUnhandledXamlException(args, ::midiapp::XamlErrorPolicy::KeepRunning);
     }
 
     _Use_decl_annotations_
@@ -192,6 +177,6 @@ namespace winrt::midipatchbay::implementation
                 window->MinimizeAtStartup();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to create the main window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the main window.")
     }
 }

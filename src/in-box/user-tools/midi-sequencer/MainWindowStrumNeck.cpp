@@ -13,6 +13,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "Harmony.h"
 #include "MainWindowStrumParts.h"
@@ -208,13 +209,13 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeStrumVoicedCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
+    controls::Border ClipEditorController::MakeStrumVoicedCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
-        auto const label = BrushFor(m_palette.Text2);
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const label = App().BrushFor(App().m_palette.Text2);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         auto const instrument = generator.Instrument;
         auto const fretted = instrument == seq::StrumInstrument::Guitar || instrument == seq::StrumInstrument::Ukulele;
 
@@ -222,16 +223,16 @@ namespace winrt::midisequencer::implementation
 
         std::optional<ChordShown> chord{};
 
-        if (generator.ArpSource == seq::ArpeggiatorSource::Chords && m_doc.Harmony.has_value() && !m_doc.Harmony->Chords.empty())
+        if (generator.ArpSource == seq::ArpeggiatorSource::Chords && App().m_doc.Harmony.has_value() && !App().m_doc.Harmony->Chords.empty())
         {
-            auto const start = FirstPlacementTick(m_doc, m_editorClipId).value_or(0);
-            auto const playing = m_engine != nullptr && m_engine->IsPlaying() && m_editorPlayhead >= 0;
+            auto const start = FirstPlacementTick(App().m_doc, ClipId()).value_or(0);
+            auto const playing = App().m_engine != nullptr && App().m_engine->IsPlaying() && m_editorPlayhead >= 0;
             auto const at = start + (playing ? m_editorPlayhead : 0);
-            auto found = seq::ChordAt(*m_doc.Harmony, at);
+            auto found = seq::ChordAt(*App().m_doc.Harmony, at);
 
             if (found == nullptr)
             {
-                for (auto const& candidate : m_doc.Harmony->Chords)
+                for (auto const& candidate : App().m_doc.Harmony->Chords)
                 {
                     if (candidate.Tick >= at)
                     {
@@ -243,7 +244,7 @@ namespace winrt::midisequencer::implementation
 
             if (found == nullptr)
             {
-                found = &m_doc.Harmony->Chords.front();
+                found = &App().m_doc.Harmony->Chords.front();
             }
 
             ChordShown shown{};
@@ -251,10 +252,10 @@ namespace winrt::midisequencer::implementation
             shown.Bass = static_cast<uint8_t>(found->Bass.value_or(found->Root) % 12);
             shown.Classes.push_back(shown.Bass);
             shown.Notes = seq::ChordNotes(*found);
-            shown.Name = seq::ChordName(*found, seq::KeyAt(*m_doc.Harmony, found->Tick));
+            shown.Name = seq::ChordName(*found, seq::KeyAt(*App().m_doc.Harmony, found->Tick));
             chord = std::move(shown);
         }
-        else if (auto const notes = PlayingChordNotes(m_editorClipId); !notes.empty())
+        else if (auto const notes = PlayingChordNotes(ClipId()); !notes.empty())
         {
             // What it plays, as it was before the transpose.
             ChordShown shown{};
@@ -297,7 +298,7 @@ namespace winrt::midisequencer::implementation
         tiles.TabFocusNavigation(input::KeyboardNavigationMode::Once);
         AddColumns(tiles, { Star(), Star(), Star(), Star(), Star() });
 
-        auto const tileStyle = LookUpStyle(RootGrid(), L"SourceTileStyle");
+        auto const tileStyle = LookUpStyle(ResourceRoot(), L"SourceTileStyle");
         auto const buttons = std::make_shared<std::array<winrt::weak_ref<controls::RadioButton>, Tiles.size()>>();
 
         for (size_t i = 0; i < Tiles.size(); ++i)
@@ -311,7 +312,7 @@ namespace winrt::midisequencer::implementation
             {
                 if (auto s = weak.get())
                 {
-                    DrawTilePicture(ds, s->m_palette, picture, chosen, width, height);
+                    DrawTilePicture(ds, s->App().m_palette, picture, chosen, width, height);
                 }
             });
             picture.Width(40);
@@ -385,7 +386,7 @@ namespace winrt::midisequencer::implementation
                         target.IsChecked(true);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move between instruments.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move between instruments.")
             });
 
             controls::Grid::SetColumn(button, static_cast<int32_t>(i));
@@ -413,7 +414,7 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                auto const& colors = s->m_palette;
+                auto const& colors = s->App().m_palette;
                 auto const strings = seq::InstrumentStrings(state->Instrument);
                 auto const neck = seq::MakeNeckLayout(width, height, strings);
                 auto const top = neck.Top;
@@ -546,6 +547,23 @@ namespace winrt::midisequencer::implementation
                 }
             });
 
+            AttachEditorStatusHints(neck, [state](seq::status::Context const& context)
+            {
+                auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+                auto const layout = seq::MakeNeckLayout(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), seq::InstrumentStrings(state->Instrument));
+                auto const part = seq::HitNeck(layout, state->Capo, state->Position, context.Position.X, context.Position.Y);
+                seq::status::Hints hints;
+                if (part != seq::NeckPart::Nothing)
+                {
+                    hints.push_back(seq::status::Gesture(L"ActionHintDrag", part == seq::NeckPart::Capo ? L"ActionHintMoveCapo" : L"ActionHintMoveNeckPosition"));
+                }
+                if (context.Focused)
+                {
+                    hints.push_back(seq::status::Gesture(L"ActionHintLeftRight", L"ActionHintMoveNeckPosition"));
+                    hints.push_back(seq::status::Gesture(L"ActionHintUpDown", L"ActionHintMoveCapo"));
+                }
+                return hints;
+            });
             neck.PointerPressed([state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
             {
                 try
@@ -577,7 +595,7 @@ namespace winrt::midisequencer::implementation
                     canvas.Invalidate();
                     args.Handled(true);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start moving on the neck.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to start moving on the neck.")
             });
 
             neck.PointerMoved([state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -605,7 +623,7 @@ namespace winrt::midisequencer::implementation
                     canvas.Invalidate();
                     args.Handled(true);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move on the neck.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move on the neck.")
             });
 
             auto const letGo = [state, commit](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const&)
@@ -628,7 +646,7 @@ namespace winrt::midisequencer::implementation
                         commit();
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish moving on the neck.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to finish moving on the neck.")
             };
 
             neck.PointerReleased(letGo);
@@ -672,7 +690,7 @@ namespace winrt::midisequencer::implementation
 
                     commit();
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move on the neck from the keyboard.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move on the neck from the keyboard.")
             });
 
             content.Children().Append(neck);
@@ -680,7 +698,7 @@ namespace winrt::midisequencer::implementation
             // ---- Capo and Shapes near, the same as the neck for the keyboard
 
             auto form = MakeForm(96);
-            auto const comboStyle = LookUpStyle(RootGrid(), L"SmallComboStyle");
+            auto const comboStyle = LookUpStyle(ResourceRoot(), L"SmallComboStyle");
 
             controls::ComboBox capoBox{};
             capoBox.Style(comboStyle);
@@ -692,7 +710,7 @@ namespace winrt::midisequencer::implementation
 
             for (uint8_t fret = 0; fret <= seq::MostCapo; ++fret)
             {
-                capoBox.Items().Append(winrt::box_value(fret == 0 ? res::GetString(L"StrumCapoNone") : res::FormatString(L"StrumFretFormat", fret)));
+                midiapp::AppendChoice(capoBox.Items(), fret == 0 ? res::GetString(L"StrumCapoNone") : res::FormatString(L"StrumFretFormat", fret));
             }
 
             capoBox.SelectedIndex(state->Capo);
@@ -718,7 +736,7 @@ namespace winrt::midisequencer::implementation
             // Counted from the nut, as the neck shows them.
             for (uint8_t position = 0; position <= seq::MostPosition; ++position)
             {
-                nearBox.Items().Append(winrt::box_value(position == 0 ? res::GetString(L"StrumShapesOpen") : res::FormatString(L"StrumFretFormat", seq::ShapesFret(state->Capo, position))));
+                midiapp::AppendChoice(nearBox.Items(), position == 0 ? res::GetString(L"StrumShapesOpen") : res::FormatString(L"StrumFretFormat", seq::ShapesFret(state->Capo, position)));
             }
 
             nearBox.SelectedIndex(state->Position);
@@ -752,7 +770,7 @@ namespace winrt::midisequencer::implementation
             {
                 if (auto s = weak.get())
                 {
-                    DrawPianoKeys(ds, s->m_palette, KeysFirst, KeysLast, width, height,
+                    DrawPianoKeys(ds, s->App().m_palette, KeysFirst, KeysLast, width, height,
                         [&lit](int32_t note) { return std::find(lit.begin(), lit.end(), note) != lit.end(); }, -1);
                 }
             });

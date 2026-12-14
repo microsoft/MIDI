@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>Windows MIDI Sequencer - 13 - input curves (sketch)</title>
+<link rel="stylesheet" href="seq.css">
+<script src="seq.js" defer></script>
+<script src="../../midi-patchbay/design/curve.js" defer></script>
+<style>
+    .arrange { --launch-w: 0px; --hdr-w: 292px; }
+    .recchips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .recchips .chip.on { color: var(--text); border-color: rgba(96, 205, 255, .45); background: rgba(96, 205, 255, .12); }
+    .insp-body { gap: 12px; }
+    .secthead { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .secthead .gl { font-size: 12px; color: var(--text2); }
+    .secthead svg { width: 14px; height: 14px; color: var(--text2); }
+    .cv { flex: 0 0 auto; }
+    .cv svg { overflow: visible; display: block; }
+    .curvechips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .curvechip { display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--stroke-strong); background: rgba(255, 255, 255, .04); font-size: 12px; white-space: nowrap; }
+    .curvechip .cdot { width: 9px; height: 9px; border-radius: 5px; flex: 0 0 9px; }
+    .curvechip .n { color: var(--text3); font-size: 11px; }
+    .curvechip.sel { background: rgba(96, 205, 255, .12); border-color: rgba(96, 205, 255, .55); }
+    .curvechip.add { border-style: dashed; color: var(--text2); }
+    .curvechip .gl { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 11px; color: var(--text2); }
+    .curvenote { font-size: 11px; color: var(--text3); line-height: 1.45; }
+    .curvenote b { color: var(--text2); font-weight: 600; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="appicon" viewBox="0 0 16 16"><rect x=".5" y=".5" width="15" height="15" rx="3.5" fill="#25303D" stroke="#60CDFF" stroke-width=".8"/><rect x="3" y="3.6" width="7" height="2.2" rx="1" fill="#FF8A65"/><rect x="6" y="6.9" width="7" height="2.2" rx="1" fill="#60CDFF"/><rect x="3" y="10.2" width="5" height="2.2" rx="1" fill="#6CCB5F"/></symbol>
+  <symbol id="curveicon" viewBox="0 0 16 16"><path d="M2 14C6 14 6 2 14 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="2" cy="14" r="1.6" fill="currentColor"/><circle cx="14" cy="2" r="1.6" fill="currentColor"/></symbol>
+</svg>
+
+<div class="page">
+
+<div class="caption-above"><b>13. Input curves on a track (a sketch for later).</b> Track setup for Lead, with a new Input curves section under Record from. It reshapes what you play before you hear it and before it is recorded. It uses the same editor and the same engine as MIDI Patchbay's Response curve step (Patchbay comps 9 to 13), in the Sequencer's own look. The Edit curves button opens the large dialog from Patchbay comp 9.</div>
+
+<div class="window">
+
+  <div class="titlebar">
+    <svg class="appicon"><use href="#appicon"/></svg>
+    <div class="title">Night Drive Sketch &mdash; Windows MIDI Sequencer</div>
+    <div class="preview-chiclet">PREVIEW</div>
+    <div class="spacer"></div>
+    <div class="caption-btn">&#xE713;</div>
+    <div class="caption-btn">&#xE718;</div>
+    <div class="sys-btns"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+  </div>
+
+  <div class="transport">
+    <div class="tbtn">&#xE892;</div>
+    <div class="tbtn play">&#xE768;</div>
+    <div class="tbtn">&#xE71A;</div>
+    <div class="tbtn rec">&#xE7C8;</div>
+    <div class="tbtn on">&#xE8EE;</div>
+    <div class="sep"></div>
+    <div class="lcd"><div class="big">9.1.000</div><div class="small">0:15.484</div></div>
+    <div class="lcd" style="min-width:118px"><div class="big">124.00<span class="unit">BPM</span></div><div class="small">4/4</div></div>
+    <div class="btn small"><span class="gl">&#xE823;</span>Internal clock<span class="gl" style="font-size:9px">&#xE70D;</span></div>
+    <div class="spacer"></div>
+    <div class="btn small"><span class="gl">&#xE74F;</span>Silence</div>
+    <div class="sep"></div>
+    <div class="btn subtle icon"><span class="gl">&#xE7A7;</span></div>
+    <div class="btn subtle icon"><span class="gl">&#xE7A6;</span></div>
+    <div class="chip on"><span class="gl">&#xE73E;</span>Saved</div>
+  </div>
+
+  <div style="flex:1;display:flex;min-height:0">
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+
+      <div class="arrange" data-bars="22" data-playhead="9" style="--bar:34px">
+        <div class="arow ruler">
+          <div class="hdr">
+            <div class="btn small"><span class="gl">&#xE710;</span>Track</div>
+            <div class="btn small subtle"><span class="gl">&#xE8B7;</span>Folder</div>
+            <div class="spacer" style="flex:1"></div>
+            <div class="btn small" title="Show the clip launcher">Launcher</div>
+          </div>
+          <div class="lane"><div class="loop-range" data-at="9" data-len="4"></div></div>
+        </div>
+
+        <div class="scrollpart">
+          <div class="arow track" style="--tc:#FF8A65">
+            <div class="hdr">
+              <div class="strip"></div><div class="chev">&#xE70D;</div>
+              <div class="tinfo"><div class="tname">Drums</div><div class="tsub"><span class="gl">&#xE72A;</span>TR-8S &middot; Ch 10</div></div>
+              <div class="tbtns"><div class="tb m">M</div><div class="tb s">S</div><div class="tb r">R</div></div><div class="led"></div>
+            </div>
+            <div class="lane">
+              <div class="tclip pattern" data-at="1" data-len="4" data-draw="drums"><div class="cap"><span class="t">Beat A</span></div><div class="body"></div></div>
+              <div class="tclip pattern" data-at="5" data-len="4" data-draw="drums"><div class="cap"><span class="t">Beat A</span></div><div class="body"></div></div>
+              <div class="tclip pattern" data-at="9" data-len="4" data-draw="drums"><div class="cap"><span class="t">Beat A</span></div><div class="body"></div></div>
+            </div>
+          </div>
+          <div class="arow track" style="--tc:#FF6F91">
+            <div class="hdr" style="background:rgba(96,205,255,.06)">
+              <div class="strip"></div><div class="chev">&#xE76C;</div>
+              <div class="tinfo"><div class="tname">Lead</div><div class="tsub recx"><span class="gl">&#xE72B;</span>Keystep 37 &middot; any channel</div></div>
+              <div class="tbtns"><div class="tb m">M</div><div class="tb s">S</div><div class="tb r on">R</div></div><div class="led in"></div>
+            </div>
+            <div class="lane">
+              <div class="tclip notes sel" data-at="9" data-len="4" data-draw="take"><div class="cap"><span class="t">Lead take 1</span></div><div class="body"></div></div>
+              <div class="tclip notes" data-at="17" data-len="4" data-draw="lead"><div class="cap"><span class="t">Lead hook</span></div><div class="body"></div></div>
+            </div>
+          </div>
+          <div class="arow track" style="--tc:#FFB547">
+            <div class="hdr">
+              <div class="strip"></div><div class="chev">&#xE76C;</div>
+              <div class="tinfo"><div class="tname">Chords</div><div class="tsub"><span class="gl">&#xE72A;</span>General MIDI Synth &middot; Ch 4</div></div>
+              <div class="tbtns"><div class="tb m on">M</div><div class="tb s">S</div><div class="tb r">R</div></div><div class="led"></div>
+            </div>
+            <div class="lane">
+              <div class="tclip notes muted" data-at="5" data-len="8" data-draw="stabs"><div class="cap"><span class="t">Stabs</span></div><div class="body"></div></div>
+              <div class="tclip notes muted" data-at="17" data-len="6" data-draw="stabs"><div class="cap"><span class="t">Stabs</span></div><div class="body"></div></div>
+            </div>
+          </div>
+          <div class="arow filler"><div class="hdr"></div><div class="lane"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inspector">
+      <div class="insp-head"><div class="t">Lead</div><div class="chip">Track</div></div>
+      <div class="insp-body">
+        <div class="insp-section">
+          <div class="secthead"><span class="gl">&#xE72B;</span>Record from</div>
+          <div class="field small combo">Keystep 37<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+          <div class="recchips"><span class="chip on">Notes</span><span class="chip on">Controllers</span><span class="chip on">Pitch bend</span><span class="chip on">Pressure</span></div>
+          <div class="switch-row"><div class="toggle-sw"></div><div class="tx">Echo to the destination while armed</div></div>
+        </div>
+
+        <div class="insp-section" style="gap:8px">
+          <div class="secthead"><svg><use href="#curveicon"/></svg>Input curves</div>
+          <div class="switch-row"><div class="toggle-sw"></div><div class="tx">Reshape what I play<div class="sub">Before the echo, and before it is recorded.</div></div></div>
+          <div class="curvechips">
+            <div class="curvechip sel"><i class="cdot" style="background:#60CDFF"></i>Velocity<span class="n">5 points</span></div>
+            <div class="curvechip"><i class="cdot" style="background:#B4A7FF"></i>Controller 11<span class="n">3 points</span></div>
+            <div class="curvechip add"><span class="gl">&#xE710;</span>Add</div>
+          </div>
+          <div class="cv" id="cv-seq" data-size="270" data-compact="1" data-selected="2" data-live="52"
+               data-hist="0,1,2,4,8,12,16,18,17,14,11,8,6,4,3,2,2,1,1,1,0,1,0,0,0,0,0,0,0,0,0,1"
+               data-points='[[0,0,"c"],[24,46,"s"],[64,92,"s"],[100,116,"s"],[127,127,"c"]]'></div>
+          <div class="curvenote">Playing at <b data-val="52"></b> sounds and records at <b><span data-eval="cv-seq:52"></span></b>. The orange dot is the last note you played.</div>
+          <div class="row"><div class="btn small"><span class="gl">&#xE8FD;</span>Start from&hellip;</div><div class="btn small"><span class="gl">&#xE713;</span>Edit curves&hellip;</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span class="ok"><span class="gl">&#xE73E;</span>MIDI service running</span>
+    <span>Lead is armed</span>
+    <span class="spacer"></span>
+    <span>Input curves reshape new recordings only. Clips already recorded stay as they are.</span>
+  </div>
+</div>
+
+<ol class="callouts">
+  <li><b>It sits with the rest of the track's recording settings.</b> Track setup, Recording, under Record from. Each track keeps its own curves, the way it keeps its own notes and controllers choices.</li>
+  <li><b>It reshapes on the way in.</b> After the clock, Learn and transposing, and before the echo, the recording and the arpeggiators. So what you hear while you play is exactly what is recorded, and a take sounds the same when it plays back.</li>
+  <li><b>Same editor as Patchbay.</b> Points, corners, smooth points and handles, Start from&hellip;, and the live dot. A curve made in one app looks the same in the other, because it is the same control and the same engine.</li>
+  <li><b>Only what you play changes.</b> Clips that already exist are not touched. A separate Reshape velocity tool in the piano roll would apply a curve to selected notes, and is another piece of work.</li>
+  <li><b>It is a normal track edit.</b> It can be undone with Ctrl+Z like any other change in Track setup, and it is saved in the sequence file with the track.</li>
+  <li><b>The numbers follow the High-resolution values setting.</b> The Sequencer is moving to the setting that Glass, Patchbay and Monitor already share, so its own Value format goes away. The curve uses the setting, so there is no second choice to make. It shows 0 to 100% (the default) or 0 to 127, with two decimal places unless the person picks another number. A live reading from a MIDI 1.0 message is a whole number. If the setting is Raw (the 16-bit count), the curve shows 0 to 127, because a count up to 65,535 isn't a useful number to read on a graph. Add ?values=127 to this page's address to see the 0 to 127 version.</li>
+</ol>
+
+</div>
+</body>
+</html>

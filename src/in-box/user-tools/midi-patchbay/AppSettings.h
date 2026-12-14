@@ -8,6 +8,8 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include "MessageTransform.h"
+#include "HighResolutionValueSettings.h"
 
 namespace midipatchbay
 {
@@ -60,6 +62,13 @@ namespace midipatchbay
         // Whether an annotation's font list has every font on this PC, or only the ones every PC has.
         bool ShowAllFonts() const noexcept { return m_showAllFonts; }
         void ShowAllFonts(_In_ bool value) noexcept;
+
+        // How MIDI 2.0 values, and any other value that is wider than 7 bits, are shown in
+        // traffic windows and readouts: the shared High-resolution values setting.
+        midiapp::valuedisplay::DisplayFormat HighResolutionValueFormat() const noexcept
+        {
+            return midiapp::valuedisplay::Format();
+        }
 
         // Whether the library shows the patches as a list rather than as tiles.
         bool LibraryShowsList() const noexcept { return m_libraryShowsList; }

@@ -23,6 +23,8 @@ class ZipArchiveTests
     TEST_METHOD(WindowsReadsWhatWeCompress);
     TEST_METHOD(WeReadWhatWindowsCompresses);
     TEST_METHOD(DamagedStreamsAreRefused);
+    TEST_METHOD(SavedStreamsAreRead);
+    TEST_METHOD(BlocksAreReadAtEveryBitPosition);
 
     // ---- zips ----
 

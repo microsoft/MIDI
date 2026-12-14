@@ -51,7 +51,7 @@ namespace winrt::miditroubleshooter::implementation
             // the newest line is the interesting one
             CaptureLogBox().Select(static_cast<int32_t>(text.size()), 0);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to append to the capture log.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to append to the capture log.")
     }
 
     _Use_decl_annotations_
@@ -79,7 +79,7 @@ namespace winrt::miditroubleshooter::implementation
 
             CaptureProgressRing().IsActive(state == CaptureUiState::Working);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the capture buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the capture buttons.")
     }
 
     _Use_decl_annotations_
@@ -94,7 +94,7 @@ namespace winrt::miditroubleshooter::implementation
                 CaptureTimeTravelInfoBar().IsOpen(true);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the time travel notice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the time travel notice.")
     }
 
     _Use_decl_annotations_
@@ -160,7 +160,7 @@ namespace winrt::miditroubleshooter::implementation
                 (result.ErrorMessage.empty() ?
                     res::GetString(L"CaptureFailed") : winrt::hstring{ result.ErrorMessage }));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to start the capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the capture.")
     }
 
     _Use_decl_annotations_
@@ -241,7 +241,7 @@ namespace winrt::miditroubleshooter::implementation
                 ::ILFree(idList);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to finish the capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish the capture.")
     }
 
     _Use_decl_annotations_
@@ -299,6 +299,6 @@ namespace winrt::miditroubleshooter::implementation
 
             CaptureStatusText().Text(res::GetString(L"CaptureCanceled"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to cancel the capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to cancel the capture.")
     }
 }

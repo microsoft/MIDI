@@ -545,7 +545,7 @@ namespace glass
 
         // Each key carries its name and number the way MIDI Keyboard prints them, where the keys
         // are big enough to read.
-        bool ShowNoteNames{ false };
+        bool ShowNoteNames{ true };
 
         // Harder on a touch screen than on a keyboard, and not every layout wants it.
         bool VelocityFromKeyPosition{ false };

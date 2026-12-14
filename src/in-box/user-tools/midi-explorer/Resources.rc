@@ -29,5 +29,5 @@
 IDI_APPICON ICON "Assets\\AppIcon.ico"
 
 // what MIDI Explorer knows about MIDI-CI, and the manufacturer names for SysEx IDs; see midi-app-shared\\README.md
-IDR_MIDI_CI_CATALOG RCDATA "..\\midi-app-shared\\MidiCiCatalog.json"
-IDR_MIDI_SYSEX_IDS  RCDATA "..\\midi-app-shared\\MidiSysExIds.json"
+IDR_MIDI_CI_CATALOG RCDATA "..\\app-components\\midi-app-shared\\MidiCiCatalog.json"
+IDR_MIDI_SYSEX_IDS  RCDATA "..\\app-components\\midi-app-shared\\MidiSysExIds.json"

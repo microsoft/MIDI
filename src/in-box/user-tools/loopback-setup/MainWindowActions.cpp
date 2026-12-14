@@ -431,7 +431,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             persist = IsCheckBoxChecked(LoopbackPersistCheckBox());
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to prepare the new loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the new loopback.")
 
         if (creationConfig == nullptr)
         {
@@ -462,7 +462,7 @@ namespace winrt::midiloopbacksetup::implementation
                 saved = SaveToConfiguration(creationConfig, errorMessage);
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to create the loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the loopback.")
 
         if (queue == nullptr)
         {
@@ -614,7 +614,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             persist = IsCheckBoxChecked(BasicLoopbackPersistCheckBox());
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to prepare the new basic loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the new basic loopback.")
 
         if (creationConfig == nullptr)
         {
@@ -645,7 +645,7 @@ namespace winrt::midiloopbacksetup::implementation
                 saved = SaveToConfiguration(creationConfig, errorMessage);
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to create the basic loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the basic loopback.")
 
         if (queue == nullptr)
         {
@@ -714,7 +714,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             creationConfig = midi2loop::MidiLoopbackCreationConfig{ definitionA, definitionB };
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to prepare the default loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the default loopback.")
 
         if (creationConfig == nullptr)
         {
@@ -745,7 +745,7 @@ namespace winrt::midiloopbacksetup::implementation
                 saved = SaveToConfiguration(creationConfig, errorMessage);
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to create the default loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the default loopback.")
 
         if (queue == nullptr)
         {
@@ -799,7 +799,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             creationConfig = midi2bloop::MidiBasicLoopbackCreationConfig{ definition };
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to prepare the default basic loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the default basic loopback.")
 
         if (creationConfig == nullptr)
         {
@@ -830,7 +830,7 @@ namespace winrt::midiloopbacksetup::implementation
                 saved = SaveToConfiguration(creationConfig, errorMessage);
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to create the default basic loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the default basic loopback.")
 
         if (queue == nullptr)
         {
@@ -972,7 +972,7 @@ namespace winrt::midiloopbacksetup::implementation
                 }
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to change the muted state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the muted state.")
 
         if (queue == nullptr)
         {
@@ -1136,7 +1136,7 @@ namespace winrt::midiloopbacksetup::implementation
                 }
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to remove the loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove the loopback.")
 
         if (queue == nullptr)
         {
@@ -1236,7 +1236,7 @@ namespace winrt::midiloopbacksetup::implementation
             caption.Text(fileName);
             clearButton.IsEnabled(true);
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to show the chosen picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the chosen picture.")
     }
 
     _Use_decl_annotations_
@@ -1332,7 +1332,7 @@ namespace winrt::midiloopbacksetup::implementation
                     }
                 });
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to choose a picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a picture.")
     }
 
     _Use_decl_annotations_
@@ -1433,7 +1433,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             EditLoopbackStatusText().Text(problem);
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to validate the loopback edit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to validate the loopback edit.")
     }
 
     void MainWindow::UpdateEditBasicLoopbackButtonState() noexcept
@@ -1458,7 +1458,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             EditBasicLoopbackStatusText().Text(problem);
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to validate the basic loopback edit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to validate the basic loopback edit.")
     }
 
     _Use_decl_annotations_
@@ -1587,7 +1587,7 @@ namespace winrt::midiloopbacksetup::implementation
                     m_pendingEditImage);
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to choose a picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a picture.")
     }
 
     _Use_decl_annotations_
@@ -1784,7 +1784,7 @@ namespace winrt::midiloopbacksetup::implementation
                 }
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to prepare the loopback edit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the loopback edit.")
 
         if (loopbackUpdate == nullptr && basicUpdate == nullptr)
         {
@@ -1827,7 +1827,7 @@ namespace winrt::midiloopbacksetup::implementation
                     SaveToConfiguration(loopbackUpdate, saveError);
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to save the loopback edit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the loopback edit.")
 
         if (queue == nullptr)
         {
@@ -1916,7 +1916,7 @@ namespace winrt::midiloopbacksetup::implementation
                 native::AppSettings::Current().LoopbackOrder(ordered);
             }
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to save the new order.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the new order.")
     }
 
     _Use_decl_annotations_
@@ -2022,7 +2022,7 @@ namespace winrt::midiloopbacksetup::implementation
 
             return true;
         }
-        MIDI_LOOPSETUP_CATCH_AND_LOG(L"Unable to move the loopback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the loopback.")
 
         return false;
     }

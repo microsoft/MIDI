@@ -18,7 +18,9 @@
 
 #include "StringResources.h"
 #include "HexText.h"
+#include "MidiAppFileIo.h"
 #include "SpinButtons.h"
+#include "DeviceChoices.h"
 
 #include <shobjidl.h>
 
@@ -264,9 +266,9 @@ namespace winrt::midiglass::implementation
             controls::RadioButtons modeChoices{};
             modeChoices.Header(box_value(resources::GetString(L"SequenceModeHeader")));
             modeChoices.MaxColumns(3);
-            modeChoices.Items().Append(box_value(resources::GetString(L"SequenceModeOnce")));
-            modeChoices.Items().Append(box_value(resources::GetString(L"SequenceModeWhileHeld")));
-            modeChoices.Items().Append(box_value(resources::GetString(L"SequenceModeToggle")));
+            ::midiapp::AppendChoice(modeChoices.Items(), resources::GetString(L"SequenceModeOnce"));
+            ::midiapp::AppendChoice(modeChoices.Items(), resources::GetString(L"SequenceModeWhileHeld"));
+            ::midiapp::AppendChoice(modeChoices.Items(), resources::GetString(L"SequenceModeToggle"));
             modeChoices.SelectedIndex(static_cast<int32_t>(working->Mode));
 
             // A wait is a scheduled state machine on the MIDI clock, not a sleeping thread, so
@@ -353,7 +355,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const& device : document.Devices)
             {
-                deviceField.Items().Append(box_value(winrt::hstring{ device.Name }));
+                ::midiglass::AppendDeviceChoice(deviceField.Items(), device);
             }
 
             controls::ComboBox channelField{};
@@ -362,7 +364,7 @@ namespace winrt::midiglass::implementation
 
             for (int32_t channel = 1; channel <= 16; ++channel)
             {
-                channelField.Items().Append(box_value(winrt::to_hstring(channel)));
+                ::midiapp::AppendChoice(channelField.Items(), winrt::to_hstring(channel));
             }
 
             controls::ComboBox targetControlField{};
@@ -377,8 +379,8 @@ namespace winrt::midiglass::implementation
                 {
                     controlIds.push_back(control.Id);
 
-                    targetControlField.Items().Append(box_value(winrt::hstring{
-                        control.Label.empty() ? control.Id : control.Label }));
+                    ::midiapp::AppendKeyedChoice(targetControlField.Items(),
+                        control.Label.empty() ? control.Id : control.Label, control.Id);
                 }
             }
 
@@ -394,7 +396,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const& page : document.Pages)
             {
-                targetPageField.Items().Append(box_value(winrt::hstring{ page.Name }));
+                ::midiapp::AppendKeyedChoice(targetPageField.Items(), page.Name, page.Id);
             }
 
             controls::TextBox bytesField{};
@@ -1142,7 +1144,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to edit the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to edit the sequence.")
     }
 
     // The Win32 common item dialog, not Windows.Storage.Pickers: this is a desktop app and the
@@ -1189,34 +1191,14 @@ namespace winrt::midiglass::implementation
                 return false;
             }
 
-            wil::unique_hfile file{ ::CreateFileW(
-                path.get(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                FILE_ATTRIBUTE_NORMAL, nullptr) };
+            auto file = midiapp::ReadFileBytes(path.get(), glass::MaximumSystemExclusiveBytes);
 
-            if (!file)
+            if (!file.Succeeded() || file.Bytes.empty())
             {
                 return false;
             }
 
-            LARGE_INTEGER size{};
-
-            if (!::GetFileSizeEx(file.get(), &size) ||
-                size.QuadPart <= 0 ||
-                static_cast<uint64_t>(size.QuadPart) > glass::MaximumSystemExclusiveBytes)
-            {
-                return false;
-            }
-
-            bytes.resize(static_cast<size_t>(size.QuadPart));
-
-            DWORD read{ 0 };
-
-            if (!::ReadFile(file.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr) ||
-                read != bytes.size())
-            {
-                bytes.clear();
-                return false;
-            }
+            bytes = std::move(file.Bytes);
 
             return true;
         }

@@ -11,6 +11,9 @@
 
 #include "ControllerSteps.h"
 
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -435,14 +438,6 @@ namespace midipatchbay
 
             return L"d" + std::to_wstring(device.VendorId) + L':' + std::to_wstring(device.ProductId) + L'.' +
                 std::to_wstring(device.Name.size()) + L':' + device.Name + L'.' + device.Path + L'.' + HidControlKey(deviceControl);
-        }
-
-        // How many words a whole message of this type takes, from the type in its first word.
-        uint8_t WordsForType(_In_ uint32_t firstWord) noexcept
-        {
-            constexpr uint8_t sizes[16] = { 1, 1, 1, 2, 2, 4, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4 };
-
-            return sizes[(firstWord >> 28) & 0x0F];
         }
 
         void MessageToJson(_In_ ControllerMessage const& message, _In_ json::JsonObject const& item)
@@ -1103,7 +1098,7 @@ namespace midipatchbay
             // Only a whole message: a count that doesn't match its type would split or join
             // messages on the way out.
             if (message.WordCount >= 1 && message.WordCount <= MaximumControllerWords &&
-                message.WordCount == WordsForType(message.Words[0]))
+                message.WordCount == midiapp::UmpMessageFacts::WordCount(message.Words[0]))
             {
                 std::copy_n(message.Words.begin(), message.WordCount, words.On.begin());
                 words.OnCount = message.WordCount;

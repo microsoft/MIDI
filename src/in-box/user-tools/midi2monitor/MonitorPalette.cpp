@@ -49,7 +49,7 @@ namespace midi2monitor
 
                 return brush;
             }
-            MIDI_MONITOR_CATCH_AND_LOG(L"Unable to resolve a palette brush.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to resolve a palette brush.")
 
             return nullptr;
         }

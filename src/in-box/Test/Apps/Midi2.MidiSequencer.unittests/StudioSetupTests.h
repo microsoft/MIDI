@@ -29,4 +29,6 @@ public:
     TEST_METHOD(TurnedOffGroupsComeBackOnTheirRows);
     TEST_METHOD(GroupsOffSaysWhichGroupsAndWhichWay);
     TEST_METHOD(MessageGroupIsReadOnlyWhereThereIsOne);
+    TEST_METHOD(TheTransposeSourceGetsARowAfterTheFollowedClock);
+    TEST_METHOD(ATransposeSourceOnAnyGroupGetsARowForEachGroup);
 };

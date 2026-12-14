@@ -76,7 +76,7 @@ namespace midiglass::devicesync
 
                 co_await dialog.ShowAsync();
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a notice.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show a notice.")
         }
 
         // A dialog that shows work going on, with a ring and one line of text.
@@ -276,7 +276,7 @@ namespace midiglass::devicesync
                         empty.Visibility(choices->empty() ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
                         dialog.IsPrimaryButtonEnabled(list.SelectedIndex() >= 0);
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to list the PCs to send to.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to list the PCs to send to.")
                 };
 
             list.SelectionChanged([dialog, list](auto&&, auto&&)
@@ -761,7 +761,7 @@ namespace midiglass::devicesync
                 resources::GetString(result.Outcome == SendOutcome::Sent ? L"SyncSentTitle" : L"SyncFailedTitle"),
                 DescribeSend(result, device.Name, layoutName));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to send the layout to another PC.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the layout to another PC.")
     }
 
     // -------------------------------------------------------------------- paired PCs
@@ -853,7 +853,7 @@ namespace midiglass::devicesync
                             rows.Children().Append(row);
                         }
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to list the paired PCs.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to list the paired PCs.")
                 };
 
             (*fill)();
@@ -889,6 +889,6 @@ namespace midiglass::devicesync
             // Holds the rows' handlers until the dialog is gone.
             fill.reset();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the paired PCs.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the paired PCs.")
     }
 }

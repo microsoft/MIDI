@@ -8,6 +8,7 @@
 #include "SequenceModelTests.h"
 #include "SequenceTestData.h"
 
+#include "Harmony.h"
 #include "SequenceRender.h"
 
 using namespace WEX::Common;
@@ -76,6 +77,42 @@ void SequenceRenderTests::ALinkedClipPlaysAtEveryPlacement()
     VERIFY_ARE_EQUAL(uint8_t{ 2 }, first.WordCount);
     VERIFY_ARE_EQUAL(0x40992400u, first.Words[0]);
     VERIFY_ARE_EQUAL(0xFFFF0000u, first.Words[1]);
+}
+
+void SequenceRenderTests::TheArrangementReachesTheShownChords()
+{
+    auto sequence = testdata::SampleSequence();
+    VERIFY_ARE_EQUAL(Bar * 16, SequenceEndTick(sequence));
+
+    // No Key and chords row: just the clips.
+    sequence.Harmony.reset();
+    VERIFY_ARE_EQUAL(Bar * 16, ArrangementEndTick(sequence));
+
+    // Chords that end before the clips don't move it.
+    HarmonyTrack harmony{};
+    harmony.Chords = { ChordEvent{ .Tick = Bar * 4, .Length = Bar * 2 } };
+    sequence.Harmony = harmony;
+    VERIFY_ARE_EQUAL(Bar * 16, ArrangementEndTick(sequence));
+
+    // A last chord that runs past the clips takes it to the chord's end, not its start.
+    sequence.Harmony->Chords.push_back(ChordEvent{ .Tick = Bar * 20, .Length = Bar * 2 });
+    VERIFY_ARE_EQUAL(Bar * 22, HarmonyEndTick(*sequence.Harmony));
+    VERIFY_ARE_EQUAL(Bar * 22, ArrangementEndTick(sequence));
+
+    // A key change after the last chord counts too.
+    sequence.Harmony->Keys = { KeyChange{ .Tick = 0 }, KeyChange{ .Tick = Bar * 24 } };
+    VERIFY_ARE_EQUAL(Bar * 24, ArrangementEndTick(sequence));
+
+    // A hidden row isn't shown, so the clips set it again. The song's end never moves.
+    sequence.Harmony->Hidden = true;
+    VERIFY_ARE_EQUAL(Bar * 24, HarmonyEndTick(*sequence.Harmony));
+    VERIFY_ARE_EQUAL(Bar * 16, ArrangementEndTick(sequence));
+    VERIFY_ARE_EQUAL(Bar * 16, SequenceEndTick(sequence));
+
+    // Nonsense ticks and lengths stay inside the limits.
+    HarmonyTrack hostile{};
+    hostile.Chords = { ChordEvent{ .Tick = INT64_MAX, .Length = INT64_MAX }, ChordEvent{ .Tick = -Bar, .Length = -Bar } };
+    VERIFY_ARE_EQUAL(SequenceLimits{}.MaximumTick, HarmonyEndTick(hostile));
 }
 
 void SequenceRenderTests::ALoopRepeatsAndCutsNotesAtTheLoop()

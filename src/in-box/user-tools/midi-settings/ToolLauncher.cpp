@@ -63,7 +63,7 @@ namespace midisettings
 
                 return std::wstring{ modulePath };
             }
-            MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to resolve the folder this app is running from.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the folder this app is running from.")
 
             return {};
         }
@@ -82,7 +82,7 @@ namespace midisettings
 
                 return std::wstring{ folder.get() } + LR"(\Windows MIDI Services\Tools)";
             }
-            MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to resolve the tools folder.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the tools folder.")
 
             return {};
         }
@@ -120,7 +120,7 @@ namespace midisettings
 
                 return candidate.wstring();
             }
-            MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to build a development path for a tool.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to build a development path for a tool.")
 
             return {};
         }
@@ -177,7 +177,7 @@ namespace midisettings
                     return registered.value();
                 }
             }
-            MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read the MIDI console registration.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the MIDI console registration.")
 
             auto const toolsFolder = GetProgramFilesToolsFolder();
 
@@ -253,7 +253,7 @@ namespace midisettings
 
                 return true;
             }
-            MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to start a MIDI tool.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start a MIDI tool.")
 
             return false;
         }
@@ -274,7 +274,7 @@ namespace midisettings
 
             g_consolePath = ResolveConsole();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to locate the MIDI tools.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to locate the MIDI tools.")
     }
 
     _Use_decl_annotations_
@@ -331,7 +331,7 @@ namespace midisettings
 
             return true;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to start a MIDI tool.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a MIDI tool.")
 
         return false;
     }

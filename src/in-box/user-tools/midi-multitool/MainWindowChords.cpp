@@ -653,7 +653,7 @@ namespace winrt::midimultitool::implementation
 
             HighlightKeyChord();
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to show the chord's notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the chord's notes.")
     }
 
     void MainWindow::UpdateNamedChord() noexcept
@@ -792,7 +792,7 @@ namespace winrt::midimultitool::implementation
                 m_nameResults.Children().Append(entry);
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to name the chord.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to name the chord.")
     }
 
     void MainWindow::UpdateKeyChords() noexcept
@@ -888,7 +888,7 @@ namespace winrt::midimultitool::implementation
 
             HighlightKeyChord();
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to show the chords in the key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the chords in the key.")
     }
 
     // Lights the chord in the key that Chord to notes is showing, if it's one of them.

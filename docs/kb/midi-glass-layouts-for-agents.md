@@ -730,6 +730,8 @@ The message kinds are `note`, `controlChange`, `programChange`, `pitchBend`, `ch
 - A `changes` row is sent whenever the control moves, at the control's position between `minimum` and `maximum`. On a button, a toggle, or a pad, it sends the maximum when the control turns on and the minimum when it turns off.
 - A `turnsOn` row is sent when a button, toggle, or pad turns on, and sends its `maximum`. A `turnsOff` row is sent when it turns off, and sends its `minimum`.
 - A `touched` row is sent when a finger first touches the control, and sends its `maximum`. A `released` row is sent when the finger lets go, and sends its `minimum`.
+- A toggle flips when the finger goes down. So its first press sends `turnsOn` and `touched`, the next press sends `turnsOff` and `touched`, and every time the finger lets go it sends `released`. On a button or a pad, `turnsOff` and `released` both happen when the finger lets go.
+- There's no trigger for a long press or a double press. Don't write one.
 - Rows on the same trigger go out in the order they're listed.
 
 **What each kind of control usually sends.** These are the rows Windows MIDI Glass gives a new control. Copy their shape.
@@ -822,7 +824,7 @@ A control with a `feedback` block moves or lights up when a device sends somethi
 | `lowestNote` | 0 to 127 | 48 | The note of the leftmost key. 48 is C2. |
 | `whiteKeyColor`, `blackKeyColor`, `pressedKeyColor` | `#RRGGBB` | the theme's | Leave them out to follow the theme. |
 | `velocityFromKeyPosition` | `true`, `false` | `false` | A key pressed nearer its bottom end plays louder. |
-| `showNoteNames` | `true`, `false` | `false` | Prints each key's note name and number on it, the way the MIDI Keyboard app does. They only show when they fit: white keys at least 22 pixels wide, on a keyboard at least 70 pixels tall. |
+| `showNoteNames` | `true`, `false` | `true` | Prints each key's note name and number on one line, such as C3 (60), like the MIDI Keyboard app. Names follow the app's Middle C setting. Labels shrink to fit each key and hide if they would be too small to read. They need white keys at least 22 pixels wide and a keyboard at least 70 pixels tall. A saved `false` stays off. |
 
 **Note pads and hex pads,** in `pads`:
 

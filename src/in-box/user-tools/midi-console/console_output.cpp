@@ -14,7 +14,7 @@
 
 #include "console_output.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

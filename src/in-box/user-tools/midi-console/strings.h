@@ -11,7 +11,7 @@
 #include <format>
 #include <tuple>
 
-namespace midi2console
+namespace midiconsole
 {
     // All user-facing text comes from the STRINGTABLE in Resources.rc so it can be localized.
     // Results are cached because option and command descriptions are fetched on every run.

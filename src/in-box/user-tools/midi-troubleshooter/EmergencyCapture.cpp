@@ -10,6 +10,8 @@
 
 #include "pch.h"
 #include "EmergencyCapture.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 
 #include "ClientProcesses.h"
 #include "ProcessRunner.h"
@@ -129,32 +131,10 @@ namespace miditroubleshooter::emergency
         {
             try
             {
-                std::string utf8{};
+                std::string utf8{ "\xEF\xBB\xBF" };
+                utf8 += midiapp::WideToUtf8(text);
 
-                if (!text.empty())
-                {
-                    auto const required = ::WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-                    if (required > 0)
-                    {
-                        utf8.resize(static_cast<size_t>(required));
-                        ::WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), utf8.data(), required, nullptr, nullptr);
-                    }
-                }
-
-                std::ofstream stream{ path, std::ios::binary | std::ios::trunc };
-
-                if (!stream.is_open())
-                {
-                    return false;
-                }
-
-                constexpr char byteOrderMark[]{ '\xEF', '\xBB', '\xBF' };
-
-                stream.write(byteOrderMark, sizeof(byteOrderMark));
-                stream.write(utf8.data(), static_cast<std::streamsize>(utf8.size()));
-
-                return stream.good();
+                return midiapp::WriteFileBytes(path.c_str(), utf8).Succeeded();
             }
             catch (...)
             {
@@ -677,7 +657,7 @@ namespace miditroubleshooter::emergency
 
             report(Step::Done);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to capture the MIDI state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to capture the MIDI state.")
 
         return result;
     }
@@ -728,7 +708,7 @@ namespace miditroubleshooter::emergency
 
             return true;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to zip the MIDI state capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zip the MIDI state capture.")
 
         ::DeleteFileW(zipPath.c_str());
 

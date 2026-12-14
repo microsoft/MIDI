@@ -10,6 +10,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "MidiAppBackgroundWork.h"
 
 #include "StringResources.h"
 
@@ -153,18 +154,6 @@ namespace winrt::midinetworksetup::implementation
             co_return;
         }
 
-        // everything else in the entry is copied from what was saved
-        auto const savedClient = FindSavedRtpClient(clientId);
-
-        // creating it again would also switch on an entry which is switched off
-        if (savedClient == nullptr || !savedClient.IsEnabled())
-        {
-            ShowServiceValue(item);
-            SetRtpRemoteStatus(res::FormatString(L"OfflineRetentionNeedsSavedEntryFormat", item.DisplayName()));
-
-            co_return;
-        }
-
         auto const seconds = RtpRemoteHostItem::OfflineRetentionSecondsFromIndex(selectedIndex);
         auto const displayName = item.DisplayName();
 
@@ -172,6 +161,24 @@ namespace winrt::midinetworksetup::implementation
         auto queue = DispatcherQueue();
 
         item.IsBusy(true);
+
+        // everything else in the entry is copied from what was saved
+        midi2rtp::MidiRtpSavedClient savedClient{ nullptr };
+
+        co_await midiapp::RunOnBackgroundAsync([&savedClient, clientId]()
+            {
+                savedClient = FindSavedRtpClient(clientId);
+            });
+
+        // creating it again would also switch on an entry which is switched off
+        if (savedClient == nullptr || !savedClient.IsEnabled())
+        {
+            item.IsBusy(false);
+            ShowServiceValue(item);
+            SetRtpRemoteStatus(res::FormatString(L"OfflineRetentionNeedsSavedEntryFormat", displayName));
+
+            co_return;
+        }
 
         co_await winrt::resume_background();
 

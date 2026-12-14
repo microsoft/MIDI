@@ -15,7 +15,7 @@
 
 #include "midi_file_smf_writer.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

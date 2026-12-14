@@ -72,7 +72,7 @@ namespace winrt::midikeyboard::implementation
                 LayoutKeyboard();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to clear the drum names.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the drum names.")
     }
 
     void MainWindow::StartDrumNoteMapQuery() noexcept
@@ -130,7 +130,7 @@ namespace winrt::midikeyboard::implementation
 
             asked->store(reinterpret_cast<uintptr_t>(m_drumNoteMapQuery.get()));
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to ask the device for its drum names.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask the device for its drum names.")
     }
 
     _Use_decl_annotations_
@@ -147,7 +147,7 @@ namespace winrt::midikeyboard::implementation
                 LayoutKeyboard();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the drum names.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the drum names.")
     }
 
     _Use_decl_annotations_
@@ -187,7 +187,7 @@ namespace winrt::midikeyboard::implementation
             key.NoteLabel.Text(winrt::hstring{ text });
             key.NoteLabel.Visibility(xaml::Visibility::Visible);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to lay out a note name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out a note name.")
     }
 
     _Use_decl_annotations_
@@ -250,7 +250,7 @@ namespace winrt::midikeyboard::implementation
             key.DrumLabelHost.Margin(xaml::ThicknessHelper::FromLengths(0, 0, 0, 4));
             key.DrumLabelHost.Visibility(xaml::Visibility::Visible);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to lay out a drum name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out a drum name.")
     }
 
     _Use_decl_annotations_
@@ -275,6 +275,6 @@ namespace winrt::midikeyboard::implementation
 
             LayoutKeyboard();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the drum name display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the drum name display.")
     }
 }

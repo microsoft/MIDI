@@ -37,7 +37,19 @@ namespace midisequencer
     // quarters, fifths, sixths and eighths of a beat, which covers every grid the editors offer.
     inline constexpr int64_t TicksPerQuarterNote = 960;
 
-    inline constexpr uint32_t CurrentFileVersion = 1;
+    // File versions. A file is written at the version its content needs, not at the newest this
+    // build knows, so a song that uses nothing new stays readable by older builds.
+    //
+    // Every feature that changes what a file can hold takes the next number when it lands, in the
+    // order the features land, and its use is added to MinimumFileVersion (SequenceModel.cpp). A
+    // build that reads version N holds every feature up to N. MaximumReadableFileVersion is the
+    // newest version this build holds: a file above it is "from a newer version".
+    inline constexpr uint32_t BaseFileVersion = 1;
+
+    // Typed events on a pattern's event lanes (PatternSettings::EventLanes).
+    inline constexpr uint32_t PatternEventLanesFileVersion = 2;
+
+    inline constexpr uint32_t MaximumReadableFileVersion = PatternEventLanesFileVersion;
 
     // How tall a track's or folder's row can be made (Track::Height), in pixels at 100% scaling.
     // The shortest is one line of the track's name: a compact track.
@@ -308,6 +320,56 @@ namespace midisequencer
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
 
+    // ---- pattern event lanes ----
+
+    // A step of an event lane that plays. It sends its lane's message once, with Value, at the
+    // step's time; nothing sustains, ratchets or ends. Steps that don't play aren't stored.
+    struct PatternEventStep
+    {
+        uint16_t Index{ 0 };                // which step of its lane, from 0
+        uint32_t Value{ 0 };                // 32 bits like a lane point. A program is scaled up from 7 bits.
+        uint8_t Chance{ 100 };              // percent
+        StepCondition Condition{ StepCondition::Always };
+        uint8_t Every{ 2 };                 // 2 to 16
+        uint8_t Of{ 1 };                    // 1 to Every
+        int16_t Nudge{ 0 };                 // ticks early (negative) or late, at most half a step
+
+        bool operator==(PatternEventStep const&) const = default;
+    };
+
+    // A row of a pattern that sends a controller, pitch bend, pressure, program or parameter
+    // message instead of a note. It keeps its own steps and timing, and is separate from the
+    // note lanes: they play exactly as they would without it.
+    struct PatternEventLane
+    {
+        std::wstring Id{};
+
+        // Empty uses the target's own name, such as "Controller 74".
+        std::wstring Name{};
+
+        LaneTarget Target{ LaneTarget::Controller };
+        uint16_t Number{ 0 };               // as an AutomationLane's
+
+        // 0 to 15. A destination that sets a channel overrides it, as it does for notes.
+        uint8_t Channel{ 0 };
+
+        // How many steps before the lane starts again, when lanes keep their own length.
+        uint16_t StepCount{ 16 };
+
+        bool Muted{ false };
+
+        // The lane's timing, as a note lane's is (SequencePatternTiming.h).
+        int16_t Push{ 0 };
+        bool PushInTicks{ false };
+        uint8_t Swing{ 0 };
+        int64_t StepTicks{ 0 };
+
+        // Sorted by index, one per step.
+        std::vector<PatternEventStep> Steps{};
+
+        winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+    };
+
     // ---- humanize ----
 
     // How loose a pattern's or a generator's notes are (Pete, November 28 2026: "This controls how
@@ -372,7 +434,40 @@ namespace midisequencer
 
         std::vector<PatternLane> Lanes{};
 
+        // Separate rows that send typed messages (controllers, pitch bend, pressure, programs and
+        // parameters) on their own steps. Absent in a file written before the feature, which is
+        // what the note-only path plays; never part of a pattern's notes or note seeds.
+        std::vector<PatternEventLane> EventLanes{};
+
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+    };
+
+    // Matched by name, the way MIDI Glass and MIDI Patchbay do it, so a sequence moves between
+    // PCs. The id is a hint for the PC that saved it.
+    struct EndpointRef
+    {
+        std::wstring Name{};
+        std::wstring Id{};
+
+        bool IsEmpty() const noexcept { return Name.empty() && Id.empty(); }
+
+        bool operator==(EndpointRef const&) const = default;
+    };
+
+    // A controller learned for a setting (design section 72): a knob or slider that moves the
+    // setting while the music plays. Target names the setting (GeneratorControls.h for a
+    // generator's). The controller comes from a device, matched by name like a track's source, or
+    // from the sequencer's own remote control endpoint.
+    struct ControllerMapping
+    {
+        std::wstring Target{};
+        bool Remote{ false };
+        EndpointRef Endpoint{};
+        uint8_t Group{ 0 };             // 0 to 15
+        uint8_t Channel{ 0 };           // 0 to 15
+        uint8_t Controller{ 0 };        // 0 to 127
+
+        bool operator==(ControllerMapping const&) const = default;
     };
 
     // ---- generator clips ----
@@ -773,8 +868,15 @@ namespace midisequencer
         // Every type: how loose its timing and velocity are.
         HumanizeAmount Humanize{};
 
+        // Controllers learned for its settings (design section 72), at most one for each setting.
+        std::vector<ControllerMapping> Controllers{};
+
         // Keys this version doesn't know, kept as written.
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+
+        // The sequence's Variation (design section 75) scales how busy it is, its density or its
+        // rings' chance while it plays. Off leaves it as set.
+        bool FollowsVariation{ true };
     };
 
     struct Clip
@@ -841,18 +943,6 @@ namespace midisequencer
         bool operator==(Tag const&) const = default;
     };
 
-    // Matched by name, the way MIDI Glass and MIDI Patchbay do it, so a sequence moves between
-    // PCs. The id is a hint for the PC that saved it.
-    struct EndpointRef
-    {
-        std::wstring Name{};
-        std::wstring Id{};
-
-        bool IsEmpty() const noexcept { return Name.empty() && Id.empty(); }
-
-        bool operator==(EndpointRef const&) const = default;
-    };
-
     enum class ProtocolChoice : uint8_t
     {
         // What the destination's function block, or group terminal block, says it speaks.
@@ -872,6 +962,16 @@ namespace midisequencer
     inline constexpr uint8_t RecordProgram = 0x10;
     inline constexpr uint8_t RecordEverything = 0x1F;
 
+    // Keep played notes in (design section 78): notes played live on an armed track's source move
+    // to the nearest note of the song's key, or of the chord playing, before they're echoed,
+    // recorded or reach the track's arpeggiator. Saved in the file, so only add.
+    enum class KeepNotesIn : uint8_t
+    {
+        Off = 0,
+        Key = 1,
+        Chord = 2,
+    };
+
     struct TrackSource
     {
         EndpointRef Endpoint{};
@@ -882,6 +982,8 @@ namespace midisequencer
 
         // What's played on the source goes straight to the destination while the track is armed.
         bool Echo{ true };
+
+        KeepNotesIn KeepNotes{ KeepNotesIn::Off };
 
         bool operator==(TrackSource const&) const = default;
     };
@@ -896,6 +998,10 @@ namespace midisequencer
         bool operator==(TrackDestination const&) const = default;
     };
 
+    // Which placement this is while the sequence is open (PlacementIdentity.h). 0 is none yet.
+    using PlacementId = uint64_t;
+    inline constexpr PlacementId NoPlacementId{ 0 };
+
     // A clip placed on the timeline. The same clip can be placed many times: it's one clip, so an
     // edit reaches every placement.
     struct Placement
@@ -907,7 +1013,26 @@ namespace midisequencer
         // clip's own length.
         int64_t Length{ 0 };
 
-        bool operator==(Placement const&) const = default;
+        // Never saved, and not part of the placement's value: two placements of the same clip at
+        // the same tick are equal whatever their ids. Code that copies a placement to make another
+        // one sets this back to NoPlacementId, so the new one gets an id of its own.
+        PlacementId RuntimeId{ NoPlacementId };
+
+        bool operator==(Placement const& other) const noexcept
+        {
+            return ClipId == other.ClipId && Tick == other.Tick && Length == other.Length;
+        }
+    };
+
+    // How a score writes a track's notes (MusicXmlExport.h). Notation only: what the track plays,
+    // its channel and its playback don't change.
+    enum class TrackNotation : uint8_t
+    {
+        // Drums when the track's notes all go to channel 10, the General MIDI drum channel.
+        // Pitched notes otherwise.
+        Auto = 0,
+        Pitched = 1,
+        Percussion = 2,
     };
 
     struct Track
@@ -919,6 +1044,11 @@ namespace midisequencer
         bool Pinned{ false };
         bool Muted{ false };
         bool Soloed{ false };
+
+        // Live transpose (design section 66): while playing, the transpose keyboard moves what
+        // the track plays. Never on a folder. Off for new tracks, because drums moved by a fifth
+        // play the wrong drums.
+        bool Transpose{ false };
 
         // Folders only. Kept in the file so a sequence opens the way it was left.
         bool Open{ true };
@@ -958,6 +1088,55 @@ namespace midisequencer
         std::vector<Track> Children{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+
+        // The sequence's Intensity (design section 75) scales the velocity of the notes the track
+        // plays. On for every track, since only notes are changed.
+        bool FollowsIntensity{ true };
+
+        // Repeat and Half time (design section 74) act on the track. On for every track; turned
+        // off, the track plays straight through them. Not for folders.
+        bool Effects{ true };
+
+        // Mute group (design section 76): 1 to 8 for A to H, 0 for none. Unmuting a track in a
+        // group mutes the other tracks in it (MuteGroups.h).
+        uint8_t MuteGroup{ 0 };
+
+        // Whether a score writes the notes as pitches or as drums. Never on a folder.
+        TrackNotation Notation{ TrackNotation::Auto };
+    };
+
+    // What a scene does by itself once it has played a while (design section 71): launch
+    // another scene, or stop every track.
+    enum class SceneThenAction : uint8_t
+    {
+        Nothing = 0,
+        Next = 1,           // the last scene goes round to the first
+        Previous = 2,       // the first goes round to the last
+        First = 3,
+        Pick = 4,           // the scene SceneThen::Scene names
+        Random = 5,         // any scene, this one too
+        RandomOther = 6,    // any scene but this one
+        Stop = 7,           // every track stops, and playback runs on
+    };
+
+    inline constexpr int32_t MinimumSceneThenBars = 1;
+    inline constexpr int32_t MaximumSceneThenBars = 64;
+    inline constexpr int32_t DefaultSceneThenBars = 8;
+
+    struct SceneThen
+    {
+        SceneThenAction Action{ SceneThenAction::Nothing };
+
+        // Pick: the id of the scene to launch.
+        std::wstring Scene{};
+
+        // After this many bars, counted in bar lines, so a scene launched part way through a bar
+        // counts that bar as its first. Or, when AfterLongestClip, once its longest clip has
+        // played through once (a scene with no clips counts bars).
+        int32_t Bars{ DefaultSceneThenBars };
+        bool AfterLongestClip{ false };
+
+        bool operator==(SceneThen const&) const = default;
     };
 
     struct Scene
@@ -966,6 +1145,74 @@ namespace midisequencer
         std::wstring Name{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+
+        // After Unknown, so scenes made as { id, name, unknown } stay as they were.
+        SceneThen Then{};
+
+        // The performance state (design section 80) the scene recalls when it launches, by id.
+        // Empty for none.
+        std::wstring State{};
+    };
+
+    // ---- performance states (design section 80, PerformanceStates.h) ----
+
+    inline constexpr size_t MaximumPerformanceStates = 64;
+    inline constexpr size_t MaximumPerformanceStateName = 100;
+
+    // The mixer strip's controllers a state keeps: volume, pan, expression, reverb, chorus and
+    // delay (MixerSlots.h).
+    inline constexpr std::array<uint8_t, 6> PerformanceStateControllers{ 7, 10, 11, 91, 93, 94 };
+
+    struct StateController
+    {
+        uint8_t Number{ 0 };
+
+        // As the track's start-up message keeps it: 32 bits.
+        uint32_t Value{ 0 };
+
+        bool operator==(StateController const&) const = default;
+    };
+
+    // One track as a state keeps it. A folder keeps only its mute and solo.
+    struct TrackState
+    {
+        std::wstring TrackId{};
+        bool Muted{ false };
+        bool Soloed{ false };
+        bool Transpose{ false };
+        bool FollowsIntensity{ true };
+        bool Effects{ true };
+
+        // Only the mixer controllers the track set. One it never set is left alone on recall.
+        std::vector<StateController> Controllers{};
+
+        // Members a newer version wrote, as JSON text ("key": value, ...), written back as they were.
+        std::wstring Unknown{};
+
+        bool operator==(TrackState const&) const = default;
+    };
+
+    // A named snapshot of the mixer, the T switches, the live transpose button and amount, and
+    // Intensity and Variation. Not the live tempo: a state is the mix, and a tempo change is a
+    // move from one place to another, with its own timing.
+    struct PerformanceState
+    {
+        std::wstring Id{};
+        std::wstring Name{};
+        std::vector<TrackState> Tracks{};
+
+        // The sequence's live transpose button, and the amount the transpose keyboard set, in
+        // semitones from the no-transpose key, as the engine keeps it.
+        bool LiveTranspose{ true };
+        int32_t TransposeAmount{ 0 };
+
+        uint8_t Intensity{ 100 };
+        uint8_t Variation{ 100 };
+
+        // Members a newer version wrote, as JSON text, written back as they were.
+        std::wstring Unknown{};
+
+        bool operator==(PerformanceState const&) const = default;
     };
 
     struct TempoPoint
@@ -1081,7 +1328,9 @@ namespace midisequencer
 
     struct Sequence
     {
-        uint32_t FileVersion{ CurrentFileVersion };
+        // The version a file was read at, kept so a save never lowers it. A new sequence starts at
+        // the base: a save writes the greater of this and what the content needs.
+        uint32_t FileVersion{ BaseFileVersion };
 
         // The name exports carry. Starts out as the file name.
         std::wstring Name{};
@@ -1103,6 +1352,10 @@ namespace midisequencer
         // Showing or hiding it is an edit to undo, like the Key and chords row.
         bool ShowMeterRow{ false };
 
+        // The global live transpose button by the transport (design section 66). On by default.
+        // Kept in the file like the row heights, and not an edit to undo either.
+        bool LiveTranspose{ true };
+
         // Tags on the Tempo and meter track: about the whole sequence.
         std::vector<Tag> Tags{};
 
@@ -1118,6 +1371,18 @@ namespace midisequencer
         std::optional<HarmonyTrack> Harmony{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+
+        // Intensity and Variation (design section 75), in percent: the velocity of tracks that
+        // follow Intensity (0 to 150), and how busy generators that follow Variation are (0 to
+        // 200). Kept in the file like the live transpose button, and not edits to undo either.
+        uint8_t Intensity{ 100 };
+        uint8_t Variation{ 100 };
+
+        // Controllers learned for Intensity and Variation, at most one for each.
+        std::vector<ControllerMapping> Controllers{};
+
+        // Performance states (design section 80), in the order the lists show them.
+        std::vector<PerformanceState> States{};
     };
 
     // ---- finding things ----
@@ -1139,6 +1404,15 @@ namespace midisequencer
 
     // Short, readable and unique enough for a file: "t-3f2b8c1e9a7d5b30".
     std::wstring NewId(_In_ std::wstring_view prefix);
+
+    // The lowest file version that can hold what the sequence uses: BaseFileVersion for a
+    // sequence with no later feature in it, and the highest version among the features it does
+    // use otherwise. A save writes the greater of this and Sequence::FileVersion.
+    uint32_t MinimumFileVersion(_In_ Sequence const& sequence) noexcept;
+
+    // The version a save writes: never below the version the file was read at, and never below
+    // what its content needs.
+    uint32_t FileVersionToWrite(_In_ Sequence const& sequence) noexcept;
 
     // Puts a sequence into the shape the rest of the app relies on: sorted notes, events, tags,
     // tempo and meter, a tempo and meter at tick 0, values in range, one slot per scene, and no

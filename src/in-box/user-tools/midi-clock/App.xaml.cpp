@@ -33,24 +33,7 @@ namespace winrt::midiclock::implementation
     {
         UNREFERENCED_PARAMETER(sender);
 
-        try
-        {
-            TraceLoggingWrite(
-                MidiClockTelemetryProvider::Provider(),
-                MIDI_CLOCK_TRACE_EVENT_ERROR,
-                TraceLoggingString(__FUNCTION__, MIDI_CLOCK_TRACE_LOCATION_FIELD),
-                TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDI_CLOCK_TRACE_MESSAGE_FIELD),
-                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDI_CLOCK_TRACE_HRESULT_FIELD),
-                TraceLoggingWideString(args.Message().c_str(), MIDI_CLOCK_TRACE_ERROR_FIELD));
-
-            // the app stays usable rather than terminating in front of the customer, except after an
-            // error XAML can't recover from: then it crashes, so the crash dump shows what happened
-            args.Handled(!::midiapp::IsUnrecoverableXamlError(static_cast<HRESULT>(args.Exception())));
-        }
-        catch (...)
-        {
-        }
+        ::midiapp::HandleUnhandledXamlException(args, ::midiapp::XamlErrorPolicy::CrashWhenUnrecoverable);
     }
 
     _Use_decl_annotations_
@@ -73,6 +56,6 @@ namespace winrt::midiclock::implementation
             m_window = window.as<xaml::Window>();
             m_window.Activate();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to create the main window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the main window.")
     }
 }

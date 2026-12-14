@@ -734,7 +734,7 @@ namespace winrt::midiglass::implementation
                 ? resources::GetString(L"RecentHeadingText")
                 : resources::GetString(L"SearchResultsHeading"));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout library.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout library.")
     }
 
     void MainWindow::ApplyViewMode()
@@ -769,7 +769,7 @@ namespace winrt::midiglass::implementation
 
             RebuildSections();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the library view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the library view.")
     }
 
     void MainWindow::ApplyItemWidths()
@@ -796,7 +796,7 @@ namespace winrt::midiglass::implementation
                     : CardWidth + CardGap);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to size the library items.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to size the library items.")
     }
 
     _Use_decl_annotations_
@@ -834,7 +834,7 @@ namespace winrt::midiglass::implementation
                 container.Margin(xaml::ThicknessHelper::FromLengths(0.0, 0.0, CardGap, gap));
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to space the library items.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to space the library items.")
     }
 
     void MainWindow::UpdateStatusBar()
@@ -871,7 +871,7 @@ namespace winrt::midiglass::implementation
             DeviceSearchPanel().Visibility(looking ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             DeviceSearchRing().IsActive(looking);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the status bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the status bar.")
     }
 
     bool MainWindow::CheckServiceState()
@@ -896,7 +896,7 @@ namespace winrt::midiglass::implementation
 
             return true;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to check the MIDI service state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the MIDI service state.")
 
         return false;
     }
@@ -1024,7 +1024,7 @@ namespace winrt::midiglass::implementation
 
             App::OpenRuntimeWindow(std::wstring{ path.get() });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open a layout file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a layout file.")
     }
 
     // ================================================================= the cards
@@ -1074,7 +1074,7 @@ namespace winrt::midiglass::implementation
 
             RunCard(card);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to run the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the layout.")
     }
 
     _Use_decl_annotations_
@@ -1089,7 +1089,7 @@ namespace winrt::midiglass::implementation
                 RunCard(element.DataContext().try_as<midiglass::LayoutCard>());
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to run the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the layout.")
     }
 
     _Use_decl_annotations_
@@ -1158,7 +1158,7 @@ namespace winrt::midiglass::implementation
             m_cardSignature.clear();
             RefreshLibrary();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to copy the signed layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the signed layout.")
     }
 
     _Use_decl_annotations_
@@ -1173,7 +1173,7 @@ namespace winrt::midiglass::implementation
                 EditCard(element.DataContext().try_as<midiglass::LayoutCard>());
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open the layout for editing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the layout for editing.")
     }
 
     namespace
@@ -1302,7 +1302,7 @@ namespace winrt::midiglass::implementation
 
             flyout.ShowAt(button);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the card menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the card menu.")
     }
 
     _Use_decl_annotations_
@@ -1371,7 +1371,7 @@ namespace winrt::midiglass::implementation
                 }
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to prepare the card menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the card menu.")
     }
 
     _Use_decl_annotations_
@@ -1392,7 +1392,7 @@ namespace winrt::midiglass::implementation
 
             return glass::WriteLayoutFile(read.Document, filePath);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the layout.")
 
         return false;
     }
@@ -1498,7 +1498,7 @@ namespace winrt::midiglass::implementation
                 return path;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to duplicate the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to duplicate the layout.")
 
         return {};
     }
@@ -1527,7 +1527,7 @@ namespace winrt::midiglass::implementation
                 ::ILFree(list);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout in its folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout in its folder.")
     }
 
     _Use_decl_annotations_

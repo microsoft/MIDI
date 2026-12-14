@@ -1,0 +1,10 @@
+{
+  "script": "load-outputs-not-list.js",
+  "host": "patchbay",
+  "cases": [
+    {
+      "name": "outputs has to be a list",
+      "loadError": "outputs has to be a list of names"
+    }
+  ]
+}

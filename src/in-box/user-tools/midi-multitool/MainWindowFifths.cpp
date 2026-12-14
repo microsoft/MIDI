@@ -251,7 +251,7 @@ namespace winrt::midimultitool::implementation
                 m_fifthsMessages->Show(KeyMessages(key, std::nullopt), res::FormatString(L"FifthsMessagesCopyLabel", std::wstring_view{ name }));
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to show the key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the key.")
     }
 
     _Use_decl_annotations_
@@ -272,6 +272,6 @@ namespace winrt::midimultitool::implementation
 
             ShowPage(native::MultitoolPage::Chords);
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to open the key on the Chords and scales page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the key on the Chords and scales page.")
     }
 }

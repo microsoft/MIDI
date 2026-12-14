@@ -12,6 +12,7 @@
 #include "GeneratorKinds.h"
 #include "GeneratorListen.h"
 #include "HarmonyFollow.h"
+#include "LiveControls.h"
 
 #include <algorithm>
 #include <array>
@@ -279,6 +280,9 @@ namespace midisequencer
         }
 
         generator.ArpOctaves = std::clamp<uint8_t>(generator.ArpOctaves, 1, 4);
+
+        // Controllers learned for its settings (design section 72).
+        NormalizeMappings(generator.Controllers);
 
         // A Strum's settings, which a file can hold anything in.
         if (generator.Instrument > StrumInstrument::Harp) { generator.Instrument = StrumInstrument::Guitar; }

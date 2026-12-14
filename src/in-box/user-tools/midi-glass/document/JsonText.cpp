@@ -8,6 +8,7 @@
 // Deliberately free of pch.h and XAML, like the rest of the document layer.
 
 #include "JsonText.h"
+#include "MidiAppJson.h"
 
 #include <algorithm>
 #include <cmath>
@@ -195,117 +196,158 @@ namespace glass
         m_text += FormatJsonNumber(value);
     }
 
+    namespace
+    {
+        // Sets tooDeep, and gives up, when the value nests past MaximumJsonNestingDepth.
+        std::wstring CanonicalJsonAt(
+            _In_ mjson::IJsonValue const& value,
+            _In_ int32_t indentDepth,
+            _In_ int32_t nesting,
+            _Inout_ bool& tooDeep) noexcept
+        {
+            try
+            {
+                if (value == nullptr)
+                {
+                    return L"null";
+                }
+
+                auto const type = value.ValueType();
+
+                if ((type == mjson::JsonValueType::Object || type == mjson::JsonValueType::Array) &&
+                    nesting >= midiapp::MaximumJsonNestingDepth)
+                {
+                    tooDeep = true;
+                    return {};
+                }
+
+                std::wstring indent{};
+                std::wstring inner{};
+
+                for (int32_t i = 0; i < indentDepth; ++i)
+                {
+                    indent += IndentUnit;
+                }
+
+                inner = indent + IndentUnit;
+
+                switch (type)
+                {
+                case mjson::JsonValueType::Object:
+                {
+                    auto const object = value.GetObject();
+
+                    std::vector<std::wstring> keys{};
+
+                    for (auto const& pair : object)
+                    {
+                        keys.push_back(std::wstring{ pair.Key() });
+                    }
+
+                    if (keys.empty())
+                    {
+                        return L"{}";
+                    }
+
+                    std::sort(keys.begin(), keys.end());
+
+                    std::wstring text{ L"{" };
+
+                    for (size_t i = 0; i < keys.size(); ++i)
+                    {
+                        if (i > 0)
+                        {
+                            text += L",";
+                        }
+
+                        text += L"\n";
+                        text += inner;
+                        text += QuoteJsonString(keys[i]);
+                        text += L": ";
+                        text += CanonicalJsonAt(object.Lookup(winrt::hstring{ keys[i] }), indentDepth + 1, nesting + 1, tooDeep);
+
+                        if (tooDeep)
+                        {
+                            return {};
+                        }
+                    }
+
+                    text += L"\n";
+                    text += indent;
+                    text += L"}";
+
+                    return text;
+                }
+
+                case mjson::JsonValueType::Array:
+                {
+                    auto const array = value.GetArray();
+
+                    if (array.Size() == 0)
+                    {
+                        return L"[]";
+                    }
+
+                    std::wstring text{ L"[" };
+
+                    for (uint32_t i = 0; i < array.Size(); ++i)
+                    {
+                        if (i > 0)
+                        {
+                            text += L",";
+                        }
+
+                        text += L"\n";
+                        text += inner;
+                        text += CanonicalJsonAt(array.GetAt(i), indentDepth + 1, nesting + 1, tooDeep);
+
+                        if (tooDeep)
+                        {
+                            return {};
+                        }
+                    }
+
+                    text += L"\n";
+                    text += indent;
+                    text += L"]";
+
+                    return text;
+                }
+
+                case mjson::JsonValueType::String:
+                    return QuoteJsonString(std::wstring{ value.GetString() });
+
+                case mjson::JsonValueType::Number:
+                    return FormatJsonNumber(value.GetNumber());
+
+                case mjson::JsonValueType::Boolean:
+                    return value.GetBoolean() ? L"true" : L"false";
+
+                case mjson::JsonValueType::Null:
+                default:
+                    return L"null";
+                }
+            }
+            catch (...)
+            {
+                return L"null";
+            }
+        }
+    }
+
     _Use_decl_annotations_
     std::wstring CanonicalJson(mjson::IJsonValue const& value, int32_t indentDepth) noexcept
     {
-        try
+        bool tooDeep{ false };
+
+        auto text = CanonicalJsonAt(value, indentDepth, 0, tooDeep);
+
+        if (tooDeep)
         {
-            if (value == nullptr)
-            {
-                return L"null";
-            }
-
-            std::wstring indent{};
-            std::wstring inner{};
-
-            for (int32_t i = 0; i < indentDepth; ++i)
-            {
-                indent += IndentUnit;
-            }
-
-            inner = indent + IndentUnit;
-
-            switch (value.ValueType())
-            {
-            case mjson::JsonValueType::Object:
-            {
-                auto const object = value.GetObject();
-
-                std::vector<std::wstring> keys{};
-
-                for (auto const& pair : object)
-                {
-                    keys.push_back(std::wstring{ pair.Key() });
-                }
-
-                if (keys.empty())
-                {
-                    return L"{}";
-                }
-
-                std::sort(keys.begin(), keys.end());
-
-                std::wstring text{ L"{" };
-
-                for (size_t i = 0; i < keys.size(); ++i)
-                {
-                    if (i > 0)
-                    {
-                        text += L",";
-                    }
-
-                    text += L"\n";
-                    text += inner;
-                    text += QuoteJsonString(keys[i]);
-                    text += L": ";
-                    text += CanonicalJson(object.Lookup(winrt::hstring{ keys[i] }), indentDepth + 1);
-                }
-
-                text += L"\n";
-                text += indent;
-                text += L"}";
-
-                return text;
-            }
-
-            case mjson::JsonValueType::Array:
-            {
-                auto const array = value.GetArray();
-
-                if (array.Size() == 0)
-                {
-                    return L"[]";
-                }
-
-                std::wstring text{ L"[" };
-
-                for (uint32_t i = 0; i < array.Size(); ++i)
-                {
-                    if (i > 0)
-                    {
-                        text += L",";
-                    }
-
-                    text += L"\n";
-                    text += inner;
-                    text += CanonicalJson(array.GetAt(i), indentDepth + 1);
-                }
-
-                text += L"\n";
-                text += indent;
-                text += L"]";
-
-                return text;
-            }
-
-            case mjson::JsonValueType::String:
-                return QuoteJsonString(std::wstring{ value.GetString() });
-
-            case mjson::JsonValueType::Number:
-                return FormatJsonNumber(value.GetNumber());
-
-            case mjson::JsonValueType::Boolean:
-                return value.GetBoolean() ? L"true" : L"false";
-
-            case mjson::JsonValueType::Null:
-            default:
-                return L"null";
-            }
+            return {};
         }
-        catch (...)
-        {
-            return L"null";
-        }
+
+        return text;
     }
 
     _Use_decl_annotations_
@@ -387,7 +429,15 @@ namespace glass
 
             for (auto const& key : keys)
             {
-                writer.WriteRaw(key, CanonicalJson(unknown.Lookup(winrt::hstring{ key }), writer.Depth()));
+                auto const text = CanonicalJson(unknown.Lookup(winrt::hstring{ key }), writer.Depth());
+
+                // nested too deeply to walk, so it isn't written back
+                if (text.empty())
+                {
+                    continue;
+                }
+
+                writer.WriteRaw(key, text);
             }
         }
         catch (...)

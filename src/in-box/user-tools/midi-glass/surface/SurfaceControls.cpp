@@ -1095,24 +1095,35 @@ namespace glass
 
                 auto const black = IsBlackKey(note);
                 auto const whitesBelow = static_cast<float>(WhiteKeysBelow(lowest, note));
+                auto const keyLeft = black ? whitesBelow * whiteWidth - blackWidth * 0.5f : whitesBelow * whiteWidth;
+                auto const keyWidth = black ? blackWidth : whiteWidth;
+                auto const keyBottom = black ? blackHeight : height;
+                auto const label = ::midiglass::resources::FormatString(
+                    L"KeyNoteLabelFormat", PadNoteName(note, false), note);
+
+                // Match MIDI Keyboard's one-line fit, including its smallest readable size.
+                auto const room = std::max(1.0f, keyWidth - 4.0f);
+                auto const fitting = room / (static_cast<float>(std::max<size_t>(label.size(), 1)) * 0.56f);
+                auto const size = std::min(fontSize, fitting);
+
+                if (size < 6.0f)
+                {
+                    continue;
+                }
 
                 controls::TextBlock text{};
 
-                // The name over the number, as MIDI Keyboard prints them.
-                text.Text(winrt::hstring{ PadNoteName(note, false) + L"\n" + std::to_wstring(note) });
-                text.FontSize(fontSize);
+                text.Text(label);
+                text.FontSize(size);
                 text.FontFamily(media::FontFamily{ L"Segoe UI Variable Text" });
                 text.TextAlignment(xaml::TextAlignment::Center);
+                text.TextWrapping(xaml::TextWrapping::NoWrap);
                 text.IsHitTestVisible(false);
                 text.Foreground(index == visual.PressedKey ? pressedInk : (black ? blackInk : whiteInk));
 
                 text.Measure(unbounded);
 
                 auto const measured = text.DesiredSize();
-
-                auto const keyLeft = black ? whitesBelow * whiteWidth - blackWidth * 0.5f : whitesBelow * whiteWidth;
-                auto const keyWidth = black ? blackWidth : whiteWidth;
-                auto const keyBottom = black ? blackHeight : height;
 
                 controls::Canvas::SetLeft(text, keyLeft + (keyWidth - measured.Width) * 0.5f);
                 controls::Canvas::SetTop(text, keyBottom - measured.Height - (black ? 6.0f : 8.0f));
@@ -1135,6 +1146,7 @@ namespace glass
         }
         catch (...)
         {
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to lay out keyboard note names.");
             names = PadNameTexts{};
         }
     }

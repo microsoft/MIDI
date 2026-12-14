@@ -13,6 +13,7 @@
 #include "OscTime.h"
 #include "OscVirtualDevice.h"
 #include "StringResources.h"
+#include "UmpMessageFacts.h"
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -81,17 +82,6 @@ namespace midipatchbay
         // it from sending.
         constexpr int TcpReadsPerWake = 16;
         constexpr size_t TcpReadBytes = 64 * 1024;
-
-        uint8_t UmpWords(_In_ uint32_t firstWord) noexcept
-        {
-            switch (firstWord >> 28)
-            {
-            case 0x0: case 0x1: case 0x2: case 0x6: case 0x7: return 1;
-            case 0x3: case 0x4: case 0x8: case 0x9: case 0xA: return 2;
-            case 0xB: case 0xC: return 3;
-            default: return 4;
-            }
-        }
 
         // IPv4 addresses arrive on an IPv6 socket as ::ffff:a.b.c.d. Compared, shown and sent to
         // as IPv4.
@@ -591,6 +581,10 @@ namespace midipatchbay
         std::vector<std::thread> Threads{};
         std::atomic<bool> Closing{ false };
 
+        // Set when a receive thread stopped on its own, so the port is opened again on the next
+        // change rather than kept as if it were still listening.
+        std::atomic<bool> ReceiveFailed{ false };
+
         // Replaced whole when the connections on the port change, so a receive thread works on
         // the list it took.
         std::atomic<std::shared_ptr<std::vector<winrt::com_ptr<Connection>> const>> Listeners{};
@@ -610,6 +604,9 @@ namespace midipatchbay
     private:
         bool Bind(_In_ int family, _In_ bool everyNetwork, _Out_ int& error) noexcept;
         void ReceiveLoop(_In_ SOCKET handle) noexcept;
+
+        // On a receive thread that has to stop. Shows the connections on this port as failed.
+        void ReportReceiveStopped() noexcept;
 
         // Set to stop every receive thread at once.
         wil::unique_event_nothrow m_stop{};
@@ -857,7 +854,14 @@ namespace midipatchbay
 
             while (position < wordCount)
             {
-                position += UmpWords(messages[position]);
+                auto const length = midiapp::UmpMessageFacts::WordCount(messages[position]);
+
+                if (length == 0)
+                {
+                    return FALSE;
+                }
+
+                position += length;
             }
 
             return position == wordCount ? TRUE : FALSE;
@@ -895,9 +899,9 @@ namespace midipatchbay
 
                     while (position < wordCount)
                     {
-                        auto const length = UmpWords(messages[position]);
+                        auto const length = midiapp::UmpMessageFacts::WordCount(messages[position]);
 
-                        if (position + length > wordCount)
+                        if (length == 0 || position + length > wordCount)
                         {
                             break;
                         }
@@ -2279,6 +2283,30 @@ namespace midipatchbay
         Sockets.clear();
     }
 
+    void OscHub::Port::ReportReceiveStopped() noexcept
+    {
+        if (Closing)
+        {
+            return;
+        }
+
+        ReceiveFailed = true;
+
+        MIDIAPP_LOG_WARNING(L"An OSC port stopped receiving.");
+
+        try
+        {
+            if (auto const listeners = Listeners.load())
+            {
+                for (auto const& connection : *listeners)
+                {
+                    connection->SetListening(OscListenState::Failed, false, Number, Owner);
+                }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show that an OSC port stopped receiving.")
+    }
+
     _Use_decl_annotations_
     void OscHub::Port::ReceiveLoop(SOCKET handle) noexcept
     {
@@ -2291,6 +2319,8 @@ namespace midipatchbay
 
             if (!readable || ::WSAEventSelect(handle, readable.get(), FD_READ) == SOCKET_ERROR)
             {
+                LOG_WIN32(::WSAGetLastError());
+                ReportReceiveStopped();
                 return;
             }
 
@@ -2300,9 +2330,18 @@ namespace midipatchbay
             {
                 HANDLE const handles[2]{ m_stop.get(), readable.get() };
 
-                if (::WaitForMultipleObjects(2, handles, FALSE, INFINITE) != WAIT_OBJECT_0 + 1)
+                auto const waited = ::WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+
+                if (waited == WAIT_OBJECT_0)
                 {
                     break;
+                }
+
+                if (waited != WAIT_OBJECT_0 + 1)
+                {
+                    LOG_LAST_ERROR();
+                    ReportReceiveStopped();
+                    return;
                 }
 
                 // Everything that's waiting, until there's nothing left.
@@ -2329,32 +2368,40 @@ namespace midipatchbay
                         }
 
                         // Anything else and the socket is no use.
+                        LOG_WIN32(error);
+                        ReportReceiveStopped();
                         return;
                     }
 
-                    // Read the clock first, as close to arrival as there is.
-                    auto clock = ReadClock();
-                    auto const arrival = clock.Ticks;
-
-                    auto const listeners = Listeners.load();
-
-                    if (listeners == nullptr || received <= 0 || static_cast<size_t>(received) > osc::MaximumPacketBytes)
+                    // One packet that can't be handed on is dropped; the port keeps listening.
+                    try
                     {
-                        continue;
-                    }
+                        // Read the clock first, as close to arrival as there is.
+                        auto clock = ReadClock();
+                        auto const arrival = clock.Ticks;
 
-                    auto const sender = Normalized(from);
+                        auto const listeners = Listeners.load();
 
-                    for (auto const& connection : *listeners)
-                    {
-                        connection->Receive(buffer.get(), static_cast<size_t>(received), sender, arrival, clock);
+                        if (listeners == nullptr || received <= 0 || static_cast<size_t>(received) > osc::MaximumPacketBytes)
+                        {
+                            continue;
+                        }
+
+                        auto const sender = Normalized(from);
+
+                        for (auto const& connection : *listeners)
+                        {
+                            connection->Receive(buffer.get(), static_cast<size_t>(received), sender, arrival, clock);
+                        }
                     }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to hand on an OSC packet.")
                 }
             }
         }
-        catch (...)
-        {
-        }
+        MIDIAPP_CATCH_AND_LOG(L"The OSC receive thread stopped.")
+
+        // Nothing when the port is closing, which is the only expected way here.
+        ReportReceiveStopped();
     }
 
     OscHub& OscHub::Current() noexcept
@@ -2441,7 +2488,7 @@ namespace midipatchbay
                 auto const everyNetwork = want.EveryNetwork && allowed;
                 auto& port = m_ports[number];
 
-                auto const usable = port != nullptr &&
+                auto const usable = port != nullptr && !port->ReceiveFailed &&
                     (port->State == OscListenState::EveryNetwork || port->State == OscListenState::ThisPcOnly);
 
                 // Opened again when it has to change, and when it couldn't open before.
@@ -2470,7 +2517,7 @@ namespace midipatchbay
 
             AdvertiseLocked();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open the OSC ports.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the OSC ports.")
     }
 
     void OscHub::AdvertiseLocked() noexcept
@@ -2498,7 +2545,7 @@ namespace midipatchbay
 
                 for (auto const& [number, port] : m_ports)
                 {
-                    if (port->State != OscListenState::EveryNetwork)
+                    if (port->State != OscListenState::EveryNetwork || port->ReceiveFailed)
                     {
                         continue;
                     }
@@ -2541,7 +2588,7 @@ namespace midipatchbay
 
             OscDiscovery::Current().Advertise(std::move(wanted));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to advertise the OSC connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to advertise the OSC connections.")
     }
 
     _Use_decl_annotations_
@@ -2620,7 +2667,7 @@ namespace midipatchbay
 
                 if (!connection->Start())
                 {
-                    MIDI_PATCHBAY_LOG_WARNING(L"Unable to start an OSC connection.");
+                    MIDIAPP_LOG_WARNING(L"Unable to start an OSC connection.");
                     continue;
                 }
 
@@ -2642,7 +2689,7 @@ namespace midipatchbay
 
             ApplyPortsLocked();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set up the OSC connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the OSC connections.")
 
         for (auto const& connection : stopping)
         {
@@ -2687,7 +2734,7 @@ namespace midipatchbay
             stopping.swap(m_connections);
             m_configured.clear();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the OSC connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the OSC connections.")
 
         // Not under the lock: see Configure.
         for (auto const& [id, connection] : stopping)
@@ -2808,7 +2855,7 @@ namespace midipatchbay
                 AdvertiseLocked();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read Windows Firewall.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read Windows Firewall.")
     }
 
     midiapp::firewall::FirewallState OscHub::Firewall() const noexcept

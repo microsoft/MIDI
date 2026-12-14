@@ -245,22 +245,68 @@ namespace winrt::midisequencer::implementation
             provenance.DigitalSourceType = ::midisequencer::SuggestDigitalSourceType(m_doc);
             m_doc.Provenance = std::move(provenance);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to fill in who made the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in who made the sequence.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnSequenceInfoClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void MainWindow::ShowSequenceInfo(
+        xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
     {
-        ShowSequenceInfo();
-    }
-
-    void MainWindow::ShowSequenceInfo()
-    {
-        [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
+        try
         {
+            ShowSequenceInfoImpl(root, std::move(context), complete);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
             try
             {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandFailed(L"CommandFailedSequenceInfo", L"Starting the sequence information dialog threw."));
+            }
+            CATCH_LOG()
+        }
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowSequenceInfoImpl(
+        xaml::XamlRoot const& root, std::optional<seq::CommandContext> context, seq::CommandCompletion complete)
+    {
+        [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root,
+            std::optional<seq::CommandContext> context, seq::CommandCompletion complete) -> winrt::fire_and_forget
+        {
+            bool applying{ false };
+            try
+            {
+                auto const check = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context]
+                    (seq::DialogContextScope scope = seq::DialogContextScope::DocumentVersion)
+                {
+                    auto window = weak.get();
+                    if (!window || window->m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                    auto host = weakRoot.get();
+                    if (context) { return window->CheckDialogCommandContext(*context, host, scope); }
+                    return host != nullptr && host.Content() != nullptr ? seq::CommandDone() :
+                        seq::CommandNotAvailable(seq::CommandShellMessageKey);
+                };
+                auto applicable = check();
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto strong = weak.get();
+                if (!strong) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
+                controls::ContentDialog dialog{};
+                auto ended = std::make_shared<bool>(false);
+                auto const dismiss = [weakDialog = winrt::make_weak(dialog), complete, ended](seq::CommandResult result) noexcept
+                {
+                    if (std::exchange(*ended, true)) { return; }
+                    try
+                    {
+                        if (auto open = weakDialog.get()) { open.Hide(); }
+                    }
+                    CATCH_LOG()
+                    try { complete(std::move(result)); }
+                    CATCH_LOG()
+                };
                 auto const& doc = strong->m_doc;
+                auto const song = strong->m_document.Id();
                 auto const profile = ::midiapp::LoadAuthorProfile();
                 auto const toolName = std::wstring{ res::GetString(L"AppDisplayName") };
                 auto const start = doc.Provenance.value_or(::midiapp::StartProvenance(profile, toolName));
@@ -293,7 +339,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const item : Licenses)
                 {
-                    license.Items().Append(winrt::box_value(winrt::hstring{ item }));
+                    midiapp::AppendChoice(license.Items(), winrt::hstring{ item });
                 }
 
                 license.Text(winrt::hstring{ start.License });
@@ -316,12 +362,22 @@ namespace winrt::midisequencer::implementation
                 controls::Button fill{};
                 fill.Content(winrt::box_value(res::GetString(L"FillInYourInfo")));
                 controls::ToolTipService::SetToolTip(fill, winrt::box_value(res::GetString(L"FillInYourInfoTip")));
-                fill.Click([author, organization, website, license, profile](auto&&, auto&&)
+                fill.Click([author, organization, website, license, profile, dismiss, ended](auto&&, auto&&) noexcept
                 {
-                    author.Text(winrt::hstring{ profile.Name });
-                    organization.Text(winrt::hstring{ profile.Organization });
-                    website.Text(winrt::hstring{ profile.Url });
-                    license.Text(winrt::hstring{ profile.License });
+                    if (*ended) { return; }
+                    try
+                    {
+                        author.Text(winrt::hstring{ profile.Name });
+                        organization.Text(winrt::hstring{ profile.Organization });
+                        website.Text(winrt::hstring{ profile.Url });
+                        license.Text(winrt::hstring{ profile.License });
+                    }
+                    catch (...)
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        try { dismiss(seq::CommandFailed(L"CommandFailedSequenceInfo", L"Filling the author information threw.")); }
+                        CATCH_LOG()
+                    }
                 });
                 profileRow.Children().Append(fill);
 
@@ -361,7 +417,7 @@ namespace winrt::midisequencer::implementation
                     }
 
                     sourceValues.emplace_back(choice.Value);
-                    source.Items().Append(winrt::box_value(winrt::hstring{ label }));
+                    midiapp::AppendChoice(source.Items(), winrt::hstring{ label });
                 }
 
                 // A term this build doesn't know stays as the file wrote it.
@@ -369,7 +425,7 @@ namespace winrt::midisequencer::implementation
                 {
                     selectedSource = static_cast<int32_t>(sourceValues.size());
                     sourceValues.push_back(current);
-                    source.Items().Append(winrt::box_value(res::FormatString(L"SourceAsWrittenFormat", ::midiapp::SanitizeProvenanceText(current, 64))));
+                    midiapp::AppendChoice(source.Items(), res::FormatString(L"SourceAsWrittenFormat", ::midiapp::SanitizeProvenanceText(current, 64)));
                 }
 
                 source.SelectedIndex(selectedSource);
@@ -384,7 +440,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = 0; i < std::size(OversightChoices); ++i)
                 {
-                    involvement.Items().Append(winrt::box_value(res::GetString(OversightChoices[i].Key)));
+                    midiapp::AppendChoice(involvement.Items(), res::GetString(OversightChoices[i].Key));
 
                     if (start.HumanOversightLevel == OversightChoices[i].Value)
                     {
@@ -407,11 +463,18 @@ namespace winrt::midisequencer::implementation
                 };
 
                 showAi(source);
-                source.SelectionChanged([showAi](foundation::IInspectable const& sender, auto&&)
+                source.SelectionChanged([showAi, dismiss, ended](foundation::IInspectable const& sender, auto&&) noexcept
                 {
-                    if (auto const list = sender.try_as<controls::ComboBox>())
+                    if (*ended) { return; }
+                    try
                     {
-                        showAi(list);
+                        if (auto const list = sender.try_as<controls::ComboBox>()) { showAi(list); }
+                    }
+                    catch (...)
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        try { dismiss(seq::CommandFailed(L"CommandFailedSequenceInfo", L"Updating the source information fields threw.")); }
+                        CATCH_LOG()
                     }
                 });
 
@@ -522,8 +585,7 @@ namespace winrt::midisequencer::implementation
                 scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
                 scroller.Padding(xaml::Thickness{ 0, 0, 12, 0 });
 
-                controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
+                dialog.XamlRoot(root);
                 dialog.Title(winrt::box_value(res::GetString(L"SequenceInfoTitle")));
                 dialog.Content(scroller);
                 dialog.PrimaryButtonText(res::GetString(L"SequenceInfoSave"));
@@ -533,16 +595,64 @@ namespace winrt::midisequencer::implementation
                 dialog.Resources().Insert(winrt::box_value(L"ContentDialogMaxWidth"), winrt::box_value(InfoDialogWidth + 80.0));
 
                 // A web page has to be one people can open safely, so anything else stops the save.
-                dialog.PrimaryButtonClick([website, badWebsite](auto&&, controls::ContentDialogButtonClickEventArgs const& args)
+                dialog.PrimaryButtonClick([website, badWebsite, dismiss, ended](auto&&, controls::ContentDialogButtonClickEventArgs const& args) noexcept
                 {
-                    std::wstring const url{ website.Text() };
-                    auto const bad = !url.empty() && !::midiapp::IsSafeWebLink(url);
-                    badWebsite.Visibility(bad ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-                    args.Cancel(bad);
+                    try
+                    {
+                        if (*ended) { args.Cancel(true); return; }
+                        std::wstring const url{ website.Text() };
+                        auto const bad = !url.empty() && !::midiapp::IsSafeWebLink(url);
+                        badWebsite.Visibility(bad ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+                        args.Cancel(bad);
+                    }
+                    catch (...)
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        try { args.Cancel(true); }
+                        CATCH_LOG()
+                        try { dismiss(seq::CommandFailed(L"CommandFailedSequenceInfo", L"Checking the website field threw.")); }
+                        CATCH_LOG()
+                    }
                 });
-
-                if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary)
+                auto closed = strong->Closed(winrt::auto_revoke, [dismiss](auto&&, auto&&) noexcept
                 {
+                    try { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); }
+                    CATCH_LOG()
+                });
+                xaml::FrameworkElement::Unloaded_revoker unloaded{};
+                if (auto content = root.Content().try_as<xaml::FrameworkElement>())
+                {
+                    unloaded = content.Unloaded(winrt::auto_revoke, [weak, dismiss](auto&&, auto&&) noexcept
+                    {
+                        try
+                        {
+                            auto window = weak.get();
+                            dismiss(!window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                                seq::CommandStale(seq::StaleReason::ObjectGone));
+                        }
+                        CATCH_LOG()
+                    });
+                    if (context) { dialog.RequestedTheme(content.ActualTheme()); }
+                }
+                applicable = check();
+                if (*ended) { co_return; }
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                strong = nullptr;
+                auto const answer = co_await dialog.ShowAsync();
+                applicable = check(seq::DialogContextScope::Document);
+                if (std::exchange(*ended, true)) { co_return; }
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                if (answer != controls::ContentDialogResult::Primary)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                    co_return;
+                }
+                strong = weak.get();
+                if (!strong) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
+
+                if (!context && !strong->StillApplies(L"provenance.sequenceInfo", seq::EditPreconditions{ .Document = song }))
+                {
+                    complete(seq::CommandStale(seq::StaleReason::DocumentChanged));
                     co_return;
                 }
 
@@ -579,6 +689,18 @@ namespace winrt::midisequencer::implementation
 
                 auto newName = sanitize(name.Text(), ::midiapp::MaximumProvenanceNameLength);
                 auto newCopyright = sanitize(copyright.Text(), ::midiapp::MaximumProvenanceNameLength);
+                auto const undoName = std::wstring{ res::GetString(L"UndoSequenceInfo") };
+                auto done = seq::CommandDone(undoName);
+                std::optional<::midiapp::AuthorProfile> savedProfile{};
+                auto const rememberValue = remember.IsChecked();
+                if (rememberValue && rememberValue.Value())
+                {
+                    savedProfile.emplace();
+                    savedProfile->Name = provenance.Author;
+                    savedProfile->Organization = provenance.Organization;
+                    savedProfile->Url = provenance.Url;
+                    savedProfile->License = provenance.License;
+                }
 
                 ::midisequencer::ChangeList changes{};
                 changes.push_back(std::make_unique<::midisequencer::SnapshotChange<std::wstring>>(
@@ -588,23 +710,44 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(std::make_unique<::midisequencer::SnapshotChange<std::optional<::midiapp::ContentProvenance>>>(
                     [](::midisequencer::Sequence& sequence) { return &sequence.Provenance; }, now.Provenance, provenance, sizeof(::midiapp::ContentProvenance) * 2));
 
+                applicable = check(seq::DialogContextScope::Document);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                applying = true;
                 now.Name = std::move(newName);
                 now.Copyright = std::move(newCopyright);
                 now.Provenance = std::move(provenance);
 
-                if (remember.IsChecked() && remember.IsChecked().Value())
+                if (savedProfile)
                 {
-                    ::midiapp::AuthorProfile saved{};
-                    saved.Name = now.Provenance->Author;
-                    saved.Organization = now.Provenance->Organization;
-                    saved.Url = now.Provenance->Url;
-                    saved.License = now.Provenance->License;
-                    ::midiapp::SaveAuthorProfile(saved);
+                    ::midiapp::SaveAuthorProfile(*savedProfile);
                 }
 
-                strong->Commit(std::wstring{ res::GetString(L"UndoSequenceInfo") }, std::move(changes));
+                if (!strong->Commit(undoName, std::move(changes)))
+                {
+                    auto refused = seq::CommandFailed(L"CommandFailedSequenceInfo", L"The sequence information edit was refused.");
+                    refused.MessageShown = true;
+                    complete(std::move(refused));
+                    co_return;
+                }
+                complete(std::move(done));
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the sequence info.")
-        }(get_strong());
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                try
+                {
+                    auto result = seq::CommandFailed(L"CommandFailedSequenceInfo", L"Showing or applying sequence information threw.");
+                    if (!applying)
+                    {
+                        auto window = weak.get();
+                        auto current = !window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                            (context ? window->CheckDialogCommandContext(*context, root, seq::DialogContextScope::Document) : seq::CommandDone());
+                        if (!current.IsDone()) { result = std::move(current); }
+                    }
+                    complete(std::move(result));
+                }
+                CATCH_LOG()
+            }
+        }(get_weak(), root, std::move(context), std::move(complete));
     }
 }

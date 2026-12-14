@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <deque>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace midipatchbay
@@ -143,6 +144,9 @@ namespace midipatchbay
     };
 
     WatchedKind ClassifyWatched(_In_ uint32_t word0) noexcept;
+
+    // Human channel number (1 to 16), or no channel for a non-channel-voice packet.
+    std::optional<uint8_t> WatchedChannel(_In_ WatchedMessage const& message) noexcept;
 
     // "20903C64 00000000", the way the Monitor shows the words.
     std::wstring FormatWatchedWords(

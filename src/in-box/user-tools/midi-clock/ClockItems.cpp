@@ -184,7 +184,7 @@ namespace winrt::midiclock::implementation
 
             RaisePropertyChanged(L"TileAccessibleName");
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to update a clock tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update a clock tile.")
     }
 
     void ClockItem::RefreshTimingText() noexcept
@@ -209,7 +209,7 @@ namespace winrt::midiclock::implementation
                 RaisePropertyChanged(L"TimingVisibility");
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to update the timing line on a clock tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the timing line on a clock tile.")
     }
 
     _Use_decl_annotations_

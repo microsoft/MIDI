@@ -219,23 +219,6 @@ namespace winrt::midisequencer::implementation
             {
                 if (auto strong = weak.get()) { strong->OnHeaderCanvasReleased(pinned, true); }
             });
-
-            auto const launcher = pinned ? m_pinnedLauncherCanvas : m_scrollLauncherCanvas;
-
-            launcher.PointerMoved([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherMoved(pinned, args); }
-            });
-
-            launcher.PointerReleased([weak, pinned](auto&&, auto&&)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherReleased(pinned, false); }
-            });
-
-            launcher.PointerCaptureLost([weak, pinned](auto&&, auto&&)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherReleased(pinned, true); }
-            });
         }
 
         m_dragScrollTimer = xaml::DispatcherTimer{};
@@ -246,6 +229,28 @@ namespace winrt::midisequencer::implementation
         });
 
         SetCursor(EditorSplitter(), InputSystemCursorShape::SizeNorthSouth);
+    }
+
+    // A clip dragged from a launcher slot. The launcher canvases are made in MakeArrangeCanvas.
+    _Use_decl_annotations_
+    void MainWindow::HookLauncherDrag(canvasXaml::CanvasControl const& launcher, bool pinned)
+    {
+        auto weak = get_weak();
+
+        launcher.PointerMoved([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+        {
+            if (auto strong = weak.get()) { strong->OnLauncherMoved(pinned, args); }
+        });
+
+        launcher.PointerReleased([weak, pinned](auto&&, auto&&)
+        {
+            if (auto strong = weak.get()) { strong->OnLauncherReleased(pinned, false); }
+        });
+
+        launcher.PointerCaptureLost([weak, pinned](auto&&, auto&&)
+        {
+            if (auto strong = weak.get()) { strong->OnLauncherReleased(pinned, true); }
+        });
     }
 
     void MainWindow::ApplyArrangeColumns() noexcept
@@ -320,7 +325,7 @@ namespace winrt::midisequencer::implementation
 
             ApplyArrangeColumns();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to resize a column.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize a column.")
     }
 
     _Use_decl_annotations_
@@ -342,7 +347,7 @@ namespace winrt::midisequencer::implementation
             Highlight(splitter, true);
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start resizing a column.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start resizing a column.")
     }
 
     _Use_decl_annotations_
@@ -359,7 +364,7 @@ namespace winrt::midisequencer::implementation
             SetColumnWidth(m_columnDragHeader, m_columnDragStartWidth + (x - m_columnDragStartX), false);
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to resize a column.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize a column.")
     }
 
     _Use_decl_annotations_
@@ -387,7 +392,7 @@ namespace winrt::midisequencer::implementation
                 seq::AppSettings::Current().LauncherWidth(m_launcherWidth);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish resizing a column.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish resizing a column.")
     }
 
     // ---------------------------------------------------------------- the rows
@@ -407,6 +412,15 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetColumnSpan(grip, static_cast<int32_t>(std::max<uint32_t>(1, header.ColumnDefinitions().Size())));
         SetCursor(grip, InputSystemCursorShape::SizeNorthSouth);
         controls::ToolTipService::SetToolTip(grip, winrt::box_value(res::GetString(L"RowGripTip")));
+        AttachStatusHints(grip, [weak = get_weak(), document = m_document.Id()](auto const&)
+        {
+            auto window = weak.get();
+            if (!window || window->m_document.Id() != document) { return seq::status::Hints{}; }
+            return seq::status::Hints{
+                seq::status::Gesture(L"ActionHintDrag", L"ActionHintRowHeight"),
+                seq::status::Gesture(L"ActionHintDoubleClick", L"ActionHintResetRowHeight")
+            };
+        });
 
         auto weak = get_weak();
         auto const tempo = row.Kind == seq::ArrangeRowKind::Tempo;
@@ -443,7 +457,7 @@ namespace winrt::midisequencer::implementation
                 // Not a press on the header, so it doesn't start dragging the track.
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start resizing a row.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start resizing a row.")
         });
 
         // A double click puts the row back to its standard height.
@@ -514,7 +528,7 @@ namespace winrt::midisequencer::implementation
                 OnHeaderMoved(pinned, args);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to resize a row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize a row.")
     }
 
     _Use_decl_annotations_
@@ -547,7 +561,7 @@ namespace winrt::midisequencer::implementation
                 FinishTrackDrag(!canceled);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish resizing a row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish resizing a row.")
     }
 
     void MainWindow::RelayoutRows() noexcept
@@ -589,7 +603,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to lay out the rows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the rows.")
     }
 
     _Use_decl_annotations_
@@ -614,7 +628,7 @@ namespace winrt::midisequencer::implementation
                 RebuildLayout();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the height of tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the height of tracks.")
     }
 
     void MainWindow::KeepViewChange() noexcept
@@ -635,7 +649,7 @@ namespace winrt::midisequencer::implementation
                 m_autosaveTimer.Start();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to keep a change to the view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep a change to the view.")
     }
 
     // ---------------------------------------------------------------- selecting tracks
@@ -739,7 +753,7 @@ namespace winrt::midisequencer::implementation
             FollowSelectionInInspector();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select tracks.")
     }
 
     void MainWindow::RefreshHeaderBackgrounds() noexcept
@@ -791,7 +805,7 @@ namespace winrt::midisequencer::implementation
 
             // Not handled: a click still selects the track, and a double click still opens it.
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start dragging a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start dragging a track.")
     }
 
     _Use_decl_annotations_
@@ -851,7 +865,7 @@ namespace winrt::midisequencer::implementation
             UpdateTrackDrop(m_dragPoint);
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag a track.")
     }
 
     _Use_decl_annotations_
@@ -1047,7 +1061,7 @@ namespace winrt::midisequencer::implementation
 
             m_dropBox.Visibility(drag.Valid && box != nullptr ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show where a track would go.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where a track would go.")
     }
 
     _Use_decl_annotations_
@@ -1093,7 +1107,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
 
             if (!seq::MoveTracks(m_doc, drag.TrackIds, drag.FolderId, drag.BeforeId))
             {
@@ -1110,10 +1124,10 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(std::move(before), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(before)));
             Commit(std::wstring{ res::GetString(L"UndoMoveTrack") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move tracks.")
     }
 
     // ---------------------------------------------------------------- dragging clips
@@ -1193,7 +1207,7 @@ namespace winrt::midisequencer::implementation
 
             (pinned ? m_pinnedLauncherCanvas : m_scrollLauncherCanvas).CapturePointer(args.Pointer());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start dragging a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start dragging a clip.")
     }
 
     _Use_decl_annotations_
@@ -1228,7 +1242,7 @@ namespace winrt::midisequencer::implementation
             UpdateClipDrop(m_dragPoint, m_dragCopy, m_dragKeepTrack);
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag a clip.")
     }
 
     _Use_decl_annotations_
@@ -1359,7 +1373,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show where a clip would go.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where a clip would go.")
     }
 
     _Use_decl_annotations_
@@ -1400,7 +1414,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const& view = drag.View;
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto target = seq::FindTrack(m_doc, view.ToTrackId);
             auto source = seq::FindTrack(m_doc, drag.FromTrackId);
 
@@ -1432,6 +1446,9 @@ namespace winrt::midisequencer::implementation
                     }
 
                     placed.Length = source->Timeline[drag.FromPlacement].Length;
+
+                    // A move is the same placement, wherever it goes (PlacementIdentity.h).
+                    placed.RuntimeId = source->Timeline[drag.FromPlacement].RuntimeId;
                     source->Timeline.erase(source->Timeline.begin() + static_cast<ptrdiff_t>(drag.FromPlacement));
                 }
                 else if (!drag.FromLauncher && source != nullptr && drag.FromPlacement < source->Timeline.size())
@@ -1446,7 +1463,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = target->Timeline.size(); i-- > 0;)
                 {
-                    if (target->Timeline[i] == placed)
+                    if (target->Timeline[i] == placed && target->Timeline[i].RuntimeId == placed.RuntimeId)
                     {
                         m_selectedPlacement = i;
                         break;
@@ -1454,7 +1471,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 seq::ChangeList changes{};
-                changes.push_back(seq::MakeTracksChange(std::move(before), m_doc.Tracks));
+                changes.push_back(TracksChange(std::move(before)));
                 Commit(undoName, std::move(changes));
                 return;
             }
@@ -1482,7 +1499,7 @@ namespace winrt::midisequencer::implementation
             target->Slots[view.ToSlot] = view.ClipId;
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(std::move(before), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(before)));
 
             // A clip the slot held, and nothing else uses, goes with it.
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
@@ -1499,7 +1516,7 @@ namespace winrt::midisequencer::implementation
             m_selectedSlot = view.ToSlot;
             Commit(undoName, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move a clip.")
     }
 
     void MainWindow::StartDragScroll() noexcept
@@ -1599,7 +1616,7 @@ namespace winrt::midisequencer::implementation
                 UpdateClipDrop(m_dragPoint, m_dragCopy, m_dragKeepTrack);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll while dragging.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll while dragging.")
     }
 
     // ---------------------------------------------------------------- tags
@@ -1686,7 +1703,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick up a tag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick up a tag.")
     }
 
     _Use_decl_annotations_
@@ -1722,7 +1739,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag a tag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag a tag.")
     }
 
     void MainWindow::FinishTagDrag() noexcept
@@ -1763,7 +1780,7 @@ namespace winrt::midisequencer::implementation
                 edited[index].Tick = drag.Tick;
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move a tag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move a tag.")
     }
 
     _Use_decl_annotations_

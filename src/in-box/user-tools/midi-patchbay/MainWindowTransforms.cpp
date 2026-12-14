@@ -111,7 +111,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the mappings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the mappings.")
     }
 
     void MainWindow::CommitTransformMaps() noexcept
@@ -129,7 +129,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to collect the mapping tables.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to collect the mapping tables.")
     }
 
     void MainWindow::BuildTransformSections() noexcept
@@ -141,17 +141,14 @@ namespace winrt::midipatchbay::implementation
             switch (m_editingKind)
             {
             case patchbay::BlockKind::Velocity:
-                BuildValueScaleSection();
                 BuildVelocitySection();
                 break;
 
             case patchbay::BlockKind::Aftertouch:
-                BuildValueScaleSection();
                 content.Children().Append(Card(BuildAftertouchSection()));
                 break;
 
             case patchbay::BlockKind::ControlChangeValue:
-                BuildValueScaleSection();
                 content.Children().Append(Card(BuildControlValueSection()));
                 break;
 
@@ -163,60 +160,7 @@ namespace winrt::midipatchbay::implementation
             ApplyValueScale();
             RefreshVelocityEnabledState();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the step's sections.")
-    }
-
-    // First, for the kinds that show values as numbers, because it decides how every value below
-    // it is read and typed.
-    void MainWindow::BuildValueScaleSection() noexcept
-    {
-        try
-        {
-            auto weak = get_weak();
-
-            controls::StackPanel body{};
-            body.Spacing(4);
-
-            controls::RadioButtons scale{};
-
-            scale.Header(winrt::box_value(resources::GetString(L"TransformValueScale")));
-            scale.MaxColumns(2);
-
-            scale.Items().Append(winrt::box_value(resources::GetString(L"TransformValueScaleSevenBit")));
-            scale.Items().Append(winrt::box_value(resources::GetString(L"TransformValueScalePercent")));
-
-            scale.SelectedIndex(m_editingTransform.Scale == patchbay::ValueScale::Percent ? 1 : 0);
-
-            scale.SelectionChanged([weak](foundation::IInspectable const& sender, auto&&)
-                {
-                    auto s = weak.get();
-
-                    if (s == nullptr || s->m_applyingValueScale)
-                    {
-                        return;
-                    }
-
-                    auto const list = sender.try_as<controls::RadioButtons>();
-
-                    if (list == nullptr || list.SelectedIndex() < 0)
-                    {
-                        return;
-                    }
-
-                    s->m_editingTransform.Scale = list.SelectedIndex() == 1
-                        ? patchbay::ValueScale::Percent
-                        : patchbay::ValueScale::SevenBit;
-
-                    s->ApplyValueScale();
-                    s->UpdateBlockSummary();
-                });
-
-            body.Children().Append(scale);
-            body.Children().Append(HeadingHint(resources::GetString(L"TransformValueScaleHint")));
-
-            BlockDialogContent().Children().Append(Card(body));
-        }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the value scale section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the step's sections.")
     }
 
     void MainWindow::BuildVelocitySection() noexcept
@@ -276,7 +220,7 @@ namespace winrt::midipatchbay::implementation
             addCurveOption(resources::GetString(L"TransformCurveFixed"), patchbay::VelocityCurve::Fixed);
 
             m_fixedVelocityBox = SmallNumberBox(0, 127, patchbay::DisplayFromHundredths(
-                m_editingTransform.FixedVelocityHundredths, m_editingTransform.Scale));
+                m_editingTransform.FixedVelocityHundredths, patchbay::ShownScale(), patchbay::ShownDecimals()));
 
             m_fixedVelocityBox.Header(winrt::box_value(resources::GetString(L"TransformFixedVelocity")));
             m_fixedVelocityBox.Margin(xaml::ThicknessHelper::FromLengths(28, 0, 0, 0));
@@ -292,7 +236,7 @@ namespace winrt::midipatchbay::implementation
                     }
 
                     s->m_editingTransform.FixedVelocityHundredths =
-                        patchbay::HundredthsFromDisplay(args.NewValue(), s->m_editingTransform.Scale);
+                        patchbay::HundredthsFromDisplay(args.NewValue(), patchbay::ShownScale());
 
                     s->UpdateBlockSummary();
                 });
@@ -334,7 +278,7 @@ namespace winrt::midipatchbay::implementation
                     auto box = SmallNumberBox(0, 127, patchbay::DisplayFromHundredths(
                         isLow ? m_editingTransform.MinimumVelocityHundredths
                               : m_editingTransform.MaximumVelocityHundredths,
-                        m_editingTransform.Scale));
+                        patchbay::ShownScale(), patchbay::ShownDecimals()));
 
                     box.Header(winrt::box_value(header));
 
@@ -348,7 +292,7 @@ namespace winrt::midipatchbay::implementation
                             }
 
                             auto const value = patchbay::HundredthsFromDisplay(
-                                args.NewValue(), s->m_editingTransform.Scale);
+                                args.NewValue(), patchbay::ShownScale());
 
                             if (isLow)
                             {
@@ -385,7 +329,7 @@ namespace winrt::midipatchbay::implementation
 
             BlockDialogContent().Children().Append(Card(body));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the velocity section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the velocity section.")
     }
 
     void MainWindow::ApplyValueScale() noexcept
@@ -395,18 +339,19 @@ namespace winrt::midipatchbay::implementation
             m_applyingValueScale = true;
             auto const done = wil::scope_exit([this]() { m_applyingValueScale = false; });
 
-            auto const scale = m_editingTransform.Scale;
+            auto const scale = patchbay::ShownScale();
+            auto const decimals = patchbay::ShownDecimals();
             auto const isPercent = scale == patchbay::ValueScale::Percent;
 
             numbers::DecimalFormatter formatter{};
 
             formatter.IntegerDigits(1);
-            formatter.FractionDigits(isPercent ? 2 : 0);
+            formatter.FractionDigits(decimals);
             formatter.IsGrouped(false);
 
             // The maximum has to move before the value does. A 127 sitting in a box that is about
             // to top out at 100 would otherwise be clamped on the way past.
-            auto const applyBox = [&formatter, isPercent, scale](controls::NumberBox const& box, int32_t hundredths)
+            auto const applyBox = [&formatter, isPercent, scale, decimals](controls::NumberBox const& box, int32_t hundredths)
                 {
                     if (box == nullptr)
                     {
@@ -415,7 +360,7 @@ namespace winrt::midipatchbay::implementation
 
                     box.NumberFormatter(formatter);
                     box.Maximum(isPercent ? 100.0 : 127.0);
-                    box.Value(patchbay::DisplayFromHundredths(hundredths, scale));
+                    box.Value(patchbay::DisplayFromHundredths(hundredths, scale, decimals));
                 };
 
             applyBox(m_fixedVelocityBox, m_editingTransform.FixedVelocityHundredths);
@@ -430,7 +375,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the value scale.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the value scale.")
     }
 
     void MainWindow::RefreshVelocityEnabledState() noexcept
@@ -462,7 +407,7 @@ namespace winrt::midipatchbay::implementation
                 m_maximumVelocityBox.IsEnabled(rangeEnabled);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the velocity controls.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the velocity controls.")
     }
 
     void MainWindow::DrawVelocityCurve() noexcept
@@ -480,7 +425,7 @@ namespace winrt::midipatchbay::implementation
             DrawCurve(m_velocityCurveCanvas, CurvePreviewSize,
                 [&preview](double unit) { return preview.ShapeUnit(unit); });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw the velocity curve.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the velocity curve.")
     }
 
     xaml::UIElement MainWindow::BuildAftertouchSection() noexcept
@@ -534,7 +479,7 @@ namespace winrt::midipatchbay::implementation
 
             body.Children().Append(layout);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the aftertouch section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the aftertouch section.")
 
         return body;
     }
@@ -601,7 +546,7 @@ namespace winrt::midipatchbay::implementation
 
             body.Children().Append(add);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the controller value section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the controller value section.")
 
         return body;
     }
@@ -739,7 +684,7 @@ namespace winrt::midipatchbay::implementation
             // New boxes need the number format and the top of the range for the current scale.
             ApplyValueScale();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the controller values.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the controller values.")
     }
 
     void MainWindow::DrawShapePreviews() noexcept
@@ -775,7 +720,7 @@ namespace winrt::midipatchbay::implementation
                     [&shape](double unit) { return shape.ShapeUnit(unit); });
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw the value previews.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the value previews.")
     }
 
     _Use_decl_annotations_
@@ -804,9 +749,9 @@ namespace winrt::midipatchbay::implementation
             box.Header(winrt::box_value(resources::GetString(L"TransformShapeCurve")));
             box.MinWidth(160);
 
-            box.Items().Append(winrt::box_value(resources::GetString(L"TransformShapeCurveLinear")));
-            box.Items().Append(winrt::box_value(resources::GetString(L"TransformShapeCurveSlowRise")));
-            box.Items().Append(winrt::box_value(resources::GetString(L"TransformShapeCurveFastRise")));
+            ::midiapp::AppendChoice(box.Items(), resources::GetString(L"TransformShapeCurveLinear"));
+            ::midiapp::AppendChoice(box.Items(), resources::GetString(L"TransformShapeCurveSlowRise"));
+            ::midiapp::AppendChoice(box.Items(), resources::GetString(L"TransformShapeCurveFastRise"));
 
             auto const* shape = EditingShape(which);
             box.SelectedIndex(shape != nullptr ? static_cast<int32_t>(shape->Curve) : 0);
@@ -840,7 +785,7 @@ namespace winrt::midipatchbay::implementation
                     s->UpdateBlockSummary();
                 });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a curve picker.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a curve picker.")
 
         return box;
     }
@@ -879,7 +824,7 @@ namespace winrt::midipatchbay::implementation
             check.Checked([setInvert](auto&&, auto&&) { setInvert(true); });
             check.Unchecked([setInvert](auto&&, auto&&) { setInvert(false); });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build an invert box.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build an invert box.")
 
         return check;
     }
@@ -894,7 +839,7 @@ namespace winrt::midipatchbay::implementation
             auto* shape = EditingShape(which);
 
             box = SmallNumberBox(0, 127, shape != nullptr
-                ? patchbay::DisplayFromHundredths(FieldOf(*shape, field), m_editingTransform.Scale)
+                ? patchbay::DisplayFromHundredths(FieldOf(*shape, field), patchbay::ShownScale(), patchbay::ShownDecimals())
                 : 0.0);
 
             box.Header(winrt::box_value(resources::GetString(ShapeFieldHeader(field))));
@@ -913,7 +858,7 @@ namespace winrt::midipatchbay::implementation
                     if (auto* target = s->EditingShape(which))
                     {
                         FieldOf(*target, field) =
-                            patchbay::HundredthsFromDisplay(args.NewValue(), s->m_editingTransform.Scale);
+                            patchbay::HundredthsFromDisplay(args.NewValue(), patchbay::ShownScale());
 
                         s->UpdateBlockSummary();
                     }
@@ -921,7 +866,7 @@ namespace winrt::midipatchbay::implementation
 
             m_shapeRangeBoxes.push_back(ShapeRangeBoxEntry{ box, which, field });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a range box.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a range box.")
 
         return box;
     }
@@ -957,7 +902,7 @@ namespace winrt::midipatchbay::implementation
                 ShowStatus(resources::GetString(L"TransformTestFailed"), controls::InfoBarSeverity::Warning);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to play the test note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play the test note.")
     }
 
     _Use_decl_annotations_
@@ -1018,6 +963,6 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to find where a test note plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find where a test note plays.")
     }
 }

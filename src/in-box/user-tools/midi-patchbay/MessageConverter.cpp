@@ -10,6 +10,9 @@
 #include "MessageConverter.h"
 #include "LogicSteps.h"
 
+// Shared with the other tools, in midi-app-shared. Plain C++.
+#include "UmpMessageFacts.h"
+
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -21,7 +24,6 @@ namespace midipatchbay
         constexpr uint32_t TypeSystem = 0x1;
         constexpr uint32_t TypeMidi1 = 0x2;
         constexpr uint32_t TypeMidi2 = 0x4;
-        constexpr uint32_t TypeStream = 0xF;
 
         constexpr uint8_t StatusRegistered = 0x2;
         constexpr uint8_t StatusAssignable = 0x3;
@@ -509,7 +511,7 @@ namespace midipatchbay
             }
 
             auto const word = words[0];
-            auto const type = word >> 28;
+            auto const type = midiapp::UmpMessageFacts::MessageType(word);
 
             // Clock, start, continue and stop: one word, with a group and nothing else.
             if (type == TypeSystem)
@@ -608,13 +610,6 @@ namespace midipatchbay
             auto const number = ConverterInputHasNumber(in.Input) ? in.Number : uint8_t{ 0 };
 
             return ((static_cast<size_t>(in.Input) * 16 + in.Group) * 16 + in.Channel) * 128 + number;
-        }
-
-        uint8_t WordsForType(_In_ uint32_t firstWord) noexcept
-        {
-            constexpr uint8_t sizes[16] = { 1, 1, 1, 2, 2, 4, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4 };
-
-            return sizes[(firstWord >> 28) & 0x0F];
         }
 
         uint8_t NextProgram(
@@ -770,17 +765,16 @@ namespace midipatchbay
             case ControllerMessageKind::Words:
             {
                 auto const count = to.WordCount;
-                auto const type = to.Words[0] >> 28;
 
                 // One whole message with a group, which it takes from the message it replaces.
-                if (letGo || count < 1 || count > MaximumControllerWords || count != WordsForType(to.Words[0]) ||
-                    type == 0x0 || type == TypeStream)
+                if (letGo || count < 1 || count > MaximumControllerWords || count != midiapp::UmpMessageFacts::WordCount(to.Words[0]) ||
+                    !midiapp::UmpMessageFacts::HasGroup(to.Words[0]))
                 {
                     return 0;
                 }
 
                 std::copy_n(to.Words.begin(), count, out);
-                out[0] = (out[0] & ~0x0F000000u) | (static_cast<uint32_t>(group) << 24);
+                out[0] = midiapp::UmpMessageFacts::WithGroupIndex(out[0], group);
                 return count;
             }
 

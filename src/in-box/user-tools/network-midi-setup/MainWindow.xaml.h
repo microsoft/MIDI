@@ -248,8 +248,8 @@ namespace winrt::midinetworksetup::implementation
 
         // Reads what the transport is running with and puts it in the boxes. The boxes raise
         // ValueChanged when they are filled in, so m_loadingTransportSettings suppresses the
-        // write-back that would otherwise follow.
-        void LoadTransportSettings() noexcept;
+        // write-back that would otherwise follow. The read runs on the thread pool.
+        winrt::fire_and_forget LoadTransportSettingsAsync() noexcept;
         void QueueTransportSettingsWrite() noexcept;
         void FlushPendingTransportSettingsWrite() noexcept;
         winrt::fire_and_forget ApplyTransportSettingsAsync() noexcept;
@@ -579,6 +579,8 @@ namespace winrt::midinetworksetup::implementation
         bool m_loaded{ false };
         bool m_closing{ false };
         bool m_loadingTransportSettings{ false };
+        bool m_transportSettingsApplyInFlight{ false };
+        bool m_transportSettingsApplyAgain{ false };
 
         // The defaults are appended to the description text once, so a later reload does not
         // append them a second time.

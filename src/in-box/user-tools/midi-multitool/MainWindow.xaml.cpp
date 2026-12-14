@@ -62,17 +62,17 @@ namespace winrt::midimultitool::implementation
             LoadSessionControls();
 
             // A page that fails to build leaves the rest of the app working.
-            try { BuildTempoPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Tempo and beats page.")
-            try { BuildPitchPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Notes and pitch page.")
-            try { BuildChordsPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Chords and scales page.")
-            try { BuildTimecodePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Timecode and samples page.")
-            try { BuildMidi2Page(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 values page.")
-            try { BuildTranslatePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Translation page.")
-            try { BuildFifthsPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Circle of fifths page.")
-            try { BuildStringsPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Guitar and strings page.")
-            try { BuildChordChartPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Chord chart page.")
-            try { BuildTimePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Windows timestamps page.")
-            try { BuildHistoryPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the History page.")
+            try { BuildTempoPage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Tempo and beats page.")
+            try { BuildPitchPage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Notes and pitch page.")
+            try { BuildChordsPage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Chords and scales page.")
+            try { BuildTimecodePage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Timecode and samples page.")
+            try { BuildMidi2Page(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 values page.")
+            try { BuildTranslatePage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Translation page.")
+            try { BuildFifthsPage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Circle of fifths page.")
+            try { BuildStringsPage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Guitar and strings page.")
+            try { BuildChordChartPage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Chord chart page.")
+            try { BuildTimePage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the Windows timestamps page.")
+            try { BuildHistoryPage(); } MIDIAPP_CATCH_AND_LOG(L"Unable to build the History page.")
 
             // notes and MIDI Clock from the device the customer listens to
             m_inputHandler = m_output->ListenForInput([weak = get_weak()](::midicalc::InputMessage const& message, double seconds)
@@ -166,7 +166,7 @@ namespace winrt::midimultitool::implementation
             ShowPage(options.Page.value_or(native::AppSettings::Current().LastPage()));
             ApplyStartupOptions();
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -199,7 +199,7 @@ namespace winrt::midimultitool::implementation
 
             AlwaysOnTopToggle().IsChecked(native::AppSettings::Current().AlwaysOnTop());
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     _Use_decl_annotations_
@@ -218,6 +218,13 @@ namespace winrt::midimultitool::implementation
             FifthsPage().Visibility(page == native::MultitoolPage::Fifths ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             StringsPage().Visibility(page == native::MultitoolPage::Strings ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             ChordChartPage().Visibility(page == native::MultitoolPage::ChordChart ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+            // the table is large, so it's built the first time it's shown rather than at start-up
+            if (page == native::MultitoolPage::UmpFields)
+            {
+                BuildUmpFieldsPage();
+            }
+            UmpFieldsPage().Visibility(page == native::MultitoolPage::UmpFields ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
             if (page == native::MultitoolPage::ChordChart && m_chartStale)
             {
@@ -240,6 +247,7 @@ namespace winrt::midimultitool::implementation
             case native::MultitoolPage::Chords: item = NavChords(); title = res::GetString(L"PageChords"); break;
             case native::MultitoolPage::Timecode: item = NavTimecode(); title = res::GetString(L"PageTimecode"); break;
             case native::MultitoolPage::Midi2: item = NavMidi2(); title = res::GetString(L"PageMidi2"); break;
+            case native::MultitoolPage::UmpFields: item = NavUmpFields(); title = res::GetString(L"PageUmpFields"); break;
             case native::MultitoolPage::Translate: item = NavTranslate(); title = res::GetString(L"PageTranslate"); break;
             case native::MultitoolPage::Fifths: item = NavFifths(); title = res::GetString(L"PageFifths"); break;
             case native::MultitoolPage::Strings: item = NavStrings(); title = res::GetString(L"PageStrings"); break;
@@ -271,7 +279,7 @@ namespace winrt::midimultitool::implementation
             native::AppSettings::Current().LastPage(page);
             PageScroller().ChangeView(nullptr, 0.0, nullptr, true);
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to show the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the page.")
     }
 
     _Use_decl_annotations_
@@ -299,7 +307,7 @@ namespace winrt::midimultitool::implementation
                 ShowPage(static_cast<native::MultitoolPage>(index));
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to change pages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change pages.")
     }
 
     _Use_decl_annotations_
@@ -333,7 +341,7 @@ namespace winrt::midimultitool::implementation
             native::History::Current().Add(std::wstring{ page }, std::wstring{ label }, std::wstring{ value });
             ShowStatus(res::FormatString(L"StatusCopied", std::wstring_view{ value }));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to copy the answer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the answer.")
     }
 
     _Use_decl_annotations_
@@ -396,7 +404,7 @@ namespace winrt::midimultitool::implementation
             native::AppSettings::Current().AlwaysOnTop(checked != nullptr && checked.Value());
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -461,7 +469,7 @@ namespace winrt::midimultitool::implementation
                 extra,
                 midiapp::MakeUmpPrimerLink(res::GetString(L"UmpPrimerLink")));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to open the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the settings.")
     }
 
     void MainWindow::ApplyStartupOptions() noexcept
@@ -533,7 +541,7 @@ namespace winrt::midimultitool::implementation
                 break;
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to apply the command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the command line.")
     }
 
     _Use_decl_annotations_
@@ -583,7 +591,7 @@ namespace winrt::midimultitool::implementation
             ShowCompactButtonState();
             m_chrome.UpdateTitleBarInsets();
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to change the compact view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the compact view.")
     }
 
     void MainWindow::ShowCompactButtonState() noexcept
@@ -597,5 +605,5 @@ namespace winrt::midimultitool::implementation
             controls::ToolTipService::SetToolTip(CompactButton(), winrt::box_value(text));
             xaml::Automation::AutomationProperties::SetName(CompactButton(), text);
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to update the compact view button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the compact view button.")
     }}

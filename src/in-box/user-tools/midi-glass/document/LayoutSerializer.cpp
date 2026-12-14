@@ -1316,7 +1316,7 @@ namespace glass
             keyboard.WhiteKeyColor = ReadString(nested, KeyWhiteKeyColor);
             keyboard.BlackKeyColor = ReadString(nested, KeyBlackKeyColor);
             keyboard.PressedKeyColor = ReadString(nested, KeyPressedKeyColor);
-            keyboard.ShowNoteNames = ReadBool(nested, KeyShowNoteNames, false);
+            keyboard.ShowNoteNames = ReadBool(nested, KeyShowNoteNames, keyboard.ShowNoteNames);
             keyboard.VelocityFromKeyPosition = ReadBool(nested, KeyVelocityFromKeyPosition, false);
 
             keyboard.Unknown = CaptureUnknown(nested,
@@ -2376,7 +2376,13 @@ namespace glass
             {
                 if (control.Original != nullptr)
                 {
-                    writer.WriteArrayRaw(CanonicalJson(control.Original, writer.Depth()));
+                    auto const text = CanonicalJson(control.Original, writer.Depth());
+
+                    // nested too deeply to walk, so it isn't written back
+                    if (!text.empty())
+                    {
+                        writer.WriteArrayRaw(text);
+                    }
                 }
 
                 return;

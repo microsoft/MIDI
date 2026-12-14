@@ -244,6 +244,15 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    bool PatternEditor::CanDrawVelocityAt(Point point) const noexcept
+    {
+        if (!m_clip) { return false; }
+        auto const top = VelocityStripTop();
+        return VelocityStripHeight() > 0.0f && point.Y >= top && point.Y < top + VelocityStripHeight() &&
+            point.X >= LaneHeaderWidth - CellGap / 2.0f && StripLane() != SIZE_MAX;
+    }
+
+    _Use_decl_annotations_
     std::optional<bool> PatternEditor::PressDynamics(Point point, PatternHit const& hit, bool rightButton)
     {
         if (m_clip == nullptr)
@@ -257,7 +266,7 @@ namespace midisequencer
         {
             auto const lane = StripLane();
 
-            if (rightButton || point.X < LaneHeaderWidth - CellGap / 2.0f || lane == SIZE_MAX)
+            if (rightButton || !CanDrawVelocityAt(point))
             {
                 return false;
             }

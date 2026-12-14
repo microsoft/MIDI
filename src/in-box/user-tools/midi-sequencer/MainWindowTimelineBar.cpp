@@ -102,26 +102,27 @@ namespace winrt::midisequencer::implementation
 
             m_timelineBar.Palette(&m_palette);
 
-            // A pinch on a touch screen zooms the timeline about the pinch. A touchpad's comes as
-            // Ctrl and the wheel, which OnLaneWheel takes.
-            for (auto const& canvas : { m_rulerCanvas, m_pinnedLaneCanvas, m_scrollLaneCanvas })
-            {
-                canvas.ManipulationMode(input::ManipulationModes::Scale);
-                canvas.ManipulationDelta([weak, element = winrt::make_weak(canvas)](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
-                {
-                    auto strong = weak.get();
-                    auto target = element.get();
-
-                    if (strong && target)
-                    {
-                        strong->OnTimelinePinch(args, target);
-                    }
-                });
-            }
-
             PlaceTimelineBar();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the timeline's scroll bar.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::HookTimelinePinch(canvasXaml::CanvasControl const& canvas)
+    {
+        // A pinch on a touch screen zooms the timeline about the pinch. A touchpad's comes as
+        // Ctrl and the wheel, which OnLaneWheel takes.
+        canvas.ManipulationMode(input::ManipulationModes::Scale);
+        canvas.ManipulationDelta([weak = get_weak(), element = winrt::make_weak(canvas)](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
+        {
+            auto strong = weak.get();
+            auto target = element.get();
+
+            if (strong && target)
+            {
+                strong->OnTimelinePinch(args, target);
+            }
+        });
     }
 
     void MainWindow::PlaceTimelineBar() noexcept
@@ -148,7 +149,7 @@ namespace winrt::midisequencer::implementation
 
             m_timelineBar.Invalidate();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to place the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place the timeline's scroll bar.")
     }
 
     _Use_decl_annotations_
@@ -177,7 +178,7 @@ namespace winrt::midisequencer::implementation
     {
         auto const width = LaneWidth();
         auto const view = TimelineView();
-        auto const end = std::max<int64_t>(seq::SequenceEndTick(m_doc), m_position);
+        auto const end = std::max<int64_t>(seq::ArrangementEndTick(m_doc), m_position);
         auto const bar = static_cast<int64_t>(TicksPerFourFourBar);
 
         seq::TimelineLimits limits{};
@@ -220,7 +221,7 @@ namespace winrt::midisequencer::implementation
             UpdateScrollBars();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the timeline.")
     }
 
     _Use_decl_annotations_
@@ -237,7 +238,7 @@ namespace winrt::midisequencer::implementation
 
             SetTimelineView(seq::ZoomAbout(view, factor, anchor, TimelineLimits()));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline.")
     }
 
     void MainWindow::ZoomTimelineToFit() noexcept
@@ -245,7 +246,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const limits = TimelineLimits();
-            auto const end = static_cast<double>(seq::SequenceEndTick(m_doc));
+            auto const end = static_cast<double>(seq::ArrangementEndTick(m_doc));
 
             // The fit can be wider than the zoom-out limit would allow from here.
             auto fit = limits;
@@ -253,7 +254,7 @@ namespace winrt::midisequencer::implementation
 
             SetTimelineView(seq::FitView(0.0, end, static_cast<int64_t>(TicksPerFourFourBar), fit));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
     }
 
     void MainWindow::ZoomTimelineToSelection() noexcept
@@ -281,7 +282,7 @@ namespace winrt::midisequencer::implementation
 
             ZoomTimelineToFit();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline to the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline to the selection.")
     }
 
     _Use_decl_annotations_
@@ -306,7 +307,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline.")
     }
 
     // ---------------------------------------------------------------- what the bar shows
@@ -419,16 +420,16 @@ namespace winrt::midisequencer::implementation
         controls::ComboBox kind{};
         kind.Header(winrt::box_value(res::GetString(L"AppearanceTimelineBar")));
         kind.Width(200.0);
-        kind.Items().Append(winrt::box_value(res::GetString(L"TimelineBarOverviewItem")));
-        kind.Items().Append(winrt::box_value(res::GetString(L"TimelineBarPlainItem")));
+        midiapp::AppendChoice(kind.Items(), res::GetString(L"TimelineBarOverviewItem"));
+        midiapp::AppendChoice(kind.Items(), res::GetString(L"TimelineBarPlainItem"));
         kind.SelectedIndex(settings.TimelineOverview() ? 0 : 1);
         panel.Children().Append(kind);
 
         controls::ComboBox place{};
         place.Header(winrt::box_value(res::GetString(L"AppearanceTimelineBarPlace")));
         place.Width(200.0);
-        place.Items().Append(winrt::box_value(res::GetString(L"TimelineBarUnderItem")));
-        place.Items().Append(winrt::box_value(res::GetString(L"TimelineBarAboveItem")));
+        midiapp::AppendChoice(place.Items(), res::GetString(L"TimelineBarUnderItem"));
+        midiapp::AppendChoice(place.Items(), res::GetString(L"TimelineBarAboveItem"));
         place.SelectedIndex(settings.TimelineBarAtTop() ? 1 : 0);
         panel.Children().Append(place);
 

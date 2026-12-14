@@ -22,6 +22,7 @@
 #include "EditorItems.h"
 #include "StringResources.h"
 #include "MonitorFormat.h"
+#include "HighResolutionValueSettings.h"
 #include "GlassControl.h"
 #include "SysExPrompt.h"
 #include "SysExReview.h"
@@ -386,7 +387,7 @@ namespace winrt::midiglass::implementation
             UpdateStatusBar();
             RebuildMonitorList();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to switch between Edit and Try.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch between Edit and Try.")
     }
 
     void EditorWindow::ApplySurfaceInputMode()
@@ -649,7 +650,7 @@ namespace winrt::midiglass::implementation
                     });
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set up the surface for the current mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the surface for the current mode.")
     }
 
     _Use_decl_annotations_
@@ -778,7 +779,7 @@ namespace winrt::midiglass::implementation
                 winrt::get_self<implementation::GlassControl>(element)->SetValueDirect(value);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show incoming feedback.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show incoming feedback.")
     }
 
     // ---------------------------------------------------------------- the monitor rail
@@ -813,7 +814,7 @@ namespace winrt::midiglass::implementation
             // time is what makes the surface stutter in the middle of trying it.
             AppendMonitorItem(message);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add a line to the monitor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a line to the monitor.")
     }
 
     _Use_decl_annotations_
@@ -895,7 +896,14 @@ namespace winrt::midiglass::implementation
     {
         auto const& devices = m_editor.Document().Devices;
 
-        auto const formatted = glass::DescribeMessage(message.Words, message.WordCount);
+        auto const formatted = glass::DescribeMessage(message.Words, message.WordCount,
+            [](uint32_t raw, uint32_t maximum)
+            {
+                auto const format = ::midiapp::valuedisplay::Format();
+                auto const text = midiapp::FormatHighResolutionValue(raw, maximum, format.Scale, format.Decimals);
+                return midiapp::ShowsPercentSign(format.Scale, maximum)
+                    ? std::wstring{ resources::FormatString(L"HighResolutionPercentFormat", text) } : text;
+            });
 
         std::wstring destination{};
 
@@ -919,6 +927,12 @@ namespace winrt::midiglass::implementation
             destination);
 
         return item;
+    }
+
+    void EditorWindow::RefreshValueDisplay() noexcept
+    {
+        m_renderer.RefreshValueTexts();
+        RebuildMonitorList();
     }
 
     void EditorWindow::RebuildMonitorList()
@@ -957,7 +971,7 @@ namespace winrt::midiglass::implementation
 
             UpdateMonitorEmptyText();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rebuild the monitor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rebuild the monitor.")
     }
 
     void EditorWindow::UpdateMonitorEmptyText()
@@ -992,7 +1006,7 @@ namespace winrt::midiglass::implementation
                 MonitorEmptyText().Text(resources::GetString(L"MonitorEmptyNothingYet"));
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to describe the monitor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the monitor.")
     }
 
     _Use_decl_annotations_
@@ -1008,7 +1022,7 @@ namespace winrt::midiglass::implementation
 
             RebuildMonitorList();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the monitor filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the monitor filter.")
     }
 
     _Use_decl_annotations_
@@ -1066,6 +1080,6 @@ namespace winrt::midiglass::implementation
                 MonitorExpandButton(),
                 resources::GetString(m_monitorExpanded ? L"MonitorCollapseName" : L"MonitorExpandName"));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the size of the monitor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the size of the monitor.")
     }
 }

@@ -172,7 +172,7 @@ namespace winrt::midisettings::implementation
             // relative to what is actually here.
             RefreshOrphanedCustomizationsAsync();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to start the device watchers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the device watchers.")
     }
 
     void MainWindow::StopWatchers() noexcept
@@ -199,7 +199,7 @@ namespace winrt::midisettings::implementation
                 m_portWatcher = nullptr;
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to stop the device watchers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the device watchers.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -229,7 +229,7 @@ namespace winrt::midisettings::implementation
 
             m_healthTimer.Start();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to start the service health timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the service health timer.")
     }
 
     void MainWindow::StopHealthTimer() noexcept
@@ -242,7 +242,7 @@ namespace winrt::midisettings::implementation
                 m_healthTimer = nullptr;
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to stop the service health timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the service health timer.")
     }
 
     // A watcher created against a service that has since restarted keeps running but never
@@ -327,7 +327,7 @@ namespace winrt::midisettings::implementation
         {
             m_healthCheckInFlight = false;
 
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to check the MIDI service.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to check the MIDI service.");
         }
     }
 
@@ -347,7 +347,7 @@ namespace winrt::midisettings::implementation
                 return winrt::hstring{ found->second };
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to resolve a transport name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve a transport name.")
 
         return transportCode;
     }
@@ -389,7 +389,7 @@ namespace winrt::midisettings::implementation
         {
             m_suppressFilterHandling = false;
 
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to build the transport filter.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to build the transport filter.");
         }
     }
 
@@ -413,7 +413,7 @@ namespace winrt::midisettings::implementation
 
             RefreshEndpointList();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to apply the transport filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the transport filter.")
     }
 
     _Use_decl_annotations_
@@ -458,7 +458,7 @@ namespace winrt::midisettings::implementation
 
             return midiapp::ResolveEndpointImagePath(L"default-small.svg");
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to resolve an endpoint picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve an endpoint picture.")
 
         return {};
     }
@@ -488,7 +488,7 @@ namespace winrt::midisettings::implementation
 
             return winrt::hstring{ detail };
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to describe an endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe an endpoint.")
 
         return {};
     }
@@ -573,7 +573,7 @@ namespace winrt::midisettings::implementation
 
             ApplyViewMode();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
     }
 
     _Use_decl_annotations_
@@ -594,7 +594,7 @@ namespace winrt::midisettings::implementation
                 }
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to find the endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find the endpoint.")
 
         return nullptr;
     }

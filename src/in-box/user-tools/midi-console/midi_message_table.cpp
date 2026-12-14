@@ -22,7 +22,7 @@
 
 namespace internal = ::WindowsMidiServicesInternal;
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

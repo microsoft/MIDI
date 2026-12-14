@@ -9,9 +9,11 @@
 #include "MainWindow.xaml.h"
 
 #include "BackgroundWork.h"
+#include "DeviceListChoices.h"
 #include "MessageTranslation.h"
 #include "SequenceRender.h"
 #include "StringResources.h"
+#include "SettingsView.h"
 
 namespace res = ::midisequencer::resources;
 
@@ -178,6 +180,13 @@ namespace winrt::midisequencer::implementation
             m_engine->SetSequence(PlayableSequence());
             m_engine->Locate(m_position);
             ApplyEngineSettings();
+
+            // Record performance turned on before MIDI was ready.
+            if (auto const tap = m_performanceTap.load(); tap != nullptr)
+            {
+                m_engine->SetPerformanceTap(tap);
+            }
+
             m_engine->StartThread();
 
             m_uiQueue = DispatcherQueue();
@@ -203,7 +212,7 @@ namespace winrt::midisequencer::implementation
             // A launch or Play pressed while MIDI was starting.
             RunWaitingForMidi();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start MIDI.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start MIDI.")
     }
 
     void MainWindow::RefreshEndpoints() noexcept
@@ -321,7 +330,18 @@ namespace winrt::midisequencer::implementation
 
                     strong->RebuildHeaders();
                     strong->RefreshInspector();
+                    if (auto const settingsWindow = strong->m_settingsWindow)
+                    {
+                        settingsWindow->RebuildPages(seq::settingsids::DefaultOutputTab);
+                    }
+                    strong->CheckSettingsStatePages();
                     strong->UpdateEditorHeader();
+                    strong->ForEachClipEditorPane([](auto& pane)
+                    {
+                        pane.UpdateEditorHeader();
+                        if (pane.EditorShowsPattern()) { pane.UpdatePatternFooter(); }
+                        else if (pane.EditorShowsGenerator()) { pane.UpdateGeneratorFooter(); }
+                    });
 
                     // A pattern's or a generator's footer says where it plays.
                     if (strong->EditorShowsPattern())
@@ -347,7 +367,7 @@ namespace winrt::midisequencer::implementation
                 }
             }(get_strong());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to refresh the endpoints.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoints.")
     }
 
     winrt::fire_and_forget MainWindow::PrepareConnectionsAsync()
@@ -425,6 +445,56 @@ namespace winrt::midisequencer::implementation
                     }
 
                     listensTo[id] = 0xFFFF;
+                }
+
+                // The keyboard whose keys set live transpose, and what Set transpose source's
+                // Learn waits on (MainWindowTransposeSource.cpp). Record from off in Studio setup
+                // leaves them out, as it does a track's source.
+                if (auto const transpose = TransposeSourceInUse(); transpose.IsOn())
+                {
+                    if (auto const id = m_directory->ResolveId(transpose.Endpoint); !id.empty())
+                    {
+                        if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                        {
+                            sources.push_back(id);
+                        }
+
+                        auto& groups = listensTo[id];
+                        groups = static_cast<uint16_t>(groups | (transpose.Group >= 0 ? (1u << (transpose.Group & 0x0F)) : AnySourceGroups(transpose.Endpoint)));
+                    }
+                }
+
+                for (auto const& id : TransposeLearnSources())
+                {
+                    if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                    {
+                        sources.push_back(id);
+                    }
+
+                    listensTo[id] = 0xFFFF;
+                }
+
+                // What controller Learn waits on, and the devices whose controllers move generators'
+                // settings, on the group each was learned on (MainWindowLiveControls.cpp).
+                for (auto const& id : ControllerLearnSources())
+                {
+                    if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                    {
+                        sources.push_back(id);
+                    }
+
+                    listensTo[id] = 0xFFFF;
+                }
+
+                for (auto const& [id, group] : LiveControlSources())
+                {
+                    if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                    {
+                        sources.push_back(id);
+                    }
+
+                    auto& groups = listensTo[id];
+                    groups = static_cast<uint16_t>(groups | (1u << (group & 0x0F)));
                 }
 
                 // The Key and chords row's own chords, when Play chords is on (MainWindowHarmony.cpp).
@@ -532,13 +602,13 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::ApplyEngineSettings() noexcept
+    seq::CommandResult MainWindow::ApplyEngineSettings() noexcept
     {
         try
         {
             if (m_engine == nullptr)
             {
-                return;
+                return seq::CommandDone();
             }
 
             auto const& settings = seq::AppSettings::Current();
@@ -596,24 +666,41 @@ namespace winrt::midisequencer::implementation
             }
 
             m_engine->SetSettings(engine);
+            m_engine->SetTransposeSettings(settings.TransposeSource().Playing);
             m_engine->SetFollowing(settings.FollowClock().IsOn());
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply the playback settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the playback settings.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Applying the playback settings threw.");
     }
 
     // ---------------------------------------------------------------- the transport
 
     _Use_decl_annotations_
-    void MainWindow::Play(int64_t fromTick) noexcept
+    void MainWindow::Play(int64_t fromTick, seq::CommandCompletion complete) noexcept
     {
         try
         {
             if (m_engine == nullptr)
             {
                 // MIDI is still starting: it plays from here once it has.
-                WaitForMidi([weak = get_weak(), fromTick]()
+                WaitForMidi([weak = get_weak(), fromTick, document = m_document.Id(), complete]()
                 {
-                    if (auto strong = weak.get()) { strong->Play(fromTick); }
+                    if (auto strong = weak.get(); strong != nullptr && !strong->m_closing)
+                    {
+                        if (document == strong->m_document.Id())
+                        {
+                            strong->Play(fromTick, complete);
+                        }
+                        else
+                        {
+                            complete(seq::CommandStale(seq::StaleReason::DocumentChanged));
+                        }
+                    }
+                    else
+                    {
+                        complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    }
                 });
                 UpdateTransport();
                 return;
@@ -627,6 +714,7 @@ namespace winrt::midisequencer::implementation
                 auto const& follow = seq::AppSettings::Current().FollowClock();
                 ShowMessage(res::FormatString(L"FollowPlayWaitsFormat", follow.EndpointName.empty() ? follow.EndpointId : follow.EndpointName));
                 UpdateTransport();
+                complete(seq::CommandNotAvailable(L"CommandNotAvailableFollowingClock"));
                 return;
             }
 
@@ -635,24 +723,28 @@ namespace winrt::midisequencer::implementation
 
             StartFrames();
             UpdateTransport();
+            complete(seq::CommandDone());
+            return;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play.")
+        complete(seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting playback threw."));
     }
 
-    void MainWindow::Stop() noexcept
+    seq::CommandResult MainWindow::Stop() noexcept
     {
         try
         {
+            auto recorded = seq::CommandDone();
             if (m_recording)
             {
-                StopRecording();
+                recorded = StopRecording();
             }
 
             FinishSlotRecording(SlotTakeEnd::Stopped);
 
             if (m_engine == nullptr)
             {
-                return;
+                return recorded;
             }
 
             if (!m_engine->IsPlaying())
@@ -660,21 +752,32 @@ namespace winrt::midisequencer::implementation
                 // Stop when already stopped goes back to the start.
                 SetPosition(0);
                 ScrollToTick(0);
-                return;
+                return recorded;
             }
 
             m_position = m_engine->PositionTick();
             m_engine->Stop();
 
+            // An effect a screen reader turned on ends with the music (MainWindowEffects.cpp).
+            ReleaseEffects(seq::EffectSource::Latch);
+
             // Writing from the mixer ends with the music.
             CommitMixerEdit();
+
+            // A controller's moves while playing become one step (MainWindowLiveControls.cpp).
+            CommitLiveControlEdit();
+
+            // A performance state picked for the next bar is recalled now (MainWindowPerformanceStates.cpp).
+            WatchStateRecalls();
 
             // What each track will play when playback starts again.
             RefreshLaunchViews();
             UpdateLeds();
             InvalidateEditor();
+            return recorded;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to stop.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Stopping playback threw.");
     }
 
     void MainWindow::Silence() noexcept
@@ -730,11 +833,11 @@ namespace winrt::midisequencer::implementation
             RefreshLaunchViews();
             ShowMessage(res::GetString(L"Silenced"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to silence the devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to silence the devices.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetPosition(int64_t tick) noexcept
+    seq::CommandResult MainWindow::SetPosition(int64_t tick) noexcept
     {
         try
         {
@@ -755,8 +858,10 @@ namespace winrt::midisequencer::implementation
             UpdatePlayhead();
             InvalidateArrange();
             InvalidateEditor();
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the playhead.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the playhead.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Moving the playhead threw.");
     }
 
     void MainWindow::UpdateTransport() noexcept
@@ -791,8 +896,14 @@ namespace winrt::midisequencer::implementation
             auto const on = seq::AppSettings::Current().MetronomeEnabled();
             MetronomeToggle().IsChecked(on);
             ColorMetronome();
+            UpdateLiveTransposeButton();
+            UpdateStageView();
+
+            // A setlist's song waiting for Stop, and the transpose a setlist's song starts with
+            // again after Stop (MainWindowSetlist.cpp).
+            SetlistTransportChanged();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the transport.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the transport.")
     }
 
     _Use_decl_annotations_
@@ -805,22 +916,26 @@ namespace winrt::midisequencer::implementation
             seq::TempoMap const tempo{ m_doc.Tempo };
             TimeText().Text(winrt::hstring{ FormatTime(tempo.SecondsAtTick(tick)) });
 
-            auto const bpm = tempo.BeatsPerMinuteAtTick(tick);
+            auto const bpm = TempoNow(tick);
             TempoText().Text(winrt::hstring{ std::format(L"{:.2f}", bpm) });
 
             auto const& meter = seq::MeterAtTick(m_doc.Meter, tick);
             MeterText().Text(winrt::hstring{ std::format(L"{}/{}", meter.Numerator, meter.Denominator) });
+            UpdateLiveTempoDisplay();
 
             UpdateLeds();
             UpdateLaneChips(tick);
             UpdateMixer(tick);
+
+            // Each frame while playing, and when the playhead moves while stopped.
+            UpdateStageView();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the displays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the displays.")
     }
 
     // ---------------------------------------------------------------- recording
 
-    void MainWindow::StartRecording() noexcept
+    seq::CommandResult MainWindow::StartRecording() noexcept
     {
         try
         {
@@ -828,14 +943,14 @@ namespace winrt::midisequencer::implementation
             {
                 ShowMessage(res::GetString(L"MidiNotReady"));
                 RecordButton().IsChecked(false);
-                return;
+                return seq::CommandNotAvailable(L"MidiNotReady");
             }
 
             if (m_armed.empty())
             {
                 ShowMessage(res::GetString(L"RecordNothingArmed"));
                 RecordButton().IsChecked(false);
-                return;
+                return seq::CommandNotAvailable(L"RecordNothingArmed");
             }
 
             auto const start = m_engine->IsPlaying() ? m_engine->PositionTick() : m_position;
@@ -870,17 +985,19 @@ namespace winrt::midisequencer::implementation
 
             StartFrames();
             UpdateTransport();
+            return seq::CommandDone();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start recording.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start recording.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting recording threw.");
     }
 
-    void MainWindow::StopRecording() noexcept
+    seq::CommandResult MainWindow::StopRecording() noexcept
     {
         try
         {
             if (!m_recording)
             {
-                return;
+                return seq::CommandDone();
             }
 
             m_recording = false;
@@ -908,7 +1025,8 @@ namespace winrt::midisequencer::implementation
             m_recordingPreviewTrackId.clear();
 
             seq::ChangeList changes{};
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
+            auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);
             size_t notes{ 0 };
 
             for (auto& [trackId, take] : takes)
@@ -949,14 +1067,19 @@ namespace winrt::midisequencer::implementation
             {
                 ShowMessage(res::GetString(L"RecordedNothing"));
                 InvalidateArrange();
-                return;
+                return seq::CommandDone();
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
-            Commit(std::wstring{ res::GetString(L"UndoRecord") }, std::move(changes));
+            changes.push_back(TracksChange(before));
+            if (!Commit(std::wstring{ res::GetString(L"UndoRecord") }, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The recording was refused.");
+            }
             ShowMessage(res::FormatString(L"RecordedFormat", notes));
+            return seq::CommandDoneWithAdditions(std::wstring{ res::GetString(L"UndoRecord") }, objectsBefore, m_doc);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish recording.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish recording.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Finishing recording threw.");
     }
 
     // ---------------------------------------------------------------- recording into a slot
@@ -1041,7 +1164,7 @@ namespace winrt::midisequencer::implementation
             UpdateTransport();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start recording into the slot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start recording into the slot.")
     }
 
     std::optional<seq::SlotRecording> MainWindow::SlotRecordingView() const
@@ -1157,7 +1280,7 @@ namespace winrt::midisequencer::implementation
                 RecordingStatusText().Text(res::FormatString(L"SlotRecordingStatusFormat", name, sceneText, bar, bars));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the recording.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the recording.")
     }
 
     _Use_decl_annotations_
@@ -1272,7 +1395,7 @@ namespace winrt::midisequencer::implementation
 
             // One undo step for the take: the clip, and the slot that holds it.
             seq::Sequence before{};
-            before.Tracks = m_doc.Tracks;
+            before.Tracks = TracksBeforeEdit();
 
             if (auto slotTrack = seq::FindTrack(before, take.TrackId); slotTrack != nullptr)
             {
@@ -1281,8 +1404,11 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
-            changes.push_back(seq::MakeTracksChange(std::move(before.Tracks), m_doc.Tracks));
-            Commit(std::wstring{ res::GetString(L"UndoRecordIntoSlot") }, std::move(changes));
+            changes.push_back(TracksChange(std::move(before.Tracks)));
+            if (!Commit(std::wstring{ res::GetString(L"UndoRecordIntoSlot") }, std::move(changes)))
+            {
+                return;
+            }
 
             if (m_engine != nullptr && m_engine->IsPlaying() && how != SlotTakeEnd::Stopped && !take.LaunchQueued)
             {
@@ -1293,7 +1419,7 @@ namespace winrt::midisequencer::implementation
             UpdateTransport();
             ShowMessage(res::FormatString(L"RecordedIntoSlotFormat", clip.Notes.size(), take.Scene + 1));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish recording into the slot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish recording into the slot.")
     }
 
     _Use_decl_annotations_
@@ -1324,14 +1450,33 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
+            // Set transpose source's Learn, then the keys that set live transpose: neither plays,
+            // records or reaches an arpeggiator (MainWindowTransposeSource.cpp).
+            if (HearTransposeLearn(endpointId, words, wordCount) || HearTransposeSource(endpointId, timestamp, words, wordCount))
+            {
+                return;
+            }
+
+            // Controller Learn, then the controllers that move generators' settings
+            // (MainWindowLiveControls.cpp): neither plays nor records.
+            if (HearControllerLearn(endpointId, words, wordCount) || HearLiveControls(endpointId, words, wordCount))
+            {
+                return;
+            }
+
             // A note field waiting for a key (MainWindowNoteField.cpp). The key still plays on.
             HearNoteListen(endpointId, words, wordCount);
+
+            // Keep played notes in (MainWindowKeepNotes.cpp): the key and chord a note lands in,
+            // asked of the engine before the input lock.
+            auto const harmony = PlayedHarmonyFor(timestamp, words, wordCount);
+            auto const* const playedHarmony = harmony.has_value() ? &*harmony : nullptr;
 
             // Keys for arpeggiators go to the engine. A track whose arpeggiator is playing them
             // doesn't echo or record them: it plays, and records, the arpeggiator's notes.
             std::vector<std::wstring> arpeggiated{};
 
-            for (auto& id : FeedArpeggiators(endpointId, words, wordCount))
+            for (auto& id : FeedArpeggiators(endpointId, words, wordCount, playedHarmony))
             {
                 if (m_engine != nullptr && m_engine->IsArpeggiating(id))
                 {
@@ -1342,13 +1487,11 @@ namespace winrt::midisequencer::implementation
             auto const tick = m_engine != nullptr && m_recording ? m_engine->TickAtTime(timestamp) : -1;
             auto const slotTick = m_engine != nullptr && m_slotRecording ? m_engine->UnwrappedTickAtTime(timestamp) : -1;
 
-            auto const note = EchoNoteOf(words, wordCount);
-
             std::scoped_lock guard{ m_inputLock };
 
             // Forgets a key the track echoed, now let go, sending the note-off it echoed it with
             // when asked.
-            auto const letGo = [&](std::wstring const& trackId, bool send)
+            auto const letGo = [&](std::wstring const& trackId, uint32_t key, bool send)
             {
                 auto const notes = m_echoedNotes.find(trackId);
 
@@ -1357,11 +1500,12 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                if (auto const off = notes->second.Offs.find(note->Key); off != notes->second.Offs.end())
+                if (auto const off = notes->second.Offs.find(key); off != notes->second.Offs.end())
                 {
                     if (send)
                     {
                         SendNow(notes->second.Destination, off->second.data(), OffWordCount(off->second));
+                        TapPerformance(trackId, notes->second.Destination, off->second.data(), OffWordCount(off->second));
                     }
 
                     notes->second.Offs.erase(off);
@@ -1380,12 +1524,25 @@ namespace winrt::midisequencer::implementation
                     continue;
                 }
 
+                // The note as this track keeps it: what's echoed, recorded and kept for Capture.
+                // A key let go while another key holds the note it went to sends nothing.
+                std::array<uint32_t, 4> kept{};
+                std::copy_n(words, wordCount, kept.begin());
+
+                if (!seq::KeepPlayedNote(m_echoKeepers, route.TrackId, route.Keep, route.Transposes, playedHarmony, kept.data(), wordCount))
+                {
+                    continue;
+                }
+
+                auto const* const played = kept.data();
+                auto const note = EchoNoteOf(played, wordCount);
+
                 if (std::find(arpeggiated.begin(), arpeggiated.end(), route.TrackId) != arpeggiated.end())
                 {
                     // A key echoed before the track's arpeggiator took over still gets its note-off.
                     if (note.has_value() && !note->On)
                     {
-                        letGo(route.TrackId, true);
+                        letGo(route.TrackId, note->Key, true);
                     }
 
                     continue;
@@ -1393,7 +1550,8 @@ namespace winrt::midisequencer::implementation
 
                 if (route.Echo)
                 {
-                    SendNow(route.Destination, words, wordCount);
+                    SendNow(route.Destination, played, wordCount);
+                    TapPerformance(route.TrackId, route.Destination, played, wordCount);
 
                     if (note.has_value() && note->On)
                     {
@@ -1409,7 +1567,7 @@ namespace winrt::midisequencer::implementation
                     }
                     else if (note.has_value())
                     {
-                        letGo(route.TrackId, false);
+                        letGo(route.TrackId, note->Key, false);
                     }
                 }
 
@@ -1417,7 +1575,7 @@ namespace winrt::midisequencer::implementation
                 {
                     if (auto take = m_takes.find(route.TrackId); take != m_takes.end())
                     {
-                        take->second.Add(tick, words, wordCount);
+                        take->second.Add(tick, played, wordCount);
                     }
                 }
 
@@ -1425,7 +1583,7 @@ namespace winrt::midisequencer::implementation
                 if (slotTick >= 0 && m_slotInput.has_value() && m_slotInput->TrackId == route.TrackId &&
                     slotTick >= m_slotInput->Start - SlotEarlyTicks && slotTick < m_slotInput->Start + m_slotInput->Length)
                 {
-                    m_slotInput->Take.Add(slotTick, words, wordCount);
+                    m_slotInput->Take.Add(slotTick, played, wordCount);
                 }
 
                 auto& heard = m_heard[route.TrackId];
@@ -1433,7 +1591,7 @@ namespace winrt::midisequencer::implementation
                 HeardMessage message{};
                 message.Timestamp = timestamp;
                 message.WordCount = wordCount;
-                std::copy_n(words, wordCount, message.Words.begin());
+                std::copy_n(played, wordCount, message.Words.begin());
                 heard.push_back(message);
 
                 auto const frequency = static_cast<double>(midi2::MidiClock::TimestampFrequency());
@@ -1528,12 +1686,15 @@ namespace winrt::midisequencer::implementation
             UpdateTransport();
             UpdateClockStatus();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to follow the other device's transport.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to follow the other device's transport.")
     }
 
     void MainWindow::UpdateEchoRoutes() noexcept
     {
         UpdateArpeggiatorRoutes();
+        UpdateTransposeRoute();
+        UpdateLiveControlRoutes();
+        UpdateKeepingNotes();
 
         try
         {
@@ -1552,6 +1713,8 @@ namespace winrt::midisequencer::implementation
                 route.Filter = FilterFor(track.Source);
                 route.Destination = track.Destination;
                 route.Echo = track.Source.Echo && !track.Destination.Endpoint.IsEmpty();
+                route.Keep = track.Source.KeepNotes;
+                route.Transposes = track.Transpose;
 
                 if (!route.SourceId.empty())
                 {
@@ -1566,6 +1729,13 @@ namespace winrt::midisequencer::implementation
             {
                 std::scoped_lock guard{ m_inputLock };
                 m_echoRoutes = std::move(routes);
+
+                // A track no longer armed forgets what its keys were moved to: the note-offs below
+                // end what they started.
+                std::erase_if(m_echoKeepers, [this](auto const& keeper)
+                {
+                    return std::none_of(m_echoRoutes.begin(), m_echoRoutes.end(), [&](EchoRoute const& route) { return route.TrackId == keeper.first; });
+                });
 
                 for (auto it = m_heard.begin(); it != m_heard.end();)
                 {
@@ -1589,6 +1759,7 @@ namespace winrt::midisequencer::implementation
                         }
 
                         offs.emplace_back(notes.Destination, off->second);
+                        TapPerformance(it->first, notes.Destination, off->second.data(), OffWordCount(off->second));
                         off = notes.Offs.erase(off);
                     }
 
@@ -1601,7 +1772,7 @@ namespace winrt::midisequencer::implementation
                 SendNow(destination, off.data(), OffWordCount(off));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update what's echoed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update what's echoed.")
     }
 
     _Use_decl_annotations_
@@ -1680,7 +1851,7 @@ namespace winrt::midisequencer::implementation
 
             SendNow(track->Destination, words, 2);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a note.")
     }
 
     _Use_decl_annotations_
@@ -1762,7 +1933,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::GetString(L"KeyboardNotFound"));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
     }
 
     seq::LaunchQuantize MainWindow::LaunchQuantize() const noexcept
@@ -1964,20 +2135,36 @@ namespace winrt::midisequencer::implementation
         onlyRecording.IsChecked(settings.MetronomeOnlyWhileRecording());
         panel.Children().Append(onlyRecording);
 
-        endpoint.SelectionChanged([weak, endpoint, group](auto&&, auto&&)
+        endpoint.SelectionChanged([weak, endpoint, group, current](auto&&, auto&&)
         {
-            auto strong = weak.get();
-            auto const choice = endpoint.SelectedItem().try_as<winrt::midisequencer::DeviceChoice>();
-
-            if (!strong || choice == nullptr)
+            try
             {
-                return;
-            }
+                auto strong = weak.get();
+                auto const item = endpoint.SelectedItem();
 
-            seq::AppSettings::Current().MetronomeEndpoint(std::wstring{ choice.EndpointDeviceId() }, std::wstring{ choice.DisplayName() });
-            strong->FillGroupCombo(group, false, seq::EndpointRef{ std::wstring{ choice.DisplayName() }, std::wstring{ choice.EndpointDeviceId() } }, 0, false);
-            strong->ApplyEngineSettings();
-            strong->PrepareConnectionsAsync();
+                if (!strong || item == nullptr)
+                {
+                    return;
+                }
+
+                // The entry for a saved device that isn't here means the saved one. None is saved
+                // by its name with no id, as it always has been.
+                auto chosen = seq::EndpointFromChoice(item, current);
+
+                if (chosen.IsEmpty())
+                {
+                    chosen.Name = std::wstring{ midiapp::ChoiceDisplayName(item) };
+                }
+
+                seq::AppSettings::Current().MetronomeEndpoint(chosen.Id, chosen.Name);
+                strong->FillGroupCombo(group, false, chosen, 0, false);
+                strong->ApplyEngineSettings();
+                strong->PrepareConnectionsAsync();
+
+                // Studio setup shows which device the metronome plays on.
+                strong->CheckSettingsStatePages();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the metronome's device.")
         });
 
         group.SelectionChanged([weak, group](auto&&, auto&&)
@@ -1989,6 +2176,7 @@ namespace winrt::midisequencer::implementation
             {
                 seq::AppSettings::Current().MetronomeGroup(static_cast<uint8_t>(std::clamp(choice.Value(), 0, 15)));
                 strong->ApplyEngineSettings();
+                strong->CheckSettingsStatePages();
             }
         });
 
@@ -2024,47 +2212,50 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnGoToStartClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        SetPosition(0);
-        ScrollToTick(0);
+        auto const invocation = InvokeApplicationCommand(L"transport.goToStart", commandkit::Source::Button);
+        if (invocation->Result && invocation->Result->IsDone()) { ScrollToTick(0); }
     }
 
     _Use_decl_annotations_
     void MainWindow::OnPlayClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        if (PlayButton().IsChecked().GetBoolean())
-        {
-            Play(m_position);
-        }
-        else
-        {
-            Stop();
-        }
+        InvokeApplicationCommand(L"transport.playStop", commandkit::Source::Button,
+            seq::ApplicationCommandArguments{ .On = PlayButton().IsChecked().GetBoolean() });
     }
 
     _Use_decl_annotations_
     void MainWindow::OnStopClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        Stop();
+        InvokeApplicationCommand(L"transport.stop", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
     void MainWindow::OnRecordClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        if (RecordButton().IsChecked().GetBoolean())
-        {
-            StartRecording();
-        }
-        else
-        {
-            StopRecording();
-        }
+        InvokeApplicationCommand(L"record.record", commandkit::Source::Button,
+            seq::ApplicationCommandArguments{ .On = RecordButton().IsChecked().GetBoolean() });
+        UpdateTransport();
     }
 
     _Use_decl_annotations_
     void MainWindow::OnLoopClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        ApplyEngineSettings();
-        InvalidateArrange();
+        InvokeApplicationCommand(L"tempo.loop", commandkit::Source::Button,
+            seq::ApplicationCommandArguments{ .On = LoopToggle().IsChecked().GetBoolean() });
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::SetLoop(bool on) noexcept
+    {
+        try
+        {
+            LoopToggle().IsChecked(on);
+            auto result = ApplyEngineSettings();
+            InvalidateArrange();
+            return result;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change looping.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Changing looping threw.");
     }
 
     _Use_decl_annotations_
@@ -2074,6 +2265,9 @@ namespace winrt::midisequencer::implementation
         ApplyEngineSettings();
         PrepareConnectionsAsync();
         UpdateTransport();
+
+        // Studio setup shows the metronome's device while it's on.
+        CheckSettingsStatePages();
     }
 
     _Use_decl_annotations_
@@ -2083,17 +2277,7 @@ namespace winrt::midisequencer::implementation
         {
             ShowMetronomeFlyout();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the metronome settings.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnClockClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            ShowClockDialog();
-        }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clock settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the metronome settings.")
     }
 
     _Use_decl_annotations_
@@ -2119,6 +2303,7 @@ namespace winrt::midisequencer::implementation
             auto const ticks = static_cast<uint32_t>(seq::SnapChoices[static_cast<size_t>(index)].Ticks);
             seq::AppSettings::Current().SnapTicks(ticks);
             m_roll.SetSnap(ticks);
+            ForEachClipEditorPane([ticks](auto& pane) { pane.m_roll.SetSnap(ticks); pane.UpdateEditorHeader(); });
 
             if (!m_editorClipId.empty())
             {
@@ -2129,6 +2314,11 @@ namespace winrt::midisequencer::implementation
 
     _Use_decl_annotations_
     void MainWindow::OnCaptureClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        InvokeApplicationCommand(L"record.capture", commandkit::Source::Button);
+    }
+
+    seq::CommandResult MainWindow::CapturePlayed() noexcept
     {
         try
         {
@@ -2146,7 +2336,8 @@ namespace winrt::midisequencer::implementation
             auto const ticksPerSecond = bpm / 60.0 * static_cast<double>(seq::TicksPerQuarterNote);
 
             seq::ChangeList changes{};
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
+            auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);
             size_t notes{ 0 };
 
             for (auto& [trackId, messages] : heard)
@@ -2216,14 +2407,19 @@ namespace winrt::midisequencer::implementation
             if (changes.empty())
             {
                 ShowMessage(res::GetString(L"CaptureNothing"));
-                return;
+                return seq::CommandNotAvailable(L"CaptureNothing");
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
-            Commit(std::wstring{ res::GetString(L"UndoCapture") }, std::move(changes));
+            changes.push_back(TracksChange(before));
+            if (!Commit(std::wstring{ res::GetString(L"UndoCapture") }, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The captured clips were refused.");
+            }
             ShowMessage(res::FormatString(L"CapturedFormat", notes));
+            return seq::CommandDoneWithAdditions(std::wstring{ res::GetString(L"UndoCapture") }, objectsBefore, m_doc);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to capture what was played.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to capture what was played.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Capturing the played messages threw.");
     }
 
     _Use_decl_annotations_
@@ -2262,7 +2458,7 @@ namespace winrt::midisequencer::implementation
                 });
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start drawing frames.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start drawing frames.")
     }
 
     void MainWindow::StopFrames() noexcept

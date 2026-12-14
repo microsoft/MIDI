@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 namespace winrt::midisequencer::implementation
 {
@@ -118,25 +119,97 @@ namespace winrt::midisequencer::implementation
             controls::Grid::SetColumnSpan(surface, columns);
             surface.Margin(margin);
         }
+
+        void UseAutoHeightPlateSurface(_In_ controls::Grid const& host,
+            _In_ themeengine::PlateLayer const& layer, _In_ int32_t columns, _In_ xaml::Thickness const& margin)
+        {
+            auto const surface = layer.Surface().as<canvasXaml::CanvasControl>();
+            uint32_t index{};
+            THROW_HR_IF(E_UNEXPECTED, !host.Children().IndexOf(surface, index));
+            host.Children().RemoveAt(index);
+            controls::Canvas overlay;
+            overlay.IsHitTestVisible(false);
+            automation::AutomationProperties::SetAccessibilityView(overlay, automation::Peers::AccessibilityView::Raw);
+            SpanAll(overlay, columns, margin);
+            surface.Margin({});
+            controls::Grid bounds;
+            bounds.Children().Append(surface);
+            overlay.Children().Append(bounds);
+            host.Children().InsertAt(index, overlay);
+
+            // Canvas measures to zero. A plate's previous explicit size must not hold an Auto row open.
+            // The inner Grid gives KeepWholePixels a slot independent of the plate's explicit size.
+            auto const fit = [weak = winrt::make_weak(overlay), box = winrt::make_weak(bounds)]() noexcept
+            {
+                try
+                {
+                    auto const parent = weak.get();
+                    auto const target = box.get();
+                    if (!parent || !target || !parent.IsLoaded() || !parent.XamlRoot()) { return; }
+                    auto const width = parent.ActualWidth();
+                    auto const height = parent.ActualHeight();
+                    if (width <= 0 || height <= 0) { return; }
+                    target.Width(width);
+                    target.Height(height);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to size a control row's plate surface.")
+            };
+            overlay.Loaded([fit](auto const&, auto const&) noexcept { fit(); });
+            overlay.SizeChanged([fit](auto const&, auto const&) noexcept { fit(); });
+        }
     }
 
     void MainWindow::SetUpPlates() noexcept
     {
         try
         {
-            m_defaultTransportHeight = TransportBar().Height();
+            m_defaultTransportHeight = TransportBar().MinHeight();
             m_defaultTransportSpacing = TransportLeft().Spacing();
 
             // Each layer is the first thing in its panel, over the panel's own background; it
             // reaches into the panel's padding so shadows aren't cut off at the edges.
             m_transportPlates.Attach(TransportBar(), 0);
-            SpanAll(m_transportPlates.Surface(), 3, xaml::Thickness{ -12, -6, -12, -6 });
+            UseAutoHeightPlateSurface(TransportBar(), m_transportPlates, 3, xaml::Thickness{ -12, -6, -12, -6 });
+            auto const traceTransportPlates = [weak = get_weak()](xaml::FrameworkElement const& surface)
+            {
+                auto const self = weak.get();
+                if (!self) { return; }
+                self->m_transportPlateDraw = surface.as<canvasXaml::CanvasControl>().Draw(
+                    winrt::auto_revoke, [weak](canvasXaml::CanvasControl const& sender,
+                        canvasXaml::CanvasDrawEventArgs const& args) noexcept
+                {
+                    try
+                    {
+                        auto const window = weak.get();
+                        if (!window || window->m_closing || !window->m_traceToolbarPlateFrame || !sender.XamlRoot()) { return; }
+                        auto const play = window->PlayButton();
+                        if (!play.IsLoaded() || play.XamlRoot() != sender.XamlRoot() ||
+                            play.ActualWidth() <= 0 || play.ActualHeight() <= 0) { return; }
+                        auto const box = play.TransformToVisual(sender).TransformBounds(
+                            foundation::Rect{ 0, 0, static_cast<float>(play.ActualWidth()), static_cast<float>(play.ActualHeight()) });
+                        auto const transform = args.DrawingSession().Transform();
+                        auto const size = sender.Size();
+                        auto const details = std::format(
+                            L"draw canvas={}x{} dpi={} scale={} play={},{},{}x{} transform={},{},{},{},{},{}",
+                            size.Width, size.Height, sender.Dpi(), sender.XamlRoot().RasterizationScale(),
+                            box.X, box.Y, box.Width, box.Height,
+                            transform.m11, transform.m12, transform.m21, transform.m22, transform.m31, transform.m32);
+                        seq::TraceOperation(L"toolbar.plates", details.c_str());
+                        window->m_traceToolbarPlateFrame = false;
+                    }
+                    catch (...)
+                    {
+                        seq::TraceOperationFailure(L"toolbar.plates", L"drawGeometry", LOG_CAUGHT_EXCEPTION());
+                    }
+                });
+            };
+            traceTransportPlates(m_transportPlates.Surface());
+            m_transportPlates.OnSurfaceReplaced(traceTransportPlates);
 
             m_toolbarPlates.Attach(ArrangeToolbar(), 0);
             SpanAll(m_toolbarPlates.Surface(), 4, xaml::Thickness{ -10, 0, -8, 0 });
 
-            m_editorPlates.Attach(EditorHeader(), 0);
-            SpanAll(m_editorPlates.Surface(), 3, xaml::Thickness{ -12, 0, -12, 0 });
+            SetUpEditorPlates();
 
             // The track headers and scene headers: one layer over the ruler's and pinned rows'
             // fills and behind everything else in the arrange's first two columns. Their rows
@@ -154,16 +227,22 @@ namespace winrt::midisequencer::implementation
                 m_transportPlates.Add(element, L"transport.key", LitKey(OnStates(std::move(extra), true)));
             };
 
-            key(FileMenuButton(), {});
             key(GoToStartButton(), {});
             key(PlayButton(), { L"play" });
             key(StopButton(), {});
+            key(PreviousBarButton(), {});
+            key(NextBarButton(), {});
+            key(GoToEndButton(), {});
             key(RecordButton(), { L"record" });
+            key(PerformanceToggle(), {});
             key(LoopToggle(), {});
             key(MetronomeToggle(), {});
             key(MetronomeMenuButton(), { L"split" });
+            key(LiveTransposeToggle(), {});
+            key(LiveTransposeMenuButton(), { L"split" });
+            key(EffectsButton(), {});
 
-            for (auto const& separator : { TransportSeparator1(), TransportSeparator2(), TransportSeparator3() })
+            for (auto const& separator : { TransportSeparator1(), TransportSeparator2() })
             {
                 m_transportPlates.Add(separator, L"transport.separator");
             }
@@ -179,9 +258,10 @@ namespace winrt::midisequencer::implementation
             // Text a style sets in its own face, with no plate: the window's title and the clip
             // the editor shows.
             m_transportPlates.Add(AppTitleTextBlock(), L"title.text");
-            m_editorPlates.Add(EditorClipName(), L"editor.name");
 
-            for (auto const& button : { ClockButton(), TapTempoButton(), CaptureButton(), BackToTimelineButton() })
+            // Every plain toolbar button gets the same plate, so none keeps the native button look.
+            for (auto const& button : { TapTempoButton(), SpeedButton(), CaptureButton(), SetlistPreviousButton(),
+                                        SetlistBarButton(), SetlistNextButton(), StageViewButton(), BackToTimelineButton() })
             {
                 m_transportPlates.Add(button, L"button", OnStates());
             }
@@ -189,9 +269,8 @@ namespace winrt::midisequencer::implementation
             // Panic, tinted red in each style's own way (its part's "panic" state).
             m_transportPlates.Add(SilenceButton(), L"button", OnStates({ L"panic" }));
 
+            // Undo and Redo are in the title bar now (CreateShellTitleContent), with the menus.
             m_transportPlates.Add(MixerToggle(), L"button", OnStates());
-            m_transportPlates.Add(UndoButton(), L"button.subtle", OnStates());
-            m_transportPlates.Add(RedoButton(), L"button.subtle", OnStates());
             m_transportPlates.Add(LaunchCombo(), L"field");
             m_transportPlates.Add(SnapCombo(), L"field");
 
@@ -212,43 +291,57 @@ namespace winrt::midisequencer::implementation
             m_toolbarPlates.Add(LauncherToggle(), L"button", OnStates());
             m_toolbarPlates.Add(RazorToggle(), L"button", OnStates());
 
-            // The clip editor's header.
-            m_editorPlates.Add(EditorKindChipFrame(), L"chip");
-            m_editorPlates.Add(EditorLengthChipFrame(), L"chip");
-            m_editorPlates.Add(EditorUsesChip(), L"chip", OnStates({ L"info" }));
-
-            for (auto const& separator : { EditorSeparator1(), EditorSeparator2() })
-            {
-                m_editorPlates.Add(separator, L"transport.separator");
-            }
-
-            for (auto const& button : { EditorKeyboardButton(), EditorAutomationButton(),
-                PatternTemplatesButton(), PatternVaryButton(), PatternMakeNotesButton(), EditorCloseButton() })
-            {
-                m_editorPlates.Add(button, L"button.subtle", OnStates());
-            }
-
-            for (auto const& toggle : { EditorGhostToggle(), PatternKeepLengthToggle(), PatternHearToggle() })
-            {
-                m_editorPlates.Add(toggle, L"button.subtle", OnStates());
-            }
-
-            m_editorPlates.Add(ValuesAsCombo(), L"field");
-
-            // The note tools' toolbar above the roll (MainWindowNoteTools.cpp).
-            m_noteToolPlates.Attach(NoteToolbar(), 0);
-            SpanAll(m_noteToolPlates.Surface(), 2, xaml::Thickness{ -12, 0, -12, 0 });
-            m_noteToolPlates.Add(NoteToolsSeparator(), L"transport.separator");
-
-            for (auto const& button : { EditorQuantizeButton(), NoteEditButton(), NoteSelectButton(), NoteTimingButton(), NoteLengthButton(), NotePitchButton(),
-                NoteVelocityButton(), NoteCleanUpButton(), NoteOverlapButton() })
-            {
-                m_noteToolPlates.Add(button, L"button.subtle", OnStates());
-            }
-
-            m_noteToolPlates.Add(NoteStrumToggle(), L"button.subtle", OnStates());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the style's plates.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the style's plates.")
+    }
+
+    void ClipEditorController::SetUpEditorPlates()
+    {
+        auto const& ui = Widgets();
+        m_editorPlates.Attach(ui.EditorHeader, 0);
+        if (m_owner) { UseAutoHeightPlateSurface(ui.EditorHeader, m_editorPlates, 3, xaml::Thickness{ -12, 0, -12, 0 }); }
+        else { SpanAll(m_editorPlates.Surface(), 3, xaml::Thickness{ -12, 0, -12, 0 }); }
+        m_editorPlates.Add(ui.EditorClipName, L"editor.name");
+        m_editorPlates.Add(ui.EditorKindChipFrame, L"chip");
+        m_editorPlates.Add(ui.EditorLengthChipFrame, L"chip");
+        m_editorPlates.Add(ui.EditorUsesChip, L"chip", OnStates({ L"info" }));
+        for (auto const& separator : { ui.EditorSeparator1, ui.EditorSeparator2 })
+        {
+            m_editorPlates.Add(separator, L"transport.separator");
+        }
+        for (auto const& button : { ui.EditorKeyboardButton, ui.EditorAutomationButton,
+            ui.PatternTemplatesButton, ui.PatternVaryButton, ui.PatternMakeNotesButton, ui.EditorCloseButton })
+        {
+            m_editorPlates.Add(button, L"button.subtle", OnStates());
+        }
+        for (auto const& toggle : { ui.EditorGhostToggle, ui.PatternKeepLengthToggle, ui.PatternHearToggle })
+        {
+            m_editorPlates.Add(toggle, L"button.subtle", OnStates());
+        }
+        m_noteToolPlates.Attach(ui.NoteToolbar, 0);
+        if (m_owner) { UseAutoHeightPlateSurface(ui.NoteToolbar, m_noteToolPlates, 2, xaml::Thickness{ -12, 0, -12, 0 }); }
+        else { SpanAll(m_noteToolPlates.Surface(), 2, xaml::Thickness{ -12, 0, -12, 0 }); }
+        m_noteToolPlates.Add(ui.NoteToolsSeparator, L"transport.separator");
+        for (auto const& button : { ui.EditorQuantizeButton, ui.NoteEditButton, ui.NoteSelectButton, ui.NoteTimingButton, ui.NoteLengthButton,
+            ui.NotePitchButton, ui.NoteVelocityButton, ui.NoteCleanUpButton, ui.NoteOverlapButton })
+        {
+            m_noteToolPlates.Add(button, L"button.subtle", OnStates());
+        }
+        m_noteToolPlates.Add(ui.NoteStrumToggle, L"button.subtle", OnStates());
+    }
+
+    void ClipEditorController::ApplyEditorPlates()
+    {
+        auto const& header = Widgets().EditorHeader;
+        auto const& style = header.ActualTheme() == xaml::ElementTheme::Light ? App().m_styleLight : App().m_styleDark;
+        m_noteToolPlates.Theme(style);
+        if (m_editorPlates.Theme(style))
+        {
+            auto requested = header.RequestedTheme();
+            header.RequestedTheme(header.ActualTheme() == xaml::ElementTheme::Dark ? xaml::ElementTheme::Light : xaml::ElementTheme::Dark);
+            header.RequestedTheme(requested);
+        }
+        QueueControlRows(true);
     }
 
     void MainWindow::ApplyPlates() noexcept
@@ -266,15 +359,17 @@ namespace winrt::midisequencer::implementation
             changed = m_toolbarPlates.Theme(style) || changed;
             changed = m_editorPlates.Theme(style) || changed;
             m_noteToolPlates.Theme(style);
+            for (auto const& pane : m_editorPanes) { pane->ApplyEditorPlates(); }
 
             // The rows and scenes are built again for a new look, which adds their plates.
             m_headerPlates.Theme(style);
 
             // The transport's height and the keys' spacing, as the style lays them out.
             auto const plated = style != nullptr && style->HasPart(L"transport.key");
-            TransportBar().Height(plated ? style->Metric(L"transportHeight", m_defaultTransportHeight) : m_defaultTransportHeight);
+            TransportBar().MinHeight(plated ? style->Metric(L"transportHeight", m_defaultTransportHeight) : m_defaultTransportHeight);
             TransportLeft().Spacing(plated ? style->Metric(L"transportSpacing", m_defaultTransportSpacing) : m_defaultTransportSpacing);
             TransportRight().Spacing(plated ? style->Metric(L"transportSpacing", m_defaultTransportSpacing) : m_defaultTransportSpacing);
+            QueueShellToolbarRows(true);
 
             // A combo box's own fills went or came back: only a change of theme makes its
             // template take that, so each panel changes to the other theme and back.
@@ -288,7 +383,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply the style's plates.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the style's plates.")
     }
 
     void MainWindow::RefreshPlates() noexcept
@@ -297,6 +392,11 @@ namespace winrt::midisequencer::implementation
         m_toolbarPlates.Refresh();
         m_editorPlates.Refresh();
         m_noteToolPlates.Refresh();
+        for (auto const& pane : m_editorPanes)
+        {
+            pane->m_editorPlates.Refresh();
+            pane->m_noteToolPlates.Refresh();
+        }
         m_headerPlates.Refresh();
     }
 
@@ -422,7 +522,7 @@ namespace winrt::midisequencer::implementation
                 m_headerPlates.Add(led, L"header.led", options(std::move(plate)));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw a track header in the style.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw a track header in the style.")
     }
 
     // A scene header as the style draws it: a key of its own (Tactile) or a ruled cell, with the
@@ -479,6 +579,6 @@ namespace winrt::midisequencer::implementation
             plate.ClipTo = SceneHeaderHost();
             m_headerPlates.Add(button, L"scene", std::move(plate));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw a scene header in the style.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw a scene header in the style.")
     }
 }

@@ -90,7 +90,7 @@ namespace winrt::midiclock::implementation
                                 strong->m_timeCodeTimer.Stop();
                             }
                         }
-                        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to stop the time code display.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the time code display.")
 
                         native::StopWatchingDisplayPower();
 
@@ -138,7 +138,7 @@ namespace winrt::midiclock::implementation
 
             midiapp::EnsureMidiServiceOrExplainAsync(RootGrid().XamlRoot(), serviceStrings);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::InitializeStaticText() noexcept
@@ -152,7 +152,7 @@ namespace winrt::midiclock::implementation
             EditDialog().SecondaryButtonText(res::GetString(L"EditDialogDelete"));
             EditDialog().CloseButtonText(res::GetString(L"EditDialogCancel"));
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to set the window text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the window text.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -191,7 +191,7 @@ namespace winrt::midiclock::implementation
 
             AlwaysOnTopToggle().IsChecked(native::AppSettings::Current().AlwaysOnTop());
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     _Use_decl_annotations_
@@ -204,7 +204,7 @@ namespace winrt::midiclock::implementation
 
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -247,7 +247,7 @@ namespace winrt::midiclock::implementation
                 BuildTimeCodeSetting(),
                 BuildPerformanceNote());
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to show the appearance settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance settings.")
     }
 
     xaml::UIElement MainWindow::BuildPerformanceNote() noexcept
@@ -282,7 +282,7 @@ namespace winrt::midiclock::implementation
 
             return border;
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to build the performance note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the performance note.")
 
         return nullptr;
     }
@@ -315,7 +315,7 @@ namespace winrt::midiclock::implementation
                         // rebuilds the time line on every tile, then starts or stops the display
                         strong->RefreshTileText();
                     }
-                    MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the running time code setting.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the running time code setting.")
                 });
 
             controls::TextBlock body{};
@@ -332,7 +332,7 @@ namespace winrt::midiclock::implementation
 
             return panel;
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to build the running time code setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the running time code setting.")
 
         return nullptr;
     }
@@ -377,7 +377,7 @@ namespace winrt::midiclock::implementation
 
             RefreshEndpointList();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
     }
 
     void MainWindow::StopEndpointWatcher() noexcept
@@ -396,7 +396,7 @@ namespace winrt::midiclock::implementation
             m_watcher.Stop();
             m_watcher = nullptr;
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
     }
 
     void MainWindow::RefreshEndpointList() noexcept
@@ -437,7 +437,7 @@ namespace winrt::midiclock::implementation
             RefreshTileText();
             ApplyStartupOptions();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
     }
 
     _Use_decl_annotations_
@@ -596,7 +596,7 @@ namespace winrt::midiclock::implementation
             RefreshTileText();
             UpdateEmptyState();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to rebuild the clock tiles.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rebuild the clock tiles.")
     }
 
     void MainWindow::RefreshTileText() noexcept
@@ -656,7 +656,7 @@ namespace winrt::midiclock::implementation
 
             RefreshPlayingTimeCode();
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to refresh the clock tiles.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the clock tiles.")
     }
 
     void MainWindow::RefreshPlayingTimeCode() noexcept
@@ -731,7 +731,7 @@ namespace winrt::midiclock::implementation
                 m_timeCodeTimer.Start();
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to show where a time code clock has got to.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where a time code clock has got to.")
     }
 
     void MainWindow::UpdateEmptyState() noexcept
@@ -747,7 +747,7 @@ namespace winrt::midiclock::implementation
             StartSelectedButton().IsEnabled(!isEmpty);
             StopAllButton().IsEnabled(!isEmpty);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to update the empty state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the empty state.")
     }
 
     _Use_decl_annotations_
@@ -757,7 +757,7 @@ namespace winrt::midiclock::implementation
         {
             StatusTextBlock().Text(message);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to set the status text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the status text.")
     }
 
     void MainWindow::ReportStoreError() noexcept
@@ -771,7 +771,7 @@ namespace winrt::midiclock::implementation
                 UpdateStatus(error);
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to report a clock store error.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report a clock store error.")
     }
 
     void MainWindow::ApplyStartupOptions() noexcept
@@ -870,7 +870,7 @@ namespace winrt::midiclock::implementation
                 StartClocksAsync({ id });
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to apply the command line options.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the command line options.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -890,7 +890,7 @@ namespace winrt::midiclock::implementation
 
             ShowEditorAsync({});
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to add a clock.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a clock.")
     }
 
     _Use_decl_annotations_
@@ -920,7 +920,7 @@ namespace winrt::midiclock::implementation
 
             ShowEditorAsync(std::wstring{ item.Id() });
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to open the clock editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the clock editor.")
     }
 
     _Use_decl_annotations_
@@ -935,7 +935,7 @@ namespace winrt::midiclock::implementation
                 ShowEditorAsync(std::wstring{ item.Id() });
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to open the clock editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the clock editor.")
     }
 
     _Use_decl_annotations_
@@ -961,7 +961,7 @@ namespace winrt::midiclock::implementation
                 StartClocksAsync(std::move(ids));
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to start or stop a clock.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start or stop a clock.")
     }
 
     std::vector<std::wstring> MainWindow::AllClockIds() const noexcept
@@ -989,7 +989,7 @@ namespace winrt::midiclock::implementation
         {
             StartClocksAsync(AllClockIds());
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to start the clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the clocks.")
     }
 
     _Use_decl_annotations_
@@ -1020,7 +1020,7 @@ namespace winrt::midiclock::implementation
 
             StartClocksAsync(std::move(ids));
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to start the selected clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the selected clocks.")
     }
 
     _Use_decl_annotations_
@@ -1030,7 +1030,7 @@ namespace winrt::midiclock::implementation
         {
             StopClocksAsync(m_engine.RunningIds());
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to stop the clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the clocks.")
     }
 
     _Use_decl_annotations_
@@ -1046,7 +1046,7 @@ namespace winrt::midiclock::implementation
                 }
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to update the busy state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the busy state.")
     }
 
     _Use_decl_annotations_
@@ -1098,7 +1098,7 @@ namespace winrt::midiclock::implementation
                 UpdateStatus(res::FormatString(L"StatusStartedFormat", started));
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to report the start results.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report the start results.")
     }
 
     _Use_decl_annotations_
@@ -1163,7 +1163,7 @@ namespace winrt::midiclock::implementation
             SetBusy(ids, false);
             ApplyStartResults(*results);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to start the clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the clocks.")
     }
 
     _Use_decl_annotations_
@@ -1196,6 +1196,6 @@ namespace winrt::midiclock::implementation
 
             UpdateStatus(res::GetString(L"StatusStopped"));
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to stop the clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the clocks.")
     }
 }

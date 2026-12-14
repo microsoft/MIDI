@@ -16,6 +16,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "MainWindowStrumParts.h"
 #include "SequenceStrum.h"
@@ -263,11 +264,11 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the lane
 
     _Use_decl_annotations_
-    canvasXaml::CanvasControl MainWindow::MakeStrokeLane(StrokeLaneSpec const& spec)
+    canvasXaml::CanvasControl ClipEditorController::MakeStrokeLane(StrokeLaneSpec const& spec)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
         auto const panel = spec.Panel;
         auto const hits = spec.Hits;
         auto const focusKey = spec.FocusKey;
@@ -304,7 +305,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const& colors = s->m_palette;
+            auto const& colors = s->App().m_palette;
             auto const& pattern = state->Pattern;
             auto const lane = seq::MakeStrokeLaneLayout(width, height, pattern.size());
             auto const focus = ((*s).*panel).LaneStep;
@@ -553,6 +554,35 @@ namespace winrt::midisequencer::implementation
             }
         });
 
+        AttachEditorStatusHints(lane, [weak, panel, state](seq::status::Context const& context)
+        {
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const layout = seq::MakeStrokeLaneLayout(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), state->Pattern.size());
+            auto const bar = LengthBar(*state);
+            auto const handle = bar ? std::optional<float>{ seq::SoundRight(layout, *bar) } : std::nullopt;
+            auto const hit = seq::HitStrokeLane(layout, context.Position.X, context.Position.Y, state->Strokes, state->Soft, handle);
+            using seq::status::Gesture;
+            if (hit.Part == seq::LanePart::Nothing) { return seq::status::Hints{}; }
+            seq::status::Hints hints;
+            if (hit.Part == seq::LanePart::Step)
+            {
+                if (!state->Editable) { return seq::status::Hints{ Gesture(L"ActionHintClick", L"ActionHintReadOnlyRhythm") }; }
+                hints.push_back(Gesture(L"ActionHintDrag", L"ActionHintPaintStrokes"));
+                hints.push_back(Gesture(L"ActionHintRightClick", L"ActionHintOpenMenu"));
+                auto view = weak.get();
+                if (context.Focused && view && ((*view).*panel).LaneStep == hit.Step)
+                {
+                    hints.push_back(Gesture(L"ActionHintArrows", L"ActionHintChooseStep"));
+                    hints.push_back(Gesture(L"ActionHintEnterSpace", L"ActionHintChangeStroke"));
+                }
+            }
+            else
+            {
+                hints.push_back(Gesture(L"ActionHintDrag", hit.Part == seq::LanePart::SoftLevel ? L"ActionHintSoftLevel" :
+                    hit.Part == seq::LanePart::NoteLength ? L"ActionHintStrokeLength" : L"ActionHintStrokeLevel"));
+            }
+            return hints;
+        });
         lane.PointerPressed([weak, panel, state, strokeFor, showMenu, say](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             try
@@ -633,7 +663,7 @@ namespace winrt::midisequencer::implementation
                 canvas.CapturePointer(args.Pointer());
                 canvas.Invalidate();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start changing the lane.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start changing the lane.")
         });
 
         lane.PointerMoved([weak, panel, state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -694,7 +724,7 @@ namespace winrt::midisequencer::implementation
                 canvas.Invalidate();
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane.")
         });
 
         // One edit when the drag ends, so a paint across many steps is one undo step.
@@ -753,7 +783,7 @@ namespace winrt::midisequencer::implementation
                     break;
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish changing the lane.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish changing the lane.")
         };
 
         lane.PointerReleased(letGo);
@@ -874,7 +904,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane from the keyboard.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane from the keyboard.")
         });
 
         lane.CharacterReceived([weak, panel, state, commitPattern](foundation::IInspectable const&, input::CharacterReceivedRoutedEventArgs const& args)
@@ -897,7 +927,7 @@ namespace winrt::midisequencer::implementation
                 focus = std::min(at + 1, state->Pattern.size() - 1);
                 commitPattern(seq::SetStrumStep(state->Pattern, at, *stroke), true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to type a step.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to type a step.")
         });
 
         lane.ContextRequested([weak, panel, state, showMenu](foundation::IInspectable const& sender, input::ContextRequestedEventArgs const& args)
@@ -927,7 +957,7 @@ namespace winrt::midisequencer::implementation
                 auto const at = std::min(((*s).*panel).LaneStep, steps - 1);
                 showMenu(canvas, at, foundation::Point{ seq::StepLeft(layout, at) + layout.Cell / 2, layout.LaneTop + 20 }, true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the stroke menu.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open the stroke menu.")
         });
 
         return lane;
@@ -936,12 +966,12 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the Paint chips
 
     _Use_decl_annotations_
-    xaml::FrameworkElement MainWindow::MakeLanePaint(bool hits, StrumPanelState MainWindow::* panel, bool enabled)
+    xaml::FrameworkElement ClipEditorController::MakeLanePaint(bool hits, StrumPanelState ClipEditorController::* panel, bool enabled)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         auto const helpKey = hits ? L"BlockPaintHelp" : L"StrumPaintHelp";
 
         winrt::midisequencer::WrapPanel paint{};
@@ -952,7 +982,7 @@ namespace winrt::midisequencer::implementation
         controls::ToolTipService::SetToolTip(paintLabel, winrt::box_value(res::GetString(helpKey)));
         paint.Children().Append(paintLabel);
 
-        auto const chipStyle = LookUpStyle(RootGrid(), L"ChipToggleStyle");
+        auto const chipStyle = LookUpStyle(ResourceRoot(), L"ChipToggleStyle");
         auto const chips = std::make_shared<std::vector<std::pair<winrt::weak_ref<primitives::ToggleButton>, wchar_t>>>();
 
         auto const showPaint = [weak, panel, chips]()
@@ -1043,7 +1073,7 @@ namespace winrt::midisequencer::implementation
 
                             menu.ShowAt(sender.as<xaml::FrameworkElement>());
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the strings to paint.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to show the strings to paint.")
                     });
                 }
                 else
