@@ -13,6 +13,7 @@
 #include "SettingsDialog.xaml.h"
 
 #include "EndpointChoice.h"
+#include "DialogColors.h"
 #include "MessageRowPanel.h"
 #include "MidiMessageViewModel.h"
 #include "MonitorColumn.h"
@@ -226,14 +227,14 @@ namespace winrt::midi2monitor::implementation
             native::MonitorPalette::Invalidate();
 
             // dialogs take the window's color, and follow the theme when Windows changes it
-            ColorDialogs();
+            midiapp::ColorDialogs(RootGrid());
 
             RootGrid().ActualThemeChanged([weak = get_weak()](auto&&, auto&&)
                 {
                     if (auto strong = weak.get())
                     {
                         midiapp::ThemeBrushes::Current().Refresh();
-                        strong->ColorDialogs();
+                        midiapp::ColorDialogs(strong->RootGrid());
                     }
                 });
         }
@@ -254,13 +255,13 @@ namespace winrt::midi2monitor::implementation
     void MainWindow::ApplyBackdrop() noexcept
     {
         m_chrome.ApplyBackdrop();
-        ColorDialogs();
+        midiapp::ColorDialogs(RootGrid());
     }
 
     void MainWindow::ApplyBackgroundColor() noexcept
     {
         m_chrome.ApplyBackgroundColor();
-        ColorDialogs();
+        midiapp::ColorDialogs(RootGrid());
     }
 
     _Use_decl_annotations_

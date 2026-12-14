@@ -183,6 +183,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\WindowChrome.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ThemeBrushes.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DialogColors.h" />
     <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiEndpointHelpers.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiServiceAvailability.h" />
