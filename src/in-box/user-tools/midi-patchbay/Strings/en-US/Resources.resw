@@ -6476,7 +6476,7 @@
     <value>How values are shown</value>
   </data>
   <data name="ResponseCurveHowValuesAreShownHint" xml:space="preserve">
-    <value>This follows the High-resolution values choice in Settings, so it matches the other MIDI apps. MIDI 1.0 values are always whole numbers. Changing the choice doesn't change your saved patch.</value>
+    <value>This follows the High-resolution values choice in Settings. Changing it doesn't change your saved patch.</value>
   </data>
   <data name="ResponseCurveGraphHint" xml:space="preserve">
     <value>Drag a point to move it. Double-click empty graph to add a point, or double-click a point to remove it. Right-click a point for its kind.</value>

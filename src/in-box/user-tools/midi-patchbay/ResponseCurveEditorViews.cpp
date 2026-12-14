@@ -23,7 +23,7 @@ namespace midipatchbay
         // The square the curve is drawn in. The inspector is 300 pixels wide, and the graph's labels
         // take 64 more.
         constexpr double InspectorPlotSize = 180.0;
-        constexpr double DialogPlotSize = 280.0;
+        constexpr double DialogPlotSize = 250.0;
 
         constexpr double ThumbnailSize = 36.0;
         constexpr double TileThumbnailSize = 48.0;
@@ -741,7 +741,21 @@ namespace midipatchbay
 
         body.Children().Append(m_nameBox);
 
-        auto buttons = Row(8);
+        // Two rows of two, so no button is cut off when the dialog is narrow.
+        controls::Grid buttons{};
+        buttons.ColumnSpacing(8);
+        buttons.RowSpacing(8);
+
+        for (int i = 0; i < 2; i++)
+        {
+            controls::ColumnDefinition column{};
+            column.Width(Star());
+            buttons.ColumnDefinitions().Append(column);
+
+            controls::RowDefinition row{};
+            row.Height(xaml::GridLengthHelper::Auto());
+            buttons.RowDefinitions().Append(row);
+        }
 
         m_addCurveButton = PlainButton(resources::GetString(L"ResponseCurveAddCurve"));
         m_removeCurveButton = PlainButton(resources::GetString(L"ResponseCurveRemoveCurve"));
@@ -753,18 +767,20 @@ namespace midipatchbay
         m_moveUpButton.Click([weak](auto&&, auto&&) { if (auto const self = weak.lock()) { self->MoveCurve(-1); } });
         m_moveDownButton.Click([weak](auto&&, auto&&) { if (auto const self = weak.lock()) { self->MoveCurve(1); } });
 
-        buttons.Children().Append(m_addCurveButton);
-        buttons.Children().Append(m_removeCurveButton);
-        buttons.Children().Append(m_moveUpButton);
-        buttons.Children().Append(m_moveDownButton);
+        auto const place = [&buttons](controls::Button const& button, int column, int row)
+            {
+                button.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+                controls::Grid::SetColumn(button, column);
+                controls::Grid::SetRow(button, row);
+                buttons.Children().Append(button);
+            };
 
-        auto wrap = controls::ScrollViewer{};
-        wrap.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
-        wrap.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);
-        wrap.HorizontalScrollMode(controls::ScrollMode::Auto);
-        wrap.Content(buttons);
+        place(m_addCurveButton, 0, 0);
+        place(m_removeCurveButton, 1, 0);
+        place(m_moveUpButton, 0, 1);
+        place(m_moveDownButton, 1, 1);
 
-        body.Children().Append(wrap);
+        body.Children().Append(buttons);
 
         return parts::Card(body);
     }
