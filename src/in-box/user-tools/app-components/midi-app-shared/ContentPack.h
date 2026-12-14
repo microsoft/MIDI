@@ -43,6 +43,7 @@ namespace midiapp
         GlassLayout = 1,
         GlassTheme = 2,
         PatchbayPatch = 3,
+        MidiSequence = 4,
     };
 
     std::wstring ContentPackKindName(_In_ ContentPackKind kind) noexcept;
@@ -155,8 +156,10 @@ namespace midiapp
         ContentPackManifest Manifest{};
         std::vector<uint8_t> ManifestBytes{};
 
-        // Only the files the manifest lists, already checked against it.
+        // Only files listed in the manifest. In sequence recovery mode, check ChangedFiles too.
         std::vector<StoredZipEntry> Files{};
+        std::vector<std::wstring> ChangedFiles{};
+        std::vector<std::wstring> MissingScripts{};
 
         std::vector<PackSignature> Signatures{};
 
@@ -175,6 +178,10 @@ namespace midiapp
         HCERTSTORE ExclusiveRootStore{ nullptr };
 
         bool CheckRevocation{ true };
+
+        // Only for MidiSequence: keep the song when its JSON or a script was edited, or a script
+        // was removed. Never report a trusted signer for files that no longer match the manifest.
+        bool RecoverSequenceEdits{ false };
     };
 
     // Checks revocation online, so it can take seconds. Never call it on a UI thread.

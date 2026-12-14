@@ -454,6 +454,36 @@ void ContentPackTests::AChangedFileIsCaught()
     VERIFY_ARE_EQUAL(std::wstring{ L"Picture.png" }, hashChanged.ProblemFile);
 }
 
+void ContentPackTests::ASequenceCanRecoverEditsButNotAnUnlistedScript()
+{
+    auto const original = midiapp::BuildContentPack(ContentPackKind::MidiSequence, L"sequence.json", {
+        { L"sequence.json", Bytes("{}") }, { L"scripts/one.js", Bytes("a") }, { L"scripts/two.js", Bytes("b") } });
+    auto const edited = Rebuild(original, [](auto& entries)
+    {
+        std::erase_if(entries, [](auto const& entry) { return entry.Name == L"scripts/two.js"; });
+        for (auto& entry : entries)
+        {
+            if (entry.Name == L"sequence.json") { entry.Bytes = Bytes("{ }"); }
+            if (entry.Name == L"scripts/one.js") { entry.Bytes = Bytes("x"); }
+        }
+    });
+    auto options = Offline();
+    VERIFY_IS_FALSE(midiapp::OpenContentPack(edited, ContentPackKind::MidiSequence, options).Succeeded());
+    options.RecoverSequenceEdits = true;
+    auto const recovered = midiapp::OpenContentPack(edited, ContentPackKind::MidiSequence, options);
+    VERIFY_IS_TRUE(recovered.Succeeded());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, recovered.ChangedFiles.size());
+    VERIFY_IS_TRUE(std::ranges::find(recovered.ChangedFiles, L"sequence.json") != recovered.ChangedFiles.end());
+    VERIFY_IS_TRUE(std::ranges::find(recovered.ChangedFiles, L"scripts/one.js") != recovered.ChangedFiles.end());
+    VERIFY_IS_TRUE((recovered.MissingScripts == std::vector<std::wstring>{ L"scripts/two.js" }));
+    VERIFY_IS_NULL(recovered.FindFile(L"scripts/two.js"));
+    VERIFY_IS_NOT_NULL(recovered.FindFile(L"scripts/one.js"));
+    VERIFY_IS_TRUE(recovered.FindFile(L"scripts/one.js")->Bytes == Bytes("x"));
+    auto const extra = Rebuild(edited, [](auto& entries) { entries.push_back({ L"scripts/extra.js", Bytes("x") }); });
+    VERIFY_IS_TRUE(midiapp::OpenContentPack(extra, ContentPackKind::MidiSequence, options).Problem == ContentPackProblem::UnlistedFile);
+    VERIFY_IS_FALSE(midiapp::OpenContentPack(edited, ContentPackKind::Unknown, options).Succeeded());
+}
+
 void ContentPackTests::AFileTheListDoesNotNameIsRefused()
 {
     auto const extra = Rebuild(SamplePack(), [](std::vector<StoredZipEntry>& entries)
