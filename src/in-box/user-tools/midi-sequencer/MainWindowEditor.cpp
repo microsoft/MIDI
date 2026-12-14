@@ -594,7 +594,7 @@ namespace winrt::midisequencer::implementation
                     if (auto const placement = tab->PlaybackPlacement(App().m_doc); placement && App().m_position >= placement->Tick)
                     {
                         auto const offset = App().m_position - placement->Tick;
-                        if (offset < (placement->Length > 0 ? placement->Length : clip->Length))
+                        if (offset < (placement->Length > 0 ? placement->Length : clip->Length) && (clip->Loop || offset < clip->Length))
                         {
                             playhead = offset % clip->Length;
                             pass = static_cast<uint64_t>(offset / clip->Length);
@@ -607,6 +607,7 @@ namespace winrt::midisequencer::implementation
             FollowRollPlayhead(playhead);
 
             // The pattern editor marks the playing step only while it plays.
+            if (EditorShowsPattern() || EditorShowsGenerator()) { UpdatePlayedNotes(); }
             m_pattern.SetPlayhead(App().m_engine != nullptr && App().m_engine->IsPlaying() ? playhead : -1, pass);
             m_editorCanvas.Invalidate();
 

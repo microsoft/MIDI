@@ -117,16 +117,14 @@ namespace midisequencer
 
     // ---- Words ----
 
-    // Each note with its letter on it, from step `from` for `count` steps.
-    void DrawSpelling(
+    // The source letters above the pass's note preview, from step `from` for `count` steps.
+    void DrawWordLetters(
         _In_ canvas::CanvasDrawingSession const& ds,
         _In_ float width,
         _In_ float height,
         _In_ std::vector<SpelledStep> const& spelled,
         _In_ int64_t from,
         _In_ int64_t count,
-        _In_ uint8_t low,
-        _In_ uint8_t high,
         _In_ int64_t playing,
         _In_ Color color,
         _In_ Palette const& colors);
@@ -215,12 +213,12 @@ namespace midisequencer
 
     // A stem for each note of the pass, as tall as the note is loud, over a band for the range
     // they play in, with a grip on each edge of the band. Each beat is marked, and the notes
-    // sounding at the playing step are lit.
+    // sounding at the playing tick are lit.
     void DrawVelocities(
         _In_ canvas::CanvasDrawingSession const& ds,
         _In_ float width,
         _In_ float height,
-        _In_ std::vector<StepNote> const& notes,
+        _In_ std::vector<Note> const& notes,
         _In_ int64_t steps,
         _In_ int64_t stepTicks,
         _In_ uint16_t low,

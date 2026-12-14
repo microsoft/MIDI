@@ -89,6 +89,21 @@ namespace midisequencer
     // it's inside the placement, otherwise the first.
     uint64_t ShownPlacementPass(_In_ Clip const& clip, _In_ int64_t placementTick, _In_ int64_t placementLength, _In_ int64_t position) noexcept;
 
+    struct DrawingPass
+    {
+        int64_t Start{};
+        int64_t Length{};
+    };
+
+    // Nothing past the placement or past the first pass of a clip that doesn't loop.
+    std::optional<DrawingPass> PlacementDrawingPass(_In_ Clip const& clip, _In_ Placement const& placement, _In_ uint64_t pass) noexcept;
+
+    // Notes relative to the start of the displayed pass. A frozen variation still reads the key
+    // and chords at the placement's actual pass. Without a placement, preview the generator's
+    // own settings rather than guessing where in the song it will be launched.
+    std::vector<Note> GeneratorDrawingNotes(_In_ Sequence const& song, _In_ Clip const& clip, _In_ std::optional<Placement> const& placement,
+        _In_ uint64_t pass, _In_ uint64_t variation);
+
     // A new clip in a sequence with a key (Pete's decision 2 of November 1 2026): a generator that
     // plays from a key uses Song key, and a melodic pattern follows the key, written in the song's
     // key at the tick. Anything else, or a sequence with no key there, is left as made.

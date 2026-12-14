@@ -1602,7 +1602,7 @@
     <value>As played</value>
   </data>
   <data name="EditorAsPlayedToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Outline where each note really plays, when the song's key moves it to another note</value>
+    <value>Show where the notes play in the song's key. You still edit the written notes.</value>
   </data>
   <data name="EditorAsPlayedToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Show notes as played</value>
@@ -2872,6 +2872,9 @@
   <data name="PatternNoteRowHint" xml:space="preserve">
     <value>Up and down arrows change it</value>
   </data>
+  <data name="PatternPlayedRowHint" xml:space="preserve">
+    <value>Written note above, changed pitches below</value>
+  </data>
   <data name="PatternAccentRow" xml:space="preserve">
     <value>Accent</value>
   </data>
@@ -3318,6 +3321,18 @@
   </data>
   <data name="GeneratorFirstPasses" xml:space="preserve">
     <value>First 4 passes</value>
+  </data>
+  <data name="GeneratorPassNotes" xml:space="preserve">
+    <value>Note preview</value>
+  </data>
+  <data name="GeneratorPlacedPassFormat" xml:space="preserve">
+    <value>Pass {0} · bar {1}</value>
+  </data>
+  <data name="GeneratorMissingPassFormat" xml:space="preserve">
+    <value>Pass {0} · outside this placement</value>
+  </data>
+  <data name="GeneratorUnplacedPassFormat" xml:space="preserve">
+    <value>Pass {0} · no placement</value>
   </data>
   <data name="GeneratorEveryPass" xml:space="preserve">
     <value>Every pass</value>
@@ -4597,6 +4612,9 @@
   <data name="LifeBoardTip" xml:space="preserve">
     <value>Draw the first pass's cells here. While it plays, the board grows.</value>
   </data>
+  <data name="LifeWrittenBoard" xml:space="preserve">
+    <value>Cells in the generator's own key. See Note preview for the pitches in the song.</value>
+  </data>
   <data name="LifeFilmName" xml:space="preserve">
     <value>Passes</value>
   </data>
@@ -4707,7 +4725,7 @@
     <value>Learned transitions</value>
   </data>
   <data name="LearnGraphTip" xml:space="preserve">
-    <value>Each line is a move it learned from one note to the next, thicker the more often. The lit ones are this pass's.</value>
+    <value>Thicker lines show moves it learned more often. Lit lines show this pass's moves before Chord tones.</value>
   </data>
   <data name="LearnPassRollName" xml:space="preserve">
     <value>Current pass</value>
@@ -4791,13 +4809,13 @@
     <value>Letters climb the scale. A space rests, a period ends on the root, and a question ends on the fifth. Capitals are louder.</value>
   </data>
   <data name="WordsDrawingName" xml:space="preserve">
-    <value>Notes</value>
+    <value>Letters above the note preview</value>
   </data>
   <data name="EvolveFamilyName" xml:space="preserve">
     <value>Lineage</value>
   </data>
   <data name="EvolveFamilyTip" xml:space="preserve">
-    <value>On top, this pass, with outlines of what it heard when it listens to something. Below, the eight changed copies made from it, each with a bar for its score. The framed one plays next.</value>
+    <value>Below the parent melody are eight possible copies. Each bar shows a score. The frame marks the chosen copy, before Chord tones.</value>
   </data>
   <data name="EvolveScoresName" xml:space="preserve">
     <value>Scores</value>

@@ -111,6 +111,11 @@ namespace midisequencer
         _In_opt_ std::function<void(ClipEvent const&)> const* addEvent = nullptr,
         _In_ bool fill = false);
 
+    // The distinct pitches each written melodic step plays on this pass, indexed by step. A
+    // ratchet can cross a key change. A rest, skipped step or step past the placement is empty.
+    std::vector<std::vector<uint8_t>> PlayedPatternSteps(_In_ Sequence const& song, _In_ Clip const& clip,
+        _In_ Placement const& placement, _In_ uint64_t pass);
+
     // After a pattern changes: its length, and the notes it draws (the first pass).
     void RefreshPatternPreview(_Inout_ Clip& clip);
 

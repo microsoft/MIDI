@@ -25,6 +25,9 @@ public:
     TEST_METHOD(NotesClipFollowsTheKey);
     TEST_METHOD(EditorShowsTheNotesAsTheyPlay);
     TEST_METHOD(EditorShowsThePassThePlayheadIsIn);
+    TEST_METHOD(PatternDrawingKeepsTheWrittenStepAcrossAKeyChange);
+    TEST_METHOD(GeneratorDrawingReadsTheSelectedPlacement);
+    TEST_METHOD(WordsDrawingUsesThePassKeyAndEachBeatsChord);
     TEST_METHOD(DrumPatternsNeverFollow);
     TEST_METHOD(GeneratorPlaysInTheSongKey);
     TEST_METHOD(ChordTonesOnTheBeat);

@@ -53,6 +53,13 @@ namespace midisequencer
         bool AsText{};
     };
 
+    struct GeneratorPassPick
+    {
+        uint64_t Pass{};
+        PlacementId Placement{ NoPlacementId };
+        int64_t Position{};
+    };
+
     // Which kind of pattern lane a saved step belongs to. Note lanes and event lanes keep their
     // own ids, so a saved step only goes back to the kind of lane it came from.
     enum class PatternPick : uint8_t
@@ -78,7 +85,7 @@ namespace midisequencer
         std::optional<LanePoint> Point{};
         bool LaneKeyboardFocus{};
         size_t Ring{ SIZE_MAX };
-        uint64_t GeneratorPass{};
+        std::optional<GeneratorPassPick> GeneratorPass{};
         StrokeEditorView Strum{};
         StrokeEditorView Block{};
 

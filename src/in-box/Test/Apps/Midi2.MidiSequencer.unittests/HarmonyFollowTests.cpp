@@ -9,8 +9,11 @@
 
 #include "Harmony.h"
 #include "HarmonyFollow.h"
+#include "GeneratorControls.h"
+#include "GeneratorKinds.h"
 #include "SequenceArpeggiator.h"
 #include "SequenceGenerator.h"
+#include "SequencePattern.h"
 #include "SequenceRender.h"
 #include "SequenceSerializer.h"
 #include "StandardMidiFileBridge.h"
@@ -80,10 +83,11 @@ namespace
     }
 
     // The note number and tick of each note on rendered.
-    std::vector<std::pair<int64_t, uint8_t>> NotesOn(Sequence const& sequence, int64_t toTick)
+    std::vector<std::pair<int64_t, uint8_t>> NotesOn(_In_ Sequence const& sequence, _In_ int64_t toTick,
+        _In_ RenderOptions const& options = {})
     {
         std::vector<RenderedMessage> messages{};
-        RenderTrack(sequence, sequence.Tracks.front(), 0, toTick, messages);
+        RenderTrack(sequence, sequence.Tracks.front(), 0, toTick, messages, options);
 
         std::vector<std::pair<int64_t, uint8_t>> notes{};
 
@@ -323,6 +327,140 @@ void HarmonyFollowTests::EditorShowsThePassThePlayheadIsIn()
     // A clip that doesn't loop has one pass.
     sequence.Clips.front().Loop = false;
     VERIFY_ARE_EQUAL(uint64_t{ 0 }, ShownPlacementPass(sequence.Clips.front(), Bar, Bar * 4, Bar * 3));
+}
+
+void HarmonyFollowTests::PatternDrawingKeepsTheWrittenStepAcrossAKeyChange()
+{
+    Clip clip{};
+    clip.Kind = ClipKind::Pattern;
+    clip.Pattern = MakeMelodicPattern();
+    SetPatternStepCount(*clip.Pattern, 2);
+    clip.Pattern->StepTicks = Beat;
+    auto& lane = clip.Pattern->Lanes.front();
+    SetStepOn(lane, 0, true, 64)->Ratchet = 2;
+    SetStepOn(lane, 1, true, 67);
+    clip.Length = Beat * 2;
+    clip.Loop = true;
+    clip.FollowKey = true;
+    clip.WrittenRoot = C;
+    clip.WrittenScale = ScaleKind::Major;
+
+    auto song = OneClip(clip, clip.Length);
+    song.Tracks.front().Timeline.push_back({ L"clip", Bar, clip.Length + Beat / 2 });
+    song.Harmony.emplace();
+    song.Harmony->Keys = { Key(C, ScaleKind::Major), Key(D, ScaleKind::Major, Bar + Beat / 2) };
+    auto const& placed = song.Tracks.front().Timeline.back();
+    auto const& written = song.Clips.front();
+    auto const shown = PlayedPatternSteps(song, written, placed, 0);
+    auto const last = PlayedPatternSteps(song, written, placed, 1);
+    VERIFY_IS_TRUE((shown == std::vector<std::vector<uint8_t>>{ { 64, 66 }, { 69 } }));
+    VERIFY_IS_TRUE((last == std::vector<std::vector<uint8_t>>{ { 66 }, {} }));
+
+    std::vector<uint8_t> heard;
+    for (auto const& [tick, pitch] : NotesOn(song, Bar * 2))
+    {
+        if (tick >= placed.Tick) { heard.push_back(pitch); }
+    }
+    VERIFY_IS_TRUE((heard == std::vector<uint8_t>{ 64, 66, 69, 66 }));
+    VERIFY_ARE_EQUAL(uint8_t{ 64 }, written.Pattern->Lanes.front().Steps.front().Note);
+    VERIFY_IS_TRUE(PlayedPatternSteps(song, written, placed, 2).empty());
+    song.Clips.front().FollowKey = false;
+    VERIFY_IS_TRUE(PlayedPatternSteps(song, written, placed, 0).empty());
+}
+
+void HarmonyFollowTests::GeneratorDrawingReadsTheSelectedPlacement()
+{
+    Clip clip{};
+    clip.Kind = ClipKind::Generator;
+    clip.Length = Bar;
+    clip.Loop = true;
+    clip.Generator = MakeChanceMelodyGenerator();
+    auto& settings = *clip.Generator;
+    settings.StepTicks = Beat / 2;
+    settings.ScaleRoot = C;
+    settings.Scale = ScaleKind::Major;
+    settings.LowNote = 60;
+    settings.HighNote = 71;
+    settings.Busy = 100;
+    settings.RootEnds = true;
+    settings.SongKey = true;
+    settings.NoteLength = 150;
+
+    auto song = OneClip(clip, Bar);
+    auto& written = song.Clips.front();
+    song.Tracks.front().Timeline.push_back({ L"clip", Bar, Bar + Beat });
+    auto const& placed = song.Tracks.front().Timeline.back();
+    song.Harmony.emplace();
+    song.Harmony->Keys = { Key(C, ScaleKind::Major), Key(D, ScaleKind::Major, Bar), Key(F, ScaleKind::Major, Bar * 2) };
+    auto const firstPitch = [&](std::optional<Placement> const& where, uint64_t pass)
+    {
+        auto const notes = GeneratorDrawingNotes(song, written, where, pass, 0);
+        VERIFY_IS_FALSE(notes.empty());
+        return notes.empty() ? uint8_t{ 255 } : notes.front().Number;
+    };
+    VERIFY_ARE_EQUAL(uint8_t{ 60 }, firstPitch(std::nullopt, 0));
+    VERIFY_ARE_EQUAL(uint8_t{ 62 }, firstPitch(placed, 0));
+    VERIFY_ARE_EQUAL(uint8_t{ 65 }, firstPitch(placed, 1));
+    song.Harmony->Keys[1].Root = E;
+    VERIFY_ARE_EQUAL(uint8_t{ 64 }, firstPitch(placed, 0));
+    VERIFY_ARE_EQUAL(C, written.Generator->ScaleRoot);
+
+    // Freeze the variation, not its place on the timeline. Compare the clipped passes with
+    // ordinary rendering, including the C chord that moves F to E on the second pass's beat.
+    written.Generator->ChordTones = true;
+    song.Harmony->Chords = { Chord(C, ChordType::Major, placed.Tick, placed.Length) };
+    VERIFY_ARE_EQUAL(uint8_t{ 64 }, firstPitch(placed, 1));
+    FrozenPasses frozen;
+    frozen.Freeze(written.Id, true);
+    frozen.PassToPlay(written.Id, 0);
+    RenderOptions options{};
+    options.Frozen = &frozen;
+    auto heard = NotesOn(song, placed.Tick + placed.Length, options);
+    std::erase_if(heard, [&](auto const& note) { return note.first < placed.Tick; });
+    std::vector<std::pair<int64_t, uint8_t>> drawn;
+    for (uint64_t pass : { 0u, 1u })
+    {
+        for (auto const& note : GeneratorDrawingNotes(song, written, placed, pass, 0))
+        {
+            auto const tick = placed.Tick + static_cast<int64_t>(pass) * Bar + note.Tick;
+            VERIFY_IS_TRUE(tick + note.Length <= placed.Tick + placed.Length);
+            drawn.emplace_back(tick, note.Number);
+        }
+    }
+    VERIFY_IS_TRUE(drawn == heard);
+    VERIFY_IS_TRUE(GeneratorDrawingNotes(song, written, placed, 2, 0).empty());
+    written.Loop = false;
+    VERIFY_IS_TRUE(GeneratorDrawingNotes(song, written, placed, 1, 0).empty());
+}
+
+void HarmonyFollowTests::WordsDrawingUsesThePassKeyAndEachBeatsChord()
+{
+    Clip clip{};
+    clip.Kind = ClipKind::Generator;
+    clip.Length = Beat * 2;
+    clip.Generator = MakeSectionTwentyEightGenerator(GeneratorType::Words);
+    auto& settings = *clip.Generator;
+    settings.StepTicks = Beat / 2;
+    settings.ScaleRoot = C;
+    settings.Scale = ScaleKind::Major;
+    settings.LowNote = 60;
+    settings.HighNote = 71;
+    settings.Text = L"ACAC";
+    settings.SongKey = settings.ChordTones = true;
+
+    auto song = OneClip(clip, clip.Length);
+    song.Harmony.emplace();
+    song.Harmony->Keys = { Key(D, ScaleKind::Major), Key(F, ScaleKind::NaturalMinor, Beat) };
+    song.Harmony->Chords = { Chord(C, ChordType::Major, 0, Beat), Chord(E, ChordType::Major, Beat, Beat) };
+    auto const& placed = song.Tracks.front().Timeline.front();
+    std::vector<std::pair<int64_t, uint8_t>> drawn;
+    for (auto const& note : GeneratorDrawingNotes(song, song.Clips.front(), placed, 0, 0))
+    {
+        drawn.emplace_back(note.Tick, note.Number);
+    }
+    // Both A's start beats: D moves to C and then E. Both C's keep the F sharp from D major.
+    VERIFY_IS_TRUE((drawn == std::vector<std::pair<int64_t, uint8_t>>{ { 0, 60 }, { Beat / 2, 66 }, { Beat, 64 }, { Beat + Beat / 2, 66 } }));
+    VERIFY_IS_TRUE(drawn == NotesOn(song, clip.Length));
 }
 
 void HarmonyFollowTests::DrumPatternsNeverFollow()

@@ -474,7 +474,25 @@ namespace winrt::midisequencer::implementation
             return m_editorPass;
         }
 
-        return m_pickedPassClip == clip.Id ? m_pickedPass : 0;
+        return clip.Generator && seq::GeneratorUsesKey(clip.Generator->Type) ? GeneratorTimelinePass(clip) :
+            (m_pickedPassClip == clip.Id && m_pickedPass ? m_pickedPass->Pass : 0);
+    }
+
+    _Use_decl_annotations_
+    uint64_t ClipEditorController::GeneratorTimelinePass(seq::Clip const& clip) const noexcept
+    {
+        auto const placed = EditorPlacement();
+        bool const playing = App().m_engine && App().m_engine->IsPlaying();
+        if (!playing && clip.Generator && clip.Generator->ChangesEachPass && m_pickedPassClip == clip.Id && m_pickedPass &&
+            m_pickedPass->Placement == (placed ? placed->RuntimeId : seq::NoPlacementId) && (!placed || m_pickedPass->Position == App().m_position))
+        {
+            return m_pickedPass->Pass;
+        }
+        if (placed)
+        {
+            return seq::ShownPlacementPass(clip, placed->Tick, placed->Length > 0 ? placed->Length : clip.Length, App().m_position);
+        }
+        return playing && m_editorPlayhead >= 0 ? m_editorPass : 0;
     }
 
     _Use_decl_annotations_
@@ -489,16 +507,22 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
+    void ClipEditorController::SetPickedGeneratorPass(uint64_t pass)
+    {
+        auto const where = EditorPlacement();
+        m_pickedPass = seq::GeneratorPassPick{ std::min(pass, seq::MaximumSteppedPasses), where ? where->RuntimeId : seq::NoPlacementId, App().m_position };
+        m_pickedPassClip = ClipId();
+    }
+
+    _Use_decl_annotations_
     void ClipEditorController::PickGeneratorPass(uint64_t pass) noexcept
     {
-        m_pickedPass = std::min(pass, seq::MaximumSteppedPasses);
-        m_pickedPassClip = ClipId();
-
         // Built again, so what depends on the pass shown, such as Start from this pass, follows.
         // That runs after the press or click that picked it: built inside a pointer's own event,
         // what replaces the control under the pointer loses the next press.
         try
         {
+            SetPickedGeneratorPass(pass);
             EditorQueue().TryEnqueue([weak = WeakEditor()]()
             {
                 if (auto s = weak.get())
@@ -518,6 +542,17 @@ namespace winrt::midisequencer::implementation
     void ClipEditorController::AddKeyAndRange(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit, bool rules)
     {
         auto const& generator = *clip.Generator;
+        if (seq::GeneratorUsesKey(generator.Type) && generator.Type != seq::GeneratorType::Learn && generator.Type != seq::GeneratorType::Words)
+        {
+            auto const preview = AddGeneratorSection(panel, L"GeneratorPassNotes");
+            auto caption = Label({}, App().BrushFor(App().m_palette.Text3), 12);
+            preview.Children().Append(caption);
+            auto roll = MakeGeneratorPassRoll(clip, caption);
+            roll.Width(KeyboardWidth);
+            roll.Height(84);
+            roll.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+            preview.Children().Append(roll);
+        }
         auto const section = AddGeneratorSection(panel, L"GeneratorKeySection");
         auto const weak = WeakEditor();
 
@@ -568,7 +603,11 @@ namespace winrt::midisequencer::implementation
             // While a grip is dragged the keys stay where they were when it was picked up, so the
             // key under the pointer is the one the range ends on.
             auto const picked = seq::MeasureKeyboard(s->m_rangeDrag.StartLow, s->m_rangeDrag.StartHigh);
-            seq::DrawKeyboard(ds, width, height, settings.ScaleRoot, settings.Scale, low, high, color, s->App().m_palette, s->m_rangeDrag.Active ? &picked : nullptr);
+            auto const where = settings.SongKey ? s->EditorPlacement() : std::nullopt;
+            auto const span = where ? seq::PlacementDrawingPass(*found, *where, s->GeneratorTimelinePass(*found)) : std::nullopt;
+            auto const key = span ? seq::SongKeyAt(s->App().m_doc, span->Start) : std::nullopt;
+            seq::DrawKeyboard(ds, width, height, key ? key->Root : settings.ScaleRoot, key ? key->Scale : settings.Scale,
+                low, high, color, s->App().m_palette, s->m_rangeDrag.Active ? &picked : nullptr);
         });
 
         keyboard.Width(KeyboardWidth);

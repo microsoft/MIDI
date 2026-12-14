@@ -600,15 +600,13 @@ namespace midisequencer
     // ---------------------------------------------------------------- Words
 
     _Use_decl_annotations_
-    void DrawSpelling(
+    void DrawWordLetters(
         canvas::CanvasDrawingSession const& ds,
         float width,
         float height,
         std::vector<SpelledStep> const& spelled,
         int64_t from,
         int64_t count,
-        uint8_t low,
-        uint8_t high,
         int64_t playing,
         Color color,
         Palette const& colors)
@@ -616,35 +614,14 @@ namespace midisequencer
         count = std::max<int64_t>(1, count);
 
         auto const length = SpelledLength(spelled);
-        auto const letters = 22.0f;
-        auto const top = letters + 4.0f;
-        auto const rollHeight = std::max(10.0f, height - top);
-        auto const rows = std::max(1, static_cast<int32_t>(high) - static_cast<int32_t>(low) + 3);
-        auto const rowHeight = rollHeight / static_cast<float>(rows);
         auto const stepWidth = width / static_cast<float>(count);
 
         auto const x = [&](int64_t step) { return static_cast<float>(step - from) * stepWidth; };
-        auto const y = [&](int32_t number) { return top + static_cast<float>(static_cast<int32_t>(high) + 1 - number) * rowHeight; };
-
-        ds.FillRoundedRectangle(0, top, width, rollHeight, 4.0f, 4.0f, colors.RollBackground);
-
-        for (auto number = static_cast<int32_t>(low) - 1; number <= static_cast<int32_t>(high) + 1; ++number)
-        {
-            if (IsBlackKey(number))
-            {
-                ds.FillRectangle(0, y(number), width, rowHeight, colors.RollBlackKeyRow);
-            }
-        }
-
-        for (auto step = from - from % 4 + 4; step < from + count; step += 4)
-        {
-            ds.FillRectangle(x(step) - 0.5f, top, 1.0f, rollHeight, colors.RollBeatLine);
-        }
 
         auto const letterFormat = Format(std::clamp(stepWidth * 0.85f, 9.0f, 16.0f));
 
         // Long words wrap round, so their start can show after their end.
-        for (int64_t wrap = 0; wrap < 2 && length > 0; ++wrap)
+        for (int64_t wrap = 0; wrap <= (length > count ? 1 : 0) && length > 0; ++wrap)
         {
             for (auto const& at : spelled)
             {
@@ -657,18 +634,6 @@ namespace midisequencer
 
                 auto const lit = playing >= step && playing < step + at.Steps;
 
-                if (at.Number != 0)
-                {
-                    ds.FillRoundedRectangle(x(step) + 1.0f, y(at.Number), std::max(3.0f, static_cast<float>(at.Steps) * stepWidth - 2.0f), std::max(2.0f, rowHeight), 2.0f, 2.0f,
-                        lit || at.Accent ? color : WithAlpha(color, 0.72));
-
-                    if (lit)
-                    {
-                        ds.DrawRoundedRectangle(x(step) + 0.5f, y(at.Number) - 0.5f, std::max(3.0f, static_cast<float>(at.Steps) * stepWidth - 1.0f), std::max(2.0f, rowHeight) + 1.0f, 2.5f, 2.5f,
-                            colors.Light ? Rgba(0, 0, 0, 0.8) : Rgba(255, 255, 255, 0.95), 1.5f);
-                    }
-                }
-
                 if (at.Letter != 0)
                 {
                     // A letter said twice holds its note, so it shows over each step it holds.
@@ -676,7 +641,7 @@ namespace midisequencer
                     {
                         if (step + held >= from && step + held < from + count)
                         {
-                            ds.DrawText(winrt::hstring{ std::wstring(1, at.Letter) }, foundation::Rect{ x(step + held), 0, stepWidth, letters },
+                            ds.DrawText(winrt::hstring{ std::wstring(1, at.Letter) }, foundation::Rect{ x(step + held), 0, stepWidth, height },
                                 lit ? color : at.Accent ? colors.Text : colors.Text2, letterFormat);
                         }
                     }
@@ -684,13 +649,6 @@ namespace midisequencer
             }
         }
 
-        if (playing >= from && playing < from + count)
-        {
-            // On whole physical pixels, so it keeps its width as it moves (PixelSnap.h).
-            auto const scale = ds.Dpi() / 96.0f;
-            auto const lineWidth = WholePixels(1.5f, scale);
-            ds.FillRectangle(SnapToPixel(x(playing) - lineWidth / 2.0f, scale), top, lineWidth, rollHeight, colors.Playhead);
-        }
     }
 
     // ---------------------------------------------------------------- Evolve
@@ -1185,7 +1143,7 @@ namespace midisequencer
         canvas::CanvasDrawingSession const& ds,
         float width,
         float height,
-        std::vector<StepNote> const& notes,
+        std::vector<Note> const& notes,
         int64_t steps,
         int64_t stepTicks,
         uint16_t low,
@@ -1239,9 +1197,9 @@ namespace midisequencer
 
         for (auto const& note : notes)
         {
-            auto const x = left + static_cast<float>(note.Step) * stepWidth;
+            auto const x = left + static_cast<float>(note.Tick) / static_cast<float>(stepTicks) * stepWidth;
             auto const y = VelocityY(height, note.Velocity);
-            auto const lit = playing >= note.Step && playing < note.Step + std::max<int64_t>(1, note.Steps);
+            auto const lit = playing >= note.Tick && playing < note.Tick + note.Length;
 
             ds.FillRectangle(x - 0.75f, y, 1.5f, std::max(0.0f, floor - y), lit ? colors.Text : WithAlpha(color, 0.7));
             ds.FillCircle(x, y, lit ? dot + 1.0f : dot, lit ? colors.Text : color);

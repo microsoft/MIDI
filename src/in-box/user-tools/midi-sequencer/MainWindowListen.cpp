@@ -16,6 +16,7 @@
 
 #include "GeneratorKinds.h"
 #include "GeneratorListen.h"
+#include "HarmonyFollow.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -363,38 +364,17 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     int64_t ClipEditorController::ListenPassStart(seq::Clip const& clip, uint64_t pass) const noexcept
     {
-        // Where the clip's first placement puts the pass, for a source that's a track; a clip is
-        // heard side by side, wherever it plays.
-        int64_t start{ 0 };
-        auto found = false;
-
-        try
-        {
-            seq::ForEachTrack(App().m_doc, [&](seq::Track const& track, size_t)
-            {
-                for (auto const& placement : track.Timeline)
-                {
-                    if (placement.ClipId == clip.Id && (!found || placement.Tick < start))
-                    {
-                        start = placement.Tick;
-                        found = true;
-                    }
-                }
-
-                return true;
-            });
-        }
-        catch (...)
-        {
-        }
-
-        return start + static_cast<int64_t>(pass) * std::max<int64_t>(1, clip.Length);
+        auto const where = EditorPlacement();
+        return (where ? where->Tick : 0) + static_cast<int64_t>(pass) * std::max<int64_t>(1, clip.Length);
     }
 
     _Use_decl_annotations_
     seq::GeneratorSettings ClipEditorController::ShownPassSettings(seq::Clip const& clip, uint64_t pass) const
     {
-        auto settings = *clip.Generator;
+        auto const where = EditorPlacement();
+        auto const span = where ? seq::PlacementDrawingPass(clip, *where, GeneratorTimelinePass(clip)) : std::nullopt;
+        auto inKey = span ? seq::GeneratorInSongKey(App().m_doc, *clip.Generator, span->Start) : std::nullopt;
+        auto settings = inKey ? std::move(*inKey) : *clip.Generator;
 
         // A clip that learns again each pass shows what it plays after what it heard. Life and
         // Evolve carry what they heard from pass to pass instead: ShownPassHearing.
@@ -402,7 +382,7 @@ namespace winrt::midisequencer::implementation
         {
             seq::ListenContext const listen{ &App().m_doc, nullptr };
 
-            if (auto heard = seq::HeardBefore(listen, clip, ListenPassStart(clip, pass), pass).Learned; heard.size() >= 2)
+            if (auto heard = seq::HeardBefore(listen, clip, span ? span->Start : ListenPassStart(clip, pass), pass).Learned; heard.size() >= 2)
             {
                 settings.Learned = std::move(heard);
             }

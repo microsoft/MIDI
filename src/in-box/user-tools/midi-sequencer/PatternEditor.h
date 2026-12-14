@@ -59,6 +59,7 @@ namespace midisequencer
         winrt::hstring AddLane{};           // "Add a lane"
         winrt::hstring NoteRow{};           // "Note"
         winrt::hstring NoteRowHint{};       // "Click a step, then use the arrow keys"
+        winrt::hstring PlayedRowHint{};
         winrt::hstring AccentRow{};         // "Accent"
         winrt::hstring SlideRow{};          // "Slide"
         winrt::hstring MuteLetter{};        // "M"
@@ -124,6 +125,11 @@ namespace midisequencer
 
         void SetClip(_In_opt_ Clip const* clip, _In_ Color color);
         void SetPalette(_In_ Palette const* palette) noexcept { m_palette = palette; }
+        void SetPlayedLabels(_In_ std::vector<std::wstring> labels) noexcept { m_playedLabels = std::move(labels); }
+        std::wstring_view PlayedLabel(_In_ size_t step) const noexcept
+        {
+            return step < m_playedLabels.size() ? std::wstring_view{ m_playedLabels[step] } : std::wstring_view{};
+        }
         void SetStrings(_In_ PatternStrings strings) { m_strings = std::move(strings); }
         void SetFooter(_In_ std::wstring left, _In_ std::wstring middle, _In_ std::wstring right);
 
@@ -318,6 +324,7 @@ namespace midisequencer
         Color m_color{};
         Palette const* m_palette{ nullptr };
         PatternStrings m_strings{};
+        std::vector<std::wstring> m_playedLabels{};
         std::wstring m_footerLeft{};
         std::wstring m_footerMiddle{};
         std::wstring m_footerRight{};

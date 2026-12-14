@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "SequencePattern.h"
+#include "HarmonyFollow.h"
 #include "SequenceHumanize.h"
 #include "SequencePatternDynamics.h"
 #include "SequencePatternEvents.h"
@@ -399,19 +400,19 @@ namespace midisequencer
         return StepPlays(step, clipSeed, laneId, lanePass, pass, fillEvery, 0x51ED270B1F0A3C95ull);
     }
 
-    _Use_decl_annotations_
-    void ForEachPatternNote(
-        Clip const& clip,
-        int64_t passStart,
-        int64_t passEnd,
-        uint64_t pass,
-        int64_t fromTick,
-        int64_t toTick,
-        bool applyChance,
-        std::function<void(Note const&)> const& add,
-        HumanizeContext const* humanize,
-        std::function<void(ClipEvent const&)> const* addEvent,
-        bool fill)
+    template<typename Add>
+    static void VisitPatternHits(
+        _In_ Clip const& clip,
+        _In_ int64_t passStart,
+        _In_ int64_t passEnd,
+        _In_ uint64_t pass,
+        _In_ int64_t fromTick,
+        _In_ int64_t toTick,
+        _In_ bool applyChance,
+        _In_ Add const& add,
+        _In_opt_ HumanizeContext const* humanize,
+        _In_opt_ std::function<void(ClipEvent const&)> const* addEvent,
+        _In_ bool fill)
     {
         if (!clip.Pattern.has_value())
         {
@@ -458,6 +459,7 @@ namespace midisequencer
             int64_t Written{ 0 };
             size_t Lane{ 0 };
             uint8_t Order{ 0 };
+            uint16_t Step{ 0 };
             Note Played{};
         };
 
@@ -641,7 +643,7 @@ namespace midisequencer
                                     AddSlideEvents(pattern, grace, slidFrom, grace.Tick, grace.Tick, events);
                                 }
 
-                                hits.push_back(Hit{ into, laneIndex, static_cast<uint8_t>(graces - g), grace });
+                                hits.push_back(Hit{ into, laneIndex, static_cast<uint8_t>(graces - g), step->Index, grace });
                             }
                         }
                     }
@@ -673,7 +675,7 @@ namespace midisequencer
                         continue;
                     }
 
-                    hits.push_back(Hit{ into, laneIndex, static_cast<uint8_t>(2 + repeat), played });
+                    hits.push_back(Hit{ into, laneIndex, static_cast<uint8_t>(2 + repeat), step->Index, played });
                 }
             }
         }
@@ -695,8 +697,38 @@ namespace midisequencer
 
         for (auto const& hit : hits)
         {
-            add(hit.Played);
+            add(hit.Step, hit.Played);
         }
+    }
+
+    _Use_decl_annotations_
+    void ForEachPatternNote(Clip const& clip, int64_t passStart, int64_t passEnd, uint64_t pass, int64_t fromTick, int64_t toTick,
+        bool applyChance, std::function<void(Note const&)> const& add, HumanizeContext const* humanize,
+        std::function<void(ClipEvent const&)> const* addEvent, bool fill)
+    {
+        VisitPatternHits(clip, passStart, passEnd, pass, fromTick, toTick, applyChance,
+            [&](uint16_t, Note const& note) { add(note); }, humanize, addEvent, fill);
+    }
+
+    _Use_decl_annotations_
+    std::vector<std::vector<uint8_t>> PlayedPatternSteps(Sequence const& song, Clip const& clip, Placement const& placement, uint64_t pass)
+    {
+        auto const span = PlacementDrawingPass(clip, placement, pass);
+        if (!span || !ClipFollowsKey(clip) || !clip.Pattern || clip.Pattern->Lanes.empty()) { return {}; }
+
+        std::vector<std::vector<uint8_t>> numbers(LaneStepCount(*clip.Pattern, clip.Pattern->Lanes.front()));
+        std::function<Note(Note const&)> const prepare = [&](Note const& note) { return AsPlayed(song, clip, note, note.Tick); };
+        HumanizeContext const human{ &song, nullptr, &prepare };
+        auto const end = span->Start + span->Length;
+        VisitPatternHits(clip, span->Start, end, pass, span->Start, end, true, [&](uint16_t step, Note const& note)
+        {
+            if (step < numbers.size())
+            {
+                auto& pitches = numbers[step];
+                if (std::find(pitches.begin(), pitches.end(), note.Number) == pitches.end()) { pitches.push_back(note.Number); }
+            }
+        }, &human, nullptr, false);
+        return numbers;
     }
 
     _Use_decl_annotations_

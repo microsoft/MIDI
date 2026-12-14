@@ -173,6 +173,7 @@ namespace winrt::midisequencer::implementation
             strings.AddLane = res::GetString(L"PatternAddLane");
             strings.NoteRow = res::GetString(L"PatternNoteRow");
             strings.NoteRowHint = res::GetString(L"PatternNoteRowHint");
+            strings.PlayedRowHint = res::GetString(L"PatternPlayedRowHint");
             strings.AccentRow = res::GetString(L"PatternAccentRow");
             strings.SlideRow = res::GetString(L"PatternSlideRow");
             strings.MuteLetter = res::GetString(L"PatternMuteLetter");
@@ -382,6 +383,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            m_patternPlayedText = nullptr;
             auto const body = Widgets().NoteInspectorBody;
             body.Children().Clear();
 
@@ -466,6 +468,13 @@ namespace winrt::midisequencer::implementation
             if (step == nullptr)
             {
                 return;
+            }
+
+            if (melodic && clip->FollowKey)
+            {
+                m_patternPlayedText = SmallText({}, secondary);
+                section(m_patternPlayedText, 2);
+                UpdatePatternPlayedText();
             }
 
             // A number box that changes the selected step when it's committed.

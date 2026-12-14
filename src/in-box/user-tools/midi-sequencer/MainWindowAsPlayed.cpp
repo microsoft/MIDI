@@ -5,12 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// Show as played (December 4): a notes clip that follows the song's key plays its notes moved to
-// fit the key where they play. The piano roll outlines each moved note where it really plays, for
-// the placement the editor shows (EditorPlacement), and for a looping clip the pass the playhead
-// is in. The notes come from seq::PlayedNumbers, which calls the same AsPlayed as playback, so
-// the picture can't disagree with what's heard. They're worked out again only when the sequence,
-// the clip, its placement or the pass changes.
+// The piano roll outlines moved notes; melodic pattern cells show the moved pitch below the
+// written one. Both use the pass under the playhead in the editor's placement.
 
 #include "pch.h"
 #include "MiddleC.h"
@@ -18,9 +14,11 @@
 #include "ClipEditorWidgets.h"
 
 #include "HarmonyFollow.h"
+#include "GeneratorView.h"
 #include "NoteSpelling.h"
 #include "SequenceMerge.h"
 #include "StringResources.h"
+#include <tuple>
 
 namespace res = ::midisequencer::resources;
 
@@ -57,7 +55,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const clip = ClipId().empty() ? nullptr : seq::FindClip(App().m_doc, ClipId());
-            auto const follows = clip != nullptr && clip->Kind == seq::ClipKind::Notes && seq::ClipFollowsKey(*clip);
+            auto const follows = clip != nullptr && seq::ClipFollowsKey(*clip);
             auto const on = seq::AppSettings::Current().ShowAsPlayed();
 
             auto const visibility = follows ? xaml::Visibility::Visible : xaml::Visibility::Collapsed;
@@ -98,7 +96,25 @@ namespace winrt::midisequencer::implementation
             m_playedSeveral = false;
             m_roll.SetPlayedLabel(std::nullopt, {});
 
-            if (where.has_value())
+            std::vector<std::wstring> labels;
+            if (where && clip->Kind == seq::ClipKind::Pattern && !clip->Pattern->Lanes.empty())
+            {
+                auto const pitches = seq::PlayedPatternSteps(App().m_doc, *clip, *where, pass);
+                for (auto const& step : clip->Pattern->Lanes.front().Steps)
+                {
+                    if (step.Index >= pitches.size()) { continue; }
+                    auto const& played = pitches[step.Index];
+                    if (played.empty() || (played.size() == 1 && played.front() == step.Note)) { continue; }
+                    labels.resize(pitches.size());
+                    auto& label = labels[step.Index];
+                    for (auto number : played)
+                    {
+                        if (!label.empty()) { label += L", "; }
+                        label += seq::PlainNoteName(number % 12) + std::to_wstring(midiapp::middlec::NoteOctave(number));
+                    }
+                }
+            }
+            else if (where && clip->Kind == seq::ClipKind::Notes)
             {
                 m_playedPassStart = where->Tick + static_cast<int64_t>(pass) * clip->Length;
                 auto const numbers = seq::PlayedNumbers(App().m_doc, *clip, m_playedPassStart);
@@ -133,13 +149,15 @@ namespace winrt::midisequencer::implementation
             }
 
             m_roll.SetPlayed(m_playedNotes);
+            m_pattern.SetPlayedLabels(std::move(labels));
+            UpdatePatternPlayedText();
 
             // The inspector says how a selected note plays, so it follows a new pass while playing.
-            if (hadNotes && m_roll.Selection().size() == 1)
+            if (hadNotes && clip && clip->Kind == seq::ClipKind::Notes && m_roll.Selection().size() == 1)
             {
                 EditorQueue().TryEnqueue([weak = WeakEditor()]()
                 {
-                    if (auto s = weak.get())
+                    if (auto s = weak.get(); s && !s->EditorShowsPattern() && !s->EditorShowsGenerator())
                     {
                         s->UpdateNoteInspector();
                     }
@@ -147,6 +165,107 @@ namespace winrt::midisequencer::implementation
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to work out how the notes play.")
+    }
+
+    void ClipEditorController::UpdatePatternPlayedText()
+    {
+        if (!m_patternPlayedText) { return; }
+        auto const label = m_pattern.PlayedLabel(m_pattern.SelectedStep());
+        m_patternPlayedText.Visibility(label.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+        if (!label.empty()) { m_patternPlayedText.Text(res::FormatString(L"RollPlaysAsFormat", std::wstring{ label })); }
+    }
+
+    _Use_decl_annotations_
+    uint64_t ClipEditorController::GeneratorDrawingVariation(seq::Clip const& clip, uint64_t pass) const
+    {
+        if (App().m_engine && App().m_engine->IsPlaying())
+        {
+            return App().m_engine->FrozenPass(clip.Id).value_or(pass);
+        }
+        return pass;
+    }
+
+    _Use_decl_annotations_
+    std::vector<seq::Note> const& ClipEditorController::GeneratorPassNotes(seq::Clip const& clip, uint64_t pass, uint64_t variation)
+    {
+        auto const where = EditorPlacement();
+        auto const id = where ? where->RuntimeId : seq::NoPlacementId;
+        for (auto const& drawn : m_drawnPasses)
+        {
+            if (drawn.Document == App().m_document.Id() && drawn.Version == App().m_version && drawn.ClipId == clip.Id && drawn.Placement == id &&
+                drawn.Pass == pass && drawn.Variation == variation) { return drawn.Notes; }
+        }
+        auto notes = seq::GeneratorDrawingNotes(App().m_doc, clip, where, pass, variation);
+        // The four visible chance-melody passes and their predecessor.
+        if (m_drawnPasses.size() >= 5) { m_drawnPasses.pop_front(); }
+        m_drawnPasses.push_back({ clip.Id, id, App().m_document.Id(), App().m_version, pass, variation, std::move(notes) });
+        return m_drawnPasses.back().Notes;
+    }
+
+    _Use_decl_annotations_
+    canvasXaml::CanvasControl ClipEditorController::MakeGeneratorPassRoll(seq::Clip const& clip, controls::TextBlock const& caption,
+        std::optional<uint64_t> row, controls::TextBlock const& changes)
+    {
+        auto const color = ClipColor(clip);
+        auto roll = MakeGeneratorCanvas([weak = WeakEditor(), clipId = clip.Id, color, caption, changes, row,
+            key = std::optional<std::tuple<uint64_t, seq::PlacementId, uint64_t, uint64_t, uint64_t>>{}, notes = std::vector<seq::RollNote>{},
+            low = uint8_t{}, high = uint8_t{}](canvas::CanvasDrawingSession const& ds, float width, float height) mutable
+        {
+            auto s = weak.get();
+            auto const found = s && s->ClipId() == clipId ? seq::FindClip(s->App().m_doc, clipId) : nullptr;
+            if (!found || !found->Generator) { return; }
+            auto const current = s->GeneratorTimelinePass(*found);
+            auto const pass = row ? current - current % 4 + *row : current;
+            auto const where = s->EditorPlacement();
+            auto const span = where ? seq::PlacementDrawingPass(*found, *where, pass) : std::nullopt;
+            auto const variation = s->GeneratorDrawingVariation(*found, pass);
+            auto const previousVariation = row && pass ? s->GeneratorDrawingVariation(*found, pass - 1) : 0;
+            auto const next = std::tuple{ s->App().m_version, where ? where->RuntimeId : seq::NoPlacementId, pass, variation, previousVariation };
+            if (key != next)
+            {
+                std::vector<std::pair<int64_t, uint8_t>> previous;
+                if (row && pass && (!where || span))
+                {
+                    for (auto const& n : s->GeneratorPassNotes(*found, pass - 1, previousVariation))
+                    {
+                        previous.emplace_back(n.Tick, n.Number);
+                    }
+                    std::sort(previous.begin(), previous.end());
+                }
+                notes.clear();
+                low = found->Generator->LowNote;
+                high = found->Generator->HighNote;
+                size_t fresh{};
+                for (auto const& n : s->GeneratorPassNotes(*found, pass, variation))
+                {
+                    auto const changed = row && pass && !std::binary_search(previous.begin(), previous.end(), std::pair{ n.Tick, n.Number });
+                    notes.push_back({ n.Tick, n.Length, n.Number, n.Velocity, changed });
+                    fresh += changed ? 1 : 0;
+                    low = std::min(low, n.Number);
+                    high = std::max(high, n.Number);
+                }
+                low = static_cast<uint8_t>(std::max(0, low - 1));
+                high = static_cast<uint8_t>(std::min(127, high + 1));
+                caption.Text(span ? res::FormatString(L"GeneratorPlacedPassFormat", pass + 1, PlayedBar(s->App().m_doc, span->Start)) :
+                    res::FormatString(where ? L"GeneratorMissingPassFormat" : L"GeneratorUnplacedPassFormat", pass + 1));
+                if (changes)
+                {
+                    changes.Text(!row || (where && !span) || !pass ? winrt::hstring{} :
+                        res::FormatString(fresh == 1 ? L"GeneratorNewNoteOne" : L"GeneratorNewNotesFormat", fresh));
+                }
+                key = next;
+            }
+            auto const& meter = seq::MeterAtTick(s->App().m_doc.Meter, span ? span->Start : 0);
+            auto const pos = s->App().m_position;
+            auto const head = s->PlayingGeneratorStep(*found) >= 0 && current == pass ?
+                (span ? (pos >= span->Start && pos - span->Start < span->Length ? pos - span->Start : -1) :
+                    (!where ? s->m_editorPlayhead : -1)) : -1;
+            seq::DrawRoll(ds, width, height, notes, found->Length, seq::TicksPerBar(meter), seq::TicksPerBeat(meter),
+                low, high, found->Generator->Type == seq::GeneratorType::Words ? 0.0f : 34.0f, color, head, s->App().m_palette);
+        });
+        automation::AutomationProperties::SetName(roll, res::GetString(L"GeneratorPassNotes"));
+        automation::AutomationProperties::SetLabeledBy(roll, caption);
+        return roll;
     }
 
     _Use_decl_annotations_
@@ -221,7 +340,7 @@ namespace winrt::midisequencer::implementation
             seq::AppSettings::Current().ShowAsPlayed(checked != nullptr && checked.GetBoolean());
             m_playedKey = L"-";
             UpdatePlayedNotes();
-            UpdateNoteInspector();
+            if (!EditorShowsPattern()) { UpdateNoteInspector(); }
             InvalidateEditor();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the notes as played.")
