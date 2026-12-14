@@ -24,11 +24,11 @@
   "patch": 111,
 
   "channel": "preview",
-  "channelNumber": 17,
+  "channelNumber": 18,
 
   "build": 0,
 
-  "versionName": "API and Tools Preview 16",
+  "versionName": "API and Tools Preview 18",
 
   "nuGetPackageId": "Windows.Devices.Midi2"
 }
