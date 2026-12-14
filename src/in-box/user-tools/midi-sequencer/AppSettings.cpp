@@ -316,6 +316,7 @@ namespace midisequencer
                 setting.EndpointName = CappedString(o, L"name");
                 setting.Enabled = BoolOr(o, L"enabled", false);
                 setting.Group = static_cast<uint8_t>(std::clamp(NumberOr(o, L"group", 0), 0.0, 15.0));
+                setting.KeepPlayingWhenLost = BoolOr(o, L"keepPlayingWhenLost", false);
             }
             catch (...)
             {
@@ -332,6 +333,7 @@ namespace midisequencer
             o.SetNamedValue(L"id", json::JsonValue::CreateStringValue(setting.EndpointId));
             o.SetNamedValue(L"name", json::JsonValue::CreateStringValue(setting.EndpointName));
             o.SetNamedValue(L"group", json::JsonValue::CreateNumberValue(setting.Group));
+            o.SetNamedValue(L"keepPlayingWhenLost", json::JsonValue::CreateBooleanValue(setting.KeepPlayingWhenLost));
             return std::wstring{ o.Stringify() };
         }
 

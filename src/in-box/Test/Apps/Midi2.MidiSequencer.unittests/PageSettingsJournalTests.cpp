@@ -357,6 +357,17 @@ void PageSettingsJournalTests::ClockChoicesReadBackAsWritten()
     VERIFY_ARE_EQUAL(follow.EndpointId, followBack->EndpointId);
     VERIFY_ARE_EQUAL(follow.EndpointName, followBack->EndpointName);
     VERIFY_ARE_EQUAL(follow.Group, followBack->Group);
+    VERIFY_IS_FALSE(followBack->KeepPlayingWhenLost);
+
+    // Keep playing when the clock stops reads back too. Text written before that choice existed
+    // has four fields, and reads as Stop.
+    follow.KeepPlayingWhenLost = true;
+    VERIFY_IS_TRUE(DecodeFollowClockSetting(EncodeFollowClockSetting(follow))->KeepPlayingWhenLost);
+
+    auto const older = DecodeFollowClockSetting(EncodePageSettingFields({ L"1", L"id", L"name", L"2" }));
+    VERIFY_IS_TRUE(older.has_value());
+    VERIFY_IS_FALSE(older->KeepPlayingWhenLost);
+    VERIFY_IS_FALSE(DecodeFollowClockSetting(EncodePageSettingFields({ L"1", L"id", L"name", L"2", L"yes" })).has_value());
 
     TimeCodeSetting timeCode{};
     timeCode.Enabled = false;

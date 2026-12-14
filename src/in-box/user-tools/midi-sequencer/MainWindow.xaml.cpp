@@ -707,6 +707,13 @@ namespace winrt::midisequencer::implementation
             {
                 auto const name = follow.EndpointName.empty() ? follow.EndpointId : follow.EndpointName;
                 auto const followed = m_engine != nullptr ? m_engine->FollowedBeatsPerMinute() : 0.0;
+                auto const kept = m_engine != nullptr ? m_engine->KeptBeatsPerMinute() : 0.0;
+
+                if (kept > 0)
+                {
+                    ClockStatusText().Text(res::FormatString(L"ClockStatusKeptFormat", name, std::format(L"{:.1f}", kept)));
+                    return;
+                }
 
                 if (followed <= 0)
                 {

@@ -49,6 +49,10 @@ namespace midisequencer
         std::wstring EndpointName{};
         uint8_t Group{ 0 };
 
+        // When the pulses stop coming: false stops playback, true keeps playing at the last
+        // tempo they set. Stop from the device stops playback either way.
+        bool KeepPlayingWhenLost{ false };
+
         bool IsOn() const noexcept { return Enabled && (!EndpointId.empty() || !EndpointName.empty()); }
     };
 
@@ -60,6 +64,8 @@ namespace midisequencer
         // Empty when no device is chosen.
         EndpointRef Device{};
         uint8_t Group{ 0 };
+
+        bool KeepPlayingWhenLost{ false };
     };
 
     // MIDI Time Code, as the page shows it now.

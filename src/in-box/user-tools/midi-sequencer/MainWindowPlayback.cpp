@@ -668,6 +668,8 @@ namespace winrt::midisequencer::implementation
                 engine.TimeCodeOutputs.push_back(std::move(output));
             }
 
+            engine.FollowKeepsPlaying = settings.FollowClock().KeepPlayingWhenLost;
+
             m_engine->SetSettings(engine);
             m_engine->SetTransposeSettings(settings.TransposeSource().Playing);
             m_engine->SetFollowing(settings.FollowClock().IsOn());

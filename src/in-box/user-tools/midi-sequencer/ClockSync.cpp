@@ -24,6 +24,7 @@ namespace midisequencer
         }
 
         result.Kept.Enabled = choice.FromDevice;
+        result.Kept.KeepPlayingWhenLost = choice.KeepPlayingWhenLost;
 
         if (!choice.Device.IsEmpty())
         {

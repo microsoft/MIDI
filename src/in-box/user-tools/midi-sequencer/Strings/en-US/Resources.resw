@@ -472,6 +472,18 @@
   <data name="FollowGroupName" xml:space="preserve">
     <value>Clock group</value>
   </data>
+  <data name="FollowWhenLostLabel" xml:space="preserve">
+    <value>When its clock stops</value>
+  </data>
+  <data name="FollowWhenLostStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="FollowWhenLostKeepPlaying" xml:space="preserve">
+    <value>Keep playing at the last tempo</value>
+  </data>
+  <data name="FollowWhenLostHelp" xml:space="preserve">
+    <value>This is for when the pulses stop coming, such as a cable pulled out. Stop sent by the device always stops playback. If you keep playing and the clock comes back, the sequencer follows it again from where it is.</value>
+  </data>
   <data name="FollowNoDevice" xml:space="preserve">
     <value>Choose the device whose clock to follow, or let the tempo come from this sequence.</value>
   </data>
@@ -2372,6 +2384,9 @@
   </data>
   <data name="ClockStatusWaitingFormat" xml:space="preserve">
     <value>Following {0}, waiting for its clock</value>
+  </data>
+  <data name="ClockStatusKeptFormat" xml:space="preserve">
+    <value>Clock from {0} lost: playing at {1} BPM</value>
   </data>
   <data name="DevicesInUseOneFormat" xml:space="preserve">
     <value>{0} device in use</value>

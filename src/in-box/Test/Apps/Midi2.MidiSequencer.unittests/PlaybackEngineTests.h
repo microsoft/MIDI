@@ -37,6 +37,10 @@ public:
     TEST_METHOD(FollowingWaitsForTheFirstPulse);
     TEST_METHOD(FollowingStopsWithTheClock);
     TEST_METHOD(FollowingStartsWhereTheSongPositionSays);
+    TEST_METHOD(FollowingKeepsPlayingWhenTheClockIsLost);
+    TEST_METHOD(FollowingStopsWhenTheClockIsLostIfChosen);
+    TEST_METHOD(StopFromTheDeviceStopsWhenKeepingOn);
+    TEST_METHOD(FollowingPicksUpPulsesThatComeBack);
     TEST_METHOD(ClockOutputsSendOnlyWhatTheyAskFor);
     TEST_METHOD(ClockOutputsCanSendTheTempo);
     TEST_METHOD(TheLoopTellsClockFollowersWhereItWent);

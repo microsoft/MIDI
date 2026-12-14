@@ -747,6 +747,9 @@ namespace midisequencer
 
     void PlaybackEngine::StopLocked()
     {
+        m_followFreeRunning = false;
+        m_followKeepingOn = false;
+
         if (!m_playing || !m_clock.Now)
         {
             return;
@@ -2263,12 +2266,34 @@ namespace midisequencer
 
         auto const now = m_clock.Now();
 
-        // The followed clock has gone quiet: stop, rather than run on at a guess.
-        if (m_following && m_followRunning && now > m_followLastPulse + FollowPatience())
+        // The followed clock has gone quiet. Playback stops, rather than run on at a guess, unless
+        // it's been chosen to keep the pace the pulses last set.
+        if (m_following && m_followRunning && now > m_followLastPulse + FollowPatience() && !(m_followKeepingOn && m_settings.FollowKeepsPlaying))
         {
-            m_followRunning = false;
-            StopLocked();
-            return;
+            if (m_settings.FollowKeepsPlaying && m_followAnchored && m_followPace.PulseInterval() > 0)
+            {
+                m_followKeepingOn = true;
+                m_followFreeRunning = true;
+            }
+            else
+            {
+                m_followRunning = false;
+                StopLocked();
+                return;
+            }
+        }
+
+        // A pulse half a pulse late may be the clock stopping. When playback is to keep going
+        // then, planning goes on at the pace without waiting for it, so there's no gap to make up
+        // if the clock has stopped. A pulse that does come places the music again.
+        if (!m_settings.FollowKeepsPlaying)
+        {
+            m_followFreeRunning = false;
+        }
+        else if (m_following && m_followRunning && m_followAnchored && !m_followFreeRunning)
+        {
+            auto const interval = m_followPace.PulseInterval();
+            m_followFreeRunning = interval > 0 && now > m_followLastPulse + interval + interval / 2;
         }
 
         // A scene's Then due soon is queued before anything plays past it.
@@ -2758,6 +2783,8 @@ namespace midisequencer
         m_followLastPulse = 0;
         m_followLastHeard = 0;
         m_followTicksPerSecond = 0;
+        m_followFreeRunning = false;
+        m_followKeepingOn = false;
     }
 
     bool PlaybackEngine::IsFollowing() const
@@ -2786,6 +2813,18 @@ namespace midisequencer
             {
                 return;
             }
+
+            // Pulses coming again after playback kept going without them: the music is where
+            // it's got to, to the nearest pulse, and keeps to them from there.
+            if (m_followKeepingOn && m_playing && m_followTicksPerSecond > 0)
+            {
+                auto const elapsed = static_cast<double>(timestamp) - static_cast<double>(m_segment.StartTimestamp);
+                auto const exact = static_cast<double>(m_segment.StartTick) + elapsed / static_cast<double>(m_clock.TicksPerSecond) * m_followTicksPerSecond;
+                m_followNextPulse = static_cast<uint64_t>(std::max<long long>(0, std::llround(exact / static_cast<double>(TicksPerClock))));
+            }
+
+            m_followKeepingOn = false;
+            m_followFreeRunning = false;
 
             auto const tick = static_cast<int64_t>(m_followNextPulse++) * TicksPerClock;
             m_followLastPulse = timestamp;
@@ -2942,6 +2981,18 @@ namespace midisequencer
         return 60.0 * static_cast<double>(m_clock.TicksPerSecond) / (static_cast<double>(interval) * midiapp::MidiClocksPerBeat);
     }
 
+    double PlaybackEngine::KeptBeatsPerMinute() const
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (!m_following || !m_followKeepingOn || !m_playing)
+        {
+            return 0;
+        }
+
+        return m_followTicksPerSecond * 60.0 / static_cast<double>(TicksPerQuarterNote);
+    }
+
     _Use_decl_annotations_
     void PlaybackEngine::PressKey(std::wstring const& trackId, uint8_t number, uint16_t velocity)
     {
@@ -3030,6 +3081,8 @@ namespace midisequencer
 
         m_followTicksPerSecond = static_cast<double>(TicksPerClock) * static_cast<double>(m_clock.TicksPerSecond) / static_cast<double>(interval);
         m_followAnchored = false;
+        m_followFreeRunning = false;
+        m_followKeepingOn = false;
 
         // Without the pace, a guess would put the downbeat in the wrong place: nothing is planned
         // until the first pulse says where it is.
@@ -3060,11 +3113,12 @@ namespace midisequencer
     }
 
     // Following, nothing is planned past the pulse after next: a pulse that comes late, or at a
-    // new pace, can only have put that much in the wrong place.
+    // new pace, can only have put that much in the wrong place. Once the pulses are late and
+    // playback is to keep going without them, planning goes on at their last pace.
     _Use_decl_annotations_
     uint64_t PlaybackEngine::PlanUntil(uint64_t horizon) const noexcept
     {
-        if (!m_following)
+        if (!m_following || m_followFreeRunning)
         {
             return horizon;
         }
