@@ -10,6 +10,7 @@
 <Project>
   <PropertyGroup>
     <SequencerScriptsAndMcp Condition="'$(SequencerScriptsAndMcp)' == ''">false</SequencerScriptsAndMcp>
+    <SequencerBuildSubfolder Condition="'$(SequencerScriptsAndMcp)' == 'true'">scripts-and-mcp\</SequencerBuildSubfolder>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(SequencerScriptsAndMcp)' == 'true'">
     <ClCompile>
