@@ -89,4 +89,4 @@ The build copies `conformance\` to `MidiScriptConformance` next to the DLL. To r
 - **Hosts.** No app uses the engine yet.
 - **Speed.** Nothing has been measured through `Step`.
 - **The stack limit.** In a Release build, the contract's 64 KB lets a script nest about 14 calls, because QuickJS-ng built with MSVC uses about 4.4 KB of stack for each one. 256 KB would allow about 58. The limit is waiting for a decision. Debug builds allow 8 times `Limits.StackBytes`, because a Debug build of QuickJS-ng uses about 7 times the stack for each call.
-- **QuickJS versions.** The Sequencer's command scripts use the registry's quickjs-ng 0.13. A project that imports `MidiScript.props` gets 0.18 for everything in its vcpkg manifest.
+- **QuickJS versions.** The Sequencer app and its tests import `MidiScript.props`. Command scripts and real-time scripts in those projects both use QuickJS-ng 0.18.0. Other command-script hosts can still use the registry port.
