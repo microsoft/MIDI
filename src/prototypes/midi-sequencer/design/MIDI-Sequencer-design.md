@@ -366,7 +366,7 @@ It suits this app better than a Standard MIDI File because it keeps the structur
 | `Scenes`, with a `ClipSlot` for each track | Scenes and launcher slots |
 | `Note`: `time`, `duration`, `channel`, `key`, `vel`, `rel` | A note, with 16-bit velocity and release velocity |
 | `Points` for `channelController`, `pitchBend`, `channelPressure` and `programChange` | Automation lanes and clip lanes, at 32-bit resolution |
-| `Points` inside a `Note`, for expressions such as `transpose`, `pressure`, `timbre` and `pan` | Per-note pitch bend, poly pressure, and Registered Per-Note Controllers 74 and 10 (section 61). Gain and formant are counted and left out. |
+| `Points` inside a `Note`, for `transpose`, `pressure`, `timbre`, `pan` and `gain` | Per-note pitch bend, poly pressure, and Registered Per-Note Controllers 74, 10 and 7. A gain curve outside MIDI volume's range and a formant curve stay with the note for re-export but don't play. |
 | The `Transport` tempo and time signature, `TempoAutomation`, `TimeSignatureAutomation` | The Tempo and meter track, with ramps from linear points |
 | `Markers` on the arrangement, and markers in a track's lanes | Tags on the Tempo and meter track, and tags on tracks |
 | `metadata.xml`: title, artist, composer, copyright, website, comment and others | The sequence name and the provenance block |
@@ -379,7 +379,7 @@ It suits this app better than a Standard MIDI File because it keeps the structur
 
 **Proving it works** needs files from the apps that write DAWproject. The format's repository has no sample project files (its test data is one audio file), so I'd open our exports in at least one of those apps and import files they wrote.
 
-### DAWproject, as built
+### DAWproject, October 10 implementation
 
 Import is on File > Import, and Open and drag and drop take a `.dawproject` file too. Export is on File > Export. The reader and writer (`DawProject.cpp`) don't use XAML, so the unit tests compile them unchanged.
 
@@ -391,6 +391,22 @@ Import is on File > Import, and Open and drag and drop take a `.dawproject` file
 - **Tests.** Seven: a round trip of the sample sequence; the exported XML's comments and escaping; a project shaped like another DAW's (plug-ins, an audio track, a group, the master, shared content, a loop turned round, automation, markers, tempo and meter changes, a scene); seconds on the timeline; patterns; what's counted; and junk (not a zip, no project, not XML, a DTD, too deep, half a file). 155 tests in all.
 - **Checked in the app** (October 10): the import dialog, choosing a device, the import, and an export through the save dialog whose file names the right devices. The first run found three defects: the device lists were empty when the file was opened at start-up, four empty scenes came before the file's, and the tempo display didn't change after an import. All three are fixed, and the second run confirmed it. Tag labels now pick black or white text when a color from another app is too strong for the usual dark text.
 - **Not built:** per-note expressions in either direction (counted and left out), poly pressure automation, and audio and video beyond counting them. Not yet tried with a file from Bitwig Studio, Cubase or Studio One: the check used a file in the same shape as the format's published Bitwig example.
+
+### DAWproject after Preview 17
+
+Export writes supported track start-up messages as arrangement automation at beat zero. DAWproject doesn't have a list of messages to resend every time playback starts, or a way to specify send order across parallel lanes. A banked program uses three grouped lanes: bank MSB (CC 0), bank LSB (CC 32), then program. Sequencer reads matching held points on the same channel back as one MIDI 2.0 banked program. SysEx and other unsupported messages still count as skipped. The export reports nonzero note attributes separately, once per source note even when the clip has linked copies.
+
+Imported note gain within MIDI volume's range plays as Registered Per-Note Controller 7. A whole gain curve that needs more range, and a formant curve with no standard MIDI controller, stay with the note. The import dialog distinguishes these silent curves from data it dropped. In a native song, version 5 stores these curves at index 10 of the note array. Each curve keeps its target, unit, and points (`[tick relative to the note, value, hold]`). Songs without these curves don't need version 5.
+
+### Lyrics and score tags after Preview 17
+
+The lyric editor's second language has its own syllables, times, line breaks, and language tag. Both sets of words appear on the timeline and in the lyrics bar. Adding the translation needs native file version 4; one language by itself doesn't. For a bilingual song, MIDI 2.0 playback and clip export put the primary lyrics on channel 1 and the translation on channel 2. One-language songs keep their existing group address. Standard MIDI File, LRC, and MusicXML exports write the primary words only.
+
+MusicXML import reads rehearsal marks as song tags and words explicitly above a staff as tags on that part's track. Tags follow the played score, including pickups and repeats. Import leaves existing tags in place; undo removes only what the import added. Tag colors are not exchanged.
+
+### Played pitches after Preview 17
+
+In a melodic pattern, **As played** puts changed pitches below the written steps. Editing a step still changes its written note. A generator's note preview uses the selected placement and loop pass, the key there, and the chord on each beat when **Chord tones** is on. The preview is cut off where the placement ends. Without a placement, the editor shows the generator's own settings, not a guess about where it will play.
 
 ## 13. Provenance
 
