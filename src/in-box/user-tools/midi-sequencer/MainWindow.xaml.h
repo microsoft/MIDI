@@ -13,10 +13,7 @@
 #include "ClipEditorController.h"
 
 #include "AppCommandBindings.h"
-// Scripts and MCP are built only when SequencerFeatures.props turns them on.
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
 #include "CommandScript.h"
-#endif
 #include "WrapRow.h"
 #include "AppEditCommand.h"
 #include "AppDocument.h"
@@ -116,9 +113,7 @@ namespace midisequencer
     class SequencerShortcutStore;
     class SettingsStatePage;
     class SettingsStateContent;
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
     struct McpState;
-#endif
 }
 
 namespace winrt::midisequencer::implementation
@@ -343,13 +338,11 @@ namespace winrt::midisequencer::implementation
         // The command palette (MainWindowShellPalette.cpp). It lists and runs commands in the
         // context they were opened from, not the palette's own search box.
         seq::CommandResult ShowCommandPalette(_In_ seq::CommandContext const& context);
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         void ShowScriptEditor(_In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
         xaml::UIElement CreateScriptPane();
         winrt::fire_and_forget RunScript();
         void RefreshScriptUi() noexcept;
         void CloseScriptUi() noexcept;
-#endif
         void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
@@ -449,7 +442,6 @@ namespace winrt::midisequencer::implementation
         void InitializeShellSettings();
         std::shared_ptr<seq::AppearanceSettingsAdapter> AcquireShellSettingsAdapter();
         void InitializeShellSettingsWindow();
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         void InitializeMcp();
         void StartMcp() noexcept;
         void SetMcpEnabled(_In_ bool enabled, _In_ bool persist = true);
@@ -458,7 +450,6 @@ namespace winrt::midisequencer::implementation
         void CloseMcp() noexcept;
         void ReportMcpProblem(_In_ std::wstring_view key) noexcept;
         std::shared_ptr<settingskit::ui::CustomTab> MakeMcpSettingsPage(_Inout_ settingskit::ui::SettingsPage& page);
-#endif
         void InitializeShellShortcuts();
         xaml::UIElement CreateShellShortcutsPane();
         void ReportShellShortcutProblem() noexcept;
@@ -1788,9 +1779,7 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         std::shared_ptr<seq::McpState> m_mcp{};
-#endif
         // After the registry, so they go first: the attachments, then the hints, then the registry.
         std::shared_ptr<commandkit::ActionHints> m_actionHints{};
         std::vector<docking::ui::ActionHintAttachment> m_actionHintAttachments{};
@@ -1839,7 +1828,6 @@ namespace winrt::midisequencer::implementation
         seq::ShellCommandTargets m_shellCommandTargets{};
         std::unique_ptr<seq::NativeTextCommands> m_nativeTextCommands{};
         std::unique_ptr<seq::ShellInformationCommands> m_shellInformationCommands{};
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
         std::wstring m_scriptSource{};
         std::wstring m_scriptTranscript{};
@@ -1850,7 +1838,6 @@ namespace winrt::midisequencer::implementation
         winrt::weak_ref<controls::CheckBox> m_scriptEditChoice{};
         winrt::weak_ref<controls::Button> m_scriptStartButton{};
         winrt::weak_ref<controls::Button> m_scriptStopButton{};
-#endif
         std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as

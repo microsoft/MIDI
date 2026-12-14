@@ -419,12 +419,10 @@ namespace midisequencer
             CommandInfo{ .Id = L"app.commandPalette", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowCommandPalette, .NameKey = L"CommandNameCommandPalette", .FullNameKey = L"CommandFullNameCommandPalette", .GroupKey = L"CommandGroupView",
                 .HasDialog = true, .DefaultKey = { 'P', commandkit::Ctrl | commandkit::Shift } },
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
             CommandInfo{ .Id = L"script.run", .Scope = CommandScope::Document,
                 .Operation = ApplicationCommand::RunCommandScript, .NameKey = L"ScriptRunTitle", .GroupKey = L"CommandGroupEdit", .HasDialog = true },
             CommandInfo{ .Id = L"script.stop", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::StopCommandScript, .NameKey = L"ScriptStopTitle", .GroupKey = L"CommandGroupEdit" },
-#endif
         };
     }
 

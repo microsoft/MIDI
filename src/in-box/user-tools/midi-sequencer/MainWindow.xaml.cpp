@@ -137,9 +137,7 @@ namespace winrt::midisequencer::implementation
                 }
                 return strong->ReadApplicationCommandContext();
             });
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
             InitializeMcp();
-#endif
             InitializeShellCommands();
             InitializeStatusHints();
 
@@ -255,9 +253,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
             StartMcp();
-#endif
             auto const& startup = App::StartupOptions();
 
             if (!startup.File.empty())
@@ -1081,9 +1077,7 @@ namespace winrt::midisequencer::implementation
         });
         BeginShellShutdown();
         m_closing = true;
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         CloseMcp();
-#endif
         if (!m_shellShutdownRequested || m_shellTeardownReleased) { CloseShellCommandFacilities(); }
 
         // The event list belongs to this window, and goes with it.

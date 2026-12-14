@@ -207,27 +207,6 @@ void AppCommandTests::MappedIdsAreUniqueAndFound()
     VERIFY_IS_NULL(FindCommand(L"no.such.command"));
 }
 
-void AppCommandTests::ScriptCommandsFollowTheFeatureSwitch()
-{
-    // SequencerFeatures.props decides whether scripts are in the build. Without them, their commands
-    // aren't in the catalog, so no menu, palette entry or shortcut can reach them.
-    auto const commands = MappedCommands();
-    bool const listed = std::any_of(commands.begin(), commands.end(), [](CommandInfo const& command)
-    {
-        return command.Operation == ApplicationCommand::RunCommandScript ||
-            command.Operation == ApplicationCommand::StopCommandScript;
-    });
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
-    VERIFY_IS_NOT_NULL(FindCommand(L"script.run"));
-    VERIFY_IS_NOT_NULL(FindCommand(L"script.stop"));
-    VERIFY_IS_TRUE(listed);
-#else
-    VERIFY_IS_NULL(FindCommand(L"script.run"));
-    VERIFY_IS_NULL(FindCommand(L"script.stop"));
-    VERIFY_IS_FALSE(listed);
-#endif
-}
-
 void AppCommandTests::UndoAndRedoWaitForAGesture()
 {
     auto context = WithSong();

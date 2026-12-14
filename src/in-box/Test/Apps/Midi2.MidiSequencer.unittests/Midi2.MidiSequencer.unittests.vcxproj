@@ -57,9 +57,6 @@
   </ImportGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
-  <!-- The app's choice of optional features, so these tests check the same build. CommandScriptTests
-       test the shared script adapter itself and stay whichever way it's set. -->
-  <Import Project="..\..\..\user-tools\midi-sequencer\SequencerFeatures.props" />
   <Import Project="..\..\..\user-tools\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Label="Vcpkg">
@@ -72,8 +69,8 @@
     <VcpkgTriplet>arm64-windows</VcpkgTriplet>
   </PropertyGroup>
   <PropertyGroup>
-    <OutDir>$(SolutionDir)vsfiles-sdk\out\tests\$(SequencerBuildSubfolder)$(Platform)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(SequencerBuildSubfolder)$(Platform)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)vsfiles-sdk\out\tests\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
     <GeneratedFilesDir>$(IntDir)GeneratedFiles\</GeneratedFilesDir>
     <LibraryPath>$(LibraryPath);$(WindowsSdkDir)Testing\Development\lib\$(Platform)</LibraryPath>
   </PropertyGroup>

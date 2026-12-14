@@ -1167,7 +1167,7 @@ The list and your pins are kept for your Windows account on this PC, not in the 
 
 ## Connect an MCP client
 
-> **Not in this preview.** This preview of Sequencer doesn't include MCP connections. Settings has no **MCP clients** page, `MidiAppMcpBridge.exe` isn't installed, and the steps below don't apply to it.
+These steps are for Preview 18. Preview 17 doesn't include MCP connections or `MidiAppMcpBridge.exe`.
 
 Model Context Protocol (MCP) lets another app, such as an AI assistant, ask Sequencer to read the open song or make supported edits. **Access starts off.** Sequencer doesn't connect to an AI service itself. The client you choose controls where any data it reads goes.
 
@@ -1215,7 +1215,7 @@ The bridge uses newline-delimited UTF-8 on standard input and output. It support
 
 ## Run a script
 
-> **Not in this preview.** This preview of Sequencer doesn't include scripts. The **Edit** menu has no **Run script…**, and the steps below don't apply to it.
+These steps are for Preview 18. Preview 17 doesn't include the Script pane or the **Run script…** command.
 
 Choose **Edit > Run script…** and paste JavaScript you trust. The Script pane starts floating and can be resized or docked. Opening it again returns to the same pane. A script can control playback and change the view. To let it change notes or other song data too, check **Let this script edit the song** for this run. Choose **Run**. You can stop it with the pane's **Stop script** button or **Edit > Stop script**. The output shows the commands it ran, the text it printed, and any errors. Moving or closing the pane keeps its text, output and running script for this app session. Switching songs or closing the app stops the script; changes already made stay in the song.
 

@@ -85,8 +85,7 @@
   </PropertyGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
-  <Import Project="SequencerFeatures.props" />
-  <Import Project="..\app-components\scripting\CommandScript.props" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+  <Import Project="..\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <!-- libmidi2 translates MIDI 1.0 messages to MIDI 2.0 for clip file export -->
   <PropertyGroup Label="Vcpkg">
@@ -99,8 +98,8 @@
     <VcpkgTriplet>arm64-windows</VcpkgTriplet>
   </PropertyGroup>
   <PropertyGroup>
-    <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(SequencerBuildSubfolder)$(Platform)\$(Configuration)\</IntDir>
-    <OutDir>$(SolutionDir)vsfiles-sdk\out\$(ProjectName)\$(SequencerBuildSubfolder)$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)vsfiles-sdk\out\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
     <!-- set here, before IncludePath reads it: the default is "Generated Files", and the internal
          Windows build can't take a path with a space -->
     <GeneratedFilesDir>$(IntDir)GeneratedFiles\</GeneratedFilesDir>
@@ -368,8 +367,8 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
-    <ClCompile Include="AppMcpSettings.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
-    <ClCompile Include="MainWindowMcp.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+    <ClCompile Include="AppMcpSettings.cpp" />
+    <ClCompile Include="MainWindowMcp.cpp" />
     <ClCompile Include="SequencerAutomation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -653,7 +652,7 @@
     <ClCompile Include="ClipEditorStatusHints.cpp" />
     <ClInclude Include="StatusHints.h" />
     <ClCompile Include="MainWindowShellPalette.cpp" />
-    <ClCompile Include="MainWindowScript.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+    <ClCompile Include="MainWindowScript.cpp" />
     <ClCompile Include="SequencerControlRow.cpp" />
     <ClCompile Include="MainWindowShellAppearance.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
@@ -1046,12 +1045,12 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
-    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe" Condition="'$(SequencerScriptsAndMcp)' == 'true'">
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe">
       <DestinationFolders>$(OutDir)</DestinationFolders>
       <DeploymentContent>true</DeploymentContent>
     </CopyFileToFolders>
     <ProjectReference Include="$(CommandKitProject)" />
-    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj" Condition="'$(SequencerScriptsAndMcp)' == 'true'">
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj">
       <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>

@@ -268,13 +268,11 @@ namespace midisequencer
         std::wstring WindowingAppearance() const;
         void WindowingAppearance(_In_ std::wstring const& value) const;
 
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         // Permissions use checked storage and never enter the edit journal.
         bool McpEnabled() const;
         void McpEnabled(_In_ bool enabled) const;
         std::wstring McpApprovals() const;
         void McpApprovals(_In_ std::wstring const& value) const;
-#endif
 
         // UI-thread notification after the main window has applied the settings. True means
         // theme resource keys changed, not just the colors of the existing brushes.

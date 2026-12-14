@@ -72,9 +72,7 @@ namespace midisequencer
             { settingsids::StudioSetupTab, settingsids::MidiArea, L"StudioDialogTitle", settingsids::StudioSetupPage },
             { settingsids::ClockTab, settingsids::MidiArea, L"ClockDialogTitle", settingsids::ClockPage },
             { settingsids::AssistantTab, settingsids::AssistanceArea, L"AssistantSettingHeader", L"" },
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
             { settingsids::McpTab, settingsids::AssistanceArea, L"SettingsTabMcp", settingsids::McpPage },
-#endif
         };
 
         constexpr RowText Rows[]{
