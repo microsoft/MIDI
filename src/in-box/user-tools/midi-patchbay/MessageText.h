@@ -170,4 +170,15 @@ namespace midipatchbay
 
     // The one row a converter has, or how many. Empty when it has none.
     winrt::hstring DescribeConverterStep(_In_ MessageConverterSettings const& settings) noexcept;
+
+    // ---- the response curve step, in ResponseCurveText.cpp ----
+
+    // "Velocity, 5 points. Soft playing is made louder." Empty when the step changes nothing.
+    winrt::hstring DescribeResponseCurveStep(_In_ ResponseCurveSettings const& settings) noexcept;
+
+    // "Velocity", "Controller" or "Pressure".
+    winrt::hstring DescribeCurveReshape(_In_ CurveReshape reshape) noexcept;
+
+    // The curve's own name, or "Curve 2" when it has none. The place counts from 0.
+    winrt::hstring DescribeCurveName(_In_ ResponseCurveEntry const& entry, _In_ size_t index) noexcept;
 }

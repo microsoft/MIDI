@@ -168,6 +168,8 @@
     <ClInclude Include="LogicSteps.h" />
     <ClInclude Include="ControllerSteps.h" />
     <ClInclude Include="MessageConverter.h" />
+    <ClInclude Include="ResponseCurveStep.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ResponseCurve.h" />
     <ClInclude Include="ControllerHub.h" />
     <ClInclude Include="ControllerStepRunner.h" />
     <ClInclude Include="HidControllers.h" />
@@ -298,6 +300,12 @@
     <ClCompile Include="MessageConverter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="ResponseCurveStep.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ResponseCurve.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="HidControllers.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -358,6 +366,7 @@
     <ClCompile Include="ControllerStepRunner.cpp" />
     <ClCompile Include="ControllerText.cpp" />
     <ClCompile Include="ConverterText.cpp" />
+    <ClCompile Include="ResponseCurveText.cpp" />
     <ClCompile Include="MessageWatch.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

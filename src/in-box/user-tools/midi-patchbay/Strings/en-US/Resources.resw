@@ -6199,4 +6199,52 @@
   <data name="HighResolutionSaveFailed" xml:space="preserve">
     <value>The choice couldn't be saved. Your previous choice is still in use.</value>
   </data>
+  <data name="BlockNameResponseCurve" xml:space="preserve">
+    <value>Response curve</value>
+  </data>
+  <data name="BlockShortResponseCurve" xml:space="preserve">
+    <value>Curve</value>
+  </data>
+  <data name="BlockBadgeResponseCurve" xml:space="preserve">
+    <value>CRV</value>
+  </data>
+  <data name="BlockHintResponseCurve" xml:space="preserve">
+    <value>Draw how a value changes: soft notes louder, a gentler pedal, a smaller range. Add points to shape the curve.</value>
+  </data>
+  <data name="ResponseCurveReshapeVelocity" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="ResponseCurveReshapeController" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="ResponseCurveReshapePressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="ResponseCurveDescPointsFormat" xml:space="preserve">
+    <value>{0}, {1} points.</value>
+  </data>
+  <data name="ResponseCurveDescCurvesFormat" xml:space="preserve">
+    <value>{0}, {1} curves.</value>
+  </data>
+  <data name="ResponseCurveShapeBackwards" xml:space="preserve">
+    <value>Runs backwards.</value>
+  </data>
+  <data name="ResponseCurveShapeOneValue" xml:space="preserve">
+    <value>Sends one value.</value>
+  </data>
+  <data name="ResponseCurveShapeRaisedVelocity" xml:space="preserve">
+    <value>Soft playing is made louder.</value>
+  </data>
+  <data name="ResponseCurveShapeLoweredVelocity" xml:space="preserve">
+    <value>Soft playing is made softer.</value>
+  </data>
+  <data name="ResponseCurveShapeRaisedMiddle" xml:space="preserve">
+    <value>The middle is raised.</value>
+  </data>
+  <data name="ResponseCurveShapeLoweredMiddle" xml:space="preserve">
+    <value>The middle is lowered.</value>
+  </data>
+  <data name="ResponseCurveDefaultNameFormat" xml:space="preserve">
+    <value>Curve {0}</value>
+  </data>
 </root>

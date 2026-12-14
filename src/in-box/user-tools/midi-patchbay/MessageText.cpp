@@ -735,6 +735,7 @@ namespace midipatchbay
             { BlockKind::ControllerButton, L"BlockNameControllerButton", L"BlockShortControllerButton", L"BlockBadgeControllerButton", L"BlockHintControllerButton" },
             { BlockKind::ControllerAxis, L"BlockNameControllerAxis", L"BlockShortControllerAxis", L"BlockBadgeControllerAxis", L"BlockHintControllerAxis" },
             { BlockKind::MessageConverter, L"BlockNameMessageConverter", L"BlockShortMessageConverter", L"BlockBadgeMessageConverter", L"BlockHintMessageConverter" },
+            { BlockKind::ResponseCurve, L"BlockNameResponseCurve", L"BlockShortResponseCurve", L"BlockBadgeResponseCurve", L"BlockHintResponseCurve" },
         };
 
         KindText const* FindKindText(_In_ BlockKind kind) noexcept
@@ -1302,6 +1303,10 @@ namespace midipatchbay
 
             case BlockKind::MessageConverter:
                 text = Text(DescribeConverterStep(settings.Converter));
+                break;
+
+            case BlockKind::ResponseCurve:
+                text = Text(DescribeResponseCurveStep(settings.ResponseCurve));
                 break;
 
             case BlockKind::Annotation:

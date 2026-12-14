@@ -14,6 +14,7 @@
 #include "MessageTransform.h"
 #include "ControllerSteps.h"
 #include "MessageConverter.h"
+#include "ResponseCurveStep.h"
 
 // Shared with MIDI Glass and MIDI Clock, in midi-app-shared. All three are pure.
 #include "ChannelVoiceWords.h"
@@ -77,9 +78,11 @@ namespace midipatchbay
         ControllerAxis = 34,
 
         MessageConverter = 35,
+
+        ResponseCurve = 36,
     };
 
-    constexpr size_t BlockKindCount = 36;
+    constexpr size_t BlockKindCount = 37;
 
     // The order the palette shows them in.
     constexpr BlockKind AllBlockKinds[BlockKindCount] =
@@ -88,7 +91,7 @@ namespace midipatchbay
         BlockKind::NoteFilter, BlockKind::ControlChangeFilter, BlockKind::VelocityFilter,
         BlockKind::ParameterFilter, BlockKind::MessageMaskFilter,
         BlockKind::ChannelMap, BlockKind::GroupMap, BlockKind::NoteMap, BlockKind::Transpose,
-        BlockKind::Velocity, BlockKind::Aftertouch, BlockKind::ControlChangeMap,
+        BlockKind::Velocity, BlockKind::Aftertouch, BlockKind::ResponseCurve, BlockKind::ControlChangeMap,
         BlockKind::ControlChangeValue, BlockKind::ProgramMap, BlockKind::ParameterTransform,
         BlockKind::MessageConverter,
         BlockKind::ClockDivider,
@@ -810,6 +813,7 @@ namespace midipatchbay
         ParameterFilterSettings ParameterFilter{};
         ParameterTransformSettings ParameterTransform{};
         MessageConverterSettings Converter{};
+        ResponseCurveSettings ResponseCurve{};
         NoteDistributorSettings Distributor{};
         GateSettings Gate{};
 

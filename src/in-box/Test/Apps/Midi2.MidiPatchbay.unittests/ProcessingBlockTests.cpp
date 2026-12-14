@@ -614,6 +614,16 @@ void ProcessingBlockTests::SettingsSurviveTheFile()
             settings.Converter.Rows.push_back(row);
             break;
         }
+
+        case BlockKind::ResponseCurve:
+        {
+            settings.ResponseCurve.Reshape = CurveReshape::ControlChange;
+            settings.ResponseCurve.Curves[0].Name = L"Expression";
+            settings.ResponseCurve.Curves[0].Applies.Mode = CurveScopeMode::One;
+            settings.ResponseCurve.Curves[0].Applies.One = 11;
+            settings.ResponseCurve.Curves[0].Points = midiapp::CurvePresetPoints(midiapp::CurvePreset::HeavierTouch);
+            break;
+        }
         }
 
         // Only an annotation changes no message, whatever its settings.

@@ -69,6 +69,7 @@ namespace midipatchbay
             { BlockKind::ControllerButton, BlockCategory::GameController, L"controllerButton" },
             { BlockKind::ControllerAxis, BlockCategory::GameController, L"controllerAxis" },
             { BlockKind::MessageConverter, BlockCategory::Transform, L"messageConverter" },
+            { BlockKind::ResponseCurve, BlockCategory::Transform, L"responseCurve" },
         };
 
         static_assert(std::size(Kinds) == BlockKindCount);
@@ -1717,6 +1718,10 @@ namespace midipatchbay
             settings.Transform.Apply(words, wordCount);
             return true;
 
+        case BlockKind::ResponseCurve:
+            ApplyResponseCurves(settings.ResponseCurve, words, wordCount);
+            return true;
+
         // Nothing comes into a generator. The route graph never sends it anything; this is for
         // anything else that asks.
         case BlockKind::ClockGenerator:
@@ -1782,6 +1787,9 @@ namespace midipatchbay
 
         case BlockKind::MessageConverter:
             return settings.Converter.Rows.empty();
+
+        case BlockKind::ResponseCurve:
+            return ResponseCurveChangesNothing(settings.ResponseCurve);
 
         // Both decide where each message goes, so they always run.
         case BlockKind::NoteDistributor:
@@ -2033,6 +2041,10 @@ namespace midipatchbay
 
             case BlockKind::MessageConverter:
                 MessageConverterToJson(settings.Converter, object);
+                break;
+
+            case BlockKind::ResponseCurve:
+                ResponseCurveToJson(settings.ResponseCurve, object);
                 break;
 
             case BlockKind::NoteDistributor:
@@ -2419,6 +2431,10 @@ namespace midipatchbay
 
             case BlockKind::MessageConverter:
                 settings.Converter = MessageConverterFromJson(object);
+                break;
+
+            case BlockKind::ResponseCurve:
+                settings.ResponseCurve = ResponseCurveFromJson(object);
                 break;
 
             case BlockKind::ClockDivider:
@@ -2843,6 +2859,10 @@ namespace midipatchbay
 
             case BlockKind::MessageConverter:
                 signature += MessageConverterSignature(settings.Converter);
+                break;
+
+            case BlockKind::ResponseCurve:
+                signature += ResponseCurveSignature(settings.ResponseCurve);
                 break;
 
             case BlockKind::NoteDistributor:

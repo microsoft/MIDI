@@ -437,6 +437,12 @@ namespace midipatchbay
                 auto settings = block.Settings;
                 ResolveLogicNames(block.Kind, settings);
 
+                // Curves are worked out here, once, so a message never has to.
+                if (block.Kind == BlockKind::ResponseCurve)
+                {
+                    settings.ResponseCurve.Compiled = CompileResponseCurves(settings.ResponseCurve);
+                }
+
                 m_graph.Settings.push_back(std::move(settings));
                 m_settings.emplace(block.Id, index);
 

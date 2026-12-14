@@ -83,6 +83,7 @@ If the customer pasted a prompt from **Ask an AI assistant…** in Windows MIDI 
 | Should Windows MIDI Patchbay send MIDI clock to some of the devices? At what tempo? Should it send Start and Stop? | That's a `clockGenerator` step, connected to each device that follows it. A device that should run at half speed gets the clock through a `clockDivider` step. |
 | Does a device need MIDI Time Code? At what frame rate, and from what time? | That's a `timeCodeGenerator` step. |
 | Should something move up and down by itself, such as a filter sweep or a wobble? Which controller, how fast, and over how much of its range? Should it keep in step with a clock? | That's an `lfoGenerator` step. To keep it in step, connect the clock to its **In**. |
+| Should the way notes play, or the way a pedal or a wheel moves, follow a shape that isn't a straight line? Is it velocity, a controller such as the mod wheel or an expression pedal, or pressure? Should soft playing get softer or louder, should the range shrink, or should it be one fixed shape for every note? Should black keys play differently from white keys, or one controller differ from another? | That's a `responseCurve` step: a curve drawn through points. See [Response curve](#response-curve). For anything a bend and a range can do, such as a pedal that works backwards, the simpler `velocity`, `aftertouch` and `controlChangeValue` steps are enough. |
 | Should a game controller play anything, such as an Xbox controller, an Xbox Adaptive Controller, or a joystick? Which buttons, sticks, or triggers, and what should each one send? Should holding a button do something else? | That's a `controllerButton` step for each button, and a `controllerAxis` step for each stick, trigger, or slider. Windows numbers Xbox controllers 1 to 4 in the order they were plugged in, so ask which one. For any other controller, ask for its name as **Game Controllers** in Control Panel shows it. Or suggest **Learn** in the step's settings. |
 | Would notes on the canvas help, such as which keyboard is which, or what a split is for? | That's an `annotation`: text on the canvas, one or more lines. It doesn't change what routes. |
 | Should an RPN or NRPN, such as pitch bend range, be kept out or sent as a different one? | That's an `rpnFilter` or an `rpnTransform` step. Ask for the bank and index, such as RPN 0/0. |
@@ -125,6 +126,9 @@ Write the plan down as a list of paths before you write the file, such as "Keybo
 | The mod wheel moves expression instead | A `controlChangeMap` step with `"controlMap": [ { "from": 1, "to": 11 } ]`. |
 | Harder to play loud | A `velocity` step with `"valueScale": "percent", "velocityCurve": 1`. |
 | Every note at velocity 100 | A `velocity` step with `"valueScale": "percent", "velocityCurve": 3, "fixedVelocityPercent": 78.74`. |
+| Soft playing made softer along a smooth curve | A `responseCurve` step with `"reshape": "velocity"` and one curve of two `handles` points, as in the [example](#response-curve). A note played at 64 leaves at 32. |
+| Black keys play softer than white keys | A `responseCurve` step with `"reshape": "velocity"` and two curves. The first has `"applies": { "mode": "blackKeys" }` and the shape for black keys. The second has no `applies`, so it covers every other note. The first curve that covers a note is the one used. |
+| The expression pedal never reaches its ends, so stretch it to the full range | A `responseCurve` step with `"reshape": "controlChange"` and one curve with the points `{ "inPercent": 0, "outPercent": 0 }`, `{ "inPercent": 7.87, "outPercent": 0 }`, `{ "inPercent": 92.13, "outPercent": 100 }`, `{ "inPercent": 100, "outPercent": 100 }`. Put `"applies": { "mode": "one", "one": 11 }` on the curve to leave other controllers alone. |
 | Program 1 on the keyboard picks program 41 on the synth | A `programMap` step with `"programMap": [ { "from": 0, "to": 40 } ]`. |
 | Only group 2 of a MIDI 2.0 device | A connection from that device with `"sourceGroup": 1`. |
 | Everything onto group 3 of a MIDI 2.0 device | A connection into that device with `"destinationGroup": 2`. |
@@ -487,6 +491,7 @@ $stepKeys = @{
     transpose           = @('transposeSemitones', 'ignoreExactPitchNotes')
     velocity            = @('valueScale', 'velocityCurve', 'fixedVelocityPercent', 'rescaleVelocity', 'minimumVelocityPercent', 'maximumVelocityPercent')
     aftertouch          = @('valueScale', 'aftertouchShape')
+    responseCurve       = @('reshape', 'curves')
     controlChangeMap    = @('controlMap')
     controlChangeValue  = @('valueScale', 'controlValueShapes')
     programMap          = @('programMap', 'bankMsbMap', 'bankLsbMap')
@@ -677,6 +682,80 @@ foreach ($b in (Get-List $patch.blocks)) {
         'aftertouch' {
             Test-Choice $s.valueScale @('percent', 'sevenBit') $where 'valueScale'
             if ($null -ne $s.aftertouchShape) { Test-Shape $s.aftertouchShape $false "The aftertouchShape in the step '$($b.name ?? $b.id)'" }
+        }
+        'responseCurve' {
+            $stepName = "the step '$($b.name ?? $b.id)'"
+            $reshape = if ($s.reshape -cin @('velocity', 'controlChange', 'pressure')) { $s.reshape } else { 'velocity' }
+            Test-Choice $s.reshape @('velocity', 'controlChange', 'pressure') $where 'reshape'
+            $curves = Get-List $s.curves
+            if ($curves.Count -eq 0) { $problems.Add("$where has no curves, so it uses one straight curve and does nothing.") }
+            if ($curves.Count -gt 8) { $problems.Add("$where has more than 8 curves. Windows MIDI Patchbay keeps the first 8.") }
+            if ($reshape -ceq 'pressure' -and $curves.Count -gt 1) { $problems.Add("$where reshapes pressure, which has one curve for everything, so Windows MIDI Patchbay keeps only the first curve.") }
+            $allStraight = $curves.Count -gt 0
+            $curveNumber = 0
+            foreach ($c in $curves) {
+                $curveNumber++
+                $in = "Curve $curveNumber in $stepName"
+                Test-Keys $c @('name', 'applies', 'points') $in
+                if ($null -ne $c.name -and ($c.name -isnot [string] -or $c.name.Length -gt 40)) { $problems.Add("$in has a name that isn't text of 40 characters or fewer.") }
+
+                $covers = 'all'
+                if ($null -ne $c.applies) {
+                    $applies = $c.applies
+                    $inApplies = "The applies of curve $curveNumber in $stepName"
+                    Test-Keys $applies @('mode', 'lowest', 'highest', 'one', 'list') $inApplies
+                    $modes = switch ($reshape) { 'velocity' { @('all', 'whiteKeys', 'blackKeys', 'range', 'one', 'list') } 'controlChange' { @('all', 'range', 'one', 'list') } default { @('all') } }
+                    Test-Choice $applies.mode $modes $inApplies 'mode'
+                    $covers = if ($applies.mode -cin $modes) { $applies.mode } else { 'all' }
+                    foreach ($key in 'lowest', 'highest', 'one') {
+                        if (-not (Test-Range $applies.$key 0 127) -or ((Test-Number $applies.$key) -and $applies.$key -ne [Math]::Floor($applies.$key))) { $problems.Add("$inApplies has $key that isn't a whole number from 0 to 127, so it's ignored.") }
+                    }
+                    if ($covers -ceq 'range' -and (Test-Number $applies.lowest) -and (Test-Number $applies.highest) -and $applies.lowest -gt $applies.highest) { $problems.Add("$inApplies has a lowest above its highest. Windows MIDI Patchbay swaps them.") }
+                    if ($covers -cne 'range' -and ($null -ne $applies.lowest -or $null -ne $applies.highest)) { $problems.Add("$inApplies has lowest or highest, but only the mode range uses them, so they're ignored.") }
+                    if ($covers -cne 'one' -and $null -ne $applies.one) { $problems.Add("$inApplies has one, but only the mode one uses it, so it's ignored.") }
+                    if ($covers -cne 'list' -and $null -ne $applies.list) { $problems.Add("$inApplies has list, but only the mode list uses it, so it's ignored.") }
+                    if ($covers -ceq 'list' -and (Get-List $applies.list).Count -eq 0) { $problems.Add("$inApplies has an empty list, so the curve covers nothing.") }
+                    foreach ($value in (Get-List $applies.list)) { if (-not (Test-Number $value) -or -not (Test-Range $value 0 127) -or $value -ne [Math]::Floor($value)) { $problems.Add("$inApplies has '$value' in list, which isn't a whole number from 0 to 127.") } }
+                }
+                if ($covers -ceq 'all' -and $reshape -cne 'pressure' -and $curveNumber -lt [Math]::Min($curves.Count, 8)) { $problems.Add("$in covers every note or controller, so the curves after it are never used. Put it last.") }
+
+                $points = Get-List $c.points
+                if ($points.Count -lt 2) { $problems.Add("$in has fewer than 2 points, so it's a straight curve.") }
+                if ($points.Count -gt 32) { $problems.Add("$in has more than 32 points. Windows MIDI Patchbay keeps the first 32.") }
+                $straight = $points.Count -ge 2
+                $previousIn = $null
+                for ($i = 0; $i -lt [Math]::Min($points.Count, 32); $i++) {
+                    $p = $points[$i]
+                    $at = "Point $($i + 1) of curve $curveNumber in $stepName"
+                    Test-Keys $p @('inPercent', 'outPercent', 'line', 'leftInPercent', 'leftOutPercent', 'rightInPercent', 'rightOutPercent') $at
+                    if (-not (Test-Number $p.inPercent) -or -not (Test-Number $p.outPercent) -or -not (Test-Range $p.inPercent 0 100) -or -not (Test-Range $p.outPercent 0 100)) { $problems.Add("$at needs an inPercent and an outPercent from 0 to 100, or Windows MIDI Patchbay leaves the point out."); continue }
+                    foreach ($key in 'inPercent', 'outPercent', 'leftInPercent', 'leftOutPercent', 'rightInPercent', 'rightOutPercent') {
+                        if ((Test-Number $p.$key) -and [Math]::Round([double]$p.$key, 4) -ne [double]$p.$key) { $problems.Add("$at has $key with more than 4 decimal places, so it's rounded to 4.") }
+                    }
+                    Test-Choice $p.line @('corner', 'smooth', 'handles') $at 'line'
+                    if ($i -eq 0 -and $p.inPercent -ne 0) { $problems.Add("The first point of curve $curveNumber in $stepName is at inPercent $($p.inPercent). The first point is always at 0, so Windows MIDI Patchbay moves it there.") }
+                    if ($i -eq $points.Count - 1 -and $points.Count -ge 2 -and $p.inPercent -ne 100) { $problems.Add("The last point of curve $curveNumber in $stepName is at inPercent $($p.inPercent). The last point is always at 100, so Windows MIDI Patchbay moves it there.") }
+                    if ($null -ne $previousIn -and $p.inPercent - $previousIn -lt 0.0001) { $problems.Add("$at is not to the right of the point before it. Points go from left to right, and a point within 0.0001 of the one before it is left out.") }
+                    $previousIn = $p.inPercent
+                    $isHandles = $p.line -ceq 'handles'
+                    foreach ($key in 'leftInPercent', 'leftOutPercent', 'rightInPercent', 'rightOutPercent') {
+                        if (-not (Test-Range $p.$key -100 100)) { $problems.Add("$at has $key outside -100 to 100, so it's ignored.") }
+                        elseif ($null -ne $p.$key -and -not $isHandles) { $problems.Add("$at has $key, but only the line handles uses it, so it's ignored.") }
+                    }
+                    if ($isHandles) {
+                        if ((Test-Number $p.leftInPercent) -and $p.leftInPercent -gt 0) { $problems.Add("$at has a leftInPercent above 0. A left handle reaches back toward the point before it, so it's 0 or less. Windows MIDI Patchbay holds it at 0.") }
+                        if ((Test-Number $p.rightInPercent) -and $p.rightInPercent -lt 0) { $problems.Add("$at has a rightInPercent below 0. A right handle reaches forward toward the next point, so it's 0 or more. Windows MIDI Patchbay holds it at 0.") }
+                        if ($i -eq 0 -and $null -ne ($p.leftInPercent ?? $p.leftOutPercent)) { $problems.Add("$at is the first point, which has no left handle, so leftInPercent and leftOutPercent are ignored.") }
+                        if ($i -eq $points.Count - 1 -and $null -ne ($p.rightInPercent ?? $p.rightOutPercent)) { $problems.Add("$at is the last point, which has no right handle, so rightInPercent and rightOutPercent are ignored.") }
+                        foreach ($key in 'leftOutPercent', 'rightOutPercent') {
+                            if ((Test-Number $p.$key) -and ($p.outPercent + $p.$key -lt 0 -or $p.outPercent + $p.$key -gt 100)) { $problems.Add("$at has a $key that puts the handle off the graph. Windows MIDI Patchbay holds it at the edge.") }
+                        }
+                    }
+                    if ($isHandles -or [Math]::Abs($p.inPercent - $p.outPercent) -gt 0.0001) { $straight = $false }
+                }
+                if (-not $straight) { $allStraight = $false }
+            }
+            if ($allStraight) { $problems.Add("$where has only straight curves, from the bottom left to the top right, so it does nothing.") }
         }
         'controlChangeMap' { Test-Map $s 'controlMap' 127 $where }
         'controlChangeValue' {
@@ -1128,6 +1207,7 @@ Tell the customer about these before they find out on their own.
 - **Windows MIDI Patchbay can't reach inside another app.** To send to or receive from an app on the same PC, such as a DAW, the app and Windows MIDI Patchbay both use a loopback. A patch file can name a loopback that already exists, but it can't make one. Make it first, with **Create loopback** in Windows MIDI Patchbay or with MIDI Loopback Setup, then use its name in the patch.
 - **A message converter takes notes, controllers, programs, pitch bend, pressure, and the timing clock, Start, Continue, and Stop.** A `messageConverter` step can't convert an RPN, an NRPN, system exclusive, or another system message such as Song Position, though it can send an RPN, an NRPN, a timing clock, Start, Continue, or Stop. Only a converter sends a timing clock: a game controller button can't. It doesn't do math: it copies a number or a value, or sends one written in the file, but it can't add an offset or squeeze a range. Put a `controlChangeValue` step after it for that. A message keeps its group. A `putValue` step never changes what kind of message it is.
 - **Logic steps don't do math.** They compare a value with numbers written in the file, and copy values. They can't add or subtract, and they can't compare two tags or two memories with each other.
+- **A response curve reshapes velocity, controllers, and pressure, and nothing else.** It can't reshape pitch bend, program changes, RPNs, or NRPNs. A MIDI 1.0 velocity never comes out as 0, so a curve can't turn a note on into a note off. It looks at one message at a time, so it can't follow how fast someone plays or how long a note was held. A curve covers notes or controllers by number, so it can't tell channels apart. To treat channels differently, split them with a `switch` step first.
 - **A memory isn't saved.** It starts empty each time Windows MIDI Patchbay starts, and keeps its value until the app closes. A tag lasts only for one message's trip through the patch, and doesn't get past a message throttler.
 - **No delays, echoes, arpeggios, or chords.** Only the generators and the game controller steps make messages of their own.
 - **A note distributor doesn't remember notes it couldn't play.** With every voice busy, a new note either cuts the oldest short or is left out. When a voice comes free, a note that was left out doesn't come back.
@@ -1382,6 +1462,7 @@ The steps are in the `blocks` list.
 | `transpose` | Transpose | Moves every note up or down. |
 | `velocity` | Velocity rescaler | Changes how hard notes are played. |
 | `aftertouch` | Aftertouch rescaler | Reshapes channel pressure and poly pressure. |
+| `responseCurve` | Response curve | Reshapes velocity, a controller, or pressure along a curve drawn through points. |
 | `controlChangeMap` | Control change mapper | Sends one controller as another. |
 | `controlChangeValue` | Control change values | Turns a controller's values upside down, bends them, or squeezes them into a range. |
 | `programMap` | Program and bank mapper | Picks a different program or bank. |
@@ -2010,6 +2091,56 @@ For example, note 27 on channel 3 becomes control change 27 at 50 on channel 4, 
 
 ```json
 { "id": "pads-to-daw", "type": "messageConverter", "name": "Pads to DAW buttons", "x": 400, "y": 90, "settings": { "valueScale": "sevenBit", "rows": [ { "from": { "message": "note", "channel": 2, "number": 27 }, "to": { "message": "controlChange", "channel": 3, "valuePercent": 39.37, "release": "send", "releasePercent": 0 } }, { "from": { "message": "controlChange", "number": 64, "button": true }, "to": { "message": "note", "number": 36 } } ] } }
+```
+
+### Response curve
+
+`"type": "responseCurve"`. Reshapes velocity, a controller, or pressure along a curve drawn through points. The curve goes from the bottom left, where nothing is played or moved, to the top right, where it's played or moved all the way. A point's `inPercent` is what comes in, and its `outPercent` is what goes out. Other messages go through unchanged, and so does everything while every curve is a straight line from the bottom left to the top right.
+
+| Key | Values | If left out | What it does |
+| --- | --- | --- | --- |
+| `reshape` | `velocity`, `controlChange`, `pressure` | `velocity` | What the step reshapes. `velocity` is note on only. `controlChange` is every controller unless a curve says otherwise. `pressure` is channel pressure and poly pressure. |
+| `curves` | a list, up to 8 | one straight curve | The curves. The first curve that covers a message is the one used. A message that no curve covers goes through unchanged. A `pressure` step keeps one curve, which covers everything. |
+
+Each curve has these keys:
+
+| Key | Values | If left out | What it does |
+| --- | --- | --- | --- |
+| `name` | text, up to 40 characters | no name | A name for the curve, such as "Black keys". |
+| `applies` | an object | every note or controller | What the curve covers. |
+| `points` | a list, 2 to 32 | a straight curve | The points, from left to right. |
+
+`applies` has a `mode`, and the keys that mode uses:
+
+| `mode` | Covers | Keys it uses |
+| --- | --- | --- |
+| `all` | Every note or controller. The same as leaving out `applies`. | none |
+| `whiteKeys`, `blackKeys` | The white or the black keys. `velocity` only. | none |
+| `range` | A range of notes or controllers. | `lowest` and `highest`, 0 to 127, whole numbers. 0 and 127 if left out. A `lowest` above `highest` is swapped. |
+| `one` | One note or controller. | `one`, 0 to 127, a whole number. 60 if left out. |
+| `list` | Several notes or controllers. | `list`, whole numbers from 0 to 127. |
+
+Each point has these keys:
+
+| Key | Values | If left out | What it does |
+| --- | --- | --- | --- |
+| `inPercent` | 0 to 100, up to 4 decimal places | the point is left out | Where the point is, from left to right. The first point is always at 0 and the last is always at 100. |
+| `outPercent` | 0 to 100, up to 4 decimal places | the point is left out | What comes out at that place. |
+| `line` | `corner`, `smooth`, `handles` | `corner` | How the curve bends at the point. `corner` is a sharp turn. `smooth` is a gentle bend that Windows MIDI Patchbay works out from the points around it. `handles` bends it by the handles below. |
+| `leftInPercent`, `leftOutPercent` | -100 to 100 | 0 | With `handles`. Where the handle on the left is, as a distance from the point. `leftInPercent` is 0 or less, and `leftOutPercent` is up or down. The first point has no left handle. |
+| `rightInPercent`, `rightOutPercent` | -100 to 100 | 0 | With `handles`. The same, for the handle on the right. `rightInPercent` is 0 or more. The last point has no right handle. |
+
+- A point with no `inPercent` or no `outPercent`, or one outside 0 to 100, is left out. A curve with fewer than 2 points left is a straight curve.
+- A handle never reaches past the point next to it, or off the graph. Windows MIDI Patchbay holds it at the edge.
+- A MIDI 1.0 note on at velocity 0 is a note off, so it's left alone. A MIDI 1.0 velocity never comes out as 0. A MIDI 2.0 velocity can, because it has 16 bits to work with. A pressure of 0 stays 0.
+- A MIDI 1.0 value goes through the curve at its 128 steps. A MIDI 2.0 value goes through at its full 16 or 32 bits.
+- `whiteKeys` and `blackKeys` on a `controlChange` or `pressure` step are read as `all`.
+- The file holds percentages, whatever **High-resolution values** is set to in Windows MIDI Patchbay's settings. That setting only changes what the app shows.
+
+For example, soft playing is made softer, and loud playing stays loud. A note played at 64 leaves at 32. This is the **Heavier touch** shape:
+
+```json
+{ "id": "heavier-touch", "type": "responseCurve", "name": "Heavier touch", "x": 400, "y": 90, "settings": { "reshape": "velocity", "curves": [ { "name": "Heavier touch", "points": [ { "inPercent": 0, "outPercent": 0, "line": "handles", "rightInPercent": 33.3333, "rightOutPercent": 0 }, { "inPercent": 100, "outPercent": 100, "line": "handles", "leftInPercent": -33.3333, "leftOutPercent": -66.6667 } ] } ] } }
 ```
 
 ### Note distributor
