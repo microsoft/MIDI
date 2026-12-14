@@ -146,6 +146,7 @@ namespace winrt::midipatchbay::implementation
             m_oscCountsText = nullptr;
             m_oscHeardPanel = nullptr;
             StopControllerLearn();
+            StopCurveEditors(false);
             m_annotationTextBox = nullptr;
             m_inspectorSummary = nullptr;
             m_stepSettingsFocus = nullptr;

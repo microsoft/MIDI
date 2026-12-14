@@ -181,4 +181,43 @@ namespace midipatchbay
 
     // The curve's own name, or "Curve 2" when it has none. The place counts from 0.
     winrt::hstring DescribeCurveName(_In_ ResponseCurveEntry const& entry, _In_ size_t index) noexcept;
+
+    // How the curve editor shows a number: the shared High-resolution values setting. Raw reads as
+    // 0-127, because the graph and its boxes hold fractions of full scale and have no count.
+    bool CurveShowsPercent() noexcept;
+
+    // The decimal places the setting asks for, which a curve can honor up to four.
+    int32_t CurveDecimals() noexcept;
+
+    // What a number box holds for a fraction of full scale, and back: 0-100 or 0-127.
+    double CurveBoxFromFraction(_In_ double fraction) noexcept;
+    double CurveFractionFromBox(_In_ double value) noexcept;
+
+    // "50.39%" or "64.00".
+    winrt::hstring DescribeCurveValue(_In_ double fraction) noexcept;
+
+    // The label at one of the five places on an axis, 0 to 4.
+    winrt::hstring DescribeCurveAxisLabel(_In_ size_t place) noexcept;
+
+    // "In 50.39% · Out 72.44%".
+    winrt::hstring DescribeCurvePair(_In_ double input, _In_ double output) noexcept;
+
+    // "Point 3 of 5, in 50.39%, out 72.44%", for a screen reader.
+    winrt::hstring DescribeCurvePoint(_In_ size_t index, _In_ size_t count, _In_ double input, _In_ double output) noexcept;
+
+    // What a message that came in reads as, whole numbers for a MIDI 1.0 message.
+    winrt::hstring DescribeCurveLive(_In_ uint32_t raw, _In_ uint32_t maximum, _In_ double outputFraction) noexcept;
+
+    // "0-100% (2 decimal places)", for the line that says which setting the editor follows.
+    winrt::hstring DescribeCurveValuesSetting() noexcept;
+
+    // A sentence worked out from the curve, such as what a note played at 31.50% leaves at.
+    winrt::hstring DescribeCurveSentence(_In_ CurveReshape reshape, _In_ ResponseCurveEntry const& entry) noexcept;
+
+    // Which notes or controllers a curve covers, such as "The black keys" or "Notes C3 to C4".
+    winrt::hstring DescribeCurveScope(_In_ CurveReshape reshape, _In_ CurveScope const& scope) noexcept;
+
+    // The name of a starting shape and the few words under it.
+    winrt::hstring DescribeCurvePreset(_In_ midiapp::CurvePreset preset) noexcept;
+    winrt::hstring DescribeCurvePresetNote(_In_ midiapp::CurvePreset preset) noexcept;
 }

@@ -300,6 +300,7 @@ namespace winrt::midipatchbay::implementation
                         strong->CloseWatchWindows();
                         strong->StopLearning();
                         strong->StopControllerLearn();
+                        strong->StopCurveEditors(true);
                         strong->ShowLiveRouting(false);
 
                         patchbay::PatchLibrary::Current().Unsubscribe(strong->m_libraryToken);

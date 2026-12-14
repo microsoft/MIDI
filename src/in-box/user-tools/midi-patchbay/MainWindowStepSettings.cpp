@@ -980,6 +980,10 @@ namespace winrt::midipatchbay::implementation
                 BuildConverterStepSettings(block, body);
                 break;
 
+            case patchbay::BlockKind::ResponseCurve:
+                BuildResponseCurveInspector(block, body);
+                break;
+
             default:
                 break;
             }

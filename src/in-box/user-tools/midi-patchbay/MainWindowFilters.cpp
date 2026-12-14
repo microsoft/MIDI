@@ -270,6 +270,16 @@ namespace winrt::midipatchbay::implementation
 
             auto const editingDone = wil::scope_exit([this]() { m_editingBlockId.clear(); });
 
+            // The curve editor in the inspector is let go while the dialog is open, so it is made
+            // again from the step as it is when the dialog is done, whether it was applied or not.
+            auto const inspectorAgain = wil::scope_exit([this]()
+                {
+                    if (m_editingKind == patchbay::BlockKind::ResponseCurve)
+                    {
+                        RefreshInspector();
+                    }
+                });
+
             m_editingKind = block->Kind;
             m_editingSettings = block->Settings;
             m_maskActiveCondition = 0;
@@ -292,6 +302,7 @@ namespace winrt::midipatchbay::implementation
             auto const result = co_await BlockDialog().ShowAsync();
 
             StopLearning();
+            StopCurveEditors(true);
 
             if (result == controls::ContentDialogResult::None)
             {
@@ -329,6 +340,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             StopLearning();
+            StopCurveEditors(true);
             MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to edit the step.");
         }
     }
@@ -448,6 +460,10 @@ namespace winrt::midipatchbay::implementation
 
             case patchbay::BlockKind::Gate:
                 BuildGateSections();
+                break;
+
+            case patchbay::BlockKind::ResponseCurve:
+                BuildResponseCurveDialog();
                 break;
 
             default:
