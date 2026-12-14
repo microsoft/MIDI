@@ -900,15 +900,21 @@ void LyricsTests::SingleLanguageExportsDoNotMixTheWords()
         VERIFY_ARE_EQUAL(size_t{ 1 }, words.size());
         VERIFY_ARE_EQUAL(std::string{ "sky " }, words.front());
     };
-    verifyFile(ExportStandardMidiFile(song, {}, ClipFileText{}).Bytes);
+    auto const songFile = ExportStandardMidiFile(song, {}, ClipFileText{});
+    VERIFY_IS_TRUE(songFile.Succeeded);
+    verifyFile(songFile.Bytes);
 
     // The performance SMF receives packets, not the song model. Don't let an earlier translation
     // hide the first language or come out as a second word on the same track.
     PerformanceRecording performance{};
     performance.Tracks.push_back(PerformanceTrack{ L"voice", L"Voice" });
     performance.Messages = {
+        { 0, 0, 1, { 0x20903C60u, 0, 0, 0 } },
         { 0, 0, 4, { 0xD0010201u, 0x6369656Cu, 0x6F200000u, 0 } },
         { 1000, 0, 4, { 0xD0000201u, 0x736B7920u, 0, 0 } },
+        { 2000, 0, 1, { 0x20803C00u, 0, 0, 0 } },
     };
-    verifyFile(WritePerformanceStandardMidiFile(performance).Bytes);
+    auto const performanceFile = WritePerformanceStandardMidiFile(performance);
+    VERIFY_IS_TRUE(performanceFile.Succeeded);
+    verifyFile(performanceFile.Bytes);
 }

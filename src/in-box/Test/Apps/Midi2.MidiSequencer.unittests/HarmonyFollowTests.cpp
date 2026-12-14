@@ -459,7 +459,10 @@ void HarmonyFollowTests::WordsDrawingUsesThePassKeyAndEachBeatsChord()
         drawn.emplace_back(note.Tick, note.Number);
     }
     // Both A's start beats: D moves to C and then E. Both C's keep the F sharp from D major.
-    VERIFY_IS_TRUE((drawn == std::vector<std::pair<int64_t, uint8_t>>{ { 0, 60 }, { Beat / 2, 66 }, { Beat, 64 }, { Beat + Beat / 2, 66 } }));
+    std::vector<std::pair<int64_t, uint8_t>> const expected{
+        { 0, uint8_t{ 60 } }, { Beat / 2, uint8_t{ 66 } }, { Beat, uint8_t{ 64 } }, { Beat + Beat / 2, uint8_t{ 66 } }
+    };
+    VERIFY_IS_TRUE(drawn == expected);
     VERIFY_IS_TRUE(drawn == NotesOn(song, clip.Length));
 }
 
