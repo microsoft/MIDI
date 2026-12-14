@@ -7,6 +7,7 @@
 #include "MidiScriptTypes.h"
 
 #include <bcrypt.h>
+#include <algorithm>
 #include <array>
 #include <format>
 #include <set>
@@ -72,17 +73,31 @@ namespace midisequencer
             reinterpret_cast<PUCHAR>(bytes.data()), static_cast<ULONG>(bytes.size()), digest.data(), static_cast<ULONG>(digest.size()));
         if (!BCRYPT_SUCCESS(status)) { throw std::system_error(ERROR_GEN_FAILURE, std::system_category(), "BCryptHash"); }
         for (auto byte : digest) { source.m_hash += std::format("{:02x}", byte); }
+        source.m_hidden = ContainsHidden(text);
+        source.m_reviewText = source.m_hidden ? WithVisibleMarkers(text) : std::move(text);
+        source.m_bytes = std::move(bytes);
+        return source;
+    }
+
+    _Use_decl_annotations_
+    bool MidiScriptSource::ContainsHidden(std::wstring_view text) noexcept
+    {
+        return std::ranges::any_of(text, IsHidden);
+    }
+
+    _Use_decl_annotations_
+    std::wstring MidiScriptSource::WithVisibleMarkers(std::wstring_view text)
+    {
+        std::wstring visible;
         for (auto ch : text)
         {
             if (IsHidden(ch))
             {
-                source.m_hidden = true;
-                source.m_reviewText += std::format(L"<U+{:04X}>", static_cast<unsigned>(ch));
+                visible += std::format(L"<U+{:04X}>", static_cast<unsigned>(ch));
             }
-            else { source.m_reviewText.push_back(ch); }
+            else { visible.push_back(ch); }
         }
-        source.m_bytes = std::move(bytes);
-        return source;
+        return visible;
     }
 
     _Use_decl_annotations_

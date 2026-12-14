@@ -125,7 +125,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;shcore.lib;ole32.lib;uuid.lib;advapi32.lib;pathcch.lib;dwmapi.lib;comctl32.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;shcore.lib;ole32.lib;uuid.lib;advapi32.lib;pathcch.lib;dwmapi.lib;comctl32.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)SettingsModel\;$(WindowingLibDir)SettingsView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -394,6 +394,8 @@
     <ClCompile Include="SourceMonitor.cpp" />
     <ClCompile Include="MainWindowMidiScripts.cpp" />
     <ClCompile Include="MainWindowInputScripts.cpp" />
+    <ClCompile Include="MainWindowTrackScripts.cpp" />
+    <ClCompile Include="MainWindowMidiScriptConsole.cpp" />
     <ClCompile Include="InputScriptShelf.cpp;MidiScriptReview.cpp;SequencerMidiScript.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -852,6 +854,13 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SequenceSerializer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="SequencePack.h" />
+    <ClCompile Include="SequencePack.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ContentPack.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SequenceUndo.cpp">

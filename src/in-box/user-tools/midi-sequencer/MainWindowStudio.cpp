@@ -459,6 +459,14 @@ namespace winrt::midisequencer::implementation
             if (auto window = weak.get()) { window->ChooseInputScriptAsync(sender.template as<xaml::FrameworkElement>().XamlRoot()); }
         });
         panel.Children().Append(scripts);
+        AddTrackScriptPicker(panel);
+        controls::Button console;
+        console.Content(winrt::box_value(res::GetString(L"MidiScriptOpenConsole")));
+        console.Click([weak](auto const& sender, auto&&)
+        {
+            if (auto window = weak.get()) { window->ShowMidiScriptConsoleAsync(sender.template as<xaml::FrameworkElement>().XamlRoot()); }
+        });
+        panel.Children().Append(console);
         panel.Children().Append(Heading(res::GetString(L"StudioDevicesHeading")));
 
         auto const header = MakeStudioRowGrid();

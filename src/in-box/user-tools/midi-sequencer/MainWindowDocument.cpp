@@ -14,6 +14,7 @@
 #include "MidiClipFile.h"
 #include "SampleSequence.h"
 #include "SequenceSerializer.h"
+#include "SequencePack.h"
 #include "StandardMidiFileBridge.h"
 #include "StringResources.h"
 #include "SettingsView.h"
@@ -346,7 +347,10 @@ namespace winrt::midisequencer::implementation
                 // A file from a newer version has its own message and its own command failure, so
                 // a caller can tell it from a file that isn't a sequence.
                 auto const newer = result.Status == seq::SequenceReadStatus::NewerFormat;
-                ShowMessage(res::FormatString(newer ? L"NewerSequenceFileOneFormat" : L"OpenNotASequenceFormat", FileStem(path)));
+                auto key = newer ? L"NewerSequenceFileOneFormat" : L"OpenNotASequenceFormat";
+                if (result.Status == seq::SequenceReadStatus::DamagedPack) { key = L"SequencePackDamaged"; }
+                if (result.Status == seq::SequenceReadStatus::WrongPackKind) { key = L"SequencePackWrongKind"; }
+                ShowMessage(res::FormatString(key, FileStem(path)));
 
                 auto failed = seq::CommandFailed(newer ? L"CommandFailedOpenNewerFormat" : L"CommandFailedOpen", L"read status " + std::to_wstring(static_cast<int>(result.Status)));
                 MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"song.switch", failed).c_str());
@@ -478,6 +482,10 @@ namespace winrt::midisequencer::implementation
                 {
                     ShowMessage(res::GetString(L"OpenedNewerVersion"));
                 }
+                else if (result.JsonChangedOutside)
+                {
+                    ShowMessage(res::GetString(L"SequencePackJsonChanged"));
+                }
                 else if (result.SkippedItems > 0)
                 {
                     ShowMessage(res::FormatString(L"OpenedWithSkippedFormat", result.SkippedItems));
@@ -585,71 +593,15 @@ namespace winrt::midisequencer::implementation
         return seq::CommandFailed(L"CommandFailedNewWindow", L"Opening another window threw.");
     }
 
-    // A sequence file the person chose: the Open command, a recent sequence or a drop. A file from
-    // a newer version is found from its first bytes before anything touches the song that's open,
-    // so no pending edit of it is finished and no other window starts. Then pending edits are
-    // finished, and the file opens here or in a window of its own, as it always has.
+    // Open, recent files and drops may start another window. File activation already has its window.
     _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::OpenChosenSequenceAsync(std::wstring path, seq::CommandCompletion complete)
     {
-        auto strong = get_strong();
-
-        try
-        {
-            auto const document = m_document.Id();
-            auto const extension = std::filesystem::path{ path }.extension().wstring();
-
-            if (_wcsicmp(extension.c_str(), L".midisequence") == 0)
-            {
-                auto newer{ false };
-
-                co_await ::midisequencer::RunOnBackgroundAsync([&]()
-                {
-                    newer = midiapp::FileStartsWithZipSignature(path);
-                });
-
-                if (m_closing || document != m_document.Id())
-                {
-                    complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                        seq::CommandStale(seq::StaleReason::DocumentChanged));
-                    co_return;
-                }
-
-                if (newer)
-                {
-                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", FileStem(path)));
-
-                    auto failed = seq::CommandFailed(L"CommandFailedOpenNewerFormat", L"The sequence file is from a newer version.");
-                    failed.MessageShown = true;
-                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"file.open", failed).c_str());
-                    complete(std::move(failed));
-                    co_return;
-                }
-            }
-
-            auto prepared = PrepareSongTransition();
-            if (!prepared.IsDone())
-            {
-                complete(std::move(prepared));
-                co_return;
-            }
-
-            if (CanReplaceDocument())
-            {
-                OpenFileAsync(path, complete);
-            }
-            else
-            {
-                complete(OpenInNewWindow(path));
-            }
-            co_return;
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to open a chosen sequence file.")
-        complete(seq::CommandFailed(L"CommandFailedOpen", L"Opening the chosen sequence threw."));
+        return OpenFileAsync(std::move(path), std::move(complete), true);
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::OpenFileAsync(std::wstring path, seq::CommandCompletion complete)
+    winrt::fire_and_forget MainWindow::OpenFileAsync(std::wstring path, seq::CommandCompletion complete, bool chosen)
     {
         auto strong = get_strong();
 
@@ -667,7 +619,8 @@ namespace winrt::midisequencer::implementation
                     co_return;
                 }
 
-                ImportFile(path, complete);
+                if (chosen && !CanReplaceDocument()) { complete(OpenInNewWindow(path)); }
+                else { ImportFile(path, complete); }
                 co_return;
             }
 
@@ -685,7 +638,6 @@ namespace winrt::midisequencer::implementation
             // Read and parsed away from the window, because a sequence file can be large
             co_await ::midisequencer::RunOnBackgroundAsync([&]()
             {
-                // A file from a newer version is recognized even when it's too big to read.
                 auto const read = seq::ReadSequenceFile(path, MaximumSequenceFileBytes, doc);
 
                 if (read.has_value())
@@ -722,6 +674,11 @@ namespace winrt::midisequencer::implementation
                 check = PrepareSongTransition();
                 if (check.IsDone())
                 {
+                    if (chosen && !CanReplaceDocument() && m_songOpens.Check(ticket, m_document.Id(), true).IsDone())
+                    {
+                        complete(OpenInNewWindow(path));
+                        co_return;
+                    }
                     check = m_songOpens.Check(ticket, m_document.Id(), CanReplaceDocument());
                 }
             }
@@ -1391,10 +1348,11 @@ namespace winrt::midisequencer::implementation
 
             // What's written is this version: edits made while it writes still need saving.
             auto const version = m_version;
-            auto const text = seq::ToUtf8(seq::WriteSequenceJson(m_doc));
+            auto const snapshot = seq::SnapshotSequenceFile(m_doc);
+            auto const protectedOriginal = m_readOnly ? m_path : std::wstring{};
             bool saved{ false };
-
-            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
+            bool converted{};
+            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = seq::SaveSequenceFile(path, snapshot, converted, protectedOriginal); });
             writing.reset();
 
             // The captured song may have been written, but its completion must never change
@@ -1414,7 +1372,8 @@ namespace winrt::midisequencer::implementation
                 // that fails leaves an earlier close's failure as it was.
                 m_closeSaveFailed = m_closeSaveFailed || m_closeConfirmed;
                 m_closeConfirmed = false;
-                ShowMessage(res::FormatString(L"SaveFailedFormat", FileStem(path)));
+                ShowMessage(res::FormatString(!protectedOriginal.empty() && seq::SameSequencePath(path, protectedOriginal) ?
+                    L"SequenceSaveNewerOriginal" : L"SaveFailedFormat", FileStem(path)));
                 complete(seq::CommandFailed(L"CommandFailedSave", L"Writing the sequence file failed."));
                 RunPendingSave();
                 CloseIfAsked();
@@ -1422,6 +1381,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // A floating pane can acquire a draft during the write without changing the version.
+            if (converted) { ShowMessage(res::GetString(L"SequencePackConverted")); }
             prepared = PrepareSongTransition();
             if (!prepared.IsDone())
             {
@@ -1590,14 +1550,20 @@ namespace winrt::midisequencer::implementation
             auto const path = m_path;
             auto const document = m_document.Id();
             auto const version = m_version;
-            auto const text = seq::ToUtf8(seq::WriteSequenceJson(m_doc));
+            auto const snapshot = seq::SnapshotSequenceFile(m_doc);
             bool saved{ false };
+            bool converted{};
 
             m_saving = true;
             auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
-            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
+            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = seq::SaveSequenceFile(path, snapshot, converted); });
             writing.reset();
 
+            if (!m_closing && document == m_document.Id() && path == m_path)
+            {
+                if (converted) { ShowMessage(res::GetString(L"SequencePackConverted")); }
+                else if (!saved) { ShowMessage(res::FormatString(L"SaveFailedFormat", FileStem(path))); }
+            }
             if (saved && !m_closing && document == m_document.Id() && path == m_path)
             {
                 // Edits made while it was saving still need saving.

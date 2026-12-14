@@ -504,7 +504,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult SwitchSong(_In_ seq::SongSource source, _In_ seq::Sequence doc, _In_ std::wstring const& path, _In_ seq::SequenceReadResult const& result) noexcept;
         void EnsureSongReplacementSubscriptions();
         void OpenFirstClipInEditor() noexcept;
-        winrt::fire_and_forget OpenFileAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
+        winrt::fire_and_forget OpenFileAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {}, _In_ bool chosen = false);
 
         // The Open command, a recent sequence and a drop (MainWindowDocument.cpp). A file from a
         // newer version is refused before the open song is touched.
@@ -1319,13 +1319,19 @@ namespace winrt::midisequencer::implementation
         void OnSourceMessage(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
         void OnInputForward(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ seq::ScriptValues const& run, _In_ bool scripted) noexcept;
         void OnTrackForward(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ seq::ScriptTrackSelection tracks) noexcept;
-        std::shared_ptr<seq::SequencerMidiScript> EnsureMidiScript(_In_ seq::ScriptPlacement placement, _In_ std::wstring const& id);
+        std::shared_ptr<seq::SequencerMidiScript> EnsureMidiScript(_In_ seq::ScriptPlacement placement, _In_ std::wstring const& id,
+            _In_ bool replace = false, _In_ midiscript::OnError onError = midiscript::OnError::Drop);
+        void PrepareTrackScripts();
         void RemoveMidiScript(_In_ seq::ScriptPlacement placement, _In_ std::wstring const& id);
         void StopSongScripts() noexcept;
         void ServiceMidiScripts() noexcept;
         void PrepareInputScripts(_Inout_ std::vector<std::wstring>& sources, _Inout_ std::map<std::wstring, uint16_t>& listensTo);
         winrt::fire_and_forget CheckInputScriptsAsync();
         winrt::fire_and_forget ChooseInputScriptAsync(_In_ xaml::XamlRoot root);
+        void AddTrackScriptPicker(_In_ controls::StackPanel const& panel);
+        winrt::fire_and_forget EditTrackScriptAsync(_In_ xaml::XamlRoot root, _In_ std::wstring id);
+        winrt::fire_and_forget ShowMidiScriptConsoleAsync(_In_ xaml::XamlRoot root);
+        void ApproveAuthoredScript(_In_ seq::MidiScriptSource const& source);
         void OnFollowedClock(_In_ uint64_t timestamp, _In_ uint32_t word0) noexcept;
         void OnFollowedTransport() noexcept;
         void UpdateEchoRoutes() noexcept;
@@ -2544,6 +2550,13 @@ namespace winrt::midisequencer::implementation
             DWORD ReadError{};
         };
         std::map<std::wstring, LocalInputScript> m_inputScriptFiles;
+        struct LocalTrackScript
+        {
+            std::shared_ptr<std::string const> Bytes;
+            bool PassThrough{};
+            bool Reviewed{};
+        };
+        std::map<std::wstring, LocalTrackScript> m_trackScriptFiles;
         bool m_checkingInputScripts{};
         bool m_choosingInputScript{};
         std::shared_ptr<seq::EndpointDirectory> m_directory{ std::make_shared<seq::EndpointDirectory>() };
@@ -2564,6 +2577,7 @@ namespace winrt::midisequencer::implementation
 
         struct EchoRoute
         {
+            bool NeedsScript{};
             std::wstring TrackId{};
             std::wstring SourceId{};
             seq::RecordFilter Filter{};
@@ -2614,6 +2628,7 @@ namespace winrt::midisequencer::implementation
         // forget the keys of a track that stops listening.
         struct ArpeggiatorRoute
         {
+            bool NeedsScript{};
             std::wstring TrackId{};
             std::wstring SourceId{};
             seq::RecordFilter Filter{};

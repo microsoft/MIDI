@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "SequenceSerializer.h"
+#include "SequencePack.h"
 #include "GeneratorKinds.h"
 #include "GeneratorListen.h"
 #include "Harmony.h"
@@ -69,6 +70,9 @@ namespace midisequencer
 
         // How a score writes a track (MusicXmlExport.h). Written only when it isn't automatic.
         constexpr wchar_t KeyNotation[] = L"notation";
+        constexpr wchar_t KeyScript[] = L"script";
+        constexpr wchar_t KeyScriptFile[] = L"file";
+        constexpr wchar_t KeyOnError[] = L"onError";
         constexpr wchar_t ValueAutomatic[] = L"auto";
         constexpr wchar_t ValuePitched[] = L"pitched";
         constexpr wchar_t ValuePercussion[] = L"percussion";
@@ -864,6 +868,16 @@ namespace midisequencer
             track.FollowsIntensity = ReadBool(object, KeyFollowsIntensity, true);
             track.Effects = ReadBool(object, KeyEffects, true);
             track.MuteGroup = MuteGroupFromLetter(ReadRawString(object, KeyMuteGroup).value_or(L""));
+            if (!track.IsFolder && Find(object, KeyScript) != nullptr)
+            {
+                auto& attachment = track.Script.emplace();
+                if (auto script = ReadObject(object, KeyScript); script != nullptr)
+                {
+                    attachment.File = ReadText(script, KeyScriptFile, 200);
+                    attachment.Enabled = ReadBool(script, L"enabled", true);
+                    attachment.PassThroughOnError = ReadRawString(script, KeyOnError).value_or(L"drop") == L"passThrough";
+                }
+            }
 
             // A value this version doesn't know is counted as skipped, and the track is automatic.
             // A folder has no notes to write, so one on a folder is skipped too.
@@ -892,7 +906,7 @@ namespace midisequencer
             track.Unknown = UnknownKeys(object, {
                 KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyTranspose, KeyOpen, KeyHeight, KeyTags, KeyPlaybackOffset,
                 KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen, KeyFollowsIntensity, KeyEffects, KeyMuteGroup,
-                KeyNotation });
+                KeyNotation, KeyScript });
 
             if (track.IsFolder)
             {
@@ -2300,6 +2314,16 @@ namespace midisequencer
             if (track.MuteGroup != 0) members.Text(KeyMuteGroup, MuteGroupLetter(track.MuteGroup));
             if (!track.IsFolder && track.Notation == TrackNotation::Pitched) members.Text(KeyNotation, ValuePitched);
             if (!track.IsFolder && track.Notation == TrackNotation::Percussion) members.Text(KeyNotation, ValuePercussion);
+            if (!track.IsFolder && track.Script)
+            {
+                std::wstring script{ L"{" };
+                Members fields{ script, 0, true };
+                fields.Text(KeyScriptFile, TrackScriptPath(track.Id));
+                if (!track.Script->Enabled) { fields.Bool(L"enabled", false); }
+                if (track.Script->PassThroughOnError) { fields.Text(KeyOnError, L"passThrough"); }
+                script += L" }";
+                members.Raw(KeyScript, script);
+            }
 
             if (track.IsFolder)
             {
@@ -3615,11 +3639,7 @@ namespace midisequencer
     {
         if (midiapp::StartsWithZipSignature(bytes))
         {
-            sequence = Sequence{};
-
-            SequenceReadResult result{};
-            result.Status = SequenceReadStatus::NewerFormat;
-            return result;
+            return ReadSequencePack(bytes, sequence, limits);
         }
 
         std::string_view utf8{ reinterpret_cast<char const*>(bytes.data()), bytes.size() };
@@ -3645,12 +3665,10 @@ namespace midisequencer
             return ReadSequenceBytes(file.Bytes, sequence, limits);
         }
 
-        // Over the limit, or unreadable part way: the first four bytes still say whether it's a
-        // file from a newer version.
-        if (midiapp::FileStartsWithZipSignature(path))
+        if (file.Error == ERROR_FILE_TOO_LARGE && midiapp::FileStartsWithZipSignature(path))
         {
             SequenceReadResult result{};
-            result.Status = SequenceReadStatus::NewerFormat;
+            result.Status = SequenceReadStatus::TooLarge;
             return result;
         }
 

@@ -38,6 +38,8 @@ namespace winrt::midisequencer::implementation
             std::optional<seq::MidiScriptSource> Source;
             DWORD Error{};
             bool Allowed{};
+            std::shared_ptr<std::string const> TrackBytes{};
+            bool ChangedOutside{};
         };
     }
 
@@ -58,9 +60,8 @@ namespace winrt::midisequencer::implementation
             auto& local = m_inputScriptFiles[id];
             if (local.File != file)
             {
-                RemoveMidiScript(seq::ScriptPlacement::Input, id);
+                EnsureMidiScript(seq::ScriptPlacement::Input, id, true);
                 local = { std::move(file), device.Live.Name, {}, ERROR_SUCCESS };
-                EnsureMidiScript(seq::ScriptPlacement::Input, id);
             }
         }
         std::erase_if(m_inputScriptFiles, [&](auto const& entry)
@@ -69,7 +70,34 @@ namespace winrt::midisequencer::implementation
             RemoveMidiScript(seq::ScriptPlacement::Input, entry.first);
             return true;
         });
-        if (!m_inputScriptFiles.empty()) { CheckInputScriptsAsync(); }
+    }
+
+    void MainWindow::PrepareTrackScripts()
+    {
+        std::set<std::wstring> retained;
+        seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
+        {
+            if (track.IsFolder || !track.Script || !track.Script->Enabled || track.Source.Endpoint.IsEmpty() ||
+                !m_directory || m_directory->ResolveId(track.Source.Endpoint).empty() ||
+                (!m_armed.contains(track.Id) && !seq::TrackHasHeldKeysArpeggiator(m_doc, track))) { return true; }
+            retained.insert(track.Id);
+            auto const& attachment = *track.Script;
+            auto const found = m_trackScriptFiles.find(track.Id);
+            if (found == m_trackScriptFiles.end() || found->second.Bytes != attachment.Bytes || found->second.PassThrough != attachment.PassThroughOnError)
+            {
+                EnsureMidiScript(seq::ScriptPlacement::Track, track.Id, true,
+                    attachment.PassThroughOnError ? midiscript::OnError::PassThrough : midiscript::OnError::Drop);
+                m_trackScriptFiles.insert_or_assign(track.Id, LocalTrackScript{ attachment.Bytes, attachment.PassThroughOnError, false });
+                if (!attachment.Bytes) { ShowMessage(res::FormatString(L"TrackScriptMissing", track.Name)); }
+            }
+            return true;
+        });
+        std::erase_if(m_trackScriptFiles, [&](auto const& entry)
+        {
+            if (retained.contains(entry.first)) { return false; }
+            RemoveMidiScript(seq::ScriptPlacement::Track, entry.first);
+            return true;
+        });
     }
 
     winrt::fire_and_forget MainWindow::CheckInputScriptsAsync()
@@ -86,6 +114,16 @@ namespace winrt::midisequencer::implementation
             {
                 files.push_back({ id, local.File, local.Device, local.SeenHash, {}, 0, false });
             }
+            for (auto const& [id, local] : m_trackScriptFiles)
+            {
+                if (!local.Bytes || local.Reviewed) { continue; }
+                auto const track = seq::FindTrack(m_doc, id);
+                if (track && track->Script)
+                {
+                    files.push_back({ id, {}, track->Name, {}, {}, 0, false, local.Bytes, track->Script->ChangedOutside });
+                }
+            }
+            if (files.empty()) { co_return; }
             winrt::apartment_context ui;
             co_await winrt::resume_background();
             std::exception_ptr failure;
@@ -97,8 +135,10 @@ namespace winrt::midisequencer::implementation
                 {
                     try
                     {
-                        f.Source = seq::ReadInputScript(shelf, f.File);
-                        if (f.Source->Hash() != f.Seen) { f.Allowed = approvals.Allows(*f.Source); }
+                        if (f.TrackBytes) { f.Source = seq::MidiScriptSource::Read(*f.TrackBytes); }
+                        else { f.Source = seq::ReadInputScript(shelf, f.File); }
+                        if (!f.Source) { f.Error = ERROR_NO_UNICODE_TRANSLATION; }
+                        else if (!f.ChangedOutside && f.Source->Hash() != f.Seen) { f.Allowed = approvals.Allows(*f.Source); }
                     }
                     catch (std::system_error const& ex) { f.Error = static_cast<DWORD>(ex.code().value()); }
                     catch (std::invalid_argument const&) { f.Error = ERROR_INVALID_NAME; }
@@ -111,15 +151,26 @@ namespace winrt::midisequencer::implementation
 
             auto current = [&](Candidate const& f)
             {
+                if (m_closing || document != m_document.Id()) { return false; }
+                if (f.TrackBytes)
+                {
+                    auto it = m_trackScriptFiles.find(f.Id);
+                    return it != m_trackScriptFiles.end() && it->second.Bytes == f.TrackBytes && !it->second.Reviewed;
+                }
                 auto it = m_inputScriptFiles.find(f.Id);
-                return !m_closing && document == m_document.Id() && it != m_inputScriptFiles.end() &&
+                return it != m_inputScriptFiles.end() &&
                     it->second.File == f.File && seq::AppSettings::Current().InputScriptFile(f.Id) == f.File;
+            };
+            auto reviewed = [&](Candidate const& f)
+            {
+                if (f.TrackBytes) { m_trackScriptFiles.at(f.Id).Reviewed = true; }
+                else { m_inputScriptFiles.at(f.Id).SeenHash = f.Source->Hash(); }
             };
             auto start = [&](Candidate const& f)
             {
-                auto script = EnsureMidiScript(seq::ScriptPlacement::Input, f.Id);
+                auto script = EnsureMidiScript(f.TrackBytes ? seq::ScriptPlacement::Track : seq::ScriptPlacement::Input, f.Id);
                 auto result = script->Start(*f.Source, Approvals());
-                if (result != seq::ScriptStart::AwaitingApproval) { m_inputScriptFiles.at(f.Id).SeenHash = f.Source->Hash(); }
+                if (result != seq::ScriptStart::AwaitingApproval) { reviewed(f); }
                 if (result == seq::ScriptStart::LoadFailed)
                 {
                     ShowMessage(res::FormatString(L"InputScriptFailed", f.Device, script->LastError()));
@@ -131,9 +182,15 @@ namespace winrt::midisequencer::implementation
             {
                 auto const& f = files[i];
                 if (!current(f)) { continue; }
-                auto& local = m_inputScriptFiles.at(f.Id);
                 if (f.Error)
                 {
+                    if (f.TrackBytes)
+                    {
+                        m_trackScriptFiles.at(f.Id).Reviewed = true;
+                        ShowMessage(res::FormatString(L"TrackScriptUnreadable", f.Device));
+                        continue;
+                    }
+                    auto& local = m_inputScriptFiles.at(f.Id);
                     if (local.ReadError != f.Error)
                     {
                         ShowMessage(res::FormatString(L"InputScriptReadError", f.File, f.Device, f.Error));
@@ -146,13 +203,14 @@ namespace winrt::midisequencer::implementation
                     }
                     continue;
                 }
-                local.ReadError = 0;
+                if (!f.TrackBytes) { m_inputScriptFiles.at(f.Id).ReadError = 0; }
                 if (f.Seen == f.Source->Hash()) { continue; }
-                EnsureMidiScript(seq::ScriptPlacement::Input, f.Id);
+                EnsureMidiScript(f.TrackBytes ? seq::ScriptPlacement::Track : seq::ScriptPlacement::Input, f.Id);
                 if (f.Allowed) { start(f); continue; }
                 if (review == nullptr) { review = controls::StackPanel{}; review.Spacing(8); }
                 controls::TextBlock heading;
-                heading.Text(res::FormatString(L"InputScriptReviewFile", f.File, f.Device));
+                heading.Text(f.TrackBytes ? res::FormatString(f.ChangedOutside ? L"TrackScriptReviewChanged" : L"TrackScriptReview", f.Device) :
+                    res::FormatString(L"InputScriptReviewFile", f.File, f.Device));
                 review.Children().Append(heading);
                 if (f.Source->HasHiddenCharacters())
                 {
@@ -177,6 +235,8 @@ namespace winrt::midisequencer::implementation
             dialog.PrimaryButtonText(res::GetString(L"MidiScriptAllow"));
             dialog.CloseButtonText(res::GetString(L"MidiScriptDoNotRun"));
             dialog.DefaultButton(controls::ContentDialogButton::Close);
+            m_choosingInputScript = true;
+            auto dismiss = wil::scope_exit([&] { m_choosingInputScript = false; });
             auto const answer = co_await dialog.ShowAsync();
             for (auto i : waiting)
             {
@@ -187,7 +247,7 @@ namespace winrt::midisequencer::implementation
                     Approvals().Approve(*f.Source);
                     start(f);
                 }
-                else { m_inputScriptFiles.at(f.Id).SeenHash = f.Source->Hash(); }
+                else { reviewed(f); }
             }
         }
         catch (...)
@@ -195,6 +255,12 @@ namespace winrt::midisequencer::implementation
             LOG_CAUGHT_EXCEPTION();
             if (!m_closing) { ShowMessage(res::GetString(L"MidiScriptReviewUnavailable")); }
         }
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ApproveAuthoredScript(seq::MidiScriptSource const& source)
+    {
+        Approvals().Approve(source);
     }
 
     _Use_decl_annotations_
@@ -259,7 +325,14 @@ namespace winrt::midisequencer::implementation
             if (answer == controls::ContentDialogResult::Secondary)
             {
                 Approvals().ForgetAll();
-                StopSongScripts();
+                // Leave each slot installed: until reviewed again, it drops input rather than bypassing.
+                if (auto routes = m_midiScriptRoutes.load())
+                {
+                    for (auto const& entry : routes->Inputs) { entry.second->Stop(); }
+                    for (auto const& entry : routes->Tracks) { entry.second->Stop(); }
+                }
+                for (auto& entry : m_inputScriptFiles) { entry.second.SeenHash.clear(); }
+                for (auto& entry : m_trackScriptFiles) { entry.second.Reviewed = false; }
             }
             else if (answer == controls::ContentDialogResult::Primary)
             {

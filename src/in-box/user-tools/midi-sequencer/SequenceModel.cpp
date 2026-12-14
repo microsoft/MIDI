@@ -66,6 +66,14 @@ namespace midisequencer
             return value == 1 || value == 2 || value == 4 || value == 8 || value == 16 || value == 32;
         }
 
+        bool HasTrackScript(_In_ std::vector<Track> const& tracks) noexcept
+        {
+            return std::ranges::any_of(tracks, [](Track const& track)
+            {
+                return track.IsFolder ? HasTrackScript(track.Children) : track.Script.has_value();
+            });
+        }
+
         uint64_t SplitMix64(_In_ uint64_t value) noexcept
         {
             value += 0x9E3779B97F4A7C15ull;
@@ -253,13 +261,16 @@ namespace midisequencer
             version = std::max(version, PatternEventLanesFileVersion);
         }
 
+        if (HasTrackScript(sequence.Tracks)) { version = TrackScriptFileVersion; }
         return version;
     }
 
     _Use_decl_annotations_
     uint32_t FileVersionToWrite(Sequence const& sequence) noexcept
     {
-        return std::max({ sequence.FileVersion, MinimumFileVersion(sequence), BaseFileVersion });
+        auto const required = MinimumFileVersion(sequence);
+        // Once the last script is removed, an older reader can use the plain song again.
+        return sequence.FileVersion == TrackScriptFileVersion ? required : std::max(sequence.FileVersion, required);
     }
 
     _Use_decl_annotations_

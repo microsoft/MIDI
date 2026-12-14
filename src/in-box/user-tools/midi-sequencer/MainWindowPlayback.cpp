@@ -596,9 +596,11 @@ namespace winrt::midisequencer::implementation
 
             m_preparing = false;
             UpdateEchoRoutes();
+            if (!m_inputScriptFiles.empty() || !m_trackScriptFiles.empty()) { CheckInputScriptsAsync(); }
         }
         catch (...)
         {
+            LOG_CAUGHT_EXCEPTION();
             m_preparing = false;
         }
     }
@@ -1479,20 +1481,11 @@ namespace winrt::midisequencer::implementation
             HearNoteListen(endpointId, words, wordCount);
 
             auto const routes = m_midiScriptRoutes.load();
-            if (routes && !routes->Tracks.empty())
+            seq::DispatchTrackScripts(routes.get(), words, wordCount, timestamp, run, scripted, [&](std::wstring const& track)
             {
-                for (auto const& [track, script] : routes->Tracks)
-                {
-                    bool listens{};
-                    {
-                        std::scoped_lock guard{ m_inputLock };
-                        auto matches = [&](auto const& route) { return route.TrackId == track && SameEndpoint(route.SourceId, endpointId); };
-                        listens = std::ranges::any_of(m_echoRoutes, matches) || std::ranges::any_of(m_arpeggiatorRoutes, matches);
-                    }
-                    if (listens) { script->Receive(words, wordCount, timestamp, run); }
-                }
-            }
-            OnTrackForward(endpointId, timestamp, words, wordCount, { {}, routes ? &routes->Tracks : nullptr, scripted });
+                std::scoped_lock guard{ m_inputLock };
+                return seq::ListensToScriptInput(track, endpointId, m_echoRoutes, m_arpeggiatorRoutes, SameEndpoint);
+            }, [&](seq::ScriptTrackSelection tracks) { OnTrackForward(endpointId, timestamp, words, wordCount, tracks); });
         }
         CATCH_LOG()
     }
@@ -1554,7 +1547,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const& route : m_echoRoutes)
             {
-                if (!tracks.Includes(route.TrackId) || (tracks.Only.empty() && !SameEndpoint(route.SourceId, endpointId)) || !seq::PassesRecordFilter(route.Filter, words, wordCount))
+                if (!tracks.Includes(route.TrackId, route.NeedsScript) || (tracks.Only.empty() && !SameEndpoint(route.SourceId, endpointId)) || !seq::PassesRecordFilter(route.Filter, words, wordCount))
                 {
                     continue;
                 }
@@ -1726,6 +1719,8 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::UpdateEchoRoutes() noexcept
     {
+        try { PrepareTrackScripts(); }
+        catch (...) { LOG_CAUGHT_EXCEPTION(); return; }
         UpdateArpeggiatorRoutes();
         UpdateTransposeRoute();
         UpdateLiveControlRoutes();
@@ -1743,6 +1738,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 EchoRoute route{};
+                route.NeedsScript = track.Script && track.Script->Enabled;
                 route.TrackId = track.Id;
                 route.SourceId = m_directory->ResolveId(track.Source.Endpoint);
                 route.Filter = FilterFor(track.Source);

@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace midisequencer
 {
@@ -15,6 +16,8 @@ namespace midisequencer
     {
     public:
         static std::optional<MidiScriptSource> Read(_In_ std::string bytes);
+        static bool ContainsHidden(_In_ std::wstring_view text) noexcept;
+        static std::wstring WithVisibleMarkers(_In_ std::wstring_view text);
         std::string const& Bytes() const noexcept { return m_bytes; }
         std::string const& Hash() const noexcept { return m_hash; }
         std::wstring const& ReviewText() const noexcept { return m_reviewText; }

@@ -1231,6 +1231,16 @@ Sequencer shows new script text before it runs. Only allow code you trust: a scr
 
 Scripts have eight named values for the message, `run.value1` through `run.value8`, and eight for the open song, `shared.value1` through `shared.value8`. They're unset at first. Each listening track gets its own copy of the message values. The shared values last until you change songs. Sequencer doesn't provide additional numbers in `host`. An input script doesn't process notes playing from a clip.
 
+### Change what one track hears (Preview 18)
+
+In **Studio setup**, choose a track under **Track scripts in this song**, then select **Edit track script…**. Type JavaScript, or choose **Import script…** to bring in a `.js` file. **Save script** attaches it to the track. Use **Export script…** to edit a copy in another program. Import that copy to bring the changes back. Importing a file doesn't approve it.
+
+A track script runs when the track is armed or when its arpeggiator listens for held keys. The messages it forwards are the ones you hear, record, and get back from Capture. It doesn't change clip playback. Turn off **Use this script when the track listens to input** to hear the original input. A missing or unapproved script that's still turned on passes nothing. **Remove script** takes it out of the song. You can undo that edit.
+
+To find out why a script isn't passing notes, open **Studio setup > MIDI script console…** and choose its input or track. You'll see its last error, how many calls were slow, and the lines it wrote with `console.log`, `console.warn`, or `console.error`. Select **Refresh messages** after playing a note to see what happened.
+
+A song with track scripts is still one `.midisequence` file. Inside, it's a ZIP containing `sequence.json`, a file for each script, and a list of their hashes. A matching hash isn't permission to run code. When Sequencer first saves scripts into an existing plain song, it first keeps the original in **Earlier versions** beside the song. This also happens on autosave. Older versions can open that copy. Removing the last track script makes the next save plain JSON again.
+
 ### Run Sequencer commands
 
 These steps are for Preview 18. Preview 17 doesn't include the Script pane or the **Run script…** command.

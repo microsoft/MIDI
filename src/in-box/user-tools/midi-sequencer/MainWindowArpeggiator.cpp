@@ -180,6 +180,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 ArpeggiatorRoute route{};
+                route.NeedsScript = track.Script && track.Script->Enabled;
                 route.TrackId = track.Id;
                 route.SourceId = m_directory->ResolveId(track.Source.Endpoint);
                 route.Filter = KeysFilter(track.Source);
@@ -250,7 +251,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const& route : m_arpeggiatorRoutes)
                 {
-                    if (tracks.Includes(route.TrackId) && (!tracks.Only.empty() || SameEndpoint(route.SourceId, endpointId)) && seq::PassesRecordFilter(route.Filter, words, wordCount))
+                    if (tracks.Includes(route.TrackId, route.NeedsScript) && (!tracks.Only.empty() || SameEndpoint(route.SourceId, endpointId)) && seq::PassesRecordFilter(route.Filter, words, wordCount))
                     {
                         std::array<uint32_t, 4> kept{};
                         std::copy_n(words, wordCount, kept.begin());

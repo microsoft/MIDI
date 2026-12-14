@@ -89,7 +89,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies);CommandKit.lib;DockingModel.lib;SettingsModel.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;$(CoreLibraryDependencies);CommandKit.lib;DockingModel.lib;SettingsModel.lib</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)SettingsModel\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -419,6 +419,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\GeneratorListen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceArpeggiator.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceSerializer.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePack.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ContentPack.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceRender.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceUndo.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.cpp" />

@@ -2,6 +2,7 @@
 // Licensed under the MIT License
 
 #include <windows.h>
+#include <objbase.h>
 #define INLINE_TEST_METHOD_MARKUP
 #include <WexTestClass.h>
 
@@ -62,6 +63,10 @@ namespace
 class SequencerMidiScriptTests : public WEX::TestClass<SequencerMidiScriptTests>
 {
 public:
+    BEGIN_TEST_CLASS(SequencerMidiScriptTests)
+        TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
+    END_TEST_CLASS()
+
     TEST_METHOD(OnlyReviewedBytesRunAndAnUnapprovedEditKeepsTheOldCopy)
     {
         ReviewFolder local;
@@ -84,7 +89,7 @@ public:
         VERIFY_IS_TRUE(input.Start(*changed, local.Approvals) == ScriptStart::LoadFailed);
         VERIFY_ARE_EQUAL(size_t{ 2 }, sink->Count);
         VERIFY_IS_TRUE(sink->Packets[1].From == midiscript::ForwardFrom::Host);
-        VERIFY_ARE_EQUAL(uint32_t{ 0x20803D00 }, sink->Packets[1].Word);
+        VERIFY_ARE_EQUAL(uint32_t{ 0x20803D40 }, sink->Packets[1].Word);
         local.Approvals.ForgetAll();
         VERIFY_IS_FALSE(local.Approvals.Allows(*good));
     }
@@ -94,22 +99,38 @@ public:
         ReviewFolder local;
         auto song = std::make_shared<SongScriptValues>();
         auto sink = std::make_shared<Sink>();
-        SequencerMidiScript input{ ScriptPlacement::Input, song, sink }, track{ ScriptPlacement::Track, song, sink };
+        SequencerMidiScript input{ ScriptPlacement::Input, song, sink };
+        auto track = std::make_shared<SequencerMidiScript>(ScriptPlacement::Track, song, sink);
         auto source = MidiScriptSource::Read("function onMessage(m){if(m.note===undefined)return; run.value1=3;shared.value1=1;forward(m);}");
         auto branch = MidiScriptSource::Read("function onMessage(m){m.note+=run.value1+shared.value1;run.value1=9;shared.value1+=1;forward(m);}");
         local.Approvals.Approve(*source);
         local.Approvals.Approve(*branch);
         VERIFY_IS_TRUE(input.Start(*source, local.Approvals) == ScriptStart::Running);
-        VERIFY_IS_TRUE(track.Start(*branch, local.Approvals) == ScriptStart::Running);
+        VERIFY_IS_TRUE(track->Start(*branch, local.Approvals) == ScriptStart::Running);
         uint32_t clock{ 0x10F80000 }, note{ 0x20903C60 };
         input.Receive(&clock, 1, 65);
         input.Receive(&note, 1, 66);
         VERIFY_ARE_EQUAL(size_t{ 1 }, sink->Count);
         auto const incoming = sink->Packets[0];
-        SequencerMidiScript sibling{ ScriptPlacement::Track, song, sink };
-        VERIFY_IS_TRUE(sibling.Start(*branch, local.Approvals) == ScriptStart::Running);
-        track.Receive(&incoming.Word, 1, incoming.Time, incoming.Values);
-        sibling.Receive(&incoming.Word, 1, incoming.Time, incoming.Values);
+        auto sibling = std::make_shared<SequencerMidiScript>(ScriptPlacement::Track, song, sink);
+        VERIFY_IS_TRUE(sibling->Start(*branch, local.Approvals) == ScriptStart::Running);
+        MidiScriptRoutes routes{};
+        routes.Tracks = { { L"A", track }, { L"B", sibling }, { L"idle", sibling } };
+        struct Route { std::wstring TrackId, SourceId; bool NeedsScript; };
+        std::vector<Route> echo{ { L"A", L"keys", true }, { L"no script", L"keys", false }, { L"idle", L"pedal", true } };
+        std::vector<Route> arp{ { L"A", L"keys", true }, { L"B", L"keys", true } };
+        int ordinary{};
+        DispatchTrackScripts(&routes, &incoming.Word, 1, incoming.Time, incoming.Values, true,
+            [&](auto const& id) { return ListensToScriptInput(id, L"keys", echo, arp, std::equal_to<>{}); }, [&](ScriptTrackSelection selection)
+        {
+            VERIFY_IS_FALSE(selection.Includes(L"A", true));
+            VERIFY_IS_FALSE(selection.Includes(L"B", true));
+            VERIFY_IS_FALSE(selection.Includes(L"new slot not installed yet", true));
+            VERIFY_IS_TRUE(selection.Includes(L"no script", false));
+            ++ordinary;
+        });
+        VERIFY_ARE_EQUAL(1, ordinary);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, sink->Count);
         VERIFY_ARE_EQUAL(uint32_t{ 0x20904060 }, sink->Packets[1].Word);
         VERIFY_ARE_EQUAL(uint32_t{ 0x20904160 }, sink->Packets[2].Word);
         VERIFY_ARE_EQUAL(uint64_t{ 66 }, sink->Packets[2].Time);

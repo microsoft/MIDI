@@ -20,6 +20,7 @@
 #include <compare>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -49,7 +50,8 @@ namespace midisequencer
     // Typed events on a pattern's event lanes (PatternSettings::EventLanes).
     inline constexpr uint32_t PatternEventLanesFileVersion = 2;
 
-    inline constexpr uint32_t MaximumReadableFileVersion = PatternEventLanesFileVersion;
+    inline constexpr uint32_t TrackScriptFileVersion = 3;
+    inline constexpr uint32_t MaximumReadableFileVersion = TrackScriptFileVersion;
 
     // How tall a track's or folder's row can be made (Track::Height), in pixels at 100% scaling.
     // The shortest is one line of the track's name: a compact track.
@@ -1035,6 +1037,17 @@ namespace midisequencer
         Percussion = 2,
     };
 
+    struct TrackScript
+    {
+        std::wstring File{};
+        // Immutable so undo and playback snapshots need not copy the same source text.
+        // Null means the file is missing, distinct from an empty script.
+        std::shared_ptr<std::string const> Bytes{};
+        bool Enabled{ true };
+        bool PassThroughOnError{ false };
+        bool ChangedOutside{ false };
+    };
+
     struct Track
     {
         std::wstring Id{};
@@ -1103,6 +1116,7 @@ namespace midisequencer
 
         // Whether a score writes the notes as pitches or as drums. Never on a folder.
         TrackNotation Notation{ TrackNotation::Auto };
+        std::optional<TrackScript> Script{};
     };
 
     // What a scene does by itself once it has played a while (design section 71): launch

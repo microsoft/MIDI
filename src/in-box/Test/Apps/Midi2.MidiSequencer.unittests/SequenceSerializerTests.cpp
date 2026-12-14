@@ -10,6 +10,8 @@
 
 #include "SequenceEdits.h"
 #include "SequenceSerializer.h"
+#include "SequencePack.h"
+#include "MidiAppFileIo.h"
 
 #include <windows.h>
 
@@ -280,21 +282,68 @@ void SequenceSerializerTests::EventLanesNeedTheirOwnFileVersion()
     VERIFY_IS_TRUE(result.FromNewerVersion);
 }
 
-void SequenceSerializerTests::ANewerFormatIsRecognizedFromItsFirstBytes()
+void SequenceSerializerTests::TrackScriptConversionKeepsTheOriginalAndRoundTripsExactBytes()
+{
+    ScratchFolder folder;
+    auto const path = folder.Path(L"Keys.midisequence");
+    Sequence song{};
+    song.Tracks.emplace_back().IsFolder = true;
+    song.Tracks.front().Id = L"folder";
+    auto& track = song.Tracks.front().Children.emplace_back();
+    track.Id = L"../../keys:1";
+    bool converted{};
+    VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(song), converted));
+    VERIFY_IS_FALSE(converted);
+    auto const original = midiapp::ReadFileBytes(path, 1024 * 1024);
+    VERIFY_IS_TRUE(original.Succeeded());
+    VERIFY_IS_FALSE(SaveSequenceFile(path, SequenceFileSnapshot{ "replacement", {} }, converted, path));
+    VERIFY_IS_TRUE(midiapp::ReadFileBytes(path, 1024 * 1024).Bytes == original.Bytes);
+    VERIFY_IS_TRUE(SaveSequenceFile(folder.Path(L"Copy.midisequence"), SnapshotSequenceFile(song), converted, path));
+    auto const bytes = std::make_shared<std::string const>("\xEF\xBB\xBF// keys\r\nfunction onMessage(m){ forward(m); }\r\n");
+    auto& script = track.Script.emplace();
+    script.Bytes = bytes;
+    script.Enabled = false;
+    script.PassThroughOnError = true;
+    VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(song), converted));
+    VERIFY_IS_TRUE(converted);
+    auto const earlier = std::filesystem::directory_iterator(folder.Path(L"Earlier versions"));
+    VERIFY_IS_TRUE(earlier != std::filesystem::directory_iterator{});
+    VERIFY_IS_TRUE(midiapp::ReadFileBytes(earlier->path().c_str(), 1024 * 1024).Bytes == original.Bytes);
+    auto packed = midiapp::ReadFileBytes(path, 1024 * 1024);
+    VERIFY_IS_TRUE(midiapp::StartsWithZipSignature(packed.Bytes));
+    Sequence again{};
+    VERIFY_IS_TRUE(ReadSequenceBytes(packed.Bytes, again).Succeeded());
+    auto const& attachment = again.Tracks.at(0).Children.at(0).Script;
+    VERIFY_IS_TRUE(attachment && attachment->Bytes && *attachment->Bytes == *bytes);
+    VERIFY_IS_FALSE(attachment->Enabled);
+    VERIFY_IS_TRUE(attachment->PassThroughOnError);
+    VERIFY_IS_FALSE(attachment->ChangedOutside);
+    VERIFY_ARE_EQUAL(TrackScriptFileVersion, again.FileVersion);
+    VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(again), converted));
+    VERIFY_IS_FALSE(converted);
+    VERIFY_IS_TRUE(midiapp::ReadFileBytes(path, 1024 * 1024).Bytes == packed.Bytes);
+    again.Tracks.at(0).Children.at(0).Script.reset();
+    VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(again), converted));
+    VERIFY_IS_FALSE(midiapp::FileStartsWithZipSignature(path));
+    VERIFY_IS_TRUE(ReadSequenceFile(path, 1024 * 1024, again)->Succeeded());
+    VERIFY_ARE_EQUAL(BaseFileVersion, again.FileVersion);
+}
+
+void SequenceSerializerTests::ADamagedPackIsRecognizedFromItsFirstBytes()
 {
     Sequence sequence{};
     sequence.Name = L"Left over";
 
-    // Only the four bytes matter, whatever follows them.
+    // The four bytes select the pack reader, not the JSON reader.
     auto const result = ReadSequenceBytes(ZipBytes(64), sequence);
 
-    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(result.Status));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::DamagedPack), static_cast<int>(result.Status));
     VERIFY_IS_FALSE(result.Succeeded());
     VERIFY_IS_TRUE(sequence.Name.empty());
     VERIFY_ARE_EQUAL(WriteSequenceJson(Sequence{}), WriteSequenceJson(sequence));
 
     sequence.Name = L"Left over";
-    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(ReadSequenceBytes(ZipBytes(4), sequence).Status));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::DamagedPack), static_cast<int>(ReadSequenceBytes(ZipBytes(4), sequence).Status));
     VERIFY_IS_TRUE(sequence.Name.empty());
 
     // Near misses are only text that isn't JSON: three bytes, a zip with no files in it, and a
@@ -376,7 +425,7 @@ void SequenceSerializerTests::AFileIsReadFromItsPath()
         auto const newer = ReadSequenceFile(folder.Path(L"Newer.midisequence"), limit, sequence);
 
         VERIFY_IS_TRUE(newer.has_value());
-        VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(newer->Status));
+        VERIFY_ARE_EQUAL(static_cast<int>(limit == room ? SequenceReadStatus::DamagedPack : SequenceReadStatus::TooLarge), static_cast<int>(newer->Status));
         VERIFY_IS_TRUE(sequence.Name.empty());
     }
 

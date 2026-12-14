@@ -72,4 +72,14 @@ namespace midisequencer
     {
         m_step.OnMessage(words, count, timestamp, run.data(), run.size());
     }
+
+    std::vector<midiscript::ConsoleLine> const& SequencerMidiScript::RecentConsole()
+    {
+        auto lines = m_step.TakeConsole();
+        auto const maximum = midiscript::Limits{}.ConsoleLines;
+        auto const keep = maximum - std::min<size_t>(maximum, lines.size());
+        if (m_console.size() > keep) { m_console.erase(m_console.begin(), m_console.end() - keep); }
+        std::move(lines.begin(), lines.end(), std::back_inserter(m_console));
+        return m_console;
+    }
 }

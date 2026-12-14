@@ -6,6 +6,7 @@
 #include "MidiScriptReview.h"
 #include "MidiScriptStep.h"
 
+#include <algorithm>
 #include <array>
 #include <map>
 #include <memory>
@@ -43,11 +44,16 @@ namespace midisequencer
         void Stop() noexcept { m_step.Stop(); }
         void ReloadIfNeeded() noexcept { if (m_step.ReloadPending()) { m_step.Reload(); } }
         std::wstring LastError() const { return m_step.LastError(); }
+        midiscript::StepState State() const noexcept { return m_step.State(); }
+        midiscript::Counters Counters() const noexcept { return m_step.GetCounters(); }
+        // Called only by the UI. Reopening the console doesn't clear its history.
+        std::vector<midiscript::ConsoleLine> const& RecentConsole();
 
     private:
         std::shared_ptr<SongScriptValues> m_shared;
         std::shared_ptr<midiscript::IStepOutput> m_output;
         std::shared_ptr<midiscript::ITextProvider> m_text;
+        std::vector<midiscript::ConsoleLine> m_console;
         // Destroy first: sends note-offs through m_output and uses the other borrowed services.
         midiscript::Step m_step;
     };
@@ -66,9 +72,34 @@ namespace midisequencer
         std::wstring_view Only{};
         ScriptAttachments const* Except{};
         bool PreserveTimestamp{};
-        bool Includes(_In_ std::wstring const& id) const noexcept
+        bool Includes(_In_ std::wstring const& id, _In_ bool needsScript) const noexcept
         {
-            return Only.empty() ? !Except || !Except->contains(id) : Only == id;
+            return Only.empty() ? !needsScript && (!Except || !Except->contains(id)) : needsScript && Only == id;
         }
     };
+
+    template<typename EchoRoutes, typename ArpeggiatorRoutes, typename SameEndpoint>
+    bool ListensToScriptInput(_In_ std::wstring const& track, _In_ std::wstring const& endpoint,
+        _In_ EchoRoutes const& echo, _In_ ArpeggiatorRoutes const& arp, _In_ SameEndpoint&& sameEndpoint)
+    {
+        auto matches = [&](auto const& route) { return route.NeedsScript && route.TrackId == track && sameEndpoint(route.SourceId, endpoint); };
+        return std::ranges::any_of(echo, matches) || std::ranges::any_of(arp, matches);
+    }
+
+    // Visit each attachment once regardless of how many listeners a track has. Its synchronous
+    // forwards take that track's path; everyone else takes the original path exactly once.
+    template<typename Listening, typename Ordinary>
+    void DispatchTrackScripts(_In_opt_ MidiScriptRoutes const* routes, _In_reads_(count) uint32_t const* words,
+        _In_ uint8_t count, _In_ uint64_t timestamp, _In_ ScriptValues const& run, _In_ bool scripted,
+        _In_ Listening&& listening, _In_ Ordinary&& ordinary)
+    {
+        if (routes)
+        {
+            for (auto const& [track, script] : routes->Tracks)
+            {
+                if (listening(track)) { script->Receive(words, count, timestamp, run); }
+            }
+        }
+        ordinary(ScriptTrackSelection{ {}, routes ? &routes->Tracks : nullptr, scripted });
+    }
 }

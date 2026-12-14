@@ -42,14 +42,18 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    std::shared_ptr<seq::SequencerMidiScript> MainWindow::EnsureMidiScript(seq::ScriptPlacement placement, std::wstring const& id)
+    std::shared_ptr<seq::SequencerMidiScript> MainWindow::EnsureMidiScript(seq::ScriptPlacement placement, std::wstring const& id, bool replace, midiscript::OnError onError)
     {
         auto current = m_midiScriptRoutes.load();
         auto const isInput = placement == seq::ScriptPlacement::Input;
         if (current)
         {
             auto const& slots = isInput ? current->Inputs : current->Tracks;
-            if (auto slot = slots.find(id); slot != slots.end()) { return slot->second; }
+            if (auto slot = slots.find(id); slot != slots.end())
+            {
+                if (!replace) { return slot->second; }
+                slot->second->Stop();
+            }
         }
         auto next = current ? std::make_shared<seq::MidiScriptRoutes>(*current) : std::make_shared<seq::MidiScriptRoutes>();
         if (!m_songScriptValues) { m_songScriptValues = std::make_shared<seq::SongScriptValues>(); }
@@ -62,8 +66,8 @@ namespace winrt::midisequencer::implementation
                 else { window->OnTrackForward({}, time, words, count, { id, nullptr, true }); }
             }
         };
-        auto script = std::make_shared<seq::SequencerMidiScript>(placement, m_songScriptValues, output, midiscript::OnError::Drop, std::make_shared<ScriptText>());
-        (isInput ? next->Inputs : next->Tracks).emplace(id, script);
+        auto script = std::make_shared<seq::SequencerMidiScript>(placement, m_songScriptValues, output, onError, std::make_shared<ScriptText>());
+        (isInput ? next->Inputs : next->Tracks).insert_or_assign(id, script);
         m_midiScriptRoutes.store(std::move(next));
         return script;
     }
@@ -93,6 +97,7 @@ namespace winrt::midisequencer::implementation
         }
         m_songScriptValues.reset();
         m_inputScriptFiles.clear();
+        m_trackScriptFiles.clear();
     }
 
     void MainWindow::ServiceMidiScripts() noexcept
@@ -102,6 +107,6 @@ namespace winrt::midisequencer::implementation
             for (auto const& entry : current->Inputs) { entry.second->ReloadIfNeeded(); }
             for (auto const& entry : current->Tracks) { entry.second->ReloadIfNeeded(); }
         }
-        if (!m_inputScriptFiles.empty()) { CheckInputScriptsAsync(); }
+        if (!m_inputScriptFiles.empty() || !m_trackScriptFiles.empty()) { CheckInputScriptsAsync(); }
     }
 }

@@ -11571,6 +11571,50 @@ Other events it plays: {2}</value>
   <data name="InputScriptReadError" xml:space="preserve"><value>Couldn't read {0} for {1} (error {2}). If the file is missing, the input works without it.</value></data>
   <data name="InputScriptReviewFile" xml:space="preserve"><value>{0} on {1}</value></data>
   <data name="MidiScriptHidden" xml:space="preserve"><value>This script contains hidden characters. Each one is shown by its Unicode number.</value></data>
+  <data name="SequencePackConverted" xml:space="preserve"><value>This song now includes scripts. Older versions of Sequencer can't open it. A copy without scripts is in the Earlier versions folder beside the song.</value></data>
+  <data name="SequencePackWrongKind" xml:space="preserve"><value>{0} is a MIDI pack, but it isn't a Sequencer song.</value></data>
+  <data name="SequencePackDamaged" xml:space="preserve"><value>Sequencer couldn't open {0}. The pack is damaged or contains files it doesn't list.</value></data>
+  <data name="SequencePackJsonChanged" xml:space="preserve"><value>The song data was changed outside Sequencer. Its scripts still need your approval.</value></data>
+  <data name="SequenceSaveNewerOriginal" xml:space="preserve"><value>A newer version of Sequencer saved {0}. Choose a different name to save a copy.</value></data>
+  <data name="TrackScriptMissing" xml:space="preserve"><value>The script on track {0} is missing. This track won't pass input until you replace or turn off its script.</value></data>
+  <data name="StudioTrackScripts" xml:space="preserve"><value>Track scripts in this song</value></data>
+  <data name="TrackScriptNoneFormat" xml:space="preserve"><value>{0} — no script</value></data>
+  <data name="TrackScriptOnFormat" xml:space="preserve"><value>{0} — script on</value></data>
+  <data name="TrackScriptOffFormat" xml:space="preserve"><value>{0} — script off</value></data>
+  <data name="TrackScriptMissingFormat" xml:space="preserve"><value>{0} — script missing</value></data>
+  <data name="TrackScriptEdit" xml:space="preserve"><value>Edit track script…</value></data>
+  <data name="TrackScriptEditTitle" xml:space="preserve"><value>Input script for track {0}</value></data>
+  <data name="TrackScriptEnabled" xml:space="preserve"><value>Use this script when the track listens to input</value></data>
+  <data name="TrackScriptPass" xml:space="preserve"><value>Pass the original message if the script fails</value></data>
+  <data name="TrackScriptSave" xml:space="preserve"><value>Save script</value></data>
+  <data name="TrackScriptRemove" xml:space="preserve"><value>Remove script</value></data>
+  <data name="TrackScriptSource" xml:space="preserve"><value>JavaScript</value></data>
+  <data name="MidiScriptOpenConsole" xml:space="preserve"><value>MIDI script console…</value></data>
+  <data name="MidiScriptConsoleSource" xml:space="preserve"><value>Input or track</value></data>
+  <data name="MidiScriptConsoleTrack" xml:space="preserve"><value>Track: {0}</value></data>
+  <data name="MidiScriptConsoleMessages" xml:space="preserve"><value>Console messages</value></data>
+  <data name="MidiScriptConsoleRefresh" xml:space="preserve"><value>Refresh messages</value></data>
+  <data name="MidiScriptConsoleInactive" xml:space="preserve"><value>No script is listening here. Connect the input or arm the track, then reopen the console.</value></data>
+  <data name="MidiScriptConsoleRunning" xml:space="preserve"><value>Running</value></data>
+  <data name="MidiScriptConsoleBreaker" xml:space="preserve"><value>Stopped after repeated errors. Fix the script or turn it off and back on to restart it.</value></data>
+  <data name="MidiScriptConsoleFailed" xml:space="preserve"><value>The script didn't load.</value></data>
+  <data name="MidiScriptConsoleLoading" xml:space="preserve"><value>Loading</value></data>
+  <data name="MidiScriptConsoleStopped" xml:space="preserve"><value>Not running</value></data>
+  <data name="MidiScriptConsoleCounts" xml:space="preserve"><value>Errors: {0}. Slow calls: {1}. Forwards refused: {2}. Operations ignored: {3}. Console lines dropped: {4}.</value></data>
+  <data name="MidiScriptConsoleLine" xml:space="preserve"><value>{0} µs · {1}: {2}</value></data>
+  <data name="MidiScriptConsoleLog" xml:space="preserve"><value>Log</value></data>
+  <data name="MidiScriptConsoleWarn" xml:space="preserve"><value>Warning</value></data>
+  <data name="MidiScriptConsoleError" xml:space="preserve"><value>Error</value></data>
+  <data name="TrackScriptHiddenEditor" xml:space="preserve"><value>This script contains hidden characters, shown as &lt;U+…&gt;. Editing the text saves those markers as plain text. Export without editing to keep the original bytes.</value></data>
+  <data name="TrackScriptImport" xml:space="preserve"><value>Import script…</value></data>
+  <data name="TrackScriptExport" xml:space="preserve"><value>Export script…</value></data>
+  <data name="TrackScriptFileType" xml:space="preserve"><value>JavaScript file</value></data>
+  <data name="TrackScriptNoSource" xml:space="preserve"><value>There is no script text to export.</value></data>
+  <data name="TrackScriptImportFailed" xml:space="preserve"><value>Sequencer couldn't read this script. Use a UTF-8 JavaScript file no larger than 256 KB.</value></data>
+  <data name="TrackScriptExportFailed" xml:space="preserve"><value>Sequencer couldn't write the script. Choose another file or folder.</value></data>
+  <data name="TrackScriptUnreadable" xml:space="preserve"><value>Sequencer couldn't read the script on track {0}.</value></data>
+  <data name="TrackScriptReview" xml:space="preserve"><value>Track: {0} — not approved on this PC</value></data>
+  <data name="TrackScriptReviewChanged" xml:space="preserve"><value>Track: {0} — edited outside Sequencer since the song was saved</value></data>
   <data name="MidiScriptReviewTitle" xml:space="preserve"><value>Allow these MIDI scripts to run?</value></data>
   <data name="MidiScriptAllow" xml:space="preserve"><value>Allow these scripts</value></data>
   <data name="MidiScriptDoNotRun" xml:space="preserve"><value>Don't allow</value></data>
