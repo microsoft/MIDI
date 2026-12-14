@@ -194,8 +194,11 @@ namespace midiapp
         }
 
         // The window's color in one theme: the picked color over the theme's own background
-        // (WinUI's SolidBackgroundFillColorBase), or that background alone.
-        inline winrt::Windows::UI::Color WindowColor(bool dark) noexcept
+        // (WinUI's SolidBackgroundFillColorBase), or that background alone. A dialog passes true
+        // for fullPickedColor: it sits in the window rather than beside it, and Mica shows the
+        // picked color in full (a window with a teal pick measured the pick itself), so a dialog
+        // worked out from the theme's gray looked like plain WinUI gray in a teal window.
+        inline winrt::Windows::UI::Color WindowColor(bool dark, bool fullPickedColor = false) noexcept
         {
             winrt::Windows::UI::Color const plain = dark
                 ? winrt::Windows::UI::Color{ 255, 0x20, 0x20, 0x20 }
@@ -204,7 +207,7 @@ namespace midiapp
             // Over Mica or Acrylic the picked color tints the material only lightly: a saturated
             // pick worked out as if it were the whole window came out as a bright list beside
             // dark menus.
-            if (!WindowColorIsCustom || WindowIsMaterial)
+            if (!WindowColorIsCustom || (WindowIsMaterial && !fullPickedColor))
             {
                 return plain;
             }

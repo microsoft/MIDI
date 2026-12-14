@@ -21,6 +21,7 @@
 #include "App.xaml.h"
 #include "AppSettings.h"
 #include "BackgroundWork.h"
+#include "DialogColors.h"
 #include "MidiConfig.h"
 #include "PopupBackdrop.h"
 #include "StringResources.h"
@@ -172,9 +173,14 @@ namespace winrt::midisettings::implementation
 
             // Before the chrome applies the saved theme, so the brushes start in that theme.
             ::midiapp::ThemeBrushes::Current().AddSource(ThemeBrushSource());
-            RootGrid().ActualThemeChanged([](auto&&, auto&&)
+            RootGrid().ActualThemeChanged([weak = get_weak()](auto&&, auto&&)
                 {
                     ::midiapp::ThemeBrushes::Current().Refresh();
+
+                    if (auto strong = weak.get())
+                    {
+                        ::midiapp::ColorDialogs(strong->RootGrid());
+                    }
                 });
 
             m_chrome.Initialize(elements, native::AppSettings::Current());
@@ -182,6 +188,9 @@ namespace winrt::midisettings::implementation
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();
+
+            // Dialogs open outside the window's content, so they take the window's color from here.
+            midiapp::ColorDialogs(RootGrid());
 
             // 32px source for a 16px slot, so it stays crisp on a high DPI display
             AppTitleBarIcon().Source(midiapp::WindowChrome::LoadIconImageSource(IDI_APPICON, 32));
@@ -250,6 +259,7 @@ namespace winrt::midisettings::implementation
         if (m_loaded && !m_closing)
         {
             m_chrome.ApplyTheme();
+            midiapp::ColorDialogs(RootGrid());
         }
     }
 

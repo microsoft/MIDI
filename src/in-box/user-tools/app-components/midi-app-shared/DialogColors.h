@@ -24,7 +24,9 @@ namespace midiapp
     // They're for the theme the window shows, and change with it. A dialog takes its text from the
     // window's theme but looks its fills up in the app's, so fills kept in the app's theme
     // dictionaries came out light under light text in a dark window. The strip with the buttons is
-    // a shade deeper than the rest, as WinUI's is. High contrast keeps WinUI's own colors.
+    // a shade deeper than the rest, as WinUI's is. High contrast keeps WinUI's own colors. Over Mica
+    // or Acrylic the picked color counts in full, unlike for the pop-ups beside the window, because
+    // Mica shows the pick as the window's color and a dialog sits right on it.
     //
     // Call it once the window's chrome is set up, whenever the window's theme changes, and after
     // the theme, backdrop or color is applied again. It reads the window's color from the last
@@ -77,7 +79,7 @@ namespace midiapp
             }
 
             auto const dark = root.ActualTheme() == xaml::ElementTheme::Dark;
-            auto const surface = details::MenuColorOver(details::WindowColor(dark), dark);
+            auto const surface = details::MenuColorOver(details::WindowColor(dark, true), dark);
             auto const strip = details::Mix(surface, winrt::Windows::UI::Color{ 255, 0, 0, 0 }, dark ? 0.18 : 0.035);
 
             details::SetDialogBrush(resources, details::DialogSurfaceKey, surface);

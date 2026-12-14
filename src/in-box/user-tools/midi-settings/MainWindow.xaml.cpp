@@ -11,6 +11,7 @@
 
 #include "App.xaml.h"
 #include "BackgroundWork.h"
+#include "DialogColors.h"
 #include "MidiPanic.h"
 #include "MidiServiceAvailability.h"
 #include "PopupBackdrop.h"
@@ -122,6 +123,18 @@ namespace winrt::midisettings::implementation
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();
+
+            // Dialogs open outside the window's content, so they take the window's color from
+            // here, and follow the theme when Windows changes it.
+            midiapp::ColorDialogs(RootGrid());
+
+            RootGrid().ActualThemeChanged([weak = get_weak()](auto&&, auto&&)
+                {
+                    if (auto strong = weak.get())
+                    {
+                        midiapp::ColorDialogs(strong->RootGrid());
+                    }
+                });
 
             // Now that there is a window, a later launch has something to bring forward.
             ::midiapp::SingleInstance::PublishMainWindow(m_chrome.WindowHandle());
@@ -260,6 +273,7 @@ namespace winrt::midisettings::implementation
                     if (auto strong = weak.get())
                     {
                         strong->m_chrome.ApplyTheme();
+                        midiapp::ColorDialogs(strong->RootGrid());
                         strong->ApplyConfigurationsAppearance();
                     }
                 });

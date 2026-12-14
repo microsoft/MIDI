@@ -190,6 +190,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\ThemeBrushes.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DialogColors.h" />
     <ClInclude Include="..\app-components\midi-app-shared\DocumentHandoff.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ZipArchive.h" />
     <ClInclude Include="..\app-components\midi-app-shared\Deflate.h" />
