@@ -217,6 +217,9 @@ namespace midiapp
         panel.Spacing(8);
         panel.MaxWidth(320);
 
+        // Stretch with a MaxWidth centers the panel in a wider host, such as a flyout.
+        panel.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+
         auto const text = [&](std::wstring_view key)
             {
                 controls::TextBlock block{};
