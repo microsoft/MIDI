@@ -29,6 +29,12 @@ namespace midipatchbay
         constexpr double TileThumbnailSize = 48.0;
         constexpr double TileWidth = 104.0;
 
+        // Start from shows each group of shapes in one row. WinUI's flyouts stop at 456 pixels, too
+        // narrow for a row, so this one is let out to fit it, with room for the flyout's padding and
+        // border and the content's margin.
+        constexpr int32_t TilesPerRow = 5;
+        constexpr double StartFromFlyoutMaxWidth = TilesPerRow * TileWidth + 64.0;
+
         // The other curves behind the one being edited, in turn. Soft colors, so they never fight with
         // the curve being drawn.
         constexpr winrt::Windows::UI::Color OtherColors[] =
@@ -622,7 +628,7 @@ namespace midipatchbay
 
                 controls::VariableSizedWrapGrid grid{};
                 grid.Orientation(controls::Orientation::Horizontal);
-                grid.MaximumRowsOrColumns(5);
+                grid.MaximumRowsOrColumns(TilesPerRow);
                 grid.ItemWidth(TileWidth);
 
                 for (auto const preset : presets)
@@ -689,6 +695,24 @@ namespace midipatchbay
               midiapp::CurvePreset::TrimTheEnds, midiapp::CurvePreset::SwitchAtHalfway });
 
         flyout.Content(content);
+
+        // Based on WinUI's own presenter style, so the corners, border, padding and fill stay. Not
+        // scrolled sideways: in a window too narrow for a row, the tiles wrap instead.
+        xaml::Style presenterStyle{ winrt::Windows::UI::Xaml::Interop::TypeName{
+            winrt::hstring{ L"Microsoft.UI.Xaml.Controls.FlyoutPresenter" }, winrt::Windows::UI::Xaml::Interop::TypeKind::Metadata } };
+
+        if (auto const basis = xaml::Application::Current().Resources().TryLookup(winrt::box_value(L"DefaultFlyoutPresenterStyle")))
+        {
+            presenterStyle.BasedOn(basis.as<xaml::Style>());
+        }
+
+        presenterStyle.Setters().Append(xaml::Setter{ xaml::FrameworkElement::MaxWidthProperty(), winrt::box_value(StartFromFlyoutMaxWidth) });
+        presenterStyle.Setters().Append(xaml::Setter{
+            controls::ScrollViewer::HorizontalScrollModeProperty(), winrt::box_value(controls::ScrollMode::Disabled) });
+        presenterStyle.Setters().Append(xaml::Setter{
+            controls::ScrollViewer::HorizontalScrollBarVisibilityProperty(), winrt::box_value(controls::ScrollBarVisibility::Disabled) });
+        flyout.FlyoutPresenterStyle(presenterStyle);
+
         button.Flyout(flyout);
 
         return button;
