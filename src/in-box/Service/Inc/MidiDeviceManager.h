@@ -164,6 +164,10 @@ public:
 
     STDMETHOD(Shutdown)();
 
+    // Copies the endpoint managers, so the caller can call into them without holding the lock.
+    HRESULT GetEndpointManagers(
+        _Inout_ std::vector<wil::com_ptr_nothrow<IUnknown>>& endpointManagers);
+
 private:
 
 

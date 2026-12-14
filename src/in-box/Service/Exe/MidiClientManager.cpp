@@ -1975,3 +1975,31 @@ void CMidiClientManager::OnDeviceRemoved(
         TraceLoggingUInt32(countPipesInvalidated, "Count Pipes Invalidated")
     );
 }
+
+_Use_decl_annotations_
+HRESULT
+CMidiClientManager::GetDataTransforms(
+    std::vector<wil::com_ptr_nothrow<IUnknown>>& dataTransforms
+)
+{
+    try
+    {
+        auto lock = m_ClientManagerLock.lock_shared();
+
+        for (auto const& transformPipe : m_TransformPipes)
+        {
+            if (transformPipe.second)
+            {
+                auto dataTransform = transformPipe.second->DataTransform();
+
+                if (dataTransform)
+                {
+                    dataTransforms.push_back(wil::com_ptr_nothrow<IUnknown>(dataTransform.get()));
+                }
+            }
+        }
+    }
+    CATCH_RETURN();
+
+    return S_OK;
+}

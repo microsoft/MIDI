@@ -97,7 +97,18 @@ public:
     TEST_METHOD(TestHostOfflineRetentionValuesAreChecked);
     TEST_METHOD(TestKeptHostEndpointGoesBackOnlyToItsAddress);
 
+    // sleep and resume, in RtpMidiPowerTests.cpp
+    TEST_METHOD(TestSuspendEndsConnectionsAndResumeMakesThemAgain);
+    TEST_METHOD(TestRepeatedResumeIsHarmless);
+    TEST_METHOD(TestResumeWithoutSuspendDependsOnHowLongThePcSlept);
+
 private:
+    // What midisrv calls around sleep and resume. In RtpMidiPowerTests.cpp.
+    HRESULT SendPowerEvent(_In_ MidiSystemPowerEvent const powerEvent, _In_ MidiSystemPowerEventFlags const flags, _In_ uint64_t const sequence, _In_ uint64_t const sleepDurationTicks, _In_ uint32_t const deadlineMilliseconds);
+
+    // The shared host starts again on resume, maybe on another port
+    void NoteSharedHostAfterResume();
+
     winrt::Windows::Data::Json::JsonObject Send(std::wstring const& text, HRESULT* result = nullptr);
     winrt::Windows::Data::Json::JsonObject FindHost(std::wstring const& hostId);
     winrt::Windows::Data::Json::JsonObject FindClient(std::wstring const& clientId);

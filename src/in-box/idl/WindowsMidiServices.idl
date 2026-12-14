@@ -497,6 +497,66 @@ interface IMidiEndpointManager : IUnknown
 };
 
 // ============================================================================================
+// System power events
+
+typedef enum
+{
+    // The system is about to sleep or hibernate. The plugin has until the deadline to finish.
+    MidiSystemPowerEvent_Suspending = 1,
+
+    // The system is running again. Devices may still be arriving.
+    MidiSystemPowerEvent_Resumed = 2,
+
+    // A later pass after Resumed, once device arrival has had time to settle.
+    MidiSystemPowerEvent_ResumeSettled = 3
+} MidiSystemPowerEvent;
+
+typedef enum
+{
+    MidiSystemPowerEventFlags_None = 0,
+
+    // midisrv got no notification for this resume. It found that the system had been asleep by
+    // comparing interrupt time with unbiased interrupt time.
+    MidiSystemPowerEventFlags_Detected = 1,
+
+    // No Suspending was delivered before this resume.
+    MidiSystemPowerEventFlags_NoMatchingSuspend = 2
+} MidiSystemPowerEventFlags;
+
+// Optional. MidiSrv asks for it with QueryInterface on each transport's IMidiEndpointManager and
+// on each transform's IMidiDataTransform. A plugin that does not implement it is never called.
+//
+// - Calls come from MidiSrv's own threads, one at a time for each plugin. For a transport they
+//   never overlap Initialize or Shutdown, and none arrive once Shutdown has started. A transform
+//   can be shut down while a call is in progress, because its pipe closes when the last app using
+//   it disconnects.
+// - Suspending: MidiSrv calls every plugin at the same time and waits up to deadlineMilliseconds
+//   for them. It does not wait longer, and does not hold up sleep. Send goodbyes, stop
+//   advertising and empty queues. Do not wait on network round trips.
+// - Resumed and ResumeSettled: return quickly and do the work on your own threads.
+// - An event can be missed, sent twice, or arrive without a matching Suspending. Handle each
+//   event so that doing it twice is harmless, and use the sequence number to match a resume to
+//   its suspend: a Suspending and the Resumed and ResumeSettled after it share one number.
+// - Don't remove an endpoint whose device is still present, and don't close an app's
+//   connection unless the device or remote session behind it is really gone.
+// - The return value is logged and otherwise ignored.
+[
+    object,
+    local,
+    uuid(21a2ff5f-aa4c-4436-b304-f88d7452ead5)
+]
+interface IMidiSystemPowerEventSink : IUnknown
+{
+    HRESULT OnSystemPowerEvent(
+        [in, annotation("_In_")] MidiSystemPowerEvent powerEvent,
+        [in, annotation("_In_")] MidiSystemPowerEventFlags flags,
+        [in, annotation("_In_")] UINT64 sequence,
+        [in, annotation("_In_")] UINT64 sleepDurationTicks,     // QPC ticks spent asleep, 0 if not known
+        [in, annotation("_In_")] UINT32 deadlineMilliseconds    // Suspending only, 0 otherwise
+    );
+};
+
+// ============================================================================================
 // Service Plugin Reporting
 
 // Information provided by the transport to self-identify itself to the user. This 

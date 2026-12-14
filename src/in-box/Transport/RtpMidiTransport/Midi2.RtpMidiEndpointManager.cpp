@@ -256,6 +256,17 @@ CMidi2RtpMidiEndpointManager::Shutdown()
 
         // Whether or not Initialize got anywhere. Stopping what never started does nothing.
         m_initialized = false;
+
+        if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+        {
+            // before the nodes and the worker it uses are stopped
+            StopSystemPowerWorker();
+        }
+        else
+        {
+            // No power events.
+        }
+
         StopRunning();
 
         // TransportState::Shutdown releases its reference to this object
@@ -488,8 +499,23 @@ CMidi2RtpMidiEndpointManager::WorkerLoop(std::stop_token stopToken)
         {
             UpdateDiscovery();
             ProcessEndpointWork();
-            ReconcileHosts(stopToken);
-            ReconcileClients(stopToken);
+
+            if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+            {
+                // While the PC sleeps, and until the power worker has put things back, no host or
+                // client is started. Endpoints the suspend ended are still removed above and below.
+                if (!IsSuspendedForSystemPower())
+                {
+                    ReconcileHosts(stopToken);
+                    ReconcileClients(stopToken);
+                }
+            }
+            else
+            {
+                ReconcileHosts(stopToken);
+                ReconcileClients(stopToken);
+            }
+
             ProcessEndpointWork();
             ReconcileKeptEndpoints();
             RetryFailedRemovals();

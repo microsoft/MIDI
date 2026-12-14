@@ -2217,6 +2217,267 @@ CMidi2BluetoothMidiEndpointManager::QueueWantedConnections()
 }
 
 
+_Use_decl_annotations_
+HRESULT
+CMidi2BluetoothMidiEndpointManager::OnSystemPowerEvent(
+    MidiSystemPowerEvent powerEvent,
+    MidiSystemPowerEventFlags flags,
+    UINT64 sequence,
+    UINT64 sleepDurationTicks,
+    UINT32 deadlineMilliseconds
+)
+{
+    try
+    {
+        TraceLoggingWrite(
+            MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+            MIDI_TRACE_EVENT_INFO,
+            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingPointer(this, "this"),
+            TraceLoggingWideString(L"System power event", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingUInt32(static_cast<uint32_t>(powerEvent), "power event"),
+            TraceLoggingUInt32(static_cast<uint32_t>(flags), "flags"),
+            TraceLoggingUInt64(sequence, "sequence"),
+            TraceLoggingUInt64(sleepDurationTicks, "sleep duration ticks"),
+            TraceLoggingUInt32(deadlineMilliseconds, "deadline milliseconds")
+        );
+
+        // Every resume is handled the same way, whether or not a Suspending came first and however
+        // many times it is sent, so the flags and the sequence number don't change anything.
+        auto const work = MidiBlePowerEvents::WorkForPowerEvent(powerEvent);
+
+        if (!work.Any() || !m_initialized)
+        {
+            return S_OK;
+        }
+
+        {
+            auto lock = m_pendingRequestsLock.lock_exclusive();
+
+            m_pendingResumeWork.Add(work);
+        }
+
+        LOG_IF_FAILED(WakeupBackgroundEndpointCreatorThread());
+
+        return S_OK;
+    }
+    CATCH_RETURN();
+}
+
+
+void
+CMidi2BluetoothMidiEndpointManager::ProcessPendingResumeWork()
+{
+    try
+    {
+        MidiBlePowerEvents::ResumeWork work{ };
+
+        {
+            auto lock = m_pendingRequestsLock.lock_exclusive();
+
+            work = m_pendingResumeWork.Take();
+        }
+
+        if (!work.Any())
+        {
+            return;
+        }
+
+        TraceLoggingWrite(
+            MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+            MIDI_TRACE_EVENT_INFO,
+            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingPointer(this, "this"),
+            TraceLoggingWideString(L"Handling a system resume", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingBool(work.ResynchronizeIncomingClocks, "resynchronize incoming clocks"),
+            TraceLoggingBool(work.RestartStoppedDiscovery, "restart stopped discovery"),
+            TraceLoggingBool(work.ReconnectDroppedDevices, "reconnect dropped devices")
+        );
+
+        if (work.ResynchronizeIncomingClocks)
+        {
+            for (auto const& connection : TransportState::Current().GetConnections())
+            {
+                if (connection != nullptr)
+                {
+                    connection->ResynchronizeIncomingClock();
+                }
+            }
+        }
+
+        if (work.RestartStoppedDiscovery && !IsStopping())
+        {
+            RestartStoppedWatchers();
+
+            if (auto peripheral = TransportState::Current().GetPeripheral())
+            {
+                LOG_IF_FAILED(peripheral->RestartAdvertisingIfStopped());
+            }
+        }
+
+        if (work.ReconnectDroppedDevices && !IsStopping())
+        {
+            ReconnectAfterResume();
+        }
+    }
+    CATCH_LOG();
+}
+
+
+void
+CMidi2BluetoothMidiEndpointManager::RestartStoppedWatchers()
+{
+    // Once Initialize has returned, only this worker and Shutdown touch the watchers, and Shutdown
+    // joins this worker before it does. A watcher which is null was never started, because the
+    // radio cannot connect to devices, so it stays that way.
+    try
+    {
+        if (m_advertisementWatcher != nullptr)
+        {
+            auto const status = m_advertisementWatcher.Status();
+
+            // Created means an earlier start threw before the watcher was running
+            if (status == bt::Advertisement::BluetoothLEAdvertisementWatcherStatus::Created ||
+                status == bt::Advertisement::BluetoothLEAdvertisementWatcherStatus::Stopped ||
+                status == bt::Advertisement::BluetoothLEAdvertisementWatcherStatus::Aborted)
+            {
+                TraceLoggingWrite(
+                    MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+                    MIDI_TRACE_EVENT_INFO,
+                    TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                    TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+                    TraceLoggingPointer(this, "this"),
+                    TraceLoggingWideString(L"Restarting the BLE advertisement watcher after a resume", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                    TraceLoggingUInt32(static_cast<uint32_t>(status), "watcher status")
+                );
+
+                try
+                {
+                    if (m_advertisementReceivedToken)
+                    {
+                        m_advertisementWatcher.Received(m_advertisementReceivedToken);
+                    }
+
+                    if (m_advertisementStoppedToken)
+                    {
+                        m_advertisementWatcher.Stopped(m_advertisementStoppedToken);
+                    }
+                }
+                CATCH_LOG();
+
+                m_advertisementReceivedToken = {};
+                m_advertisementStoppedToken = {};
+                m_advertisementWatcher = nullptr;
+
+                LOG_IF_FAILED(StartAdvertisementWatcher());
+            }
+        }
+    }
+    CATCH_LOG();
+
+    try
+    {
+        if (m_deviceWatcher != nullptr)
+        {
+            auto const status = m_deviceWatcher.Status();
+
+            if (status == enumeration::DeviceWatcherStatus::Created ||
+                status == enumeration::DeviceWatcherStatus::Stopped ||
+                status == enumeration::DeviceWatcherStatus::Aborted)
+            {
+                TraceLoggingWrite(
+                    MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+                    MIDI_TRACE_EVENT_INFO,
+                    TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                    TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+                    TraceLoggingPointer(this, "this"),
+                    TraceLoggingWideString(L"Restarting the BLE MIDI GATT service watcher after a resume", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                    TraceLoggingUInt32(static_cast<uint32_t>(status), "watcher status")
+                );
+
+                try
+                {
+                    if (m_deviceWatcherAddedToken)
+                    {
+                        m_deviceWatcher.Added(m_deviceWatcherAddedToken);
+                    }
+
+                    if (m_deviceWatcherUpdatedToken)
+                    {
+                        m_deviceWatcher.Updated(m_deviceWatcherUpdatedToken);
+                    }
+
+                    if (m_deviceWatcherRemovedToken)
+                    {
+                        m_deviceWatcher.Removed(m_deviceWatcherRemovedToken);
+                    }
+                }
+                CATCH_LOG();
+
+                m_deviceWatcherAddedToken = {};
+                m_deviceWatcherUpdatedToken = {};
+                m_deviceWatcherRemovedToken = {};
+                m_deviceWatcher = nullptr;
+
+                // The new watcher reports every paired device again, which is also what queues a
+                // connect for one which is remembered.
+                LOG_IF_FAILED(StartGattServiceWatcher());
+            }
+        }
+    }
+    CATCH_LOG();
+}
+
+
+void
+CMidi2BluetoothMidiEndpointManager::ReconnectAfterResume()
+{
+    // A link Windows was maintaining may have been closed for the sleep. The endpoint is kept for
+    // it, as for any dropped link, so apps carry on once it is back.
+    for (auto const& connection : TransportState::Current().GetConnections())
+    {
+        if (IsStopping())
+        {
+            return;
+        }
+
+        if (connection != nullptr && !connection->IsPeripheral())
+        {
+            connection->RequestLinkAfterResume();
+        }
+    }
+
+    std::vector<winrt::hstring> wanted;
+
+    {
+        auto lock = m_pendingRequestsLock.lock_exclusive();
+
+        for (auto const& deviceId : m_desiredConnections)
+        {
+            if (m_connectAttemptsInProgress.contains(deviceId))
+            {
+                continue;
+            }
+
+            // Failures from before the sleep say nothing about whether the device is there now
+            m_lastConnectAttemptTimestamp.erase(deviceId);
+            m_consecutiveConnectFailures.erase(deviceId);
+
+            wanted.push_back(deviceId);
+        }
+    }
+
+    // Copied out before the loop because QueueConnectIfWanted takes the same lock. It skips a
+    // device which already has a connection, so a connected one is not touched.
+    for (auto const& deviceId : wanted)
+    {
+        QueueConnectIfWanted(deviceId, ConnectTrigger::Requested);
+    }
+}
+
+
 // A message handed to a BLE link is not sent immediately: it waits for the next connection event,
 // so on average it waits half a connection interval. That mean wait is what the outbound scheduler
 // compensates for. The interval is negotiated by the link rather than chosen by us and can change
@@ -2646,6 +2907,19 @@ CMidi2BluetoothMidiEndpointManager::EndpointCreatorWorker(std::stop_token stopTo
                         !latencyUpdates.empty() ||
                         peripheralClientChanged;
 
+                    if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+                    {
+                        // Taken by ProcessPendingResumeWork later in this pass
+                        if (m_pendingResumeWork.HasWork())
+                        {
+                            haveWork = true;
+                        }
+                    }
+                    else
+                    {
+                        // No resume work.
+                    }
+
                     haveWantedDevices = !m_desiredConnections.empty();
 
                     // Reset under the same lock the producers queue under. Resetting outside it can
@@ -2697,6 +2971,18 @@ CMidi2BluetoothMidiEndpointManager::EndpointCreatorWorker(std::stop_token stopTo
                     }
 
                     LOG_IF_FAILED(DisconnectDeviceInternal(deviceId));
+                }
+
+                if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+                {
+                    if (!stopToken.stop_requested())
+                    {
+                        ProcessPendingResumeWork();
+                    }
+                }
+                else
+                {
+                    // No resume work.
                 }
 
                 if (peripheralClientChanged && !stopToken.stop_requested())

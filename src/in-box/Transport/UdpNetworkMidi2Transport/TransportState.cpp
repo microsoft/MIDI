@@ -1002,6 +1002,35 @@ TransportState::MarkClientDefinitionEndedByRemote(
 }
 
 _Use_decl_annotations_
+HRESULT
+TransportState::MarkClientDefinitionSuspendedForSystemPower(winrt::guid const& clientConfigEntryIdentifier)
+{
+    auto lock = m_stateLock.lock_exclusive();
+
+    for (auto& definition : m_clientDefinitions)
+    {
+        if (definition.EntryIdentifier == clientConfigEntryIdentifier)
+        {
+            if (!definition.Enabled || definition.State != MidiNetworkEntryState::Live)
+            {
+                return S_FALSE;
+            }
+
+            definition.State = MidiNetworkEntryState::Pending;
+            definition.EndedByRemote = false;
+            definition.RetryNotBeforeTickCount = 0;
+            definition.ClearWaitingForOtherSession();
+            definition.LastErrorCode = 0;
+            definition.UnansweredAttempts = 0;
+
+            return S_OK;
+        }
+    }
+
+    return S_FALSE;
+}
+
+_Use_decl_annotations_
 uint32_t
 TransportState::RearmClientDefinitionsEndedByRemote(std::function<bool(MidiNetworkClientDefinition const&)> const& isAdvertisedAgain)
 {

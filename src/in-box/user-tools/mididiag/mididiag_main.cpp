@@ -2681,6 +2681,7 @@ bool DoSectionSystemInfo(_In_ bool verbose)
 #include "Feature_Servicing_MIDI2CapabilityInquiryWholeMessageSend.h"
 #include "Feature_Servicing_MIDI2WiderPlaybackRateRange.h"
 #include "Feature_Servicing_MIDI2SynthDrumNoteMapProfile.h"
+#include "Feature_Servicing_MIDI2SystemPowerEvents.h"
 
 void OutputSingleFeatureEnablement(_In_ bool enabled, _In_ std::wstring const& featureName)
 {
@@ -2764,6 +2765,7 @@ bool DoSectionFeatureEnablement(_In_ bool verbose)
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2CapabilityInquiryWholeMessageSend::IsEnabled(),    L"MIDI2CapabilityInquiryWholeMessageSend (sdk sends each midi-ci message in one call, so midi-ci sysex from two apps to the same endpoint and group is not mixed together)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled(),               L"MIDI2WiderPlaybackRateRange (sdk sequence player and midi player play from 0.1 to 4.0 times the written speed, instead of 0.25 to 2.0)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SynthDrumNoteMapProfile::IsEnabled(),              L"MIDI2SynthDrumNoteMapProfile (general midi synth answers the midi-ci default drum note map profile on drum channels)");
+    OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled(),                    L"MIDI2SystemPowerEvents (sleep, hibernate and resume: endpoint list rechecked, scheduler emptied, network sessions ended and restored, ks midi 1.0 input timestamps corrected)");
 
     
 #endif    

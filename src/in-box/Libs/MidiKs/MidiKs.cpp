@@ -29,6 +29,7 @@
 #include "Feature_Servicing_MIDI2KSOutputWriteHang.h"
 #include "Feature_Servicing_MIDI2KSInputRemovalDeadlock.h"
 #include "Feature_Servicing_MIDI2TimestampRounding.h"
+#include "Feature_Servicing_MIDI2SystemPowerEvents.h"
 
 namespace
 {
@@ -821,6 +822,32 @@ namespace
     };
 }
 
+_Use_decl_annotations_
+LONGLONG
+KSMidiInDevice::AnchoredInputTimestamp(
+    ULONG timeDeltaMs
+)
+{
+    LARGE_INTEGER qpc{ 0 };
+    QueryPerformanceCounter(&qpc);
+
+    LONGLONG const now = qpc.QuadPart;
+    LONGLONG const deltaTicks = (LONGLONG)timeDeltaMs * m_qpcFrequency / MILLISECONDS_PER_SECOND;
+    LONGLONG const maximumAgeTicks = InputTimestampMaximumAgeMilliseconds * m_qpcFrequency / MILLISECONDS_PER_SECOND;
+
+    LONGLONG const timestamp = m_StartTime + deltaTicks;
+
+    if (timestamp > now || now - timestamp > maximumAgeTicks)
+    {
+        // Only this device's worker thread reads or writes the anchor once the port is running.
+        m_StartTime = now - deltaTicks;
+
+        return now;
+    }
+
+    return timestamp;
+}
+
 HRESULT
 KSMidiInDevice::ReadAbandonableMidiData()
 {
@@ -917,7 +944,14 @@ KSMidiInDevice::ReadAbandonableMidiData()
             {
                 if (Feature_Servicing_MIDI2TimestampRounding::IsEnabled())
                 {
-                    LOG_IF_FAILED(m_MidiInCallback->Callback(MessageOptionFlags_None, data, payloadSize, m_StartTime + ((LONGLONG)context->Event.ksMusicFormat.TimeDeltaMs * m_qpcFrequency / MILLISECONDS_PER_SECOND), m_MidiInCallbackContext));
+                    if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+                    {
+                        LOG_IF_FAILED(m_MidiInCallback->Callback(MessageOptionFlags_None, data, payloadSize, AnchoredInputTimestamp(context->Event.ksMusicFormat.TimeDeltaMs), m_MidiInCallbackContext));
+                    }
+                    else
+                    {
+                        LOG_IF_FAILED(m_MidiInCallback->Callback(MessageOptionFlags_None, data, payloadSize, m_StartTime + ((LONGLONG)context->Event.ksMusicFormat.TimeDeltaMs * m_qpcFrequency / MILLISECONDS_PER_SECOND), m_MidiInCallbackContext));
+                    }
                 }
                 else
                 {
@@ -994,7 +1028,14 @@ KSMidiInDevice::SendRequestToDriver()
                 // convert the delta to HNS time, and then add it to the start time to get the QPC that it would have arrived.
                 if (Feature_Servicing_MIDI2TimestampRounding::IsEnabled())
                 {
-                    LOG_IF_FAILED(m_MidiInCallback->Callback(MessageOptionFlags_None, data, payloadSize, m_StartTime + ((LONGLONG)event.ksMusicFormat.TimeDeltaMs * m_qpcFrequency / MILLISECONDS_PER_SECOND), m_MidiInCallbackContext));
+                    if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+                    {
+                        LOG_IF_FAILED(m_MidiInCallback->Callback(MessageOptionFlags_None, data, payloadSize, AnchoredInputTimestamp(event.ksMusicFormat.TimeDeltaMs), m_MidiInCallbackContext));
+                    }
+                    else
+                    {
+                        LOG_IF_FAILED(m_MidiInCallback->Callback(MessageOptionFlags_None, data, payloadSize, m_StartTime + ((LONGLONG)event.ksMusicFormat.TimeDeltaMs * m_qpcFrequency / MILLISECONDS_PER_SECOND), m_MidiInCallbackContext));
+                    }
                 }
                 else
                 {

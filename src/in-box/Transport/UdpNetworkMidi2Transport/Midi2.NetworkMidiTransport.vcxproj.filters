@@ -36,6 +36,9 @@
     <ClCompile Include="Midi2.NetworkMidiEndpointManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Midi2.NetworkMidiEndpointManagerPower.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Midi2.NetworkMidiBidi.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

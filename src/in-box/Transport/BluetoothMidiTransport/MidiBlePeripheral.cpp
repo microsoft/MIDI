@@ -547,6 +547,57 @@ MidiBlePeripheral::StartAdvertising()
 
 
 HRESULT
+MidiBlePeripheral::RestartAdvertisingIfStopped()
+{
+    try
+    {
+        if (!m_running.load())
+        {
+            return S_OK;
+        }
+
+        auto const serviceProvider = ServiceProvider();
+
+        if (serviceProvider == nullptr)
+        {
+            return S_OK;
+        }
+
+        auto const status = serviceProvider.AdvertisementStatus();
+
+        if (status != gatt::GattServiceProviderAdvertisementStatus::Stopped &&
+            status != gatt::GattServiceProviderAdvertisementStatus::Aborted)
+        {
+            return S_OK;
+        }
+
+        TraceLoggingWrite(
+            MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+            MIDI_TRACE_EVENT_INFO,
+            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingPointer(this, "this"),
+            TraceLoggingWideString(L"Restarting BLE MIDI peripheral advertising, which stopped across a sleep", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingUInt32(static_cast<uint32_t>(status), "advertisement status")
+        );
+
+        RETURN_IF_FAILED(StartAdvertising());
+
+        // Stop clears the running flag before it stops advertising. Seeing it still set means any
+        // Stop comes later and stops what was just started. Seeing it clear means Stop may have
+        // finished already, so this undoes its own start.
+        if (!m_running.load())
+        {
+            serviceProvider.StopAdvertising();
+        }
+
+        return S_OK;
+    }
+    CATCH_RETURN();
+}
+
+
+HRESULT
 MidiBlePeripheral::Stop()
 {
     TraceLoggingWrite(

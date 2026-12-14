@@ -82,6 +82,13 @@ namespace NetworkMidiTest
         STDMETHODIMP RebuildMidi1PortsForEndpoint(LPCWSTR) override { return S_OK; }
         STDMETHODIMP UpdateTransportConfiguration(GUID, LPCWSTR, LPWSTR*) override { return E_NOTIMPL; }
 
+        // Endpoints activated and not yet removed
+        size_t ActiveEndpointCount()
+        {
+            std::scoped_lock lock{ m_activeLock };
+            return m_activeInstanceIds.size();
+        }
+
     private:
         // Like the service, an instance id which is already active is S_FALSE with no interface id
         void Forget(_In_opt_ LPCWSTR const instanceId);
@@ -136,6 +143,15 @@ namespace NetworkMidiTest
         bool ConnectDirect(_In_ std::wstring const& entryIdentifier, _In_ std::wstring const& address, _In_ uint16_t const port);
 
         void DisconnectClient(_In_ std::wstring const& entryIdentifier);
+
+        // What midisrv calls around sleep and resume. E_NOINTERFACE when the transport doesn't
+        // take these events.
+        HRESULT SendSystemPowerEvent(
+            _In_ MidiSystemPowerEvent const powerEvent,
+            _In_ MidiSystemPowerEventFlags const flags,
+            _In_ uint64_t const sequence,
+            _In_ uint64_t const sleepDurationTicks,
+            _In_ uint32_t const deadlineMilliseconds);
 
         // The entry from enumerateClients or enumerateHosts with this entry identifier
         std::optional<winrt::Windows::Data::Json::JsonObject> FindClientEntry(_In_ std::wstring const& entryIdentifier);

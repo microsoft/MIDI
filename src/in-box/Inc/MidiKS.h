@@ -163,6 +163,15 @@ private:
     HRESULT SendRequestToDriver();
     HRESULT ReadAbandonableMidiData();
 
+    // Turns a driver's milliseconds since its pin started into a QPC timestamp. The driver's
+    // count restarts when its pin runs again (for example after a resume) and wraps after about
+    // 49.7 days, so when the result lands in the future, or further in the past than a read can
+    // explain, the anchor moves so that this message is stamped with the current time.
+    LONGLONG AnchoredInputTimestamp(
+        _In_ ULONG timeDeltaMs);
+
+    static constexpr LONGLONG InputTimestampMaximumAgeMilliseconds{ 1000 };
+
     static constexpr ULONG ReadCancelGraceMilliseconds{ 500 };
 
     wil::unique_event m_ThreadTerminateEvent;

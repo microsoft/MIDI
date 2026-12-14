@@ -749,3 +749,59 @@ void CMidi2SchedulerMidiTransform2::QueueWorker()
         TraceLoggingWideString(m_endpointDeviceId.c_str(), MIDI_TRACE_EVENT_DEVICE_SWD_ID_FIELD)
     );
 }
+
+
+_Use_decl_annotations_
+HRESULT
+CMidi2SchedulerMidiTransform2::OnSystemPowerEvent(
+    MidiSystemPowerEvent powerEvent,
+    MidiSystemPowerEventFlags flags,
+    UINT64 sequence,
+    UINT64 /*sleepDurationTicks*/,
+    UINT32 /*deadlineMilliseconds*/)
+{
+    bool const discard =
+        powerEvent == MidiSystemPowerEvent_Suspending ||
+        (powerEvent == MidiSystemPowerEvent_Resumed && (flags & MidiSystemPowerEventFlags_NoMatchingSuspend) != 0);
+
+    if (!discard)
+    {
+        return S_OK;
+    }
+
+    try
+    {
+        size_t discardedCount{ 0 };
+
+        {
+            std::scoped_lock<std::mutex> lock(m_queueMutex);
+
+            discardedCount = m_messageQueue.size();
+            m_messageQueue = {};
+            m_queueCount = 0;
+        }
+
+        // The worker recalculates its wait from the now empty queue.
+        if (!m_stopRequested && m_wakeupEvent)
+        {
+            SetEvent(m_wakeupEvent.get());
+        }
+
+        TraceLoggingWrite(
+            MidiSchedulerTransformTelemetryProvider::Provider(),
+            MIDI_TRACE_EVENT_INFO,
+            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingPointer(this, "this"),
+            TraceLoggingWideString(L"Discarded scheduled messages for a system sleep", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingWideString(m_endpointDeviceId.c_str(), MIDI_TRACE_EVENT_DEVICE_SWD_ID_FIELD),
+            TraceLoggingUInt32(static_cast<uint32_t>(powerEvent), "power event"),
+            TraceLoggingUInt32(static_cast<uint32_t>(flags), "power event flags"),
+            TraceLoggingUInt64(sequence, "power event sequence"),
+            TraceLoggingUInt64(static_cast<uint64_t>(discardedCount), "discarded count")
+        );
+
+        return S_OK;
+    }
+    CATCH_RETURN();
+}

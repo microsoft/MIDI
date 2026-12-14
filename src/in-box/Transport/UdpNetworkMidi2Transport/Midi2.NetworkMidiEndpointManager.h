@@ -16,12 +16,25 @@
 class CMidi2NetworkMidiEndpointManager :
     public Microsoft::WRL::RuntimeClass<
         Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
-        IMidiEndpointManager>
+        IMidiEndpointManager,
+        IMidiSystemPowerEventSink>
 
 {
 public:
     STDMETHOD(Initialize(_In_ IMidiDeviceManager*, _In_ IMidiEndpointProtocolManager*));
     STDMETHOD(Shutdown)();
+
+    // Sleep, hibernate and resume. In Midi2.NetworkMidiEndpointManagerPower.cpp.
+    STDMETHOD(OnSystemPowerEvent)(
+        _In_ MidiSystemPowerEvent powerEvent,
+        _In_ MidiSystemPowerEventFlags flags,
+        _In_ UINT64 sequence,
+        _In_ UINT64 sleepDurationTicks,
+        _In_ UINT32 deadlineMilliseconds) override;
+
+    // True from the moment the PC starts to sleep until its hosts and clients have been put back
+    // after it wakes. Nothing new is started meanwhile.
+    bool IsSuspendedForSystemPower() const noexcept { return m_systemPowerSuspended.load(); }
 
     STDMETHOD(InitiateDiscoveryAndNegotiation(_In_ std::wstring const& endpointDeviceInterfaceId));
 
@@ -398,10 +411,55 @@ private:
     std::atomic<DWORD> m_endpointWorkerThreadId{ 0 };
     wil::slim_event_manual_reset m_endpointWorkerWakeup;
 
+    // Sleep and resume. midisrv calls OnSystemPowerEvent on its own threads and waits only a short
+    // time on a suspend, so the work is done by m_systemPowerThread, one request at a time.
+    void SystemPowerWorker(_In_ std::stop_token stopToken) noexcept;
+    HRESULT EnsureSystemPowerWorker();
+    void StopSystemPowerWorker() noexcept;
+
+    // Says goodbye on every session, stops every host and client, and leaves each client entry
+    // which was connected pending, so it is invited again on resume
+    void SuspendForSystemPower();
+
+    // Waits for a network, then starts again the hosts the suspend stopped and lets the creator
+    // worker invite the client entries again. False when a new suspend or a stop cut it short.
+    bool RestoreAfterSystemPower(_In_ std::stop_token const& stopToken);
+
+    // Starts any host the restore could not start
+    void RetryAfterSystemPower(_In_ std::stop_token const& stopToken);
+
+    // Waits up to the time given for an adapter with an address other devices can reach. False
+    // when it gave up, or a new suspend or a stop came first.
+    bool WaitForUsableNetwork(_In_ std::stop_token const& stopToken, _In_ uint32_t const timeoutMilliseconds);
+
+    // True when a suspend arrived after the work in hand was taken, or the worker is stopping
+    bool SystemPowerWorkInterrupted(_In_ std::stop_token const& stopToken);
+
+    std::atomic<bool> m_systemPowerSuspended{ false };
+
+    // Everything below is guarded by m_systemPowerLock
+    std::mutex m_systemPowerLock;
+    std::condition_variable_any m_systemPowerWorkChanged;
+    std::condition_variable m_systemPowerSuspendDone;
+    bool m_systemPowerWorkerStopped{ false };
+    bool m_systemPowerSuspendRequested{ false };
+    bool m_systemPowerRestoreRequested{ false };
+    bool m_systemPowerRestoreRunning{ false };
+    bool m_systemPowerRetryRequested{ false };
+    uint64_t m_systemPowerSuspendGeneration{ 0 };
+    uint64_t m_systemPowerSuspendDoneGeneration{ 0 };
+    uint64_t m_systemPowerSuspendSequence{ 0 };
+    std::optional<uint64_t> m_systemPowerLastResumedSequence{ };
+
+    // Only the power worker reads or writes these
+    std::vector<std::weak_ptr<MidiNetworkHost>> m_hostsStoppedForSystemPower;
+    std::vector<winrt::guid> m_clientsDisconnectedForSystemPower;
+
     // Must remain the last members. Members are destroyed in reverse declaration order, so this
     // guarantees the workers are joined before the wakeup events they wait on are destroyed.
     std::jthread m_backgroundEndpointCreatorThread;
     std::jthread m_backgroundNegotiationThread;
     std::jthread m_endpointWorkerThread;
+    std::jthread m_systemPowerThread;
 
 };

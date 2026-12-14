@@ -114,6 +114,14 @@ public:
     // As a Peripheral, the remote Central chooses the interval and the peripheral reports it here
     void SetConnectionIntervalUnits(_In_ uint16_t const intervalUnits) noexcept;
 
+    // After the system resumes. The mapping from the device's clock to this PC's is rebuilt from
+    // the next packet, because nothing compared the two while the PC slept.
+    void ResynchronizeIncomingClock() noexcept;
+
+    // After the system resumes. A link which is still down is asked for again, so Windows goes
+    // back to reconnecting it. Does nothing while the link is up.
+    void RequestLinkAfterResume() noexcept;
+
 private:
     void OnCharacteristicValueChanged(_In_ gatt::GattCharacteristic const& sender, _In_ gatt::GattValueChangedEventArgs const& args);
     void OnDeviceConnectionStatusChanged(_In_ bt::BluetoothLEDevice const& sender, _In_ foundation::IInspectable const& args);
@@ -249,6 +257,9 @@ private:
 
     // Only the receive path touches its state, so a reset asked for elsewhere is done there.
     std::atomic<bool> m_incomingStateResetPending{ false };
+
+    // The same, for the incoming clock mapping alone, which a resume invalidates.
+    std::atomic<bool> m_incomingClockResyncPending{ false };
 
     // Incoming smoothing state owned by the receive path, guarded by m_incomingLock.
     MidiBleSmoothing::IncomingSmoother m_incomingSmoother{ };

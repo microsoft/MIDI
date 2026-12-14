@@ -10,6 +10,7 @@
 #include "midisrvrpc.h"
 
 #include "Feature_Servicing_MIDI2SynchronizedStart.h"
+#include "Feature_Servicing_MIDI2SystemPowerEvents.h"
 
 RPC_STATUS RPC_ENTRY MidiSrvRpcIfCallback(
     RPC_IF_HANDLE,
@@ -113,6 +114,30 @@ CMidiSrv::Initialize()
     {
         // initialize this last because it starts enumerating endpoints for all the transports
         RETURN_IF_FAILED(m_DeviceManager->Initialize(m_PerformanceManager, m_EndpointProtocolManager, m_ConfigurationManager, m_ClientManager));
+    }
+
+    if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+    {
+        // Transports added while device enumeration is still running are found at each power
+        // event, so this doesn't wait for enumeration. A failure here leaves the service running
+        // without power events rather than not running at all.
+        auto powerManager = std::make_shared<CMidiPowerManager>();
+
+        auto const powerManagerResult = powerManager->Initialize(m_DeviceManager, m_ClientManager);
+
+        if (SUCCEEDED(powerManagerResult))
+        {
+            m_PowerManager = std::move(powerManager);
+        }
+        else
+        {
+            LOG_IF_FAILED(powerManagerResult);
+            LOG_IF_FAILED(powerManager->Shutdown());
+        }
+    }
+    else
+    {
+        // No power events.
     }
 
 
@@ -301,6 +326,19 @@ CMidiSrv::Shutdown()
         TraceLoggingLevel(WINEVENT_LEVEL_INFO),
         TraceLoggingPointer(this, "this")
     );
+
+    if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+    {
+        // First, so no plugin hears about a power event once any of them is shutting down.
+        if (m_PowerManager)
+        {
+            LOG_IF_FAILED(m_PowerManager->Shutdown());
+        }
+    }
+    else
+    {
+        // No power events.
+    }
 
     // Shut down the protocol manager before the RPC unregister,
     // as the protocol manager has a client which uses the RPC.
