@@ -34,6 +34,7 @@ public:
     TEST_METHOD(LowPartsAreWrittenAnOctaveUp);
     TEST_METHOD(DrumsKeepEveryNoteNumber);
     TEST_METHOD(NotationOverrideChoosesTheStaff);
+    TEST_METHOD(ExportedTagsMergeIntoTheSongAndUndo);
     TEST_METHOD(LyricsGoOnTheSingingPart);
     TEST_METHOD(ChordSymbolsGoOnTheLyricsOrFirstPart);
     TEST_METHOD(ChordKindsMatchTheSpecification);

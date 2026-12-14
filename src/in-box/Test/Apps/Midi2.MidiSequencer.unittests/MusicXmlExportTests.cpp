@@ -1078,6 +1078,45 @@ void MusicXmlExportTests::NotationOverrideChoosesTheStaff()
     }
 }
 
+void MusicXmlExportTests::ExportedTagsMergeIntoTheSongAndUndo()
+{
+    Sequence source{};
+    AddTrack(source, L"piano", L"Piano", { Played(0, Bar, 60) }, Bar).Tags = { { Quarter + 7, L"Tr\u00E8s doux " } };
+    Track cues{};
+    cues.Id = L"cues";
+    cues.Name = L"Cues";
+    cues.Tags = { { Bar + 17, L"Lights <up>" } };
+    source.Tracks.push_back(std::move(cues));
+    source.Tags = { { Quarter + 7, L"Bridge & coda" }, { Quarter + 7, L"Bridge & coda" } };
+    auto imported = ReadBack(Export(source));
+
+    Sequence song{};
+    AddTrack(song, L"bass", L"Bass", { Played(0, Bar, 48) }, Bar).Tags = { { 1, L"Count in" } };
+    song.Tags = { { Quarter + 7, L"Existing", 0x123456u }, { Bar, L"End" } };
+    auto const before = WriteSequenceJson(song);
+    auto tracksBefore = song.Tracks;
+    ChangeList changes{};
+    AppendMusicXmlParts(song, imported, changes);
+    changes.push_back(MakeTracksChange(std::move(tracksBefore), song.Tracks));
+    UndoStack history{};
+    history.Commit(L"Import", std::move(changes));
+
+    auto expectedTags = source.Tags;
+    expectedTags.insert(expectedTags.begin(), Tag{ Quarter + 7, L"Existing", 0x123456u });
+    expectedTags.push_back(Tag{ Bar, L"End" });
+    VERIFY_IS_TRUE(song.Tags == expectedTags);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, song.Tracks.size());
+    VERIFY_IS_TRUE(song.Tracks.at(1).Tags == source.Tracks.at(0).Tags);
+    VERIFY_IS_TRUE(song.Tracks.at(2).Tags == source.Tracks.at(1).Tags);
+    VERIFY_IS_TRUE(song.Tracks.at(2).Timeline.empty());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, song.Clips.size());
+    auto const after = WriteSequenceJson(song);
+    VERIFY_IS_TRUE(history.Undo(song));
+    VERIFY_IS_TRUE(WriteSequenceJson(song) == before);
+    VERIFY_IS_TRUE(history.Redo(song));
+    VERIFY_IS_TRUE(WriteSequenceJson(song) == after);
+}
+
 void MusicXmlExportTests::LyricsGoOnTheSingingPart()
 {
     Sequence sequence{};

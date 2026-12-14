@@ -23,6 +23,7 @@
 #include <cmath>
 #include <cwctype>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <string_view>
 #include <unordered_set>
@@ -1286,12 +1287,21 @@ namespace midisequencer
 
         struct Shared
         {
+            MusicXmlChanges& Changes;
+            std::vector<Tag>& SongTags;
             std::vector<TempoMark> Tempo{};
             std::vector<HarmonyMark> Chords{};
             std::vector<KeyChange> Keys{};
-            MusicXmlChanges& Changes;
+            // Text views point into the score's XML tree, which lives until every part is read.
+            std::map<std::pair<int64_t, std::wstring_view>, PartInfo const*> RehearsalParts{};
+            size_t TagCount{ 0 };
             size_t Notes{ 0 };
         };
+
+        bool EarlierTag(_In_ Tag const& a, _In_ Tag const& b) noexcept
+        {
+            return a.Tick < b.Tick;
+        }
 
         struct PendingGrace
         {
@@ -1339,8 +1349,9 @@ namespace midisequencer
                 _In_ std::vector<WrittenMeasure> const& written,
                 _In_ bool readsKeys,
                 _Inout_ Shared& shared,
+                _Inout_ std::vector<Tag>& trackTags,
                 _Inout_ Clip& clip) noexcept :
-                m_info(info), m_measures(measures), m_written(written), m_readsKeys(readsKeys), m_shared(shared), m_clip(clip)
+                m_info(info), m_measures(measures), m_written(written), m_readsKeys(readsKeys), m_shared(shared), m_trackTags(trackTags), m_clip(clip)
             {
             }
 
@@ -1553,6 +1564,43 @@ namespace midisequencer
                 return TicksOf(std::abs(value), m_state.Divisions) * (value < 0 ? -1.0 : 1.0);
             }
 
+            void ReadTag(_In_ XmlNode const& mark, _In_ int64_t tick)
+            {
+                auto text = std::wstring_view{ mark.Text }.substr(0, Limits.MaximumTextLength);
+                if (!text.empty() && text.back() >= 0xD800 && text.back() <= 0xDBFF)
+                {
+                    text.remove_suffix(1); // The length limit split a surrogate pair.
+                }
+                if (Trimmed(text).empty())
+                {
+                    return;
+                }
+
+                bool const rehearsal = mark.Name == L"rehearsal";
+                bool const fits = m_shared.TagCount < Limits.MaximumTags && tick <= Limits.MaximumTick;
+                if (rehearsal)
+                {
+                    // A rehearsal printed on several parts is one song tag. Keep all the marks
+                    // from the first part that has this text at this played tick.
+                    auto const key = std::pair{ tick, text };
+                    auto& owners = m_shared.RehearsalParts;
+                    auto const first = fits ? owners.try_emplace(key, &m_info).first : owners.find(key);
+                    if (first != owners.end() && first->second != &m_info)
+                    {
+                        return;
+                    }
+                }
+
+                if (!fits)
+                {
+                    ++m_shared.Changes.TagsOverLimit;
+                    return;
+                }
+
+                (rehearsal ? m_shared.SongTags : m_trackTags).push_back(Tag{ tick, std::wstring{ text } });
+                ++m_shared.TagCount;
+            }
+
             void ReadDirection(_In_ XmlNode const& direction)
             {
                 auto const tick = Tick(m_cursor + Offset(direction));
@@ -1565,6 +1613,8 @@ namespace midisequencer
 
                 auto const saysDynamics = sound != nullptr && sound->Attribute(L"dynamics") != nullptr;
                 auto const saysTempo = sound != nullptr && sound->Attribute(L"tempo") != nullptr;
+                auto const placement = direction.Attribute(L"placement");
+                auto const above = placement != nullptr && Trimmed(*placement) == L"above";
 
                 for (auto const& type : direction.Children)
                 {
@@ -1585,6 +1635,12 @@ namespace midisequencer
                         else if (mark.Name == L"metronome" && !saysTempo)
                         {
                             ReadMetronome(mark, tick);
+                        }
+                        else if (mark.Name == L"rehearsal" || (mark.Name == L"words" && above))
+                        {
+                            // Below-staff words can be loose lyrics. Words never cause a jump;
+                            // playback follows the sound element, not its printed instruction.
+                            ReadTag(mark, tick);
                         }
                     }
                 }
@@ -2050,6 +2106,7 @@ namespace midisequencer
             std::vector<WrittenMeasure> const& m_written;
             bool const m_readsKeys;
             Shared& m_shared;
+            std::vector<Tag>& m_trackTags;
             Clip& m_clip;
 
             WrittenState m_state{};
@@ -2501,7 +2558,7 @@ namespace midisequencer
 
             // ---- each part, played ----
 
-            Shared shared{ {}, {}, {}, result.Changes };
+            Shared shared{ result.Changes, result.Tags };
             std::vector<Track> tracks(infos.size());
             std::vector<Clip> clips(infos.size());
             std::vector<std::vector<Lyric>> lyrics(infos.size());
@@ -2541,7 +2598,7 @@ namespace midisequencer
 
                 SetUpTrack(infos[part], track, clip);
 
-                PartReader reader{ infos[part], measures[part], written[part], keyPart.has_value() && *keyPart == part, shared, clip };
+                PartReader reader{ infos[part], measures[part], written[part], keyPart.has_value() && *keyPart == part, shared, track.Tags, clip };
 
                 for (size_t i = 0; i < played.size(); ++i)
                 {
@@ -2550,7 +2607,10 @@ namespace midisequencer
 
                 lyrics[part] = std::move(reader.Lyrics());
                 lyricsUsed[part] = reader.UsedLyrics();
+                std::stable_sort(track.Tags.begin(), track.Tags.end(), EarlierTag);
             }
+
+            std::stable_sort(result.Tags.begin(), result.Tags.end(), EarlierTag);
 
             // ---- tracks that play ----
 
@@ -2563,6 +2623,10 @@ namespace midisequencer
 
                 if (clip.Notes.empty())
                 {
+                    if (!tracks[part].Tags.empty())
+                    {
+                        result.Tracks.push_back(std::move(tracks[part]));
+                    }
                     continue;
                 }
 
@@ -3152,6 +3216,48 @@ namespace midisequencer
         catch (...)
         {
             return ImportedMusicXml{ MusicXmlStatus::Damaged };
+        }
+    }
+
+    _Use_decl_annotations_
+    void AppendMusicXmlParts(Sequence& song, ImportedMusicXml& score, ChangeList& changes)
+    {
+        // The sequence file has one tag budget for the song and all its tracks. Give existing
+        // tags room first, including any in folders, so reopening the song can't lose them.
+        size_t room = Limits.MaximumTags - std::min(Limits.MaximumTags, song.Tags.size());
+        ForEachTrack(song, [&](Track const& track, size_t)
+        {
+            room -= std::min(room, track.Tags.size());
+            return room != 0;
+        });
+        auto const fit = [&](std::vector<Tag>& tags)
+        {
+            auto const count = std::min(room, tags.size());
+            score.Changes.TagsOverLimit += tags.size() - count;
+            tags.resize(count);
+            room -= count;
+        };
+        fit(score.Tags);
+
+        for (auto& clip : score.Clips)
+        {
+            changes.push_back(MakeClipPresenceChange(clip, true));
+            song.Clips.push_back(std::move(clip));
+        }
+
+        for (auto& track : score.Tracks)
+        {
+            fit(track.Tags);
+            song.Tracks.push_back(std::move(track));
+        }
+
+        if (!score.Tags.empty())
+        {
+            auto tags = song.Tags;
+            tags.insert(tags.end(), std::make_move_iterator(score.Tags.begin()), std::make_move_iterator(score.Tags.end()));
+            std::stable_sort(tags.begin(), tags.end(), EarlierTag);
+            changes.push_back(MakeSequenceTagsChange(song.Tags, tags));
+            song.Tags = std::move(tags);
         }
     }
 }

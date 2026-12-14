@@ -834,6 +834,9 @@
   <data name="MusicXmlPartsOverLimitFormat" xml:space="preserve">
     <value>Parts past the most an import takes, left out: {0}</value>
   </data>
+  <data name="MusicXmlTagsOverLimitFormat" xml:space="preserve">
+    <value>Tags that didn't fit in the song: {0}</value>
+  </data>
   <data name="MusicXmlCutShort" xml:space="preserve">
     <value>The score plays longer than an import takes, so its end was left out.</value>
   </data>
