@@ -601,6 +601,28 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
+    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::ConfirmPackRecoveryAsync(xaml::XamlRoot root, std::wstring name)
+    {
+        auto strong = get_strong();
+        if (m_closing || !root) { co_return false; }
+        controls::ContentDialog dialog;
+        dialog.XamlRoot(root);
+        dialog.Title(winrt::box_value(res::FormatString(L"SequencePackRecoverTitle", name)));
+        dialog.Content(winrt::box_value(res::GetString(L"SequencePackRecoverBody")));
+        dialog.PrimaryButtonText(res::GetString(L"SequencePackRecoverOpen"));
+        dialog.CloseButtonText(res::GetString(L"DialogCancel"));
+        dialog.DefaultButton(controls::ContentDialogButton::Close);
+        auto host = root.Content().as<xaml::FrameworkElement>();
+        auto unloaded = host.Unloaded(winrt::auto_revoke, [weak = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
+        {
+            try { if (auto shown = weak.get()) { shown.Hide(); } }
+            CATCH_LOG()
+        });
+        auto answer = co_await dialog.ShowAsync();
+        co_return !m_closing && host.IsLoaded() && answer == controls::ContentDialogResult::Primary;
+    }
+
+    _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::OpenFileAsync(std::wstring path, seq::CommandCompletion complete, bool chosen)
     {
         auto strong = get_strong();
@@ -662,6 +684,24 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::FormatString(L"OpenFailedFormat", FileStem(path)));
                 complete(seq::CommandFailed(L"CommandFailedOpen", L"The sequence could not be read or parsed."));
                 co_return;
+            }
+
+            if (result.Status == seq::SequenceReadStatus::NeedsPackRecovery)
+            {
+                auto check = m_songOpens.Check(ticket, m_document.Id(), true);
+                if (!check.IsDone()) { complete(check); co_return; }
+                if (chosen && !CanReplaceDocument()) { complete(OpenInNewWindow(path)); co_return; }
+                if (!co_await ConfirmPackRecoveryAsync(RootGrid().XamlRoot(), FileStem(path)))
+                {
+                    complete(seq::CommandCanceled(m_closing ? seq::CanceledReason::Closing : seq::CanceledReason::Person));
+                    co_return;
+                }
+                check = m_songOpens.Check(ticket, m_document.Id(), true);
+                if (!check.IsDone()) { complete(check); co_return; }
+                co_await seq::RunOnBackgroundAsync([&] { result = seq::RecoverSequencePack(result, doc); });
+                if (m_closing) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
+                check = m_songOpens.Check(ticket, m_document.Id(), true);
+                if (!check.IsDone()) { complete(check); co_return; }
             }
 
             // Another open may have started, another song may be open, or this one may have been

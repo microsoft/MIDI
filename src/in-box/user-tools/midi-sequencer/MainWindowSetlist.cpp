@@ -623,7 +623,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            if (ahead == nullptr)
+            auto readRequested = [&]() -> winrt::Windows::Foundation::IAsyncOperation<bool>
             {
                 auto read{ false };
                 auto const path = entry.Path;
@@ -635,21 +635,29 @@ namespace winrt::midisequencer::implementation
 
                 if (!target->Resolve(*this))
                 {
-                    co_return;
+                    co_return false;
                 }
 
                 if (!read)
                 {
                     ShowMessage(res::FormatString(L"SetlistSongOpenFailedFormat", name));
-                    co_return;
+                    co_return false;
                 }
 
+                if (result.Status == seq::SequenceReadStatus::NeedsPackRecovery)
+                {
+                    if (!co_await ConfirmPackRecoveryAsync(target->Resolve(*this), name) || !target->Resolve(*this)) { co_return false; }
+                    co_await seq::RunOnBackgroundAsync([&] { result = seq::RecoverSequencePack(result, doc); });
+                    if (!target->Resolve(*this)) { co_return false; }
+                }
                 if (!result.Succeeded())
                 {
                     SwitchSong(seq::SongSource::Setlist, {}, path, result);
-                    co_return;
+                    co_return false;
                 }
-            }
+                co_return true;
+            };
+            if (!ahead && !co_await readRequested()) { co_return; }
 
             // The sequence open now is saved, or the person says not to, or nothing happens.
             auto const savedBefore = m_savedAt;
@@ -683,30 +691,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 ahead.reset();
-                auto read{ false };
-                auto const path = entry.Path;
-
-                co_await ::midisequencer::RunOnBackgroundAsync([&]()
-                {
-                    read = ReadSongFile(path, doc, result);
-                });
-
-                if (!target->Resolve(*this))
-                {
-                    co_return;
-                }
-
-                if (!read)
-                {
-                    ShowMessage(res::FormatString(L"SetlistSongOpenFailedFormat", name));
-                    co_return;
-                }
-
-                if (!result.Succeeded())
-                {
-                    SwitchSong(seq::SongSource::Setlist, {}, path, result);
-                    co_return;
-                }
+                if (!co_await readRequested()) { co_return; }
             }
 
             if (ahead != nullptr)

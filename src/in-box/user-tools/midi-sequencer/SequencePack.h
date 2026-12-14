@@ -19,4 +19,5 @@ namespace midisequencer
     bool SaveSequenceFile(_In_ std::wstring const& path, _In_ SequenceFileSnapshot const& snapshot, _Out_ bool& converted,
         _In_ std::wstring const& protectedOriginal = {});
     SequenceReadResult ReadSequencePack(_In_ std::span<uint8_t const> bytes, _Out_ Sequence& sequence, _In_ SequenceLimits const& limits);
+    SequenceReadResult RecoverSequencePack(_In_ SequenceReadResult const& candidate, _Out_ Sequence& sequence, _In_ SequenceLimits const& limits = {});
 }

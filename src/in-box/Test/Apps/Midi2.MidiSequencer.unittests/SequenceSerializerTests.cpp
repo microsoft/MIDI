@@ -12,6 +12,7 @@
 #include "SequenceSerializer.h"
 #include "SequencePack.h"
 #include "MidiAppFileIo.h"
+#include "ZipArchive.h"
 
 #include <windows.h>
 
@@ -327,6 +328,61 @@ void SequenceSerializerTests::TrackScriptConversionKeepsTheOriginalAndRoundTrips
     VERIFY_IS_FALSE(midiapp::FileStartsWithZipSignature(path));
     VERIFY_IS_TRUE(ReadSequenceFile(path, 1024 * 1024, again)->Succeeded());
     VERIFY_ARE_EQUAL(BaseFileVersion, again.FileVersion);
+}
+
+namespace
+{
+    std::vector<midiapp::ZipEntry> StoredSongEntries()
+    {
+        ScratchFolder folder;
+        auto path = folder.Path(L"Demo.midisequence");
+        Sequence song{};
+        auto& track = song.Tracks.emplace_back();
+        track.Id = L"keys";
+        track.Script.emplace().Bytes = std::make_shared<std::string const>("function onMessage(m){ forward(m); }\r\n");
+        bool converted{};
+        VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(song), converted));
+        auto file = midiapp::ReadFileBytes(path, 1024 * 1024);
+        std::vector<midiapp::ZipEntry> entries;
+        VERIFY_IS_TRUE(midiapp::ReadStoredZip(file.Bytes, 16, entries) == midiapp::ZipStatus::Read);
+        return entries;
+    }
+}
+
+void SequenceSerializerTests::RecompressedSongNeedsConsentAndReviewsEvenUnchangedScripts()
+{
+    auto entries = StoredSongEntries();
+    auto bytes = midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate);
+    Sequence song{};
+    auto pending = ReadSequenceBytes(bytes, song);
+    VERIFY_IS_TRUE(pending.Status == SequenceReadStatus::NeedsPackRecovery && song.Tracks.empty());
+    bytes.clear(); // The decision belongs to the snapshot, not to the file at the path now.
+    VERIFY_IS_TRUE(RecoverSequencePack(pending, song).Succeeded());
+    auto const& attachment = song.Tracks.at(0).Script;
+    VERIFY_IS_TRUE(attachment && attachment->ChangedOutside);
+    VERIFY_IS_TRUE(*attachment->Bytes == "function onMessage(m){ forward(m); }\r\n");
+    for (auto& entry : entries) { if (entry.Name.ends_with(L".js")) { entry.Bytes = { '/', '/', 'x' }; } }
+    pending = ReadSequenceBytes(midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate), song);
+    VERIFY_IS_TRUE(RecoverSequencePack(pending, song).Succeeded());
+    VERIFY_IS_TRUE(song.Tracks.at(0).Script->ChangedOutside && *song.Tracks.at(0).Script->Bytes == "//x");
+}
+
+void SequenceSerializerTests::RecompressedSongRejectsUnlistedOversizedAndDamagedEntries()
+{
+    auto entries = StoredSongEntries();
+    Sequence song{};
+    auto inspect = [&] { return ReadSequenceBytes(midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate), song); };
+    entries.push_back({ L"other.js", { 'x' } });
+    auto pending = inspect();
+    VERIFY_IS_TRUE(pending.Status == SequenceReadStatus::NeedsPackRecovery);
+    VERIFY_IS_TRUE(RecoverSequencePack(pending, song).Status == SequenceReadStatus::DamagedPack && song.Tracks.empty());
+    entries.back().Name = L"scripts/large.js";
+    entries.back().Bytes.resize(256 * 1024 + 1);
+    VERIFY_IS_TRUE(inspect().Status == SequenceReadStatus::TooLarge);
+    entries.pop_back();
+    auto bytes = midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate);
+    bytes.at(14) ^= 1; // Local CRC no longer matches the directory.
+    VERIFY_IS_TRUE(ReadSequenceBytes(bytes, song).Status == SequenceReadStatus::DamagedPack);
 }
 
 void SequenceSerializerTests::ADamagedPackIsRecognizedFromItsFirstBytes()

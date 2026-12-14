@@ -805,14 +805,14 @@ namespace midiapp
     }
 
     _Use_decl_annotations_
-    ZipStatus ZipReader::Open(std::span<uint8_t const> zip, uint32_t maximumEntries) noexcept
+    ZipStatus ZipReader::Open(std::span<uint8_t const> zip, uint32_t maximumEntries, bool forPackRecovery) noexcept
     {
         Close();
 
         m_memory = zip;
         m_size = zip.size();
 
-        auto const status = ReadDirectory(maximumEntries);
+        auto const status = ReadDirectory(maximumEntries, forPackRecovery);
 
         if (status != ZipStatus::Read)
         {
@@ -899,7 +899,7 @@ namespace midiapp
     }
 
     _Use_decl_annotations_
-    ZipStatus ZipReader::ReadDirectory(uint32_t maximumEntries) noexcept
+    ZipStatus ZipReader::ReadDirectory(uint32_t maximumEntries, bool forPackRecovery) noexcept
     {
         try
         {
@@ -961,7 +961,8 @@ namespace midiapp
                 return ZipStatus::TooManyEntries;
             }
 
-            if (static_cast<uint64_t>(directoryOffset) + directorySize > endOfDirectory)
+            auto const directoryEnd = static_cast<uint64_t>(directoryOffset) + directorySize;
+            if (directoryEnd > endOfDirectory || (forPackRecovery && directoryEnd != endOfDirectory))
             {
                 return ZipStatus::Damaged;
             }
@@ -1080,11 +1081,32 @@ namespace midiapp
 
                 item.DataOffset = static_cast<uint32_t>(dataOffset);
 
-                spans.push_back(Span{ localOffset, dataOffset + compressedSize });
+                auto end = dataOffset + compressedSize;
+                if (forPackRecovery)
+                {
+                    if (Read16(local.data() + 6) != flags || (flags & ~(FlagUtf8Names | FlagDataDescriptor | 6)) != 0)
+                    {
+                        return ZipStatus::DirectoryMismatch;
+                    }
+                    auto const sizesMatch = [&](uint8_t const* p)
+                    {
+                        return Read32(p) == crc && Read32(p + 4) == compressedSize && Read32(p + 8) == size;
+                    };
+                    if ((flags & FlagDataDescriptor) != 0)
+                    {
+                        std::array<uint8_t, 16> descriptor{};
+                        if (!ReadAt(end, descriptor.data(), descriptor.size())) { return ZipStatus::Damaged; }
+                        if (Read32(descriptor.data()) == 0x08074b50 && sizesMatch(descriptor.data() + 4)) { end += 16; }
+                        else if (sizesMatch(descriptor.data())) { end += 12; }
+                        else { return ZipStatus::DirectoryMismatch; }
+                    }
+                    else if (!sizesMatch(local.data() + 14)) { return ZipStatus::DirectoryMismatch; }
+                }
+                spans.push_back(Span{ localOffset, end });
 
                 bool const folder{ item.Name.back() == L'/' || item.Name.back() == L'\\' };
 
-                if (!folder)
+                if (!folder || forPackRecovery)
                 {
                     items.push_back(std::move(item));
                 }
@@ -1100,9 +1122,13 @@ namespace midiapp
             // No two files may share bytes, which is how some zip bombs make one block count many times.
             std::sort(spans.begin(), spans.end(), [](Span const& left, Span const& right) { return left.Start < right.Start; });
 
+            if (forPackRecovery && (spans.empty() || spans.front().Start != 0 || spans.back().End != directoryOffset))
+            {
+                return ZipStatus::DirectoryMismatch;
+            }
             for (size_t i = 1; i < spans.size(); ++i)
             {
-                if (spans[i].Start < spans[i - 1].End)
+                if (spans[i].Start < spans[i - 1].End || (forPackRecovery && spans[i].Start != spans[i - 1].End))
                 {
                     return ZipStatus::Damaged;
                 }

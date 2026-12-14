@@ -505,6 +505,7 @@ namespace winrt::midisequencer::implementation
         void EnsureSongReplacementSubscriptions();
         void OpenFirstClipInEditor() noexcept;
         winrt::fire_and_forget OpenFileAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {}, _In_ bool chosen = false);
+        winrt::Windows::Foundation::IAsyncOperation<bool> ConfirmPackRecoveryAsync(_In_ xaml::XamlRoot root, _In_ std::wstring name);
 
         // The Open command, a recent sequence and a drop (MainWindowDocument.cpp). A file from a
         // newer version is refused before the open song is touched.

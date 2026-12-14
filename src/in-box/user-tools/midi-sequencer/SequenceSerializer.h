@@ -36,6 +36,7 @@ namespace midisequencer
         NewerFormat = 4,
         DamagedPack = 5,
         WrongPackKind = 6,
+        NeedsPackRecovery = 7,
     };
 
     struct SequenceReadResult
@@ -49,6 +50,8 @@ namespace midisequencer
         // Things past a limit, or damaged beyond use, that were left out.
         size_t SkippedItems{ 0 };
         bool JsonChangedOutside{ false };
+        // Only set for NeedsPackRecovery. Keep exactly what was inspected until the person decides.
+        std::shared_ptr<std::vector<uint8_t> const> RecoveryBytes{};
 
         bool Succeeded() const noexcept { return Status == SequenceReadStatus::Success; }
     };

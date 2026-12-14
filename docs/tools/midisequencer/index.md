@@ -1241,6 +1241,8 @@ To find out why a script isn't passing notes, open **Studio setup > MIDI script 
 
 A song with track scripts is still one `.midisequence` file. Inside, it's a ZIP containing `sequence.json`, a file for each script, and a list of their hashes. A matching hash isn't permission to run code. When Sequencer first saves scripts into an existing plain song, it first keeps the original in **Earlier versions** beside the song. This also happens on autosave. Older versions can open that copy. Removing the last track script makes the next save plain JSON again.
 
+If another program compresses the ZIP, Sequencer asks before it tries to open the song. You can cancel and keep working on your current song. If you open it, you must review its scripts again, even ones you allowed before. Saving writes a new pack without a signature.
+
 ### Run Sequencer commands
 
 These steps are for Preview 18. Preview 17 doesn't include the Script pane or the **Run script…** command.

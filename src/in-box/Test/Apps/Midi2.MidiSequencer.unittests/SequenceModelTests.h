@@ -48,6 +48,8 @@ public:
     TEST_METHOD(EventLanesNeedTheirOwnFileVersion);
     TEST_METHOD(ADamagedPackIsRecognizedFromItsFirstBytes);
     TEST_METHOD(TrackScriptConversionKeepsTheOriginalAndRoundTripsExactBytes);
+    TEST_METHOD(RecompressedSongNeedsConsentAndReviewsEvenUnchangedScripts);
+    TEST_METHOD(RecompressedSongRejectsUnlistedOversizedAndDamagedEntries);
     TEST_METHOD(BytesReadTheSameAsText);
     TEST_METHOD(OtherBytesKeepTheirStatuses);
     TEST_METHOD(AFileIsReadFromItsPath);

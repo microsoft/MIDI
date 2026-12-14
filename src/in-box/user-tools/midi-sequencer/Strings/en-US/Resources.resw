@@ -11574,6 +11574,9 @@ Other events it plays: {2}</value>
   <data name="SequencePackConverted" xml:space="preserve"><value>This song now includes scripts. Older versions of Sequencer can't open it. A copy without scripts is in the Earlier versions folder beside the song.</value></data>
   <data name="SequencePackWrongKind" xml:space="preserve"><value>{0} is a MIDI pack, but it isn't a Sequencer song.</value></data>
   <data name="SequencePackDamaged" xml:space="preserve"><value>Sequencer couldn't open {0}. The pack is damaged or contains files it doesn't list.</value></data>
+  <data name="SequencePackRecoverTitle" xml:space="preserve"><value>Open the compressed copy of {0}?</value></data>
+  <data name="SequencePackRecoverBody" xml:space="preserve"><value>Another program compressed this song. Sequencer can try to open it. Its scripts stay off until you review them. Saving the song writes it in Sequencer's usual format without a signature.</value></data>
+  <data name="SequencePackRecoverOpen" xml:space="preserve"><value>Open song</value></data>
   <data name="SequencePackJsonChanged" xml:space="preserve"><value>The song data was changed outside Sequencer. Its scripts still need your approval.</value></data>
   <data name="SequenceSaveNewerOriginal" xml:space="preserve"><value>A newer version of Sequencer saved {0}. Choose a different name to save a copy.</value></data>
   <data name="TrackScriptMissing" xml:space="preserve"><value>The script on track {0} is missing. This track won't pass input until you replace or turn off its script.</value></data>
