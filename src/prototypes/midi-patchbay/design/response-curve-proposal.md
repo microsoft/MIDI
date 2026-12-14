@@ -1,6 +1,6 @@
 # Response curves in MIDI Patchbay: design proposal
 
-Status: **proposal and mockups**, December 2026. No code has changed. The screens are HTML mockups in this folder. Open `index.html` in a browser and look at pages 9 to 13.
+Status: **built in MIDI Patchbay** (engine, step, editor, card picture, patch guide and user docs), December 2026. The screens are HTML mockups in this folder. Open `index.html` in a browser and look at pages 9 to 13. Where the built app differs from a mockup, see "What was built" under Phases. MIDI Sequencer input curves are not built.
 
 This is for whoever decides whether to build it, and for whoever builds it. It assumes you know how MIDI Patchbay steps work today.
 
@@ -229,6 +229,20 @@ The value display work doesn't need the curve, so it went first. **Done:** Raw a
 7. **Docs and screenshots.**
 
 Phases 1 to 3 give a useful first release with one curve. Phase 4 matters for the white and black keys case. Phase 5 can follow, because the file format already has room for handles.
+
+### What was built
+
+Phases 1 to 5 and the patch guide are built in MIDI Patchbay, and phase 7's user docs are written. **Not built:** phase 6 (MIDI Sequencer, which is a separate session), screenshots of the built app, and the items below.
+
+- **Engine and file.** `midi-app-shared\ResponseCurve.h`, the step in `midi-patchbay\ResponseCurveStep.h`, 20 tests, and the patch guide with its checker.
+- **Editor.** The shared graph control (`CurveGraph.h`), the inspector editor, the dialog, the curve list, the scope card, the point card, the points table, Start from&hellip;, handles, Show what I play, Learn.
+- **Card.** A small copy of the curve in the corner of the step's card. The palette tile and the card badge use a wave character (&#x223F;) where the comps draw a small curve.
+- **Where it differs from the comps.**
+  - The scope picker for notes is a range, one note, or a list typed as numbers (such as 36, 38, 42-46) with **Learn**, rather than the comp's piano keyboard. White keys and black keys are choices.
+  - **Snap**, **Show the other curves** and **Show what I play** are not saved in the patch. They return to their defaults each time the editor opens.
+  - A handle can be moved from the keyboard through the handle boxes in the point card, not with the arrow keys on the handle itself.
+  - The graph's right-click menu has the point's kind, add after, and remove. Its keyboard hints are shown in the menu.
+- **Left out on purpose.** Pitch bend, **Save this curve** and **Open a saved curve** (open questions 4 and 5), and **Edit as curve** on the older steps (open question 6).
 
 ## Open questions
 
