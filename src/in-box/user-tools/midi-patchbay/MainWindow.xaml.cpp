@@ -13,6 +13,7 @@
 
 #include "App.xaml.h"
 #include "BackgroundWork.h"
+#include "DialogColors.h"
 #include "OscText.h"
 #include "PatchLayout.h"
 #include "PatchSerializer.h"
@@ -185,6 +186,7 @@ namespace winrt::midipatchbay::implementation
 
             m_chrome.ApplyTheme();
             m_chrome.ApplyAlwaysOnTop();
+            midiapp::ColorDialogs(RootGrid());
 
             RebuildCanvas();
             RefreshInspector();
@@ -258,6 +260,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        midiapp::ColorDialogs(strong->RootGrid());
                         strong->RebuildCanvas();
                         strong->RefreshInspector();
                         strong->RebuildPalette();
@@ -483,6 +486,8 @@ namespace winrt::midipatchbay::implementation
             midiapp::UseMenuBackdropForLists();
             midiapp::UseMenuBackdrop(ZoomFlyout());
 
+            // Dialogs open outside the window's content, so they take the window's color from here.
+            midiapp::ColorDialogs(RootGrid());
             // That makes the zoom flyout a window of its own, which isn't kept inside this one, so
             // from its button in the canvas's bottom right corner it opens up and to the left.
             ZoomFlyout().Placement(controls::Primitives::FlyoutPlacementMode::TopEdgeAlignedRight);

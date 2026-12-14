@@ -13,6 +13,7 @@
 
 #include "App.xaml.h"
 #include "BackgroundWork.h"
+#include "DialogColors.h"
 #include "DocumentHandoff.h"
 #include "MiddleCPanel.h"
 #include "HighResolutionValuePanel.h"
@@ -190,6 +191,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        midiapp::ColorDialogs(strong->RootGrid());
                         strong->RebuildTiles();
                         strong->UpdateServiceChip();
                     }
@@ -410,6 +412,9 @@ namespace winrt::midipatchbay::implementation
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();
 
+            // Dialogs open outside the window's content, so they take the window's color from here.
+            midiapp::ColorDialogs(RootGrid());
+
             // Now that there is a window, a later launch has something to bring forward.
             ::midiapp::SingleInstance::PublishMainWindow(m_chrome.WindowHandle());
 
@@ -488,6 +493,7 @@ namespace winrt::midipatchbay::implementation
                     if (auto strong = weak.get())
                     {
                         strong->m_chrome.ApplyTheme();
+                        midiapp::ColorDialogs(strong->RootGrid());
                         strong->RebuildTiles();
 
                         App::ApplyAppearanceToEditors();

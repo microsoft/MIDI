@@ -245,6 +245,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\ClockFollower.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DialogColors.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AssistantPrompt.h" />
     <ClInclude Include="..\app-components\midi-app-shared\UmpPrimerLink.h" />
     <ClInclude Include="..\app-components\midi-app-shared\FontCatalog.h" />
