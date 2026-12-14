@@ -8,8 +8,12 @@
 #pragma once
 
 // The connections a sequence records from. Each source endpoint is opened once and shared by
-// every track that records from it. Messages arrive on the service's thread and go straight to
-// the handler, which must be quick and thread safe: echo is sent from there so it isn't held up.
+// every track that records from it.
+//
+// The service's receive callback only copies each message into a queue (InputQueue.h) and returns.
+// Sequencer's input thread takes the messages off in the order they came and hands them to the
+// handler, which must be quick and thread safe: echo is sent from there so it isn't held up. The
+// handler must never call into the UI.
 
 #include <sal.h>
 #include <cstdint>
@@ -19,6 +23,8 @@
 #include <mutex>
 #include <string>
 #include <vector>
+
+#include "InputQueue.h"
 
 namespace midisequencer
 {
@@ -41,6 +47,7 @@ namespace midisequencer
         // on the service: never call it on the UI thread.
         void Prepare(_In_ std::vector<std::wstring> const& endpointIds);
 
+        // Closes every source and stops the input thread. Nothing opens after this.
         void CloseAll() noexcept;
 
     private:
@@ -55,7 +62,7 @@ namespace midisequencer
         };
 
         void Deliver(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(count) uint32_t const* words, _In_ uint8_t count);
-        void Disconnect(_In_ Source const& source) noexcept;
+        void Disconnect(_Inout_ Source& source) noexcept;
 
         midi2::MidiSession m_session{ nullptr };
 
@@ -66,5 +73,9 @@ namespace midisequencer
         std::mutex m_lock{};
         std::map<std::wstring, Source> m_sources{};
         bool m_closed{ false };
+
+        // Before the pump, which takes messages off it.
+        std::shared_ptr<InputQueue> m_queue{ std::make_shared<InputQueue>() };
+        InputPump m_pump{ m_queue };
     };
 }

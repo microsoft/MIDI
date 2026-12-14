@@ -29,4 +29,8 @@ public:
 
     // The engine, on its own thread, playing through the service to a loopback.
     TEST_METHOD(TheEnginePlaysThroughTheService);
+
+    // Chords sent one message per WinRT call, then batched through the COM extensions, so the
+    // two can be compared: calls made, how late the notes arrive and how far apart a chord lands.
+    TEST_METHOD(SameMomentMessagesArriveTogether);
 };

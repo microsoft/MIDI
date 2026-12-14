@@ -1486,7 +1486,7 @@ namespace winrt::midisequencer::implementation
         // Keep played notes in (design section 78, MainWindowKeepNotes.cpp).
         void FillKeepNotesChoices(_In_ seq::KeepNotesIn selected);
 
-        // On the service's thread: the key and chord a note played now lands in, when any track
+        // On the input thread: the key and chord a note played now lands in, when any track
         // keeps its notes in one. Takes the engine's lock, so never under m_inputLock.
         std::optional<seq::PlayedHarmony> PlayedHarmonyFor(_In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) const noexcept;
         void UpdateKeepingNotes() noexcept;
@@ -1607,10 +1607,10 @@ namespace winrt::midisequencer::implementation
         // The choices in use: Set transpose source's while it's open, the PC's otherwise.
         seq::TransposeSourceSettings TransposeSourceInUse() const;
 
-        // Tells the service's thread which device's keys set the transpose. After the sources open.
+        // Tells the input thread which device's keys set the transpose. After the sources open.
         void UpdateTransposeRoute() noexcept;
 
-        // On the service's thread: true when the message was a transpose key, or Learn's key, and
+        // On the input thread: true when the message was a transpose key, or Learn's key, and
         // goes no further.
         bool HearTransposeSource(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
         bool HearTransposeLearn(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
@@ -1643,7 +1643,7 @@ namespace winrt::midisequencer::implementation
         void ForgetController(_In_ std::wstring const& clipId, _In_ std::wstring const& target) noexcept;
         void ControllerLearned(_In_ uint64_t token, _In_ std::wstring const& endpointId, _In_ bool remote, _In_ seq::HeardController heard) noexcept;
 
-        // On the service's thread: true when the message was Learn's or moved a setting, and
+        // On the input thread: true when the message was Learn's or moved a setting, and
         // goes no further.
         bool HearControllerLearn(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
         bool HearLiveControls(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
@@ -1651,12 +1651,12 @@ namespace winrt::midisequencer::implementation
         // The remote control's messages, on the UI thread, before its own map.
         bool HearRemoteControls(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
 
-        // Tells the service's thread which controllers move which settings. After each edit.
+        // Tells the input thread which controllers move which settings. After each edit.
         void UpdateLiveControlRoutes() noexcept;
         std::vector<std::wstring> ControllerLearnSources();
         std::vector<std::pair<std::wstring, uint8_t>> LiveControlSources();
 
-        // The moves the service's thread kept, put into the sequence without an undo step; then the
+        // The moves the input thread kept, put into the sequence without an undo step; then the
         // engine, the panel and the timeline catch up, a few times a second at most.
         void ApplyLiveControls() noexcept;
         void CatchUpLiveControls() noexcept;
@@ -2287,7 +2287,7 @@ namespace winrt::midisequencer::implementation
         uint64_t m_effectsViewGeneration{};
 
         // The transpose source (MainWindowTransposeSource.cpp, design section 67). The route and
-        // Learn's sources and token are read on the service's thread under m_inputLock; the rest is
+        // Learn's sources and token are read on the input thread under m_inputLock; the rest is
         // the UI thread's. While Set transpose source is open, m_transposeTrying holds its choices,
         // and keys from that device show in its Try it line instead of moving the music.
         std::wstring m_transposeSourceId{};
@@ -2306,7 +2306,7 @@ namespace winrt::midisequencer::implementation
 
         // Live controllers (MainWindowLiveControls.cpp, design section 72). The routes, Learn's
         // sources and token, and the moves waiting for the UI thread are read and written on the
-        // service's thread under m_inputLock; the rest is the UI thread's.
+        // input thread under m_inputLock; the rest is the UI thread's.
         struct LiveControlRoute
         {
             std::wstring ClipId{};
@@ -2597,7 +2597,7 @@ namespace winrt::midisequencer::implementation
         int64_t m_position{ 0 };
         std::unordered_map<std::wstring, seq::TrackLaunchView> m_launchViews{};
 
-        // Armed tracks and what's recording. Echo routes are read on the service's thread.
+        // Armed tracks and what's recording. Echo routes are read on the input thread.
         std::unordered_set<std::wstring> m_armed{};
         std::atomic<bool> m_recording{ false };
 
@@ -2627,7 +2627,7 @@ namespace winrt::midisequencer::implementation
         std::atomic<bool> m_keepingNotes{ false };
 
         // The note field's Listen (MainWindowNoteField.cpp). The sources it waits on and its
-        // token are read on the service's thread under m_inputLock; the rest is the UI thread's.
+        // token are read on the input thread under m_inputLock; the rest is the UI thread's.
         std::vector<std::wstring> m_noteListenIds{};
         int8_t m_noteListenGroup{ -1 };
         uint16_t m_noteListenChannels{ 0xFFFF };
@@ -2650,7 +2650,7 @@ namespace winrt::midisequencer::implementation
         std::map<std::wstring, EchoedNotes> m_echoedNotes{};
 
         // Tracks with an arpeggiator that plays the keys held on their source, read on the
-        // service's thread under m_inputLock. The UI thread keeps the ids, to tell the engine to
+        // input thread under m_inputLock. The UI thread keeps the ids, to tell the engine to
         // forget the keys of a track that stops listening.
         struct ArpeggiatorRoute
         {
@@ -2667,7 +2667,7 @@ namespace winrt::midisequencer::implementation
         std::map<std::wstring, seq::RecordingTake> m_takes{};
 
         // A take being recorded into a launcher slot. m_slotTake belongs to the UI thread; the take
-        // itself is fed on the service's thread, under m_inputLock. Places are unwrapped ticks.
+        // itself is fed on the input thread, under m_inputLock. Places are unwrapped ticks.
         struct SlotTake
         {
             std::wstring TrackId{};
@@ -2704,7 +2704,7 @@ namespace winrt::midisequencer::implementation
 
         std::map<std::wstring, std::deque<HeardMessage>> m_heard{};
 
-        // The device whose clock the sequence follows, read on the service's thread under
+        // The device whose clock the sequence follows, read on the input thread under
         // m_inputLock. Its Start and Stop reach the window through the queue.
         std::wstring m_followSourceId{};
         uint8_t m_followGroup{ 0 };

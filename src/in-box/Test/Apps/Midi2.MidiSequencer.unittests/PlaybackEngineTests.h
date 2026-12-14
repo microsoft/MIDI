@@ -65,6 +65,7 @@ public:
     TEST_METHOD(AMidi1DestinationGetsALaneAsMidi1);
     TEST_METHOD(AnEditWhilePlayingSendsTheNewValue);
     TEST_METHOD(TheMeterShowsOnlyHeldNotes);
+    TEST_METHOD(EverythingSentIsFlushedWhenTheEngineLetsGo);
 };
 
 class MessageTranslationTests : public WEX::TestClass<MessageTranslationTests>

@@ -2006,3 +2006,117 @@ void PlaybackEngineTests::TheMeterShowsOnlyHeldNotes()
     f.Engine.Stop();
     VERIFY_ARE_EQUAL(0.0f, levelOf(0, At(Bar)));
 }
+
+namespace
+{
+    // Keeps what's sent in groups, one for each flush, the way the app's output sends it.
+    class FlushRecorder final : public IEngineOutput
+    {
+    public:
+        void Send(_In_ EndpointRef const& endpoint, _In_ uint64_t timestamp,
+            _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept override
+        {
+            try
+            {
+                SentMessage message{ endpoint.Name, timestamp, {}, wordCount };
+                std::copy_n(words, std::min<uint8_t>(wordCount, 4), message.Words.begin());
+
+                std::scoped_lock guard{ m_lock };
+                m_waiting.push_back(message);
+            }
+            catch (...)
+            {
+            }
+        }
+
+        void Flush() noexcept override
+        {
+            try
+            {
+                std::scoped_lock guard{ m_lock };
+
+                if (!m_waiting.empty())
+                {
+                    m_flushed.push_back(std::exchange(m_waiting, {}));
+                }
+            }
+            catch (...)
+            {
+            }
+        }
+
+        size_t Waiting()
+        {
+            std::scoped_lock guard{ m_lock };
+            return m_waiting.size();
+        }
+
+        std::vector<std::vector<SentMessage>> Flushed()
+        {
+            std::scoped_lock guard{ m_lock };
+            return m_flushed;
+        }
+
+    private:
+        std::mutex m_lock{};
+        std::vector<SentMessage> m_waiting{};
+        std::vector<std::vector<SentMessage>> m_flushed{};
+    };
+}
+
+void PlaybackEngineTests::EverythingSentIsFlushedWhenTheEngineLetsGo()
+{
+    uint64_t now{ PlayPressedAt };
+    FlushRecorder output{};
+    PlaybackEngine engine{ output, EngineClock{ [&now]() { return now; }, 1000000 } };
+
+    // A chord on the first beat.
+    Sequence sequence{};
+    sequence.Tempo = { TempoPoint{ 0, 120.0, false } };
+
+    Clip clip{};
+    clip.Id = L"c-chord";
+    clip.Length = Bar;
+    clip.Loop = false;
+    clip.Notes = {
+        testdata::MakeNote(0, 480, 60),
+        testdata::MakeNote(0, 480, 64),
+        testdata::MakeNote(0, 480, 67),
+    };
+
+    sequence.Tracks = { MakeTrack(L"t-chord", L"Synth", L"c-chord") };
+    sequence.Clips = { clip };
+    NormalizeSequence(sequence);
+
+    engine.SetSequence(Snapshot(sequence));
+    engine.Play(0);
+
+    // Nothing waits once Play returns, and the whole chord was handed over before one flush, so
+    // the output can send it in one call.
+    VERIFY_ARE_EQUAL(size_t{ 0 }, output.Waiting());
+
+    auto const groups = output.Flushed();
+    auto const chord = std::find_if(groups.begin(), groups.end(), [](std::vector<SentMessage> const& group)
+    {
+        return !NoteOns(group).empty();
+    });
+
+    VERIFY_IS_TRUE(chord != groups.end());
+
+    auto const ons = NoteOns(*chord);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, ons.size());
+
+    for (auto const& on : ons)
+    {
+        VERIFY_ARE_EQUAL(At(0), on.Timestamp);
+    }
+
+    // The same after a sweep and a stop.
+    now = At(480) + 50000;
+    engine.Sweep();
+    VERIFY_ARE_EQUAL(size_t{ 0 }, output.Waiting());
+    VERIFY_IS_TRUE(output.Flushed().size() > groups.size());
+
+    engine.Stop();
+    VERIFY_ARE_EQUAL(size_t{ 0 }, output.Waiting());
+}

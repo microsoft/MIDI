@@ -12,10 +12,12 @@
 
 namespace midisequencer
 {
+    // Runs on the service's thread, which holds a lock that Disconnect waits for. So it only copies
+    // the messages into the queue and returns: no allocation, no lock and no call into the app.
     struct SourceMonitor::Receiver : winrt::implements<Receiver, IMidiEndpointConnectionMessagesReceivedCallback>
     {
-        Receiver(_In_ std::weak_ptr<SourceMonitor> owner, _In_ std::wstring id) :
-            Owner(std::move(owner)), Id(std::move(id)) {}
+        Receiver(_In_ std::shared_ptr<InputQueue> queue, _In_ std::shared_ptr<std::wstring const> id) :
+            Queue(std::move(queue)), Id(std::move(id)) {}
 
         STDMETHOD(MessagesReceived)(_In_ GUID, _In_ GUID, _In_ UINT64 timestamp,
             _In_ UINT32 wordCount, _In_reads_(wordCount) UINT32 const* words) noexcept override
@@ -23,21 +25,18 @@ namespace midisequencer
             try
             {
                 if (!words && wordCount) { return E_POINTER; }
-                if (auto monitor = Owner.lock())
+                if (!VisitSourcePackets({ words, wordCount }, [&](auto const* packet, uint8_t count)
                 {
-                    if (!VisitSourcePackets({ words, wordCount }, [&](auto const* packet, uint8_t count)
-                    {
-                        monitor->Deliver(Id, timestamp, packet, count);
-                    })) { return E_INVALIDARG; }
-                }
+                    Queue->Push(Id, timestamp, packet, count);
+                })) { return E_INVALIDARG; }
                 return S_OK;
             }
             CATCH_RETURN()
         }
 
     private:
-        std::weak_ptr<SourceMonitor> Owner;
-        std::wstring Id;
+        std::shared_ptr<InputQueue> Queue;
+        std::shared_ptr<std::wstring const> Id;
     };
 
     _Use_decl_annotations_
@@ -123,6 +122,18 @@ namespace midisequencer
             Disconnect(source);
         }
 
+        if (!opening.empty() && m_session != nullptr)
+        {
+            // Hands what arrives to the app. It holds the monitor weakly, so it never keeps it alive.
+            m_pump.Start([weak = weak_from_this()](std::wstring const& endpointId, uint64_t timestamp, uint32_t const* words, uint8_t count)
+            {
+                if (auto monitor = weak.lock())
+                {
+                    monitor->Deliver(endpointId, timestamp, words, count);
+                }
+            });
+        }
+
         for (auto const& id : opening)
         {
             if (m_session == nullptr)
@@ -142,27 +153,36 @@ namespace midisequencer
                 Source source{};
                 source.Connection = connection;
                 auto cleanup = wil::scope_exit([&] { Disconnect(source); });
-                auto const weak = weak_from_this();
+                auto const sharedId = std::make_shared<std::wstring const>(id);
                 auto const raw = connection.try_as<IMidiEndpointConnectionRaw>();
+
+                // The callback has to be set before the connection opens. If it can't be, WinRT
+                // receives instead, so the source still records.
                 if (raw && midiapp::UmpMessageFacts::Initialize())
                 {
                     // The connection borrows the callback until RemoveMessagesReceivedCallback.
-                    source.Callback = winrt::make<Receiver>(weak, id);
-                    winrt::check_hresult(raw->SetMessagesReceivedCallback(source.Callback.get()));
-                    source.Raw = raw;
+                    source.Callback = winrt::make<Receiver>(m_queue, sharedId);
+
+                    if (auto const hr = raw->SetMessagesReceivedCallback(source.Callback.get()); SUCCEEDED(hr))
+                    {
+                        source.Raw = raw;
+                    }
+                    else
+                    {
+                        LOG_HR(hr);
+                        source.Callback = nullptr;
+                    }
                 }
-                else
+
+                if (!source.Raw)
                 {
-                    source.Token = connection.MessageReceived([weak, id](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
+                    source.Token = connection.MessageReceived([queue = m_queue, sharedId](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
                     {
                         try
                         {
-                            if (auto monitor = weak.lock())
-                            {
-                                uint32_t words[4]{};
-                                auto count = args.FillWords(words[0], words[1], words[2], words[3]);
-                                if (count && count <= 4) { monitor->Deliver(id, args.Timestamp(), words, count); }
-                            }
+                            uint32_t words[4]{};
+                            auto count = args.FillWords(words[0], words[1], words[2], words[3]);
+                            if (count && count <= 4) { queue->Push(sharedId, args.Timestamp(), words, count); }
                         }
                         CATCH_LOG()
                     });
@@ -184,30 +204,42 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    void SourceMonitor::Disconnect(Source const& source) noexcept
+    void SourceMonitor::Disconnect(Source& source) noexcept
     {
         try
         {
+            // Once this returns, no callback is running and none will start.
             if (source.Raw) { LOG_IF_FAILED(source.Raw->RemoveMessagesReceivedCallback()); }
             if (source.Token) { source.Connection.MessageReceived(source.Token); }
-            m_session.DisconnectEndpointConnection(source.Connection.ConnectionId());
+            if (source.Connection) { m_session.DisconnectEndpointConnection(source.Connection.ConnectionId()); }
         }
         CATCH_LOG()
+
+        // The connection lets go of the callback when it closes, so the callback goes last.
+        source.Raw = nullptr;
+        source.Callback = nullptr;
+        source.Connection = nullptr;
+        source.Token = {};
     }
 
     void SourceMonitor::CloseAll() noexcept
     {
         std::map<std::wstring, Source> closing{};
 
+        try
         {
             std::scoped_lock guard{ m_lock };
             m_closed = true;
             closing.swap(m_sources);
         }
+        CATCH_LOG()
 
         for (auto& [id, source] : closing)
         {
             Disconnect(source);
         }
+
+        // After the sources, so nothing pushes to the queue once the pump has gone.
+        m_pump.Stop();
     }
 }

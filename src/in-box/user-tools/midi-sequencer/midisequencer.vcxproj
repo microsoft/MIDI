@@ -235,6 +235,8 @@
     <ClInclude Include="SequencerResources.h" />
     <ClInclude Include="SequencerControlRow.h" />
     <ClInclude Include="SessionEngineOutput.h" />
+    <ClInclude Include="UmpBatch.h" />
+    <ClInclude Include="InputQueue.h" />
     <ClInclude Include="SourceMonitor.h" />
     <ClInclude Include="SourcePackets.h" />
     <ClInclude Include="MidiScriptReview.h" />
@@ -302,10 +304,10 @@
     <ClInclude Include="CaptureImport.h" />
     <ClInclude Include="DocumentFiles.h" />
     <ClInclude Include="Lyrics.h" />
-    <ClInclude Include="Harmony.h" />
-    <ClInclude Include="HarmonySuggest.h" />
     <ClInclude Include="LyricStreams.h" />
     <ClInclude Include="LyricStreamsEditor.h" />
+    <ClInclude Include="Harmony.h" />
+    <ClInclude Include="HarmonySuggest.h" />
     <ClInclude Include="HarmonyFollow.h" />
     <ClInclude Include="HarmonySong.h" />
     <ClInclude Include="PixelSnap.h" />
@@ -489,9 +491,9 @@
     <ClCompile Include="MainWindowDocument.cpp" />
     <ClCompile Include="MainWindowImport.cpp" />
     <ClCompile Include="MainWindowLyrics.cpp" />
+    <ClCompile Include="LyricStreamsEditor.cpp" />
     <ClCompile Include="MainWindowProvenance.cpp" />
     <ClCompile Include="ArrangeRendererLyrics.cpp" />
-    <ClCompile Include="LyricStreamsEditor.cpp" />
     <ClCompile Include="MainWindowEditor.cpp" />
     <ClCompile Include="MainWindowClipEditorTabs.cpp" />
     <ClCompile Include="ClipEditorController.cpp" />
@@ -922,6 +924,12 @@
     <ClCompile Include="SessionEngineOutput.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="UmpBatch.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="InputQueue.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="StandardMidiFileBridge.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -937,6 +945,9 @@
     <ClCompile Include="LyricData.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="LyricStreams.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="Harmony.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -945,9 +956,6 @@
     </ClCompile>
     <ClCompile Include="HarmonyFollow.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-    <ClCompile Include="LyricStreams.cpp">
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-    </ClCompile>
     </ClCompile>
     <ClCompile Include="HarmonySong.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

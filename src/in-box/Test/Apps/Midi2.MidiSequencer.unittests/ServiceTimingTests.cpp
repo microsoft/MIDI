@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <map>
 #include <mutex>
 #include <vector>
 
@@ -350,4 +351,151 @@ void ServiceTimingTests::TheEnginePlaysThroughTheService()
 
     VERIFY_ARE_EQUAL(size_t{ 16 }, late.size());
     VERIFY_ARE_EQUAL(uint64_t{ 0 }, output.DroppedCount());
+}
+
+void ServiceTimingTests::SameMomentMessagesArriveTogether()
+{
+    using namespace midisequencer;
+
+    try
+    {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    }
+    catch (...)
+    {
+    }
+
+    if (!midi2::MidiApi::EnsureServiceAvailable())
+    {
+        Log::Result(TestResults::Skipped, L"The MIDI service isn't available.");
+        return;
+    }
+
+    // Sixteen four-note chords at 240 BPM, a chord every 125 ms.
+    constexpr int chords = 16;
+    constexpr int notesPerChord = 4;
+
+    Sequence sequence{};
+    sequence.Tempo = { TempoPoint{ 0, 240.0, false } };
+
+    Clip clip{};
+    clip.Id = L"c-chords";
+    clip.Length = TicksPerQuarterNote * 8;
+    clip.Loop = false;
+
+    for (int i = 0; i < chords; ++i)
+    {
+        for (int n = 0; n < notesPerChord; ++n)
+        {
+            Note note{};
+            note.Tick = i * (TicksPerQuarterNote / 2);
+            note.Length = TicksPerQuarterNote / 4;
+            note.Number = static_cast<uint8_t>(48 + i + n * 4);
+            note.Velocity = 0xC000;
+            clip.Notes.push_back(note);
+        }
+    }
+
+    Track track{};
+    track.Id = L"t-chords";
+    track.Destination.Endpoint = EndpointRef{ L"Loopback A", L"" };
+    track.Timeline = { Placement{ clip.Id, 0, 0 } };
+
+    sequence.Tracks = { track };
+    sequence.Clips = { clip };
+    NormalizeSequence(sequence);
+
+    auto const snapshot = std::make_shared<Sequence const>(sequence);
+
+    auto const measure = [&](SessionEngineOutput::SendPath path, wchar_t const* name)
+    {
+        auto const session = midi2::MidiSession::Create(L"MIDI Sequencer batching measurement");
+        auto const receiver = session.CreateEndpointConnection(midi2::Diagnostics::MidiDiagnostics::DiagnosticsLoopbackBEndpointDeviceId());
+
+        struct Arrival
+        {
+            uint64_t Timestamp{ 0 };
+            uint64_t ReceivedAt{ 0 };
+        };
+
+        std::mutex lock{};
+        std::vector<Arrival> arrivals{};
+
+        auto const token = receiver.MessageReceived([&](auto const&, midi2::MidiMessageReceivedEventArgs const& args)
+        {
+            auto const now = midi2::MidiClock::Now();
+
+            if ((args.PeekFirstWord() & 0xFFF00000) == 0x40900000)
+            {
+                std::scoped_lock guard{ lock };
+                arrivals.push_back(Arrival{ args.Timestamp(), now });
+            }
+        });
+
+        VERIFY_IS_TRUE(receiver.Open());
+
+        SessionEngineOutput output{ session, path };
+        output.SetResolver([](EndpointRef const&) { return std::wstring{ midi2::Diagnostics::MidiDiagnostics::DiagnosticsLoopbackAEndpointDeviceId() }; });
+        output.Prepare({ track.Destination.Endpoint });
+
+        PlaybackEngine engine{ output, EngineClock{ []() { return midi2::MidiClock::Now(); }, midi2::MidiClock::TimestampFrequency() } };
+        engine.SetSequence(snapshot);
+        engine.StartThread();
+        engine.Play(0);
+
+        ::Sleep(2300);
+
+        engine.Stop();
+        engine.StopThread();
+        ::Sleep(100);
+
+        receiver.MessageReceived(token);
+        output.CloseAll();
+        session.Close();
+
+        std::vector<Arrival> arrived{};
+        {
+            std::scoped_lock guard{ lock };
+            arrived = arrivals;
+        }
+
+        // How late each note arrived, and how far apart the notes of one chord arrived.
+        std::vector<double> late{};
+        std::map<uint64_t, std::pair<uint64_t, uint64_t>> chordTimes{};
+
+        for (auto const& arrival : arrived)
+        {
+            late.push_back(SignedMicroseconds(arrival.Timestamp, arrival.ReceivedAt));
+
+            auto [entry, added] = chordTimes.try_emplace(arrival.Timestamp, arrival.ReceivedAt, arrival.ReceivedAt);
+
+            if (!added)
+            {
+                entry->second.first = std::min(entry->second.first, arrival.ReceivedAt);
+                entry->second.second = std::max(entry->second.second, arrival.ReceivedAt);
+            }
+        }
+
+        std::vector<double> spread{};
+
+        for (auto const& chord : chordTimes)
+        {
+            spread.push_back(midi2::MidiClock::ConvertTimestampTicksToMicroseconds(chord.second.second - chord.second.first));
+        }
+
+        auto const lateSummary = Summarize(late);
+        auto const spreadSummary = Summarize(spread);
+
+        Log::Comment(String().Format(
+            L"%s: %llu send calls; %zu of %d notes arrived, late by (microseconds) median %.0f, 95th %.0f, max %.0f; chord spread (microseconds) median %.0f, max %.0f; %llu dropped",
+            name, output.SendCalls(), arrived.size(), chords * notesPerChord,
+            lateSummary.Median, lateSummary.Percentile95, lateSummary.Maximum,
+            spreadSummary.Median, spreadSummary.Maximum, output.DroppedCount()));
+
+        VERIFY_ARE_EQUAL(static_cast<size_t>(chords * notesPerChord), arrived.size());
+        VERIFY_ARE_EQUAL(uint64_t{ 0 }, output.DroppedCount());
+    };
+
+    measure(SessionEngineOutput::SendPath::OneMessageWinRt, L"One message per WinRT call (before)");
+    measure(SessionEngineOutput::SendPath::BatchedRaw, L"Batched through the COM extensions (after)");
 }

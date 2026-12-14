@@ -224,7 +224,7 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     std::vector<std::wstring> MainWindow::FeedArpeggiators(std::wstring const& endpointId, uint32_t const* words, uint8_t wordCount, seq::PlayedHarmony const* harmony, seq::ScriptTrackSelection tracks) noexcept
     {
-        // On the service's thread. Only notes, and the engine is told outside the input lock.
+        // On the input thread. Only notes, and the engine is told outside the input lock.
         std::vector<std::wstring> fed{};
 
         try

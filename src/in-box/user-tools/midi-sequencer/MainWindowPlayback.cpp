@@ -511,7 +511,7 @@ namespace winrt::midisequencer::implementation
                 auto& settings = seq::AppSettings::Current();
 
                 // The device whose clock the sequence follows. Its messages come in with the
-                // sources', and the service's thread picks them out by this id.
+                // sources', and the input thread picks them out by this id.
                 {
                     auto const& follow = settings.FollowClock();
                     auto const followId = follow.IsOn() ? m_directory->ResolveId(seq::EndpointRef{ follow.EndpointName, follow.EndpointId }) : std::wstring{};
@@ -1636,7 +1636,7 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    // On the service's thread: pulses set the pace, and the rest run the transport.
+    // On the input thread: pulses set the pace, and the rest run the transport.
     _Use_decl_annotations_
     void MainWindow::OnFollowedClock(uint64_t timestamp, uint32_t word0) noexcept
     {
@@ -1846,6 +1846,9 @@ namespace winrt::midisequencer::implementation
             {
                 m_output->Send(destination.Endpoint, timestamp, translated.Messages[i].data(), translated.WordCounts[i]);
             }
+
+            // Nothing sent now waits for the engine's next sweep.
+            m_output->Flush();
         }
         catch (...)
         {

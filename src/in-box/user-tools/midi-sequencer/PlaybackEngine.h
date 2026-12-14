@@ -17,7 +17,8 @@
 // Threading: the UI thread calls Play, Stop, SetSequence and the setters. The engine's own thread
 // calls Sweep. One lock guards the engine's state. While it's held, the engine calls into the app
 // only through IEngineOutput::Send and the destination lookup, and neither may call back into the
-// engine.
+// engine. Each time the lock is let go, the engine calls IEngineOutput::Flush, so the messages it
+// sent while holding it leave together.
 
 #include <sal.h>
 
@@ -59,12 +60,44 @@ namespace midisequencer
     public:
         virtual ~IEngineOutput() = default;
 
-        // The group and channel are already in the words. A timestamp of 0 means now.
+        // The group and channel are already in the words. A timestamp of 0 means now. The output
+        // may keep a message until Flush, so it can send several at once, but it keeps their order.
         virtual void Send(
             _In_ EndpointRef const& endpoint,
             _In_ uint64_t timestamp,
             _In_reads_(wordCount) uint32_t const* words,
             _In_ uint8_t wordCount) noexcept = 0;
+
+        // Sends whatever Send kept. The engine calls it after it lets go of its lock, never while
+        // holding it.
+        virtual void Flush() noexcept {}
+    };
+
+    // The engine's lock. Letting go of it flushes the output, so everything sent while it was held
+    // leaves together, and nothing is left waiting. It works with std::scoped_lock.
+    class EngineLock final
+    {
+    public:
+        explicit EngineLock(_In_ IEngineOutput& output) noexcept :
+            m_output(output)
+        {
+        }
+
+        EngineLock(EngineLock const&) = delete;
+        EngineLock& operator=(EngineLock const&) = delete;
+
+        void lock() { m_mutex.lock(); }
+        bool try_lock() { return m_mutex.try_lock(); }
+
+        void unlock() noexcept
+        {
+            m_mutex.unlock();
+            m_output.Flush();
+        }
+
+    private:
+        std::mutex m_mutex{};
+        IEngineOutput& m_output;
     };
 
     struct EngineClock
@@ -717,7 +750,8 @@ namespace midisequencer
         IEngineOutput& m_output;
         EngineClock m_clock{};
 
-        mutable std::mutex m_lock{};
+        // After m_output, which it flushes.
+        mutable EngineLock m_lock{ m_output };
 
         std::shared_ptr<Sequence const> m_sequence{};
         TempoMap m_tempo{};

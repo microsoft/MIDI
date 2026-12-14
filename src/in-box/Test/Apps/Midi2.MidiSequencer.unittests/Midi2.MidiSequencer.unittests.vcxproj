@@ -83,7 +83,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-sequencer;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\user-tools\app-components\theme-engine;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir);$(SettingsModelIncludeDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-sequencer;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\user-tools\app-components\theme-engine;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir);$(SettingsModelIncludeDir);$(SolutionDir)vsfiles-sdk\intermediate\com-extensions-idl\$(Platform)\$(Configuration)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8 /bigobj</AdditionalOptions>
     </ClCompile>
     <Link>
@@ -117,6 +117,8 @@
     <ClInclude Include="AppModelTests.h" />
     <ClInclude Include="AutomationTests.h" />
     <ClInclude Include="PatternTests.h" />
+    <ClInclude Include="UmpBatchTests.h" />
+    <ClInclude Include="InputQueueTests.h" />
     <ClInclude Include="PatternSlideTests.h" />
     <ClInclude Include="GeneratorTests.h" />
     <ClInclude Include="RemoteControlTests.h" />
@@ -305,6 +307,8 @@
     <ClCompile Include="AppModelTests.cpp" />
     <ClCompile Include="AutomationTests.cpp" />
     <ClCompile Include="PatternTests.cpp" />
+    <ClCompile Include="UmpBatchTests.cpp" />
+    <ClCompile Include="InputQueueTests.cpp" />
     <ClCompile Include="PatternSlideTests.cpp" />
     <ClCompile Include="GeneratorTests.cpp" />
     <ClCompile Include="RemoteControlTests.cpp" />
@@ -408,6 +412,8 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiAppUtf8.h" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngine.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SessionEngineOutput.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\UmpBatch.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\InputQueue.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceModel.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePattern.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceGenerator.cpp" />
@@ -464,13 +470,13 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\CaptureImport.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Lyrics.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LyricData.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\LyricStreams.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Harmony.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySuggest.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonyFollow.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySong.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceProvenance.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceMerge.cpp" />
-    <ClCompile Include="..\..\..\user-tools\midi-sequencer\LyricStreams.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ClipSelection.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\BeatDetect.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\BeatFinder.cpp" />

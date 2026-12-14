@@ -509,6 +509,14 @@ Checked on screen and on the wire through a loopback (October 10): the console's
 - The engine runs on its own thread. The UI reads snapshots and never takes the engine's lock on a frame. In the MIDI Player, asking the engine from the frame code would have meant about 500 lock waits a second competing with playback, so it keeps its own copy for drawing.
 - Targets to measure in phase 0: a 100,000-note sequence scrolls smoothly, 64 tracks by 16 scenes, and 16 tracks of dense automation going to MIDI 1.0 devices.
 
+### Sending and receiving MIDI after Preview 17
+
+Sequencer sends through the Windows MIDI Services COM extensions when it can (`SessionEngineOutput`, `UmpBatch.h`). Messages for the same endpoint with the same timestamp leave in one call. A call never goes over the size the connection allows, and a message is never split. If a call fails, the rest of that timestamp's messages are dropped and counted. A SysEx message that lost a packet is cut short, so a device never gets a message with a hole in it. The engine hands over its messages while it holds its lock, and they're sent as soon as it lets go. Sending now (audition, live keys, echo and panic) sends at once. If a connection can't use the COM extensions, Sequencer sends one message per call, as it always did.
+
+Input works the same way in reverse (`SourceMonitor`, `InputQueue.h`). The service's thread only copies each message into a fixed-size queue of 8,192 messages and returns. Sequencer's own input thread takes messages off the queue in order and hands them to recording, echo, clock following, Learn, live controls and scripts. If the queue fills up, a new message waits up to 20 ms, then it's dropped and counted. Nothing is allocated for each message on either path. The Remote Control device and the MIDI-CI connection keep the WinRT receive path, because they need the service's discovery plugin and the SDK's MIDI-CI session.
+
+Not measured yet: the loopback test `ServiceTimingTests::SameMomentMessagesArriveTogether` (ignored by default) plays 16 four-note chords to diagnostics loopback A and listens on B, once the old way and once batched. It needs a PC with the service running. The queue's dropped count isn't shown in the UI yet.
+
 ## 19. Where it lives and what it's called
 
 | | Decided |
