@@ -116,6 +116,7 @@
     <ClInclude Include="PlaybackEngineTests.h" />
     <ClInclude Include="AppModelTests.h" />
     <ClInclude Include="AutomationTests.h" />
+    <ClInclude Include="LaneShapesTests.h" />
     <ClInclude Include="PatternTests.h" />
     <ClInclude Include="UmpBatchTests.h" />
     <ClInclude Include="InputQueueTests.h" />
@@ -240,6 +241,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\DawProject.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\CaptureImport.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceEdits.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\LaneShapes.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\RecordingTake.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\RemoteControl.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\LiveTranspose.h" />
@@ -291,6 +293,7 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.h" />
   </ItemGroup>
   <ItemGroup>
@@ -307,6 +310,7 @@
     <ClCompile Include="AppModelTests.cpp" />
     <ClCompile Include="AutomationTests.cpp" />
     <ClCompile Include="PatternTests.cpp" />
+    <ClCompile Include="LaneShapesTests.cpp" />
     <ClCompile Include="UmpBatchTests.cpp" />
     <ClCompile Include="InputQueueTests.cpp" />
     <ClCompile Include="PatternSlideTests.cpp" />
@@ -482,6 +486,7 @@
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\BeatFinder.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceEdits.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RecordingTake.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\LaneShapes.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RemoteControl.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveTranspose.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\TransposeSource.cpp" />
@@ -550,6 +555,7 @@
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.cpp" />
     <ClCompile Include="..\..\..\Inc\midi_file_sequence.cpp" />
     <ClCompile Include="..\..\..\Inc\midi_file_smf_reader.cpp" />
     <ClCompile Include="..\..\..\Inc\midi_file_smf_writer.cpp" />

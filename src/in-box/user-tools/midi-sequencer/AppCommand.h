@@ -341,6 +341,10 @@ namespace midisequencer
         ShowCommandPalette,
         RunCommandScript,
         StopCommandScript,
+
+        // The selected automation lane's shape tools (MainWindowLaneShapes.cpp).
+        DrawLaneLine,
+        FillLaneWithShape,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;

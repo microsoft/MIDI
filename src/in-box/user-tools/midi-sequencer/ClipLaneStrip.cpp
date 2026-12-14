@@ -195,7 +195,7 @@ namespace midisequencer
     // ---------------------------------------------------------------- gestures
 
     _Use_decl_annotations_
-    bool ClipLaneStrip::PointerPressed(Point point, bool pencil, PianoRoll const& roll)
+    bool ClipLaneStrip::PointerPressed(Point point, bool pencil, PianoRoll const& roll, std::optional<LaneLineShape> line)
     {
         m_gesture = Gesture::None;
         m_keyboardFocus = false;
@@ -215,6 +215,18 @@ namespace midisequencer
         m_lastTick = -1;
 
         auto& lane = m_working[m_lane];
+
+        if (line.has_value())
+        {
+            // The line starts where the press was, and follows the pointer until it's let go.
+            m_gesture = Gesture::Line;
+            m_lineShape = *line;
+            m_lineTick = hit.Tick;
+            m_lineValue = hit.Value;
+            m_moved = false;
+            ClearSelection();
+            return true;
+        }
 
         if (pencil)
         {
@@ -286,6 +298,32 @@ namespace midisequencer
             return true;
         }
 
+        if (m_gesture == Gesture::Line)
+        {
+            if (!m_moved)
+            {
+                auto const dx = static_cast<double>(point.X) - static_cast<double>(m_pressPoint.X);
+                auto const dy = static_cast<double>(point.Y) - static_cast<double>(m_pressPoint.Y);
+
+                if (std::hypot(dx, dy) < DragThreshold)
+                {
+                    return false;
+                }
+
+                m_moved = true;
+            }
+
+            // The window doesn't know how often a clip's lane reaches the device, so the curve
+            // uses the 1/32 grid.
+            auto const tick = SnapTick(roll.TickAtX(point.X), roll);
+            auto const from = std::min(m_lineTick, tick);
+            auto const to = std::max(m_lineTick, tick);
+
+            lane.Points = m_before[m_lane].Points;
+            ApplyLaneLine(lane, m_lineShape, m_lineTick, m_lineValue, tick, value, LaneShapeSpacingTicks(to - from, 0));
+            return true;
+        }
+
         // The pencil leaves a point on each step of the grid it crosses, filling in any a quick
         // stroke skipped, and replaces what was under the stroke.
         auto const pixelsPerTick = std::max(1.0e-9, roll.PixelsPerTick());
@@ -343,6 +381,7 @@ namespace midisequencer
 
         ClipLaneEdit edit{};
         edit.Drawn = gesture == Gesture::Pencil;
+        edit.Line = gesture == Gesture::Line;
         edit.Before = std::move(m_before);
         edit.After = std::move(m_working);
         return edit;

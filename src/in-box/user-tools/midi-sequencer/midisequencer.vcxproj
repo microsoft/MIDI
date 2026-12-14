@@ -197,6 +197,7 @@
     <ClInclude Include="GlassLayoutWriter.h" />
     <ClInclude Include="SampleSequence.h" />
     <ClInclude Include="SequenceEdits.h" />
+    <ClInclude Include="LaneShapes.h" />
     <ClInclude Include="SequenceMerge.h" />
     <ClInclude Include="SequenceModel.h" />
     <ClInclude Include="SequenceGenerator.h" />
@@ -314,6 +315,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\FrameTicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
     <ClInclude Include="SequenceProvenance.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\LfoWave.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="ThemePalette.h" />
@@ -439,6 +441,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="ArrangeRendererHarmony.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\LfoWave.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="ArrangeRendererMeter.cpp" />
     <ClCompile Include="MainWindowMeterRow.cpp" />
     <ClCompile Include="MainWindowAutoSave.cpp" />
@@ -486,6 +491,7 @@
     <ClCompile Include="MainWindowArrange.cpp" />
     <ClCompile Include="MainWindowAutomation.cpp" />
     <ClCompile Include="MainWindowClock.cpp" />
+    <ClCompile Include="MainWindowLaneShapes.cpp" />
     <ClCompile Include="MainWindowSettingsStatePages.cpp" />
     <ClCompile Include="MainWindowPageSettings.cpp" />
     <ClCompile Include="MainWindowDocument.cpp" />
@@ -830,6 +836,9 @@
     </ClCompile>
     <ClCompile Include="SequencePattern.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    <ClCompile Include="LaneShapes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     </ClCompile>
     <ClCompile Include="SequenceGenerator.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

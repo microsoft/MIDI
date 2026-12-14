@@ -1094,6 +1094,24 @@ namespace winrt::midisequencer::implementation
         void ShowTempoPointMenu(_In_ size_t index, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         void AddTempoMenuItems(_In_ controls::MenuFlyout const& menu, _In_ int64_t tick);
 
+        // Lines, curves and LFO shapes on a lane (MainWindowLaneShapes.cpp). A track's lane is
+        // shaped over the loop range, and a clip's own lane over the whole clip.
+        struct LaneShapeSpan
+        {
+            int64_t From{ 0 };
+            int64_t To{ 0 };
+
+            // How far apart the device takes ramp steps at the fastest tempo, or 0 when unknown.
+            int64_t DeviceStepTicks{ 0 };
+            bool WholeClip{ false };
+        };
+
+        std::optional<LaneShapeSpan> LaneShapeSpanFor(_In_ std::wstring const& ownerId) const;
+        std::optional<std::pair<std::wstring, std::wstring>> ShapeCommandLane(_In_ xaml::XamlRoot const& root) const;
+        void AddLaneShapeItems(_In_ controls::MenuFlyout const& menu, _In_ std::wstring const& ownerId, _In_ std::wstring const& laneId);
+        void RunLaneShapeCommand(_In_ bool fill, _In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        void ShowLaneShapeDialog(_In_ bool fill, _In_ std::wstring const& ownerId, _In_ std::wstring const& laneId, _In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+
         // The lyrics track (MainWindowLyrics.cpp).
         xaml::UIElement MakeLyricsHeader(_In_ seq::ArrangeRow const& row);
         void AddLyricsMenuItems(_In_ controls::MenuFlyout const& menu);
@@ -2420,7 +2438,7 @@ namespace winrt::midisequencer::implementation
         // Dragging a point on an automation lane or a tempo change, or drawing on a lane.
         struct PointDrag
         {
-            enum class Kind : uint8_t { None, LanePoint, Pencil, TempoPoint };
+            enum class Kind : uint8_t { None, LanePoint, Pencil, TempoPoint, Line };
 
             Kind What{ Kind::None };
             bool Pinned{ false };
@@ -2446,9 +2464,17 @@ namespace winrt::midisequencer::implementation
             std::map<int64_t, uint32_t> Drawn{};
             int64_t LastTick{ -1 };
             uint32_t LastValue{ 0 };
+
+            // Where a line or a curve began, and the spacing of its points.
+            int64_t LineTick{ 0 };
+            uint32_t LineValue{ 0 };
+            int64_t LineDeviceStep{ 0 };
         };
 
         PointDrag m_pointDrag{};
+
+        // The shape Ctrl+Shift+drag draws on a lane, picked on the lane's menu (MainWindowLaneShapes.cpp).
+        seq::LaneLineShape m_laneLineShape{ seq::LaneLineShape::Straight };
 
         // The selected automation point or tempo change, which Delete removes.
         std::wstring m_selectedLaneTrackId{};

@@ -874,7 +874,9 @@ void AppCommandTests::MenuDialogsKeepTheirScopeAndShellRoute()
         Expected{ L"lyrics.editLyrics", ApplicationCommand::ShowLyrics, CommandScope::Document, true, L"CommandGroupSequence" },
         Expected{ L"perform.performanceSettings", ApplicationCommand::ShowPerformanceSettings, CommandScope::Window, false, L"CommandGroupSequence",
             ShellCommandHandler::SettingsTab },
-        Expected{ L"studio.setTransposeSource", ApplicationCommand::ShowTransposeSource, CommandScope::Window, false, L"CommandGroupStudio" } })
+        Expected{ L"studio.setTransposeSource", ApplicationCommand::ShowTransposeSource, CommandScope::Window, false, L"CommandGroupStudio" },
+        Expected{ L"automation.drawLine", ApplicationCommand::DrawLaneLine, CommandScope::Document, true, L"CommandGroupSequence" },
+        Expected{ L"automation.fillWithShape", ApplicationCommand::FillLaneWithShape, CommandScope::Document, true, L"CommandGroupSequence" } })
     {
         auto const& info = Command(expected.Id);
         VERIFY_IS_TRUE(info.Operation == expected.Operation);

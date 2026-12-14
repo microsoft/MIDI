@@ -259,7 +259,10 @@ namespace winrt::midisequencer::implementation
         // Delete now means this point, not the notes.
         m_roll.ClearSelection();
 
-        if (m_clipLanes.PointerPressed(position, control, m_roll))
+        // Ctrl and Shift together draw a line or a curve, in the shape picked on the lane's menu.
+        auto const line = control && ShiftIsDown() ? std::optional<seq::LaneLineShape>{ App().m_laneLineShape } : std::nullopt;
+
+        if (m_clipLanes.PointerPressed(position, control, m_roll, line))
         {
             m_clipLaneGesture = true;
             m_editorCanvas.CapturePointer(args.Pointer());
@@ -316,7 +319,7 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipLanesChange(ClipId(), std::move(edit->Before), clip->Lanes));
-            App().Commit(std::wstring{ res::GetString(edit->Drawn ? L"UndoDrawAutomation" : L"UndoEditAutomation") }, std::move(changes));
+            App().Commit(std::wstring{ res::GetString(edit->Line ? L"UndoDrawLine" : (edit->Drawn ? L"UndoDrawAutomation" : L"UndoEditAutomation")) }, std::move(changes));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish an edit on a clip's lane.")
 

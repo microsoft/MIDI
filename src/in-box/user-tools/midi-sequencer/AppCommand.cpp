@@ -423,6 +423,10 @@ namespace midisequencer
                 .Operation = ApplicationCommand::RunCommandScript, .NameKey = L"ScriptRunTitle", .GroupKey = L"CommandGroupEdit", .HasDialog = true },
             CommandInfo{ .Id = L"script.stop", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::StopCommandScript, .NameKey = L"ScriptStopTitle", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"automation.drawLine", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::DrawLaneLine, .NameKey = L"CommandNameDrawLaneLine", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            CommandInfo{ .Id = L"automation.fillWithShape", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::FillLaneWithShape, .NameKey = L"CommandNameFillLaneWithShape", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
         };
     }
 
@@ -474,6 +478,8 @@ namespace midisequencer
         case ApplicationCommand::ShowPerformanceSettings:
         case ApplicationCommand::ShowTransposeSource:
         case ApplicationCommand::AskAssistant:
+        case ApplicationCommand::DrawLaneLine:
+        case ApplicationCommand::FillLaneWithShape:
             return true;
         default:
             return context.Focus == FocusedPart::Text && IsNativeTextCommand(operation);
@@ -501,6 +507,8 @@ namespace midisequencer
         case ApplicationCommand::ShowLyrics:
         case ApplicationCommand::ShowTransposeSource:
         case ApplicationCommand::AskAssistant:
+        case ApplicationCommand::DrawLaneLine:
+        case ApplicationCommand::FillLaneWithShape:
             return ShellCommandHandler::Dialog;
         case ApplicationCommand::ShowClock:
         case ApplicationCommand::ShowStudioSetup:

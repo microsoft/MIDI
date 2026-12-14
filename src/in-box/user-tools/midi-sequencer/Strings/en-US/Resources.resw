@@ -1951,6 +1951,154 @@
   <data name="MeterRowName" xml:space="preserve">
     <value>Meter</value>
   </data>
+  <data name="UndoDrawLine" xml:space="preserve">
+    <value>Draw automation line</value>
+    <comment>Undo history name for drawing a straight line or a curve on an automation lane.</comment>
+  </data>
+  <data name="UndoFillLane" xml:space="preserve">
+    <value>Fill automation with a shape</value>
+    <comment>Undo history name for filling an automation lane with a repeating wave such as a sine or a square.</comment>
+  </data>
+  <data name="MenuLaneLineShape" xml:space="preserve">
+    <value>Line shape for Ctrl+Shift+drag</value>
+    <comment>Submenu on an automation lane. Picks the shape that Ctrl+Shift+drag draws.</comment>
+  </data>
+  <data name="MenuDrawLaneLine" xml:space="preserve">
+    <value>Draw line or curve…</value>
+    <comment>Automation lane menu item. Opens a dialog that draws a line or curve across the loop range or the whole clip.</comment>
+  </data>
+  <data name="MenuFillLaneWithShape" xml:space="preserve">
+    <value>Fill with shape…</value>
+    <comment>Automation lane menu item. Opens a dialog that fills the lane with a repeating wave.</comment>
+  </data>
+  <data name="LaneLineShapeStraight" xml:space="preserve">
+    <value>Straight</value>
+    <comment>Line shape: a straight ramp.</comment>
+  </data>
+  <data name="LaneLineShapeEaseIn" xml:space="preserve">
+    <value>Ease in (slow start)</value>
+    <comment>Line shape: changes slowly at first, then faster.</comment>
+  </data>
+  <data name="LaneLineShapeEaseOut" xml:space="preserve">
+    <value>Ease out (slow finish)</value>
+    <comment>Line shape: changes quickly at first, then slows down.</comment>
+  </data>
+  <data name="LaneLineShapeSCurve" xml:space="preserve">
+    <value>S-curve</value>
+    <comment>Line shape: slow at both ends and faster in the middle.</comment>
+  </data>
+  <data name="LaneLineShapeExponential" xml:space="preserve">
+    <value>Exponential</value>
+    <comment>Line shape: an exponential curve, like a volume fade that sounds even.</comment>
+  </data>
+  <data name="LaneFillShapeSine" xml:space="preserve">
+    <value>Sine</value>
+  </data>
+  <data name="LaneFillShapeTriangle" xml:space="preserve">
+    <value>Triangle</value>
+  </data>
+  <data name="LaneFillShapeSawUp" xml:space="preserve">
+    <value>Saw up</value>
+    <comment>A sawtooth wave that rises, then drops.</comment>
+  </data>
+  <data name="LaneFillShapeSawDown" xml:space="preserve">
+    <value>Saw down</value>
+    <comment>A sawtooth wave that drops, then rises.</comment>
+  </data>
+  <data name="LaneFillShapeSquare" xml:space="preserve">
+    <value>Square</value>
+  </data>
+  <data name="LaneFillShapeRandom" xml:space="preserve">
+    <value>Random steps</value>
+  </data>
+  <data name="LaneFillRateFourBars" xml:space="preserve">
+    <value>Every 4 bars</value>
+    <comment>How often the filled wave repeats.</comment>
+  </data>
+  <data name="LaneFillRateTwoBars" xml:space="preserve">
+    <value>Every 2 bars</value>
+  </data>
+  <data name="LaneFillRateOneBar" xml:space="preserve">
+    <value>Every bar</value>
+  </data>
+  <data name="LaneFillRateHalf" xml:space="preserve">
+    <value>Every 1/2 note</value>
+  </data>
+  <data name="LaneFillRateQuarter" xml:space="preserve">
+    <value>Every 1/4 note</value>
+  </data>
+  <data name="LaneFillRateEighth" xml:space="preserve">
+    <value>Every 1/8 note</value>
+  </data>
+  <data name="LaneFillRateSixteenth" xml:space="preserve">
+    <value>Every 1/16 note</value>
+  </data>
+  <data name="LaneLineTitle" xml:space="preserve">
+    <value>Draw a line or curve</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="LaneFillTitle" xml:space="preserve">
+    <value>Fill with a shape</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="LaneLineShapeHeader" xml:space="preserve">
+    <value>Shape</value>
+  </data>
+  <data name="LaneLineStartHeader" xml:space="preserve">
+    <value>Start value</value>
+  </data>
+  <data name="LaneLineEndHeader" xml:space="preserve">
+    <value>End value</value>
+  </data>
+  <data name="LaneFillShapeHeader" xml:space="preserve">
+    <value>Shape</value>
+  </data>
+  <data name="LaneFillRateHeader" xml:space="preserve">
+    <value>Repeats</value>
+    <comment>How often the wave repeats, in musical time.</comment>
+  </data>
+  <data name="LaneFillLowHeader" xml:space="preserve">
+    <value>Lowest value</value>
+  </data>
+  <data name="LaneFillHighHeader" xml:space="preserve">
+    <value>Highest value</value>
+  </data>
+  <data name="LaneFillPhaseHeader" xml:space="preserve">
+    <value>Starting point in the wave (degrees)</value>
+    <comment>Phase of the wave, from 0 to 359 degrees.</comment>
+  </data>
+  <data name="LaneFillSeedHeader" xml:space="preserve">
+    <value>Pattern number</value>
+    <comment>Seed for random steps. The same number makes the same steps every time.</comment>
+  </data>
+  <data name="LaneFillTempoNote" xml:space="preserve">
+    <value>The wave follows the song's beats, so it stays in time when the tempo changes.</value>
+  </data>
+  <data name="LaneShapeSpanFormat" xml:space="preserve">
+    <value>{0}, from {1} to {2} (the loop range)</value>
+    <comment>{0} is the automation lane's name. {1} and {2} are bar.beat.tick positions.</comment>
+  </data>
+  <data name="LaneShapeSpanClipFormat" xml:space="preserve">
+    <value>{0}, across the whole clip</value>
+    <comment>{0} is the automation lane's name.</comment>
+  </data>
+  <data name="LaneShapeNoSpan" xml:space="preserve">
+    <value>Set a loop range first. Lines and shapes on a track's lane go across the loop range.</value>
+  </data>
+  <data name="LaneShapeNoLane" xml:space="preserve">
+    <value>Select an automation lane first.</value>
+  </data>
+  <data name="LaneFillTooManyPoints" xml:space="preserve">
+    <value>That shape would need too many points. Pick a slower rate or a shorter loop range.</value>
+  </data>
+  <data name="CommandNameDrawLaneLine" xml:space="preserve">
+    <value>Draw line or curve…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameFillLaneWithShape" xml:space="preserve">
+    <value>Fill with shape…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
   <data name="MeterRowOneChange" xml:space="preserve">
     <value>1 change</value>
   </data>

@@ -87,6 +87,10 @@ namespace winrt::midisequencer::implementation
         case seq::ShellCommandHandler::CloseWindow:
             return {};
         case seq::ShellCommandHandler::Dialog:
+            if (operation == seq::ApplicationCommand::DrawLaneLine || operation == seq::ApplicationCommand::FillLaneWithShape)
+            {
+                return ShapeCommandLane(root).has_value() ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"LaneShapeNoLane" };
+            }
             return operation == seq::ApplicationCommand::AskAssistant ?
                 seq::AskAssistantEnablement(seq::AppSettings::Current().ShowAssistant()) : seq::CommandEnablement{};
         case seq::ShellCommandHandler::Information:
@@ -202,6 +206,8 @@ namespace winrt::midisequencer::implementation
             else if (request.Operation == seq::ApplicationCommand::ShowLyrics) { ShowLyricsEditor(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowTransposeSource) { ShowSetTransposeSource(root, request.Context, false, finished); }
             else if (request.Operation == seq::ApplicationCommand::AskAssistant) { ShowSongAssistant(root, request.Context, finished); }
+            else if (request.Operation == seq::ApplicationCommand::DrawLaneLine) { RunLaneShapeCommand(false, root, request.Context, finished); }
+            else if (request.Operation == seq::ApplicationCommand::FillLaneWithShape) { RunLaneShapeCommand(true, root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::OnlineHelp) { m_shellInformationCommands->OpenHelp(finished); }
             else { m_shellInformationCommands->ShowAbout(root, finished); }
         }
