@@ -93,8 +93,8 @@ namespace winrt::midisequencer::implementation
             ScriptText text;
             result = seq::CheckMidiScript(source, placement, answer == controls::ContentDialogResult::Primary, &text);
         });
-        if (m_closing || doc != m_document.Id() || !host.IsLoaded() || !result) { co_return; }
-        dialog.Content(winrt::box_value(result->Passed ? res::GetString(L"MidiScriptCheckPassed") :
+        if (m_closing || doc != m_document.Id() || !host.IsLoaded()) { co_return; }
+        dialog.Content(winrt::box_value(!result ? res::GetString(L"MidiScriptReviewUnavailable") : result->Passed ? res::GetString(L"MidiScriptCheckPassed") :
             res::FormatString(L"MidiScriptCheckFailed", seq::MidiScriptSource::WithVisibleMarkers(result->Error))));
         dialog.PrimaryButtonText(L"");
         dialog.CloseButtonText(res::GetString(L"DialogDone"));
@@ -116,6 +116,7 @@ namespace winrt::midisequencer::implementation
             }
         }
         auto next = current ? std::make_shared<seq::MidiScriptRoutes>(*current) : std::make_shared<seq::MidiScriptRoutes>();
+        if (isInput && m_inputScriptFiles.at(id).Assignment.PassThroughOnError) { onError = midiscript::OnError::PassThrough; }
         if (!m_songScriptValues) { m_songScriptValues = std::make_shared<seq::SongScriptValues>(); }
         auto output = std::make_shared<ScriptOutput>();
         output->Forward = [weak = get_weak(), isInput, id](auto words, auto count, auto time, auto const& run)
@@ -162,11 +163,7 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::ServiceMidiScripts() noexcept
     {
-        if (auto current = m_midiScriptRoutes.load())
-        {
-            for (auto const& entry : current->Inputs) { entry.second->ReloadIfNeeded(); }
-            for (auto const& entry : current->Tracks) { entry.second->ReloadIfNeeded(); }
-        }
+        if (m_midiScriptRoutes.load()) { RefreshRunningScriptsAsync(); }
         if (!m_inputScriptFiles.empty() || !m_trackScriptFiles.empty()) { CheckInputScriptsAsync(); }
     }
 }

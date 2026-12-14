@@ -11,6 +11,7 @@
 #include "MiddleC.h"
 // The shared High-resolution values setting, without losing the GetObject the Json code here needs.
 #include "VelocityValues.h"
+#include "InputScriptShelf.h"
 
 #include "MidiTimeCode.h"
 
@@ -889,17 +890,24 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::wstring AppSettings::InputScriptFile(std::wstring const& endpointId) const
+    InputScriptAssignment AppSettings::InputScript(std::wstring const& endpointId) const
     {
-        return ReadString(L"InputScript:" + endpointId, L"");
+        auto value = ReadString(L"InputScript:" + endpointId, L"");
+        // A colon can't occur in a shelf file name. Old file-only assignments still drop on error.
+        constexpr std::wstring_view pass = L"pass:";
+        if (value.starts_with(pass)) { return { value.substr(pass.size()), true }; }
+        return { std::move(value), false };
     }
 
     _Use_decl_annotations_
-    void AppSettings::SetInputScriptFile(std::wstring const& endpointId, std::wstring const& file)
+    void AppSettings::SetInputScript(std::wstring const& endpointId, InputScriptAssignment const& assignment)
     {
-        if (endpointId.empty()) { throw std::invalid_argument("No input endpoint"); }
-        WriteString(L"InputScript:" + endpointId, file);
-        THROW_HR_IF(E_FAIL, InputScriptFile(endpointId) != file);
+        if (endpointId.empty() || (assignment.File.empty() ? assignment.PassThroughOnError : !IsInputScriptName(assignment.File)))
+        {
+            throw std::invalid_argument("Invalid input script assignment");
+        }
+        WriteString(L"InputScript:" + endpointId, assignment.PassThroughOnError ? L"pass:" + assignment.File : assignment.File);
+        THROW_HR_IF(E_FAIL, InputScript(endpointId) != assignment);
     }
 
     _Use_decl_annotations_

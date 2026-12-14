@@ -1229,6 +1229,8 @@ function onMessage(m) {
 
 Sequencer shows new script text before it runs. Only allow code you trust: a script can send MIDI messages to your devices. If you edit a running script outside the app, the approved copy keeps running until you allow the new text. If you remove the file, the input works without it. Use **Forget all approvals** in the input scripts dialog to review scripts again. The folder lists only `.js` files directly inside it, up to 256 KB each.
 
+By default, if an input or track script throws an error while handling a message, the message stops there. Choose **Pass the original message if the script fails** to keep hearing the unchanged input instead. This doesn't bypass approval or a load failure. The input choice stays with that device on this PC. After you forget approvals, other open Sequencer windows stop their scripts the next time they check the list.
+
 Scripts have eight named values for the message, `run.value1` through `run.value8`, and eight for the open song, `shared.value1` through `shared.value8`. They're unset at first. Each listening track gets its own copy of the message values. The shared values last until you change songs. Sequencer doesn't provide additional numbers in `host`. An input script doesn't process notes playing from a clip.
 
 ### Change what one track hears (Preview 18)

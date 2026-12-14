@@ -53,16 +53,16 @@ namespace winrt::midisequencer::implementation
         {
             auto const& id = device.Live.EndpointDeviceId;
             if (id.empty() || !device.Live.SourceGroupCount()) { continue; }
-            auto file = settings.InputScriptFile(id);
-            if (file.empty()) { continue; }
+            auto assignment = settings.InputScript(id);
+            if (assignment.File.empty()) { continue; }
             retained.insert(id);
             if (!listensTo.contains(id)) { sources.push_back(id); }
             listensTo[id] = 0xFFFF;
             auto& local = m_inputScriptFiles[id];
-            if (local.File != file)
+            if (local.Assignment != assignment)
             {
+                local = { std::move(assignment), device.Live.Name, {}, ERROR_SUCCESS };
                 EnsureMidiScript(seq::ScriptPlacement::Input, id, true);
-                local = { std::move(file), device.Live.Name, {}, ERROR_SUCCESS };
             }
         }
         std::erase_if(m_inputScriptFiles, [&](auto const& entry)
@@ -101,6 +101,56 @@ namespace winrt::midisequencer::implementation
         });
     }
 
+    winrt::fire_and_forget MainWindow::RefreshRunningScriptsAsync()
+    {
+        auto strong = get_strong();
+        if (m_closing || m_refreshingRunningScripts) { co_return; }
+        m_refreshingRunningScripts = true;
+        auto done = wil::scope_exit([&] { m_refreshingRunningScripts = false; });
+        try
+        {
+            auto routes = m_midiScriptRoutes.load();
+            if (!routes) { co_return; }
+            struct Active
+            {
+                bool Input;
+                std::wstring Id;
+                std::shared_ptr<seq::SequencerMidiScript> Script;
+                std::string Hash;
+            };
+            std::vector<Active> active;
+            for (bool input : { true, false })
+            {
+                for (auto const& [id, script] : input ? routes->Inputs : routes->Tracks)
+                {
+                    if (!script->ActiveHash().empty()) { active.push_back({ input, id, script, script->ActiveHash() }); }
+                }
+            }
+            if (active.empty()) { co_return; }
+            std::set<std::string> approved;
+            bool read{};
+            co_await seq::RunOnBackgroundAsync([&] { approved = Approvals().ApprovedHashes(); read = true; });
+            routes = m_midiScriptRoutes.load();
+            if (m_closing || !routes) { co_return; }
+            // A second Sequencer process can forget approvals, even while this window shows a dialog.
+            // A failed read leaves the list empty. Stop before allowing any pending reload.
+            for (auto const& item : active)
+            {
+                auto const& slots = item.Input ? routes->Inputs : routes->Tracks;
+                auto it = slots.find(item.Id);
+                if (it == slots.end() || it->second != item.Script || item.Hash != item.Script->ActiveHash()) { continue; }
+                if (item.Script->StopIfRevoked(approved))
+                {
+                    if (item.Input) { m_inputScriptFiles.at(item.Id).SeenHash.clear(); }
+                    else { m_trackScriptFiles.at(item.Id).Reviewed = false; }
+                }
+                else { item.Script->ReloadIfNeeded(); }
+            }
+            if (!read) { ShowMessage(res::GetString(L"MidiScriptReviewUnavailable")); }
+        }
+        catch (...) { LOG_CAUGHT_EXCEPTION(); if (!m_closing) { ShowMessage(res::GetString(L"MidiScriptReviewUnavailable")); } }
+    }
+
     winrt::fire_and_forget MainWindow::CheckInputScriptsAsync()
     {
         auto strong = get_strong();
@@ -113,7 +163,7 @@ namespace winrt::midisequencer::implementation
             std::vector<Candidate> files;
             for (auto const& [id, local] : m_inputScriptFiles)
             {
-                files.push_back({ id, local.File, local.Device, local.SeenHash, {}, 0, false });
+                files.push_back({ id, local.Assignment.File, local.Device, local.SeenHash, {}, 0, false });
             }
             for (auto const& [id, local] : m_trackScriptFiles)
             {
@@ -160,7 +210,7 @@ namespace winrt::midisequencer::implementation
                 }
                 auto it = m_inputScriptFiles.find(f.Id);
                 return it != m_inputScriptFiles.end() &&
-                    it->second.File == f.File && seq::AppSettings::Current().InputScriptFile(f.Id) == f.File;
+                    it->second.Assignment.File == f.File && seq::AppSettings::Current().InputScript(f.Id) == it->second.Assignment;
             };
             auto reviewed = [&](Candidate const& f)
             {
@@ -296,12 +346,15 @@ namespace winrt::midisequencer::implementation
             }
             midiapp::AppendChoice(scripts.Items(), res::GetString(L"InputScriptNone"));
             for (auto const& name : files) { midiapp::AppendChoice(scripts.Items(), std::filesystem::path{ name }.stem().wstring()); }
-            devices.SelectionChanged([files, scripts](auto const& sender, auto&&)
+            controls::CheckBox pass;
+            pass.Content(winrt::box_value(res::GetString(L"TrackScriptPass")));
+            devices.SelectionChanged([files, scripts, pass](auto const& sender, auto&&)
             {
                 auto box = sender.template as<controls::ComboBox>();
                 auto device = box.SelectedItem().template try_as<appshared::EndpointChoice>();
-                auto name = device ? seq::AppSettings::Current().InputScriptFile(std::wstring{ device.EndpointDeviceId() }) : std::wstring{};
-                auto it = std::find(files.begin(), files.end(), name);
+                auto assignment = device ? seq::AppSettings::Current().InputScript(std::wstring{ device.EndpointDeviceId() }) : seq::InputScriptAssignment{};
+                pass.IsChecked(assignment.PassThroughOnError);
+                auto it = std::find(files.begin(), files.end(), assignment.File);
                 scripts.SelectedIndex(it == files.end() ? 0 : static_cast<int32_t>(it - files.begin()) + 1);
             });
             devices.SelectedIndex(devices.Items().Size() ? 0 : -1);
@@ -313,12 +366,15 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(help);
             panel.Children().Append(devices);
             panel.Children().Append(scripts);
+            panel.Children().Append(pass);
             controls::Button check;
             check.Content(winrt::box_value(res::GetString(L"MidiScriptCheck")));
             check.IsEnabled(scripts.SelectedIndex() > 0);
-            scripts.SelectionChanged([check](auto const& sender, auto&&)
+            pass.IsEnabled(check.IsEnabled());
+            scripts.SelectionChanged([check, pass](auto const& sender, auto&&)
             {
                 check.IsEnabled(sender.template as<controls::ComboBox>().SelectedIndex() > 0);
+                pass.IsEnabled(check.IsEnabled());
             });
             panel.Children().Append(check);
             controls::ContentDialog dialog;
@@ -373,7 +429,8 @@ namespace winrt::midisequencer::implementation
                 auto device = devices.SelectedItem().as<appshared::EndpointChoice>();
                 auto index = scripts.SelectedIndex();
                 std::wstring id{ device.EndpointDeviceId() };
-                seq::AppSettings::Current().SetInputScriptFile(id, index > 0 ? files.at(static_cast<size_t>(index - 1)) : L"");
+                seq::AppSettings::Current().SetInputScript(id, index > 0 ?
+                    seq::InputScriptAssignment{ files.at(static_cast<size_t>(index - 1)), pass.IsChecked().GetBoolean() } : seq::InputScriptAssignment{});
                 if (m_inputScriptFiles.contains(id)) { m_inputScriptFiles.at(id).SeenHash.clear(); }
             }
             else { co_return; }

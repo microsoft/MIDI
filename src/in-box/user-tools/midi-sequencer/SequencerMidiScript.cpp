@@ -44,8 +44,8 @@ namespace midisequencer
         if (!midiapp::UmpMessageFacts::Initialize()) { throw std::runtime_error("MIDI message facts unavailable"); }
         struct Discard final : midiscript::IStepOutput
         {
-            void Deliver(_In_ midiscript::ForwardFrom, _In_ uint32_t, _In_reads_(count) uint32_t const*, _In_ uint8_t count,
-                _In_ uint64_t, _In_reads_opt_(n) midiscript::VariableValue const*, _In_ size_t n) noexcept override {}
+            void Deliver(_In_ midiscript::ForwardFrom, _In_ uint32_t, _In_reads_(count) uint32_t const*, _In_ [[maybe_unused]] uint8_t count,
+                _In_ uint64_t, _In_reads_opt_(n) midiscript::VariableValue const*, _In_ [[maybe_unused]] size_t n) noexcept override {}
         } discard;
         auto settings = Settings(placement, midiscript::OnError::Drop);
         settings.Checking = true;
@@ -98,7 +98,18 @@ namespace midisequencer
     ScriptStart SequencerMidiScript::Start(MidiScriptSource const& source, MidiScriptApprovals const& approvals)
     {
         if (!approvals.Allows(source)) { return ScriptStart::AwaitingApproval; }
-        return m_step.Load(source.Bytes()) ? ScriptStart::Running : ScriptStart::LoadFailed;
+        m_activeHash = source.Hash();
+        if (m_step.Load(source.Bytes())) { return ScriptStart::Running; }
+        m_activeHash.clear();
+        return ScriptStart::LoadFailed;
+    }
+
+    _Use_decl_annotations_
+    bool SequencerMidiScript::StopIfRevoked(std::set<std::string> const& approved) noexcept
+    {
+        if (m_activeHash.empty() || approved.contains(m_activeHash)) { return false; }
+        Stop();
+        return true;
     }
 
     _Use_decl_annotations_

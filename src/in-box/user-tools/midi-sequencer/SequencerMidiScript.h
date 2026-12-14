@@ -51,7 +51,10 @@ namespace midisequencer
         ScriptStart Start(_In_ MidiScriptSource const& source, _In_ MidiScriptApprovals const& approvals);
         void Receive(_In_reads_(count) uint32_t const* words, _In_ uint8_t count, _In_ uint64_t timestamp,
             _In_ ScriptValues const& run = {}) noexcept;
-        void Stop() noexcept { m_step.Stop(); }
+        void Stop() noexcept { m_step.Stop(); m_activeHash.clear(); }
+        // Maintenance and all lifecycle calls are on the owner thread, never the receive thread.
+        std::string const& ActiveHash() const noexcept { return m_activeHash; }
+        bool StopIfRevoked(_In_ std::set<std::string> const& approved) noexcept;
         void ReloadIfNeeded() noexcept { if (m_step.ReloadPending()) { m_step.Reload(); } }
         std::wstring LastError() const { return m_step.LastError(); }
         midiscript::StepState State() const noexcept { return m_step.State(); }
@@ -64,6 +67,7 @@ namespace midisequencer
         std::shared_ptr<midiscript::IStepOutput> m_output;
         std::shared_ptr<midiscript::ITextProvider> m_text;
         std::vector<midiscript::ConsoleLine> m_console;
+        std::string m_activeHash;
         // Destroy first: sends note-offs through m_output and uses the other borrowed services.
         midiscript::Step m_step;
     };

@@ -21,6 +21,13 @@ namespace midisequencer
 {
     class AppearanceEditGate;
 
+    struct InputScriptAssignment
+    {
+        std::wstring File{};
+        bool PassThroughOnError{};
+        bool operator==(InputScriptAssignment const&) const = default;
+    };
+
     using midiapp::AppTheme;
     using midiapp::WindowBackdrop;
     using midiapp::WindowPlacementInfo;
@@ -233,8 +240,8 @@ namespace midisequencer
         // setup. Only groups with something turned off are kept.
         std::vector<PortSetting> const& PortsOff() const noexcept { return m_portsOff; }
         void PortsOff(_In_ std::vector<PortSetting> const& value) noexcept;
-        std::wstring InputScriptFile(_In_ std::wstring const& endpointId) const;
-        void SetInputScriptFile(_In_ std::wstring const& endpointId, _In_ std::wstring const& file);
+        InputScriptAssignment InputScript(_In_ std::wstring const& endpointId) const;
+        void SetInputScript(_In_ std::wstring const& endpointId, _In_ InputScriptAssignment const& assignment);
 
         // The recent sequences and the pinned ones, as the list's own text. Read again each time,
         // because every sequencer window on the PC writes it.

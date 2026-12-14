@@ -28,7 +28,7 @@ namespace winrt::midisequencer::implementation
                 {
                     if (auto local = m_inputScriptFiles.find(id); local != m_inputScriptFiles.end())
                     {
-                        midiapp::AppendChoice(choices.Items(), res::FormatString(L"InputScriptReviewFile", local->second.File, local->second.Device));
+                        midiapp::AppendChoice(choices.Items(), res::FormatString(L"InputScriptReviewFile", local->second.Assignment.File, local->second.Device));
                         scripts.emplace_back(script);
                     }
                 }

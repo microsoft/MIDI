@@ -103,8 +103,10 @@ namespace midisequencer
     _Use_decl_annotations_
     bool MidiScriptApprovals::Allows(MidiScriptSource const& source) const
     {
-        return ReadApprovals(m_file).contains(source.Hash());
+        return ApprovedHashes().contains(source.Hash());
     }
+
+    std::set<std::string> MidiScriptApprovals::ApprovedHashes() const { return ReadApprovals(m_file); }
 
     _Use_decl_annotations_
     void MidiScriptApprovals::Approve(MidiScriptSource const& source) const

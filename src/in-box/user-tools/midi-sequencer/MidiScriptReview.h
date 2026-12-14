@@ -6,6 +6,7 @@
 #include <sal.h>
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -36,6 +37,7 @@ namespace midisequencer
     public:
         explicit MidiScriptApprovals(_In_ std::filesystem::path file) : m_file(std::move(file)) {}
         bool Allows(_In_ MidiScriptSource const& source) const;
+        std::set<std::string> ApprovedHashes() const;
         void Approve(_In_ MidiScriptSource const& source) const;
         void ForgetAll() const;
     private:

@@ -1326,6 +1326,7 @@ namespace winrt::midisequencer::implementation
         void RemoveMidiScript(_In_ seq::ScriptPlacement placement, _In_ std::wstring const& id);
         void StopSongScripts() noexcept;
         void ServiceMidiScripts() noexcept;
+        winrt::fire_and_forget RefreshRunningScriptsAsync();
         void PrepareInputScripts(_Inout_ std::vector<std::wstring>& sources, _Inout_ std::map<std::wstring, uint16_t>& listensTo);
         winrt::fire_and_forget CheckInputScriptsAsync();
         winrt::fire_and_forget ChooseInputScriptAsync(_In_ xaml::XamlRoot root);
@@ -2547,7 +2548,7 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<seq::SongScriptValues> m_songScriptValues;
         struct LocalInputScript
         {
-            std::wstring File;
+            seq::InputScriptAssignment Assignment;
             std::wstring Device;
             std::string SeenHash;
             DWORD ReadError{};
@@ -2561,6 +2562,7 @@ namespace winrt::midisequencer::implementation
         };
         std::map<std::wstring, LocalTrackScript> m_trackScriptFiles;
         bool m_checkingInputScripts{};
+        bool m_refreshingRunningScripts{};
         bool m_choosingInputScript{};
         std::shared_ptr<seq::EndpointDirectory> m_directory{ std::make_shared<seq::EndpointDirectory>() };
         std::atomic<bool> m_preparing{ false };

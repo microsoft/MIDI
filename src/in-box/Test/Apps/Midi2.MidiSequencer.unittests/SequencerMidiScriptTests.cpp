@@ -126,6 +126,31 @@ public:
         VERIFY_IS_TRUE(live.State() == midiscript::StepState::Running);
     }
 
+    TEST_METHOD(InputPassThroughKeepsOriginalAndRevocationStopsTheOldCopy)
+    {
+        ReviewFolder local;
+        MidiScriptApprovals otherWindow{ local.File };
+        auto sink = std::make_shared<Sink>();
+        SequencerMidiScript input{ ScriptPlacement::Input, std::make_shared<SongScriptValues>(), sink, midiscript::OnError::PassThrough };
+        auto source = MidiScriptSource::Read("function onMessage(m){m.note=20;forward(m);throw new Error('test');}");
+        uint32_t note{ 0x20903c60 };
+        input.Receive(&note, 1, 200);
+        VERIFY_ARE_EQUAL(size_t{ 0 }, sink->Count);
+        otherWindow.Approve(*source);
+        VERIFY_IS_TRUE(input.Start(*source, local.Approvals) == ScriptStart::Running);
+        input.Receive(&note, 1, 202);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, sink->Count);
+        VERIFY_IS_TRUE(sink->Packets[0].From == midiscript::ForwardFrom::PassThrough);
+        VERIFY_ARE_EQUAL(note, sink->Packets[0].Word);
+        VERIFY_ARE_EQUAL(uint64_t{ 202 }, sink->Packets[0].Time);
+        otherWindow.ForgetAll();
+        VERIFY_IS_TRUE(input.StopIfRevoked(local.Approvals.ApprovedHashes()));
+        auto afterStop = sink->Count;
+        input.Receive(&note, 1, 203);
+        VERIFY_ARE_EQUAL(afterStop, sink->Count);
+        VERIFY_IS_TRUE(input.State() == midiscript::StepState::Stopped);
+    }
+
     TEST_METHOD(TrackBranchesGetIndependentRunValuesAndShareOnlyThisSong)
     {
         ReviewFolder local;
