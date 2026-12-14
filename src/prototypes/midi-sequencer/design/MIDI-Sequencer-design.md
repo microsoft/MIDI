@@ -167,6 +167,12 @@ The status bar says where the clock goes, such as "Internal clock, 124 BPM, sent
 
 Measured through Default App Loopback on October 10, with the MIDI console sending 100 BPM: all 41 notes landed exactly on their pulses, and Stop, Continue and the clock going quiet each stopped or restarted playback.
 
+**Keeping playing when the clock stops, as built (Preview 18).** Under the device to follow, Clock and sync has **When its clock stops**: **Stop**, the default, or **Keep playing at the last tempo**. It's saved for the PC with the rest of the follow setting, and Edit > Undo takes it back like the device and group. It only covers pulses that stop coming, such as a pulled cable or a device that crashed. Stop sent by the device still stops playback, and Start, Continue and song position work as before.
+
+With Keep playing chosen, the sequencer doesn't wait for a late pulse. Once the next pulse is half a pulse late, it carries on planning at the last pace it measured, instead of holding back to the pulse after next. If the pulse comes, it places the music as usual. If the pulses are still missing when it would have stopped, it keeps going at that pace. The music never jumps: it moves on from exactly where it was, so no note plays twice or hangs, and the clock pulses and MIDI Time Code the sequencer sends keep their even spacing. The status bar says "Clock from (device) lost: playing at 100.0 BPM".
+
+When pulses come back, the sequencer takes the music to be at the nearest pulse to where it's got to, and follows them from there, so the music moves by less than half a pulse. The pace then comes from the pulses again; a new tempo is taken once two gaps agree. A song position that comes with them moves the music as usual. Unit tests check that the notes and the clock sent on keep the measured pace after the pulses stop, that Stop still stops (as the setting, when chosen during playback, and from the device), and that returning pulses are followed from where the music is.
+
 **Not planned: following incoming MIDI Time Code.** MIDI Clock made the same call: it takes a phase-locked receiver and a way to bend the service's clock.
 
 ## 9. Files
@@ -184,12 +190,6 @@ The shape, as phase 1 writes it:
   "tempo": [
     { "tick": 0, "bpm": 124 },
     { "tick": 61440, "bpm": 124, "rampToNext": true },
-**Keeping playing when the clock stops, as built (Preview 18).** Under the device to follow, Clock and sync has **When its clock stops**: **Stop**, the default, or **Keep playing at the last tempo**. It's saved for the PC with the rest of the follow setting, and Edit > Undo takes it back like the device and group. It only covers pulses that stop coming, such as a pulled cable or a device that crashed. Stop sent by the device still stops playback, and Start, Continue and song position work as before.
-
-With Keep playing chosen, the sequencer doesn't wait for a late pulse. Once the next pulse is half a pulse late, it carries on planning at the last pace it measured, instead of holding back to the pulse after next. If the pulse comes, it places the music as usual. If the pulses are still missing when it would have stopped, it keeps going at that pace. The music never jumps: it moves on from exactly where it was, so no note plays twice or hangs, and the clock pulses and MIDI Time Code the sequencer sends keep their even spacing. The status bar says "Clock from (device) lost: playing at 100.0 BPM".
-
-When pulses come back, the sequencer takes the music to be at the nearest pulse to where it's got to, and follows them from there, so the music moves by less than half a pulse. The pace then comes from the pulses again; a new tempo is taken once two gaps agree. A song position that comes with them moves the music as usual. Unit tests check that the notes and the clock sent on keep the measured pace after the pulses stop, that Stop still stops (as the setting, when chosen during playback, and from the device), and that returning pulses are followed from where the music is.
-
     { "tick": 69120, "bpm": 128 }
   ],
   "meter": [

@@ -1951,18 +1951,6 @@
   <data name="UndoDrawAutomation" xml:space="preserve">
     <value>Draw automation</value>
   </data>
-  <data name="UndoDeletePoint" xml:space="preserve">
-    <value>Delete automation point</value>
-  </data>
-  <data name="UndoChangeTempo" xml:space="preserve">
-    <value>Change tempo</value>
-  </data>
-  <data name="UndoChangeMeter" xml:space="preserve">
-    <value>Change meter</value>
-  </data>
-  <data name="MeterRowName" xml:space="preserve">
-    <value>Meter</value>
-  </data>
   <data name="UndoDrawLine" xml:space="preserve">
     <value>Draw automation line</value>
     <comment>Undo history name for drawing a straight line or a curve on an automation lane.</comment>
@@ -2110,6 +2098,18 @@
   <data name="CommandNameFillLaneWithShape" xml:space="preserve">
     <value>Fill with shape…</value>
     <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="UndoDeletePoint" xml:space="preserve">
+    <value>Delete automation point</value>
+  </data>
+  <data name="UndoChangeTempo" xml:space="preserve">
+    <value>Change tempo</value>
+  </data>
+  <data name="UndoChangeMeter" xml:space="preserve">
+    <value>Change meter</value>
+  </data>
+  <data name="MeterRowName" xml:space="preserve">
+    <value>Meter</value>
   </data>
   <data name="MeterRowOneChange" xml:space="preserve">
     <value>1 change</value>
@@ -11396,6 +11396,34 @@ Other events it plays: {2}</value>
     <value>Strum lane</value>
     <comment>Documented shortcut location.</comment>
   </data>
+  <data name="ShortcutPlaceStrumCurve" xml:space="preserve">
+    <value>Strum curve</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceStrumNeck" xml:space="preserve">
+    <value>Strum neck</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceBlockChordsLane" xml:space="preserve">
+    <value>Block chords lane</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceGenerators" xml:space="preserve">
+    <value>Generators</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceNoteFields" xml:space="preserve">
+    <value>Note fields</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceMidiMixer" xml:space="preserve">
+    <value>MIDI Mixer</value>
+    <comment>Documented shortcut location. MIDI Mixer is a pane name.</comment>
+  </data>
+  <data name="ShortcutPlaceTrackSetup" xml:space="preserve">
+    <value>Track setup</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
   <data name="ShortcutNoteFootswitch" xml:space="preserve">
     <value>F7 and F8 step through the setlist, so they can't run another command.</value>
     <comment>Shown for F7/F8 without Ctrl, including Shift or Alt.</comment>
@@ -11625,34 +11653,6 @@ Other events it plays: {2}</value>
   </data>
   <data name="ShellClipEditorSlotHint" xml:space="preserve">
     <value>Open a clip to edit it.</value>
-  <data name="ShortcutPlaceStrumCurve" xml:space="preserve">
-    <value>Strum curve</value>
-    <comment>Documented shortcut location.</comment>
-  </data>
-  <data name="ShortcutPlaceStrumNeck" xml:space="preserve">
-    <value>Strum neck</value>
-    <comment>Documented shortcut location.</comment>
-  </data>
-  <data name="ShortcutPlaceBlockChordsLane" xml:space="preserve">
-    <value>Block chords lane</value>
-    <comment>Documented shortcut location.</comment>
-  </data>
-  <data name="ShortcutPlaceGenerators" xml:space="preserve">
-    <value>Generators</value>
-    <comment>Documented shortcut location.</comment>
-  </data>
-  <data name="ShortcutPlaceNoteFields" xml:space="preserve">
-    <value>Note fields</value>
-    <comment>Documented shortcut location.</comment>
-  </data>
-  <data name="ShortcutPlaceMidiMixer" xml:space="preserve">
-    <value>MIDI Mixer</value>
-    <comment>Documented shortcut location. MIDI Mixer is a pane name.</comment>
-  </data>
-  <data name="ShortcutPlaceTrackSetup" xml:space="preserve">
-    <value>Track setup</value>
-    <comment>Documented shortcut location.</comment>
-  </data>
     <comment>Shown in an empty editor area restored from a pane layout.</comment>
   </data>
   <data name="ShellToolbarTitle" xml:space="preserve">

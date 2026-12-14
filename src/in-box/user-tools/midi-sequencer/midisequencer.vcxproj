@@ -314,8 +314,8 @@
     <ClInclude Include="PixelSnap.h" />
     <ClInclude Include="..\app-components\midi-app-shared\FrameTicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
-    <ClInclude Include="SequenceProvenance.h" />
     <ClInclude Include="..\app-components\midi-app-shared\LfoWave.h" />
+    <ClInclude Include="SequenceProvenance.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="ThemePalette.h" />
@@ -440,10 +440,10 @@
     <ClCompile Include="..\app-components\midi-app-shared\ChordTheory.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="ArrangeRendererHarmony.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\LfoWave.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="ArrangeRendererHarmony.cpp" />
     <ClCompile Include="ArrangeRendererMeter.cpp" />
     <ClCompile Include="MainWindowMeterRow.cpp" />
     <ClCompile Include="MainWindowAutoSave.cpp" />
@@ -490,8 +490,8 @@
     </ClCompile>
     <ClCompile Include="MainWindowArrange.cpp" />
     <ClCompile Include="MainWindowAutomation.cpp" />
-    <ClCompile Include="MainWindowClock.cpp" />
     <ClCompile Include="MainWindowLaneShapes.cpp" />
+    <ClCompile Include="MainWindowClock.cpp" />
     <ClCompile Include="MainWindowSettingsStatePages.cpp" />
     <ClCompile Include="MainWindowPageSettings.cpp" />
     <ClCompile Include="MainWindowDocument.cpp" />
@@ -831,14 +831,14 @@
     <ClCompile Include="SequenceEdits.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="LaneShapes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="SequenceModel.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SequencePattern.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-    <ClCompile Include="LaneShapes.cpp">
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-    </ClCompile>
     </ClCompile>
     <ClCompile Include="SequenceGenerator.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
