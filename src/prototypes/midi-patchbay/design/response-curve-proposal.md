@@ -236,7 +236,7 @@ Phases 1 to 5 and the patch guide are built in MIDI Patchbay, and phase 7's user
 
 - **Engine and file.** `midi-app-shared\ResponseCurve.h`, the step in `midi-patchbay\ResponseCurveStep.h`, 20 tests, and the patch guide with its checker.
 - **Editor.** The shared graph control (`CurveGraph.h`), the inspector editor, the dialog, the curve list, the scope card, the point card, the points table, Start from&hellip;, handles, Show what I play, Learn.
-- **Card.** A small copy of the curve in the corner of the step's card. The palette tile and the card badge use a wave character (&#x223F;) where the comps draw a small curve.
+- **Card.** A small copy of the curve in the corner of the step's card. The palette tile and the card badge use a wave character (&#x301C;) where the comps draw a small curve.
 - **Where it differs from the comps.**
   - The scope picker for notes is a range, one note, or a list typed as numbers (such as 36, 38, 42-46) with **Learn**, rather than the comp's piano keyboard. White keys and black keys are choices.
   - **Snap**, **Show the other curves** and **Show what I play** are not saved in the patch. They return to their defaults each time the editor opens.

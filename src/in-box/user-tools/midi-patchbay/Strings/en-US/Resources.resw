@@ -6206,7 +6206,7 @@
     <value>Curve</value>
   </data>
   <data name="BlockBadgeResponseCurve" xml:space="preserve">
-    <value>∿</value>
+    <value>〜</value>
   </data>
   <data name="BlockHintResponseCurve" xml:space="preserve">
     <value>Draw how a value changes: soft notes louder, a gentler pedal, a smaller range. Add points to shape the curve.</value>

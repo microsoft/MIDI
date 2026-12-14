@@ -552,6 +552,12 @@ namespace midipatchbay
     {
         auto body = Column(10);
 
+        // As wide as the graph and its legend, so the hint wraps under it and the right side keeps the room.
+        if (IsDialog())
+        {
+            body.Width(350.0);
+        }
+
         // The curve's name, and where its starting shapes are.
         {
             controls::Grid header{};
