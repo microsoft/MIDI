@@ -54,6 +54,16 @@ namespace midisequencer
             return messageType == 0x2 || messageType == 0x4;
         }
 
+        // A note still sounding where the loop goes round, or where a launch takes over, ends
+        // there, and a step lock that would be put back later is put back there too, so it can't
+        // land after the next pass sets it again. A lock is always set inside the window, before
+        // that point, so only its restore moves.
+        int64_t PlayedTick(_In_ RenderedMessage const& message, _In_ int64_t clampOffsAt) noexcept
+        {
+            auto const ends = message.Kind == RenderedKind::NoteOff || message.Origin == RenderedOrigin::PatternStepLock;
+            return ends ? std::min(message.Tick, clampOffsAt) : message.Tick;
+        }
+
         bool SameTimeCodeOutputs(_In_ std::vector<TimeCodeOutput> const& a, _In_ std::vector<TimeCodeOutput> const& b) noexcept
         {
             return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](TimeCodeOutput const& x, TimeCodeOutput const& y)
@@ -1087,7 +1097,7 @@ namespace midisequencer
                     {
                         if (message.Arpeggiated && m_arpeggiated.size() < MaximumArpeggiated)
                         {
-                            auto const at = message.Kind == RenderedKind::NoteOff ? std::min(message.Tick, clampOffsAt) : message.Tick;
+                            auto const at = PlayedTick(message, clampOffsAt);
                             m_arpeggiated.push_back(ArpeggiatedNote{ track.Id, TimestampAtTick(at), message.Words, message.WordCount });
                         }
                         else if (!message.Arpeggiated && state.Mode == TrackPlayMode::Clip && m_recorded.contains(track.Id) &&
@@ -1099,7 +1109,7 @@ namespace midisequencer
 
                             if (type == 0x2 || type == 0x4)
                             {
-                                auto const at = message.Kind == RenderedKind::NoteOff ? std::min(message.Tick, clampOffsAt) : message.Tick;
+                                auto const at = PlayedTick(message, clampOffsAt);
                                 m_played.push_back(ArpeggiatedNote{ track.Id, TimestampAtTick(at), message.Words, message.WordCount });
                             }
                         }
@@ -1313,11 +1323,7 @@ namespace midisequencer
 
         for (auto& message : messages)
         {
-            // A note still sounding where the loop goes round, or where a launch takes over, ends there.
-            if (message.Kind == RenderedKind::NoteOff && message.Tick > clampOffsAt)
-            {
-                message.Tick = clampOffsAt;
-            }
+            message.Tick = PlayedTick(message, clampOffsAt);
 
             ApplyDestination(track.Destination, message.Words, message.WordCount);
 

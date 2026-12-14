@@ -136,7 +136,7 @@ namespace winrt::midisequencer::implementation
         {
             return a.Mode == b.Mode && a.StepCount == b.StepCount && a.StepTicks == b.StepTicks && a.Swing == b.Swing &&
                 a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && seq::SamePatternTiming(a, b) && seq::SamePatternDynamics(a, b) &&
-                seq::SamePatternSlide(a, b) && seq::SamePatternEvents(a, b) && SameSteps(a.Lanes, b.Lanes);
+                seq::SamePatternSlide(a, b) && seq::SamePatternEvents(a, b) && a.LockRestores == b.LockRestores && SameSteps(a.Lanes, b.Lanes);
         }
 
         controls::TextBlock SmallText(winrt::hstring const& text, media::Brush const& brush)
@@ -661,6 +661,9 @@ namespace winrt::midisequencer::implementation
 
                 section(slide, 10);
             }
+
+            // Controller values for this step only.
+            AddStepLockSettings(pattern, *step, section, stepEdit);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected step.")
     }

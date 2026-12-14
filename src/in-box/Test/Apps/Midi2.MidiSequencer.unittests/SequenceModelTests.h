@@ -47,6 +47,7 @@ public:
     TEST_METHOD(ANewerFileIsFlagged);
     TEST_METHOD(EventLanesNeedTheirOwnFileVersion);
     TEST_METHOD(LyricStreamsNeedTheirOwnFileVersion);
+    TEST_METHOD(StepLocksNeedTheirOwnFileVersion);
     TEST_METHOD(ADamagedPackIsRecognizedFromItsFirstBytes);
     TEST_METHOD(TrackScriptConversionKeepsTheOriginalAndRoundTripsExactBytes);
     TEST_METHOD(RecompressedSongNeedsConsentAndReviewsEvenUnchangedScripts);

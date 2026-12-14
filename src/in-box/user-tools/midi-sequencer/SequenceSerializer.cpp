@@ -19,6 +19,7 @@
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
 #include "SequencePatternEvents.h"
+#include "SequencePatternLocks.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
@@ -319,6 +320,16 @@ namespace midisequencer
         constexpr wchar_t KeyAccentRowAmount[] = L"accentRowAmount";
         constexpr wchar_t KeyFillEvery[] = L"fillEvery";
         constexpr wchar_t KeyAccentRow[] = L"accentRow";
+
+        // Step locks (SequencePatternLocks.h). Only written when a step or a pattern has them.
+        // A step's are [target, number, value]; a pattern's "Restore to" values are [controller, value].
+        constexpr wchar_t KeyLocks[] = L"locks";
+        constexpr wchar_t KeyLockRestores[] = L"lockRestores";
+        constexpr std::array<std::pair<LaneTarget, wchar_t const*>, 3> StepLockTargetNames{ {
+            { LaneTarget::Controller, L"controller" },
+            { LaneTarget::Registered, L"perNoteRegistered" },
+            { LaneTarget::Assignable, L"perNoteAssignable" },
+        } };
 
         // Melodic pattern slides (SequencePatternSlide.h). Only what isn't the default is written.
         constexpr wchar_t KeySlideStyle[] = L"slideStyle";
@@ -1124,8 +1135,51 @@ namespace midisequencer
             step.Of = static_cast<uint8_t>(of);
         }
 
+        // ["controller", 74, value], ["perNoteRegistered", 74, value] or ["perNoteAssignable", 3, value].
+        // False when it isn't a lock this version knows, or the step has no room for it.
+        bool ReadStepLock(_In_ mjson::IJsonValue const& value, _Inout_ PatternStep& step)
+        {
+            if (!IsType(value, mjson::JsonValueType::Array))
+            {
+                return false;
+            }
+
+            auto const fields = value.GetArray();
+
+            if (fields.Size() < 3 || !IsType(fields.GetAt(0), mjson::JsonValueType::String) ||
+                !IsType(fields.GetAt(1), mjson::JsonValueType::Number) || !IsType(fields.GetAt(2), mjson::JsonValueType::Number))
+            {
+                return false;
+            }
+
+            auto const targetText = std::wstring{ fields.GetAt(0).GetString() };
+            auto const target = std::find_if(StepLockTargetNames.begin(), StepLockTargetNames.end(),
+                [&targetText](auto const& entry) { return targetText == entry.second; });
+            auto const number = fields.GetAt(1).GetNumber();
+            auto const raw = fields.GetAt(2).GetNumber();
+
+            if (target == StepLockTargetNames.end() || !std::isfinite(number) || !std::isfinite(raw) || number < 0 ||
+                number > (target->first == LaneTarget::Controller ? 127.0 : 255.0))
+            {
+                return false;
+            }
+
+            StepLock lock{};
+            lock.Target = target->first;
+            lock.Number = static_cast<uint8_t>(number);
+            lock.Value = static_cast<uint32_t>(std::clamp(std::round(raw), 0.0, 4294967295.0));
+
+            // The first of a target and number wins, as it does for a key.
+            if (FindStepLock(step, lock.Target, lock.Number) != nullptr)
+            {
+                return false;
+            }
+
+            return SetStepLock(step, lock);
+        }
+
         // [index, velocity] or [index, velocity, { options }].
-        bool ReadPatternStep(_In_ ReadContext const& context, _In_ mjson::IJsonValue const& value, _In_ uint8_t laneNote, _Out_ PatternStep& step)
+        bool ReadPatternStep(_Inout_ ReadContext& context, _In_ mjson::IJsonValue const& value, _In_ uint8_t laneNote, _Out_ PatternStep& step)
         {
             step = PatternStep{};
             step.Note = laneNote;
@@ -1180,6 +1234,18 @@ namespace midisequencer
                 step.Grace = static_cast<StepGrace>(NameIndex(GraceNames, ReadRawString(options, KeyGrace), 0));
                 step.Timing = static_cast<RatchetTiming>(NameIndex(RatchetTimingNames, ReadRawString(options, KeyRatchetTiming), 0));
                 step.Ghost = ReadBool(options, KeyGhost, false) && !step.Accent;
+
+                // A lock this version can't read, or past the most a step keeps, is skipped.
+                if (auto const locks = ReadArray(options, KeyLocks); locks != nullptr)
+                {
+                    for (auto const& entry : locks)
+                    {
+                        if (!ReadStepLock(entry, step))
+                        {
+                            ++context.Skipped;
+                        }
+                    }
+                }
             }
 
             return true;
@@ -1439,9 +1505,32 @@ namespace midisequencer
 
             ReadEventLanes(context, object, pattern);
 
+            // [controller, value] pairs. Anything else is skipped.
+            if (auto const restores = ReadArray(object, KeyLockRestores); restores != nullptr)
+            {
+                for (auto const& entry : restores)
+                {
+                    auto const fields = IsType(entry, mjson::JsonValueType::Array) ? entry.GetArray() : nullptr;
+                    auto const valid = fields != nullptr && fields.Size() >= 2 && pattern.LockRestores.size() < 128 &&
+                        IsType(fields.GetAt(0), mjson::JsonValueType::Number) && IsType(fields.GetAt(1), mjson::JsonValueType::Number);
+                    auto const controller = valid ? fields.GetAt(0).GetNumber() : -1.0;
+                    auto const raw = valid ? fields.GetAt(1).GetNumber() : -1.0;
+
+                    if (!std::isfinite(controller) || !std::isfinite(raw) || controller < 0 || controller > 127 || raw < 0)
+                    {
+                        ++context.Skipped;
+                        continue;
+                    }
+
+                    pattern.LockRestores.push_back(LockRestore{ static_cast<uint8_t>(controller),
+                        static_cast<uint32_t>(std::min(std::round(raw), 4294967295.0)) });
+                }
+            }
+
             pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes, KeyEventLanes,
                 KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeySwingEvery, KeyGraceMs, KeyGraceVelocity, KeyGroove, KeyGrooveAmount,
-                KeyGrooveClip, KeyGhostVelocity, KeyAccentAmount, KeyAccentRowAmount, KeyFillEvery, KeyAccentRow, KeySlideStyle, KeySlideMs, KeySlideBendRange });
+                KeyGrooveClip, KeyGhostVelocity, KeyAccentAmount, KeyAccentRowAmount, KeyFillEvery, KeyAccentRow, KeySlideStyle, KeySlideMs, KeySlideBendRange,
+                KeyLockRestores });
             return pattern;
         }
 
@@ -2683,6 +2772,29 @@ namespace midisequencer
             if (step.Timing != RatchetTiming::Even) members.Text(KeyRatchetTiming, RatchetTimingNames[std::min<size_t>(static_cast<size_t>(step.Timing), RatchetTimingNames.size() - 1)]);
             if (step.Ghost && !step.Accent) members.Bool(KeyGhost, true);
 
+            if (step.LockCount > 0)
+            {
+                std::wstring locks{ L"[" };
+
+                for (size_t i = 0; i < step.LockCount && i < step.Locks.size(); ++i)
+                {
+                    auto const& lock = step.Locks[i];
+                    auto const name = std::find_if(StepLockTargetNames.begin(), StepLockTargetNames.end(),
+                        [&lock](auto const& entry) { return entry.first == lock.Target; });
+
+                    locks += i == 0 ? L"[" : L", [";
+                    AppendQuoted(locks, name != StepLockTargetNames.end() ? name->second : StepLockTargetNames.front().second);
+                    locks += L", ";
+                    AppendInteger(locks, lock.Number);
+                    locks += L", ";
+                    AppendInteger(locks, lock.Value);
+                    locks += L"]";
+                }
+
+                locks += L"]";
+                members.Raw(KeyLocks, locks);
+            }
+
             members.Close();
 
             if (options != L"{}")
@@ -2910,6 +3022,23 @@ namespace midisequencer
             if (!pattern.EventLanes.empty())
             {
                 WriteEventLanes(members, out, pattern.EventLanes, depth);
+            }
+
+            if (!pattern.LockRestores.empty())
+            {
+                std::wstring restores{ L"[" };
+
+                for (size_t i = 0; i < pattern.LockRestores.size(); ++i)
+                {
+                    restores += i == 0 ? L" [" : L", [";
+                    AppendInteger(restores, pattern.LockRestores[i].Controller);
+                    restores += L", ";
+                    AppendInteger(restores, pattern.LockRestores[i].Value);
+                    restores += L"]";
+                }
+
+                restores += L" ]";
+                members.Raw(KeyLockRestores, restores);
             }
 
             members.Unknown(pattern.Unknown);

@@ -283,6 +283,7 @@
     <ClInclude Include="SequencePatternTiming.h" />
     <ClInclude Include="SequencePatternDynamics.h" />
     <ClInclude Include="SequencePatternEvents.h" />
+    <ClInclude Include="SequencePatternLocks.h" />
     <ClInclude Include="SequencePatternSlide.h" />
     <ClInclude Include="NoteSpelling.h" />
     <ClInclude Include="VelocityValues.h" />
@@ -615,7 +616,11 @@
     <ClCompile Include="SequencePatternEvents.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="SequencePatternLocks.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MainWindowPatternDynamics.cpp" />
+    <ClCompile Include="MainWindowPatternLocks.cpp" />
     <ClCompile Include="SequencePatternSlide.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

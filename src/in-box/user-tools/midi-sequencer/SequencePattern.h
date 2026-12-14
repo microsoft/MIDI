@@ -97,7 +97,11 @@ namespace midisequencer
     // before it moves. With addEvent, a melodic pattern's slide messages (SequencePatternSlide.h)
     // inside the window come out too, in time order, before the notes; one at a note's tick goes
     // before its note on. With fill, Fill and Not fill read every pass as a fill pass (the Fill
-    // performance effect, design section 74).
+    // performance effect, design section 74). With addLock, the steps' locks (SequencePatternLocks.h)
+    // come out too, in time order: a channel lock with its step's first hit inside the window and
+    // its restore after the step's last hit ends, even past the window, and a per-note lock before
+    // each hit inside the window. midi2 says whether the destination speaks MIDI 2.0, which decides
+    // how a per-note lock is sent.
     void ForEachPatternNote(
         _In_ Clip const& clip,
         _In_ int64_t passStart,
@@ -109,7 +113,9 @@ namespace midisequencer
         _In_ std::function<void(Note const&)> const& add,
         _In_opt_ HumanizeContext const* humanize = nullptr,
         _In_opt_ std::function<void(ClipEvent const&)> const* addEvent = nullptr,
-        _In_ bool fill = false);
+        _In_ bool fill = false,
+        _In_opt_ std::function<void(ClipEvent const&)> const* addLock = nullptr,
+        _In_ bool midi2 = true);
 
     // The distinct pitches each written melodic step plays on this pass, indexed by step. A
     // ratchet can cross a key change. A rest, skipped step or step past the placement is empty.

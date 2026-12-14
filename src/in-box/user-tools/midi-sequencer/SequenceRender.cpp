@@ -330,7 +330,13 @@ namespace midisequencer
                     Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount);
                 };
 
-                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent, options.Fill);
+                // A step's locks, tagged so they sort after the event lanes' steps at their tick.
+                std::function<void(ClipEvent const&)> const addLock = [&](ClipEvent const& event)
+                {
+                    Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount, RenderedOrigin::PatternStepLock);
+                };
+
+                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent, options.Fill, &addLock, options.Midi2);
 
                 // The pattern's event lanes send their own messages, tagged so chase leaves them
                 // out and so they sort after the other messages at their tick.

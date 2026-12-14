@@ -818,6 +818,13 @@
             _In_ std::function<void(xaml::UIElement const&, double)> const& section,
             _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
 
+        // ---- step locks (MainWindowPatternLocks.cpp) ----
+        void AddStepLockSettings(
+            _In_ seq::PatternSettings const& pattern,
+            _In_ seq::PatternStep const& step,
+            _In_ std::function<void(xaml::UIElement const&, double)> const& section,
+            _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
+
         void AddLaneEditingItems(_In_ controls::MenuFlyout const& menu, _In_ size_t lane);
 
         void EditPatternLane(_In_ std::wstring const& laneId, _In_ std::wstring const& name, _In_ std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept;

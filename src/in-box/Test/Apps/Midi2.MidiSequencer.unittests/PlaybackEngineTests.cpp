@@ -14,6 +14,7 @@
 #include "SequenceEdits.h"
 #include "SequencePattern.h"
 #include "SequencePatternEvents.h"
+#include "SequencePatternLocks.h"
 
 #include <windows.h>
 
@@ -1452,6 +1453,86 @@ void PlaybackEngineTests::ANoteHeldOverTheLoopEndEndsThere()
 
     VERIFY_IS_TRUE(firstOff != sent.end());
     VERIFY_ARE_EQUAL(At(Bar), firstOff->Timestamp);
+}
+
+void PlaybackEngineTests::AStepLockHeldOverTheLoopEndIsPutBackThere()
+{
+    // The kick's eighth step locks the filter and lasts two steps, so it ends past a half-bar loop.
+    // The pattern and the clip go on past it, so only the loop going round can end it early.
+    constexpr int64_t Step = Bar / 16;
+
+    StepLock lock{};
+    lock.Target = LaneTarget::Controller;
+    lock.Number = 74;
+    lock.Value = 0x20000000;
+
+    PatternStep locked{};
+    locked.Index = 7;
+    locked.Length = 200;
+    VERIFY_IS_TRUE(SetStepLock(locked, lock));
+
+    auto pattern = MakeDrumPattern();
+
+    for (auto& lane : pattern.Lanes)
+    {
+        lane.Steps.clear();
+    }
+
+    pattern.Lanes[0].Steps = { locked };
+
+    Clip clip{};
+    clip.Id = L"c-beat";
+    clip.Kind = ClipKind::Pattern;
+    clip.Pattern = pattern;
+
+    auto track = MakeTrack(L"t-drums", L"Drums", L"c-beat");
+    track.Timeline = { Placement{ L"c-beat", 0, Bar * 2 } };
+
+    Sequence sequence{};
+    sequence.Tempo = { TempoPoint{ 0, 120.0, false } };
+    sequence.Clips = { clip };
+    sequence.Tracks = { track };
+    NormalizeSequence(sequence);
+
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(sequence));
+
+    EngineSettings settings{};
+    settings.LoopEnabled = true;
+    settings.LoopStart = 0;
+    settings.LoopEnd = Bar / 2;
+    f.Engine.SetSettings(settings);
+
+    f.Engine.Play(0);
+    RunUntil(f, At(Bar + Bar / 4));
+
+    // The filter's Control Changes, in the order they went out, with 7-bit values: 16 is the lock
+    // and 64, the middle, is what it goes back to.
+    std::vector<std::pair<uint64_t, uint32_t>> filter{};
+
+    for (auto const& message : f.Output.All())
+    {
+        auto const type = message.Words[0] >> 28;
+        auto const status = (message.Words[0] >> 20) & 0x0F;
+        auto const controller = (message.Words[0] >> 8) & 0x7F;
+
+        if ((type == 0x4 || type == 0x2) && status == 0xB && controller == 74)
+        {
+            filter.emplace_back(message.Timestamp, type == 0x4 ? message.Words[1] >> 25 : message.Words[0] & 0x7F);
+        }
+    }
+
+    // Each pass sets it at the eighth step and puts it back where the loop goes round, before the
+    // next pass sets it again, rather than a step into that pass.
+    VERIFY_IS_TRUE(filter.size() >= 4);
+    VERIFY_ARE_EQUAL(At(Bar / 2 - Step), filter[0].first);
+    VERIFY_ARE_EQUAL(16u, filter[0].second);
+    VERIFY_ARE_EQUAL(At(Bar / 2), filter[1].first);
+    VERIFY_ARE_EQUAL(64u, filter[1].second);
+    VERIFY_ARE_EQUAL(At(Bar - Step), filter[2].first);
+    VERIFY_ARE_EQUAL(16u, filter[2].second);
+    VERIFY_ARE_EQUAL(At(Bar), filter[3].first);
+    VERIFY_ARE_EQUAL(64u, filter[3].second);
 }
 
 void PlaybackEngineTests::ALaunchedClipStartsAtTheNextBar()

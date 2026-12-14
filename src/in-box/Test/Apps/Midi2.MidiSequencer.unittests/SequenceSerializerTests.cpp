@@ -9,6 +9,8 @@
 #include "SequenceTestData.h"
 
 #include "SequenceEdits.h"
+#include "SequencePattern.h"
+#include "SequencePatternLocks.h"
 #include "SequenceSerializer.h"
 #include "SequencePack.h"
 #include "MidiAppFileIo.h"
@@ -281,6 +283,94 @@ void SequenceSerializerTests::EventLanesNeedTheirOwnFileVersion()
 
     ReadOrFail(std::format(L"{{ \"fileVersion\": {}, \"tracks\": [] }}", MaximumReadableFileVersion + 1), &result);
     VERIFY_IS_TRUE(result.FromNewerVersion);
+}
+
+void SequenceSerializerTests::StepLocksNeedTheirOwnFileVersion()
+{
+    SequenceReadResult result{};
+
+    Sequence song{};
+    song.Tempo = { TempoPoint{ 0, 120.0, false } };
+
+    Clip clip{};
+    clip.Id = L"c-p";
+    clip.Kind = ClipKind::Pattern;
+    clip.Name = L"Beat";
+    clip.Length = TicksPerQuarterNote * 4;
+    clip.Pattern = MakeDrumPattern();
+    clip.Pattern->Lanes[0].Steps.resize(2);
+    clip.Pattern->Lanes[0].Steps[0].Index = 0;
+    clip.Pattern->Lanes[0].Steps[1].Index = 4;
+    song.Clips = { clip };
+
+    Track track{};
+    track.Id = L"t-1";
+    track.Name = L"Drums";
+    track.Timeline = { Placement{ L"c-p", 0, clip.Length } };
+    song.Tracks = { track };
+    NormalizeSequence(song);
+
+    // A pattern without locks is written exactly as before, at version 1.
+    auto const plain = WriteSequenceJson(song);
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(song));
+    VERIFY_IS_TRUE(Contains(plain, L"\"fileVersion\": 1"));
+    VERIFY_IS_FALSE(Contains(plain, L"\"locks\""));
+    VERIFY_IS_FALSE(Contains(plain, L"\"lockRestores\""));
+
+    // A lock needs version 6, and only the step with it changes.
+    auto& step = song.Clips[0].Pattern->Lanes[0].Steps[0];
+    VERIFY_IS_TRUE(SetStepLock(step, StepLock{ LaneTarget::Controller, 74, 0x40000000 }));
+    VERIFY_IS_TRUE(SetStepLock(step, StepLock{ LaneTarget::Controller, 71, 0x50000000 }));
+    VERIFY_IS_TRUE(SetStepLock(step, StepLock{ LaneTarget::Registered, 3, 0x12345678 }));
+    VERIFY_IS_TRUE(SetStepLock(step, StepLock{ LaneTarget::Assignable, 9, 0x01020304 }));
+    VERIFY_IS_FALSE(SetStepLock(step, StepLock{ LaneTarget::Controller, 1, 1 }));
+    VERIFY_IS_FALSE(SetStepLock(step, StepLock{ LaneTarget::PitchBend, 0, 1 }));
+    SetLockRestore(*song.Clips[0].Pattern, 74, 0x20000000);
+
+    VERIFY_ARE_EQUAL(PatternStepLocksFileVersion, MinimumFileVersion(song));
+    VERIFY_ARE_EQUAL(uint32_t{ 6 }, PatternStepLocksFileVersion);
+
+    auto const written = WriteSequenceJson(song);
+    VERIFY_IS_TRUE(Contains(written, L"\"fileVersion\": 6"));
+    VERIFY_IS_TRUE(Contains(written, L"[\"controller\", 74, 1073741824]"));
+    VERIFY_IS_TRUE(Contains(written, L"[\"perNoteRegistered\", 3, 305419896]"));
+    VERIFY_IS_TRUE(Contains(written, L"[\"perNoteAssignable\", 9, 16909060]"));
+    VERIFY_IS_TRUE(Contains(written, L"\"lockRestores\""));
+
+    // It comes back as it went out.
+    auto const again = ReadOrFail(written, &result);
+    VERIFY_IS_FALSE(result.FromNewerVersion);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, result.SkippedItems);
+    VERIFY_IS_TRUE(again.Clips[0].Pattern->Lanes[0].Steps == song.Clips[0].Pattern->Lanes[0].Steps);
+    VERIFY_IS_TRUE(again.Clips[0].Pattern->LockRestores == song.Clips[0].Pattern->LockRestores);
+    VERIFY_ARE_EQUAL(written, WriteSequenceJson(again));
+
+    // A lock this build can't read, or past the most a step keeps, is skipped and counted.
+    auto damaged = written;
+    std::wstring const first{ L"[\"controller\", 74, 1073741824]" };
+    damaged.replace(damaged.find(first), first.size(), first + L", [\"controller\", 1, 5], [\"futureTarget\", 2, 5], [\"controller\", 300, 5]");
+
+    auto const read = ReadOrFail(damaged, &result);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, result.SkippedItems);
+
+    auto const& locked = read.Clips[0].Pattern->Lanes[0].Steps[0];
+    VERIFY_ARE_EQUAL(uint8_t{ 4 }, locked.LockCount);
+    VERIFY_IS_NOT_NULL(FindStepLock(locked, LaneTarget::Controller, 1));
+    VERIFY_IS_NULL(FindStepLock(locked, LaneTarget::Assignable, 9));
+
+    // A "Restore to" value alone still needs 6. Without either, the file is as it was.
+    auto restoreOnly = song;
+    restoreOnly.Clips[0].Pattern->Lanes[0].Steps[0].Locks = {};
+    restoreOnly.Clips[0].Pattern->Lanes[0].Steps[0].LockCount = 0;
+    VERIFY_ARE_EQUAL(PatternStepLocksFileVersion, MinimumFileVersion(restoreOnly));
+
+    VERIFY_IS_TRUE(RemoveStepLock(step, LaneTarget::Controller, 74));
+    VERIFY_IS_TRUE(RemoveStepLock(step, LaneTarget::Controller, 71));
+    VERIFY_IS_TRUE(RemoveStepLock(step, LaneTarget::Registered, 3));
+    VERIFY_IS_TRUE(RemoveStepLock(step, LaneTarget::Assignable, 9));
+    SetLockRestore(*song.Clips[0].Pattern, 74, DefaultLockRestore(74));
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(song));
+    VERIFY_ARE_EQUAL(plain, WriteSequenceJson(song));
 }
 
 void SequenceSerializerTests::LyricStreamsNeedTheirOwnFileVersion()

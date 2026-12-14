@@ -280,6 +280,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternEvents.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternLocks.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternSlide.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteFieldText.h" />
@@ -536,6 +537,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternEvents.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternLocks.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternSlide.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteFieldText.cpp" />

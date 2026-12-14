@@ -7808,6 +7808,72 @@ Other events it plays: {2}</value>
   <data name="PatternGraceDrag" xml:space="preserve">
     <value>Drag (two grace hits)</value>
   </data>
+  <data name="PatternLocks" xml:space="preserve">
+    <value>Locks</value>
+  </data>
+  <data name="PatternLocksHelp" xml:space="preserve">
+    <value>A lock sets a controller for this step only. It's sent just before the note, and the controller goes back afterward unless the next step that plays locks it too. A step that doesn't play sends no locks.</value>
+  </data>
+  <data name="PatternLockFormat" xml:space="preserve">
+    <value>Lock {0}</value>
+  </data>
+  <data name="PatternLockKindHelp" xml:space="preserve">
+    <value>What the lock changes. A channel controller changes the whole channel until it goes back. A per-note controller changes just this note on a MIDI 2.0 device, and needs nothing put back.</value>
+  </data>
+  <data name="PatternLockKindController" xml:space="preserve">
+    <value>Channel controller</value>
+  </data>
+  <data name="PatternLockKindRegistered" xml:space="preserve">
+    <value>Per-note controller, just this note (MIDI 2.0)</value>
+  </data>
+  <data name="PatternLockKindAssignable" xml:space="preserve">
+    <value>Assignable per-note controller, just this note (MIDI 2.0)</value>
+  </data>
+  <data name="PatternLockController" xml:space="preserve">
+    <value>Controller number</value>
+  </data>
+  <data name="PatternLockPerNoteNumber" xml:space="preserve">
+    <value>Per-note controller number</value>
+  </data>
+  <data name="PatternLockValue" xml:space="preserve">
+    <value>Value (%)</value>
+  </data>
+  <data name="PatternLockMidi1FallbackFormat" xml:space="preserve">
+    <value>On a MIDI 1.0 device this is sent as controller {0} for the whole channel.</value>
+  </data>
+  <data name="PatternLockMidi1LeftOut" xml:space="preserve">
+    <value>MIDI 1.0 has no way to say this, so a MIDI 1.0 device doesn't get it.</value>
+  </data>
+  <data name="PatternLockRestoreFormat" xml:space="preserve">
+    <value>Afterward, controller {0} goes back to (%)</value>
+  </data>
+  <data name="PatternLockRestoreHelp" xml:space="preserve">
+    <value>Used when the pattern has no event lane for this controller. With one, the controller goes back to the lane's value at that moment. This setting is for the whole pattern.</value>
+  </data>
+  <data name="PatternLockRemove" xml:space="preserve">
+    <value>Remove lock</value>
+  </data>
+  <data name="PatternLockRemoveNameFormat" xml:space="preserve">
+    <value>Remove lock {0}</value>
+  </data>
+  <data name="PatternLockAdd" xml:space="preserve">
+    <value>Add lock</value>
+  </data>
+  <data name="PatternLockAddHelpFormat" xml:space="preserve">
+    <value>Adds a controller value for this step only. A step holds at most {0} locks.</value>
+  </data>
+  <data name="UndoAddStepLock" xml:space="preserve">
+    <value>Add lock</value>
+  </data>
+  <data name="UndoStepLock" xml:space="preserve">
+    <value>Change lock</value>
+  </data>
+  <data name="UndoRemoveStepLock" xml:space="preserve">
+    <value>Remove lock</value>
+  </data>
+  <data name="UndoLockRestore" xml:space="preserve">
+    <value>Change where a lock goes back to</value>
+  </data>
   <data name="PatternNudgeHelp" xml:space="preserve">
     <value>Ticks early (negative) or late, at most half a step. You can also hold Ctrl and drag the step left or right, or press Ctrl+Left or Ctrl+Right (add Shift for one tick at a time).</value>
   </data>

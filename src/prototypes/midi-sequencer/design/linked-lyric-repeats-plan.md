@@ -30,7 +30,7 @@ Pete confirmed these rules on December 11. They still apply.
 
 ## File format
 
-The next free native file version (6; versions 1 to 5 are taken). A stream without occurrences doesn't need it, so songs that don't use links keep their current version. The reader validates every occurrence: IDs unique, ranges inside the stream, no two occurrences claiming the same ticks, and the counts within `SequenceLimits`. A file that fails is refused with a clear error. The reader never falls back to the written-out copy, which could be stale.
+The next free native file version (7; versions 1 to 6 are taken, and pattern step locks took 6 after this plan was written). A stream without occurrences doesn't need it, so songs that don't use links keep their current version. The reader validates every occurrence: IDs unique, ranges inside the stream, no two occurrences claiming the same ticks, and the counts within `SequenceLimits`. A file that fails is refused with a clear error. The reader never falls back to the written-out copy, which could be stale.
 
 ## Import and export
 
@@ -44,7 +44,7 @@ An earlier prototype built a validated model, a resolver, size budgets and file 
 
 ## Tests
 
-Linked edits in every repeat; inserts inside a run and at its edges; timing edits refused at a repeat's edge; delete with several uses; undo and redo; copy and paste with new IDs; save and reopen at version 6; songs without links staying at their old version; bad and overlapping occurrences refused; budgets over the limit refused; MusicXML repeats, endings and jumps making the right occurrences; every export identical to today's for the same words.
+Linked edits in every repeat; inserts inside a run and at its edges; timing edits refused at a repeat's edge; delete with several uses; undo and redo; copy and paste with new IDs; save and reopen at version 7; songs without links staying at their old version; bad and overlapping occurrences refused; budgets over the limit refused; MusicXML repeats, endings and jumps making the right occurrences; every export identical to today's for the same words.
 
 ## Size
 

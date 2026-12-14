@@ -10,6 +10,7 @@
 #include "SequenceHumanize.h"
 #include "SequencePatternDynamics.h"
 #include "SequencePatternEvents.h"
+#include "SequencePatternLocks.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 
@@ -260,8 +261,11 @@ namespace midisequencer
                 step.Nudge = static_cast<int16_t>(std::clamp<int64_t>(step.Nudge, std::max<int64_t>(-reach, INT16_MIN), std::min<int64_t>(reach, INT16_MAX)));
                 step.Length = std::clamp<uint16_t>(step.Length, 1, MaximumStepLength);
                 step.Note = pattern.Mode == PatternMode::Drums ? lane.Note : static_cast<uint8_t>(step.Note & 0x7F);
+                NormalizeStepLocks(step);
             }
         }
+
+        NormalizeLockRestores(pattern);
     }
 
     _Use_decl_annotations_
@@ -412,7 +416,9 @@ namespace midisequencer
         _In_ Add const& add,
         _In_opt_ HumanizeContext const* humanize,
         _In_opt_ std::function<void(ClipEvent const&)> const* addEvent,
-        _In_ bool fill)
+        _In_ bool fill,
+        _In_opt_ std::function<void(ClipEvent const&)> const* addLock = nullptr,
+        _In_ bool midi2 = true)
     {
         if (!clip.Pattern.has_value())
         {
@@ -464,6 +470,18 @@ namespace midisequencer
         };
 
         std::vector<Hit> hits{};
+
+        // Step locks (SequencePatternLocks.h), only when they're asked for. A restore at a tick
+        // goes before a lock set at the same tick. The list stays empty, and allocates nothing,
+        // for a pattern without locks.
+        struct LockEvent
+        {
+            ClipEvent Event{};
+            bool Restore{ false };
+        };
+
+        auto const withLocks = addLock != nullptr && *addLock;
+        std::vector<LockEvent> lockEvents{};
 
         for (size_t laneIndex = 0; laneIndex < pattern.Lanes.size(); ++laneIndex)
         {
@@ -588,6 +606,35 @@ namespace midisequencer
 
                 auto const graces = step->Grace == StepGrace::Drag ? 2 : step->Grace == StepGrace::Flam ? 1 : 0;
 
+                // A locked step works out all its hits, even ones outside the window, so its
+                // channel locks go out once, with its first hit, and are put back after its last.
+                auto const locked = withLocks && step->LockCount > 0;
+                auto lockOn = INT64_MAX;
+                auto lockOff = INT64_MIN;
+
+                // A per-note lock goes with every hit inside the window, just before its note on.
+                auto const lockHit = [&](Note const& hit)
+                {
+                    lockOn = std::min(lockOn, hit.Tick);
+                    lockOff = std::max(lockOff, std::min(hit.Tick + hit.Length, passEnd));
+
+                    if (hit.Tick < windowStart || hit.Tick >= windowEnd)
+                    {
+                        return;
+                    }
+
+                    for (size_t i = 0; i < std::min<size_t>(step->LockCount, step->Locks.size()); ++i)
+                    {
+                        if (!LockChannelController(step->Locks[i], midi2).has_value())
+                        {
+                            LockEvent lock{};
+                            BuildLockMessage(step->Locks[i], pattern.Channel, hit.Number, lock.Event);
+                            lock.Event.Tick = hit.Tick;
+                            lockEvents.push_back(lock);
+                        }
+                    }
+                };
+
                 for (uint8_t repeat = 0; repeat < count; ++repeat)
                 {
                     auto on = std::max(passStart, base + startOf(repeat));
@@ -607,7 +654,7 @@ namespace midisequencer
                     auto const withGraces = repeat == 0 && graces > 0;
                     auto const bendsIn = bends && repeat == 0 && slidFrom.has_value();
 
-                    if (!withGraces && !human.Moves() && (on >= windowEnd || (on < windowStart && !bendsIn)))
+                    if (!locked && !withGraces && !human.Moves() && (on >= windowEnd || (on < windowStart && !bendsIn)))
                     {
                         continue;
                     }
@@ -636,6 +683,11 @@ namespace midisequencer
                             grace.Velocity = timing.GraceVelocity(played.Velocity);
                             grace.Length = std::max<int64_t>(1, std::min(spacing, played.Length));
 
+                            if (locked && grace.Tick >= passStart)
+                            {
+                                lockHit(grace);
+                            }
+
                             if (grace.Tick >= passStart && grace.Tick >= windowStart && grace.Tick < windowEnd)
                             {
                                 if (slides && !bends)
@@ -649,6 +701,11 @@ namespace midisequencer
                     }
 
                     auto const inWindow = played.Tick >= windowStart && played.Tick < windowEnd;
+
+                    if (locked)
+                    {
+                        lockHit(played);
+                    }
 
                     // Portamento goes with every note on. A bend goes with the step's first hit,
                     // and only the part of it inside the window comes out.
@@ -677,6 +734,76 @@ namespace midisequencer
 
                     hits.push_back(Hit{ into, laneIndex, static_cast<uint8_t>(2 + repeat), step->Index, played });
                 }
+
+                // A channel lock is set once, with the step's first hit, when that's inside the
+                // window, and put back when its last hit ends, as a note off is, even past the
+                // window. It isn't put back when the next step of the lane that plays in this pass
+                // locks the same controller.
+                if (locked && lockOn >= windowStart && lockOn < windowEnd)
+                {
+                    // The next step of the lane in this pass that plays, if any.
+                    PatternStep const* next{ nullptr };
+
+                    for (auto later = local + 1; later < perPass && passStart + later * stepTicks < passEnd; ++later)
+                    {
+                        auto const laterGlobal = pass * static_cast<uint64_t>(perPass) + static_cast<uint64_t>(later);
+                        auto const candidate = FindStep(lane, static_cast<uint16_t>(laterGlobal % laneSteps));
+
+                        if (candidate != nullptr &&
+                            (applyChance ? StepPlaysOnPass(*candidate, clip.Seed, lane.Id, laterGlobal / laneSteps, fillPass(pass), pattern.FillEvery)
+                                : ConditionHolds(*candidate, laterGlobal / laneSteps, fillPass(pass), pattern.FillEvery)))
+                        {
+                            next = candidate;
+                            break;
+                        }
+                    }
+
+                    for (size_t i = 0; i < std::min<size_t>(step->LockCount, step->Locks.size()); ++i)
+                    {
+                        auto const controller = LockChannelController(step->Locks[i], midi2);
+
+                        if (!controller.has_value())
+                        {
+                            continue;
+                        }
+
+                        LockEvent set{};
+                        StepLock channelLock{ LaneTarget::Controller, *controller, step->Locks[i].Value };
+                        BuildLockMessage(channelLock, pattern.Channel, 0, set.Event);
+                        set.Event.Tick = lockOn;
+                        lockEvents.push_back(set);
+
+                        auto held = false;
+
+                        for (size_t j = 0; next != nullptr && j < std::min<size_t>(next->LockCount, next->Locks.size()); ++j)
+                        {
+                            held = held || LockChannelController(next->Locks[j], midi2) == controller;
+                        }
+
+                        if (!held)
+                        {
+                            LockEvent restore{};
+                            restore.Restore = true;
+                            BuildLockRestoreMessage(*controller, pattern.Channel,
+                                LockRestoreAt(clip, timing, passStart, passEnd, pass, fill, *controller, lockOff), restore.Event);
+                            restore.Event.Tick = lockOff;
+                            lockEvents.push_back(restore);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!lockEvents.empty())
+        {
+            std::stable_sort(lockEvents.begin(), lockEvents.end(), [](LockEvent const& a, LockEvent const& b)
+            {
+                return a.Event.Tick != b.Event.Tick ? a.Event.Tick < b.Event.Tick : a.Restore && !b.Restore;
+            });
+
+            for (auto const& lock : lockEvents)
+            {
+                (*addLock)(lock.Event);
             }
         }
 
@@ -704,10 +831,10 @@ namespace midisequencer
     _Use_decl_annotations_
     void ForEachPatternNote(Clip const& clip, int64_t passStart, int64_t passEnd, uint64_t pass, int64_t fromTick, int64_t toTick,
         bool applyChance, std::function<void(Note const&)> const& add, HumanizeContext const* humanize,
-        std::function<void(ClipEvent const&)> const* addEvent, bool fill)
+        std::function<void(ClipEvent const&)> const* addEvent, bool fill, std::function<void(ClipEvent const&)> const* addLock, bool midi2)
     {
         VisitPatternHits(clip, passStart, passEnd, pass, fromTick, toTick, applyChance,
-            [&](uint16_t, Note const& note) { add(note); }, humanize, addEvent, fill);
+            [&](uint16_t, Note const& note) { add(note); }, humanize, addEvent, fill, addLock, midi2);
     }
 
     _Use_decl_annotations_
@@ -871,8 +998,14 @@ namespace midisequencer
         {
             auto const start = static_cast<int64_t>(pass) * passLength;
 
+            // A step's locks go in as events, after the event lanes' at the same tick, as they play.
+            // Like the event lanes, they can't keep a chance, so a step with a chance below 100
+            // still sends its locks in the notes clip.
+            std::vector<ClipEvent> locks{};
+            std::function<void(ClipEvent const&)> const addLock = [&locks](ClipEvent const& event) { locks.push_back(event); };
+
             ForEachPatternNote(pattern, start, start + passLength, pass, start, start + passLength, false,
-                [&notes](Note const& note) { notes.Notes.push_back(note); }, humanize, &addEvent);
+                [&notes](Note const& note) { notes.Notes.push_back(note); }, humanize, &addEvent, false, &addLock);
 
             for (auto event : pattern.Events)
             {
@@ -886,6 +1019,7 @@ namespace midisequencer
             // The event lanes' messages are written out with their chances worked out, since an
             // event can't keep a chance.
             ForEachPatternEvent(pattern, start, start + passLength, pass, start, start + passLength, addEvent, humanize);
+            notes.Events.insert(notes.Events.end(), locks.begin(), locks.end());
         }
 
         // The clip's own lanes went round with each pass, so they're written out once per pass.

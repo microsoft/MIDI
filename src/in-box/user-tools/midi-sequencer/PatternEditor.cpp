@@ -703,6 +703,13 @@ namespace midisequencer
             // Along the bottom, ratchet repeats where they play; bottom left, grace hits; and a
             // mark where a nudge moves the step.
             DrawTimingMarks(ds, x, y, w, h, *step, selected, ink);
+
+            // Bottom right: a small square when the step locks a controller value.
+            if (step->LockCount > 0)
+            {
+                auto const lockY = y + h - (step->Ratchet > 1 ? 13.0f : 8.0f);
+                ds.FillRectangle(x + w - 8.0f, lockY - 2.0f, 4.0f, 4.0f, ink);
+            }
         }
 
         if (playing)

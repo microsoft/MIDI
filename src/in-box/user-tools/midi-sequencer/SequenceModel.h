@@ -54,7 +54,9 @@ namespace midisequencer
     // More than one set of words (LyricsTrack::Streams), or a named main set.
     inline constexpr uint32_t LyricStreamsFileVersion = 4;
     inline constexpr uint32_t StoredNoteCurvesFileVersion = 5;
-    inline constexpr uint32_t MaximumReadableFileVersion = StoredNoteCurvesFileVersion;
+    // Step locks on a pattern's steps (PatternStep::Locks, SequencePatternLocks.h).
+    inline constexpr uint32_t PatternStepLocksFileVersion = 6;
+    inline constexpr uint32_t MaximumReadableFileVersion = PatternStepLocksFileVersion;
 
     // How tall a track's or folder's row can be made (Track::Height), in pixels at 100% scaling.
     // The shortest is one line of the track's name: a compact track.
@@ -303,6 +305,32 @@ namespace midisequencer
         FromClip = 9,       // the feel of another clip
     };
 
+    // A step lock (SequencePatternLocks.h): a controller value for one step only. Kept in a fixed
+    // array on the step, so copying a pattern while it plays allocates nothing for them.
+    inline constexpr uint8_t MaximumStepLocks = 4;
+
+    struct StepLock
+    {
+        // Controller: the channel's controller (Number 0 to 127), sent just before the step's note
+        // on and put back after it. Registered and Assignable: a MIDI 2.0 Registered or Assignable
+        // Per-Note Controller (Number 0 to 255) for just the step's note. Nothing else is a lock.
+        LaneTarget Target{ LaneTarget::Controller };
+        uint8_t Number{ 0 };
+        uint32_t Value{ 0x80000000u };      // 32 bits like a lane point
+
+        bool operator==(StepLock const&) const = default;
+    };
+
+    // What a pattern puts a channel controller back to after a lock, when none of its event lanes
+    // is holding a value for it. Only the ones changed from DefaultLockRestore are kept.
+    struct LockRestore
+    {
+        uint8_t Controller{ 0 };
+        uint32_t Value{ 0 };
+
+        bool operator==(LockRestore const&) const = default;
+    };
+
     // A step that plays. Steps that don't play aren't stored.
     struct PatternStep
     {
@@ -322,6 +350,11 @@ namespace midisequencer
         StepGrace Grace{ StepGrace::None };
         RatchetTiming Timing{ RatchetTiming::Even };
         bool Ghost{ false };                // plays softly (SequencePatternDynamics.h). Never with Accent.
+
+        // The first LockCount are in use, at most one per target and number. The rest stay at
+        // their defaults, so two steps with the same locks compare equal.
+        std::array<StepLock, MaximumStepLocks> Locks{};
+        uint8_t LockCount{ 0 };
 
         bool operator==(PatternStep const&) const = default;
     };
@@ -477,6 +510,10 @@ namespace midisequencer
         // parameters) on their own steps. Absent in a file written before the feature, which is
         // what the note-only path plays; never part of a pattern's notes or note seeds.
         std::vector<PatternEventLane> EventLanes{};
+
+        // Step locks (SequencePatternLocks.h): what each channel controller a lock sets goes back
+        // to, when it isn't DefaultLockRestore. Sorted by controller, one each.
+        std::vector<LockRestore> LockRestores{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };

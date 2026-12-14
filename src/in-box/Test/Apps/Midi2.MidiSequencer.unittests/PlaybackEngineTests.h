@@ -52,6 +52,7 @@ public:
     TEST_METHOD(TheThreadPlaysOnItsOwn);
     TEST_METHOD(TheLoopGoesRoundAtItsEnd);
     TEST_METHOD(ANoteHeldOverTheLoopEndEndsThere);
+    TEST_METHOD(AStepLockHeldOverTheLoopEndIsPutBackThere);
     TEST_METHOD(ALaunchedClipStartsAtTheNextBar);
     TEST_METHOD(ALaunchLightsOnlyItsSlot);
     TEST_METHOD(ALaunchWhileStoppedStartsPlaybackWithTheClip);

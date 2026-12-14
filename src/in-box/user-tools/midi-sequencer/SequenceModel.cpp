@@ -9,6 +9,7 @@
 #include "Lyrics.h"
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
+#include "SequencePatternLocks.h"
 
 #include <algorithm>
 #include <cmath>
@@ -270,9 +271,21 @@ namespace midisequencer
         {
             if (std::any_of(clip.Notes.begin(), clip.Notes.end(), [](Note const& n) { return n.StoredCurves.Data != nullptr; }))
             {
-                return StoredNoteCurvesFileVersion;
+                version = std::max(version, StoredNoteCurvesFileVersion);
+                break;
             }
         }
+
+        auto const usesStepLocks = std::any_of(sequence.Clips.begin(), sequence.Clips.end(), [](Clip const& clip)
+        {
+            return clip.Pattern.has_value() && PatternUsesLocks(*clip.Pattern);
+        });
+
+        if (usesStepLocks)
+        {
+            version = std::max(version, PatternStepLocksFileVersion);
+        }
+
         return version;
     }
 
