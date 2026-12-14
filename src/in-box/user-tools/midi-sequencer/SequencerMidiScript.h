@@ -30,6 +30,16 @@ namespace midisequencer
     enum class ScriptStart { AwaitingApproval, Running, LoadFailed };
     enum class ScriptPlacement { Input, Track };
 
+    struct ScriptCheckResult
+    {
+        bool Passed{};
+        std::wstring Error{};
+    };
+
+    // Permission for this check only; it never consults or changes the live approval list.
+    std::optional<ScriptCheckResult> CheckMidiScript(_In_ MidiScriptSource const& source, _In_ ScriptPlacement placement,
+        _In_ bool allowedForCheck, _In_opt_ midiscript::ITextProvider* text = nullptr);
+
     class SequencerMidiScript final
     {
     public:

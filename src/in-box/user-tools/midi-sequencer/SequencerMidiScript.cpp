@@ -37,6 +37,40 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::optional<ScriptCheckResult> CheckMidiScript(MidiScriptSource const& source, ScriptPlacement placement,
+        bool allowedForCheck, midiscript::ITextProvider* text)
+    {
+        if (!allowedForCheck) { return {}; }
+        if (!midiapp::UmpMessageFacts::Initialize()) { throw std::runtime_error("MIDI message facts unavailable"); }
+        struct Discard final : midiscript::IStepOutput
+        {
+            void Deliver(_In_ midiscript::ForwardFrom, _In_ uint32_t, _In_reads_(count) uint32_t const*, _In_ uint8_t count,
+                _In_ uint64_t, _In_reads_opt_(n) midiscript::VariableValue const*, _In_ size_t n) noexcept override {}
+        } discard;
+        auto settings = Settings(placement, midiscript::OnError::Drop);
+        settings.Checking = true;
+        SongScriptValues scratch;
+        midiscript::Step step(std::move(settings), { &Clock, &discard, &scratch, nullptr, text });
+        if (!step.Load(source.Bytes())) { return ScriptCheckResult{ false, step.LastError() }; }
+        constexpr uint32_t samples[][2]{
+            { 0x20903c60, 0 }, { 0x20803c40, 0 }, { 0x20b0407f, 0 },
+            { 0x40903c00, 0xc0000000 }, { 0x40803c00, 0x80000000 }, { 0x40b04000, 0xffffffff },
+            { 0x10f80000, 0 }
+        };
+        ScriptValues const run{};
+        uint64_t time{};
+        for (auto const& packet : samples)
+        {
+            auto const count = (packet[0] >> 28) == 4 ? 2 : 1;
+            if (step.OnMessage(packet, static_cast<uint8_t>(count), ++time, run.data(), run.size()).Outcome != midiscript::MessageOutcome::Ran)
+            {
+                return ScriptCheckResult{ false, step.LastError() };
+            }
+        }
+        return ScriptCheckResult{ true, {} };
+    }
+
+    _Use_decl_annotations_
     midiscript::VariableValue SongScriptValues::Get(size_t index) noexcept
     {
         std::scoped_lock lock{ m_lock };

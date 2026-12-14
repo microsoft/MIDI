@@ -94,6 +94,38 @@ public:
         VERIFY_IS_FALSE(local.Approvals.Allows(*good));
     }
 
+    TEST_METHOD(CheckingRequiresSeparateConsentAndCatchesAnUnknownField)
+    {
+        ReviewFolder local;
+        auto source = MidiScriptSource::Read("function onMessage(m){if(m.kind===Kind.NoteOn){forward(m);m.velcity=2;}}");
+        VERIFY_IS_FALSE(CheckMidiScript(*source, ScriptPlacement::Input, false).has_value());
+        auto check = CheckMidiScript(*source, ScriptPlacement::Input, true);
+        VERIFY_IS_TRUE(check && !check->Passed && check->Error.find(L"velcity") != std::wstring::npos);
+        VERIFY_IS_FALSE(local.Approvals.Allows(*source));
+        auto throws = MidiScriptSource::Read("throw new Error('at load'); function onMessage(m){}");
+        VERIFY_IS_FALSE(CheckMidiScript(*throws, ScriptPlacement::Track, false).has_value());
+        check = CheckMidiScript(*throws, ScriptPlacement::Track, true);
+        VERIFY_IS_TRUE(check && !check->Passed && check->Error.find(L"at load") != std::wstring::npos);
+    }
+
+    TEST_METHOD(CheckingRunsInAFreshSongWithoutTouchingTheLiveRoute)
+    {
+        ReviewFolder local;
+        auto sink = std::make_shared<Sink>();
+        auto song = std::make_shared<SongScriptValues>();
+        SequencerMidiScript live{ ScriptPlacement::Track, song, sink };
+        auto source = MidiScriptSource::Read("function onMessage(m){shared.value1=(shared.value1||0)+1;forward(m);}");
+        local.Approvals.Approve(*source);
+        VERIFY_IS_TRUE(live.Start(*source, local.Approvals) == ScriptStart::Running);
+        uint32_t note{ 0x20903c60 };
+        live.Receive(&note, 1, 123);
+        auto result = CheckMidiScript(*source, ScriptPlacement::Track, true);
+        VERIFY_IS_TRUE(result && result->Passed);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, sink->Count);
+        VERIFY_ARE_EQUAL(uint32_t{ 1 }, song->Get(0).Raw);
+        VERIFY_IS_TRUE(live.State() == midiscript::StepState::Running);
+    }
+
     TEST_METHOD(TrackBranchesGetIndependentRunValuesAndShareOnlyThisSong)
     {
         ReviewFolder local;

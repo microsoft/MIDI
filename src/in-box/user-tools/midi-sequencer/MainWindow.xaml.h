@@ -1329,6 +1329,8 @@ namespace winrt::midisequencer::implementation
         void PrepareInputScripts(_Inout_ std::vector<std::wstring>& sources, _Inout_ std::map<std::wstring, uint16_t>& listensTo);
         winrt::fire_and_forget CheckInputScriptsAsync();
         winrt::fire_and_forget ChooseInputScriptAsync(_In_ xaml::XamlRoot root);
+        winrt::Windows::Foundation::IAsyncAction CheckScriptDraftAsync(_In_ xaml::XamlRoot root, _In_ std::wstring name,
+            _In_ seq::MidiScriptSource source, _In_ seq::ScriptPlacement placement);
         void AddTrackScriptPicker(_In_ controls::StackPanel const& panel);
         winrt::fire_and_forget EditTrackScriptAsync(_In_ xaml::XamlRoot root, _In_ std::wstring id);
         winrt::fire_and_forget ShowMidiScriptConsoleAsync(_In_ xaml::XamlRoot root);

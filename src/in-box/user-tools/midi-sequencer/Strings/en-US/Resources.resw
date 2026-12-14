@@ -11622,5 +11622,11 @@ Other events it plays: {2}</value>
   <data name="MidiScriptAllow" xml:space="preserve"><value>Allow these scripts</value></data>
   <data name="MidiScriptDoNotRun" xml:space="preserve"><value>Don't allow</value></data>
   <data name="MidiScriptForget" xml:space="preserve"><value>Forget all approvals</value></data>
+  <data name="MidiScriptCheck" xml:space="preserve"><value>Check script…</value></data>
+  <data name="MidiScriptCheckTitle" xml:space="preserve"><value>Check script: {0}</value></data>
+  <data name="MidiScriptCheckHelp" xml:space="preserve"><value>Read the code below. If you allow this check, Sequencer will run it once with sample messages. Nothing will go to a device or change your song. This doesn't allow the script to run live.</value></data>
+  <data name="MidiScriptCheckOnce" xml:space="preserve"><value>Allow this check</value></data>
+  <data name="MidiScriptCheckPassed" xml:space="preserve"><value>No errors on the sample messages: note on, note off, and sustain in MIDI 1.0 and MIDI 2.0, plus a timing clock. Other messages may take different paths through your script.</value></data>
+  <data name="MidiScriptCheckFailed" xml:space="preserve"><value>The check stopped with this error: {0}</value></data>
   <data name="MidiScriptReviewUnavailable" xml:space="preserve"><value>Couldn't read or save the MIDI script choices.</value></data>
 </root>

@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "BackgroundWork.h"
 #include "InputScriptShelf.h"
 #include "StringResources.h"
 
@@ -312,6 +313,14 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(help);
             panel.Children().Append(devices);
             panel.Children().Append(scripts);
+            controls::Button check;
+            check.Content(winrt::box_value(res::GetString(L"MidiScriptCheck")));
+            check.IsEnabled(scripts.SelectedIndex() > 0);
+            scripts.SelectionChanged([check](auto const& sender, auto&&)
+            {
+                check.IsEnabled(sender.template as<controls::ComboBox>().SelectedIndex() > 0);
+            });
+            panel.Children().Append(check);
             controls::ContentDialog dialog;
             dialog.XamlRoot(root);
             dialog.Title(winrt::box_value(res::GetString(L"StudioInputScripts")));
@@ -320,7 +329,32 @@ namespace winrt::midisequencer::implementation
             dialog.CloseButtonText(res::GetString(L"DialogCancel"));
             dialog.SecondaryButtonText(res::GetString(L"MidiScriptForget"));
             dialog.IsPrimaryButtonEnabled(devices.Items().Size() != 0);
-            auto answer = co_await dialog.ShowAsync();
+            bool checking{};
+            auto checkClick = check.Click(winrt::auto_revoke, [&checking, weak = winrt::make_weak(dialog)](auto&&, auto&&)
+            {
+                if (auto owner = weak.get()) { checking = true; owner.Hide(); }
+            });
+            auto host = root.Content().as<xaml::FrameworkElement>();
+            auto unloaded = host.Unloaded(winrt::auto_revoke, [weak = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
+            {
+                try { if (auto owner = weak.get()) { owner.Hide(); } }
+                CATCH_LOG()
+            });
+            controls::ContentDialogResult answer{};
+            for (;;)
+            {
+                if (m_closing || !host.IsLoaded()) { co_return; }
+                checking = false;
+                answer = co_await dialog.ShowAsync();
+                if (m_closing || !host.IsLoaded()) { co_return; }
+                if (!checking) { break; }
+                auto index = scripts.SelectedIndex();
+                if (index <= 0) { continue; }
+                auto name = files.at(static_cast<size_t>(index - 1));
+                std::optional<seq::MidiScriptSource> source;
+                co_await seq::RunOnBackgroundAsync([&] { source = seq::ReadInputScript(Shelf(), name); });
+                if (!m_closing && host.IsLoaded()) { co_await CheckScriptDraftAsync(root, name, std::move(source.value()), seq::ScriptPlacement::Input); }
+            }
             if (m_closing) { co_return; }
             if (answer == controls::ContentDialogResult::Secondary)
             {

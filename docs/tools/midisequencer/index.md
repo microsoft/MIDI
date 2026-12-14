@@ -1237,6 +1237,8 @@ In **Studio setup**, choose a track under **Track scripts in this song**, then s
 
 A track script runs when the track is armed or when its arpeggiator listens for held keys. The messages it forwards are the ones you hear, record, and get back from Capture. It doesn't change clip playback. Turn off **Use this script when the track listens to input** to hear the original input. A missing or unapproved script that's still turned on passes nothing. **Remove script** takes it out of the song. You can undo that edit.
 
+Choose **Check script…** in the input script picker or track editor to try the text without changing your song. Read it, then choose **Allow this check**. Sequencer tries sample notes, sustain pedal messages, and a timing clock. It reports errors such as a misspelled field. Nothing goes to a device, and allowing a check doesn't approve the script for live use.
+
 To find out why a script isn't passing notes, open **Studio setup > MIDI script console…** and choose its input or track. You'll see its last error, how many calls were slow, and the lines it wrote with `console.log`, `console.warn`, or `console.error`. Select **Refresh messages** after playing a note to see what happened.
 
 A song with track scripts is still one `.midisequence` file. Inside, it's a ZIP containing `sequence.json`, a file for each script, and a list of their hashes. A matching hash isn't permission to run code. When Sequencer first saves scripts into an existing plain song, it first keeps the original in **Earlier versions** beside the song. This also happens on autosave. Older versions can open that copy. Removing the last track script makes the next save plain JSON again.

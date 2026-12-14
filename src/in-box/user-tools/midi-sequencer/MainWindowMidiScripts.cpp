@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "BackgroundWork.h"
 #include "MidiScriptText.h"
 #include "StringResources.h"
 
@@ -39,6 +40,65 @@ namespace winrt::midisequencer::implementation
                 return {};
             }
         };
+    }
+
+    _Use_decl_annotations_
+    winrt::Windows::Foundation::IAsyncAction MainWindow::CheckScriptDraftAsync(xaml::XamlRoot root, std::wstring name,
+        seq::MidiScriptSource source, seq::ScriptPlacement placement)
+    {
+        namespace res = seq::resources;
+        auto strong = get_strong();
+        if (m_closing || !root) { co_return; }
+        auto doc = m_document.Id();
+        auto host = root.Content().as<xaml::FrameworkElement>();
+        controls::ContentDialog dialog;
+        dialog.XamlRoot(root);
+        dialog.RequestedTheme(host.ActualTheme());
+        dialog.Title(winrt::box_value(res::FormatString(L"MidiScriptCheckTitle", name)));
+        controls::TextBlock code;
+        code.Text(winrt::hstring{ source.ReviewText() });
+        code.IsTextSelectionEnabled(true);
+        code.TextWrapping(xaml::TextWrapping::Wrap);
+        controls::TextBlock help;
+        help.Text(res::GetString(L"MidiScriptCheckHelp"));
+        help.TextWrapping(xaml::TextWrapping::Wrap);
+        controls::StackPanel panel;
+        panel.Spacing(8);
+        panel.Children().Append(help);
+        if (source.HasHiddenCharacters())
+        {
+            controls::TextBlock warning;
+            warning.Text(res::GetString(L"MidiScriptHidden"));
+            warning.TextWrapping(xaml::TextWrapping::Wrap);
+            panel.Children().Append(warning);
+        }
+        panel.Children().Append(code);
+        controls::ScrollViewer scroll;
+        scroll.Content(panel);
+        dialog.Content(scroll);
+        dialog.PrimaryButtonText(res::GetString(L"MidiScriptCheckOnce"));
+        dialog.CloseButtonText(res::GetString(L"DialogCancel"));
+        dialog.DefaultButton(controls::ContentDialogButton::Close);
+        auto unloaded = host.Unloaded(winrt::auto_revoke, [weak = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
+        {
+            try { if (auto shown = weak.get()) { shown.Hide(); } }
+            CATCH_LOG()
+        });
+        if (!host.IsLoaded()) { co_return; }
+        auto answer = co_await dialog.ShowAsync();
+        if (m_closing || doc != m_document.Id() || !host.IsLoaded() || answer != controls::ContentDialogResult::Primary) { co_return; }
+        std::optional<seq::ScriptCheckResult> result;
+        co_await seq::RunOnBackgroundAsync([&]
+        {
+            ScriptText text;
+            result = seq::CheckMidiScript(source, placement, answer == controls::ContentDialogResult::Primary, &text);
+        });
+        if (m_closing || doc != m_document.Id() || !host.IsLoaded() || !result) { co_return; }
+        dialog.Content(winrt::box_value(result->Passed ? res::GetString(L"MidiScriptCheckPassed") :
+            res::FormatString(L"MidiScriptCheckFailed", seq::MidiScriptSource::WithVisibleMarkers(result->Error))));
+        dialog.PrimaryButtonText(L"");
+        dialog.CloseButtonText(res::GetString(L"DialogDone"));
+        co_await dialog.ShowAsync();
     }
 
     _Use_decl_annotations_

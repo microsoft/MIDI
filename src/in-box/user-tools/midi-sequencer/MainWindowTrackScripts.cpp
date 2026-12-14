@@ -59,6 +59,7 @@ namespace winrt::midisequencer::implementation
             auto const target = seq::EditPreconditions{ .Document = m_document.Id(), .Version = m_version, .Tracks = { id } };
             auto const track = seq::FindTrack(m_doc, id);
             if (!track || track->IsFolder) { co_return; }
+            auto const name = track->Name;
             auto const original = track->Script;
             auto bytes = original ? original->Bytes : nullptr;
 
@@ -114,7 +115,7 @@ namespace winrt::midisequencer::implementation
             if (original) { dialog.SecondaryButtonText(res::GetString(L"TrackScriptRemove")); }
             dialog.CloseButtonText(res::GetString(L"DialogCancel"));
             dialog.DefaultButton(controls::ContentDialogButton::Close);
-            enum class FileAction { None, Import, Export };
+            enum class FileAction { None, Check, Import, Export };
             auto action = std::make_shared<FileAction>(FileAction::None);
             controls::StackPanel actions;
             actions.Orientation(controls::Orientation::Horizontal);
@@ -129,6 +130,7 @@ namespace winrt::midisequencer::implementation
                 });
                 actions.Children().Append(item);
             };
+            button(L"MidiScriptCheck", FileAction::Check);
             button(L"TrackScriptImport", FileAction::Import);
             button(L"TrackScriptExport", FileAction::Export);
             panel.Children().Append(actions);
@@ -158,6 +160,15 @@ namespace winrt::midisequencer::implementation
                 }
                 auto const authored = code.Text() != shown || (!original && !imported);
                 auto draft = authored ? std::make_shared<std::string const>(winrt::to_string(code.Text())) : bytes;
+                if (*action == FileAction::Check)
+                {
+                    if (!draft) { ShowMessage(res::GetString(L"TrackScriptNoSource")); continue; }
+                    auto source = seq::MidiScriptSource::Read(*draft);
+                    if (!source) { ShowMessage(res::GetString(L"TrackScriptImportFailed")); continue; }
+                    co_await CheckScriptDraftAsync(root, name, std::move(*source), seq::ScriptPlacement::Track);
+                    if (m_closing || !StillApplies(L"track.script", target)) { co_return; }
+                    continue;
+                }
                 if (*action != FileAction::None)
                 {
                     bool const save = *action == FileAction::Export;
