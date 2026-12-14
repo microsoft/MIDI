@@ -470,6 +470,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySong.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceProvenance.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceMerge.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\LyricStreams.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ClipSelection.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\BeatDetect.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\BeatFinder.cpp" />

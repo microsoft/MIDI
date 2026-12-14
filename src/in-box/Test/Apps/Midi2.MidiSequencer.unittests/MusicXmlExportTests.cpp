@@ -1197,6 +1197,77 @@ void MusicXmlExportTests::LyricsGoOnTheSingingPart()
     VERIFY_ARE_EQUAL(size_t{ 7 }, pianoOnly.LeftOut.LyricsNotExported);
 }
 
+void MusicXmlExportTests::EveryLyricStreamCanBeWritten()
+{
+    Sequence sequence{};
+    std::vector<Note> const notes{
+        Played(0, Quarter, 60), Played(Quarter, Quarter, 62), Played(2 * Quarter, Quarter, 64), Played(3 * Quarter, Quarter, 65) };
+
+    AddTrack(sequence, L"t1", L"Voice", notes, Bar);
+    AddTrack(sequence, L"t2", L"Alto", notes, Bar);
+
+    LyricsTrack lyrics{};
+    lyrics.Language = L"en";
+    lyrics.TrackId = L"t1";
+    lyrics.Syllables = { Lyric{ 0, L"sky", LyricEnd::Word }, Lyric{ Quarter, L"blue", LyricEnd::Word } };
+
+    LyricStream spanish{};
+    spanish.Id = L"ly-es";
+    spanish.Language = L"es";
+    spanish.Syllables = { Lyric{ 0, L"cie", LyricEnd::None }, Lyric{ Quarter, L"lo", LyricEnd::Word } };
+    lyrics.Streams.push_back(spanish);
+
+    LyricStream japanese{};
+    japanese.Id = L"ly-ja";
+    japanese.Language = L"ja";
+    japanese.RubyLanguage = L"ja-Hira";
+    japanese.TrackId = L"t2";
+    japanese.Syllables = { Lyric{ 0, L"\u7A7A", LyricEnd::Word, L"\u305D\u3089" } };
+    lyrics.Streams.push_back(japanese);
+
+    sequence.Lyrics = lyrics;
+
+    // The main words only, just as a song with no other languages is written.
+    auto mainOnly = sequence;
+    mainOnly.Lyrics->Streams.clear();
+
+    auto const primary = Export(sequence);
+    VERIFY_IS_TRUE(primary.Bytes == Export(mainOnly).Bytes);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, primary.LeftOut.RubyLeftOut);
+
+    // Every set of words: the main words are lyric 1, the others 2 and up, each on its singer's part.
+    MusicXmlText text{};
+    text.AllLyricStreams = true;
+    auto const all = Export(sequence, {}, text);
+    auto const xml = Text(all);
+
+    VERIFY_ARE_EQUAL(size_t{ 2 }, Count(PartText(xml, "P1"), "<lyric number=\"1\">"));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, Count(PartText(xml, "P1"), "<lyric number=\"2\">"));
+    VERIFY_ARE_EQUAL(size_t{ 0 }, Count(PartText(xml, "P1"), "<lyric number=\"3\">"));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, Count(PartText(xml, "P2"), "<lyric number=\"3\">"));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, Count(PartText(xml, "P2"), "<lyric"));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, Count(xml, "<text xml:lang=\"en\">"));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, Count(xml, "<text xml:lang=\"es\">"));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<text xml:lang=\"ja\">\xE7\xA9\xBA</text>"));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, all.LeftOut.RubyLeftOut);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, all.LeftOut.LyricsNotExported);
+
+    auto const imported = ReadBack(all);
+    VERIFY_IS_TRUE(imported.Lyrics.has_value());
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, imported.Lyrics->Language);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, imported.Lyrics->Syllables.size());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, imported.Lyrics->Streams.size());
+
+    auto const& es = imported.Lyrics->Streams.at(0);
+    VERIFY_ARE_EQUAL(std::wstring{ L"es" }, es.Language);
+    VERIFY_IS_TRUE(es.TrackId.empty());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, es.Syllables.size());
+
+    auto const& ja = imported.Lyrics->Streams.at(1);
+    VERIFY_ARE_EQUAL(std::wstring{ L"ja" }, ja.Language);
+    VERIFY_ARE_EQUAL(imported.Tracks.at(1).Id, ja.TrackId);
+}
+
 void MusicXmlExportTests::ChordSymbolsGoOnTheLyricsOrFirstPart()
 {
     Sequence sequence{};

@@ -98,7 +98,8 @@ namespace midisequencer
         // Meters the app can't show, such as 3/10 or no meter at all. The bars still play.
         size_t SkippedMeters{ 0 };
 
-        // Lyrics of other verses, or of parts other than the one that sings.
+        // Lyrics of other verses, or of parts other than the one that sings, that didn't come in as
+        // another language's words.
         size_t LyricsLeftOut{ 0 };
 
         // The score plays longer than an import takes, so its end is left out.
@@ -127,7 +128,8 @@ namespace midisequencer
         std::vector<Track> Tracks{};
         std::vector<Clip> Clips{};
 
-        // From the part with the most lyrics, placed on its track.
+        // From the part with the most lyrics, placed on its track. Lines in another language
+        // become more streams, each sung by its own part.
         std::optional<LyricsTrack> Lyrics{};
 
         // Keys and chord symbols, for the Key and chords row.

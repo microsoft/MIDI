@@ -568,7 +568,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto layout = seq::BuildArrangeLayout(m_doc);
+            auto layout = seq::BuildArrangeLayout(m_doc, LyricBandsShown().size());
 
             // Heights only: the same rows, so the headers stay and just move. Anything else needs
             // them made again.

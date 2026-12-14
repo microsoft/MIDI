@@ -156,7 +156,7 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    ArrangeLayout BuildArrangeLayout(Sequence const& sequence)
+    ArrangeLayout BuildArrangeLayout(Sequence const& sequence, size_t lyricBands)
     {
         ArrangeLayout layout{};
 
@@ -183,7 +183,7 @@ namespace midisequencer
         {
             ArrangeRow lyrics{};
             lyrics.Kind = ArrangeRowKind::Lyrics;
-            lyrics.Height = sequence.Lyrics->Translation ? 2 * LyricsRowHeight : LyricsRowHeight;
+            lyrics.Height = static_cast<double>(std::clamp<size_t>(lyricBands, 1, MaximumLyricStreams)) * LyricsRowHeight;
             lyrics.Pinned = true;
             lyrics.Top = layout.PinnedHeight;
             layout.PinnedHeight += lyrics.Height;

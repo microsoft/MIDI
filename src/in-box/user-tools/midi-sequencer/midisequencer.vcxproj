@@ -304,6 +304,8 @@
     <ClInclude Include="Lyrics.h" />
     <ClInclude Include="Harmony.h" />
     <ClInclude Include="HarmonySuggest.h" />
+    <ClInclude Include="LyricStreams.h" />
+    <ClInclude Include="LyricStreamsEditor.h" />
     <ClInclude Include="HarmonyFollow.h" />
     <ClInclude Include="HarmonySong.h" />
     <ClInclude Include="PixelSnap.h" />
@@ -489,6 +491,7 @@
     <ClCompile Include="MainWindowLyrics.cpp" />
     <ClCompile Include="MainWindowProvenance.cpp" />
     <ClCompile Include="ArrangeRendererLyrics.cpp" />
+    <ClCompile Include="LyricStreamsEditor.cpp" />
     <ClCompile Include="MainWindowEditor.cpp" />
     <ClCompile Include="MainWindowClipEditorTabs.cpp" />
     <ClCompile Include="ClipEditorController.cpp" />
@@ -942,6 +945,9 @@
     </ClCompile>
     <ClCompile Include="HarmonyFollow.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    <ClCompile Include="LyricStreams.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     </ClCompile>
     <ClCompile Include="HarmonySong.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

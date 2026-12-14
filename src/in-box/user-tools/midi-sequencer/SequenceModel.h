@@ -51,7 +51,8 @@ namespace midisequencer
     inline constexpr uint32_t PatternEventLanesFileVersion = 2;
 
     inline constexpr uint32_t TrackScriptFileVersion = 3;
-    inline constexpr uint32_t BilingualLyricsFileVersion = 4;
+    // More than one set of words (LyricsTrack::Streams), or a named main set.
+    inline constexpr uint32_t LyricStreamsFileVersion = 4;
     inline constexpr uint32_t StoredNoteCurvesFileVersion = 5;
     inline constexpr uint32_t MaximumReadableFileVersion = StoredNoteCurvesFileVersion;
 
@@ -1313,12 +1314,34 @@ namespace midisequencer
         bool operator==(Lyric const&) const = default;
     };
 
-    // A second set of words for the same singer. Its syllables and line breaks have their own timing.
-    struct LyricTranslation
+    // How many sets of words a song can hold, counting the main one. Every syllable in every set
+    // counts against SequenceLimits::MaximumLyrics.
+    inline constexpr size_t MaximumLyricStreams = 16;
+    inline constexpr size_t MaximumLyricStreamIdLength = 64;
+    inline constexpr size_t MaximumLyricStreamNameLength = 128;
+
+    // Another set of words sung with the song, usually in another language. Its syllables and line
+    // breaks have their own timing.
+    struct LyricStream
     {
+        // Made once and never changed: not from the language, the words or the place in the list.
+        std::wstring Id{};
+
+        // What the person calls it. Empty shows the language.
+        std::wstring Name{};
+
+        // BCP 47. Empty when no one said.
         std::wstring Language{};
         std::vector<Lyric> Syllables{};
         std::wstring RubyLanguage{};
+
+        // The track that sings these words. Empty, or a track that's gone, means the main words'
+        // singer.
+        std::wstring TrackId{};
+
+        // The MIDI 2.0 channel these words are sent on, 0 to 15. None doesn't send them.
+        std::optional<uint8_t> Channel{};
+
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
 
@@ -1338,7 +1361,17 @@ namespace midisequencer
 
         // The language of the ruby, also BCP 47. Empty when no one said.
         std::wstring RubyLanguage{};
-        std::optional<LyricTranslation> Translation{};
+
+        // The other sets of words, in the order they're shown. Up to MaximumLyricStreams - 1.
+        std::vector<LyricStream> Streams{};
+
+        // The main words' ID and name, as a stream has. The ID is given when there are other
+        // streams, so it survives being swapped with one.
+        std::wstring Id{};
+        std::wstring Name{};
+
+        // The channel the main words are sent on once another stream sends: 0 when none.
+        std::optional<uint8_t> Channel{};
     };
 
     // ---- key and chords (#1326 follow-up, Pete's proposal of November 1 2026) ----

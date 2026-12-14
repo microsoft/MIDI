@@ -3665,7 +3665,7 @@ namespace midisequencer
                 }
             };
             scaleWords(*sequence.Lyrics);
-            if (sequence.Lyrics->Translation) { scaleWords(*sequence.Lyrics->Translation); }
+            for (auto& stream : sequence.Lyrics->Streams) { scaleWords(stream); }
         }
 
         sequence.Harmony = ReadHarmonyJson(root, context.Skipped);

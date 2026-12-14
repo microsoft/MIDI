@@ -26,6 +26,7 @@
 #include "DocumentFiles.h"
 #include "Harmony.h"
 #include "Lyrics.h"
+#include "LyricStreamsEditor.h"
 #include "MusicXmlExport.h"
 #include "MusicXmlImport.h"
 #include "StringResources.h"
@@ -295,6 +296,29 @@ namespace winrt::midisequencer::implementation
             {
                 if (!m_doc.Lyrics)
                 {
+                    if (!imported.Lyrics->Streams.empty())
+                    {
+                        std::wstring languages{};
+                        auto const separator = res::GetString(L"ListSeparator");
+
+                        for (auto const& stream : imported.Lyrics->Streams)
+                        {
+                            if (!stream.Language.empty())
+                            {
+                                if (!languages.empty())
+                                {
+                                    languages += separator;
+                                }
+
+                                languages += stream.Language;
+                            }
+                        }
+
+                        lines.push_back(languages.empty() ?
+                            res::FormatString(L"MusicXmlLyricStreamsCountFormat", imported.Lyrics->Streams.size()) :
+                            res::FormatString(L"MusicXmlLyricStreamsFormat", imported.Lyrics->Streams.size(), languages));
+                    }
+
                     changes.push_back(seq::MakeLyricsChange(std::nullopt, imported.Lyrics));
                     m_doc.Lyrics = std::move(imported.Lyrics);
                 }
@@ -368,7 +392,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::ExportMusicXmlAsync(std::wstring path, seq::CommandContext context, seq::CommandCompletion complete)
+    winrt::fire_and_forget MainWindow::ExportMusicXmlAsync(std::wstring path, seq::CommandContext context, seq::CommandCompletion complete, bool allLyricStreams)
     {
         auto strong = get_strong();
 
@@ -387,6 +411,7 @@ namespace winrt::midisequencer::implementation
             text.Copyright = m_doc.Copyright;
             text.Software = std::wstring{ res::GetString(L"AppDisplayName") };
             text.DrumNames = DrumNames();
+            text.AllLyricStreams = allLyricStreams;
 
             if (m_doc.Provenance.has_value())
             {
@@ -415,7 +440,13 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            auto const lines = ExportSummaryLines(exported.LeftOut);
+            auto lines = ExportSummaryLines(exported.LeftOut);
+
+            // Only the main words were asked for, so the other languages didn't go in.
+            if (!allLyricStreams && snapshot.Lyrics && !snapshot.Lyrics->Streams.empty())
+            {
+                lines.push_back(res::FormatString(L"MusicXmlExportLyricStreamsFormat", LyricStreamNamesExcept(*snapshot.Lyrics, 0)));
+            }
 
             if (m_closing || lines.empty())
             {

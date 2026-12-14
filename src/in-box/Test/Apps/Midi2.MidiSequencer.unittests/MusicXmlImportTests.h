@@ -29,6 +29,7 @@ public:
     TEST_METHOD(TagDirectionsFollowThePlayedScore);
     TEST_METHOD(RehearsalOnlyScoreUsesRemainingTagRoom);
     TEST_METHOD(LyricsBecomeSyllables);
+    TEST_METHOD(OtherLanguagesBecomeLyricStreams);
     TEST_METHOD(RepeatsEndingsAndJumpsAreWrittenOut);
     TEST_METHOD(TransposingPartsSoundAsWritten);
     TEST_METHOD(MidiInstrumentsSetChannelAndSound);

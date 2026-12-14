@@ -283,6 +283,39 @@ void SequenceSerializerTests::EventLanesNeedTheirOwnFileVersion()
     VERIFY_IS_TRUE(result.FromNewerVersion);
 }
 
+void SequenceSerializerTests::LyricStreamsNeedTheirOwnFileVersion()
+{
+    // One set of words stays at version 1, so an older build still reads it.
+    Sequence song{};
+    song.Lyrics = LyricsTrack{ L"en", {}, { Lyric{ 0, L"sky", LyricEnd::Word } }, nullptr };
+    song.Lyrics->Id = L"ly-main";
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(song));
+    VERIFY_IS_TRUE(Contains(WriteSequenceJson(song), L"\"fileVersion\": 1"));
+
+    // A name for the main words needs version 4, and so does another set of words.
+    song.Lyrics->Name = L"English";
+    VERIFY_ARE_EQUAL(LyricStreamsFileVersion, MinimumFileVersion(song));
+    VERIFY_IS_TRUE(Contains(WriteSequenceJson(song), L"\"fileVersion\": 4"));
+
+    song.Lyrics->Name.clear();
+    LyricStream spanish{};
+    spanish.Id = L"ly-es";
+    spanish.Language = L"es";
+    spanish.Syllables = { Lyric{ 0, L"cielo", LyricEnd::Word } };
+    song.Lyrics->Streams.push_back(spanish);
+    VERIFY_ARE_EQUAL(LyricStreamsFileVersion, MinimumFileVersion(song));
+
+    auto const written = WriteSequenceJson(song);
+    VERIFY_IS_TRUE(Contains(written, L"\"fileVersion\": 4"));
+    VERIFY_IS_TRUE(Contains(written, L"\"streams\""));
+    VERIFY_ARE_EQUAL(written, WriteSequenceJson(ReadOrFail(written)));
+
+    // Taking the other words away goes back to version 1.
+    song.Lyrics->Streams.clear();
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(song));
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(song));
+}
+
 void SequenceSerializerTests::TrackScriptConversionKeepsTheOriginalAndRoundTripsExactBytes()
 {
     ScratchFolder folder;

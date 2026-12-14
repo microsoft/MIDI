@@ -11,6 +11,7 @@
 #include "pch.h"
 #include "ArrangeRenderer.h"
 #include "Lyrics.h"
+#include "LyricStreams.h"
 
 namespace midisequencer
 {
@@ -84,17 +85,35 @@ namespace midisequencer
         auto const& doc = *context.Doc;
         auto const& colors = *context.Colors;
 
-        if (!doc.Lyrics || doc.Lyrics->Syllables.empty())
+        if (!doc.Lyrics || LyricSyllableCount(*doc.Lyrics) == 0)
         {
             ds.DrawText(context.EmptyLyricsHint, 12.0f, top, std::max(1.0f, width - 24.0f), height - 1.0f, colors.Text3, m_laneHint);
             return;
         }
 
-        auto const bandHeight = doc.Lyrics->Translation ? height / 2.0f : height;
-        DrawLyricWords(ds, top, bandHeight, width, context, doc.Lyrics->Syllables);
-        if (doc.Lyrics->Translation)
+        std::vector<size_t> bands = context.LyricBands;
+        if (bands.empty()) { bands.push_back(0); }
+
+        auto const bandHeight = height / static_cast<float>(bands.size());
+
+        for (size_t i = 0; i < bands.size(); ++i)
         {
-            DrawLyricWords(ds, top + bandHeight, bandHeight, width, context, doc.Lyrics->Translation->Syllables);
+            auto const bandTop = top + bandHeight * static_cast<float>(i);
+            DrawLyricWords(ds, bandTop, bandHeight, width, context, LyricStreamSyllables(*doc.Lyrics, bands[i]));
+
+            // With more than one band, each says which words it is, at the right where the words
+            // are least likely to be.
+            if (bands.size() > 1 && i < context.LyricBandLabels.size() && !context.LyricBandLabels[i].empty())
+            {
+                auto const& label = context.LyricBandLabels[i];
+                auto const labelWidth = LabelWidth(label) + 12.0f;
+                ds.DrawText(label, std::max(0.0f, width - labelWidth - TextInset), bandTop + 1.0f, labelWidth, RubyHeight, colors.Text3, m_rubyText);
+            }
+
+            if (i > 0)
+            {
+                ds.FillRectangle(0.0f, bandTop, width, 1.0f, colors.Text3);
+            }
         }
     }
 

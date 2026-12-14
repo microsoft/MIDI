@@ -40,4 +40,9 @@ public:
     TEST_METHOD(BothLanguagesFollowTheirOwnLines);
     TEST_METHOD(BilingualClipMessagesUseSeparateChannels);
     TEST_METHOD(SingleLanguageExportsDoNotMixTheWords);
+    TEST_METHOD(ThreeStreamsRoundTrip);
+    TEST_METHOD(StreamIdsSurviveEditsSwapAndUndo);
+    TEST_METHOD(BadStreamsAreRejected);
+    TEST_METHOD(StreamsSendOnTheirChannels);
+    TEST_METHOD(StandardMidiFilesKeepASecondLanguage);
 };

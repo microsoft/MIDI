@@ -10,6 +10,7 @@
 // and lengths are capped.
 
 #include "Lyrics.h"
+#include "LyricStreams.h"
 
 #include <algorithm>
 #include <map>
@@ -244,9 +245,9 @@ namespace midisequencer
         }
     }
 
-    static LyricTranslation ReadLyricAddress(_In_ Clip const& clip, _In_ uint32_t address, _In_ size_t maximum, _In_ size_t maximumText)
+    static LyricStream ReadLyricAddress(_In_ Clip const& clip, _In_ uint32_t address, _In_ size_t maximum, _In_ size_t maximumText)
     {
-        LyricTranslation lyrics{};
+        LyricStream lyrics{};
         std::vector<std::pair<int64_t, std::wstring>> rubies{};
 
         for (auto const& message : CollectTexts(clip.Events, address, maximum * 4))
@@ -327,33 +328,71 @@ namespace midisequencer
         }
         if (counts.empty()) { return std::nullopt; }
 
-        auto address = std::max_element(counts.begin(), counts.end(),
+        auto const busiest = std::max_element(counts.begin(), counts.end(),
             [](auto const& a, auto const& b) { return a.second < b.second; })->first;
-        auto const first = (address & ~0x1Fu) | PrimaryLyricsChannel;
-        auto const second = (address & ~0x1Fu) | TranslationLyricsChannel;
-        auto const paired = (address == first || address == second) && counts.contains(first) && counts.contains(second);
-        if (paired) { address = first; }
+
+        // A channel brings every channel in its group that has words, lowest first: what this app
+        // sends for a song with more than one stream.
+        std::vector<uint32_t> addresses{};
+        auto const groupAddressed = (busiest & 0x10u) != 0;
+
+        if (groupAddressed)
+        {
+            addresses.push_back(busiest);
+        }
+        else
+        {
+            for (uint32_t channel = 0; channel < 16; ++channel)
+            {
+                if (auto const candidate = (busiest & ~0x1Fu) | channel; counts.contains(candidate))
+                {
+                    addresses.push_back(candidate);
+                }
+            }
+        }
 
         LyricsTrack lyrics{};
-        auto primary = ReadLyricAddress(clip, address, limits.MaximumLyrics, limits.MaximumTextLength);
-        if (paired && primary.Syllables.empty())
-        {
-            address = second;
-            primary = ReadLyricAddress(clip, address, limits.MaximumLyrics, limits.MaximumTextLength);
-        }
-        if (primary.Syllables.empty()) { return std::nullopt; }
-        lyrics.Syllables = std::move(primary.Syllables);
-        lyrics.Language = std::move(primary.Language);
-        lyrics.RubyLanguage = std::move(primary.RubyLanguage);
+        std::vector<uint32_t> taken{};
 
-        if (paired && address == first)
+        for (auto const address : addresses)
         {
-            auto translation = ReadLyricAddress(clip, second, limits.MaximumLyrics - lyrics.Syllables.size(), limits.MaximumTextLength);
-            if (!translation.Syllables.empty()) { lyrics.Translation = std::move(translation); }
+            if (taken.size() >= MaximumLyricStreams)
+            {
+                break;
+            }
+
+            auto part = ReadLyricAddress(clip, address, limits.MaximumLyrics - LyricSyllableCount(lyrics), limits.MaximumTextLength);
+
+            if (part.Syllables.empty())
+            {
+                continue;
+            }
+
+            std::optional<uint8_t> channel{};
+            if (!groupAddressed) { channel = static_cast<uint8_t>(address & 0x0Fu); }
+
+            if (taken.empty())
+            {
+                lyrics.Syllables = std::move(part.Syllables);
+                lyrics.Language = std::move(part.Language);
+                lyrics.RubyLanguage = std::move(part.RubyLanguage);
+                lyrics.Channel = channel;
+            }
+            else
+            {
+                part.Id = NewId(L"ly");
+                part.Channel = channel;
+                lyrics.Streams.push_back(std::move(part));
+            }
+
+            taken.push_back(address);
         }
-        std::erase_if(clip.Events, [&](ClipEvent const& event)
+
+        if (taken.empty()) { return std::nullopt; }
+
+        std::erase_if(clip.Events, [&taken](ClipEvent const& event)
         {
-            return IsLyricMessage(event) && (AddressOf(event) == address || (lyrics.Translation && AddressOf(event) == second));
+            return IsLyricMessage(event) && std::find(taken.begin(), taken.end(), AddressOf(event)) != taken.end();
         });
 
         NormalizeLyrics(lyrics, limits);

@@ -389,6 +389,67 @@ void MusicXmlImportTests::LyricsBecomeSyllables()
     VERIFY_ARE_EQUAL(size_t{ 1 }, result.Changes.LyricsLeftOut);
 }
 
+void MusicXmlImportTests::OtherLanguagesBecomeLyricStreams()
+{
+    auto const sky = "<lyric number=\"1\"><syllabic>single</syllabic><text xml:lang=\"en\">sky</text></lyric>";
+    auto const blue = "<lyric number=\"1\"><syllabic>single</syllabic><text xml:lang=\"en\">blue</text></lyric>";
+    auto const cie = "<lyric number=\"2\"><syllabic>begin</syllabic><text xml:lang=\"es\">cie</text></lyric>";
+    auto const lo = "<lyric number=\"2\"><syllabic>end</syllabic><text xml:lang=\"es\">lo</text></lyric>";
+
+    auto const plain = Import(Partwise(Part(Measure(1, Attributes(1) +
+        XmlNote("C", 4, 1, sky) + XmlNote("D", 4, 1, blue)))));
+    auto const both = Import(Partwise(Part(Measure(1, Attributes(1) +
+        XmlNote("C", 4, 1, std::string{ sky } + cie) + XmlNote("D", 4, 1, std::string{ blue } + lo)))));
+
+    VERIFY_IS_TRUE(plain.Status == MusicXmlStatus::Read);
+    VERIFY_IS_TRUE(both.Status == MusicXmlStatus::Read);
+    VERIFY_IS_TRUE(plain.Lyrics.has_value() && both.Lyrics.has_value());
+    VERIFY_IS_TRUE(plain.Lyrics->Streams.empty());
+
+    // The main words are just what they'd be without the other language.
+    VERIFY_IS_TRUE(plain.Lyrics->Syllables == both.Lyrics->Syllables);
+    VERIFY_ARE_EQUAL(both.Tracks.at(0).Id, both.Lyrics->TrackId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, both.Lyrics->Language);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, both.Changes.LyricsLeftOut);
+
+    VERIFY_ARE_EQUAL(size_t{ 1 }, both.Lyrics->Streams.size());
+    auto const& spanish = both.Lyrics->Streams.at(0);
+    VERIFY_IS_FALSE(spanish.Id.empty());
+    VERIFY_ARE_EQUAL(std::wstring{ L"es" }, spanish.Language);
+    VERIFY_IS_TRUE(spanish.TrackId.empty());
+
+    // Sung on the same notes as the main words.
+    std::vector<Lyric> const expected{ { both.Lyrics->Syllables.at(0).Tick, L"cie", LyricEnd::None, {} }, { both.Lyrics->Syllables.at(1).Tick, L"lo", LyricEnd::Word, {} } };
+    VERIFY_ARE_EQUAL(both.Lyrics->Syllables.at(0).Tick + Quarter, both.Lyrics->Syllables.at(1).Tick);
+    VERIFY_ARE_EQUAL(expected.size(), spanish.Syllables.size());
+
+    for (size_t i = 0; i < expected.size() && i < spanish.Syllables.size(); ++i)
+    {
+        auto const& read = spanish.Syllables[i];
+        Log::Comment(String().Format(L"Syllable %zu: %lld \"%s\" end %d ruby \"%s\"", i, read.Tick, read.Text.c_str(), static_cast<int>(read.End), read.Ruby.c_str()));
+        VERIFY_ARE_EQUAL(expected[i].Tick, read.Tick);
+        VERIFY_ARE_EQUAL(expected[i].Text, read.Text);
+        VERIFY_ARE_EQUAL(static_cast<int>(expected[i].End), static_cast<int>(read.End));
+    }
+
+    // Another part singing only in another language keeps its words, sung by that part.
+    auto const parts = Import(Partwise(
+        Part(Measure(1, Attributes(1) + XmlNote("C", 4, 1, sky) + XmlNote("D", 4, 1, blue))) +
+        Part(Measure(1, Attributes(1) + XmlNote("C", 3, 2, "<lyric number=\"1\"><text xml:lang=\"es\">cielo</text></lyric>")), "P2"),
+        PianoPart + "<score-part id=\"P2\"><part-name>Alto</part-name></score-part>"));
+
+    VERIFY_IS_TRUE(parts.Status == MusicXmlStatus::Read);
+    VERIFY_IS_TRUE(parts.Lyrics.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, parts.Tracks.size());
+    VERIFY_ARE_EQUAL(parts.Tracks[0].Id, parts.Lyrics->TrackId);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, parts.Lyrics->Streams.size());
+    VERIFY_ARE_EQUAL(parts.Tracks[1].Id, parts.Lyrics->Streams.at(0).TrackId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"es" }, parts.Lyrics->Streams.at(0).Language);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, parts.Lyrics->Streams.at(0).Syllables.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"cielo" }, parts.Lyrics->Streams.at(0).Syllables.at(0).Text);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, parts.Changes.LyricsLeftOut);
+}
+
 void MusicXmlImportTests::RepeatsEndingsAndJumpsAreWrittenOut()
 {
     // 1 |: 2 | [1. 3 :| [2. 4 plays 1 2 3 2 4. Measure 2 has two verses: the second time through

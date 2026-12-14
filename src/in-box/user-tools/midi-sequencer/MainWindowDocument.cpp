@@ -11,6 +11,7 @@
 #include "BackgroundWork.h"
 #include "DocumentFiles.h"
 #include "Harmony.h"
+#include "LyricStreams.h"
 #include "MidiClipFile.h"
 #include "SampleSequence.h"
 #include "SequenceSerializer.h"
@@ -893,6 +894,7 @@ namespace winrt::midisequencer::implementation
 
             // A sequence has one lyrics track, so a file's lyrics come in only when it has none.
             auto const lyricsLeftOut = imported.Lyrics.has_value() && m_doc.Lyrics.has_value();
+            auto const otherWords = imported.Lyrics && !m_doc.Lyrics ? imported.Lyrics->Streams.size() : 0;
 
             if (imported.Lyrics && !m_doc.Lyrics)
             {
@@ -922,6 +924,16 @@ namespace winrt::midisequencer::implementation
             if (lyricsLeftOut)
             {
                 message = message + L" " + res::GetString(L"ImportLyricsLeftOut");
+            }
+
+            if (otherWords > 0)
+            {
+                message = message + L" " + res::FormatString(L"ImportLyricStreamsFormat", otherWords);
+            }
+
+            if (!lyricsLeftOut && imported.LyricTracksLeftOut > 0)
+            {
+                message = message + L" " + res::FormatString(L"ImportLyricTracksLeftOutFormat", imported.LyricTracksLeftOut);
             }
 
             ShowMessage(message);
@@ -1074,6 +1086,17 @@ namespace winrt::midisequencer::implementation
             auto path = request.Arguments.Path.value_or(std::wstring{});
             if (!request.Arguments.Path)
             {
+                // A song with more than one set of words asks which to write first.
+                using Operation = seq::ApplicationCommand;
+                if ((request.Operation == Operation::ExportStandardMidiFile || request.Operation == Operation::ExportLyrics ||
+                    request.Operation == Operation::ExportMusicXml) && m_doc.Lyrics && !m_doc.Lyrics->Streams.empty())
+                {
+                    ExportWithLyricChoiceAsync(request, complete);
+                    return;
+                }
+            }
+            if (!request.Arguments.Path)
+            {
                 auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
                 using Operation = seq::ApplicationCommand;
                 switch (request.Operation)
@@ -1149,7 +1172,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- export
 
     _Use_decl_annotations_
-    seq::CommandResult MainWindow::ExportStandardMidiFile(std::wstring const& path, seq::CommandContext const& context) noexcept
+    seq::CommandResult MainWindow::ExportStandardMidiFile(std::wstring const& path, seq::CommandContext const& context, size_t lyricStream) noexcept
     {
         try
         {
@@ -1158,6 +1181,11 @@ namespace winrt::midisequencer::implementation
             if (stale != seq::StaleReason::None)
             {
                 return seq::CommandStale(stale);
+            }
+
+            if (m_doc.Lyrics && lyricStream >= seq::LyricStreamCount(*m_doc.Lyrics))
+            {
+                lyricStream = 0;
             }
 
             seq::ClipFileText text{};
@@ -1169,7 +1197,7 @@ namespace winrt::midisequencer::implementation
                 text.Composer = m_doc.Provenance->Author;
             }
 
-            auto const exported = seq::ExportStandardMidiFile(m_doc, {}, text);
+            auto const exported = seq::ExportStandardMidiFile(m_doc, {}, text, lyricStream);
 
             if (!exported.Succeeded || !midiapp::WriteFileBytes(path, exported.Bytes.data(), exported.Bytes.size()).Succeeded())
             {
@@ -1177,14 +1205,17 @@ namespace winrt::midisequencer::implementation
                 return seq::CommandFailed(L"CommandFailedExport", L"The Standard MIDI file could not be exported.");
             }
 
-            if (exported.SkippedMessages > 0)
+            std::wstring message{ exported.SkippedMessages > 0 ?
+                res::FormatString(L"ExportedSkippedFormat", FileStem(path), exported.SkippedMessages) :
+                res::FormatString(L"ExportedFormat", FileStem(path)) };
+
+            if (auto const leftOut = LyricStreamsLeftOutText(lyricStream); !leftOut.empty())
             {
-                ShowMessage(res::FormatString(L"ExportedSkippedFormat", FileStem(path), exported.SkippedMessages));
+                message += L' ';
+                message += leftOut;
             }
-            else
-            {
-                ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
-            }
+
+            ShowMessage(winrt::hstring{ message });
             return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to export a Standard MIDI File.")

@@ -12,6 +12,7 @@
 #include "MainWindow.xaml.h"
 
 #include "DocumentFiles.h"
+#include "LyricStreamsEditor.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -24,8 +25,10 @@ namespace winrt::midisequencer::implementation
     namespace
     {
         constexpr double LyricsEditorWidth = 560.0;
-        constexpr double LyricsEditorTextHeight = 210.0;
         constexpr double LyricsBarMaximumWidth = 960.0;
+
+        // The dialog that asks which words to export.
+        constexpr double LyricChoiceWidth = 440.0;
 
         constexpr wchar_t LyricsGlyph[] = L"\uE8BD";
 
@@ -98,8 +101,14 @@ namespace winrt::midisequencer::implementation
         name.TextWrapping(xaml::TextWrapping::NoWrap);
         info.Children().Append(name);
 
-        auto const count = lyrics ? lyrics->Syllables.size() + (lyrics->Translation ? lyrics->Translation->Syllables.size() : 0) : 0;
+        auto const count = lyrics ? seq::LyricSyllableCount(*lyrics) : 0;
         auto summary = res::FormatString(count == 1 ? L"LyricsSyllableCountOneFormat" : L"LyricsSyllableCountFormat", count);
+
+        if (lyrics && !lyrics->Streams.empty())
+        {
+            summary = summary + L" \u00B7 " + res::FormatString(L"LyricsLanguageCountFormat", seq::LyricStreamCount(*lyrics));
+        }
+
         summary = summary + L" \u00B7 " + (singer != nullptr ? res::FormatString(L"LyricsSungByFormat", singer->Name) : res::GetString(L"LyricsSungByNone"));
 
         controls::TextBlock sub{};
@@ -201,6 +210,54 @@ namespace winrt::midisequencer::implementation
             }
         });
         menu.Items().Append(bar);
+
+        // Which other sets of words show on the row and the bar. The main words always do.
+        if (m_doc.Lyrics && !m_doc.Lyrics->Streams.empty())
+        {
+            auto const& lyrics = *m_doc.Lyrics;
+
+            controls::MenuFlyoutSubItem languages{};
+            languages.Text(res::GetString(L"MenuShowLyricLanguages"));
+
+            for (size_t stream = 0; stream < seq::LyricStreamCount(lyrics); ++stream)
+            {
+                controls::ToggleMenuFlyoutItem item{};
+                item.Text(LyricStreamDisplayName(lyrics, stream));
+
+                if (stream == 0)
+                {
+                    item.IsChecked(true);
+                    item.IsEnabled(false);
+                    languages.Items().Append(item);
+                    continue;
+                }
+
+                std::wstring id{ seq::LyricStreamId(lyrics, stream) };
+                item.IsChecked(std::find(m_lyricStreamsShown.begin(), m_lyricStreamsShown.end(), id) != m_lyricStreamsShown.end());
+                item.Click([weak, id](auto&&, auto&&)
+                {
+                    try
+                    {
+                        if (auto s = weak.get())
+                        {
+                            auto& shown = s->m_lyricStreamsShown;
+
+                            if (std::erase(shown, id) == 0)
+                            {
+                                shown.push_back(id);
+                            }
+
+                            s->RebuildLayout();
+                            s->UpdateLyricsBar();
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide a set of lyrics.")
+                });
+                languages.Items().Append(item);
+            }
+
+            menu.Items().Append(languages);
+        }
 
         add(res::GetString(L"MenuSaveLyricsAsLrc"), L"\uE74E", [weak]() { if (auto s = weak.get()) { s->OnExportLyricsClick(nullptr, nullptr); } });
 
@@ -309,98 +366,10 @@ namespace winrt::midisequencer::implementation
 
                 panel.Children().Append(Caption(res::GetString(L"LyricsEditorHelp"), text2));
 
-                auto const wordBox = [](wchar_t const* header, std::vector<seq::Lyric> const* part)
-                {
-                    controls::TextBox box{};
-                    box.AcceptsReturn(true);
-                    box.TextWrapping(xaml::TextWrapping::Wrap);
-                    box.Height(LyricsEditorTextHeight);
-                    box.FontSize(15);
-                    box.Header(winrt::box_value(res::GetString(header)));
-                    box.PlaceholderText(res::GetString(L"LyricsWordsPlaceholder"));
-                    if (part != nullptr) { box.Text(winrt::hstring{ seq::LyricsToText(*part) }); }
-                    controls::ScrollViewer::SetVerticalScrollBarVisibility(box, controls::ScrollBarVisibility::Auto);
-                    automation::AutomationProperties::SetName(box, res::GetString(header));
-                    return box;
-                };
-                auto const words = wordBox(L"LyricsWordsHeader", existing ? &existing->Syllables : nullptr);
-                auto const originalWords = words.Text();
-                panel.Children().Append(words);
-
-                // Who sings them: any track that plays notes.
-                controls::Grid row{};
-                row.ColumnSpacing(12);
-
-                for (auto const width : { xaml::GridLength{ 1, xaml::GridUnitType::Star }, xaml::GridLength{ 160, xaml::GridUnitType::Pixel } })
-                {
-                    controls::ColumnDefinition column{};
-                    column.Width(width);
-                    row.ColumnDefinitions().Append(column);
-                }
-
-                controls::ComboBox singer{};
-                singer.Header(winrt::box_value(res::GetString(L"LyricsSingerHeader")));
-                singer.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-                automation::AutomationProperties::SetName(singer, res::GetString(L"LyricsSingerHeader"));
-                midiapp::AppendChoice(singer.Items(), res::GetString(L"LyricsSingerNone"));
-
-                std::vector<std::wstring> singerIds{ std::wstring{} };
-                auto const wanted = existing ? existing->TrackId : strong->m_selectedTrackId;
-                int32_t selected{ 0 };
-
-                seq::ForEachTrack(doc, [&](seq::Track const& track, size_t)
-                {
-                    if (!track.IsFolder)
-                    {
-                        if (track.Id == wanted)
-                        {
-                            selected = static_cast<int32_t>(singerIds.size());
-                        }
-
-                        singerIds.push_back(track.Id);
-                        midiapp::AppendChoice(singer.Items(), winrt::hstring{ track.Name });
-                    }
-
-                    return true;
-                });
-
-                singer.SelectedIndex(selected);
-                controls::Grid::SetColumn(singer, 0);
-                row.Children().Append(singer);
-
-                auto const languageBox = [](wchar_t const* header, std::wstring_view tag)
-                {
-                    controls::TextBox box{};
-                    box.Header(winrt::box_value(res::GetString(header)));
-                    box.PlaceholderText(res::GetString(L"LyricsLanguagePlaceholder"));
-                    box.MaxLength(35);
-                    box.Text(winrt::hstring{ tag });
-                    automation::AutomationProperties::SetName(box, res::GetString(header));
-                    return box;
-                };
-                auto const language = languageBox(L"LyricsLanguageHeader", existing ? std::wstring_view{ existing->Language } : std::wstring_view{});
-                controls::Grid::SetColumn(language, 1);
-                row.Children().Append(language);
-
-                panel.Children().Append(row);
-
-                auto const second = existing && existing->Translation ? &*existing->Translation : nullptr;
-                auto const secondWords = wordBox(L"LyricsTranslationWords", second ? &second->Syllables : nullptr);
-                auto const originalSecondWords = secondWords.Text();
-                auto const secondLanguage = languageBox(L"LyricsTranslationLanguage", second ? std::wstring_view{ second->Language } : std::wstring_view{});
-                controls::StackPanel secondPanel{};
-                secondPanel.Spacing(8);
-                secondPanel.Children().Append(Caption(res::GetString(L"LyricsTranslationHelp"), text2));
-                secondPanel.Children().Append(secondWords);
-                secondPanel.Children().Append(secondLanguage);
-
-                controls::Expander translation{};
-                translation.Header(winrt::box_value(res::GetString(L"LyricsTranslationHeader")));
-                translation.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-                translation.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
-                translation.Content(secondPanel);
-                translation.IsExpanded(second != nullptr);
-                panel.Children().Append(translation);
+                // Every set of words the song has, and what each one is for.
+                auto const editor = LyricStreamsEditor::Create(doc, existing ? existing->TrackId : strong->m_selectedTrackId,
+                    text2, strong->BrushFor(strong->m_palette.Caution));
+                panel.Children().Append(editor->Element());
 
                 controls::RadioButtons placement{};
                 placement.Header(winrt::box_value(res::GetString(L"LyricsPlacementHeader")));
@@ -436,6 +405,21 @@ namespace winrt::midisequencer::implementation
                 {
                     dialog.SecondaryButtonText(res::GetString(L"MenuRemoveLyrics"));
                 }
+
+                // Words over a limit, or two sets on one channel, keep the dialog open and say why,
+                // rather than being cut short or sent on top of each other.
+                auto const checkWords = dialog.PrimaryButtonClick(winrt::auto_revoke,
+                    [weakEditor = std::weak_ptr<LyricStreamsEditor>{ editor }](auto&&, controls::ContentDialogButtonClickEventArgs const& args) noexcept
+                {
+                    try
+                    {
+                        if (auto const shown = weakEditor.lock(); shown != nullptr && !shown->CheckAndShow())
+                        {
+                            args.Cancel(true);
+                        }
+                    }
+                    CATCH_LOG()
+                });
 
                 // A host that closes under the dialog takes the dialog with it, so the command still
                 // gets its answer.
@@ -500,39 +484,38 @@ namespace winrt::midisequencer::implementation
 
                 // The sequence may have changed while the dialog was open, so read it again.
                 auto const& now = strong->m_doc;
-                auto const singerIndex = singer.SelectedIndex();
-                auto const trackId = singerIndex > 0 && static_cast<size_t>(singerIndex) < singerIds.size() ? singerIds[static_cast<size_t>(singerIndex)] : std::wstring{};
                 auto const choice = static_cast<seq::LyricPlacement>(placement.SelectedIndex() + (keepable ? 0 : 1));
                 auto const start = seq::SnapTick(strong->m_position, seq::TicksPerQuarterNote);
-                auto const editWords = [&](controls::TextBox const& box, winrt::hstring const& original, std::vector<seq::Lyric> const& before)
-                {
-                    auto const text = box.Text();
-                    std::optional<std::wstring_view> edited{};
-                    if (text != original) { edited = std::wstring_view{ text }; }
-                    return seq::EditedLyricWords(edited, before, now, trackId, choice, start);
-                };
+                auto lyrics = editor->Result(now, choice, start);
 
-                auto lyrics = now.Lyrics.value_or(seq::LyricsTrack{});
-                lyrics.Language = std::wstring{ language.Text() };
-                lyrics.TrackId = trackId;
-                lyrics.Syllables = editWords(words, originalWords, lyrics.Syllables);
-                auto& translated = lyrics.Translation ? *lyrics.Translation : lyrics.Translation.emplace();
-                translated.Language = std::wstring{ secondLanguage.Text() };
-                translated.Syllables = editWords(secondWords, originalSecondWords, translated.Syllables);
-
-                if (translated.Syllables.empty()) { lyrics.Translation.reset(); }
-                if (!lyrics.Translation && lyrics.Syllables.empty())
+                if (seq::LyricSyllableCount(lyrics) == 0)
                 {
                     complete(strong->ApplyLyrics(std::nullopt, std::wstring{ res::GetString(L"UndoRemoveLyrics") }));
                     co_return;
                 }
-                if (lyrics.Translation && lyrics.Syllables.size() + lyrics.Translation->Syllables.size() > seq::SequenceLimits{}.MaximumLyrics)
+
+                // The dialog checked already. This is for words it couldn't see change.
+                if (auto const problem = CheckEditedLyricStreams(now, lyrics); problem != seq::LyricStreamsProblem::None)
                 {
-                    strong->ShowMessage(res::GetString(L"LyricsTooManyWords"));
-                    auto refused = seq::CommandFailed(L"LyricsTooManyWords", L"The two languages exceed the song's lyric limit.");
+                    strong->ShowMessage(LyricStreamsProblemText(now, lyrics, problem));
+                    auto refused = seq::CommandFailed(problem == seq::LyricStreamsProblem::TooManyWords ? L"LyricsTooManyWords" : L"LyricStreamsCantApply",
+                        L"The edited lyrics are over a limit or two sets of words share a channel.");
                     refused.MessageShown = true;
                     complete(std::move(refused));
                     co_return;
+                }
+
+                // Setting another set as the main words swaps their IDs. The set that was the main
+                // words was showing, so it stays shown.
+                if (auto const& openedMain = editor->OpenedMainId(); !openedMain.empty() && lyrics.Id != openedMain)
+                {
+                    auto& shown = strong->m_lyricStreamsShown;
+                    std::erase(shown, lyrics.Id);
+
+                    if (std::find(shown.begin(), shown.end(), openedMain) == shown.end())
+                    {
+                        shown.push_back(openedMain);
+                    }
                 }
 
                 complete(strong->ApplyLyrics(std::move(lyrics), std::wstring{ res::GetString(L"UndoEditLyrics") }));
@@ -572,6 +555,36 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- the words as they're sung
 
+    std::vector<size_t> MainWindow::LyricBandsShown()
+    {
+        if (!m_doc.Lyrics)
+        {
+            return { 0 };
+        }
+
+        return seq::ShownLyricStreams(*m_doc.Lyrics, m_lyricStreamsShown);
+    }
+
+    _Use_decl_annotations_
+    std::vector<winrt::hstring> MainWindow::LyricBandLabels(std::vector<size_t> const& bands)
+    {
+        std::vector<winrt::hstring> labels{};
+
+        if (!m_doc.Lyrics || bands.size() < 2)
+        {
+            return labels;
+        }
+
+        labels.reserve(bands.size());
+
+        for (auto const band : bands)
+        {
+            labels.push_back(LyricStreamDisplayName(*m_doc.Lyrics, band));
+        }
+
+        return labels;
+    }
+
     void MainWindow::UpdateLyricsBar() noexcept
     {
         try
@@ -584,27 +597,52 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const& lyrics = *m_doc.Lyrics;
-            std::array<std::vector<seq::Lyric> const*, 2> const parts{
-                &lyrics.Syllables, lyrics.Translation ? &lyrics.Translation->Syllables : nullptr };
-            std::array<seq::LyricDisplayPosition, 2> positions{};
-            bool changed = m_lyricLinesVersion != m_version;
-            for (size_t i = 0; i < parts.size(); ++i)
+            auto const bands = LyricBandsShown();
+            auto const several = bands.size() > 1;
+            bool changed = m_lyricLinesVersion != m_version || m_lyricsBarParts.size() != bands.size();
+
+            // One part for each set of words shown, made the first time it's needed.
+            if (m_lyricsBarParts.size() != bands.size())
+            {
+                // The parts come first and the next line last.
+                if (m_lyricsBarLines != nullptr)
+                {
+                    auto const children = m_lyricsBarLines.Children();
+
+                    while (children.Size() > 1)
+                    {
+                        children.RemoveAt(0);
+                    }
+                }
+
+                m_lyricsBarParts.clear();
+                m_lyricsBarParts.resize(bands.size());
+            }
+
+            std::vector<seq::LyricDisplayPosition> positions(bands.size());
+            bool anyLine{ false };
+
+            for (size_t i = 0; i < bands.size(); ++i)
             {
                 auto& state = m_lyricsBarParts[i];
-                auto const data = parts[i] ? parts[i]->data() : nullptr;
+                auto const& syllables = seq::LyricStreamSyllables(lyrics, bands[i]);
+                auto const data = syllables.data();
+
                 if (m_lyricLinesVersion != m_version || state.Data != data)
                 {
-                    if (parts[i]) { state.Lines = seq::LyricLines(*parts[i]); }
-                    else { state.Lines.clear(); }
+                    state.Lines = seq::LyricLines(syllables);
                     state.Data = data;
                     changed = true;
                 }
-                if (parts[i]) { positions[i] = seq::LyricDisplayAt(*parts[i], state.Lines, m_position); }
+
+                positions[i] = seq::LyricDisplayAt(syllables, state.Lines, m_position);
                 changed |= positions[i] != state.Showing;
+                anyLine |= positions[i].Line != SIZE_MAX;
             }
+
             m_lyricLinesVersion = m_version;
 
-            if (positions[0].Line == SIZE_MAX && positions[1].Line == SIZE_MAX)
+            if (!anyLine)
             {
                 if (m_lyricsBar) { m_lyricsBar.Visibility(xaml::Visibility::Collapsed); }
                 return;
@@ -623,24 +661,10 @@ namespace winrt::midisequencer::implementation
                 m_lyricsBarNext.TextWrapping(xaml::TextWrapping::NoWrap);
                 m_lyricsBarNext.HorizontalAlignment(xaml::HorizontalAlignment::Center);
 
-                controls::StackPanel lines{};
-                lines.Spacing(2);
-                lines.Margin(xaml::Thickness{ 20, 8, 20, 10 });
-                for (auto& part : m_lyricsBarParts)
-                {
-                    part.Words = controls::TextBlock{};
-                    part.Words.FontSize(22);
-                    part.Words.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-                    part.Words.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-                    part.Words.TextWrapping(xaml::TextWrapping::NoWrap);
-                    part.Words.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-                    part.Cells = controls::StackPanel{};
-                    part.Cells.Orientation(controls::Orientation::Horizontal);
-                    part.Cells.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-                    lines.Children().Append(part.Words);
-                    lines.Children().Append(part.Cells);
-                }
-                lines.Children().Append(m_lyricsBarNext);
+                m_lyricsBarLines = controls::StackPanel{};
+                m_lyricsBarLines.Spacing(2);
+                m_lyricsBarLines.Margin(xaml::Thickness{ 20, 8, 20, 10 });
+                m_lyricsBarLines.Children().Append(m_lyricsBarNext);
 
                 // A Rectangle, not a Border: a Border's rounded corners come out stepped at 125%
                 // and 150% scaling.
@@ -652,7 +676,7 @@ namespace winrt::midisequencer::implementation
 
                 m_lyricsBar = controls::Grid{};
                 m_lyricsBar.Children().Append(m_lyricsBarPlate);
-                m_lyricsBar.Children().Append(lines);
+                m_lyricsBar.Children().Append(m_lyricsBarLines);
                 m_lyricsBar.HorizontalAlignment(xaml::HorizontalAlignment::Center);
                 m_lyricsBar.VerticalAlignment(xaml::VerticalAlignment::Bottom);
                 m_lyricsBar.Margin(xaml::Thickness{ 12, 0, 24, 28 });
@@ -663,26 +687,69 @@ namespace winrt::midisequencer::implementation
                 ScrollLaneHost().Children().Append(m_lyricsBar);
             }
 
+            // The parts go above the next line, in the order they're shown.
+            uint32_t at{ 0 };
+
+            for (auto& part : m_lyricsBarParts)
+            {
+                if (part.Words != nullptr)
+                {
+                    at += 3;
+                    continue;
+                }
+
+                part.Label = controls::TextBlock{};
+                part.Label.FontSize(11);
+                part.Label.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+                part.Label.TextWrapping(xaml::TextWrapping::NoWrap);
+                part.Label.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                part.Words = controls::TextBlock{};
+                part.Words.FontSize(22);
+                part.Words.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+                part.Words.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+                part.Words.TextWrapping(xaml::TextWrapping::NoWrap);
+                part.Words.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                part.Cells = controls::StackPanel{};
+                part.Cells.Orientation(controls::Orientation::Horizontal);
+                part.Cells.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                m_lyricsBarLines.Children().InsertAt(at++, part.Label);
+                m_lyricsBarLines.Children().InsertAt(at++, part.Words);
+                m_lyricsBarLines.Children().InsertAt(at++, part.Cells);
+            }
+
             // Colors each time, so a change of theme shows at the next line.
             m_lyricsBarPlate.Fill(BrushFor(m_palette.Light ? seq::Rgba(255, 255, 255, 0.94) : seq::Rgba(32, 32, 32, 0.94)));
             m_lyricsBarPlate.Stroke(BrushFor(m_palette.StrokeStrong));
             m_lyricsBarNext.Foreground(BrushFor(m_palette.Text3));
 
-            for (size_t i = 0; i < parts.size(); ++i)
+            for (size_t i = 0; i < bands.size(); ++i)
             {
                 auto& state = m_lyricsBarParts[i];
-                if (positions[i].Line != SIZE_MAX) { DrawLyricsBarPart(state, *parts[i], positions[i]); }
+
+                // Labeled only when there's more than one set, so a reader knows which is which.
+                if (several)
+                {
+                    state.Label.Text(LyricStreamDisplayName(lyrics, bands[i]));
+                    state.Label.Foreground(BrushFor(m_palette.Text3));
+                    automation::AutomationProperties::SetName(state.Words, state.Label.Text());
+                }
+
+                state.Label.Visibility(several && positions[i].Line != SIZE_MAX ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+                if (positions[i].Line != SIZE_MAX) { DrawLyricsBarPart(state, seq::LyricStreamSyllables(lyrics, bands[i]), positions[i]); }
                 else
                 {
                     state.Words.Visibility(xaml::Visibility::Collapsed);
                     state.Cells.Visibility(xaml::Visibility::Collapsed);
                 }
+
                 state.Showing = positions[i];
             }
 
+            // The next line only fits under one set of words.
             auto const& primary = m_lyricsBarParts[0];
             auto const index = positions[0].Line;
-            m_lyricsBarNext.Text(!lyrics.Translation && index != SIZE_MAX && index + 1 < primary.Lines.size()
+            m_lyricsBarNext.Text(!several && index != SIZE_MAX && index + 1 < primary.Lines.size()
                 ? winrt::hstring{ seq::LyricLineText(lyrics.Syllables, primary.Lines[index + 1], INT64_MIN).second }
                 : winrt::hstring{});
             m_lyricsBarNext.Visibility(m_lyricsBarNext.Text().empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
@@ -760,20 +827,27 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    seq::CommandResult MainWindow::ExportLyrics(std::wstring const& path, seq::CommandContext const& context) noexcept
+    seq::CommandResult MainWindow::ExportLyrics(std::wstring const& path, seq::CommandContext const& context, size_t lyricStream) noexcept
     {
         try
         {
             auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
                 { .Document = context.Document, .Version = context.DocumentVersion });
             if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
-            if (!m_doc.Lyrics || m_doc.Lyrics->Syllables.empty())
+
+            if (m_doc.Lyrics && lyricStream >= seq::LyricStreamCount(*m_doc.Lyrics))
+            {
+                lyricStream = 0;
+            }
+
+            if (!m_doc.Lyrics || seq::LyricStreamSyllables(*m_doc.Lyrics, lyricStream).empty())
             {
                 ShowMessage(res::GetString(L"LyricsNothingToExport"));
                 return seq::CommandNotAvailable(L"LyricsNothingToExport");
             }
 
-            auto const lrc = seq::LyricsToLrc(*m_doc.Lyrics, m_doc.Tempo, m_doc.Name);
+            // An LRC file holds one set of words.
+            auto const lrc = seq::LyricsToLrc(seq::LyricsWithOnlyStream(*m_doc.Lyrics, lyricStream), m_doc.Tempo, m_doc.Name);
 
             if (!midiapp::WriteFileBytes(path, lrc.data(), lrc.size()).Succeeded())
             {
@@ -781,10 +855,191 @@ namespace winrt::midisequencer::implementation
                 return seq::CommandFailed(L"CommandFailedExport", L"Writing the lyrics file failed.");
             }
 
-            ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
+            std::wstring message{ res::FormatString(L"ExportedFormat", FileStem(path)) };
+
+            if (auto const leftOut = LyricStreamsLeftOutText(lyricStream); !leftOut.empty())
+            {
+                message += L' ';
+                message += leftOut;
+            }
+
+            ShowMessage(winrt::hstring{ message });
             return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to export the lyrics.")
         return seq::CommandFailed(L"CommandFailedExport", L"Exporting the lyrics threw.");
+    }
+
+    _Use_decl_annotations_
+    winrt::hstring MainWindow::LyricStreamsLeftOutText(size_t lyricStream) const
+    {
+        if (!m_doc.Lyrics || m_doc.Lyrics->Streams.empty() || lyricStream >= seq::LyricStreamCount(*m_doc.Lyrics))
+        {
+            return {};
+        }
+
+        return res::FormatString(L"ExportLyricStreamsLeftOutFormat",
+            LyricStreamDisplayName(*m_doc.Lyrics, lyricStream), LyricStreamNamesExcept(*m_doc.Lyrics, lyricStream));
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::ExportWithLyricChoiceAsync(seq::ApplicationCommandRequest request, seq::CommandCompletion complete)
+    {
+        auto const weak = get_weak();
+
+        try
+        {
+            using Operation = seq::ApplicationCommand;
+            auto strong = weak.get();
+
+            if (strong == nullptr || strong->m_closing)
+            {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                co_return;
+            }
+
+            xaml::XamlRoot root{ nullptr };
+
+            if (auto const content = strong->Content())
+            {
+                root = content.XamlRoot();
+            }
+
+            if (root == nullptr || !strong->m_doc.Lyrics || request.Context.Document != strong->m_document.Id())
+            {
+                complete(root == nullptr ? seq::CommandNotAvailable(L"ShellHostUnavailable") : seq::CommandStale(seq::StaleReason::DocumentChanged));
+                co_return;
+            }
+
+            auto const& lyrics = *strong->m_doc.Lyrics;
+            bool const score = request.Operation == Operation::ExportMusicXml;
+
+            controls::StackPanel panel{};
+            panel.Spacing(12);
+            panel.MaxWidth(LyricChoiceWidth);
+
+            controls::TextBlock intro{};
+            intro.Text(res::GetString(score ? L"ExportLyricStreamsScoreIntro" : L"ExportLyricStreamIntro"));
+            intro.TextWrapping(xaml::TextWrapping::Wrap);
+            panel.Children().Append(intro);
+
+            // A score can hold every set of words. A Standard MIDI File or LRC file holds one.
+            controls::RadioButtons scoreChoice{ nullptr };
+            controls::ComboBox streamChoice{ nullptr };
+
+            if (score)
+            {
+                scoreChoice = controls::RadioButtons{};
+                scoreChoice.Header(winrt::box_value(res::GetString(L"ExportLyricStreamsScoreHeader")));
+                automation::AutomationProperties::SetName(scoreChoice, res::GetString(L"ExportLyricStreamsScoreHeader"));
+                midiapp::AppendChoice(scoreChoice.Items(), res::GetString(L"ExportLyricStreamsMainOnly"));
+                midiapp::AppendChoice(scoreChoice.Items(), res::GetString(L"ExportLyricStreamsAll"));
+                scoreChoice.SelectedIndex(0);
+                panel.Children().Append(scoreChoice);
+            }
+            else
+            {
+                streamChoice = controls::ComboBox{};
+                streamChoice.Header(winrt::box_value(res::GetString(L"ExportLyricStreamHeader")));
+                automation::AutomationProperties::SetName(streamChoice, res::GetString(L"ExportLyricStreamHeader"));
+                streamChoice.MinWidth(LyricChoiceWidth / 2);
+
+                for (size_t stream = 0; stream < seq::LyricStreamCount(lyrics); ++stream)
+                {
+                    midiapp::AppendChoice(streamChoice.Items(), LyricStreamDisplayName(lyrics, stream), static_cast<int32_t>(stream));
+                }
+
+                streamChoice.SelectedIndex(0);
+                panel.Children().Append(streamChoice);
+            }
+
+            controls::ContentDialog dialog{};
+            dialog.XamlRoot(root);
+            dialog.Title(winrt::box_value(res::GetString(L"ExportLyricStreamsTitle")));
+            dialog.Content(panel);
+            dialog.PrimaryButtonText(res::GetString(L"ExportLyricStreamsContinue"));
+            dialog.CloseButtonText(res::GetString(L"DialogCancel"));
+            dialog.DefaultButton(controls::ContentDialogButton::Primary);
+            dialog.RequestedTheme(strong->RootGrid().ActualTheme());
+
+            // The window can close while the dialog is up. The dialog doesn't keep it open.
+            strong = nullptr;
+
+            auto const result = co_await dialog.ShowAsync();
+
+            strong = weak.get();
+
+            if (strong == nullptr || strong->m_closing)
+            {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                co_return;
+            }
+
+            if (result != controls::ContentDialogResult::Primary)
+            {
+                complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                co_return;
+            }
+
+            size_t stream{ 0 };
+            bool allStreams{ false };
+
+            if (score)
+            {
+                allStreams = scoreChoice.SelectedIndex() == 1;
+            }
+            else
+            {
+                stream = static_cast<size_t>((std::max)(midiapp::SelectedChoiceValue(streamChoice, 0), 0));
+            }
+
+            auto const name = SafeFileName(strong->m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : strong->m_doc.Name);
+            std::wstring path{};
+
+            switch (request.Operation)
+            {
+            case Operation::ExportStandardMidiFile:
+                path = strong->ShowFileDialog(true, name + L".mid", { { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid" } });
+                break;
+            case Operation::ExportMusicXml:
+                path = strong->ShowFileDialog(true, name + L".musicxml", { { std::wstring{ res::GetString(L"FileTypeMusicXml") }, L"*.musicxml" } });
+                break;
+            default:
+                path = strong->ShowFileDialog(true, name + L".lrc", { { std::wstring{ res::GetString(L"FileTypeLyrics") }, L"*.lrc" } });
+                break;
+            }
+
+            if (path.empty())
+            {
+                complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                co_return;
+            }
+
+            if (strong->m_closing || request.Context.Document != strong->m_document.Id())
+            {
+                complete(strong->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandStale(seq::StaleReason::DocumentChanged));
+                co_return;
+            }
+
+            // Each export checks the song is still the version the command was for.
+            switch (request.Operation)
+            {
+            case Operation::ExportStandardMidiFile: complete(strong->ExportStandardMidiFile(path, request.Context, stream)); break;
+            case Operation::ExportMusicXml: strong->ExportMusicXmlAsync(std::move(path), request.Context, complete, allStreams); break;
+            default: complete(strong->ExportLyrics(path, request.Context, stream)); break;
+            }
+
+            co_return;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose which lyrics to export.")
+
+        try
+        {
+            auto const window = weak.get();
+            complete(window == nullptr || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Choosing which lyrics to export failed."));
+        }
+        CATCH_LOG()
     }
 }

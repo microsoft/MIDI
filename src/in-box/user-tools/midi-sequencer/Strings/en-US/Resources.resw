@@ -3657,20 +3657,145 @@
   <data name="LyricsWordsHeader" xml:space="preserve">
     <value>Words</value>
   </data>
-  <data name="LyricsTranslationHeader" xml:space="preserve">
-    <value>Second language (optional)</value>
-  </data>
-  <data name="LyricsTranslationWords" xml:space="preserve">
-    <value>Words in the second language</value>
-  </data>
-  <data name="LyricsTranslationLanguage" xml:space="preserve">
-    <value>Second language</value>
-  </data>
-  <data name="LyricsTranslationHelp" xml:space="preserve">
-    <value>Both sets of words follow the same singing track. Each can have its own syllables and line breaks. MIDI 2.0 sends the first set on channel 1 and the second on channel 2. Standard MIDI Files, LRC, and MusicXML keep only the first set. Clear either set of words to keep just the other.</value>
-  </data>
   <data name="LyricsTooManyWords" xml:space="preserve">
-    <value>The two languages together have too many syllables for one song.</value>
+    <value>All the languages together have too many syllables for one song.</value>
+  </data>
+  <data name="LyricStreamsTooManyFormat" xml:space="preserve">
+    <value>A song can have up to {0} languages.</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="LyricStreamsTextTooLongFormat" xml:space="preserve">
+    <value>A syllable can be up to {0} characters long.</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="LyricStreamsBadChannel" xml:space="preserve">
+    <value>A channel has to be from 1 to 16.</value>
+  </data>
+  <data name="LyricStreamsChannelClashFormat" xml:space="preserve">
+    <value>{0} and {1} are both sent on channel {2} of the same MIDI group. Pick another channel for one of them.</value>
+    <comment>{0} and {1} are names of languages in the lyrics, such as en or Spanish. {2} is a channel number.</comment>
+  </data>
+  <data name="LyricStreamsCantApply" xml:space="preserve">
+    <value>The lyrics weren't changed.</value>
+  </data>
+  <data name="LyricStreamsHelp" xml:space="preserve">
+    <value>Each language has its own syllables and line breaks, and can follow its own singing track. Pick one to edit it. MIDI 2.0 can send each language on its own channel. Standard MIDI Files and LRC keep one language, which you pick when you save.</value>
+  </data>
+  <data name="LyricStreamPickerHeader" xml:space="preserve">
+    <value>Language to edit</value>
+  </data>
+  <data name="LyricStreamMain" xml:space="preserve">
+    <value>Primary words</value>
+  </data>
+  <data name="LyricStreamMainFormat" xml:space="preserve">
+    <value>{0} (primary)</value>
+    <comment>{0} is the name or language of the main words of a song.</comment>
+  </data>
+  <data name="LyricStreamNumberFormat" xml:space="preserve">
+    <value>Language {0}</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="LyricStreamAdd" xml:space="preserve">
+    <value>Add language</value>
+  </data>
+  <data name="LyricStreamDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="LyricStreamRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="LyricStreamRenameConfirm" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="LyricStreamNameHeader" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="LyricStreamNamePlaceholder" xml:space="preserve">
+    <value>Leave empty to show the language</value>
+  </data>
+  <data name="LyricStreamRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="LyricStreamRemoveConfirm" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="LyricStreamRemoveConfirmFormat" xml:space="preserve">
+    <value>Remove {0} and all of its words?</value>
+    <comment>{0} is the name or language of a set of words in the lyrics.</comment>
+  </data>
+  <data name="LyricStreamMakeMain" xml:space="preserve">
+    <value>Set as primary</value>
+  </data>
+  <data name="LyricStreamSingerSame" xml:space="preserve">
+    <value>Same as the primary words</value>
+  </data>
+  <data name="LyricStreamChannelHeader" xml:space="preserve">
+    <value>MIDI 2.0 channel</value>
+  </data>
+  <data name="LyricStreamChannelWholeGroup" xml:space="preserve">
+    <value>Whole group</value>
+  </data>
+  <data name="LyricStreamChannelNone" xml:space="preserve">
+    <value>Don't send</value>
+  </data>
+  <data name="LyricStreamRubyLanguageHeader" xml:space="preserve">
+    <value>Language of the readings</value>
+  </data>
+  <data name="LyricsLanguageCountFormat" xml:space="preserve">
+    <value>{0} languages</value>
+    <comment>{0} is a number, 2 or more.</comment>
+  </data>
+  <data name="MenuShowLyricLanguages" xml:space="preserve">
+    <value>Show languages</value>
+  </data>
+  <data name="ExportLyricStreamsTitle" xml:space="preserve">
+    <value>Lyrics in more than one language</value>
+  </data>
+  <data name="ExportLyricStreamIntro" xml:space="preserve">
+    <value>This kind of file keeps one language and doesn't say which language it is. Pick the words to save.</value>
+  </data>
+  <data name="ExportLyricStreamsScoreIntro" xml:space="preserve">
+    <value>MusicXML can keep every language, each as its own line of words under the notes.</value>
+    <comment>MusicXML is the name of a file format. Don't translate it.</comment>
+  </data>
+  <data name="ExportLyricStreamHeader" xml:space="preserve">
+    <value>Words to save</value>
+  </data>
+  <data name="ExportLyricStreamsScoreHeader" xml:space="preserve">
+    <value>Lyrics to save</value>
+  </data>
+  <data name="ExportLyricStreamsMainOnly" xml:space="preserve">
+    <value>Primary words only</value>
+  </data>
+  <data name="ExportLyricStreamsAll" xml:space="preserve">
+    <value>All languages</value>
+  </data>
+  <data name="ExportLyricStreamsContinue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="ExportLyricStreamsLeftOutFormat" xml:space="preserve">
+    <value>Saved the words of {0}. Left out {1}, because this kind of file keeps one language and doesn't save language tags.</value>
+    <comment>{0} is the name or language of the words saved. {1} is a list of the others.</comment>
+  </data>
+  <data name="MusicXmlExportLyricStreamsFormat" xml:space="preserve">
+    <value>Lyrics in other languages, left out: {0}</value>
+    <comment>{0} is a list of names or languages of sets of words.</comment>
+  </data>
+  <data name="MusicXmlLyricStreamsFormat" xml:space="preserve">
+    <value>Lines of words in another language were kept as their own lyrics: {0} ({1})</value>
+    <comment>{0} is a number. {1} is a list of language tags, such as en, ja.</comment>
+  </data>
+  <data name="MusicXmlLyricStreamsCountFormat" xml:space="preserve">
+    <value>Lines of words in another language were kept as their own lyrics: {0}</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="ImportLyricStreamsFormat" xml:space="preserve">
+    <value>Other tracks of words were kept as more languages: {0}.</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="ImportLyricTracksLeftOutFormat" xml:space="preserve">
+    <value>Tracks of words left out because the lyrics were full: {0}.</value>
+    <comment>{0} is a number.</comment>
   </data>
   <data name="LyricsWordsPlaceholder" xml:space="preserve">
     <value>Hap-py birth-day to you</value>

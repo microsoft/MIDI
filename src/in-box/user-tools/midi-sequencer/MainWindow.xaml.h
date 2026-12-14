@@ -524,15 +524,23 @@ namespace winrt::midisequencer::implementation
         // lines that say what it changed or left out.
         winrt::fire_and_forget ImportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
         std::vector<winrt::hstring> AddMusicXml(_In_ seq::ImportedMusicXml imported, _In_ std::wstring const& path, _Out_ seq::CommandResult& commandResult) noexcept;
-        winrt::fire_and_forget ExportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
+        winrt::fire_and_forget ExportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete, _In_ bool allLyricStreams = false);
+
+        // A Standard MIDI File, LRC or MusicXML export of a song with more than one set of words
+        // asks which words to write before the file picker (MainWindowLyrics.cpp).
+        winrt::fire_and_forget ExportWithLyricChoiceAsync(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete);
         winrt::fire_and_forget ImportCaptureAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
 
         // Messages copied in MIDI Monitor, as a new clip on the selected track at the playhead.
         winrt::fire_and_forget PasteMessagesAsync(_In_ seq::CommandCompletion complete = {}, _In_ std::optional<seq::CommandContext> captured = std::nullopt, _In_ std::optional<std::wstring> sourceText = std::nullopt);
-        seq::CommandResult ExportStandardMidiFile(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult ExportStandardMidiFile(_In_ std::wstring const& path, _In_ seq::CommandContext const& context, _In_ size_t lyricStream = 0) noexcept;
         seq::CommandResult ExportClipFiles(_In_ std::wstring const& folder, _In_ seq::CommandContext const& context) noexcept;
         seq::CommandResult ExportDawProject(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
-        seq::CommandResult ExportLyrics(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult ExportLyrics(_In_ std::wstring const& path, _In_ seq::CommandContext const& context, _In_ size_t lyricStream = 0) noexcept;
+
+        // What a Standard MIDI File or LRC export of one set of words says it left out. Empty
+        // when the song has one set.
+        winrt::hstring LyricStreamsLeftOutText(_In_ size_t lyricStream) const;
         winrt::fire_and_forget SaveAsync(_In_ bool chooseName, _In_ seq::CommandCompletion complete = {}, _In_ seq::DocumentId document = seq::NoDocument);
         winrt::fire_and_forget AutosaveAsync();
         void RunPendingSave() noexcept;
@@ -1226,6 +1234,10 @@ namespace winrt::midisequencer::implementation
         void ShowLyricsEditor(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
         seq::CommandResult ApplyLyrics(_In_ std::optional<seq::LyricsTrack> lyrics, _In_ std::wstring const& undoName);
         void UpdateLyricsBar() noexcept;
+        // The sets of words the lyrics row and bar show, top to bottom: the main words, then each
+        // other set turned on in the lyrics menu. Just the main words when there are no lyrics.
+        std::vector<size_t> LyricBandsShown();
+        std::vector<winrt::hstring> LyricBandLabels(_In_ std::vector<size_t> const& bands);
 
         // About this sequence (MainWindowProvenance.cpp).
         // ---- the Meter row (MainWindowMeterRow.cpp) ----
@@ -2466,16 +2478,22 @@ namespace winrt::midisequencer::implementation
         controls::TextBlock m_lyricsBarNext{ nullptr };
         struct LyricsBarPart
         {
+            controls::TextBlock Label{ nullptr };    // which set of words, when there's more than one
             controls::TextBlock Words{ nullptr };
             controls::StackPanel Cells{ nullptr };   // words with ruby
             std::vector<seq::LyricLine> Lines{};
             seq::Lyric const* Data{ nullptr };
             seq::LyricDisplayPosition Showing{};
         };
-        std::array<LyricsBarPart, 2> m_lyricsBarParts{};
+        std::vector<LyricsBarPart> m_lyricsBarParts{};
+        controls::StackPanel m_lyricsBarLines{ nullptr };
         void DrawLyricsBarPart(_Inout_ LyricsBarPart& part, _In_ std::vector<seq::Lyric> const& syllables,
             _In_ seq::LyricDisplayPosition position);
         bool m_lyricsBarShown{ true };
+
+        // The IDs of the other sets of words shown on the lyrics row and bar, besides the main
+        // words. A view choice for this window only: not saved, not undone.
+        std::vector<std::wstring> m_lyricStreamsShown{};
 
         // The Key and chords row: what's selected on it, a drag on it, and the scales' names as
         // its key band writes them ("minor", not "Minor").

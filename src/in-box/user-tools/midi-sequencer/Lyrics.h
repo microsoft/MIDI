@@ -37,6 +37,8 @@ namespace midisequencer
     std::wstring LyricsToText(_In_ std::vector<Lyric> const& syllables);
 
     // The syllables some typed text holds, in order. Their ticks are all 0 until they're placed.
+    // A syllable longer than SequenceLimits::MaximumTextLength keeps one character more, so
+    // CheckLyricStreams can refuse it.
     std::vector<Lyric> ParseLyricsText(_In_ std::wstring_view text, _In_ size_t maximumSyllables);
 
     // Where a track's notes start, in order, as its timeline plays them, counting notes that start
@@ -143,10 +145,8 @@ namespace midisequencer
 
     // ---- MIDI 2.0 ----
 
-    // One language keeps its original group address. Two use separate channels in the singer's group.
-    inline constexpr uint8_t PrimaryLyricsChannel = 0;
-    inline constexpr uint8_t TranslationLyricsChannel = 1;
-
+    // One set of words keeps its original group address. Once another stream sends, each goes
+    // on its own channel in its singer's group (LyricStreams.h).
     inline bool IsChannelLyric(_In_ uint32_t word, _In_ uint8_t channel) noexcept
     {
         auto const status = word & 0xFF;
@@ -171,8 +171,9 @@ namespace midisequencer
 
     // The lyrics a clip's Lyric Data, Lyrics Language, Ruby Data and Ruby Language messages hold,
     // taken out of its events (LyricData.cpp). Ruby goes on the syllable sung when it arrives.
-    // Take the address with the most syllables. If it's one of the bilingual channels and its
-    // partner in the same group has lyrics, take both in channel order. Other addresses stay in the clip.
+    // Take the address with the most syllables. When it's a channel, every channel in that group
+    // with lyrics comes too: the lowest as the main words, the rest as streams that keep their
+    // channel. Other addresses stay in the clip.
     std::optional<LyricsTrack> TakeLyricsFromClip(_Inout_ Clip& clip, _In_ SequenceLimits const& limits);
 
     // The Lyric Data messages a track sends in [fromTick, toTick) when it's the track that sings.

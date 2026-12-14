@@ -10,7 +10,8 @@
 // Which of a note's MusicXML lyrics is sung each time through a repeat, and what language each
 // part of its text is in. Pure: no XML, no XAML and no sequence. The caller reads the <lyric>
 // elements and keeps every one of them; this only says which one to use, and why the others
-// weren't. Nothing here calls it from the import yet.
+// weren't. The import reads each note's languages with it, to find lines in another language;
+// nothing calls ChooseMusicXmlLyric from the import yet.
 //
 // What MusicXML 4.0 says (W3C musicxml.xsd, version 4.0):
 // - A lyric's number tells lines apart, and its name can as well; "verse" and "chorus" are the

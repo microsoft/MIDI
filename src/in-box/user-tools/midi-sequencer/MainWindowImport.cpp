@@ -16,6 +16,7 @@
 #include "DeviceListChoices.h"
 #include "DocumentFiles.h"
 #include "EndpointCatalog.h"
+#include "LyricStreams.h"
 #include "StringResources.h"
 
 #include <winver.h>
@@ -981,8 +982,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // This export does not include lyrics.
-            if (m_doc.Lyrics && (!m_doc.Lyrics->Syllables.empty() ||
-                (m_doc.Lyrics->Translation && !m_doc.Lyrics->Translation->Syllables.empty())))
+            if (m_doc.Lyrics && seq::LyricSyllableCount(*m_doc.Lyrics) > 0)
             {
                 message = message + L" " + res::GetString(L"DawProjectNoLyrics");
             }
