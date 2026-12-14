@@ -1,11 +1,6 @@
 # Theme engine
 
-A theme engine for the WinUI 3 tools (the MIDI Sequencer first; Studio and Stage can take the
-folder as it is). A theme is a JSON file with a light look and a dark look, written in CSS's terms:
-colors, `oklch(from tint …)`, gradients, box shadows, borders, radii. The engine resolves it for
-light or dark and the user's window color, recolors the app's XAML brushes, and draws "parts"
-(clips, launcher pads, keys, readouts) with Win2D the way a browser draws the same CSS, so a theme
-ported from an HTML comp looks like the comp.
+A theme engine for the WinUI 3 tools. Windows MIDI Sequencer uses it first; other tools can build the folder as it is. A theme is a JSON file with a light look and a dark look, written in CSS's terms: colors, `oklch(from tint …)`, gradients, box shadows, borders, radii. The engine resolves it for light or dark and the user's window color, recolors the app's XAML brushes, and draws "parts" (clips, launcher pads, keys, readouts) with Win2D the way a browser draws the same CSS, so a theme ported from an HTML comp looks like the comp.
 
 ## Files
 
@@ -119,7 +114,4 @@ Plate layers do the first themselves; they're drawn seldom, so they don't need t
 
 ## Taking it into another app
 
-Copy the folder, add its include path, compile the first six files without the precompiled header,
-and make sure the app's `pch.h` includes WinUI and Win2D (`Microsoft.Graphics.Canvas`,
-`.Effects`, `.UI.Xaml`). The Sequencer's `MainWindowStyle.cpp` and `MainWindowPlates.cpp` show the
-app's side: which themes it carries, how it applies them, and which controls get plates.
+Build the folder where it is rather than copying it. Add `app-components\theme-engine` to the include path, compile the first six files without the precompiled header (`NotUsing`) and the other four `.cpp` files with it, and make sure the app's `pch.h` includes WinUI and Win2D (`Microsoft.Graphics.Canvas`, `.Effects`, `.UI.Xaml`). `midisequencer.vcxproj` shows the project items. The Sequencer's `MainWindowStyle.cpp` and `MainWindowPlates.cpp` show the app's side: which themes it carries, how it applies them, and which controls get plates.
