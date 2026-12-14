@@ -1210,6 +1210,14 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Ctrl+Shift+S | Save as | Everywhere |
 | Ctrl+E | Open the event list | Everywhere |
 | Ctrl+V | Paste notes, or messages copied in Windows MIDI Monitor, as a new clip at the playhead on the selected track. The clip editor, the timeline and the Key and chords row paste their own things first | Everywhere |
+| F6 or Shift+F6 | Go to the next or previous group of panes | Outside the stage view and boxes you type in |
+| Ctrl+Tab or Ctrl+Shift+Tab | Show a list of every window and pane. Keep Ctrl down and press Tab to go down the list, or Shift+Tab to go up. Let go of Ctrl, or press Enter, to switch. Esc closes the list | Outside the stage view and boxes you type in |
+| Ctrl+Page Down or Ctrl+Page Up | Show the next or previous tab in the group | Outside the stage view and boxes you type in |
+| Ctrl+Shift+Page Down or Ctrl+Shift+Page Up | Move the tab one place right or left | Outside the stage view and boxes you type in |
+| Alt+Minus (-) | Open the pane's menu, to float, dock, pin, fill or close the pane | Outside the stage view, even in a box you're typing in |
+| Shift+Alt+Minus (-) | Open the same menu for the whole group of tabs | Outside the stage view, even in a box you're typing in |
+| Ctrl+F4 | Close the pane. When you open it again, it comes back where it was | Outside the stage view and boxes you type in |
+| Shift+Alt+Enter | Make the pane fill the window, or put the layout back. Esc puts it back too | Outside the stage view and boxes you type in |
 | Up arrow or Down arrow | Go to the nearest clip on the track above or below. If that track has no clips, select the track | Track view |
 | Left arrow or Right arrow | Go to the clip before or after on the selected track | Track view |
 | Enter | Open the selected clip in the editor | Track view |
@@ -1241,12 +1249,12 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Ctrl+mouse wheel | Zoom in or out where you point. A pinch does too | Track view |
 | Shift+mouse wheel | Scroll through time | Track view |
 | Left arrow or Right arrow, on the edge beside the track names or the launcher | Make that side 10 pixels wider or narrower. Add Shift for 1 pixel | Track view |
-| Left arrow or Right arrow | Scroll a little | Track view, bar under the timeline |
-| Page Up or Page Down | Scroll a screen at a time | Track view, bar under the timeline |
-| Home or End | Scroll to the start or the end of the sequence | Track view, bar under the timeline |
-| Ctrl+Right arrow, Ctrl+Up arrow or Ctrl+Plus (+) | Zoom in | Track view, bar under the timeline |
-| Ctrl+Left arrow, Ctrl+Down arrow or Ctrl+Minus (-) | Zoom out | Track view, bar under the timeline |
-| Ctrl+0 or Ctrl+Shift+0 | Fit the whole sequence, or the selected clip | Track view, bar under the timeline |
+| Left arrow or Right arrow | Scroll a little | Bar under the timeline |
+| Page Up or Page Down | Scroll a screen at a time | Bar under the timeline |
+| Home or End | Scroll to the start or the end of the sequence | Bar under the timeline |
+| Ctrl+Right arrow, Ctrl+Up arrow or Ctrl+Plus (+) | Zoom in | Bar under the timeline |
+| Ctrl+Left arrow, Ctrl+Down arrow or Ctrl+Minus (-) | Zoom out | Bar under the timeline |
+| Ctrl+0 or Ctrl+Shift+0 | Fit the whole sequence, or the selected clip | Bar under the timeline |
 | Arrow keys | Move between the cells | Clip launcher |
 | Enter | Play or stop the clip in the cell. On an empty cell, open its menu | Clip launcher |
 | Delete | Take the clip out of the cell, as the cell's Delete clip does. An empty cell has nothing to delete | Clip launcher |

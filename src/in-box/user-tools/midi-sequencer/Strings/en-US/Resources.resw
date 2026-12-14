@@ -11462,6 +11462,34 @@ Other events it plays: {2}</value>
   </data>
   <data name="ShellClipEditorSlotHint" xml:space="preserve">
     <value>Open a clip to edit it.</value>
+  <data name="ShortcutPlaceStrumCurve" xml:space="preserve">
+    <value>Strum curve</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceStrumNeck" xml:space="preserve">
+    <value>Strum neck</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceBlockChordsLane" xml:space="preserve">
+    <value>Block chords lane</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceGenerators" xml:space="preserve">
+    <value>Generators</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceNoteFields" xml:space="preserve">
+    <value>Note fields</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceMidiMixer" xml:space="preserve">
+    <value>MIDI Mixer</value>
+    <comment>Documented shortcut location. MIDI Mixer is a pane name.</comment>
+  </data>
+  <data name="ShortcutPlaceTrackSetup" xml:space="preserve">
+    <value>Track setup</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
     <comment>Shown in an empty editor area restored from a pane layout.</comment>
   </data>
   <data name="ShellToolbarTitle" xml:space="preserve">

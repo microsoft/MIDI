@@ -18,6 +18,7 @@ public:
 
     TEST_METHOD(DocumentedKeysParseAndAreUnique);
     TEST_METHOD(ParityMatchesTheMappedDefaults);
+    TEST_METHOD(WindowKeysMatchTheDockingDefaults);
     TEST_METHOD(ParityFindsEveryKindOfMismatch);
     TEST_METHOD(NotesFollowTheKeyRouting);
     TEST_METHOD(ConflictsKeepOnlyTheConflictNotes);

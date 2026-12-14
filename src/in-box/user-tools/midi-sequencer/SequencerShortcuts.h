@@ -9,8 +9,9 @@
 // window (migration contract, sections 3.2 and 7):
 //
 // - The documented keys: every key in the "Key commands" table of the Sequencer's documentation,
-//   with where it works and the command it runs. Only keys of kind Command reach the window's
-//   shortcuts, so only those can be changed. The rest belong to a part of the window, and stay.
+//   with where it works and the command it runs. Only keys of kind Command, and the docking
+//   library's window keys (kind Docking), reach the window's shortcuts, so only those can be
+//   changed. The rest belong to a part of the window, and stay.
 // - Parity: whether each mapped command's default key (AppCommand.h) is the documented one.
 // - Notes: what a key would run into in the Sequencer, beyond the command registry's own
 //   conflicts. F7 and F8 always step the setlist, the Stage view leaves most keys out, and a part
@@ -80,6 +81,21 @@ namespace midisequencer
         // Its row editing and Find keys stay local when the pane is hosted.
         EventList,
         StrumLane,
+        StrumCurve,
+
+        // The guitar neck in the Strum.
+        StrumNeck,
+        BlockChordsLane,
+        Generators,
+
+        // A note box, with its keyboard picker and its Find a drum box.
+        NoteFields,
+
+        // A knob or the fader on a MIDI Mixer strip.
+        MidiMixer,
+
+        // The track's name box in Track setup.
+        TrackSetup,
     };
 
     enum class ShortcutKind : uint8_t
@@ -97,16 +113,23 @@ namespace midisequencer
         // F7 and F8. Rule 1: they step the setlist wherever the focus is.
         Footswitch,
 
-        // Typing, or a key in a box being typed in.
+        // Typing, or a key in a box being typed in. A key in a pop-up, such as a note box's
+        // keyboard picker, is here too: the window's shortcuts never reach a pop-up.
         Typing,
+
+        // One of the shared window commands (window.*) that the docking library registers with a
+        // default key (DockCommands.cpp). The person can change it. It isn't one of
+        // MappedCommands(), so CheckShortcutParity leaves it out; a unit test checks it against
+        // the library's defaults instead.
+        Docking,
     };
 
     // One key from the table. Keys is in CommandKit's saved form (commandkit::ToText), one chord
     // each, so "Left arrow or Right arrow" is two entries. Keys and Place together are unique: a
     // key with several jobs in one place, such as Left in the track view, is one entry, named
     // after its main job. CommandId is the ledger's id for that job, or empty when it has none.
-    // Mouse moves and the Strum lane's stroke letters aren't keys a shortcut could take, so they
-    // aren't here.
+    // Mouse moves, and the stroke letters typed on a Strum or Block chords lane, aren't keys a
+    // shortcut could take, so they aren't here.
     struct DocumentedShortcut
     {
         std::wstring_view Keys{};
@@ -163,7 +186,7 @@ namespace midisequencer
     // Then one for each mapped command with a default key whose id the table doesn't mention.
     // Alternate defaults follow, each checked against the command's documented Command keys.
     // Pending and MissingDefault are only for keys of kind Command: a part's own keys can stay
-    // with the part.
+    // with the part. Keys of kind Docking are left out: they aren't in MappedCommands().
     std::vector<ShortcutParityFinding> CheckShortcutParity(_In_ std::span<CommandInfo const> mapped);
 
     // The same, for MappedCommands().

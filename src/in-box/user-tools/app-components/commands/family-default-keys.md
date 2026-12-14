@@ -18,7 +18,7 @@ Paths are under `src\in-box\user-tools`. Line numbers were right when this page 
 
 These are Sequencer's default keys, plus the keys the shared windowing library adds to every app that uses it. People can change all of them in Sequencer's Keyboard shortcuts, except F7 and F8.
 
-Sequencer's files are in `midi-sequencer`. The command defaults are in `AppCommand.cpp`. The documented key list is `Documented[]` in `SequencerShortcuts.cpp` (lines 26-224). The public list is the "Key commands" table in `docs\tools\midisequencer\index.md`.
+Sequencer's files are in `midi-sequencer`. The command defaults are in `AppCommand.cpp`. The documented key list is `Documented[]` in `SequencerShortcuts.cpp` (lines 26-303). The public list is the "Key commands" table in `docs\tools\midisequencer\index.md`.
 
 ### File
 
@@ -116,7 +116,7 @@ The shared windowing library adds these commands to every app that uses it (`app
 
 - While the switcher is open, or a pane is moving by keyboard, Tab, the arrow keys, Enter, Esc and Space work the switcher or the move (DockManagerKeys.cpp:114-193).
 - In the command palette, Up, Down, Page Up, Page Down and Enter move through the list and run the command (`windowing\src\shortcuts\CommandPaletteView.cpp:247-251`).
-- In Sequencer, a box takes every key except Alt+Minus and Shift+Alt+Minus, so a pane whose only control is a box can still open its menu (SequencerShortcuts.h:288-310).
+- In Sequencer, a box takes every key except Alt+Minus and Shift+Alt+Minus, so a pane whose only control is a box can still open its menu (SequencerShortcuts.h:311-337).
 
 ### Keys that depend on the focus
 
@@ -126,33 +126,33 @@ The same key can do different things in different parts of Sequencer. When anoth
 | --- | --- | --- | --- |
 | Ctrl+Left, Ctrl+Right | Track view | Move the playhead one Snap grid step | MainWindowKeyboard.cpp:250-257 |
 | Ctrl+Left, Ctrl+Right | Bar under the timeline | Zoom out, zoom in | TimelineBar.cpp:1394-1426 |
-| Ctrl+Left, Ctrl+Right | Pattern editor | Nudge the step early or late | SequencerShortcuts.cpp:181-182 |
+| Ctrl+Left, Ctrl+Right | Pattern editor | Nudge the step early or late | SequencerShortcuts.cpp:197-198 |
 | Ctrl+Left, Ctrl+Right | A box | Move one word | The box |
 | Ctrl+Up, Ctrl+Down | Bar under the timeline | Zoom in, zoom out | TimelineBar.cpp:1394-1426 |
-| Ctrl+Up, Ctrl+Down | Pattern editor | Change the step's velocity | SequencerShortcuts.cpp:179-180 |
+| Ctrl+Up, Ctrl+Down | Pattern editor | Change the step's velocity | SequencerShortcuts.cpp:195-196 |
 | Alt+Left, Alt+Right | Track view | Nudge the selected clips | MainWindowKeyboard.cpp:280 |
-| Alt+Left, Alt+Right | Clip editor | Pick the next or previous lane point | SequencerShortcuts.cpp:156-157 |
-| Alt+Left, Alt+Right | Pattern editor | Shift the whole lane one step | SequencerShortcuts.cpp:183-184 |
+| Alt+Left, Alt+Right | Clip editor | Pick the next or previous lane point | SequencerShortcuts.cpp:172-173 |
+| Alt+Left, Alt+Right | Pattern editor | Shift the whole lane one step | SequencerShortcuts.cpp:199-200 |
 | Left, Right | Track view | Go to the clip before or after | MainWindowKeyboard.cpp:310 |
 | Left, Right | Bar under the timeline | Scroll a little | TimelineBar.cpp:1394-1426 |
-| Left, Right, Up, Down | Clip editor | Move the selected notes | SequencerShortcuts.cpp:144-147 |
+| Left, Right, Up, Down | Clip editor | Move the selected notes | SequencerShortcuts.cpp:160-163 |
 | Ctrl+Plus, Ctrl+Minus | Track view, bar under the timeline, clip editor | Zoom in, zoom out | MainWindowKeyboard.cpp:223 |
 | Ctrl+0 | Track view, bar under the timeline | Fit the song. Ctrl+Shift+0 fits the selected clip | MainWindowKeyboard.cpp:233 |
-| Ctrl+0 | Clip editor | Show the whole clip | SequencerShortcuts.cpp:155 |
+| Ctrl+0 | Clip editor | Show the whole clip | SequencerShortcuts.cpp:171 |
 | Home, End | Anywhere but a list, a slider or the bar under the timeline | Go to the start or end of the song | AppCommand.cpp:363-366 |
 | Page Up, Page Down | Bar under the timeline, lists, sliders | Scroll or move a page | TimelineBar.cpp:1394-1426 |
 | Page Up, Page Down | Strum lane | Raise or lower the Strokes level | MainWindowStrokeLane.cpp:885-888 |
 | Enter | Track view | Open the clip | MainWindowKeyboard.cpp:367 |
 | Enter, F2 | Event list | Start typing the row's value | EventListWindow.cpp:1939-1978 |
-| Ctrl+Enter | Event list | Move the playhead to the event | SequencerShortcuts.cpp:206 |
+| Ctrl+Enter | Event list | Move the playhead to the event | SequencerShortcuts.cpp:222 |
 | Ctrl+F | Event list | Go to the Find box | EventListWindow.cpp:1006 |
-| Delete | Track view, clip editor, pattern editor, event list | Delete the clip, the notes, the step or the events | SequencerShortcuts.cpp:66, 142, 176, 207 |
+| Delete | Track view, clip editor, pattern editor, event list | Delete the clip, the notes, the step or the events | SequencerShortcuts.cpp:81, 158, 192, 223 |
 | Esc | Track view | Put the razor away, or clear the selection | MainWindowKeyboard.cpp:400-408 |
-| Esc | Clip editor, pattern editor | Clear the selection | SequencerShortcuts.cpp:141, 178 |
+| Esc | Clip editor, pattern editor | Clear the selection | SequencerShortcuts.cpp:157, 194 |
 | Esc | A box | Put the old value back | The box |
 | Space | Pattern editor | Next note, once the arrow keys picked a step. After a click, Space still plays and stops | KeyRouting.h:96-97 |
-| V, B, E | Clip editor, pattern editor | Pick a tool | SequencerShortcuts.cpp:135-137, 163-165 |
-| Shift+F10, Menu key | Track view, clip launcher, clip editor, pattern editor | Open the menu for what has focus | SequencerShortcuts.cpp:83, 111, 160, 189 |
+| V, B, E | Clip editor, pattern editor | Pick a tool | SequencerShortcuts.cpp:151-153, 179-181 |
+| Shift+F10, Menu key | Track view, clip launcher, clip editor, pattern editor | Open the menu for what has focus | SequencerShortcuts.cpp:96, 124, 176, 205 |
 
 ## Part 2: The other apps
 
@@ -324,7 +324,7 @@ MIDI Settings, MIDI Clock, MIDI Sound Module, MIDI Troubleshooter, SysEx Tool, B
 ## Part 3: Rules for the move
 
 1. **A moved app takes the shared defaults.** The window and pane keys come with the windowing library. The app's own commands get the family keys from Part 1, as the verdicts in Part 2 say.
-2. **Saved key changes are never changed.** A person's saved shortcuts aren't edited, moved, renamed or dropped by a move or by a new default. When a new default key is the same as a key the person saved, the person's key wins and the default is taken away for them. Sequencer already works this way (`NormalizeShortcutOverrides`, SequencerShortcuts.cpp:697).
+2. **Saved key changes are never changed.** A person's saved shortcuts aren't edited, moved, renamed or dropped by a move or by a new default. When a new default key is the same as a key the person saved, the person's key wins and the default is taken away for them. Sequencer already works this way (`NormalizeShortcutOverrides`, SequencerShortcuts.cpp:797).
 3. **Keep old keys as second keys where people rely on them.** A command can have more than one default key, as Redo does. Player's Windows Media Player keys are the main case.
 4. **Write down why an app keeps a different key.** When an app keeps a key that differs from the family on purpose, its own docs page says so, next to its key table.
 5. **Change every place in the same change.** A default key change updates the command's default, the app's documented key list and its tests (in Sequencer, `Documented[]`), XAML accelerators and their tooltips, any resource string that names the key, the app's docs page, and this page.
