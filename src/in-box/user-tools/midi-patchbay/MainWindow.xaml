@@ -11,6 +11,7 @@
     <Grid x:Name="RootGrid" Loaded="OnRootLoaded">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -56,12 +57,12 @@
         <!-- hidden when a system backdrop is in use, so the material shows through -->
         <Border x:Name="WindowFill"
                 Grid.Row="0"
-                Grid.RowSpan="2"
+                Grid.RowSpan="3"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
 
         <!-- a separate layer, so switching back to the default color just hides it and the
              theme bound fill underneath returns -->
-        <Border x:Name="WindowTint" Grid.Row="0" Grid.RowSpan="2" Visibility="Collapsed" />
+        <Border x:Name="WindowTint" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed" />
 
         <!-- ====================== Theme brushes for visuals built in code ======================
              The canvas and the details panel are built in code, and code cannot hold a
@@ -159,8 +160,13 @@
             </Button>
         </Grid>
 
+        <!-- ================================== Menu bar ================================== -->
+        <!-- Under the title bar rather than in it, so the title bar stays a place to drag the
+             window. MainWindowMenu.cpp fills it from the commands. -->
+        <Border x:Name="MenuBarHost" Grid.Row="1" />
+
         <!-- =================================== Editor =================================== -->
-            <Grid x:Name="ContentRoot" Grid.Row="1">
+            <Grid x:Name="ContentRoot" Grid.Row="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />

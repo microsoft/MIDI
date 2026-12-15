@@ -53,7 +53,9 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\..\..\user-tools\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <Import Project="$(CommandKitProps)" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\tests\$(Platform)\$(Configuration)\</OutDir>
@@ -69,13 +71,14 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-patchbay;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-patchbay;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies);CommandKit.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -112,6 +115,7 @@
     <ClInclude Include="CordPathTests.h" />
     <ClInclude Include="MessageWatchTests.h" />
     <ClInclude Include="CommandLineTests.h" />
+    <ClInclude Include="PatchbayCommandTests.h" />
     <ClInclude Include="FileIoTests.h" />
     <ClInclude Include="UmpMessageFactsTests.h" />
     <!-- shared by source with midipatchbay, so the patch model is tested exactly as it ships -->
@@ -176,6 +180,7 @@
     <ClCompile Include="CordPathTests.cpp" />
     <ClCompile Include="MessageWatchTests.cpp" />
     <ClCompile Include="CommandLineTests.cpp" />
+    <ClCompile Include="PatchbayCommandTests.cpp" />
     <ClCompile Include="FileIoTests.cpp" />
     <ClCompile Include="UmpMessageFactsTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MessageFilter.cpp" />
@@ -205,6 +210,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchFolderMove.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\SendQueue.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\CordPath.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbayCommands.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\EndpointMatch.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ContentProvenance.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.cpp" />
@@ -218,6 +224,7 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="$(CommandKitProject)" />
     <ProjectReference Include="..\..\..\Client\WinRT\core\Windows.Devices.Midi2.vcxproj">
       <Project>{9eaa3af3-7328-4f67-a011-e2dd8fbaa4c4}</Project>
       <Private>true</Private>

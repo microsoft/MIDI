@@ -78,7 +78,13 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <PropertyGroup>
+    <SharedComponentsCopyLooseStrings>false</SharedComponentsCopyLooseStrings>
+  </PropertyGroup>
+  <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
@@ -96,7 +102,7 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(CommandKitIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -106,7 +112,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);hid.lib;windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;dwrite.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);hid.lib;windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;dwrite.lib;CommandKit.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -134,6 +141,7 @@
     <ClInclude Include="BackgroundWork.h" />
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="CordPath.h" />
+    <ClInclude Include="PatchbayCommands.h" />
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="BitRangePicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
@@ -406,6 +414,12 @@
     <ClCompile Include="MainWindowTrace.cpp" />
     <ClCompile Include="MainWindowLogicNames.cpp" />
     <ClCompile Include="MainWindowWatch.cpp" />
+    <ClCompile Include="MainWindowCommands.cpp" />
+    <ClCompile Include="MainWindowCommandPalette.cpp" />
+    <ClCompile Include="MainWindowMenu.cpp" />
+    <ClCompile Include="PatchbayCommands.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="WatchWindow.cpp" />
     <ClCompile Include="MainWindowParameterSteps.cpp" />
     <ClCompile Include="MainWindowFilters.cpp" />
@@ -502,6 +516,8 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>
     </ProjectReference>

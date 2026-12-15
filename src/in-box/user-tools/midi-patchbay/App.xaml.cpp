@@ -12,6 +12,7 @@
 #include "MainWindow.xaml.h"
 
 #include "AppSettings.h"
+#include <AppResources.h>
 
 using namespace winrt::Microsoft::UI::Xaml;
 
@@ -151,6 +152,9 @@ namespace winrt::midipatchbay::implementation
 
         try
         {
+            // CommandKit and the shortcuts view read their text from this app's resources.
+            commandkit::strings::UseAppResources();
+
             s_startupOptions = ::midipatchbay::CommandLineOptions::ParseProcessCommandLine();
 
             ::midipatchbay::AppSettings::Current().Load();

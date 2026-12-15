@@ -87,11 +87,6 @@ namespace winrt::midipatchbay::implementation
         using patchbay::ContainsText;
         using patchbay::SameText;
 
-        bool IsKeyDown(_In_ int virtualKey) noexcept
-        {
-            return (::GetKeyState(virtualKey) & 0x8000) != 0;
-        }
-
         // A closed InfoBar keeps its place in a StackPanel, so the panel's spacing still leaves a
         // gap for each one. Collapsing the closed ones gives that room back to the canvas.
         void CollapseClosedBars(_In_ controls::Panel const& panel)
@@ -216,6 +211,8 @@ namespace winrt::midipatchbay::implementation
 
             InitializeWindowChrome();
             InitializeStaticText();
+            InitializeCommands();
+            InitializeMenuBar();
             InitializeSplitters();
             CollapseClosedBars(MessageBars());
 
@@ -300,6 +297,7 @@ namespace winrt::midipatchbay::implementation
                     if (auto strong = weak.get())
                     {
                         strong->m_closing = true;
+                        strong->ShutdownCommands();
                         strong->CloseWatchWindows();
                         strong->StopLearning();
                         strong->StopControllerLearn();
@@ -332,134 +330,6 @@ namespace winrt::midipatchbay::implementation
             m_canvas.FitToContent();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the editor.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::HandleKeyDown(input::KeyRoutedEventArgs const& args) noexcept
-    {
-        try
-        {
-            using winrt::Windows::System::VirtualKey;
-
-            // Anything the customer might be typing in keeps its keys.
-            auto const focused = xaml::Input::FocusManager::GetFocusedElement(Content().XamlRoot());
-
-            if (focused.try_as<controls::TextBox>() != nullptr ||
-                focused.try_as<controls::NumberBox>() != nullptr ||
-                focused.try_as<controls::AutoSuggestBox>() != nullptr ||
-                focused.try_as<controls::RichEditBox>() != nullptr)
-            {
-                return;
-            }
-
-            auto const control = IsKeyDown(VK_CONTROL);
-            auto const shift = IsKeyDown(VK_SHIFT);
-
-            auto handled = true;
-
-            switch (args.Key())
-            {
-            case VirtualKey::Delete:
-                DeleteSelection();
-                break;
-
-            case VirtualKey::Z:
-                if (!control)
-                {
-                    handled = false;
-                }
-                else if (shift)
-                {
-                    Redo();
-                }
-                else
-                {
-                    Undo();
-                }
-                break;
-
-            case VirtualKey::Y:
-                handled = control;
-                if (control)
-                {
-                    Redo();
-                }
-                break;
-
-            case VirtualKey::C:
-                handled = control;
-                if (control)
-                {
-                    CopySelection();
-                }
-                break;
-
-            case VirtualKey::X:
-                handled = control;
-                if (control)
-                {
-                    CutSelection();
-                }
-                break;
-
-            case VirtualKey::V:
-                handled = control;
-                if (control)
-                {
-                    PasteAsync();
-                }
-                break;
-
-            case VirtualKey::D:
-                handled = control;
-                if (control)
-                {
-                    DuplicateSelection();
-                }
-                break;
-
-            case VirtualKey::M:
-                handled = control;
-                if (control)
-                {
-                    WatchSelection();
-                }
-                break;
-
-            case VirtualKey::A:
-                handled = control;
-                if (control)
-                {
-                    if (auto const* patch = CurrentPatch())
-                    {
-                        std::vector<std::wstring> everything{};
-
-                        for (auto const& endpoint : patch->Endpoints)
-                        {
-                            everything.push_back(endpoint.Id);
-                        }
-
-                        for (auto const& block : patch->Blocks)
-                        {
-                            everything.push_back(block.Id);
-                        }
-
-                        m_canvas.SelectNodes(everything);
-                    }
-                }
-                break;
-
-            default:
-                handled = false;
-                break;
-            }
-
-            if (handled)
-            {
-                args.Handled(true);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to act on a key.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -526,19 +396,8 @@ namespace winrt::midipatchbay::implementation
             ZoomText().Text(resources::FormatString(L"ZoomPercentFormat", 100));
             MinimapPanel().Visibility(xaml::Visibility::Collapsed);
 
-            // Shown with the shortcut, so the keys are found by hovering.
-            auto const setTip = [](xaml::DependencyObject const& target, wchar_t const* key)
-                {
-                    controls::ToolTipService::SetToolTip(target, winrt::box_value(resources::GetString(key)));
-                };
-
-            setTip(UndoButton(), L"UndoButtonTip");
-            setTip(RedoButton(), L"RedoButtonTip");
-            setTip(CutButton(), L"CutButtonTip");
-            setTip(CopyButton(), L"CopyButtonTip");
-            setTip(PasteButton(), L"PasteButtonTip");
-            setTip(DeleteButton(), L"DeleteButtonTip");
-            setTip(LibraryButton(), L"LibraryButtonTip");
+            // The toolbar buttons with keys get their tips from RefreshCommandText.
+            controls::ToolTipService::SetToolTip(LibraryButton(), winrt::box_value(resources::GetString(L"LibraryButtonTip")));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set the static text.")
     }
@@ -549,7 +408,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        App::ActivateLibraryWindow();
+        RunCommand(L"window.library", commandkit::Source::Button);
     }
 
     // ------------------------------------------------------------------ the patch
@@ -869,7 +728,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        Undo();
+        RunCommand(L"edit.undo", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -878,7 +737,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        Redo();
+        RunCommand(L"edit.redo", commandkit::Source::Button);
     }
 
     // ---------------------------------------------------------------- clipboard
@@ -1244,7 +1103,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        CutSelection();
+        RunCommand(L"edit.cut", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -1253,7 +1112,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        CopySelection();
+        RunCommand(L"edit.copy", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -1262,7 +1121,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        PasteAsync();
+        RunCommand(L"edit.paste", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -1271,7 +1130,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        DeleteSelection();
+        RunCommand(L"edit.delete", commandkit::Source::Button);
     }
 
     // ------------------------------------------------------------------- canvas
@@ -2298,7 +2157,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        m_canvas.AutoArrange();
+        RunCommand(L"patch.autoArrange", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -2307,6 +2166,11 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        RunCommand(L"view.zoomToFit", commandkit::Source::Button);
+    }
+
+    void MainWindow::ZoomToFit() noexcept
+    {
         try
         {
             ZoomFlyout().Hide();
@@ -2322,7 +2186,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ApplyZoom(NextZoomStep(CanvasScroller().ZoomFactor(), true));
+        RunCommand(L"view.zoomIn", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -2331,7 +2195,17 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ApplyZoom(NextZoomStep(CanvasScroller().ZoomFactor(), false));
+        RunCommand(L"view.zoomOut", commandkit::Source::Button);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::StepZoom(bool zoomIn) noexcept
+    {
+        try
+        {
+            ApplyZoom(NextZoomStep(CanvasScroller().ZoomFactor(), zoomIn));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the zoom.")
     }
 
     _Use_decl_annotations_
@@ -2434,6 +2308,11 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        RunCommand(L"patch.showLoop", commandkit::Source::Button);
+    }
+
+    void MainWindow::ShowFirstLoop() noexcept
+    {
         try
         {
             auto const& analysis = Analysis();

@@ -1,0 +1,188 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// The menu bar under the title bar. Each item runs a command from PatchbayCommands.cpp and shows
+// that command's keys, so a key the customer changes shows here too. An item for a command that
+// can't run now is dimmed, and hovering it says why.
+
+#include "pch.h"
+#include "MainWindow.xaml.h"
+
+#include "StringResources.h"
+
+namespace patchbay = ::midipatchbay;
+namespace resources = ::midipatchbay::resources;
+
+namespace winrt::midipatchbay::implementation
+{
+    namespace
+    {
+        namespace automation = winrt::Microsoft::UI::Xaml::Automation;
+
+        constexpr uint16_t KeyF4 = 0x73;
+
+        struct MenuSpec
+        {
+            wchar_t const* TitleKey{};
+            wchar_t const* AccessKeyKey{};
+
+            // Command ids in order. Null is a separator.
+            std::vector<wchar_t const*> Ids{};
+        };
+
+        // First names for the menus. They follow Windows MIDI Sequencer where the two apps share a
+        // job, so the same command is in the same place in both.
+        std::vector<MenuSpec> const& MenuSpecs()
+        {
+            static std::vector<MenuSpec> const menus{
+                { L"MenuBarFile", L"MenuBarFileAccessKey",
+                    { L"file.save", L"file.deletePatch", nullptr, L"file.closeWindow" } },
+                { L"MenuBarEdit", L"MenuBarEditAccessKey",
+                    { L"edit.undo", L"edit.redo", nullptr, L"edit.cut", L"edit.copy", L"edit.paste",
+                      L"edit.duplicate", L"edit.delete", nullptr, L"edit.selectAll" } },
+                { L"MenuBarView", L"MenuBarViewAccessKey",
+                    { L"app.commandPalette", nullptr, L"view.zoomIn", L"view.zoomOut", L"view.zoomToFit", nullptr,
+                      L"view.memoriesAndTags", L"view.liveRouting" } },
+                { L"MenuBarPatch", L"MenuBarPatchAccessKey",
+                    { L"patch.routing", L"patch.startAutomatically", L"patch.waitForSendComplete", nullptr,
+                      L"patch.autoArrange", nullptr, L"patch.watch", L"patch.showLoop" } },
+                { L"MenuBarInsert", L"MenuBarInsertAccessKey",
+                    { L"insert.endpoint", L"insert.loopback" } },
+                { L"MenuBarTools", L"MenuBarToolsAccessKey",
+                    { L"tools.test", L"tools.traceMessages" } },
+                { L"MenuBarWindow", L"MenuBarWindowAccessKey",
+                    { L"window.library" } },
+                { L"MenuBarHelp", L"MenuBarHelpAccessKey",
+                    { L"app.onlineHelp" } },
+            };
+
+            return menus;
+        }
+
+        struct MenuEntry
+        {
+            controls::MenuFlyoutItem Item{ nullptr };
+            std::wstring Id{};
+            bool Toggle{ false };
+        };
+    }
+
+    void MainWindow::InitializeMenuBar() noexcept
+    {
+        try
+        {
+            auto const weak = get_weak();
+            auto const entries = std::make_shared<std::vector<MenuEntry>>();
+
+            controls::MenuBar bar{};
+
+            for (auto const& menu : MenuSpecs())
+            {
+                controls::MenuBarItem barItem{};
+                barItem.Title(resources::GetString(menu.TitleKey));
+                barItem.AccessKey(resources::GetString(menu.AccessKeyKey));
+
+                for (auto const* id : menu.Ids)
+                {
+                    if (id == nullptr)
+                    {
+                        barItem.Items().Append(controls::MenuFlyoutSeparator{});
+                        continue;
+                    }
+
+                    auto const* spec = patchbay::commands::FindCommandSpec(id);
+
+                    if (spec == nullptr)
+                    {
+                        continue;
+                    }
+
+                    controls::MenuFlyoutItem item = spec->Toggle
+                        ? controls::MenuFlyoutItem{ controls::ToggleMenuFlyoutItem{} }
+                        : controls::MenuFlyoutItem{};
+
+                    item.Text(resources::GetString(spec->NameKey));
+                    automation::AutomationProperties::SetAutomationId(item, winrt::hstring{ std::wstring{ id } + L"@menu.main" });
+
+                    item.Click([weak, commandId = std::wstring{ id }](auto&&, auto&&)
+                        {
+                            if (auto strong = weak.get())
+                            {
+                                strong->RunCommand(commandId, commandkit::Source::Menu);
+                            }
+                        });
+
+                    barItem.Items().Append(item);
+                    entries->push_back(MenuEntry{ item, id, spec->Toggle });
+                }
+
+                // A menu's items load each time it opens, so this shows what can run right then.
+                if (barItem.Items().Size() > 0)
+                {
+                    if (auto const first = barItem.Items().GetAt(0).try_as<xaml::FrameworkElement>())
+                    {
+                        first.Loaded([weak](auto&&, auto&&)
+                            {
+                                if (auto strong = weak.get(); strong != nullptr && strong->m_refreshMenuBar)
+                                {
+                                    strong->m_refreshMenuBar();
+                                }
+                            });
+                    }
+                }
+
+                bar.Items().Append(barItem);
+            }
+
+            m_refreshMenuBar = [weak, entries]()
+                {
+                    auto strong = weak.get();
+
+                    if (strong == nullptr)
+                    {
+                        return;
+                    }
+
+                    try
+                    {
+                        for (auto const& entry : *entries)
+                        {
+                            auto keys = strong->ShortcutText(entry.Id);
+
+                            // Closing a window has no key of its own; Windows closes it with Alt+F4.
+                            if (keys.empty() && entry.Id == L"file.closeWindow")
+                            {
+                                keys = winrt::hstring{ commandkit::DisplayText(commandkit::Shortcut{ { commandkit::KeyChord{ KeyF4, commandkit::Alt } } }) };
+                            }
+
+                            entry.Item.KeyboardAcceleratorTextOverride(keys);
+
+                            auto const whyNot = strong->CommandWhyNot(entry.Id);
+                            entry.Item.IsEnabled(whyNot.empty());
+                            controls::ToolTipService::SetToolTip(entry.Item,
+                                whyNot.empty() ? nullptr : winrt::box_value(winrt::hstring{ whyNot }));
+                            automation::AutomationProperties::SetHelpText(entry.Item, winrt::hstring{ whyNot });
+
+                            if (entry.Toggle)
+                            {
+                                if (auto const toggle = entry.Item.try_as<controls::ToggleMenuFlyoutItem>())
+                                {
+                                    toggle.IsChecked(strong->CommandChecked(entry.Id));
+                                }
+                            }
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to update the menu bar.")
+                };
+
+            MenuBarHost().Child(bar);
+
+            m_refreshMenuBar();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the menu bar.")
+    }
+}

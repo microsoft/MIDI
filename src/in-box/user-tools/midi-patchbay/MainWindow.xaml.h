@@ -10,7 +10,9 @@
 #include "MainWindow.g.h"
 
 #include "AppSettings.h"
+#include "CommandRegistry.h"
 #include "EndpointCatalog.h"
+#include "PatchbayCommands.h"
 #include "PatchCanvas.h"
 #include "PatchGraph.h"
 #include "PatchLibrary.h"
@@ -138,7 +140,49 @@ namespace winrt::midipatchbay::implementation
         void InitializeStaticText() noexcept;
         void UpdateTitle() noexcept;
         void SaveEditorPlacement() noexcept;
+
+        // ---- commands, in MainWindowCommands.cpp ----
+        // Every action in this window is a command in PatchbayCommands.cpp. Its keys, its menu
+        // item, its toolbar button and its context menu item all run it here.
+        void InitializeCommands() noexcept;
+        void ShutdownCommands() noexcept;
+
+        // The anchor is where a command that opens a menu shows it. Without one, it uses its
+        // toolbar button. False when the command can't run now.
+        bool RunCommand(
+            _In_ std::wstring const& id,
+            _In_ commandkit::Source source,
+            _In_opt_ xaml::FrameworkElement const& anchor = nullptr) noexcept;
+        ::midipatchbay::commands::CommandAction CommandActionFor(_In_ std::wstring const& id);
+
+        // Why a command can't run now, in plain words, or nothing when it can.
+        std::wstring CommandWhyNot(_In_ std::wstring const& id) noexcept;
+
+        // On or off, for a command with a check mark.
+        bool CommandChecked(_In_ std::wstring const& id) noexcept;
+
+        // The command's keys as a menu shows them, like "Ctrl+Y or Ctrl+Shift+Z". Empty for none.
+        winrt::hstring ShortcutText(_In_ std::wstring const& id) noexcept;
+
+        // The toolbar's tooltips and the menu bar, after the keys change.
+        void RefreshCommandText() noexcept;
+
         void HandleKeyDown(_In_ input::KeyRoutedEventArgs const& args) noexcept;
+
+        void ToggleRouting() noexcept;
+        void ToggleStartAutomatically() noexcept;
+        void ToggleWaitForSendComplete() noexcept;
+        void StepZoom(_In_ bool zoomIn) noexcept;
+        void ZoomToFit() noexcept;
+        void SelectEverything() noexcept;
+        void ShowFirstLoop() noexcept;
+        winrt::fire_and_forget OpenOnlineHelpAsync();
+
+        // ---- the menu bar, in MainWindowMenu.cpp ----
+        void InitializeMenuBar() noexcept;
+
+        // ---- the command palette, in MainWindowCommandPalette.cpp ----
+        void ShowCommandPalette() noexcept;
 
         // Null once the patch is gone. Looked up every time, so nothing here holds a pointer
         // across a suspend or a library change.
@@ -506,6 +550,16 @@ namespace winrt::midipatchbay::implementation
         // ---- state ----
         midiapp::WindowChrome m_chrome{};
         ::midipatchbay::PatchCanvas m_canvas{};
+
+        // This window's commands, with the customer's own keys on top of the defaults.
+        commandkit::CommandRegistry m_commands{};
+        int m_commandOverridesToken{ 0 };
+
+        // Where a command that opens a menu shows it, while it runs from a button.
+        xaml::FrameworkElement m_commandAnchor{ nullptr };
+
+        // Names, keys, check marks and whether each menu bar item can run, from MainWindowMenu.cpp.
+        std::function<void()> m_refreshMenuBar{};
 
         // Made the first time a connection is watched. Closed with this window.
         std::shared_ptr<::midipatchbay::WatchWindows> m_watchWindows{};

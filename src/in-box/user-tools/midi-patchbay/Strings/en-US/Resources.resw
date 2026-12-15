@@ -2197,38 +2197,20 @@
   <data name="UndoButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Undo</value>
   </data>
-  <data name="UndoButtonTip" xml:space="preserve">
-    <value>Undo (Ctrl+Z)</value>
-  </data>
   <data name="RedoButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Redo</value>
-  </data>
-  <data name="RedoButtonTip" xml:space="preserve">
-    <value>Redo (Ctrl+Y)</value>
   </data>
   <data name="CutButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Cut</value>
   </data>
-  <data name="CutButtonTip" xml:space="preserve">
-    <value>Cut (Ctrl+X)</value>
-  </data>
   <data name="CopyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Copy</value>
-  </data>
-  <data name="CopyButtonTip" xml:space="preserve">
-    <value>Copy (Ctrl+C)</value>
   </data>
   <data name="PasteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Paste</value>
   </data>
-  <data name="PasteButtonTip" xml:space="preserve">
-    <value>Paste (Ctrl+V)</value>
-  </data>
   <data name="DeleteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Remove</value>
-  </data>
-  <data name="DeleteButtonTip" xml:space="preserve">
-    <value>Remove (Delete)</value>
   </data>
   <data name="ConversionTitle" xml:space="preserve">
     <value>Updated for this version of Windows MIDI Patchbay</value>
@@ -5954,14 +5936,6 @@
   <data name="WatchEverythingOutMenuItem" xml:space="preserve">
     <value>Watch output</value>
   </data>
-  <data name="WatchShortcutText" xml:space="preserve">
-    <value>Ctrl+M</value>
-    <comment>Shortcut shown beside the menu item.</comment>
-  </data>
-  <data name="WatchRemoveShortcutText" xml:space="preserve">
-    <value>Delete</value>
-    <comment>Shortcut shown beside the menu item: the Delete key.</comment>
-  </data>
   <data name="WatchPutStepMenuItem" xml:space="preserve">
     <value>Insert step</value>
   </data>
@@ -6646,5 +6620,278 @@
   </data>
   <data name="ResponseCurveWhatItDoes" xml:space="preserve">
     <value>What this curve does</value>
+  </data>
+  <data name="CommandGroupFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="CommandGroupEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="CommandGroupView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="CommandGroupPatch" xml:space="preserve">
+    <value>Patch</value>
+  </data>
+  <data name="CommandGroupInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="CommandGroupTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="CommandGroupWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="CommandGroupHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuBarFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MenuBarFileAccessKey" xml:space="preserve">
+    <value>F</value>
+    <comment>One letter, pressed with Alt, that opens the menu.</comment>
+  </data>
+  <data name="MenuBarEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="MenuBarEditAccessKey" xml:space="preserve">
+    <value>E</value>
+  </data>
+  <data name="MenuBarView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="MenuBarViewAccessKey" xml:space="preserve">
+    <value>V</value>
+  </data>
+  <data name="MenuBarPatch" xml:space="preserve">
+    <value>Patch</value>
+  </data>
+  <data name="MenuBarPatchAccessKey" xml:space="preserve">
+    <value>P</value>
+  </data>
+  <data name="MenuBarInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="MenuBarInsertAccessKey" xml:space="preserve">
+    <value>I</value>
+  </data>
+  <data name="MenuBarTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="MenuBarToolsAccessKey" xml:space="preserve">
+    <value>T</value>
+  </data>
+  <data name="MenuBarWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="MenuBarWindowAccessKey" xml:space="preserve">
+    <value>W</value>
+  </data>
+  <data name="MenuBarHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuBarHelpAccessKey" xml:space="preserve">
+    <value>H</value>
+  </data>
+  <data name="CommandNameSave" xml:space="preserve">
+    <value>Save…</value>
+  </data>
+  <data name="CommandDescriptionSave" xml:space="preserve">
+    <value>Saves this patch. A new patch asks for a name first.</value>
+  </data>
+  <data name="CommandNameDeletePatch" xml:space="preserve">
+    <value>Delete patch…</value>
+  </data>
+  <data name="CommandDescriptionDeletePatch" xml:space="preserve">
+    <value>Deletes this patch after you say yes.</value>
+  </data>
+  <data name="CommandNameCloseWindow" xml:space="preserve">
+    <value>Close window</value>
+  </data>
+  <data name="CommandDescriptionCloseWindow" xml:space="preserve">
+    <value>Closes this editor window.</value>
+  </data>
+  <data name="CommandNameUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="CommandDescriptionUndo" xml:space="preserve">
+    <value>Takes back your last change.</value>
+  </data>
+  <data name="CommandNameRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="CommandDescriptionRedo" xml:space="preserve">
+    <value>Puts back the change you just took back.</value>
+  </data>
+  <data name="CommandNameCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="CommandDescriptionCut" xml:space="preserve">
+    <value>Copies the selected steps and endpoints, then removes them.</value>
+  </data>
+  <data name="CommandNameCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CommandDescriptionCopy" xml:space="preserve">
+    <value>Copies the selected steps and endpoints.</value>
+  </data>
+  <data name="CommandNamePaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="CommandDescriptionPaste" xml:space="preserve">
+    <value>Adds the steps and endpoints you copied to this patch.</value>
+  </data>
+  <data name="CommandNameDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="CommandDescriptionDuplicate" xml:space="preserve">
+    <value>Makes a copy of the selected steps and endpoints in this patch.</value>
+  </data>
+  <data name="CommandNameDelete" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="CommandDescriptionDelete" xml:space="preserve">
+    <value>Removes what you selected from this patch.</value>
+  </data>
+  <data name="CommandNameSelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="CommandDescriptionSelectAll" xml:space="preserve">
+    <value>Selects every step and endpoint in this patch.</value>
+  </data>
+  <data name="CommandNameCommandPalette" xml:space="preserve">
+    <value>Command palette</value>
+  </data>
+  <data name="CommandDescriptionCommandPalette" xml:space="preserve">
+    <value>Find a command by typing part of its name, then run it.</value>
+  </data>
+  <data name="CommandNameZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="CommandDescriptionZoomIn" xml:space="preserve">
+    <value>Makes the canvas bigger.</value>
+  </data>
+  <data name="CommandNameZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="CommandDescriptionZoomOut" xml:space="preserve">
+    <value>Makes the canvas smaller.</value>
+  </data>
+  <data name="CommandNameZoomToFit" xml:space="preserve">
+    <value>Fit to screen</value>
+  </data>
+  <data name="CommandDescriptionZoomToFit" xml:space="preserve">
+    <value>Zooms so the whole patch fits in the window.</value>
+  </data>
+  <data name="CommandNameMemoriesAndTags" xml:space="preserve">
+    <value>Memories and tags</value>
+  </data>
+  <data name="CommandDescriptionMemoriesAndTags" xml:space="preserve">
+    <value>Shows or hides the list of memories and tags in this patch.</value>
+  </data>
+  <data name="CommandNameLiveRouting" xml:space="preserve">
+    <value>Show live routing</value>
+  </data>
+  <data name="CommandDescriptionLiveRouting" xml:space="preserve">
+    <value>Lights up each link and step as messages go through it.</value>
+  </data>
+  <data name="CommandNameRouting" xml:space="preserve">
+    <value>Routing</value>
+  </data>
+  <data name="CommandDescriptionRouting" xml:space="preserve">
+    <value>Starts or stops routing messages through this patch.</value>
+  </data>
+  <data name="CommandNameStartAutomatically" xml:space="preserve">
+    <value>Start automatically</value>
+  </data>
+  <data name="CommandDescriptionStartAutomatically" xml:space="preserve">
+    <value>Turns on or off routing this patch when Windows MIDI Patchbay starts.</value>
+  </data>
+  <data name="CommandNameWaitForSendComplete" xml:space="preserve">
+    <value>Wait for send complete</value>
+  </data>
+  <data name="CommandDescriptionWaitForSendComplete" xml:space="preserve">
+    <value>Turns on or off waiting for each message to finish sending before the next one goes.</value>
+  </data>
+  <data name="CommandNameAutoArrange" xml:space="preserve">
+    <value>Auto arrange</value>
+  </data>
+  <data name="CommandDescriptionAutoArrange" xml:space="preserve">
+    <value>Lines up the steps and endpoints on the canvas so links are easy to follow.</value>
+  </data>
+  <data name="CommandNameWatch" xml:space="preserve">
+    <value>Watch messages</value>
+  </data>
+  <data name="CommandDescriptionWatch" xml:space="preserve">
+    <value>Shows the messages that go through the selected link, step or endpoint.</value>
+  </data>
+  <data name="CommandNameShowLoop" xml:space="preserve">
+    <value>Show loop</value>
+  </data>
+  <data name="CommandDescriptionShowLoop" xml:space="preserve">
+    <value>Selects the links in a loop, where messages could go around forever.</value>
+  </data>
+  <data name="CommandNameAddEndpoint" xml:space="preserve">
+    <value>Add endpoint…</value>
+  </data>
+  <data name="CommandDescriptionAddEndpoint" xml:space="preserve">
+    <value>Adds a MIDI endpoint to this patch.</value>
+  </data>
+  <data name="CommandNameCreateLoopback" xml:space="preserve">
+    <value>Create loopback…</value>
+  </data>
+  <data name="CommandDescriptionCreateLoopback" xml:space="preserve">
+    <value>Makes a new loopback endpoint pair for apps to send to and listen on.</value>
+  </data>
+  <data name="CommandNameTest" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="CommandDescriptionTest" xml:space="preserve">
+    <value>Sends a test message through this patch.</value>
+  </data>
+  <data name="CommandNameTraceMessages" xml:space="preserve">
+    <value>Trace messages…</value>
+  </data>
+  <data name="CommandDescriptionTraceMessages" xml:space="preserve">
+    <value>Shows where messages go in this patch, one step at a time, without sending anything to a device.</value>
+  </data>
+  <data name="CommandNameLibrary" xml:space="preserve">
+    <value>Show all patches</value>
+  </data>
+  <data name="CommandDescriptionLibrary" xml:space="preserve">
+    <value>Brings up the window with all your patches.</value>
+  </data>
+  <data name="CommandNameOnlineHelp" xml:space="preserve">
+    <value>Online help</value>
+  </data>
+  <data name="CommandDescriptionOnlineHelp" xml:space="preserve">
+    <value>Opens the Windows MIDI Patchbay help page in your web browser.</value>
+  </data>
+  <data name="ShortcutAlternatives" xml:space="preserve">
+    <value>{0} or {1}</value>
+    <comment>Two keyboard shortcuts for the same command. {0} and {1} are the keys, such as Ctrl+Y.</comment>
+  </data>
+  <data name="CommandTipFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A button tooltip. {0} is the command name and {1} is its keyboard shortcut.</comment>
+  </data>
+  <data name="CommandWhyNotNoPatch" xml:space="preserve">
+    <value>There&apos;s no patch open in this window.</value>
+  </data>
+  <data name="CommandWhyNotNothingToUndo" xml:space="preserve">
+    <value>There&apos;s nothing to undo.</value>
+  </data>
+  <data name="CommandWhyNotNothingToRedo" xml:space="preserve">
+    <value>There&apos;s nothing to redo.</value>
+  </data>
+  <data name="CommandWhyNotNothingSelected" xml:space="preserve">
+    <value>Select something on the canvas first.</value>
+  </data>
+  <data name="CommandWhyNotNoLoop" xml:space="preserve">
+    <value>This patch has no loops.</value>
+  </data>
+  <data name="CommandPaletteUnavailable" xml:space="preserve">
+    <value>The command palette couldn&apos;t open.</value>
   </data>
 </root>

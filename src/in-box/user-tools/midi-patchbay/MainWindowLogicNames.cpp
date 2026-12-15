@@ -83,9 +83,9 @@ namespace winrt::midipatchbay::implementation
             auto const shown = checked != nullptr && checked.Value();
 
             // ShowLogicNames sets the button too, which comes back here.
-            if (shown != m_showingLogicNames)
+            if (shown != m_showingLogicNames && !RunCommand(L"view.memoriesAndTags", commandkit::Source::Button))
             {
-                ShowLogicNames(shown);
+                LogicNamesToggle().IsChecked(m_showingLogicNames);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the memories and tags.")

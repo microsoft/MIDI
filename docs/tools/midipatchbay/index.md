@@ -42,6 +42,29 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 
 To give the canvas more room, or the panels more, drag the bar between the left panel and the canvas, or between the canvas and the details panel. Each patch window opens with the widths you last used.
 
+### Menus and the command palette
+
+The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **View**, **Patch**, **Insert**, **Tools**, **Window**, and **Help**. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
+
+If you'd rather type than hunt through menus, open the **command palette**. Select **View** > **Command palette**, or press **Ctrl+Shift+P**. Type part of a command's name, then pick it from the list. The palette is hidden until you open it.
+
+These keys work on the canvas. They don't work while you're typing in a box, so the box gets them instead.
+
+| Keys | What they do |
+| --- | --- |
+| Ctrl+S | Save the patch |
+| Ctrl+Z | Undo |
+| Ctrl+Y or Ctrl+Shift+Z | Redo |
+| Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste |
+| Ctrl+D | Duplicate |
+| Delete | Remove what's selected |
+| Ctrl+A | Select everything |
+| Ctrl+M | Watch messages on the selected connection, step, or endpoint |
+| Ctrl+Plus, Ctrl+Minus | Zoom in, zoom out |
+| Ctrl+0 | Fit the whole patch on the screen |
+| Ctrl+Shift+P | Command palette |
+| F1 | Open this help page |
+
 ## Your patches
 
 A **patch** is one canvas: the endpoints on it, the steps, the connections between them, and a name. Patches are saved as files in **Documents &rsaquo; MIDI Patches**, one file per patch, so you can back one up or copy it to another PC.
