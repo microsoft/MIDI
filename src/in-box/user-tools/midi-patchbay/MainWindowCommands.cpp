@@ -13,6 +13,7 @@
 #include "MainWindow.xaml.h"
 
 #include "App.xaml.h"
+#include "PatchbayAutomation.h"
 #include "SettingsWindowHost.h"
 #include "StringResources.h"
 
@@ -44,6 +45,19 @@ namespace winrt::midipatchbay::implementation
             for (auto const& id : failed)
             {
                 MIDIAPP_LOG_INFO_WITH_DETAIL(L"A command could not be registered.", id.c_str());
+            }
+
+            // Scripts and MCP clients read the patch through this. It lives in the window's own
+            // registry, so it goes with the window.
+            if (!patchbay::automation::RegisterPatchInspection(m_commands,
+                [weak = get_weak()]()
+                {
+                    auto const strong = weak.get();
+                    return strong != nullptr ? strong->InspectPatch() : patchbay::automation::PatchInspection{};
+                },
+                [](std::wstring_view key) { return std::wstring{ resources::GetString(key) }; }))
+            {
+                MIDIAPP_LOG_INFO_WITH_DETAIL(L"A command could not be registered.", patchbay::automation::InspectCommandId);
             }
 
             // The customer's own keys, changed in Settings (which then hands them to every window
@@ -186,6 +200,25 @@ namespace winrt::midipatchbay::implementation
         else if (id == L"tools.traceMessages") { action.Run = [this]() { ShowTraceDialogAsync(); }; }
         else if (id == L"window.library") { action.Run = []() { App::ActivateLibraryWindow(); }; }
         else if (id == L"app.onlineHelp") { action.Run = [this]() { OpenOnlineHelpAsync(); }; }
+        else if (id == L"script.run")
+        {
+            // Queued, like Settings: the key may arrive from inside the docking library, which
+            // is about to show the pane.
+            action.Run = [this]()
+                {
+                    if (auto const queue = DispatcherQueue())
+                    {
+                        queue.TryEnqueue([weak = get_weak()]()
+                            {
+                                if (auto strong = weak.get(); strong != nullptr && !strong->m_closing)
+                                {
+                                    strong->OpenScriptPane();
+                                }
+                            });
+                    }
+                };
+        }
+        else if (id == L"script.stop") { action.Run = [this]() { StopScript(); }; }
         else if (id == L"settings.open")
         {
             // Queued, like Close window: the key may arrive from inside the docking library.
@@ -225,6 +258,18 @@ namespace winrt::midipatchbay::implementation
                 return m_dockManager != nullptr && !m_closing
                     ? std::wstring{}
                     : std::wstring{ resources::GetString(L"CommandWhyNotNoPanes") };
+            }
+
+            if (id == L"script.stop")
+            {
+                return m_scriptRun != nullptr && !m_closing
+                    ? std::wstring{}
+                    : std::wstring{ resources::GetString(L"ScriptNotRunning") };
+            }
+
+            if (id == L"script.run" && (m_dockManager == nullptr || m_closing))
+            {
+                return std::wstring{ resources::GetString(L"CommandWhyNotNoPanes") };
             }
 
             if (m_closing || CurrentPatch() == nullptr)

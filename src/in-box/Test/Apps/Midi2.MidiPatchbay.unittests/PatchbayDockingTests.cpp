@@ -158,6 +158,21 @@ void PatchbayDockingTests::EditorsOpenAsTabsBesideThePatch()
     VERIFY_THROWS(PlacePatchbayEditorPane(layout, InspectorPaneId), std::invalid_argument);
 }
 
+void PatchbayDockingTests::TheScriptPaneOpensBesideTheDetails()
+{
+    auto layout = MakeDefaultPatchbayLayout(0, 0, 0);
+
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, ScriptPaneId));
+    VERIFY_ARE_EQUAL(layout.Find(ScriptPaneId)->group, layout.Find(InspectorPaneId)->group);
+    VERIFY_ARE_EQUAL(MainGroups(layout).size(), static_cast<size_t>(3));
+
+    // Without the details, at the right edge, so the patch stays in sight.
+    auto bare = MakeDefaultPatchbayLayout(0, 0, 0);
+    VERIFY_IS_TRUE(bare.Close(InspectorPaneId));
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(bare, ScriptPaneId));
+    VERIFY_ARE_NOT_EQUAL(bare.Find(ScriptPaneId)->group, bare.Find(PatchPaneId)->group);
+}
+
 void PatchbayDockingTests::ASavedStepEditorIsClosedButKeepsItsPlace()
 {
     auto layout = MakeDefaultPatchbayLayout(0, 0, 0);

@@ -12,6 +12,7 @@
 #include "MainWindow.xaml.h"
 
 #include "AppSettings.h"
+#include "PatchbayMcpHost.h"
 #include "PatchbaySettingsCatalog.h"
 #include "SettingsWindowHost.h"
 #include <AppResources.h>
@@ -37,6 +38,81 @@ namespace winrt::midipatchbay::implementation
         // Each new editor is nudged down and across from the last, so a second one does not
         // land exactly on top of the first and look like nothing happened.
         constexpr int32_t EditorCascadeStep = 28;
+
+        // The patch window the customer used last. An MCP client that connects acts on it.
+        winrt::weak_ref<MainWindow>& g_lastActiveEditor = *new winrt::weak_ref<MainWindow>{};
+
+        // MCP access, for the whole app. Never destroyed, for the same reason as the Settings
+        // window: the pipe's last callbacks must not find it gone.
+        std::shared_ptr<::midipatchbay::PatchbayMcpHost>& g_mcp = *new std::shared_ptr<::midipatchbay::PatchbayMcpHost>{};
+
+        winrt::com_ptr<MainWindow> EditorForMcp()
+        {
+            if (auto const active = g_lastActiveEditor.get(); active != nullptr && !active->IsClosing())
+            {
+                return active;
+            }
+
+            for (auto it = g_editorWindows.rbegin(); it != g_editorWindows.rend(); ++it)
+            {
+                auto* const editor = winrt::get_self<MainWindow>(*it);
+
+                if (editor != nullptr && !editor->IsClosing())
+                {
+                    winrt::com_ptr<MainWindow> strong{};
+                    strong.copy_from(editor);
+                    return strong;
+                }
+            }
+
+            return nullptr;
+        }
+
+        void StartMcp()
+        {
+            ::midipatchbay::PatchbayMcpHost::Callbacks callbacks{};
+            callbacks.editorForConnection = [] { return EditorForMcp(); };
+
+            // Over the patch window used last, or the library when no patch is open.
+            callbacks.promptRoot = []() -> xaml::XamlRoot
+                {
+                    if (auto const editor = EditorForMcp())
+                    {
+                        if (auto const root = editor->AutomationDialogRoot())
+                        {
+                            return root;
+                        }
+                    }
+
+                    if (g_libraryWindow != nullptr && g_libraryWindow.Content() != nullptr)
+                    {
+                        return g_libraryWindow.Content().XamlRoot();
+                    }
+
+                    return nullptr;
+                };
+
+            callbacks.promptTheme = []() -> xaml::ElementTheme
+                {
+                    if (auto const editor = EditorForMcp())
+                    {
+                        return editor->AutomationDialogTheme();
+                    }
+
+                    if (g_libraryWindow != nullptr && g_libraryWindow.Content() != nullptr)
+                    {
+                        if (auto const root = g_libraryWindow.Content().try_as<xaml::FrameworkElement>())
+                        {
+                            return root.ActualTheme();
+                        }
+                    }
+
+                    return xaml::ElementTheme::Default;
+                };
+
+            g_mcp = std::make_shared<::midipatchbay::PatchbayMcpHost>(std::move(callbacks));
+            g_mcp->Start();
+        }
     }
 
     _Use_decl_annotations_
@@ -76,11 +152,32 @@ namespace winrt::midipatchbay::implementation
 
             g_editorWindows.push_back(projected);
 
+            projected.Activated([weak = winrt::make_weak(window)](auto&&, xaml::WindowActivatedEventArgs const& args)
+                {
+                    try
+                    {
+                        if (args.WindowActivationState() != xaml::WindowActivationState::Deactivated)
+                        {
+                            if (auto const activated = weak.get(); activated != nullptr && !activated->IsClosing())
+                            {
+                                g_lastActiveEditor = weak;
+                            }
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to note which patch window is in use.")
+                });
+
             // Weak, so the window's own event does not keep the window alive.
             projected.Closed([weak = winrt::make_weak(projected)](auto&&, auto&&)
                 {
                     if (auto const closed = weak.get())
                     {
+                        // MCP clients using this window are let go first.
+                        if (auto const mcp = g_mcp)
+                        {
+                            mcp->EditorClosing(winrt::get_self<MainWindow>(closed));
+                        }
+
                         g_editorWindows.erase(
                             std::remove(g_editorWindows.begin(), g_editorWindows.end(), closed),
                             g_editorWindows.end());
@@ -263,6 +360,21 @@ namespace winrt::midipatchbay::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the keyboard shortcuts to the patch windows.")
     }
 
+    _Use_decl_annotations_
+    std::shared_ptr<settingskit::ui::CustomTab> App::MakeMcpSettingsTab(settingskit::ui::SettingsPage& page)
+    {
+        auto const mcp = g_mcp;
+        return mcp != nullptr ? mcp->MakeSettingsTab(page) : nullptr;
+    }
+
+    void App::CloseMcp() noexcept
+    {
+        if (auto const mcp = g_mcp)
+        {
+            mcp->Close();
+        }
+    }
+
     App::App()
     {
         // XAML objects must not call InitializeComponent during construction; winrt::make does it
@@ -306,10 +418,18 @@ namespace winrt::midipatchbay::implementation
             // Let go of it while XAML is still running, rather than in a static destructor.
             m_window.Closed([](auto&&, auto&&)
                 {
+                    App::CloseMcp();
                     g_libraryWindow = nullptr;
                 });
 
             m_window.Activate();
+
+            // After the library is up, so a client's first question has somewhere to show.
+            try
+            {
+                StartMcp();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to set up MCP access.")
 
             if (s_startupOptions.StartMinimized || ::midipatchbay::AppSettings::Current().StartMinimized())
             {

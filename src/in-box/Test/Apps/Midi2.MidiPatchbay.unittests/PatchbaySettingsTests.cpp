@@ -91,7 +91,7 @@ void PatchbaySettingsTests::EveryAreaTabAndSettingIsThereInOrder()
         VERIFY_IS_FALSE(area.glyph.empty());
         areas.push_back(area.id);
     }
-    VERIFY_IS_TRUE(areas == (std::vector<std::wstring>{ settingsids::GeneralArea, settingsids::AppearanceArea, settingsids::KeyboardArea }));
+    VERIFY_IS_TRUE(areas == (std::vector<std::wstring>{ settingsids::GeneralArea, settingsids::AppearanceArea, settingsids::KeyboardArea, settingsids::AssistanceArea }));
 
     struct TabRow
     {
@@ -106,7 +106,8 @@ void PatchbaySettingsTests::EveryAreaTabAndSettingIsThereInOrder()
         TabRow{ settingsids::WindowTab, settingsids::AppearanceArea, L"" },
         TabRow{ settingsids::ValuesTab, settingsids::AppearanceArea, settingsids::ValuesPage },
         TabRow{ settingsids::MiddleCTab, settingsids::AppearanceArea, settingsids::MiddleCPage },
-        TabRow{ settingsids::ShortcutsTab, settingsids::KeyboardArea, settingsids::ShortcutsPage } })
+        TabRow{ settingsids::ShortcutsTab, settingsids::KeyboardArea, settingsids::ShortcutsPage },
+        TabRow{ settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage } })
     {
         auto const* tab = catalog.FindTab(row.Id);
         VERIFY_IS_NOT_NULL(tab);

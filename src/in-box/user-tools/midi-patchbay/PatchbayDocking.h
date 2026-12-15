@@ -40,15 +40,18 @@ namespace midipatchbay
     inline constexpr wchar_t StepEditorPaneId[] = L"pane.stepEditor";
     inline constexpr wchar_t TracePaneId[] = L"pane.trace";
 
+    // Runs a command script the customer pastes in. It opens beside the details, when they show.
+    inline constexpr wchar_t ScriptPaneId[] = L"pane.script";
+
     // Every pane a patch window has, in the order F6 and the menus list them. Not the editors.
     std::vector<docking::PaneId> PatchbayPaneIds();
 
     // The editor panes, which open when there's something to edit.
     std::vector<docking::PaneId> PatchbayEditorPaneIds();
 
-    // Opens an editor pane as a tab beside the patch, or at the main window's right edge when the
-    // patch isn't showing. True when the pane is open afterward. Throws std::invalid_argument for a
-    // pane that isn't an editor.
+    // Opens an editor pane as a tab beside the patch (the script pane beside the details), or at the
+    // main window's right edge when that isn't showing. True when the pane is open afterward. Throws
+    // std::invalid_argument for a pane that isn't an editor.
     bool PlacePatchbayEditorPane(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& pane);
 
     // Closes the step editor in a saved or loaded layout, so a new window never starts with an empty

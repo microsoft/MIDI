@@ -15,6 +15,12 @@ namespace midipatchbay
     class SettingsWindowHost;
 }
 
+namespace settingskit::ui
+{
+    class CustomTab;
+    class SettingsPage;
+}
+
 namespace winrt::midipatchbay::implementation
 {
     struct App : AppT<App>
@@ -53,6 +59,12 @@ namespace winrt::midipatchbay::implementation
 
         // The keyboard shortcuts changed in Settings: every patch window takes them.
         static void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
+
+        // The Settings window's MCP clients tab, or null for any other tab.
+        static std::shared_ptr<settingskit::ui::CustomTab> MakeMcpSettingsTab(_Inout_ settingskit::ui::SettingsPage& page);
+
+        // The app is closing: MCP clients are disconnected before any window goes.
+        static void CloseMcp() noexcept;
 
     private:
         void OnUnhandledException(

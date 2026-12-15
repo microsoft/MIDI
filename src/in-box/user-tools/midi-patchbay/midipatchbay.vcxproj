@@ -85,7 +85,19 @@
   </PropertyGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
+  <Import Project="..\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
+  <!-- QuickJS-ng runs the command scripts. The overlay pins it to the version CommandScript is tested with. -->
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+    <VcpkgAdditionalInstallOptions>$(VcpkgAdditionalInstallOptions) --overlay-ports="$(MSBuildThisFileDirectory)..\..\Libs\QuickJsNg\overlay-ports"</VcpkgAdditionalInstallOptions>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='x64'">
+    <VcpkgTriplet>x64-windows</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='ARM64'">
+    <VcpkgTriplet>arm64-windows</VcpkgTriplet>
+  </PropertyGroup>
   <PropertyGroup>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
@@ -144,6 +156,8 @@
     <ClInclude Include="PatchbayCommands.h" />
     <ClInclude Include="PatchbayDocking.h" />
     <ClInclude Include="PatchbaySettingsCatalog.h" />
+    <ClInclude Include="PatchbayAutomation.h" />
+    <ClInclude Include="PatchbayMcpHost.h" />
     <ClInclude Include="SettingsWindowHost.h" />
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="BitRangePicker.h" />
@@ -431,6 +445,13 @@
     <ClCompile Include="PatchbaySettingsCatalog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="PatchbayAutomation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PatchbayMcpHost.cpp" />
+    <ClCompile Include="AppMcpSettings.cpp" />
+    <ClCompile Include="MainWindowScript.cpp" />
+    <ClCompile Include="MainWindowAutomation.cpp" />
     <ClCompile Include="SettingsWindowHost.cpp" />
     <ClCompile Include="WatchWindow.cpp" />
     <ClCompile Include="MainWindowParameterSteps.cpp" />
@@ -527,7 +548,23 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="vcpkg.json" />
+    <None Include="vcpkg-configuration.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The stdio bridge an MCP client starts. It looks for this app's pipe, and ships next to the exe. -->
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj">
+      <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="$(DockingModelProject)" />
     <ProjectReference Include="$(DockingViewProject)" />
     <ProjectReference Include="$(SettingsModelProject)" />

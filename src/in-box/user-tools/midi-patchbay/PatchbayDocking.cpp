@@ -65,18 +65,26 @@ namespace midipatchbay
 
     std::vector<docking::PaneId> PatchbayEditorPaneIds()
     {
-        return { StepEditorPaneId, TracePaneId };
+        return { StepEditorPaneId, TracePaneId, ScriptPaneId };
     }
 
     _Use_decl_annotations_
     bool PlacePatchbayEditorPane(docking::Layout& layout, docking::PaneId const& pane)
     {
-        if (pane != StepEditorPaneId && pane != TracePaneId)
+        if (pane != StepEditorPaneId && pane != TracePaneId && pane != ScriptPaneId)
         {
             throw std::invalid_argument("A Patchbay editor pane ID is required.");
         }
 
         if (layout.Contains(pane)) { return layout.Activate(pane); }
+
+        // Beside the details rather than the patch, so what a script changes stays in sight.
+        if (pane == ScriptPaneId)
+        {
+            return IsOpenAndShowing(layout, InspectorPaneId) ?
+                layout.OpenBeside(pane, InspectorPaneId, docking::Side::Center) :
+                OpenAtMainEdge(layout, pane, docking::Side::Right);
+        }
 
         if (IsOpenAndShowing(layout, PatchPaneId))
         {

@@ -760,6 +760,7 @@ namespace winrt::midipatchbay::implementation
             {
                 if (paneId == patchbay::StepEditorPaneId) { element = m_stepEditorPane; }
                 else if (paneId == patchbay::TracePaneId) { element = m_tracePane; }
+                else if (paneId == patchbay::ScriptPaneId) { element = m_scriptPane; }
                 else if (paneId == patchbay::PatchPaneId) { element = PatchPanePanel(); }
                 else if (paneId == patchbay::InspectorPaneId) { element = InspectorPanel(); }
                 else if (paneId == patchbay::StepsPaneId) { element = StepsPanel(); }

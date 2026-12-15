@@ -119,6 +119,7 @@
     <ClInclude Include="PatchbayCommandTests.h" />
     <ClInclude Include="PatchbayDockingTests.h" />
     <ClInclude Include="PatchbaySettingsTests.h" />
+    <ClInclude Include="PatchbayAutomationTests.h" />
     <ClInclude Include="FileIoTests.h" />
     <ClInclude Include="UmpMessageFactsTests.h" />
     <!-- shared by source with midipatchbay, so the patch model is tested exactly as it ships -->
@@ -186,6 +187,7 @@
     <ClCompile Include="PatchbayCommandTests.cpp" />
     <ClCompile Include="PatchbayDockingTests.cpp" />
     <ClCompile Include="PatchbaySettingsTests.cpp" />
+    <ClCompile Include="PatchbayAutomationTests.cpp" />
     <ClCompile Include="FileIoTests.cpp" />
     <ClCompile Include="UmpMessageFactsTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MessageFilter.cpp" />
@@ -218,6 +220,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbayCommands.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbayDocking.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbaySettingsCatalog.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbayAutomation.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\EndpointMatch.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ContentProvenance.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.cpp" />

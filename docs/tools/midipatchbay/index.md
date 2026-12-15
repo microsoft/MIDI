@@ -532,6 +532,37 @@ Only one Settings window opens at a time. Opening it again brings it to the fron
 
 Your keys are saved for your Windows account, and every open patch window picks them up right away.
 
+### MCP clients
+
+**Assistance** > **MCP clients** lets an AI app on your PC work with your patches, using the Model Context Protocol (MCP). It's off until you turn it on here.
+
+When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs next to Windows MIDI Patchbay. The page shows the command to put in the AI app's settings. The first time an app connects, Windows MIDI Patchbay asks whether to let it in. You can clear one saved approval, or all of them, on the same page. Only apps running as you on this PC can connect.
+
+An MCP client can do much less than you can:
+
+- It works on the patch window you used last before it connected, and stays with that window. To work on a different patch, switch to its window and have the AI app reconnect. Closing the patch window disconnects the app.
+- It can read a summary of the patch: its name, how many endpoints, steps and links it has, and whether it's routing.
+- It can only make changes you can undo: **Undo**, **Redo**, **Duplicate**, **Auto arrange** and **Wait for send complete**.
+- It can't open or delete patches, turn routing on or off, change your settings, or read or write files.
+- It can't make a change while you're typing in a box or a dialog box is open in that patch window. It's told why, and it can try again.
+- If no patch window is open when it connects, it can't do anything until you open one and it reconnects.
+
+If the patch is routing, a change it makes, including **Undo**, changes the routes right away, the same as when you make it yourself.
+
+## Scripts
+
+A script is a short piece of JavaScript that runs commands in a patch window for you. To run one, open the patch, select **Tools** > **Run script…**, paste the script into the box, and select **Run**. Only run scripts you trust.
+
+A script can use these:
+
+- `midi.list()` lists the commands it can run.
+- `midi.run(id, args)` runs a command, such as `midi.run('view.zoomToFit')`.
+- `midi.print(text)` writes a line in the **Script output** box.
+
+A script can change the view and read the patch summary. It can only change the patch if you check **Let this script edit the patch** before you select **Run**, and then only with the same commands an MCP client gets. The box clears after each run, so you have to check it each time.
+
+A script stops after 10 seconds, or after 32 commands. To stop it sooner, select **Stop script** in the script pane, or **Tools** > **Stop script**. It also stops if you close the patch window. Changes it already made stay in the patch, and you can undo them.
+
 ## Routing only runs while Windows MIDI Patchbay is running {#routing-only-runs-while-patchbay-is-running}
 
 This is the important limitation. Windows MIDI Patchbay routes by receiving messages in its own process and sending them back out, so the routes exist only while the app is open. Two settings in [Settings](#settings), under **General** > **Startup**, deal with that:

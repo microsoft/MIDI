@@ -301,6 +301,7 @@ $ToolsFolderPayloads = @(
 # Themes\Generic.xbf, which ships inside midiglass.pri.
 $AppRequiredFiles = @{
     'midiglass' = @('Microsoft.Graphics.Canvas.dll', 'Themes\Generic.xbf')
+    'midipatchbay' = @('MidiAppMcpBridge.exe')
     'midisequencer' = @('Microsoft.Graphics.Canvas.dll', 'MidiAppMcpBridge.exe')
     # The WER crash handler the other tools register. It opens the Troubleshooter from the folder
     # it is in, and _CrashDumps.wxs registers it with Windows Error Reporting.

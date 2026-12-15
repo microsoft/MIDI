@@ -109,6 +109,7 @@ namespace winrt::midipatchbay::implementation
             else if (paneId == patchbay::MemoriesPaneId) { key = L"PaneMemoriesTitle"; }
             else if (paneId == patchbay::StepEditorPaneId) { key = L"StepEditorPaneTitle"; }
             else if (paneId == patchbay::TracePaneId) { key = L"PaneTraceTitle"; }
+            else if (paneId == patchbay::ScriptPaneId) { key = L"PaneScriptTitle"; }
 
             return std::wstring{ resources::GetString(key) };
         }
@@ -400,7 +401,9 @@ namespace winrt::midipatchbay::implementation
                     auto const window = weak.get();
                     THROW_HR_IF(RO_E_CLOSED, window == nullptr || window->m_closing);
 
-                    return id == patchbay::StepEditorPaneId ? window->MakeStepEditorPane() : window->MakeTracePane();
+                    if (id == patchbay::StepEditorPaneId) { return window->MakeStepEditorPane(); }
+                    if (id == patchbay::ScriptPaneId) { return window->MakeScriptPane(); }
+                    return window->MakeTracePane();
                 };
 
             if (id == patchbay::StepEditorPaneId)

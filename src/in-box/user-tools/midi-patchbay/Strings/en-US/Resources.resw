@@ -7090,4 +7090,129 @@
   <data name="CommandWhyNotPatchWindowOnly" xml:space="preserve">
     <value>This command works in a patch window, not in Settings.</value>
   </data>
+  <data name="CommandNameRunScript" xml:space="preserve">
+    <value>Run script…</value>
+    <comment>Menu item and command palette name. Opens the pane where you paste a script that runs Patchbay commands.</comment>
+  </data>
+  <data name="CommandDescriptionRunScript" xml:space="preserve">
+    <value>Opens the script pane, where a pasted script can run commands in this patch window.</value>
+  </data>
+  <data name="CommandNameStopScript" xml:space="preserve">
+    <value>Stop script</value>
+    <comment>Menu item, command palette name and button that stops the running script.</comment>
+  </data>
+  <data name="CommandDescriptionStopScript" xml:space="preserve">
+    <value>Stops the script that&apos;s running in this patch window. Changes it already made stay in the patch.</value>
+  </data>
+  <data name="CommandNameInspectPatch" xml:space="preserve">
+    <value>Inspect patch</value>
+    <comment>A command that scripts and MCP clients use to read a summary of the patch.</comment>
+  </data>
+  <data name="CommandDescriptionInspectPatch" xml:space="preserve">
+    <value>Returns the patch name, how many endpoints, steps and links it has, and whether it&apos;s routing. It doesn&apos;t change anything.</value>
+  </data>
+  <data name="PaneScriptTitle" xml:space="preserve">
+    <value>Script</value>
+    <comment>The title of the pane where a script is pasted and run.</comment>
+  </data>
+  <data name="ScriptRunning" xml:space="preserve">
+    <value>Script running</value>
+  </data>
+  <data name="ScriptNotRunning" xml:space="preserve">
+    <value>No script is running.</value>
+  </data>
+  <data name="ScriptSource" xml:space="preserve">
+    <value>JavaScript</value>
+    <comment>Label of the box where the script is pasted. JavaScript is the language name.</comment>
+  </data>
+  <data name="ScriptRun" xml:space="preserve">
+    <value>Run</value>
+    <comment>Button that starts the script.</comment>
+  </data>
+  <data name="ScriptAllowEdits" xml:space="preserve">
+    <value>Let this script edit the patch</value>
+    <comment>Check box. When it&apos;s clear, the script can only change the view.</comment>
+  </data>
+  <data name="ScriptInstructions" xml:space="preserve">
+    <value>Paste a script you trust. It can change the view and read the patch. Choose Tools &gt; Stop script to stop it. Changes already made stay in the patch.</value>
+  </data>
+  <data name="ScriptDone" xml:space="preserve">
+    <value>Script finished</value>
+  </data>
+  <data name="ScriptFailed" xml:space="preserve">
+    <value>Script failed</value>
+  </data>
+  <data name="ScriptCanceled" xml:space="preserve">
+    <value>Script stopped</value>
+  </data>
+  <data name="ScriptTimedOut" xml:space="preserve">
+    <value>The script ran out of time.</value>
+  </data>
+  <data name="ScriptTooLarge" xml:space="preserve">
+    <value>The script exceeded its size, output, or command limit.</value>
+  </data>
+  <data name="ScriptOutput" xml:space="preserve">
+    <value>Script output</value>
+    <comment>Label of the read-only box that shows what the script printed.</comment>
+  </data>
+  <data name="CommandRequestListOnly" xml:space="preserve">
+    <value>This request can list commands but not run them.</value>
+    <comment>A script or another program sent a request to run a command, and it&apos;s only allowed to see which commands there are.</comment>
+  </data>
+  <data name="CommandRequestNever" xml:space="preserve">
+    <value>A script or another program can&apos;t run this command. It opens a dialog box, changes routing, deletes something, or reaches outside this window, such as to files, the clipboard or your settings.</value>
+    <comment>Why a request from a script or another program was refused.</comment>
+  </data>
+  <data name="CommandRequestEdits" xml:space="preserve">
+    <value>This command changes the patch, and this request isn&apos;t allowed to change it.</value>
+    <comment>A script or another program that may only change the view asked to edit the patch.</comment>
+  </data>
+  <data name="CommandRequestTarget" xml:space="preserve">
+    <value>This request is for a different window or patch.</value>
+    <comment>A script or another program sent a request that named something other than this window&apos;s patch.</comment>
+  </data>
+  <data name="McpCommandNotSupported" xml:space="preserve">
+    <value>This command isn&apos;t available through MCP. Only patch inspection and edits that support undo are available.</value>
+  </data>
+  <data name="McpTypingHasFocus" xml:space="preserve">
+    <value>A typing box has focus. Finish typing and move focus to the patch before running an MCP edit.</value>
+  </data>
+  <data name="McpDialogOpen" xml:space="preserve">
+    <value>A dialog box is open in this patch window. Close it before running an MCP edit.</value>
+  </data>
+  <data name="SettingsAreaAssistance" xml:space="preserve">
+    <value>Assistance</value>
+    <comment>Settings area that holds the MCP clients tab.</comment>
+  </data>
+  <data name="SettingsTabMcp" xml:space="preserve">
+    <value>MCP clients</value>
+    <comment>Settings tab. MCP is the Model Context Protocol and isn&apos;t translated.</comment>
+  </data>
+  <data name="McpSettingsInvalid" xml:space="preserve">
+    <value>MCP access is off because its saved settings couldn&apos;t be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value>
+  </data>
+  <data name="McpControlUnavailable" xml:space="preserve">
+    <value>Another copy of MIDI Patchbay controls MCP access and saved approvals, even when access is off. This page is read-only. To use it here, close the other copies, then close and reopen this one.</value>
+  </data>
+  <data name="McpControlFailed" xml:space="preserve">
+    <value>Windows couldn&apos;t reserve the MCP controls for this copy of MIDI Patchbay. Access is off here and no saved settings were changed. Close the other copies, then close and reopen this one.</value>
+  </data>
+  <data name="McpApprovalSaveFailed" xml:space="preserve">
+    <value>Couldn&apos;t save the client approval. Access wasn&apos;t granted. Try again in Settings &gt; Assistance &gt; MCP clients.</value>
+  </data>
+  <data name="McpRevokeSaveFailed" xml:space="preserve">
+    <value>MCP access is off in this app session, but changed approvals couldn&apos;t be saved. Saved approvals may return next time you open the app. Select Clear all saved approvals to try again.</value>
+  </data>
+  <data name="McpEnableFailed" xml:space="preserve">
+    <value>MCP access couldn&apos;t be turned on. Another copy of MIDI Patchbay may already be accepting connections. Close that copy or try again.</value>
+  </data>
+  <data name="McpDisableSaveFailed" xml:space="preserve">
+    <value>MCP access is off now, but that change couldn&apos;t be saved. It may turn on the next time you open the app. Select Clear all saved approvals to save access as off before closing.</value>
+  </data>
+  <data name="McpConnectionFailed" xml:space="preserve">
+    <value>An MCP connection couldn&apos;t be handled. Turn MCP access off and on, then reconnect your client.</value>
+  </data>
+  <data name="McpPromptFailed" xml:space="preserve">
+    <value>The MCP permission prompt couldn&apos;t open. Access wasn&apos;t granted. Close any open dialog and reconnect your client.</value>
+  </data>
 </root>

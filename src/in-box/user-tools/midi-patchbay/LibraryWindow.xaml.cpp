@@ -728,6 +728,8 @@ namespace winrt::midipatchbay::implementation
         {
             m_exiting = true;
 
+            // MCP clients go before the windows they act on.
+            App::CloseMcp();
             App::CloseAllEditors();
             App::CloseSettingsWindow();
 

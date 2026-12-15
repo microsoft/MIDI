@@ -317,6 +317,7 @@ namespace winrt::midipatchbay::implementation
                     {
                         strong->FinishDocking();
                         strong->m_closing = true;
+                        strong->StopScript();
                         strong->ShutdownCommands();
                         strong->CloseWatchWindows();
                         strong->StopLearning();

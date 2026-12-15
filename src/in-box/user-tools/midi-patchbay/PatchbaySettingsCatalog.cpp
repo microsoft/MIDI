@@ -39,6 +39,7 @@ namespace midipatchbay::settings
             { settingsids::GeneralArea, L"SettingsAreaGeneral", L"\uE713" },
             { settingsids::AppearanceArea, L"SettingsAreaAppearance", L"\uE790" },
             { settingsids::KeyboardArea, L"SettingsAreaKeyboard", L"\uE765" },
+        { settingsids::AssistanceArea, L"SettingsAreaAssistance", L"\uE897" },
         };
 
         constexpr TabText Tabs[]{
@@ -48,6 +49,7 @@ namespace midipatchbay::settings
             { settingsids::ValuesTab, settingsids::AppearanceArea, L"SettingsTabValues", settingsids::ValuesPage },
             { settingsids::MiddleCTab, settingsids::AppearanceArea, L"SettingsTabMiddleC", settingsids::MiddleCPage },
             { settingsids::ShortcutsTab, settingsids::KeyboardArea, L"SettingsTabShortcuts", settingsids::ShortcutsPage },
+        { settingsids::McpTab, settingsids::AssistanceArea, L"SettingsTabMcp", settingsids::McpPage },
         };
 
         struct SwitchText

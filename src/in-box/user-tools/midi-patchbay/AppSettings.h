@@ -30,9 +30,19 @@ namespace midipatchbay
     class AppSettings : public midiapp::MidiAppSettings
     {
     public:
+        static constexpr wchar_t SettingsKeyPath[] = LR"(Software\Microsoft\Windows MIDI Services\Tools\midipatchbay)";
+
         static AppSettings& Current() noexcept;
 
         void Load() noexcept;
+
+        // Whether MCP clients may connect, and which ones the customer approved. Off until they
+        // say so. Read and written straight from the registry each time, checked, and never part of
+        // undo. In AppMcpSettings.cpp.
+        bool McpEnabled() const;
+        void McpEnabled(_In_ bool enabled) const;
+        std::wstring McpApprovals() const;
+        void McpApprovals(_In_ std::wstring const& value) const;
 
         PatchSortOrder SortOrder() const noexcept { return m_sortOrder; }
         void SortOrder(_In_ PatchSortOrder value) noexcept;

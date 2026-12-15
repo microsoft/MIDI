@@ -335,6 +335,11 @@ namespace midipatchbay
                     return std::make_shared<PanelTab>(page, true);
                 }
 
+                if (custom == ids::McpPage)
+                {
+                    return winrt::midipatchbay::implementation::App::MakeMcpSettingsTab(page);
+                }
+
                 return nullptr;
             };
 

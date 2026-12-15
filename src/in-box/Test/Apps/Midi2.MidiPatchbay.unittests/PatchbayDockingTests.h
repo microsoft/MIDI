@@ -23,6 +23,7 @@ public:
     TEST_METHOD(EachPaneOpensWhereItBelongs);
     TEST_METHOD(ALostPatchPaneIsPutBack);
     TEST_METHOD(EditorsOpenAsTabsBesideThePatch);
+    TEST_METHOD(TheScriptPaneOpensBesideTheDetails);
     TEST_METHOD(ASavedStepEditorIsClosedButKeepsItsPlace);
     TEST_METHOD(ATextBoxKeepsItsKeysButF6AndThePaneMenus);
 };

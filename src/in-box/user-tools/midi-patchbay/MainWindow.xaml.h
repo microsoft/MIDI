@@ -13,6 +13,8 @@
 #include "CommandRegistry.h"
 #include "EndpointCatalog.h"
 #include "PatchbayCommands.h"
+#include "PatchbayAutomation.h"
+#include "CommandScript.h"
 #include "PatchbayDocking.h"
 #include "PatchCanvas.h"
 #include "PatchGraph.h"
@@ -142,6 +144,21 @@ namespace winrt::midipatchbay::implementation
         // A shape editor names its shape by this, not by pointer, because the controller rows
         // are rebuilt whenever one is added or removed.
         static constexpr int32_t AftertouchShapeIndex = -1;
+
+        // ---- for scripts and MCP clients, in MainWindowAutomation.cpp ----
+        // The commands this window runs. Lives as long as the window object does.
+        commandkit::CommandRegistry& Commands() noexcept { return m_commands; }
+        bool IsClosing() const noexcept { return m_closing; }
+
+        // What a request names to act on this window: the patch's key, or nothing while there's no
+        // patch or the window is closing.
+        std::wstring AutomationTarget() noexcept;
+        ::midipatchbay::automation::WindowActivity AutomationActivity() noexcept;
+        ::midipatchbay::automation::PatchInspection InspectPatch() noexcept;
+
+        // Where a question from an MCP client shows over this window, and in which theme.
+        xaml::XamlRoot AutomationDialogRoot() noexcept;
+        xaml::ElementTheme AutomationDialogTheme() noexcept;
 
     private:
         // ---- startup and chrome, in MainWindow.xaml.cpp ----
@@ -326,6 +343,13 @@ namespace winrt::midipatchbay::implementation
             _In_ controls::StackPanel const& content,
             _In_ std::function<void(bool)> canRun,
             _In_ bool live);
+
+        // ---- the script pane, in MainWindowScript.cpp ----
+        xaml::UIElement MakeScriptPane();
+        void OpenScriptPane() noexcept;
+        winrt::fire_and_forget RunScript();
+        void StopScript() noexcept;
+        void RefreshScriptPane() noexcept;
 
         // ---- floating windows' look, in MainWindowDockingHosts.cpp ----
         std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
@@ -679,6 +703,19 @@ namespace winrt::midipatchbay::implementation
         controls::Button m_tracePaneRun{ nullptr };
         std::function<void()> m_tracePaneRunTrace{};
         std::wstring m_tracePaneSources{};
+
+        // The script pane's parts. Made once and kept, like the trace pane, so what was typed
+        // stays when the pane is closed and opened again.
+        controls::Grid m_scriptPane{ nullptr };
+        controls::TextBox m_scriptSourceBox{ nullptr };
+        controls::TextBox m_scriptOutputBox{ nullptr };
+        controls::CheckBox m_scriptEditChoice{ nullptr };
+        controls::Button m_scriptStartButton{ nullptr };
+        controls::Button m_scriptStopButton{ nullptr };
+
+        // The script that's running, if any. After m_commands, so it goes first: it runs them.
+        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
+        std::wstring m_scriptTranscript{};
 
         // Where a command that opens a menu shows it, while it runs from a button.
         xaml::FrameworkElement m_commandAnchor{ nullptr };

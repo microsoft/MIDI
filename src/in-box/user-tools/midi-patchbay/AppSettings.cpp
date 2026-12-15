@@ -13,8 +13,6 @@ namespace midipatchbay
 {
     namespace
     {
-        constexpr wchar_t SettingsKeyPath[] = LR"(Software\Microsoft\Windows MIDI Services\Tools\midipatchbay)";
-
         constexpr wchar_t ValueSortOrder[] = L"PatchSortOrder";
         constexpr wchar_t ValueMinimizeToNotificationArea[] = L"MinimizeToNotificationArea";
         constexpr wchar_t ValueStartMinimized[] = L"StartMinimized";

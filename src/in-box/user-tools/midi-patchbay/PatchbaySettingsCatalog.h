@@ -34,6 +34,7 @@ namespace midipatchbay::settingsids
     inline constexpr wchar_t GeneralArea[] = L"general";
     inline constexpr wchar_t AppearanceArea[] = L"appearance";
     inline constexpr wchar_t KeyboardArea[] = L"keyboard";
+    inline constexpr wchar_t AssistanceArea[] = L"assistance";
 
     inline constexpr wchar_t StartupTab[] = L"general.startup";
     inline constexpr wchar_t EditingTab[] = L"general.editing";
@@ -41,11 +42,13 @@ namespace midipatchbay::settingsids
     inline constexpr wchar_t ValuesTab[] = L"appearance.values";
     inline constexpr wchar_t MiddleCTab[] = L"appearance.middleC";
     inline constexpr wchar_t ShortcutsTab[] = L"keyboard.shortcuts";
+    inline constexpr wchar_t McpTab[] = L"assistance.mcp";
 
     // What Tab::custom says for the tabs the app draws itself.
     inline constexpr wchar_t ValuesPage[] = L"values";
     inline constexpr wchar_t MiddleCPage[] = L"middleC";
     inline constexpr wchar_t ShortcutsPage[] = L"shortcuts";
+    inline constexpr wchar_t McpPage[] = L"app.mcpPermissions";
 
     inline constexpr wchar_t StartWithWindows[] = L"general.startWithWindows";
     inline constexpr wchar_t StartMinimized[] = L"general.startMinimized";
