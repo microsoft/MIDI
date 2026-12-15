@@ -8,7 +8,7 @@ categories:
   - General Purpose MIDI Tools
 ---
 
-> **This is a very early preview.** Windows MIDI Sequencer is new, and parts of it are still being built. Things will change, and some things don't work yet. Save often, and keep a copy of any sequence you care about. If something goes wrong, or you'd like something changed, tell us on [GitHub](https://github.com/microsoft/MIDI/issues).
+> **This guide is for [Windows MIDI Services Preview 17](https://github.com/microsoft/MIDI/releases/tag/inbox-preview-17).** Keep a copy of any sequence you care about. If something goes wrong, or you'd like something changed, tell us on [GitHub](https://github.com/microsoft/MIDI/issues).
 
 > This page covers information about a Windows MIDI Services feature and application that will be released in 2027. It's currently available in preview at [https://aka.ms/midireleases](https://aka.ms/midireleases).
 
@@ -17,6 +17,8 @@ Windows MIDI Sequencer puts MIDI on a timeline, so you can build a song and play
 It's made for MIDI 2.0. Notes keep their full detail, such as 16-bit velocity, and devices that speak MIDI 2.0 get MIDI 2.0. Devices that only speak MIDI 1.0 still play everything they can.
 
 It doesn't record or play audio. To play sounds, it uses a synth or a device: the General MIDI Synth built into Windows, a hardware instrument, or a software instrument in another app.
+
+**New in Preview 17:** Use [Stage view](#stage-view) to play a set, and [Record performance](#record-a-performance) to keep it as a MIDI file. Add [event lanes](#event-lanes-controllers-bend-and-programs) to a pattern to change a sound on a step. You can also [export a score](#musicxml-scores), [float an editor on another screen](#make-room-for-what-youre-working-on), or [find a command by name](#command-palette).
 
 ## Quick start
 
@@ -101,7 +103,7 @@ The toolbar starts above **Arrangement**, with the clip editors below it. Each c
 - **Move Settings together.** Drag the grip above the Settings navigation, or select its Float button, to move navigation and its attached pages together. Drag a page tab or page-group header to move only those pages. Open separate pages stay separate, even in the same window. Drop a page onto an attached page group's tabs to join it again. If you close a separate page, it goes straight back beside navigation, so it doesn't disappear. If navigation shows a different area, the page comes back when you pick its area. Docking it to a place you choose puts it there instead.
 - **Show or hide a single tab.** A pane on its own, including Stage view, fills its floating window without changing the window size. To show its tab, open the pane menu in the title bar and select **Restore layout**. Select **Fill window** to hide the tab again. The layout remembers your choice for that pane. Adding another tab shows the tab row.
 - **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes. If you change your mind while a window follows the pointer, press Esc before you let go. Everything goes back where it was.
-- **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. It works from a text box too, such as the output in the Script pane. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
+- **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. This works from a text box too. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
 - **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list** and **Stage view**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
 - **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.
 - **Get a lost window back.** If a window is off the screen or you can't reach it, select **View**, then **Layouts**, then **Reset window positions and sizes**. You can also open the command palette, type *reset window*, and press Enter. Every window comes back onto your main screen at its usual size, including Settings and the main window. Your panes stay where they are, docked or floating. The sequencer also forgets where the windows were, so they don't go back there the next time you start it, and a pane you float again opens at its usual size. It has no shortcut, but you can give it one in **Settings > Keyboard shortcuts**.
@@ -1084,6 +1086,7 @@ Select **File**, then **Import**, then **MusicXML score…**. You can also open 
 - The notes come in with their dynamics. Ties, grace notes, and instruments that are written in another key, such as a clarinet, are played the way they sound.
 - Repeats and endings are written out, so the clip plays in the order you'd hear it. One D.C. or D.S. is followed too.
 - Tempo and meter come in when the sequence still has its starting 120 BPM and 4/4. Lyrics come in when the sequence has none, and keys and chord symbols when the Key and chords row has none.
+- If a score has several lyric lines, a line marked for this repeat takes priority. Otherwise the sequencer looks for the verse for this repeat. It doesn't treat a translation as the next verse just because it has the next number.
 - When something was changed or left out, such as a quarter tone or a chord the sequencer doesn't have, a list says what.
 
 It's one step to undo. A score's look, such as its layout, slurs and articulations, isn't brought in.
@@ -1165,69 +1168,6 @@ To open a sequence you've used before, select **File**, then **Open recent**, or
 
 The list and your pins are kept for your Windows account on this PC, not in the sequence files. Sharing a sequence doesn't share them.
 
-## Connect an MCP client
-
-> **Not in this preview.** This preview of Sequencer doesn't include MCP connections. Settings has no **MCP clients** page, `MidiAppMcpBridge.exe` isn't installed, and the steps below don't apply to it.
-
-Model Context Protocol (MCP) lets another app, such as an AI assistant, ask Sequencer to read the open song or make supported edits. **Access starts off.** Sequencer doesn't connect to an AI service itself. The client you choose controls where any data it reads goes.
-
-Open **Edit** &rsaquo; **Settings**, then **Assistance** &rsaquo; **MCP clients**. Turn on **Allow MCP connections for this Windows user**. Only programs running as your Windows user can connect. This isn't a network listener.
-
-Configure your MCP client to launch `MidiAppMcpBridge.exe`, from the folder that contains `midisequencer.exe`, with the two arguments `--app` and `midi-sequencer`. The Settings page shows the full command for your copy. Keep Sequencer open first. The bridge doesn't start the app or turn access on.
-
-Only one copy of Sequencer for your Windows user controls MCP access and saved approvals, even when access is off. Use Settings in that copy to change them. Other copies show a read-only reason and can't load or change approvals. To use MCP in a different copy, close the others, then close and reopen that copy. It reloads the saved settings before accepting connections.
-
-For a client that uses an `mcpServers` configuration, the entry looks like this. Replace the example path with the path shown in Settings:
-
-```json
-{
-  "mcpServers": {
-    "midi-sequencer": {
-      "command": "C:\\path\\to\\MidiAppMcpBridge.exe",
-      "args": ["--app", "midi-sequencer"]
-    }
-  }
-}
-```
-
-The first request from a new client asks for approval in Sequencer. **Allow this client** saves approval for its reported name, version and bridge/host details. **Deny**, closing the prompt, or leaving it unanswered for 60 seconds refuses access. A changed client version or host asks again. Client names and host details can be imitated by another program running as you; approval isn't proof of identity.
-
-Use **Revoke access** beside a client, or **Clear all saved approvals**, to remove permission. Revoking disconnects current clients; other saved approvals remain unless you clear them all. Turning the switch off closes connections but keeps saved approvals. Permissions aren't saved in a song and can't be changed with Undo. If saving fails, the page says what wasn't saved and how to recover.
-
-### What a client can do
-
-The tool list comes from Sequencer's command registry. This first version exposes only these commands:
-
-| Tool | What it does |
-| --- | --- |
-| `sequence.inspect` | Read the song's name, identity and version, track/clip/scene counts, current selection, read-only state, and Undo/Redo availability. |
-| `edit.undo`, `edit.redo` | Use the app's edit history. |
-| `track.addTrack` | Add a track. |
-| `edit.duplicate`, `edit.delete` | Duplicate or delete in the current editing context. |
-| `arrange.deleteSelection` | Delete the arrangement's current selection. |
-| `harmony.keyAndChords` | Show or hide the Key and chords row. |
-
-Edits use the same Undo history as your own edits. Commands for opening dialogs, starting playback, managing devices, or replacing the song are unavailable, as are commands without checked Undo support. Edits and Undo can still affect playback if the song is playing. Other registry commands aren't promised by this first release. Editing requests are refused while you're typing in a text control or making a drag edit.
-
-Selection-based edits use the app's current selection when the command starts, after approval. They don't lock the selection you had when the client connected. The target is a decimal document ID, not a document version or a selection ID. Clients should echo `com.microsoft.commandkit/target` from the tool list in each call's metadata. A song switch while approval is pending then rejects the old request instead of editing the new song. Without that metadata, the request uses the song open when it arrives.
-
-The bridge uses newline-delimited UTF-8 on standard input and output. It supports the [MCP 2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28) and the [2025-11-25 initialization flow](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle). A tool call returns the shared command result in both `structuredContent` and text. Canceling a request doesn't roll back an edit that already happened. A command already running can finish, but no late reply is sent.
-
-## Run a script
-
-> **Not in this preview.** This preview of Sequencer doesn't include scripts. The **Edit** menu has no **Run script…**, and the steps below don't apply to it.
-
-Choose **Edit > Run script…** and paste JavaScript you trust. The Script pane starts floating and can be resized or docked. Opening it again returns to the same pane. A script can control playback and change the view. To let it change notes or other song data too, check **Let this script edit the song** for this run. Choose **Run**. You can stop it with the pane's **Stop script** button or **Edit > Stop script**. The output shows the commands it ran, the text it printed, and any errors. Moving or closing the pane keeps its text, output and running script for this app session. Switching songs or closing the app stops the script; changes already made stay in the song.
-
-Use `midi.list()` to get the commands this run can use and their argument types. Put `yield` before `midi.run()` so the script waits for the command's result before continuing. For example, this turns on the clip launcher and prints whether the command finished:
-
-```js
-const reply = yield midi.run("arrange.launcher", { on: true });
-midi.print(reply.status === "done" ? "Launcher on" : reply.error.message);
-```
-
-Scripts can't read files, open dialogs, use the network, or start programs. They aren't for playing notes on a timer. Each command keeps its usual Undo behavior: stopping a script doesn't undo earlier edits, stop playback, or take back a command that's already busy. The runner stops a script after 32 commands, 10 seconds in total, or 200 milliseconds without giving control back. Each run has its own 16 MiB JavaScript heap.
-
 ## Key commands
 
 The table lists the default shortcuts and mouse moves that use a key. **Everywhere** means the sequence panes, except where a control keeps a key for itself. The [stage view](#stage-view) has a shorter list so you don't edit the song by accident. **Track view** means the timeline has the focus, so click it first. The same goes for the clip editor, the pattern editor and the Key and chords row: click the one you want to use.
@@ -1270,6 +1210,14 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Ctrl+Shift+S | Save as | Everywhere |
 | Ctrl+E | Open the event list | Everywhere |
 | Ctrl+V | Paste notes, or messages copied in Windows MIDI Monitor, as a new clip at the playhead on the selected track. The clip editor, the timeline and the Key and chords row paste their own things first | Everywhere |
+| F6 or Shift+F6 | Go to the next or previous group of panes | Outside the stage view and boxes you type in |
+| Ctrl+Tab or Ctrl+Shift+Tab | Show a list of every window and pane. Keep Ctrl down and press Tab to go down the list, or Shift+Tab to go up. Let go of Ctrl, or press Enter, to switch. Esc closes the list | Outside the stage view and boxes you type in |
+| Ctrl+Page Down or Ctrl+Page Up | Show the next or previous tab in the group | Outside the stage view and boxes you type in |
+| Ctrl+Shift+Page Down or Ctrl+Shift+Page Up | Move the tab one place right or left | Outside the stage view and boxes you type in |
+| Alt+Minus (-) | Open the pane's menu, to float, dock, pin, fill or close the pane | Outside the stage view, even in a box you're typing in |
+| Shift+Alt+Minus (-) | Open the same menu for the whole group of tabs | Outside the stage view, even in a box you're typing in |
+| Ctrl+F4 | Close the pane. When you open it again, it comes back where it was | Outside the stage view and boxes you type in |
+| Shift+Alt+Enter | Make the pane fill the window, or put the layout back. Esc puts it back too | Outside the stage view and boxes you type in |
 | Up arrow or Down arrow | Go to the nearest clip on the track above or below. If that track has no clips, select the track | Track view |
 | Left arrow or Right arrow | Go to the clip before or after on the selected track | Track view |
 | Enter | Open the selected clip in the editor | Track view |
@@ -1301,12 +1249,12 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Ctrl+mouse wheel | Zoom in or out where you point. A pinch does too | Track view |
 | Shift+mouse wheel | Scroll through time | Track view |
 | Left arrow or Right arrow, on the edge beside the track names or the launcher | Make that side 10 pixels wider or narrower. Add Shift for 1 pixel | Track view |
-| Left arrow or Right arrow | Scroll a little | Track view, bar under the timeline |
-| Page Up or Page Down | Scroll a screen at a time | Track view, bar under the timeline |
-| Home or End | Scroll to the start or the end of the sequence | Track view, bar under the timeline |
-| Ctrl+Right arrow, Ctrl+Up arrow or Ctrl+Plus (+) | Zoom in | Track view, bar under the timeline |
-| Ctrl+Left arrow, Ctrl+Down arrow or Ctrl+Minus (-) | Zoom out | Track view, bar under the timeline |
-| Ctrl+0 or Ctrl+Shift+0 | Fit the whole sequence, or the selected clip | Track view, bar under the timeline |
+| Left arrow or Right arrow | Scroll a little | Bar under the timeline |
+| Page Up or Page Down | Scroll a screen at a time | Bar under the timeline |
+| Home or End | Scroll to the start or the end of the sequence | Bar under the timeline |
+| Ctrl+Right arrow, Ctrl+Up arrow or Ctrl+Plus (+) | Zoom in | Bar under the timeline |
+| Ctrl+Left arrow, Ctrl+Down arrow or Ctrl+Minus (-) | Zoom out | Bar under the timeline |
+| Ctrl+0 or Ctrl+Shift+0 | Fit the whole sequence, or the selected clip | Bar under the timeline |
 | Arrow keys | Move between the cells | Clip launcher |
 | Enter | Play or stop the clip in the cell. On an empty cell, open its menu | Clip launcher |
 | Delete | Take the clip out of the cell, as the cell's Delete clip does. An empty cell has nothing to delete | Clip launcher |
@@ -1448,16 +1396,14 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Enter, in the track's name | Keep the name you typed | Track setup |
 | Esc, in the track's name | Put the old name back | Track setup |
 
-## Not built yet
+<a id="not-built-yet"></a>
 
-This preview doesn't have everything. These are known gaps:
+## Limits in Preview 17
 
-- Pattern steps can't change a controller or other settings yet, only notes.
-- Lyrics can't be in two languages at once.
-- DAWproject export leaves out start-up messages and the bank of a MIDI 2.0 program change. Its count of what it left out doesn't include note attributes or that bank. DAWproject import leaves out a note's gain and formant. Track polyphonic pressure needs an explicit MIDI channel and key, plus `normalized` or `percent` units; unsupported or ambiguous lanes are reported as left out.
-- Importing a MusicXML score doesn't bring in its rehearsal marks or other words over the staff, so song and track tags you exported to a score don't come back.
-- The pattern editor shows a melodic pattern's notes as written, even when it follows the song's key and plays them moved to fit. The piano roll shows where a notes clip's notes really play, but the pattern editor doesn't yet.
-- A generator's drawings show its notes in the key it took from the song when you made it or picked **Song key**. Where the song's key is different, such as after a key change or after you change the key on the row, or where **Chord tones** moves a note onto a chord, it plays notes the drawings don't show.
+- **Lyrics:** A song has one set of timed lyrics. [Ruby](#lyrics) can show how to read a word, but it isn't a second language track.
+- **DAWproject:** Some MIDI data doesn't make the trip. See [DAWproject files](#dawproject-files) for what Preview 17 imports, what it exports, and what its count of skipped items misses.
+- **MusicXML:** Export writes song tags as rehearsal marks and track tags as words above a staff. Preview 17 doesn't read those marks or words back as tags. Keep the `.midisequence` file if you need them.
+- **Pattern and generator editors:** Playback follows the song's key changes, but a melodic pattern shows the notes you wrote. A generator's drawing can also differ from what you hear after a key change or with **Chord tones** on. A [notes clip's piano roll](#following-the-key-and-chords) can show both written and played pitches.
 
 ## Learn more
 

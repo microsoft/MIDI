@@ -86,5 +86,6 @@
 #include "NetworkMidiInProcessTests.h"
 #include "NetworkMidiSessionRefusalTests.h"
 #include "NetworkMidiRemoteByeTests.h"
+#include "NetworkMidiPowerTests.h"
 
 #endif //PCH_H

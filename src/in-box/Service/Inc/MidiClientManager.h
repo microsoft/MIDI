@@ -36,6 +36,11 @@ public:
 
     void OnDeviceRemoved(const std::vector<std::wstring>& interfaceIds);
 
+    // Copies the transforms in every pipe, so the caller can call into them without holding the
+    // lock.
+    HRESULT GetDataTransforms(
+        _Inout_ std::vector<wil::com_ptr_nothrow<IUnknown>>& dataTransforms);
+
     HRESULT Shutdown();
 
 private:

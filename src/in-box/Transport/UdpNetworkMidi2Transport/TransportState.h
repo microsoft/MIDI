@@ -205,6 +205,12 @@ public:
         _In_ winrt::guid const& clientConfigEntryIdentifier,
         _In_ uint32_t const errorCode);
 
+    // This PC is going to sleep, and ended the entry's session itself. Unlike a session the remote
+    // ended, the entry goes back to Pending, so it is invited again once the PC is awake. Returns
+    // S_OK only for an enabled entry which was live, so one the remote had already ended, or one
+    // which had failed, stays as it was.
+    HRESULT MarkClientDefinitionSuspendedForSystemPower(_In_ winrt::guid const& clientConfigEntryIdentifier);
+
     // An advertised host appeared again. Puts back to Pending every entry it ended which
     // isAdvertisedAgain matches, and returns how many. isAdvertisedAgain runs under the state lock,
     // so it must not call back into this class.

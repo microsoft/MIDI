@@ -495,7 +495,7 @@ namespace winrt::midisequencer::implementation
                     }
                 }
 
-                s->m_pickedPass = 0;
+                s->SetPickedGeneratorPass(0);
                 s->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [cells](seq::GeneratorSettings& edited)
                 {
                     edited.Scatter = false;
@@ -508,6 +508,10 @@ namespace winrt::midisequencer::implementation
 
         controls::StackPanel left{};
         left.Spacing(8);
+        if (!drums && (generator.SongKey || generator.ChordTones))
+        {
+            left.Children().Append(Text(res::GetString(L"LifeWrittenBoard"), secondary));
+        }
         left.Children().Append(FrameGeneratorDrawing(board));
         left.Children().Append(strip);
         left.Children().Append(under);

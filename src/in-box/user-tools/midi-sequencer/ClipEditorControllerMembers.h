@@ -224,6 +224,8 @@
         std::wstring m_playedKey{};
 
         std::vector<seq::PianoRoll::PlayedNote> m_playedNotes{};
+        controls::TextBlock m_patternPlayedText{ nullptr };
+        void UpdatePatternPlayedText();
 
         int64_t m_playedPassStart{ 0 };
 
@@ -550,10 +552,16 @@
         void QueueGeneratorPanelUpdate() noexcept;
 
         uint64_t ShownGeneratorPass(_In_ seq::Clip const& clip) const noexcept;
+        uint64_t GeneratorTimelinePass(_In_ seq::Clip const& clip) const noexcept;
+        uint64_t GeneratorDrawingVariation(_In_ seq::Clip const& clip, _In_ uint64_t pass) const;
+        std::vector<seq::Note> const& GeneratorPassNotes(_In_ seq::Clip const& clip, _In_ uint64_t pass, _In_ uint64_t variation);
+        canvasXaml::CanvasControl MakeGeneratorPassRoll(_In_ seq::Clip const& clip, _In_ controls::TextBlock const& caption,
+            _In_ std::optional<uint64_t> row = std::nullopt, _In_ controls::TextBlock const& changes = nullptr);
 
         int64_t PlayingGeneratorStep(_In_ seq::Clip const& clip) const noexcept;
 
         void PickGeneratorPass(_In_ uint64_t pass) noexcept;
+        void SetPickedGeneratorPass(_In_ uint64_t pass);
 
         void AddLifeSettings(_In_ controls::StackPanel const& body, _In_ seq::Clip const& clip, _In_ GeneratorEdit const& edit);
 
@@ -810,6 +818,13 @@
             _In_ std::function<void(xaml::UIElement const&, double)> const& section,
             _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
 
+        // ---- step locks (MainWindowPatternLocks.cpp) ----
+        void AddStepLockSettings(
+            _In_ seq::PatternSettings const& pattern,
+            _In_ seq::PatternStep const& step,
+            _In_ std::function<void(xaml::UIElement const&, double)> const& section,
+            _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
+
         void AddLaneEditingItems(_In_ controls::MenuFlyout const& menu, _In_ size_t lane);
 
         void EditPatternLane(_In_ std::wstring const& laneId, _In_ std::wstring const& name, _In_ std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept;
@@ -958,9 +973,18 @@
         bool m_keepGeneratorPanel{ false };
 
         // The pass a generator's drawing shows while it isn't playing, picked by the person.
-        uint64_t m_pickedPass{ 0 };
+        std::optional<seq::GeneratorPassPick> m_pickedPass{};
 
         std::wstring m_pickedPassClip{};
+        struct DrawnGeneratorPass
+        {
+            std::wstring ClipId;
+            seq::PlacementId Placement{};
+            seq::DocumentId Document{};
+            uint64_t Version{}, Pass{}, Variation{};
+            std::vector<seq::Note> Notes;
+        };
+        std::deque<DrawnGeneratorPass> m_drawnPasses;
 
         std::vector<controls::RadioButton> m_generatorTypeChoices{};
 

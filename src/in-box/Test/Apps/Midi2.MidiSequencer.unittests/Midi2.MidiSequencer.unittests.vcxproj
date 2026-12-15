@@ -57,9 +57,6 @@
   </ImportGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
-  <!-- The app's choice of optional features, so these tests check the same build. CommandScriptTests
-       test the shared script adapter itself and stay whichever way it's set. -->
-  <Import Project="..\..\..\user-tools\midi-sequencer\SequencerFeatures.props" />
   <Import Project="..\..\..\user-tools\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Label="Vcpkg">
@@ -71,10 +68,11 @@
   <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='ARM64'">
     <VcpkgTriplet>arm64-windows</VcpkgTriplet>
   </PropertyGroup>
+  <Import Project="..\..\..\user-tools\app-components\midi-script\MidiScript.props" />
   <PropertyGroup>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\tests\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
-    <GeneratedFilesDir>$(SolutionDir)vsfiles-sdk\intermediate\$(MSBuildProjectName)\$(Platform)\$(Configuration)\GeneratedFiles\</GeneratedFilesDir>
+    <GeneratedFilesDir>$(IntDir)GeneratedFiles\</GeneratedFilesDir>
     <LibraryPath>$(LibraryPath);$(WindowsSdkDir)Testing\Development\lib\$(Platform)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup>
@@ -85,13 +83,13 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-sequencer;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\user-tools\app-components\theme-engine;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir);$(SettingsModelIncludeDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-sequencer;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\user-tools\app-components\theme-engine;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir);$(SettingsModelIncludeDir);$(SolutionDir)vsfiles-sdk\intermediate\com-extensions-idl\$(Platform)\$(Configuration)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8 /bigobj</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies);CommandKit.lib;DockingModel.lib;SettingsModel.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;$(CoreLibraryDependencies);CommandKit.lib;DockingModel.lib;SettingsModel.lib</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)SettingsModel\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -118,7 +116,10 @@
     <ClInclude Include="PlaybackEngineTests.h" />
     <ClInclude Include="AppModelTests.h" />
     <ClInclude Include="AutomationTests.h" />
+    <ClInclude Include="LaneShapesTests.h" />
     <ClInclude Include="PatternTests.h" />
+    <ClInclude Include="UmpBatchTests.h" />
+    <ClInclude Include="InputQueueTests.h" />
     <ClInclude Include="PatternSlideTests.h" />
     <ClInclude Include="GeneratorTests.h" />
     <ClInclude Include="RemoteControlTests.h" />
@@ -240,6 +241,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\DawProject.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\CaptureImport.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceEdits.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\LaneShapes.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\RecordingTake.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\RemoteControl.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\LiveTranspose.h" />
@@ -278,6 +280,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternEvents.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternLocks.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternSlide.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteFieldText.h" />
@@ -290,6 +293,7 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ClockFollower.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.h" />
   </ItemGroup>
@@ -306,7 +310,10 @@
     <ClCompile Include="PlaybackEngineTests.cpp" />
     <ClCompile Include="AppModelTests.cpp" />
     <ClCompile Include="AutomationTests.cpp" />
+    <ClCompile Include="LaneShapesTests.cpp" />
     <ClCompile Include="PatternTests.cpp" />
+    <ClCompile Include="UmpBatchTests.cpp" />
+    <ClCompile Include="InputQueueTests.cpp" />
     <ClCompile Include="PatternSlideTests.cpp" />
     <ClCompile Include="GeneratorTests.cpp" />
     <ClCompile Include="RemoteControlTests.cpp" />
@@ -385,6 +392,11 @@
     <ClCompile Include="SequencerLayoutTests.cpp" />
     <ClCompile Include="AppCommandTests.cpp" />
     <ClCompile Include="CommandScriptTests.cpp" />
+    <ClCompile Include="SequencerMidiScriptTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\InputScriptShelf.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\MidiScriptReview.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencerMidiScript.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\UmpMessageFacts.cpp" />
     <ClCompile Include="DeviceMasterVolumeTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\DeviceMasterVolume.cpp" />
     <ClCompile Include="AppSettingsCommandTests.cpp">
@@ -405,6 +417,8 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiAppUtf8.h" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngine.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SessionEngineOutput.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\UmpBatch.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\InputQueue.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceModel.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePattern.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceGenerator.cpp" />
@@ -416,6 +430,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\GeneratorListen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceArpeggiator.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceSerializer.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePack.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ContentPack.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceRender.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceUndo.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.cpp" />
@@ -459,6 +475,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\CaptureImport.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Lyrics.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LyricData.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\LyricStreams.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Harmony.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySuggest.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonyFollow.cpp" />
@@ -469,6 +486,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\BeatDetect.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\BeatFinder.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceEdits.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\LaneShapes.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RecordingTake.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RemoteControl.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveTranspose.cpp" />
@@ -519,6 +537,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternEvents.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternLocks.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternSlide.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteFieldText.cpp" />
@@ -536,6 +555,7 @@
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ClockFollower.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />
     <ClCompile Include="..\..\..\Inc\midi_file_sequence.cpp" />

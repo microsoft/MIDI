@@ -77,9 +77,7 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { settingsids::StudioSetupTab, settingsids::MidiArea, settingsids::StudioSetupPage },
         { settingsids::ClockTab, settingsids::MidiArea, settingsids::ClockPage },
         { settingsids::AssistantTab, settingsids::AssistanceArea, L"" },
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         { settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage },
-#endif
     })
     {
         auto const tab = catalog.FindTab(id);
@@ -87,10 +85,6 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         VERIFY_ARE_EQUAL(std::wstring{ area }, tab->area);
         VERIFY_ARE_EQUAL(std::wstring{ custom }, tab->custom);
     }
-#ifndef MIDISEQUENCER_SCRIPTS_AND_MCP
-    // SequencerFeatures.props leaves MCP out of this build, so Settings has no page for it.
-    VERIFY_IS_NULL(catalog.FindTab(settingsids::McpTab));
-#endif
 
     size_t rows{ 0 };
     for (auto const& definition : AppearanceSettingsCatalog())
@@ -162,10 +156,7 @@ void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
 {
     for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"SettingsTabWindow", L"AlwaysOnTopName", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom",
         L"StudioDialogTitle", L"ClockDialogTitle", L"PerformanceSettingsTitle", L"PerformanceFolderTitle", L"PerformanceFormatClip",
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
-        L"SettingsTabMcp",
-#endif
-        })
+        L"SettingsTabMcp" })
     {
         settingskit::Catalog catalog{};
         auto const localize = [missing](std::wstring_view key)

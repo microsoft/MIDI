@@ -732,6 +732,17 @@ namespace midisequencer
             sequence.Lyrics->TrackId = std::wstring{ destinationId };
         }
 
+        if (sequence.Lyrics.has_value())
+        {
+            for (auto& stream : sequence.Lyrics->Streams)
+            {
+                if (stream.TrackId == sourceId)
+                {
+                    stream.TrackId = std::wstring{ destinationId };
+                }
+            }
+        }
+
         RemoveTrack(sequence, sourceId);
         sequence.Clips.insert(sequence.Clips.end(), added.begin(), added.end());
 

@@ -7,8 +7,10 @@
 
 #include "HarmonyFollow.h"
 #include "Harmony.h"
+#include "GeneratorListen.h"
 #include "LiveTranspose.h"
 #include "SequenceGenerator.h"
+#include "SequenceHumanize.h"
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -290,12 +292,59 @@ namespace midisequencer
     _Use_decl_annotations_
     uint64_t ShownPlacementPass(Clip const& clip, int64_t placementTick, int64_t placementLength, int64_t position) noexcept
     {
-        if (!clip.Loop || clip.Length <= 0 || position < placementTick || position >= placementTick + placementLength)
+        if (!clip.Loop || clip.Length <= 0 || placementTick < 0 || position < placementTick || position - placementTick >= placementLength)
         {
             return 0;
         }
 
         return static_cast<uint64_t>((position - placementTick) / clip.Length);
+    }
+
+    _Use_decl_annotations_
+    std::optional<DrawingPass> PlacementDrawingPass(Clip const& clip, Placement const& placement, uint64_t pass) noexcept
+    {
+        auto const length = placement.Length > 0 ? placement.Length : clip.Length;
+        if (clip.Length <= 0 || placement.Tick < 0 || length > INT64_MAX - placement.Tick || (!clip.Loop && pass != 0) ||
+            pass > static_cast<uint64_t>((length - 1) / clip.Length))
+        {
+            return std::nullopt;
+        }
+        auto const offset = static_cast<int64_t>(pass) * clip.Length;
+        return DrawingPass{ placement.Tick + offset, std::min(clip.Length, length - offset) };
+    }
+
+    _Use_decl_annotations_
+    std::vector<Note> GeneratorDrawingNotes(Sequence const& song, Clip const& clip, std::optional<Placement> const& placement,
+        uint64_t pass, uint64_t variation)
+    {
+        if (clip.Kind != ClipKind::Generator || !clip.Generator || clip.Length <= 0) { return {}; }
+        DrawingPass span{ 0, clip.Length };
+        if (placement)
+        {
+            auto const placed = PlacementDrawingPass(clip, *placement, pass);
+            if (!placed) { return {}; }
+            span = *placed;
+        }
+        else
+        {
+            // Track listening without a placement previews the source side by side with the clip.
+            if (pass > static_cast<uint64_t>((INT64_MAX - clip.Length) / clip.Length)) { return {}; }
+            span.Start = static_cast<int64_t>(pass) * clip.Length;
+        }
+
+        auto const inKey = placement ? ClipInSongKey(song, clip, span.Start) : std::nullopt;
+        std::function<Note(Note const&)> const prepare = [&](Note const& note) { return AsPlayed(song, clip, note, note.Tick); };
+        HumanizeContext const human{ &song, nullptr, clip.Generator->ChordTones ? &prepare : nullptr };
+        ListenContext const listen{ &song };
+        std::vector<Note> notes;
+        auto const end = span.Start + span.Length;
+        ForEachGeneratorNote(inKey ? *inKey : clip, span.Start, end, variation, span.Start, end, true, [&](Note note)
+        {
+            note.Length = std::min(note.Length, end - note.Tick);
+            note.Tick -= span.Start;
+            notes.push_back(note);
+        }, &listen, placement ? &human : nullptr);
+        return notes;
     }
 
     _Use_decl_annotations_

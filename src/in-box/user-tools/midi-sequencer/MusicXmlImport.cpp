@@ -9,6 +9,7 @@
 
 #include "Harmony.h"
 #include "Lyrics.h"
+#include "MusicXmlLyricChoice.h"
 #include "TrackSound.h"
 #include "ZipArchive.h"
 
@@ -23,6 +24,7 @@
 #include <cmath>
 #include <cwctype>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <string_view>
 #include <unordered_set>
@@ -1286,12 +1288,44 @@ namespace midisequencer
 
         struct Shared
         {
+            MusicXmlChanges& Changes;
+            std::vector<Tag>& SongTags;
             std::vector<TempoMark> Tempo{};
             std::vector<HarmonyMark> Chords{};
             std::vector<KeyChange> Keys{};
-            MusicXmlChanges& Changes;
+            // Text views point into the score's XML tree, which lives until every part is read.
+            std::map<std::pair<int64_t, std::wstring_view>, PartInfo const*> RehearsalParts{};
+            size_t TagCount{ 0 };
             size_t Notes{ 0 };
+
+            // The score's <lyric-language> list, read once.
+            MusicXmlLyricLanguages const* LyricLanguages{ nullptr };
         };
+
+        // A language the main words were chosen in, and how often.
+        struct LanguageCount
+        {
+            // Lowercase, to compare.
+            std::wstring Key{};
+
+            // As the file first writes it.
+            std::wstring Language{};
+            size_t Count{ 0 };
+        };
+
+        // Words in one language other than the main words', from one part.
+        struct OtherLanguageLyrics
+        {
+            std::wstring Key{};
+            std::wstring Language{};
+            std::vector<Lyric> Syllables{};
+            std::unordered_set<XmlNode const*> Used{};
+        };
+
+        bool EarlierTag(_In_ Tag const& a, _In_ Tag const& b) noexcept
+        {
+            return a.Tick < b.Tick;
+        }
 
         struct PendingGrace
         {
@@ -1339,8 +1373,9 @@ namespace midisequencer
                 _In_ std::vector<WrittenMeasure> const& written,
                 _In_ bool readsKeys,
                 _Inout_ Shared& shared,
+                _Inout_ std::vector<Tag>& trackTags,
                 _Inout_ Clip& clip) noexcept :
-                m_info(info), m_measures(measures), m_written(written), m_readsKeys(readsKeys), m_shared(shared), m_clip(clip)
+                m_info(info), m_measures(measures), m_written(written), m_readsKeys(readsKeys), m_shared(shared), m_trackTags(trackTags), m_clip(clip)
             {
             }
 
@@ -1391,7 +1426,9 @@ namespace midisequencer
             }
 
             std::vector<Lyric>& Lyrics() noexcept { return m_lyrics; }
-            size_t UsedLyrics() const noexcept { return m_usedLyrics.size(); }
+            std::unordered_set<XmlNode const*> const& UsedLyricNodes() const noexcept { return m_usedLyrics; }
+            std::vector<OtherLanguageLyrics>& OtherLanguages() noexcept { return m_otherLanguages; }
+            std::vector<LanguageCount> const& ChosenLanguages() const noexcept { return m_chosenLanguages; }
 
         private:
             int64_t Tick(_In_ double position) const noexcept
@@ -1553,6 +1590,43 @@ namespace midisequencer
                 return TicksOf(std::abs(value), m_state.Divisions) * (value < 0 ? -1.0 : 1.0);
             }
 
+            void ReadTag(_In_ XmlNode const& mark, _In_ int64_t tick)
+            {
+                auto text = std::wstring_view{ mark.Text }.substr(0, Limits.MaximumTextLength);
+                if (!text.empty() && text.back() >= 0xD800 && text.back() <= 0xDBFF)
+                {
+                    text.remove_suffix(1); // The length limit split a surrogate pair.
+                }
+                if (Trimmed(text).empty())
+                {
+                    return;
+                }
+
+                bool const rehearsal = mark.Name == L"rehearsal";
+                bool const fits = m_shared.TagCount < Limits.MaximumTags && tick <= Limits.MaximumTick;
+                if (rehearsal)
+                {
+                    // A rehearsal printed on several parts is one song tag. Keep all the marks
+                    // from the first part that has this text at this played tick.
+                    auto const key = std::pair{ tick, text };
+                    auto& owners = m_shared.RehearsalParts;
+                    auto const first = fits ? owners.try_emplace(key, &m_info).first : owners.find(key);
+                    if (first != owners.end() && first->second != &m_info)
+                    {
+                        return;
+                    }
+                }
+
+                if (!fits)
+                {
+                    ++m_shared.Changes.TagsOverLimit;
+                    return;
+                }
+
+                (rehearsal ? m_shared.SongTags : m_trackTags).push_back(Tag{ tick, std::wstring{ text } });
+                ++m_shared.TagCount;
+            }
+
             void ReadDirection(_In_ XmlNode const& direction)
             {
                 auto const tick = Tick(m_cursor + Offset(direction));
@@ -1565,6 +1639,8 @@ namespace midisequencer
 
                 auto const saysDynamics = sound != nullptr && sound->Attribute(L"dynamics") != nullptr;
                 auto const saysTempo = sound != nullptr && sound->Attribute(L"tempo") != nullptr;
+                auto const placement = direction.Attribute(L"placement");
+                auto const above = placement != nullptr && Trimmed(*placement) == L"above";
 
                 for (auto const& type : direction.Children)
                 {
@@ -1585,6 +1661,12 @@ namespace midisequencer
                         else if (mark.Name == L"metronome" && !saysTempo)
                         {
                             ReadMetronome(mark, tick);
+                        }
+                        else if (mark.Name == L"rehearsal" || (mark.Name == L"words" && above))
+                        {
+                            // Below-staff words can be loose lyrics. Words never cause a jump;
+                            // playback follows the sound element, not its printed instruction.
+                            ReadTag(mark, tick);
                         }
                     }
                 }
@@ -1985,14 +2067,31 @@ namespace midisequencer
                 // Verse 1, or a lyric with no verse number.
                 chosen = chosen != nullptr ? chosen : verseOne != nullptr ? verseOne : first;
 
+                ReadOtherLanguages(note, chosen, tick, pass);
+
                 if (chosen == nullptr || m_lyrics.size() >= Limits.MaximumLyrics)
                 {
                     return;
                 }
 
                 Lyric syllable{};
+
+                if (!ReadSyllable(*chosen, tick, syllable))
+                {
+                    return;
+                }
+
+                m_usedLyrics.insert(chosen);
+                m_lyrics.push_back(std::move(syllable));
+            }
+
+            // What one lyric sings on a note. False when it has no words and doesn't hold one on.
+            static bool ReadSyllable(_In_ XmlNode const& lyric, _In_ int64_t tick, _Out_ Lyric& syllable)
+            {
+                syllable = Lyric{};
                 syllable.Tick = tick;
 
+                auto const chosen = &lyric;
                 auto elision{ false };
 
                 for (auto const& child : chosen->Children)
@@ -2021,7 +2120,7 @@ namespace midisequencer
 
                 if (syllable.Text.empty() && chosen->Child(L"extend") == nullptr)
                 {
-                    return;
+                    return false;
                 }
 
                 auto const syllabic = TextOf(chosen->Child(L"syllabic"));
@@ -2041,8 +2140,174 @@ namespace midisequencer
                     syllable.End = LyricEnd::Line;
                 }
 
-                m_usedLyrics.insert(chosen);
-                m_lyrics.push_back(std::move(syllable));
+                return true;
+            }
+
+            // Lines in a language other than the main words' each become their own words, read on
+            // the same path through the repeats. The main words are chosen just as before; this
+            // only reads the lines next to them. A line counts when every part of its text has
+            // one known language. Names mean nothing here.
+            void ReadOtherLanguages(_In_ XmlNode const& note, _In_opt_ XmlNode const* chosen, _In_ int64_t tick, _In_ int pass)
+            {
+                std::vector<XmlNode const*> nodes{};
+                std::vector<MusicXmlLyricSource> sources{};
+                std::optional<size_t> chosenAt{};
+
+                for (auto const& child : note.Children)
+                {
+                    if (child.Name != L"lyric")
+                    {
+                        continue;
+                    }
+
+                    chosenAt = &child == chosen ? std::optional<size_t>{ nodes.size() } : chosenAt;
+
+                    MusicXmlLyricSource source{};
+                    if (auto const value = child.Attribute(L"number"); value != nullptr) { source.Number = *value; }
+                    if (auto const value = child.Attribute(L"name"); value != nullptr) { source.Name = *value; }
+                    if (auto const value = child.Attribute(L"time-only"); value != nullptr) { source.TimeOnly = *value; }
+
+                    for (auto const& run : child.Children)
+                    {
+                        if (run.Name == L"text")
+                        {
+                            MusicXmlLyricTextRun text{};
+
+                            // xml:lang, as the reader names it without its prefix.
+                            if (auto const value = run.Attribute(L"lang"); value != nullptr) { text.Language = *value; }
+                            source.Runs.push_back(std::move(text));
+                        }
+                    }
+
+                    nodes.push_back(&child);
+                    sources.push_back(std::move(source));
+                }
+
+                if (nodes.empty() || m_shared.LyricLanguages == nullptr)
+                {
+                    return;
+                }
+
+                auto const read = ReadMusicXmlNoteLyrics(std::move(sources), *m_shared.LyricLanguages);
+
+                auto const single = [&](size_t at) -> std::wstring const*
+                {
+                    auto const& line = read.Lyrics[at];
+                    return line.Known.size() == 1 && !line.Conflict ? &line.Known.front() : nullptr;
+                };
+
+                auto const spelling = [&](size_t at) -> std::wstring
+                {
+                    for (auto const& run : read.Lyrics[at].Languages)
+                    {
+                        if (!run.Language.empty())
+                        {
+                            return run.Language;
+                        }
+                    }
+
+                    return {};
+                };
+
+                std::vector<std::wstring> const* chosenKnown{ nullptr };
+
+                if (chosenAt)
+                {
+                    chosenKnown = &read.Lyrics[*chosenAt].Known;
+
+                    if (auto const key = single(*chosenAt); key != nullptr)
+                    {
+                        auto found = std::find_if(m_chosenLanguages.begin(), m_chosenLanguages.end(), [&](LanguageCount const& c) { return c.Key == *key; });
+
+                        if (found == m_chosenLanguages.end() && m_chosenLanguages.size() < MaximumLyricStreams)
+                        {
+                            m_chosenLanguages.push_back(LanguageCount{ *key, spelling(*chosenAt), 0 });
+                            found = std::prev(m_chosenLanguages.end());
+                        }
+
+                        if (found != m_chosenLanguages.end())
+                        {
+                            ++found->Count;
+                        }
+                    }
+                }
+
+                std::vector<std::wstring_view> done{};
+
+                for (size_t i = 0; i < nodes.size(); ++i)
+                {
+                    auto const key = single(i);
+
+                    if (chosenAt == i || key == nullptr ||
+                        std::find(done.begin(), done.end(), std::wstring_view{ *key }) != done.end() ||
+                        (chosenKnown != nullptr && std::find(chosenKnown->begin(), chosenKnown->end(), *key) != chosenKnown->end()))
+                    {
+                        continue;
+                    }
+
+                    done.push_back(*key);
+
+                    // The lines in this language. One whose time-only lists this time through comes
+                    // first; otherwise the one in the place this time through counts to, else the
+                    // first, as the main words fall back to line 1.
+                    std::optional<size_t> pick{};
+                    std::vector<size_t> plain{};
+
+                    for (size_t j = i; j < nodes.size(); ++j)
+                    {
+                        auto const other = single(j);
+
+                        if (chosenAt == j || other == nullptr || *other != *key)
+                        {
+                            continue;
+                        }
+
+                        auto const& timeOnly = read.Lyrics[j].TimeOnly;
+
+                        if (timeOnly.State == MusicXmlTimeOnlyState::Valid && timeOnly.Includes(pass))
+                        {
+                            pick = j;
+                            break;
+                        }
+
+                        if (timeOnly.State == MusicXmlTimeOnlyState::Absent)
+                        {
+                            plain.push_back(j);
+                        }
+                    }
+
+                    if (!pick && !plain.empty())
+                    {
+                        auto const place = static_cast<size_t>(std::max(pass, 1) - 1);
+                        pick = place < plain.size() ? plain[place] : plain.front();
+                    }
+
+                    if (!pick)
+                    {
+                        continue;
+                    }
+
+                    auto found = std::find_if(m_otherLanguages.begin(), m_otherLanguages.end(), [&](OtherLanguageLyrics const& o) { return o.Key == *key; });
+
+                    if (found == m_otherLanguages.end())
+                    {
+                        if (m_otherLanguages.size() >= MaximumLyricStreams)
+                        {
+                            continue;
+                        }
+
+                        m_otherLanguages.push_back(OtherLanguageLyrics{ *key, spelling(*pick) });
+                        found = std::prev(m_otherLanguages.end());
+                    }
+
+                    Lyric syllable{};
+
+                    if (found->Syllables.size() < Limits.MaximumLyrics && ReadSyllable(*nodes[*pick], tick, syllable))
+                    {
+                        found->Used.insert(nodes[*pick]);
+                        found->Syllables.push_back(std::move(syllable));
+                    }
+                }
             }
 
             PartInfo const& m_info;
@@ -2050,6 +2315,7 @@ namespace midisequencer
             std::vector<WrittenMeasure> const& m_written;
             bool const m_readsKeys;
             Shared& m_shared;
+            std::vector<Tag>& m_trackTags;
             Clip& m_clip;
 
             WrittenState m_state{};
@@ -2062,6 +2328,8 @@ namespace midisequencer
             std::map<std::wstring, std::vector<PendingGrace>> m_graces{};
             std::vector<Lyric> m_lyrics{};
             std::unordered_set<XmlNode const*> m_usedLyrics{};
+            std::vector<OtherLanguageLyrics> m_otherLanguages{};
+            std::vector<LanguageCount> m_chosenLanguages{};
         };
 
         // ---------------------------------------------------------------- the whole score
@@ -2246,6 +2514,25 @@ namespace midisequencer
             }
 
             // ---- parts ----
+
+            std::vector<MusicXmlLyricLanguageDefault> lyricDefaults{};
+
+            if (auto const defaults = root.Child(L"defaults"); defaults != nullptr)
+            {
+                for (auto const& child : defaults->Children)
+                {
+                    if (child.Name == L"lyric-language" && lyricDefaults.size() < MaximumParts)
+                    {
+                        MusicXmlLyricLanguageDefault entry{};
+                        if (auto const value = child.Attribute(L"number"); value != nullptr) { entry.Number = *value; }
+                        if (auto const value = child.Attribute(L"name"); value != nullptr) { entry.Name = *value; }
+                        if (auto const value = child.Attribute(L"lang"); value != nullptr) { entry.Language = *value; }
+                        lyricDefaults.push_back(std::move(entry));
+                    }
+                }
+            }
+
+            auto const lyricLanguages = ReadMusicXmlLyricLanguages(std::move(lyricDefaults));
 
             auto partInfos = ReadPartList(root.Child(L"part-list"));
             std::vector<PartInfo> infos{};
@@ -2501,12 +2788,15 @@ namespace midisequencer
 
             // ---- each part, played ----
 
-            Shared shared{ {}, {}, {}, result.Changes };
+            Shared shared{ result.Changes, result.Tags };
+            shared.LyricLanguages = &lyricLanguages;
             std::vector<Track> tracks(infos.size());
             std::vector<Clip> clips(infos.size());
             std::vector<std::vector<Lyric>> lyrics(infos.size());
             size_t lyricsTotal{ 0 };
-            std::vector<size_t> lyricsUsed(infos.size());
+            std::vector<std::unordered_set<XmlNode const*>> lyricNodesUsed(infos.size());
+            std::vector<std::vector<OtherLanguageLyrics>> otherLanguages(infos.size());
+            std::vector<std::vector<LanguageCount>> chosenLanguages(infos.size());
 
             for (auto const& list : measures)
             {
@@ -2541,7 +2831,7 @@ namespace midisequencer
 
                 SetUpTrack(infos[part], track, clip);
 
-                PartReader reader{ infos[part], measures[part], written[part], keyPart.has_value() && *keyPart == part, shared, clip };
+                PartReader reader{ infos[part], measures[part], written[part], keyPart.has_value() && *keyPart == part, shared, track.Tags, clip };
 
                 for (size_t i = 0; i < played.size(); ++i)
                 {
@@ -2549,8 +2839,13 @@ namespace midisequencer
                 }
 
                 lyrics[part] = std::move(reader.Lyrics());
-                lyricsUsed[part] = reader.UsedLyrics();
+                lyricNodesUsed[part] = reader.UsedLyricNodes();
+                otherLanguages[part] = std::move(reader.OtherLanguages());
+                chosenLanguages[part] = reader.ChosenLanguages();
+                std::stable_sort(track.Tags.begin(), track.Tags.end(), EarlierTag);
             }
+
+            std::stable_sort(result.Tags.begin(), result.Tags.end(), EarlierTag);
 
             // ---- tracks that play ----
 
@@ -2563,6 +2858,10 @@ namespace midisequencer
 
                 if (clip.Notes.empty())
                 {
+                    if (!tracks[part].Tags.empty())
+                    {
+                        result.Tracks.push_back(std::move(tracks[part]));
+                    }
                     continue;
                 }
 
@@ -2604,11 +2903,94 @@ namespace midisequencer
                 LyricsTrack track{};
                 track.TrackId = trackIds[singer];
                 track.Syllables = std::move(lyrics[singer]);
+
+                // The language the main words are most often in. None when it isn't known, and then
+                // every line in a known language is another language.
+                LanguageCount const* mainLanguage{ nullptr };
+
+                for (auto const& count : chosenLanguages[singer])
+                {
+                    mainLanguage = mainLanguage == nullptr || count.Count > mainLanguage->Count ? &count : mainLanguage;
+                }
+
+                // Other languages: the singing part's first, then each other part's in order, each
+                // sung by its own part. One that doesn't fit is left out whole. Another part's own
+                // words count too when every line of them has one known language that isn't the
+                // main words', as a score with each language on its own staff has them.
+                std::vector<std::pair<size_t, OtherLanguageLyrics*>> others{};
+                std::vector<OtherLanguageLyrics> partWords(infos.size());
+
+                auto const addFrom = [&](size_t part)
+                {
+                    if (!kept[part])
+                    {
+                        return;
+                    }
+
+                    auto const texted = static_cast<size_t>(std::count_if(lyrics[part].begin(), lyrics[part].end(), [](Lyric const& l) { return !l.Text.empty(); }));
+
+                    if (part != singer && mainLanguage != nullptr && chosenLanguages[part].size() == 1 &&
+                        chosenLanguages[part].front().Key != mainLanguage->Key && chosenLanguages[part].front().Count >= texted)
+                    {
+                        auto& words = partWords[part];
+                        words.Key = chosenLanguages[part].front().Key;
+                        words.Language = chosenLanguages[part].front().Language;
+                        words.Syllables = std::move(lyrics[part]);
+                        words.Used = lyricNodesUsed[part];
+                        others.emplace_back(part, &words);
+                    }
+
+                    for (auto& other : otherLanguages[part])
+                    {
+                        if (mainLanguage == nullptr || other.Key != mainLanguage->Key)
+                        {
+                            others.emplace_back(part, &other);
+                        }
+                    }
+                };
+
+                addFrom(singer);
+
+                for (size_t part = 0; part < infos.size(); ++part)
+                {
+                    if (part != singer)
+                    {
+                        addFrom(part);
+                    }
+                }
+
+                std::unordered_set<XmlNode const*> used{ lyricNodesUsed[singer] };
+                auto words = std::min(track.Syllables.size(), Limits.MaximumLyrics);
+
+                for (auto const& [part, other] : others)
+                {
+                    auto const sung = std::any_of(other->Syllables.begin(), other->Syllables.end(), [](Lyric const& l) { return !l.Text.empty(); });
+
+                    if (!sung || track.Streams.size() + 1 >= MaximumLyricStreams || other->Syllables.size() > Limits.MaximumLyrics - words)
+                    {
+                        continue;
+                    }
+
+                    LyricStream stream{};
+                    stream.Id = NewId(L"ly");
+                    stream.Language = other->Language;
+                    stream.TrackId = part == singer ? std::wstring{} : trackIds[part];
+                    stream.Syllables = std::move(other->Syllables);
+                    words += stream.Syllables.size();
+                    used.insert(other->Used.begin(), other->Used.end());
+                    track.Streams.push_back(std::move(stream));
+                }
+
+                if (!track.Streams.empty() && mainLanguage != nullptr)
+                {
+                    track.Language = mainLanguage->Language;
+                }
+
                 NormalizeLyrics(track, Limits);
 
                 if (!track.Syllables.empty())
                 {
-                    lyricsKept = lyricsUsed[singer];
+                    lyricsKept = used.size();
                     result.Lyrics = std::move(track);
                 }
             }
@@ -3152,6 +3534,48 @@ namespace midisequencer
         catch (...)
         {
             return ImportedMusicXml{ MusicXmlStatus::Damaged };
+        }
+    }
+
+    _Use_decl_annotations_
+    void AppendMusicXmlParts(Sequence& song, ImportedMusicXml& score, ChangeList& changes)
+    {
+        // The sequence file has one tag budget for the song and all its tracks. Give existing
+        // tags room first, including any in folders, so reopening the song can't lose them.
+        size_t room = Limits.MaximumTags - std::min(Limits.MaximumTags, song.Tags.size());
+        ForEachTrack(song, [&](Track const& track, size_t)
+        {
+            room -= std::min(room, track.Tags.size());
+            return room != 0;
+        });
+        auto const fit = [&](std::vector<Tag>& tags)
+        {
+            auto const count = std::min(room, tags.size());
+            score.Changes.TagsOverLimit += tags.size() - count;
+            tags.resize(count);
+            room -= count;
+        };
+        fit(score.Tags);
+
+        for (auto& clip : score.Clips)
+        {
+            changes.push_back(MakeClipPresenceChange(clip, true));
+            song.Clips.push_back(std::move(clip));
+        }
+
+        for (auto& track : score.Tracks)
+        {
+            fit(track.Tags);
+            song.Tracks.push_back(std::move(track));
+        }
+
+        if (!score.Tags.empty())
+        {
+            auto tags = song.Tags;
+            tags.insert(tags.end(), std::make_move_iterator(score.Tags.begin()), std::make_move_iterator(score.Tags.end()));
+            std::stable_sort(tags.begin(), tags.end(), EarlierTag);
+            changes.push_back(MakeSequenceTagsChange(song.Tags, tags));
+            song.Tags = std::move(tags);
         }
     }
 }

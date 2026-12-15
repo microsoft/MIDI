@@ -8,6 +8,7 @@
 #include "MusicXmlExport.h"
 
 #include "Harmony.h"
+#include "LyricStreams.h"
 #include "SequenceRender.h"
 #include "TrackSound.h"
 
@@ -674,6 +675,12 @@ namespace midisequencer
             std::wstring_view Syllabic{};
             LyricExtend Extend{ LyricExtend::None };
             LyricEnd End{ LyricEnd::None };
+
+            // The lyric's number: 1 for the main words, then each other set of words in order.
+            size_t Number{ 1 };
+
+            // As xml:lang, when it's a tag xml:lang takes.
+            std::wstring_view Language{};
         };
 
         // Notes that start and end together: one chord, in one voice.
@@ -683,7 +690,9 @@ namespace midisequencer
             int64_t End{ 0 };
             std::vector<size_t> Notes{};
             size_t Voice{ 1 };
-            std::optional<ScoreLyric> Lyric{};
+
+            // At most one for each lyric number, lowest number first.
+            std::vector<ScoreLyric> Lyrics{};
         };
 
         enum class ItemKind : uint8_t
@@ -704,6 +713,9 @@ namespace midisequencer
             std::wstring_view Text{};
             double BeatsPerMinute{ 0.0 };
             ChordEvent const* Chord{ nullptr };
+
+            // A loose syllable's language, as xml:lang.
+            std::wstring_view Language{};
         };
 
         int ItemOrder(_In_ ItemKind kind) noexcept
@@ -1246,15 +1258,18 @@ namespace midisequencer
 
         // ---------------------------------------------------------------- lyrics
 
-        // The free chord starting at a tick in the lowest voice, or none.
-        NoteGroup* FreeGroupAt(_Inout_ ScorePart& part, _In_ int64_t tick)
+        // The chord starting at a tick in the lowest voice with no lyric of this number yet, or none.
+        NoteGroup* FreeGroupAt(_Inout_ ScorePart& part, _In_ int64_t tick, _In_ size_t number)
         {
             auto group = std::lower_bound(part.Groups.begin(), part.Groups.end(), tick, [](NoteGroup const& g, int64_t at) { return g.Start < at; });
             NoteGroup* best{ nullptr };
 
             for (; group != part.Groups.end() && group->Start == tick; ++group)
             {
-                if (!group->Lyric && (best == nullptr || group->Voice < best->Voice))
+                bool const taken = std::any_of(group->Lyrics.begin(), group->Lyrics.end(),
+                    [number](ScoreLyric const& lyric) { return lyric.Number == number; });
+
+                if (!taken && (best == nullptr || group->Voice < best->Voice))
                 {
                     best = &*group;
                 }
@@ -1265,11 +1280,17 @@ namespace midisequencer
 
         // Each syllable on the chord that starts where it's sung, and each empty syllable after
         // one (a melisma) as the line that holds it.
-        void PlaceLyrics(_In_ LyricsTrack const& lyrics, _Inout_ ScorePart& part, _In_ int64_t end, _Inout_ MusicXmlLeftOut& leftOut)
+        void PlaceLyrics(
+            _In_ std::vector<Lyric> const& syllables,
+            _In_ std::wstring_view language,
+            _In_ size_t number,
+            _Inout_ ScorePart& part,
+            _In_ int64_t end,
+            _Inout_ MusicXmlLeftOut& leftOut)
         {
             std::vector<Lyric const*> sung{};
 
-            for (auto const& syllable : lyrics.Syllables)
+            for (auto const& syllable : syllables)
             {
                 if (syllable.Tick >= 0 && syllable.Tick < end)
                 {
@@ -1323,23 +1344,35 @@ namespace midisequencer
 
                 previousEnded = ends;
 
-                auto const head = FreeGroupAt(part, syllable.Tick);
+                auto const add = [number, language](NoteGroup& group, ScoreLyric lyric) -> ScoreLyric*
+                {
+                    lyric.Number = number;
+                    lyric.Language = language;
+                    auto const at = std::upper_bound(group.Lyrics.begin(), group.Lyrics.end(), number,
+                        [](size_t n, ScoreLyric const& other) { return n < other.Number; });
+                    return &*group.Lyrics.insert(at, lyric);
+                };
+
+                auto const head = FreeGroupAt(part, syllable.Tick, number);
+                ScoreLyric* headLyric{ nullptr };
 
                 if (head == nullptr)
                 {
-                    part.Items.push_back(ScoreItem{ syllable.Tick, ItemKind::Loose, syllable.Text });
+                    ScoreItem loose{ syllable.Tick, ItemKind::Loose, syllable.Text };
+                    loose.Language = language;
+                    part.Items.push_back(loose);
                     ++leftOut.LooseSyllables;
                 }
                 else
                 {
-                    head->Lyric = ScoreLyric{ true, syllable.Text, syllabic, LyricExtend::None, lineEnd };
+                    headLyric = add(*head, ScoreLyric{ true, syllable.Text, syllabic, LyricExtend::None, lineEnd });
                 }
 
-                NoteGroup* lastHeld{ nullptr };
+                ScoreLyric* lastHeld{ nullptr };
 
                 for (auto held = i + 1; held < next; ++held)
                 {
-                    auto const group = head != nullptr ? FreeGroupAt(part, sung[held]->Tick) : nullptr;
+                    auto const group = head != nullptr ? FreeGroupAt(part, sung[held]->Tick, number) : nullptr;
 
                     if (group == nullptr)
                     {
@@ -1347,15 +1380,14 @@ namespace midisequencer
                     }
                     else
                     {
-                        group->Lyric = ScoreLyric{ false, {}, {}, LyricExtend::Continue, LyricEnd::None };
-                        lastHeld = group;
+                        lastHeld = add(*group, ScoreLyric{ false, {}, {}, LyricExtend::Continue, LyricEnd::None });
                     }
                 }
 
-                if (lastHeld != nullptr)
+                if (lastHeld != nullptr && headLyric != nullptr)
                 {
-                    lastHeld->Lyric->Extend = LyricExtend::Stop;
-                    head->Lyric->Extend = LyricExtend::Start;
+                    lastHeld->Extend = LyricExtend::Stop;
+                    headLyric->Extend = LyricExtend::Start;
                 }
 
                 i = next;
@@ -1599,38 +1631,65 @@ namespace midisequencer
             // The part that sings, and the part the chord symbols go on.
             std::optional<size_t> lyricPart{};
 
+            // Each set of words written, by its number in LyricStreamSyllables, and the part that
+            // sings it. Only the main words unless every set was asked for.
+            std::vector<std::pair<size_t, size_t>> lyricParts{};
+
             if (sequence.Lyrics && !sequence.Lyrics->Syllables.empty())
             {
                 auto const& lyrics = *sequence.Lyrics;
+                auto const streams = text.AllLyricStreams ? LyricStreamCount(lyrics) : 1;
 
-                auto const singer = std::find_if(score.Parts.begin(), score.Parts.end(), [&lyrics](ScorePart const& part)
+                for (size_t stream = 0; stream < streams; ++stream)
                 {
-                    return part.Source != nullptr && part.Source->Id == lyrics.TrackId;
-                });
+                    auto const& syllables = LyricStreamSyllables(lyrics, stream);
+                    auto const singerId = stream == 0 ? lyrics.TrackId : LyricSingerTrackId(sequence, lyrics, stream);
 
-                if (singer != score.Parts.end())
-                {
-                    lyricPart = static_cast<size_t>(singer - score.Parts.begin());
-                }
-                else if (!lyrics.TrackId.empty() && FindTrack(sequence, lyrics.TrackId) != nullptr)
-                {
-                    leftOut.LyricsNotExported += lyrics.Syllables.size();
-                }
-                else
-                {
-                    lyricPart = 0;
-                }
-
-                if (lyricPart)
-                {
-                    for (auto const& syllable : lyrics.Syllables)
+                    if (syllables.empty())
                     {
-                        end = std::max(end, syllable.Tick + 1);
+                        continue;
                     }
 
-                    if (IsLanguageTag(lyrics.Language))
+                    auto const singer = std::find_if(score.Parts.begin(), score.Parts.end(), [&singerId](ScorePart const& part)
                     {
-                        score.LyricLanguage = lyrics.Language;
+                        return part.Source != nullptr && part.Source->Id == singerId;
+                    });
+
+                    std::optional<size_t> partIndex{};
+
+                    if (singer != score.Parts.end())
+                    {
+                        partIndex = static_cast<size_t>(singer - score.Parts.begin());
+                    }
+                    else if (!singerId.empty() && FindTrack(sequence, singerId) != nullptr)
+                    {
+                        leftOut.LyricsNotExported += syllables.size();
+                    }
+                    else
+                    {
+                        partIndex = 0;
+                    }
+
+                    if (!partIndex)
+                    {
+                        continue;
+                    }
+
+                    if (stream == 0)
+                    {
+                        lyricPart = partIndex;
+
+                        if (IsLanguageTag(lyrics.Language))
+                        {
+                            score.LyricLanguage = lyrics.Language;
+                        }
+                    }
+
+                    lyricParts.emplace_back(stream, *partIndex);
+
+                    for (auto const& syllable : syllables)
+                    {
+                        end = std::max(end, syllable.Tick + 1);
                     }
                 }
             }
@@ -1740,9 +1799,12 @@ namespace midisequencer
                 AddChords(*harmony, score.Parts[harmonyPart], score.End);
             }
 
-            if (lyricPart)
+            for (auto const& [stream, partIndex] : lyricParts)
             {
-                PlaceLyrics(*sequence.Lyrics, score.Parts[*lyricPart], score.End, leftOut);
+                auto const& lyrics = *sequence.Lyrics;
+                auto const language = stream == 0 ? score.LyricLanguage : std::wstring_view{ LyricStreamLanguage(lyrics, stream) };
+                PlaceLyrics(LyricStreamSyllables(lyrics, stream), IsLanguageTag(language) ? language : std::wstring_view{},
+                    stream + 1, score.Parts[partIndex], score.End, leftOut);
             }
 
             for (auto& part : score.Parts)
@@ -2365,9 +2427,12 @@ namespace midisequencer
                             m_xml.Close(L"notations");
                         }
 
-                        if (n == 0 && at == group.Start && group.Lyric)
+                        if (n == 0 && at == group.Start)
                         {
-                            WriteLyric(*group.Lyric);
+                            for (auto const& lyric : group.Lyrics)
+                            {
+                                WriteLyric(lyric);
+                            }
                         }
 
                         m_xml.Close(L"note");
@@ -2411,19 +2476,20 @@ namespace midisequencer
 
             void WriteLyric(_In_ ScoreLyric const& lyric)
             {
-                m_xml.Open(L"lyric", { { L"number", L"1" } });
+                auto const number = std::to_wstring(lyric.Number);
+                m_xml.Open(L"lyric", { { L"number", number } });
 
                 if (lyric.HasText)
                 {
                     m_xml.Leaf(L"syllabic", lyric.Syllabic);
 
-                    if (m_score.LyricLanguage.empty())
+                    if (lyric.Language.empty())
                     {
                         m_xml.Leaf(L"text", lyric.Text);
                     }
                     else
                     {
-                        m_xml.Leaf(L"text", lyric.Text, { { L"xml:lang", m_score.LyricLanguage } });
+                        m_xml.Leaf(L"text", lyric.Text, { { L"xml:lang", lyric.Language } });
                     }
 
                     if (lyric.Extend == LyricExtend::Start)
@@ -2485,9 +2551,9 @@ namespace midisequencer
                     {
                         m_xml.Leaf(L"rehearsal", item.Text);
                     }
-                    else if (loose && !m_score.LyricLanguage.empty())
+                    else if (loose && !item.Language.empty())
                     {
-                        m_xml.Leaf(L"words", item.Text, { { L"xml:lang", m_score.LyricLanguage } });
+                        m_xml.Leaf(L"words", item.Text, { { L"xml:lang", item.Language } });
                     }
                     else
                     {

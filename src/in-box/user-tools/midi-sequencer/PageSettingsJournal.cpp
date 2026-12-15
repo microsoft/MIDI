@@ -310,10 +310,13 @@ namespace midisequencer
         return std::nullopt;
     }
 
+    // The fifth field, whether playback keeps going when the clock stops, came later: four fields
+    // read as Stop.
     _Use_decl_annotations_
     std::wstring EncodeFollowClockSetting(FollowClockSetting const& setting)
     {
-        return EncodePageSettingFields({ EncodePageSettingFlag(setting.Enabled), setting.EndpointId, setting.EndpointName, Number(setting.Group) });
+        return EncodePageSettingFields({ EncodePageSettingFlag(setting.Enabled), setting.EndpointId, setting.EndpointName, Number(setting.Group),
+            EncodePageSettingFlag(setting.KeepPlayingWhenLost) });
     }
 
     _Use_decl_annotations_
@@ -321,15 +324,16 @@ namespace midisequencer
     {
         auto const fields = DecodePageSettingFields(value);
 
-        if (!fields || fields->size() != 4)
+        if (!fields || (fields->size() != 4 && fields->size() != 5))
         {
             return std::nullopt;
         }
 
         auto const enabled = DecodePageSettingFlag((*fields)[0]);
         auto const group = Group((*fields)[3]);
+        auto const keepPlaying = fields->size() == 5 ? DecodePageSettingFlag((*fields)[4]) : std::optional<bool>{ false };
 
-        if (!enabled || !group)
+        if (!enabled || !group || !keepPlaying)
         {
             return std::nullopt;
         }
@@ -339,6 +343,7 @@ namespace midisequencer
         setting.EndpointId = (*fields)[1];
         setting.EndpointName = (*fields)[2];
         setting.Group = *group;
+        setting.KeepPlayingWhenLost = *keepPlaying;
         return setting;
     }
 

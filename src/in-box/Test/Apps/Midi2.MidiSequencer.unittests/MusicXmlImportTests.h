@@ -26,7 +26,10 @@ public:
     TEST_METHOD(TiesJoinAcrossBarLinesAndGraceNotesComeFirst);
     TEST_METHOD(TempoMeterAndKeyChanges);
     TEST_METHOD(ChordSymbolsMapToChordTypes);
+    TEST_METHOD(TagDirectionsFollowThePlayedScore);
+    TEST_METHOD(RehearsalOnlyScoreUsesRemainingTagRoom);
     TEST_METHOD(LyricsBecomeSyllables);
+    TEST_METHOD(OtherLanguagesBecomeLyricStreams);
     TEST_METHOD(RepeatsEndingsAndJumpsAreWrittenOut);
     TEST_METHOD(TransposingPartsSoundAsWritten);
     TEST_METHOD(MidiInstrumentsSetChannelAndSound);

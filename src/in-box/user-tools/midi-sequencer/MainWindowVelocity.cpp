@@ -154,19 +154,19 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // The pass shown, after what it heard when it keeps listening.
-            auto const pass = s->ShownGeneratorPass(*found);
-            auto const settings = s->ShownPassSettings(*found, pass);
-            auto const hearing = s->ShownPassHearing(*found, pass);
+            auto const pass = s->GeneratorTimelinePass(*found);
+            auto const& settings = *found->Generator;
             auto const steps = seq::GeneratorStepCount(*found);
-            auto notes = seq::GeneratedPass(settings, found->Seed, steps, pass, hearing.Before ? &hearing : nullptr);
+            auto const& notes = s->GeneratorPassNotes(*found, pass, s->GeneratorDrawingVariation(*found, pass));
+            std::vector<seq::Note> dragged;
             auto low = std::min(settings.VelocityLow, settings.VelocityHigh);
             auto high = std::max(settings.VelocityLow, settings.VelocityHigh);
 
             // While the band is dragged, the notes move and stretch with it.
             if (auto const& drag = s->m_velocityDrag; drag.Active)
             {
-                for (auto& note : notes)
+                dragged = notes;
+                for (auto& note : dragged)
                 {
                     auto const share = high > low ? (static_cast<double>(note.Velocity) - low) / static_cast<double>(high - low) : 0.5;
                     note.Velocity = static_cast<uint16_t>(std::clamp(std::lround(drag.Low + share * (static_cast<double>(drag.High) - drag.Low)), 1L, 65535L));
@@ -176,7 +176,8 @@ namespace winrt::midisequencer::implementation
                 high = drag.High;
             }
 
-            seq::DrawVelocities(ds, width, height, notes, steps, settings.StepTicks, low, high, s->PlayingGeneratorStep(*found), color, s->App().m_palette);
+            seq::DrawVelocities(ds, width, height, s->m_velocityDrag.Active ? dragged : notes, steps, settings.StepTicks, low, high,
+                s->PlayingGeneratorStep(*found) >= 0 ? s->m_editorPlayhead : -1, color, s->App().m_palette);
         });
 
         drawing.Width(DrawingWidth);

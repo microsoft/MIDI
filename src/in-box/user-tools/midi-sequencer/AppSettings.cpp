@@ -11,6 +11,7 @@
 #include "MiddleC.h"
 // The shared High-resolution values setting, without losing the GetObject the Json code here needs.
 #include "VelocityValues.h"
+#include "InputScriptShelf.h"
 
 #include "MidiTimeCode.h"
 
@@ -315,6 +316,7 @@ namespace midisequencer
                 setting.EndpointName = CappedString(o, L"name");
                 setting.Enabled = BoolOr(o, L"enabled", false);
                 setting.Group = static_cast<uint8_t>(std::clamp(NumberOr(o, L"group", 0), 0.0, 15.0));
+                setting.KeepPlayingWhenLost = BoolOr(o, L"keepPlayingWhenLost", false);
             }
             catch (...)
             {
@@ -331,6 +333,7 @@ namespace midisequencer
             o.SetNamedValue(L"id", json::JsonValue::CreateStringValue(setting.EndpointId));
             o.SetNamedValue(L"name", json::JsonValue::CreateStringValue(setting.EndpointName));
             o.SetNamedValue(L"group", json::JsonValue::CreateNumberValue(setting.Group));
+            o.SetNamedValue(L"keepPlayingWhenLost", json::JsonValue::CreateBooleanValue(setting.KeepPlayingWhenLost));
             return std::wstring{ o.Stringify() };
         }
 
@@ -886,6 +889,27 @@ namespace midisequencer
     std::wstring AppSettings::RecentSequencesText() const noexcept
     {
         return ReadString(ValueRecentSequences, L"");
+    }
+
+    _Use_decl_annotations_
+    InputScriptAssignment AppSettings::InputScript(std::wstring const& endpointId) const
+    {
+        auto value = ReadString(L"InputScript:" + endpointId, L"");
+        // A colon can't occur in a shelf file name. Old file-only assignments still drop on error.
+        constexpr std::wstring_view pass = L"pass:";
+        if (value.starts_with(pass)) { return { value.substr(pass.size()), true }; }
+        return { std::move(value), false };
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::SetInputScript(std::wstring const& endpointId, InputScriptAssignment const& assignment)
+    {
+        if (endpointId.empty() || (assignment.File.empty() ? assignment.PassThroughOnError : !IsInputScriptName(assignment.File)))
+        {
+            throw std::invalid_argument("Invalid input script assignment");
+        }
+        WriteString(L"InputScript:" + endpointId, assignment.PassThroughOnError ? L"pass:" + assignment.File : assignment.File);
+        THROW_HR_IF(E_FAIL, InputScript(endpointId) != assignment);
     }
 
     _Use_decl_annotations_

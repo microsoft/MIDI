@@ -21,6 +21,7 @@ public:
     TEST_METHOD(FollowingAnotherDeviceNeedsADevice);
     TEST_METHOD(TheSequencesOwnTempoKeepsTheChosenDevice);
     TEST_METHOD(FollowingKeepsTheChosenDeviceAndGroup);
+    TEST_METHOD(FollowingKeepsWhatHappensWhenTheClockStops);
     TEST_METHOD(TimeCodeThatsOnNeedsADevice);
     TEST_METHOD(TimeCodeThatsOnNeedsAStartItCanRead);
     TEST_METHOD(TimeCodeKeepsItsStartInStandardForm);

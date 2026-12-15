@@ -528,6 +528,59 @@ MidiBleConnection::RequestSubscriptionRenewal(bool const followsReconnect)
 
 
 void
+MidiBleConnection::ResynchronizeIncomingClock() noexcept
+{
+    // The receive path owns the clocks, so it does the reset when the next packet arrives
+    m_incomingClockResyncPending.store(true);
+}
+
+
+void
+MidiBleConnection::RequestLinkAfterResume() noexcept
+{
+    if (m_shutdown.load() || m_isPeripheral)
+    {
+        return;
+    }
+
+    try
+    {
+        auto const session = Session();
+
+        if (session == nullptr)
+        {
+            return;
+        }
+
+        // Either one being up means the link is fine, as when renewing the subscription. A device
+        // which stayed connected across the sleep is left alone, along with the apps using it.
+        if (IsDeviceConnected() || session.SessionStatus() == gatt::GattSessionStatus::Active)
+        {
+            return;
+        }
+
+        TraceLoggingWrite(
+            MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+            MIDI_TRACE_EVENT_INFO,
+            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingPointer(this, "this"),
+            TraceLoggingWideString(L"Asking Windows to reconnect a BLE MIDI link which is down after a resume", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingWideString(m_deviceId.c_str(), "device id"),
+            TraceLoggingUInt32(static_cast<uint32_t>(session.SessionStatus()), "session status")
+        );
+
+        // Setting the same value again may not reach the radio, so the request is withdrawn and
+        // made again. The link is already down, so there is nothing for the first call to drop.
+        // When it comes back, the existing connection status handler renews the subscription.
+        session.MaintainConnection(false);
+        session.MaintainConnection(true);
+    }
+    CATCH_LOG();
+}
+
+
+void
 MidiBleConnection::RenewNotificationSubscription()
 {
     uint64_t generation{ 0 };
@@ -1267,6 +1320,21 @@ MidiBleConnection::ProcessIncomingPacket(
 
         // Stream state, including what was agreed about JR, starts over on a new link
         m_streamResponder.Reset();
+    }
+
+    if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+    {
+        // Only the clocks. The link and its stream state may have stayed up across the sleep.
+        // The smoother follows the clock generation, so it starts over by itself.
+        if (m_incomingClockResyncPending.exchange(false))
+        {
+            m_incomingTimestampCorrelator.Reset();
+            m_incomingJrDecoder.Reset();
+        }
+    }
+    else
+    {
+        // No clock resynchronization.
     }
 
     m_packetsReceived++;

@@ -35,6 +35,11 @@ public:
 
     GUID TransformGuid();
 
+    wil::com_ptr_nothrow<IMidiDataTransform> DataTransform()
+    {
+        return m_MidiDataTransform;
+    }
+
     BOOL IsDevicePipe(_In_ wil::com_ptr_nothrow<CMidiPipe>& devicePipe)
     {
         return (BOOL) (m_DevicePipe == devicePipe);

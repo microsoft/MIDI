@@ -61,6 +61,10 @@ namespace midisequencer
         // The name of each drum a percussion part plays, from the app's strings. A drum without
         // one is named by its note number.
         std::vector<DrumName> DrumNames{};
+
+        // Every set of words, not just the main ones. The main words are lyric number 1, and each
+        // other set follows in order, with its language, on the part that sings it.
+        bool AllLyricStreams{ false };
     };
 
     // What a score has no place for, or can only write another way. Each is a count.

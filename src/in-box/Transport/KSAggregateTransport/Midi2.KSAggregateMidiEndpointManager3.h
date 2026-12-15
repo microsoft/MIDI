@@ -13,6 +13,7 @@
 #include "MidiEndpointCustomProperties.h"
 #include "MidiEndpointMatchCriteria.h"
 #include "MidiEndpointNameTable.h"
+#include "KsInterfaceReconcile.h"
 
 using namespace winrt::Windows::Devices::Enumeration;
 
@@ -30,7 +31,10 @@ enum class KsaInterfaceChangeType3
 {
     Added,
     Removed,
-    Updated
+    Updated,
+
+    // compare the interfaces present now with the ones tracked, after the PC resumes
+    Reconcile
 };
 
 // Device watcher callbacks queue these and return immediately. All real work happens
@@ -124,12 +128,21 @@ public:
 class CMidi2KSAggregateMidiEndpointManager3 :
     public Microsoft::WRL::RuntimeClass<
         Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
-        IMidiEndpointManager>
+        IMidiEndpointManager,
+        IMidiSystemPowerEventSink>
 {
 public:
 
     STDMETHOD(Initialize(_In_ IMidiDeviceManager*, _In_ IMidiEndpointProtocolManager*));
     STDMETHOD(Shutdown)();
+
+    // IMidiSystemPowerEventSink
+    STDMETHOD(OnSystemPowerEvent)(
+        _In_ MidiSystemPowerEvent powerEvent,
+        _In_ MidiSystemPowerEventFlags flags,
+        _In_ UINT64 sequence,
+        _In_ UINT64 sleepDurationTicks,
+        _In_ UINT32 deadlineMilliseconds);
 
     // returns the endpointDeviceInterfaceId for a matching endpoint found in m_availableEndpointDefinitions
     winrt::hstring FindMatchingInstantiatedEndpoint(_In_ WindowsMidiServicesPluginConfigurationLib::MidiEndpointMatchCriteria& criteria);
@@ -149,8 +162,25 @@ private:
     HRESULT OnDeviceWatcherStopped(_In_ DeviceWatcher, _In_ winrt::Windows::Foundation::IInspectable);
 
     HRESULT ProcessFilterDeviceInterfaceAdded(_In_ DeviceInformation);
+    // BEGIN removal of Feature_Servicing_MIDI2SystemPowerEvents
     HRESULT ProcessFilterDeviceInterfaceRemoved(_In_ DeviceInformationUpdate);
+    // END removal of Feature_Servicing_MIDI2SystemPowerEvents
     HRESULT ProcessFilterDeviceInterfaceUpdated(_In_ DeviceInformationUpdate);
+
+    // Track the interfaces the watcher and reconcile have processed, so neither processes one twice
+    HRESULT ProcessTrackedFilterDeviceInterfaceAdded(_In_ DeviceInformation filterDevice);
+    HRESULT ProcessTrackedFilterDeviceInterfaceRemoved(_In_ DeviceInformationUpdate deviceInterfaceUpdate);
+
+    HRESULT RemoveFilterDeviceInterface(_In_ std::wstring const& filterDeviceId);
+
+    // Runs on the worker, in order with the watcher's queued changes
+    void ReconcileFilterDeviceInterfaces(_In_ std::stop_token const& token) noexcept;
+
+    // Interface ids processed by the worker. Only the worker thread reads or writes this.
+    KsInterfaceReconcile::InterfaceIdSet m_knownFilterInterfaceIds{ };
+
+    // true from the time a reconcile is queued until it starts, so repeated power events queue only one
+    std::atomic<bool> m_reconcileQueued{ false };
 
     void QueueInterfaceChange(_In_ KsaInterfaceChange3&& change);
     bool InterfaceChangeQueueIsEmpty();

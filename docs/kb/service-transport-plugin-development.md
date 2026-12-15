@@ -124,6 +124,7 @@ Primary interfaces include:
 - `IMidiTransportConfigurationManager` (service/app-driven transport config updates)
 - `IMidiServiceTransportPluginMetadataProvider` (name, author, version, flags, etc.)
 - `IMidiIn`, `IMidiOut`, `IMidiBidirectional` (data path instances)
+- `IMidiSystemPowerEventSink` (optional: hear about sleep, hibernate and resume; see [Sleep, hibernate and resume](#sleep-hibernate-and-resume))
 
 References:
 
@@ -344,6 +345,28 @@ Reference:
 
 - [WindowsMidiServices.idl](https://github.com/microsoft/MIDI/blob/main/src/in-box/idl/WindowsMidiServices.idl)
 
+## Sleep, hibernate and resume
+
+When a PC sleeps or hibernates, devices can be unplugged, network links drop, and Bluetooth connections end. Apps often stay open the whole time. If your transport needs to know about this, implement the optional `IMidiSystemPowerEventSink` interface on the same object that implements `IMidiEndpointManager`. The service asks for it with `QueryInterface`. If you don't implement it, the service never calls you, and nothing else changes.
+
+The service sends three events:
+
+| Event | When | What to do |
+|---|---|---|
+| `MidiSystemPowerEvent_Suspending` | The PC is about to sleep or hibernate. | Quick work only, and finish before `deadlineMilliseconds` (about one second). Send goodbyes, stop advertising, empty queues. Don't wait for a reply from the network. The service won't hold up sleep for you. |
+| `MidiSystemPowerEvent_Resumed` | The PC is running again. Devices may still be arriving. | Return right away and do the work on your own thread. Check which devices or sessions are still there, and reconnect. |
+| `MidiSystemPowerEvent_ResumeSettled` | About 10 seconds after `Resumed`. | Retry anything that wasn't ready the first time. |
+
+Things to know:
+
+- **An event can be missed, or arrive twice.** The service also checks how long the PC was asleep, so it can send `Resumed` even when Windows didn't tell it about the sleep. That `Resumed` has `MidiSystemPowerEventFlags_Detected` set. If no `Suspending` came first, `MidiSystemPowerEventFlags_NoMatchingSuspend` is set, so expect connections that ended without a goodbye. Make each handler safe to run twice.
+- **Match a resume to its suspend with the sequence number.** A `Suspending` and the `Resumed` and `ResumeSettled` after it share one number.
+- **Leave working things alone.** Don't remove an endpoint whose device is still there, and don't close an app's connection unless the device or remote session behind it is really gone. Apps should see a resume only as the endpoints that actually came or went.
+- **Don't leave an endpoint that can't carry data.** If a connection can't survive the sleep, as with a network session, remove its endpoint before sleep and create it again once the connection is back. An app that starts right after resume would otherwise find an endpoint that doesn't work.
+- Calls come one at a time for your plugin, and never overlap `Initialize` or `Shutdown`. The return value is logged and otherwise ignored. Never let an exception leave the call.
+
+Network transports should send their protocol's goodbye on `Suspending` (for Network MIDI 2.0, a Bye with reason Power Down), remove the session endpoints, and stop advertising. On `Resumed`, wait for a network address, advertise again and reconnect. Create the endpoints again once the sessions are up.
+
 ## Stability guidance
 
 Transport plugins run in-proc with `midisrv`, so failures can impact the entire MIDI stack on the machine.
@@ -496,4 +519,5 @@ Before shipping a third-party transport plugin, verify:
 - Endpoint manager and config manager handle malformed input safely
 - No unhandled exceptions cross COM boundaries
 - Shutdown is clean and repeatable
+- Sleep, hibernate and resume are handled, if your connections can't survive them (see [Sleep, hibernate and resume](#sleep-hibernate-and-resume))
 - UMP path is validated and tested for high-throughput/low-latency use

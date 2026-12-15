@@ -47,4 +47,10 @@
 #include "midi_ble_await.h"
 #include "midi_ble_worker_wakeup.h"
 
+// The resume plan needs only the power event type from the service interface header.
+#include "WindowsMidiServices.h"
+#include "midi_ble_power_events.h"
+
+#include "Feature_Servicing_MIDI2SystemPowerEvents.h"
+
 #endif //PCH_H

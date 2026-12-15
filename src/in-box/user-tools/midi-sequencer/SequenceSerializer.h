@@ -33,9 +33,10 @@ namespace midisequencer
         NotASequence = 2,
         TooLarge = 3,
 
-        // A zip, which a newer version writes (a content pack, midi-app-shared/ContentPack.h).
-        // This version can't read any of it.
         NewerFormat = 4,
+        DamagedPack = 5,
+        WrongPackKind = 6,
+        NeedsPackRecovery = 7,
     };
 
     struct SequenceReadResult
@@ -48,6 +49,9 @@ namespace midisequencer
 
         // Things past a limit, or damaged beyond use, that were left out.
         size_t SkippedItems{ 0 };
+        bool JsonChangedOutside{ false };
+        // Only set for NeedsPackRecovery. Keep exactly what was inspected until the person decides.
+        std::shared_ptr<std::vector<uint8_t> const> RecoveryBytes{};
 
         bool Succeeded() const noexcept { return Status == SequenceReadStatus::Success; }
     };
@@ -59,17 +63,16 @@ namespace midisequencer
         _Out_ Sequence& sequence,
         _In_ SequenceLimits const& limits = {});
 
-    // What a file holds, as bytes: NewerFormat when they start with the zip signature, otherwise
-    // UTF-8 JSON, with or without a byte order mark, read by ReadSequenceJson. The sequence is
-    // empty unless the read succeeds.
+    // A stored sequence pack or plain UTF-8 JSON, with or without a byte order mark.
+    // The sequence is empty unless the read succeeds. Opening never approves or runs scripts.
     SequenceReadResult ReadSequenceBytes(
         _In_ std::span<uint8_t const> bytes,
         _Out_ Sequence& sequence,
         _In_ SequenceLimits const& limits = {});
 
     // Reads a sequence file the way every open route does. Empty when the file can't be read or
-    // is over maximumBytes, except that a zip is still recognized from its first four bytes
-    // (NewerFormat), because that needs none of the rest. The sequence is empty unless the read
+    // is over maximumBytes, except that an oversized pack returns TooLarge.
+    // The sequence is empty unless the read
     // succeeds.
     std::optional<SequenceReadResult> ReadSequenceFile(
         _In_ std::wstring const& path,

@@ -37,6 +37,8 @@ namespace midisequencer
     std::wstring LyricsToText(_In_ std::vector<Lyric> const& syllables);
 
     // The syllables some typed text holds, in order. Their ticks are all 0 until they're placed.
+    // A syllable longer than SequenceLimits::MaximumTextLength keeps one character more, so
+    // CheckLyricStreams can refuse it.
     std::vector<Lyric> ParseLyricsText(_In_ std::wstring_view text, _In_ size_t maximumSyllables);
 
     // Where a track's notes start, in order, as its timeline plays them, counting notes that start
@@ -53,7 +55,20 @@ namespace midisequencer
         _Inout_ std::vector<Lyric>& syllables,
         _In_ Sequence const& sequence,
         _In_ std::wstring_view trackId,
-        _In_ int64_t fromTick);
+        _In_ int64_t fromTick,
+        _In_ std::optional<int64_t> firstWithoutNotes = std::nullopt);
+
+    enum class LyricPlacement : int32_t { KeepTimes, OnNotes, BeatApart };
+
+    // Apply the editor's placement choice to one language. With no new text, keep the exact
+    // syllables, including an imported final line break that the text box doesn't show.
+    std::vector<Lyric> EditedLyricWords(
+        _In_ std::optional<std::wstring_view> text,
+        _In_ std::vector<Lyric> const& before,
+        _In_ Sequence const& sequence,
+        _In_ std::wstring_view trackId,
+        _In_ LyricPlacement placement,
+        _In_ int64_t beatStart);
 
     // The track whose notes start where the most syllables do. A file doesn't say which track
     // sings its lyrics, and players put the words on the melody, so this is the best guess.
@@ -95,6 +110,16 @@ namespace midisequencer
     // The index of the line at a tick: the last one that has started, or the first when none has.
     size_t LyricLineAtTick(_In_ std::vector<LyricLine> const& lines, _In_ int64_t tick) noexcept;
 
+    struct LyricDisplayPosition
+    {
+        size_t Line{ SIZE_MAX };       // no line to show
+        size_t Sung{ 0 };
+        bool operator==(LyricDisplayPosition const&) const = default;
+    };
+
+    LyricDisplayPosition LyricDisplayAt(_In_ std::vector<Lyric> const& syllables,
+        _In_ std::vector<LyricLine> const& lines, _In_ int64_t tick) noexcept;
+
     // ---- Standard MIDI Files ----
 
     struct LyricFileText
@@ -120,6 +145,14 @@ namespace midisequencer
 
     // ---- MIDI 2.0 ----
 
+    // One set of words keeps its original group address. Once another stream sends, each goes
+    // on its own channel in its singer's group (LyricStreams.h).
+    inline bool IsChannelLyric(_In_ uint32_t word, _In_ uint8_t channel) noexcept
+    {
+        auto const status = word & 0xFF;
+        return (word & 0xF03FFF00u) == (0xD0000200u | (static_cast<uint32_t>(channel) << 16)) && status >= 1 && status <= 4;
+    }
+
     // A syllable as Lyric Data (M2-104 section 7.5.10: Flex Data, status bank 2, status 1) sent to
     // the whole group: one Complete message, or Start, Continue and End messages for longer text.
     // A melisma is a Complete message of nothing, followed by the end of the word, line or verse
@@ -138,8 +171,9 @@ namespace midisequencer
 
     // The lyrics a clip's Lyric Data, Lyrics Language, Ruby Data and Ruby Language messages hold,
     // taken out of its events (LyricData.cpp). Ruby goes on the syllable sung when it arrives.
-    // When more than one channel or group carries lyrics, the one with the most syllables is
-    // taken and the others stay in the clip. Ticks are the clip's own.
+    // Take the address with the most syllables. When it's a channel, every channel in that group
+    // with lyrics comes too: the lowest as the main words, the rest as streams that keep their
+    // channel. Other addresses stay in the clip.
     std::optional<LyricsTrack> TakeLyricsFromClip(_Inout_ Clip& clip, _In_ SequenceLimits const& limits);
 
     // The Lyric Data messages a track sends in [fromTick, toTick) when it's the track that sings.

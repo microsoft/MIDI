@@ -13,10 +13,7 @@
 #include "ClipEditorController.h"
 
 #include "AppCommandBindings.h"
-// Scripts and MCP are built only when SequencerFeatures.props turns them on.
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
 #include "CommandScript.h"
-#endif
 #include "WrapRow.h"
 #include "AppEditCommand.h"
 #include "AppDocument.h"
@@ -74,6 +71,7 @@
 #include "ShellInformationCommands.h"
 #include "NativeTextCommands.h"
 #include "SourceMonitor.h"
+#include "SequencerMidiScript.h"
 #include "NoteField.h"
 #include "NoteFieldText.h"
 #include "ThemePalette.h"
@@ -116,9 +114,7 @@ namespace midisequencer
     class SequencerShortcutStore;
     class SettingsStatePage;
     class SettingsStateContent;
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
     struct McpState;
-#endif
 }
 
 namespace winrt::midisequencer::implementation
@@ -343,13 +339,11 @@ namespace winrt::midisequencer::implementation
         // The command palette (MainWindowShellPalette.cpp). It lists and runs commands in the
         // context they were opened from, not the palette's own search box.
         seq::CommandResult ShowCommandPalette(_In_ seq::CommandContext const& context);
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         void ShowScriptEditor(_In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
         xaml::UIElement CreateScriptPane();
         winrt::fire_and_forget RunScript();
         void RefreshScriptUi() noexcept;
         void CloseScriptUi() noexcept;
-#endif
         void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
@@ -449,7 +443,6 @@ namespace winrt::midisequencer::implementation
         void InitializeShellSettings();
         std::shared_ptr<seq::AppearanceSettingsAdapter> AcquireShellSettingsAdapter();
         void InitializeShellSettingsWindow();
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         void InitializeMcp();
         void StartMcp() noexcept;
         void SetMcpEnabled(_In_ bool enabled, _In_ bool persist = true);
@@ -458,7 +451,6 @@ namespace winrt::midisequencer::implementation
         void CloseMcp() noexcept;
         void ReportMcpProblem(_In_ std::wstring_view key) noexcept;
         std::shared_ptr<settingskit::ui::CustomTab> MakeMcpSettingsPage(_Inout_ settingskit::ui::SettingsPage& page);
-#endif
         void InitializeShellShortcuts();
         xaml::UIElement CreateShellShortcutsPane();
         void ReportShellShortcutProblem() noexcept;
@@ -512,7 +504,8 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult SwitchSong(_In_ seq::SongSource source, _In_ seq::Sequence doc, _In_ std::wstring const& path, _In_ seq::SequenceReadResult const& result) noexcept;
         void EnsureSongReplacementSubscriptions();
         void OpenFirstClipInEditor() noexcept;
-        winrt::fire_and_forget OpenFileAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
+        winrt::fire_and_forget OpenFileAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {}, _In_ bool chosen = false);
+        winrt::Windows::Foundation::IAsyncOperation<bool> ConfirmPackRecoveryAsync(_In_ xaml::XamlRoot root, _In_ std::wstring name);
 
         // The Open command, a recent sequence and a drop (MainWindowDocument.cpp). A file from a
         // newer version is refused before the open song is touched.
@@ -531,15 +524,23 @@ namespace winrt::midisequencer::implementation
         // lines that say what it changed or left out.
         winrt::fire_and_forget ImportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
         std::vector<winrt::hstring> AddMusicXml(_In_ seq::ImportedMusicXml imported, _In_ std::wstring const& path, _Out_ seq::CommandResult& commandResult) noexcept;
-        winrt::fire_and_forget ExportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
+        winrt::fire_and_forget ExportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete, _In_ bool allLyricStreams = false);
+
+        // A Standard MIDI File, LRC or MusicXML export of a song with more than one set of words
+        // asks which words to write before the file picker (MainWindowLyrics.cpp).
+        winrt::fire_and_forget ExportWithLyricChoiceAsync(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete);
         winrt::fire_and_forget ImportCaptureAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
 
         // Messages copied in MIDI Monitor, as a new clip on the selected track at the playhead.
         winrt::fire_and_forget PasteMessagesAsync(_In_ seq::CommandCompletion complete = {}, _In_ std::optional<seq::CommandContext> captured = std::nullopt, _In_ std::optional<std::wstring> sourceText = std::nullopt);
-        seq::CommandResult ExportStandardMidiFile(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult ExportStandardMidiFile(_In_ std::wstring const& path, _In_ seq::CommandContext const& context, _In_ size_t lyricStream = 0) noexcept;
         seq::CommandResult ExportClipFiles(_In_ std::wstring const& folder, _In_ seq::CommandContext const& context) noexcept;
         seq::CommandResult ExportDawProject(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
-        seq::CommandResult ExportLyrics(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult ExportLyrics(_In_ std::wstring const& path, _In_ seq::CommandContext const& context, _In_ size_t lyricStream = 0) noexcept;
+
+        // What a Standard MIDI File or LRC export of one set of words says it left out. Empty
+        // when the song has one set.
+        winrt::hstring LyricStreamsLeftOutText(_In_ size_t lyricStream) const;
         winrt::fire_and_forget SaveAsync(_In_ bool chooseName, _In_ seq::CommandCompletion complete = {}, _In_ seq::DocumentId document = seq::NoDocument);
         winrt::fire_and_forget AutosaveAsync();
         void RunPendingSave() noexcept;
@@ -1048,7 +1049,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult PastePatternEventLaneSteps(_In_ bool asNewLane, _In_ seq::CommandContext const& context) noexcept;
 
         void UpdateArpeggiatorRoutes() noexcept;
-        std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_opt_ seq::PlayedHarmony const* harmony) noexcept;
+        std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_opt_ seq::PlayedHarmony const* harmony, _In_ seq::ScriptTrackSelection tracks) noexcept;
         void RecordArpeggiatedNotes() noexcept;
 
         // The launcher's state from the engine, and what waits for MIDI to start
@@ -1092,6 +1093,24 @@ namespace winrt::midisequencer::implementation
         void ShowLanePointMenu(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId, _In_ size_t index, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         void ShowTempoPointMenu(_In_ size_t index, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         void AddTempoMenuItems(_In_ controls::MenuFlyout const& menu, _In_ int64_t tick);
+
+        // Lines, curves and LFO shapes on a lane (MainWindowLaneShapes.cpp). A track's lane is
+        // shaped over the loop range, and a clip's own lane over the whole clip.
+        struct LaneShapeSpan
+        {
+            int64_t From{ 0 };
+            int64_t To{ 0 };
+
+            // How far apart the device takes ramp steps at the fastest tempo, or 0 when unknown.
+            int64_t DeviceStepTicks{ 0 };
+            bool WholeClip{ false };
+        };
+
+        std::optional<LaneShapeSpan> LaneShapeSpanFor(_In_ std::wstring const& ownerId) const;
+        std::optional<std::pair<std::wstring, std::wstring>> ShapeCommandLane(_In_ xaml::XamlRoot const& root) const;
+        void AddLaneShapeItems(_In_ controls::MenuFlyout const& menu, _In_ std::wstring const& ownerId, _In_ std::wstring const& laneId);
+        void RunLaneShapeCommand(_In_ bool fill, _In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        void ShowLaneShapeDialog(_In_ bool fill, _In_ std::wstring const& ownerId, _In_ std::wstring const& laneId, _In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
 
         // The lyrics track (MainWindowLyrics.cpp).
         xaml::UIElement MakeLyricsHeader(_In_ seq::ArrangeRow const& row);
@@ -1233,6 +1252,10 @@ namespace winrt::midisequencer::implementation
         void ShowLyricsEditor(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
         seq::CommandResult ApplyLyrics(_In_ std::optional<seq::LyricsTrack> lyrics, _In_ std::wstring const& undoName);
         void UpdateLyricsBar() noexcept;
+        // The sets of words the lyrics row and bar show, top to bottom: the main words, then each
+        // other set turned on in the lyrics menu. Just the main words when there are no lyrics.
+        std::vector<size_t> LyricBandsShown();
+        std::vector<winrt::hstring> LyricBandLabels(_In_ std::vector<size_t> const& bands);
 
         // About this sequence (MainWindowProvenance.cpp).
         // ---- the Meter row (MainWindowMeterRow.cpp) ----
@@ -1325,6 +1348,24 @@ namespace winrt::midisequencer::implementation
         void FinishSlotRecording(_In_ SlotTakeEnd how) noexcept;
         std::optional<seq::SlotRecording> SlotRecordingView() const;
         void OnSourceMessage(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        void OnInputForward(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ seq::ScriptValues const& run, _In_ bool scripted) noexcept;
+        void OnTrackForward(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ seq::ScriptTrackSelection tracks) noexcept;
+        std::shared_ptr<seq::SequencerMidiScript> EnsureMidiScript(_In_ seq::ScriptPlacement placement, _In_ std::wstring const& id,
+            _In_ bool replace = false, _In_ midiscript::OnError onError = midiscript::OnError::Drop);
+        void PrepareTrackScripts();
+        void RemoveMidiScript(_In_ seq::ScriptPlacement placement, _In_ std::wstring const& id);
+        void StopSongScripts() noexcept;
+        void ServiceMidiScripts() noexcept;
+        winrt::fire_and_forget RefreshRunningScriptsAsync();
+        void PrepareInputScripts(_Inout_ std::vector<std::wstring>& sources, _Inout_ std::map<std::wstring, uint16_t>& listensTo);
+        winrt::fire_and_forget CheckInputScriptsAsync();
+        winrt::fire_and_forget ChooseInputScriptAsync(_In_ xaml::XamlRoot root);
+        winrt::Windows::Foundation::IAsyncAction CheckScriptDraftAsync(_In_ xaml::XamlRoot root, _In_ std::wstring name,
+            _In_ seq::MidiScriptSource source, _In_ seq::ScriptPlacement placement);
+        void AddTrackScriptPicker(_In_ controls::StackPanel const& panel);
+        winrt::fire_and_forget EditTrackScriptAsync(_In_ xaml::XamlRoot root, _In_ std::wstring id);
+        winrt::fire_and_forget ShowMidiScriptConsoleAsync(_In_ xaml::XamlRoot root);
+        void ApproveAuthoredScript(_In_ seq::MidiScriptSource const& source);
         void OnFollowedClock(_In_ uint64_t timestamp, _In_ uint32_t word0) noexcept;
         void OnFollowedTransport() noexcept;
         void UpdateEchoRoutes() noexcept;
@@ -1463,7 +1504,7 @@ namespace winrt::midisequencer::implementation
         // Keep played notes in (design section 78, MainWindowKeepNotes.cpp).
         void FillKeepNotesChoices(_In_ seq::KeepNotesIn selected);
 
-        // On the service's thread: the key and chord a note played now lands in, when any track
+        // On the input thread: the key and chord a note played now lands in, when any track
         // keeps its notes in one. Takes the engine's lock, so never under m_inputLock.
         std::optional<seq::PlayedHarmony> PlayedHarmonyFor(_In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) const noexcept;
         void UpdateKeepingNotes() noexcept;
@@ -1584,10 +1625,10 @@ namespace winrt::midisequencer::implementation
         // The choices in use: Set transpose source's while it's open, the PC's otherwise.
         seq::TransposeSourceSettings TransposeSourceInUse() const;
 
-        // Tells the service's thread which device's keys set the transpose. After the sources open.
+        // Tells the input thread which device's keys set the transpose. After the sources open.
         void UpdateTransposeRoute() noexcept;
 
-        // On the service's thread: true when the message was a transpose key, or Learn's key, and
+        // On the input thread: true when the message was a transpose key, or Learn's key, and
         // goes no further.
         bool HearTransposeSource(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
         bool HearTransposeLearn(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
@@ -1620,7 +1661,7 @@ namespace winrt::midisequencer::implementation
         void ForgetController(_In_ std::wstring const& clipId, _In_ std::wstring const& target) noexcept;
         void ControllerLearned(_In_ uint64_t token, _In_ std::wstring const& endpointId, _In_ bool remote, _In_ seq::HeardController heard) noexcept;
 
-        // On the service's thread: true when the message was Learn's or moved a setting, and
+        // On the input thread: true when the message was Learn's or moved a setting, and
         // goes no further.
         bool HearControllerLearn(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
         bool HearLiveControls(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
@@ -1628,12 +1669,12 @@ namespace winrt::midisequencer::implementation
         // The remote control's messages, on the UI thread, before its own map.
         bool HearRemoteControls(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
 
-        // Tells the service's thread which controllers move which settings. After each edit.
+        // Tells the input thread which controllers move which settings. After each edit.
         void UpdateLiveControlRoutes() noexcept;
         std::vector<std::wstring> ControllerLearnSources();
         std::vector<std::pair<std::wstring, uint8_t>> LiveControlSources();
 
-        // The moves the service's thread kept, put into the sequence without an undo step; then the
+        // The moves the input thread kept, put into the sequence without an undo step; then the
         // engine, the panel and the timeline catch up, a few times a second at most.
         void ApplyLiveControls() noexcept;
         void CatchUpLiveControls() noexcept;
@@ -1788,9 +1829,7 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         std::shared_ptr<seq::McpState> m_mcp{};
-#endif
         // After the registry, so they go first: the attachments, then the hints, then the registry.
         std::shared_ptr<commandkit::ActionHints> m_actionHints{};
         std::vector<docking::ui::ActionHintAttachment> m_actionHintAttachments{};
@@ -1839,7 +1878,6 @@ namespace winrt::midisequencer::implementation
         seq::ShellCommandTargets m_shellCommandTargets{};
         std::unique_ptr<seq::NativeTextCommands> m_nativeTextCommands{};
         std::unique_ptr<seq::ShellInformationCommands> m_shellInformationCommands{};
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
         std::wstring m_scriptSource{};
         std::wstring m_scriptTranscript{};
@@ -1850,7 +1888,6 @@ namespace winrt::midisequencer::implementation
         winrt::weak_ref<controls::CheckBox> m_scriptEditChoice{};
         winrt::weak_ref<controls::Button> m_scriptStartButton{};
         winrt::weak_ref<controls::Button> m_scriptStopButton{};
-#endif
         std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as
@@ -2268,7 +2305,7 @@ namespace winrt::midisequencer::implementation
         uint64_t m_effectsViewGeneration{};
 
         // The transpose source (MainWindowTransposeSource.cpp, design section 67). The route and
-        // Learn's sources and token are read on the service's thread under m_inputLock; the rest is
+        // Learn's sources and token are read on the input thread under m_inputLock; the rest is
         // the UI thread's. While Set transpose source is open, m_transposeTrying holds its choices,
         // and keys from that device show in its Try it line instead of moving the music.
         std::wstring m_transposeSourceId{};
@@ -2287,7 +2324,7 @@ namespace winrt::midisequencer::implementation
 
         // Live controllers (MainWindowLiveControls.cpp, design section 72). The routes, Learn's
         // sources and token, and the moves waiting for the UI thread are read and written on the
-        // service's thread under m_inputLock; the rest is the UI thread's.
+        // input thread under m_inputLock; the rest is the UI thread's.
         struct LiveControlRoute
         {
             std::wstring ClipId{};
@@ -2401,7 +2438,7 @@ namespace winrt::midisequencer::implementation
         // Dragging a point on an automation lane or a tempo change, or drawing on a lane.
         struct PointDrag
         {
-            enum class Kind : uint8_t { None, LanePoint, Pencil, TempoPoint };
+            enum class Kind : uint8_t { None, LanePoint, Pencil, TempoPoint, Line };
 
             Kind What{ Kind::None };
             bool Pinned{ false };
@@ -2427,9 +2464,17 @@ namespace winrt::midisequencer::implementation
             std::map<int64_t, uint32_t> Drawn{};
             int64_t LastTick{ -1 };
             uint32_t LastValue{ 0 };
+
+            // Where a line or a curve began, and the spacing of its points.
+            int64_t LineTick{ 0 };
+            uint32_t LineValue{ 0 };
+            int64_t LineDeviceStep{ 0 };
         };
 
         PointDrag m_pointDrag{};
+
+        // The shape Ctrl+Shift+drag draws on a lane, picked on the lane's menu (MainWindowLaneShapes.cpp).
+        seq::LaneLineShape m_laneLineShape{ seq::LaneLineShape::Straight };
 
         // The selected automation point or tempo change, which Delete removes.
         std::wstring m_selectedLaneTrackId{};
@@ -2456,12 +2501,25 @@ namespace winrt::midisequencer::implementation
         // again only when the sequence changes.
         controls::Grid m_lyricsBar{ nullptr };
         shapes::Rectangle m_lyricsBarPlate{ nullptr };
-        controls::TextBlock m_lyricsBarLine{ nullptr };
         controls::TextBlock m_lyricsBarNext{ nullptr };
-
-        // A line with ruby, a syllable at a time with its reading above it.
-        controls::StackPanel m_lyricsBarCells{ nullptr };
+        struct LyricsBarPart
+        {
+            controls::TextBlock Label{ nullptr };    // which set of words, when there's more than one
+            controls::TextBlock Words{ nullptr };
+            controls::StackPanel Cells{ nullptr };   // words with ruby
+            std::vector<seq::LyricLine> Lines{};
+            seq::Lyric const* Data{ nullptr };
+            seq::LyricDisplayPosition Showing{};
+        };
+        std::vector<LyricsBarPart> m_lyricsBarParts{};
+        controls::StackPanel m_lyricsBarLines{ nullptr };
+        void DrawLyricsBarPart(_Inout_ LyricsBarPart& part, _In_ std::vector<seq::Lyric> const& syllables,
+            _In_ seq::LyricDisplayPosition position);
         bool m_lyricsBarShown{ true };
+
+        // The IDs of the other sets of words shown on the lyrics row and bar, besides the main
+        // words. A view choice for this window only: not saved, not undone.
+        std::vector<std::wstring> m_lyricStreamsShown{};
 
         // The Key and chords row: what's selected on it, a drag on it, and the scales' names as
         // its key band writes them ("minor", not "Minor").
@@ -2475,11 +2533,7 @@ namespace winrt::midisequencer::implementation
         // The chord picker's last progression and rate, so Fill can be used again quickly.
         size_t m_lastProgression{ 0 };
         size_t m_lastProgressionRate{ 1 };      // one chord per bar
-        std::vector<seq::LyricLine> m_lyricLines{};
         uint64_t m_lyricLinesVersion{ UINT64_MAX };
-        void const* m_lyricLinesData{ nullptr };
-        size_t m_lyricsBarLineIndex{ SIZE_MAX };
-        size_t m_lyricsBarSungCount{ SIZE_MAX };
 
         seq::Palette m_palette{};
 
@@ -2536,7 +2590,27 @@ namespace winrt::midisequencer::implementation
         midi2::MidiSession m_session{ nullptr };
         std::unique_ptr<seq::SessionEngineOutput> m_output{};
         std::unique_ptr<seq::PlaybackEngine> m_engine{};
-        std::unique_ptr<seq::SourceMonitor> m_sources{};
+        std::shared_ptr<seq::SourceMonitor> m_sources{};
+        std::atomic<std::shared_ptr<seq::MidiScriptRoutes const>> m_midiScriptRoutes{};
+        std::shared_ptr<seq::SongScriptValues> m_songScriptValues;
+        struct LocalInputScript
+        {
+            seq::InputScriptAssignment Assignment;
+            std::wstring Device;
+            std::string SeenHash;
+            DWORD ReadError{};
+        };
+        std::map<std::wstring, LocalInputScript> m_inputScriptFiles;
+        struct LocalTrackScript
+        {
+            std::shared_ptr<std::string const> Bytes;
+            bool PassThrough{};
+            bool Reviewed{};
+        };
+        std::map<std::wstring, LocalTrackScript> m_trackScriptFiles;
+        bool m_checkingInputScripts{};
+        bool m_refreshingRunningScripts{};
+        bool m_choosingInputScript{};
         std::shared_ptr<seq::EndpointDirectory> m_directory{ std::make_shared<seq::EndpointDirectory>() };
         std::atomic<bool> m_preparing{ false };
         std::atomic<bool> m_preparePending{ false };
@@ -2549,12 +2623,13 @@ namespace winrt::midisequencer::implementation
         int64_t m_position{ 0 };
         std::unordered_map<std::wstring, seq::TrackLaunchView> m_launchViews{};
 
-        // Armed tracks and what's recording. Echo routes are read on the service's thread.
+        // Armed tracks and what's recording. Echo routes are read on the input thread.
         std::unordered_set<std::wstring> m_armed{};
         std::atomic<bool> m_recording{ false };
 
         struct EchoRoute
         {
+            bool NeedsScript{};
             std::wstring TrackId{};
             std::wstring SourceId{};
             seq::RecordFilter Filter{};
@@ -2578,7 +2653,7 @@ namespace winrt::midisequencer::implementation
         std::atomic<bool> m_keepingNotes{ false };
 
         // The note field's Listen (MainWindowNoteField.cpp). The sources it waits on and its
-        // token are read on the service's thread under m_inputLock; the rest is the UI thread's.
+        // token are read on the input thread under m_inputLock; the rest is the UI thread's.
         std::vector<std::wstring> m_noteListenIds{};
         int8_t m_noteListenGroup{ -1 };
         uint16_t m_noteListenChannels{ 0xFFFF };
@@ -2601,10 +2676,11 @@ namespace winrt::midisequencer::implementation
         std::map<std::wstring, EchoedNotes> m_echoedNotes{};
 
         // Tracks with an arpeggiator that plays the keys held on their source, read on the
-        // service's thread under m_inputLock. The UI thread keeps the ids, to tell the engine to
+        // input thread under m_inputLock. The UI thread keeps the ids, to tell the engine to
         // forget the keys of a track that stops listening.
         struct ArpeggiatorRoute
         {
+            bool NeedsScript{};
             std::wstring TrackId{};
             std::wstring SourceId{};
             seq::RecordFilter Filter{};
@@ -2617,7 +2693,7 @@ namespace winrt::midisequencer::implementation
         std::map<std::wstring, seq::RecordingTake> m_takes{};
 
         // A take being recorded into a launcher slot. m_slotTake belongs to the UI thread; the take
-        // itself is fed on the service's thread, under m_inputLock. Places are unwrapped ticks.
+        // itself is fed on the input thread, under m_inputLock. Places are unwrapped ticks.
         struct SlotTake
         {
             std::wstring TrackId{};
@@ -2654,7 +2730,7 @@ namespace winrt::midisequencer::implementation
 
         std::map<std::wstring, std::deque<HeardMessage>> m_heard{};
 
-        // The device whose clock the sequence follows, read on the service's thread under
+        // The device whose clock the sequence follows, read on the input thread under
         // m_inputLock. Its Start and Stop reach the window through the queue.
         std::wstring m_followSourceId{};
         uint8_t m_followGroup{ 0 };

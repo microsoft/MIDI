@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "BeatDetect.h"
+#include "LyricStreams.h"
 
 #include <algorithm>
 #include <cmath>
@@ -444,27 +445,33 @@ namespace midisequencer
         }
 
         // The words sung by this part follow its notes. With real time kept, all of them do.
-        if (sequence.Lyrics.has_value() && !sequence.Lyrics->Syllables.empty())
+        if (sequence.Lyrics.has_value() && LyricSyllableCount(*sequence.Lyrics) != 0)
         {
             auto lyrics = *sequence.Lyrics;
-            auto const sungHere = lyrics.TrackId == trackId;
 
-            for (auto& syllable : lyrics.Syllables)
+            auto const moveWords = [&](std::vector<Lyric>& syllables, bool sungHere)
             {
-                if (settings.KeepOthersInRealTime)
+                for (auto& syllable : syllables)
                 {
                     auto const inPart = sungHere && syllable.Tick >= clipStart && syllable.Tick < clipStart + myLength;
-                    syllable.Tick = retime(syllable.Tick, inPart ? shift : 0.0);
+                    if (settings.KeepOthersInRealTime || inPart)
+                    {
+                        syllable.Tick = retime(syllable.Tick, inPart ? shift : 0.0);
+                    }
                 }
-                else if (sungHere && syllable.Tick >= clipStart && syllable.Tick < clipStart + myLength)
-                {
-                    syllable.Tick = retime(syllable.Tick, shift);
-                }
+                std::stable_sort(syllables.begin(), syllables.end(), [](Lyric const& a, Lyric const& b) { return a.Tick < b.Tick; });
+            };
+
+            moveWords(lyrics.Syllables, lyrics.TrackId == trackId);
+            bool changed = lyrics.Syllables != sequence.Lyrics->Syllables;
+
+            for (size_t i = 0; i < lyrics.Streams.size(); ++i)
+            {
+                moveWords(lyrics.Streams[i].Syllables, LyricSingerTrackId(sequence, lyrics, i + 1) == trackId);
+                changed = changed || lyrics.Streams[i].Syllables != sequence.Lyrics->Streams[i].Syllables;
             }
 
-            std::stable_sort(lyrics.Syllables.begin(), lyrics.Syllables.end(), [](Lyric const& a, Lyric const& b) { return a.Tick < b.Tick; });
-
-            if (lyrics.Syllables != sequence.Lyrics->Syllables)
+            if (changed)
             {
                 edit.LyricsChanged = true;
                 edit.Lyrics = std::move(lyrics);

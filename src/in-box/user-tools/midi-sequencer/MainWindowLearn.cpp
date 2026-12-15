@@ -15,7 +15,6 @@
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
-#include "GeneratorView.h"
 #include "NoteSpelling.h"
 #include "SequenceGenerator.h"
 #include "StringResources.h"
@@ -87,10 +86,11 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // What the pass shown plays, after what it heard when it keeps listening.
-            auto const settings = s->ShownPassSettings(*found, s->ShownGeneratorPass(*found));
+            // Moves through the learned scale, before Chord tones. The roll shows the result.
+            auto const variation = s->GeneratorDrawingVariation(*found, s->GeneratorTimelinePass(*found));
+            auto const settings = s->ShownPassSettings(*found, variation);
             auto const steps = seq::GeneratorStepCount(*found);
-            auto const pass = seq::GeneratedPass(settings, found->Seed, steps, s->ShownGeneratorPass(*found));
+            auto const pass = seq::GeneratedPass(settings, found->Seed, steps, variation);
             auto const playingStep = s->PlayingGeneratorStep(*found);
 
             std::vector<int32_t> walk{};
@@ -117,61 +117,10 @@ namespace winrt::midisequencer::implementation
 
         // ---- and what the pass shown plays
 
-        auto roll = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
-        {
-            auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
-
-            if (found == nullptr || !found->Generator.has_value())
-            {
-                return;
-            }
-
-            auto const settings = s->ShownPassSettings(*found, s->ShownGeneratorPass(*found));
-            auto const stepTicks = std::max<int64_t>(1, settings.StepTicks);
-            auto const& meter = s->App().m_doc.Meter.empty() ? seq::MeterChange{} : s->App().m_doc.Meter.front();
-
-            std::vector<seq::RollNote> notes{};
-
-            for (auto const& note : seq::GeneratedPass(settings, found->Seed, seq::GeneratorStepCount(*found), s->ShownGeneratorPass(*found)))
-            {
-                notes.push_back(seq::RollNote{ note.Step * stepTicks, note.Steps * stepTicks, note.Number, note.Velocity, false });
-            }
-
-            auto const playing = s->PlayingGeneratorStep(*found) >= 0 ? s->m_editorPlayhead : -1;
-
-            // The notes it plays, with a little room, and at least an octave.
-            int32_t low{ 127 };
-            int32_t high{ 0 };
-
-            for (auto const& note : notes)
-            {
-                low = std::min<int32_t>(low, note.Number);
-                high = std::max<int32_t>(high, note.Number);
-            }
-
-            if (notes.empty())
-            {
-                low = settings.LowNote;
-                high = settings.HighNote;
-            }
-
-            low -= 2;
-            high += 2;
-
-            while (high - low < 12)
-            {
-                --low;
-                ++high;
-            }
-
-            seq::DrawRoll(ds, width, height, notes, found->Length, seq::TicksPerBar(meter), seq::TicksPerBeat(meter),
-                static_cast<uint8_t>(std::clamp(low, 0, 127)), static_cast<uint8_t>(std::clamp(high, 0, 127)), 0.0f, color, playing, s->App().m_palette);
-        });
-
+        auto caption = Text({}, secondary);
+        auto roll = MakeGeneratorPassRoll(clip, caption);
         roll.Width(300);
         roll.Height(96);
-        automation::AutomationProperties::SetName(roll, res::GetString(L"LearnPassRollName"));
 
         // The circle as big as the editor's height allows, and the roll as wide as the circle.
         m_fitGenerator = [weak, graph, roll]()
@@ -230,6 +179,7 @@ namespace winrt::midisequencer::implementation
         controls::StackPanel left{};
         left.Spacing(8);
         left.Children().Append(FrameGeneratorDrawing(graph));
+        left.Children().Append(caption);
         left.Children().Append(FrameGeneratorDrawing(roll));
         left.Children().Append(passes);
 
@@ -345,9 +295,8 @@ namespace winrt::midisequencer::implementation
         auto const weak = WeakEditor();
         auto const secondary = App().BrushFor(App().m_palette.Text3);
 
-        // The words as notes, each with its letter over it. Worked out as it draws, so what's
-        // typed shows straight away.
-        auto drawing = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
+        // The letters describe the source; the roll below them shows the notes at this placement.
+        auto letters = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
             auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
@@ -357,7 +306,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const& settings = *found->Generator;
+            auto const settings = s->ShownPassSettings(*found, s->ShownGeneratorPass(*found));
             auto const spelled = seq::SpellWords(settings);
             auto const length = seq::SpelledLength(spelled);
             auto const steps = seq::GeneratorStepCount(*found);
@@ -366,19 +315,25 @@ namespace winrt::midisequencer::implementation
 
             // Words that fit start each pass; longer words carry on from pass to pass.
             auto const from = length <= steps || length == 0 ? int64_t{ 0 } : static_cast<int64_t>((shown * static_cast<uint64_t>(steps)) % static_cast<uint64_t>(length));
-            auto const count = std::max(steps, length <= steps ? length : steps);
             auto const playing = playingStep >= 0 ? from + playingStep : -1;
 
-            seq::DrawSpelling(ds, width, height, spelled, from, count, std::min(settings.LowNote, settings.HighNote), std::max(settings.LowNote, settings.HighNote), playing, color, s->App().m_palette);
+            seq::DrawWordLetters(ds, width, height, spelled, from, steps, playing, color, s->App().m_palette);
         });
 
-        drawing.Height(190);
-        automation::AutomationProperties::SetName(drawing, res::GetString(L"WordsDrawingName"));
+        letters.Height(22);
+        automation::AutomationProperties::SetName(letters, res::GetString(L"WordsDrawingName"));
+        auto caption = Text({}, secondary);
+        auto roll = MakeGeneratorPassRoll(clip, caption);
+        roll.Height(160);
+        controls::StackPanel drawing{};
+        drawing.Children().Append(letters);
+        drawing.Children().Append(roll);
 
         m_passCaption = Text(winrt::hstring{}, secondary, 12);
 
         controls::StackPanel left{};
         left.Spacing(8);
+        left.Children().Append(caption);
         left.Children().Append(FrameGeneratorDrawing(drawing));
         left.Children().Append(m_passCaption);
 

@@ -19,13 +19,23 @@
 class CMidi2SchedulerMidiTransform2 :
     public Microsoft::WRL::RuntimeClass<
         Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
-        IMidiDataTransform>
+        IMidiDataTransform,
+        IMidiSystemPowerEventSink>
 {
 public:
 
     STDMETHOD(Initialize(_In_ LPCWSTR, _In_ PTRANSFORMCREATIONPARAMS, _In_ DWORD*, _In_opt_ IMidiCallback*, _In_ LONGLONG, _In_ IMidiDeviceManager*));
     STDMETHOD(SendMidiMessage(_In_ MessageOptionFlags, _In_ PVOID message, _In_ UINT size, _In_ LONGLONG));
     STDMETHOD(Shutdown)();
+
+    // Discards every queued message before sleep, and on a resume that had no warning, so nothing
+    // scheduled before the sleep is sent all at once after it.
+    STDMETHOD(OnSystemPowerEvent)(
+        _In_ MidiSystemPowerEvent powerEvent,
+        _In_ MidiSystemPowerEventFlags flags,
+        _In_ UINT64 sequence,
+        _In_ UINT64 sleepDurationTicks,
+        _In_ UINT32 deadlineMilliseconds);
 
 private:
 

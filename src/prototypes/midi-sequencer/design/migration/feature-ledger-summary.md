@@ -12,44 +12,44 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F04 | Track organization | 39 | 16 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
 | F05 | Arrangement | 96 | 8 | 15 | 27 | 6 | 28 | 0 | 0 | 0 | 12 |
 | F06 | Timeline navigation and transport | 41 | 13 | 7 | 4 | 0 | 0 | 11 | 0 | 0 | 6 |
-| F07 | Piano roll | 43 | 12 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 7 |
+| F07 | Piano roll | 41 | 11 | 13 | 0 | 0 | 0 | 10 | 0 | 0 | 7 |
 | F08 | Note tools | 86 | 9 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
-| F09 | Pattern editor | 88 | 12 | 13 | 31 | 2 | 28 | 0 | 0 | 0 | 2 |
+| F09 | Pattern editor | 92 | 12 | 13 | 31 | 2 | 32 | 0 | 0 | 0 | 2 |
 | F10 | Generators | 44 | 8 | 0 | 5 | 2 | 3 | 0 | 0 | 13 | 13 |
 | F11 | Harmony | 39 | 3 | 0 | 13 | 1 | 18 | 2 | 0 | 0 | 2 |
-| F12 | Tempo, meter and automation | 49 | 6 | 2 | 18 | 3 | 12 | 7 | 0 | 0 | 1 |
+| F12 | Tempo, meter and automation | 56 | 6 | 2 | 19 | 5 | 14 | 7 | 0 | 0 | 3 |
 | F13 | Recording and capture | 8 | 2 | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
 | F14 | Keep played notes in key or chord | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F15 | MIDI Mixer | 6 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
-| F16 | Devices and sounds | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| F16 | Devices and sounds | 5 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | F17 | Studio setup | 10 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 4 |
 | F18 | Clock and sync | 6 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 2 |
 | F19 | Remote control | 30 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 3 |
 | F20 | Live performance | 62 | 10 | 0 | 17 | 7 | 21 | 2 | 0 | 0 | 5 |
 | F21 | Stage view and setlists | 21 | 4 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
 | F22 | Performance recording | 10 | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 4 |
-| F23 | Lyrics | 9 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 3 |
+| F23 | Lyrics | 11 | 0 | 0 | 5 | 0 | 2 | 0 | 0 | 0 | 4 |
 | F24 | Event list | 5 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | F25 | Clipboard | 36 | 1 | 3 | 8 | 3 | 9 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
 | F27 | Application behavior | 102 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 56 |
-| Total | | 874 | 122 | 66 | 203 | 25 | 185 | 61 | 26 | 13 | 173 |
+| Total | | 886 | 121 | 66 | 205 | 27 | 191 | 60 | 26 | 13 | 177 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
 | B | Shell and integration | 104 |
-| C | Application and commands | 349 |
-| D | Settings and shortcuts | 71 |
-| E | Clip editors | 268 |
+| C | Application and commands | 357 |
+| D | Settings and shortcuts | 70 |
+| E | Clip editors | 273 |
 | F | Mixer, Event list and Stage view | 82 |
 
 ## Evidence status
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 869 |
+| not yet checked | 881 |
 | checked in old UI | 0 |
 | checked in new UI | 5 |
 | not applicable | 0 |
@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 633 |
+| auto | 642 |
 | curated | 98 |
-| mapped | 143 |
+| mapped | 146 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -134,7 +134,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `layout.load` | MainWindow::RunShellLayoutCommand resolves Name through LayoutStore and calls ApplyShellLayout; the command keeps the captured host and exact transition result | 1 |
 | `layout.reset` | MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read | 1 |
 | `stage.editSetlist` | MainWindow::ShowSetlist(root, context, complete) captures the shell target and document, runs the existing ShowSetlistDialog and reports its actual outcome | 3 |
-| `lyrics.editLyrics` | MainWindow::ShowLyricsEditor(root, context, complete) checks the captured document before and after the dialog, then applies through the existing ApplyLyrics | 5 |
+| `lyrics.editLyrics` | MainWindow::ShowLyricsEditor(root, context, complete) checks the captured document before and after the dialog, then applies through the existing ApplyLyrics | 6 |
 | `perform.performanceSettings` | ApplicationCommandShell::Run(ShowPerformanceSettings) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the files.performanceRecording Settings tab (SettingsTabForCommand) without requiring a song | 2 |
 | `studio.setTransposeSource` | MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls | 4 |
 | `harmony.askAssistant` | MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off | 2 |
@@ -142,6 +142,8 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `app.commandPalette` | MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; Ctrl+Shift+P by default | 1 |
 | `script.run` | MainWindow::ShowScriptEditor opens or focuses pane.script; its Run action uses a bounded CommandScript and the existing typed request policy in the captured document | 1 |
 | `script.stop` | MainWindow::RunApplicationCommand calls CommandScript::Cancel; completed edits remain, and a busy command may finish | 1 |
+| `automation.drawLine` | MainWindow::RunLaneShapeCommand(false) finds the selected automation lane, then ShowLaneShapeDialog checks the captured song before and after the dialog and writes the points with seq::ApplyLaneLine in one undo step | 1 |
+| `automation.fillWithShape` | MainWindow::RunLaneShapeCommand(true) finds the selected automation lane, then ShowLaneShapeDialog checks the captured song before and after the dialog and writes the points with seq::ApplyLaneFill in one undo step | 1 |
 
 ## Generators
 
@@ -153,22 +155,33 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 275 of 3803 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 327 of 4039 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `AppearanceScreenColor`, `AppearanceScreenColorFailed`, `AppearanceScreenColorHelp`, `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`
 
-And 235 more.
+And 287 more.
 
 ## Notes
 
 - No family or owner for the file ClipEditorControlLayout.cpp.
 - No family or owner for the file ClockSync.cpp.
 - No family or owner for the file ClockSync.h.
+- No family or owner for the file InputScriptShelf.cpp.
+- No family or owner for the file InputScriptShelf.h.
+- No family or owner for the file MidiScriptReview.cpp.
+- No family or owner for the file MidiScriptReview.h.
 - No family or owner for the file MusicXmlLyricChoice.cpp.
 - No family or owner for the file MusicXmlLyricChoice.h.
 - No family or owner for the file ResourceCopyPath.h.
+- No family or owner for the file SequencePack.cpp.
+- No family or owner for the file SequencePack.h.
 - No family or owner for the file SequencerControlRow.cpp.
 - No family or owner for the file SequencerControlRow.h.
+- No family or owner for the file SequencerMidiScript.cpp.
+- No family or owner for the file SequencerMidiScript.h.
 - No family or owner for the file SequencerResources.h.
 - No family or owner for the file SequencerTypes.idl.
+- No family or owner for the file SourcePackets.h.
+- No family or owner for the file VelocityValues.cpp.
+- No family or owner for the file VelocityValues.h.
 

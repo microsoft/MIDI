@@ -149,6 +149,11 @@ namespace midisequencer
         winrt::hstring ClipLaneCaption{};       // over a clip that has its own lane
         winrt::hstring EmptyLyricsHint{};
 
+        // The sets of words the lyrics row shows, top to bottom (0 is the main words), and the
+        // label each band gets when there's more than one.
+        std::vector<size_t> LyricBands{};
+        std::vector<winrt::hstring> LyricBandLabels{};
+
         // The Key and chords row: what's selected on it, the scales' names for its key band
         // (in ScaleKind order), whether chords show their Roman numerals, and its hint.
         size_t SelectedChord{ SIZE_MAX };
@@ -267,6 +272,8 @@ namespace midisequencer
 
         // The syllables where they're sung, with the one at the playhead lit (ArrangeRendererLyrics.cpp).
         void DrawLyricsRow(_In_ canvas::CanvasDrawingSession const& ds, _In_ float top, _In_ float height, _In_ float width, _In_ ArrangeDrawContext const& context);
+        void DrawLyricWords(_In_ canvas::CanvasDrawingSession const& ds, _In_ float top, _In_ float height, _In_ float width,
+            _In_ ArrangeDrawContext const& context, _In_ std::vector<Lyric> const& syllables);
 
         // The keys along the top and the chords under them (ArrangeRendererHarmony.cpp).
         void DrawHarmonyRow(_In_ canvas::CanvasDrawingSession const& ds, _In_ float top, _In_ float height, _In_ float width, _In_ ArrangeDrawContext const& context);

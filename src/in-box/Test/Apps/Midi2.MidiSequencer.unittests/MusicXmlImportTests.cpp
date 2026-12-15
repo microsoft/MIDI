@@ -293,6 +293,68 @@ void MusicXmlImportTests::ChordSymbolsMapToChordTypes()
     VERIFY_ARE_EQUAL(size_t{ 1 }, result.Changes.SkippedChords);
 }
 
+void MusicXmlImportTests::TagDirectionsFollowThePlayedScore()
+{
+    auto const result = Import(Partwise(
+        Part(Measure(0, Attributes(2) + "<direction><direction-type><rehearsal>Pickup</rehearsal></direction-type></direction>" +
+                XmlNote("C", 4, 2), " implicit=\"yes\"") +
+            Measure(1, Attributes(4) + "<barline location=\"left\"><repeat direction=\"forward\"/></barline>"
+                "<direction placement=\"above\"><direction-type><rehearsal>A</rehearsal></direction-type><offset>2</offset></direction>"
+                "<direction placement=\"above\"><direction-type><words>D.C. al Fine</words></direction-type><offset>2</offset></direction>" +
+                XmlNote("D", 4, 4, "<lyric><text>Sing</text></lyric>") +
+                "<direction placement=\"above\"><direction-type><words>Warm</words></direction-type><offset>-4</offset></direction>"
+                "<direction placement=\"below\"><direction-type><words>Loose syllable</words></direction-type></direction>"
+                "<direction><direction-type><words>No placement</words></direction-type></direction>" +
+                Rest(12) + "<barline location=\"right\"><repeat direction=\"backward\"/></barline>")) +
+        Part(Measure(0, Attributes(1) + Rest(1)) +
+            Measure(1, Attributes(2) +
+                "<direction><direction-type><rehearsal>A</rehearsal><rehearsal>B</rehearsal></direction-type><offset>1</offset></direction>"
+                "<direction placement=\"above\"><direction-type><words>Soft</words></direction-type><offset>1</offset></direction>" +
+                XmlNote("G", 3, 8)), "P2"),
+        PianoPart + "<score-part id=\"P2\"><part-name>Bass</part-name></score-part>"));
+
+    VERIFY_IS_TRUE(result.Status == MusicXmlStatus::Read);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, result.Tracks.size());
+    auto const mark = Bar + Quarter / 2;
+    std::vector<Tag> const song{ { 3 * Quarter, L"Pickup" },
+        { mark, L"A" }, { mark, L"B" }, { mark + Bar, L"A" }, { mark + Bar, L"B" } };
+    std::vector<Tag> const piano{ { Bar, L"Warm" }, { mark, L"D.C. al Fine" },
+        { 2 * Bar, L"Warm" }, { mark + Bar, L"D.C. al Fine" } };
+    std::vector<Tag> const bass{ { mark, L"Soft" }, { mark + Bar, L"Soft" } };
+
+    VERIFY_IS_TRUE(result.Tags == song);
+    VERIFY_IS_TRUE(result.Tracks.at(0).Tags == piano);
+    VERIFY_IS_TRUE(result.Tracks.at(1).Tags == bass);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, result.Changes.RepeatsPlayed);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, result.Changes.JumpsFollowed);
+    VERIFY_IS_TRUE(result.Lyrics.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, result.Lyrics.value().Syllables.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Sing" }, result.Lyrics.value().Syllables.at(1).Text);
+}
+
+void MusicXmlImportTests::RehearsalOnlyScoreUsesRemainingTagRoom()
+{
+    auto score = Import(Partwise(Part(Measure(1, Attributes(1) +
+        "<direction><direction-type><rehearsal>A</rehearsal><rehearsal>B</rehearsal></direction-type></direction>" + Rest(4)))));
+    VERIFY_IS_TRUE(score.Status == MusicXmlStatus::Read);
+    VERIFY_IS_TRUE(score.Tracks.empty());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, score.Tags.size());
+
+    Sequence song{};
+    auto& folder = song.Tracks.emplace_back();
+    folder.IsFolder = true;
+    auto const existing = SequenceLimits{}.MaximumTags - 1;
+    folder.Children.emplace_back().Tags.resize(existing, Tag{ 0, L"Keep" });
+    ChangeList changes{};
+    AppendMusicXmlParts(song, score, changes);
+
+    std::vector<Tag> const expected{ { 0, L"A" } };
+    VERIFY_IS_TRUE(song.Tags == expected);
+    VERIFY_ARE_EQUAL(existing, song.Tracks.at(0).Children.at(0).Tags.size());
+    VERIFY_IS_TRUE(song.Clips.empty());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, score.Changes.TagsOverLimit);
+}
+
 void MusicXmlImportTests::LyricsBecomeSyllables()
 {
     auto const result = Import(Partwise(
@@ -325,6 +387,67 @@ void MusicXmlImportTests::LyricsBecomeSyllables()
     }
 
     VERIFY_ARE_EQUAL(size_t{ 1 }, result.Changes.LyricsLeftOut);
+}
+
+void MusicXmlImportTests::OtherLanguagesBecomeLyricStreams()
+{
+    auto const sky = "<lyric number=\"1\"><syllabic>single</syllabic><text xml:lang=\"en\">sky</text></lyric>";
+    auto const blue = "<lyric number=\"1\"><syllabic>single</syllabic><text xml:lang=\"en\">blue</text></lyric>";
+    auto const cie = "<lyric number=\"2\"><syllabic>begin</syllabic><text xml:lang=\"es\">cie</text></lyric>";
+    auto const lo = "<lyric number=\"2\"><syllabic>end</syllabic><text xml:lang=\"es\">lo</text></lyric>";
+
+    auto const plain = Import(Partwise(Part(Measure(1, Attributes(1) +
+        XmlNote("C", 4, 1, sky) + XmlNote("D", 4, 1, blue)))));
+    auto const both = Import(Partwise(Part(Measure(1, Attributes(1) +
+        XmlNote("C", 4, 1, std::string{ sky } + cie) + XmlNote("D", 4, 1, std::string{ blue } + lo)))));
+
+    VERIFY_IS_TRUE(plain.Status == MusicXmlStatus::Read);
+    VERIFY_IS_TRUE(both.Status == MusicXmlStatus::Read);
+    VERIFY_IS_TRUE(plain.Lyrics.has_value() && both.Lyrics.has_value());
+    VERIFY_IS_TRUE(plain.Lyrics->Streams.empty());
+
+    // The main words are just what they'd be without the other language.
+    VERIFY_IS_TRUE(plain.Lyrics->Syllables == both.Lyrics->Syllables);
+    VERIFY_ARE_EQUAL(both.Tracks.at(0).Id, both.Lyrics->TrackId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, both.Lyrics->Language);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, both.Changes.LyricsLeftOut);
+
+    VERIFY_ARE_EQUAL(size_t{ 1 }, both.Lyrics->Streams.size());
+    auto const& spanish = both.Lyrics->Streams.at(0);
+    VERIFY_IS_FALSE(spanish.Id.empty());
+    VERIFY_ARE_EQUAL(std::wstring{ L"es" }, spanish.Language);
+    VERIFY_IS_TRUE(spanish.TrackId.empty());
+
+    // Sung on the same notes as the main words.
+    std::vector<Lyric> const expected{ { both.Lyrics->Syllables.at(0).Tick, L"cie", LyricEnd::None, {} }, { both.Lyrics->Syllables.at(1).Tick, L"lo", LyricEnd::Word, {} } };
+    VERIFY_ARE_EQUAL(both.Lyrics->Syllables.at(0).Tick + Quarter, both.Lyrics->Syllables.at(1).Tick);
+    VERIFY_ARE_EQUAL(expected.size(), spanish.Syllables.size());
+
+    for (size_t i = 0; i < expected.size() && i < spanish.Syllables.size(); ++i)
+    {
+        auto const& read = spanish.Syllables[i];
+        Log::Comment(String().Format(L"Syllable %zu: %lld \"%s\" end %d ruby \"%s\"", i, read.Tick, read.Text.c_str(), static_cast<int>(read.End), read.Ruby.c_str()));
+        VERIFY_ARE_EQUAL(expected[i].Tick, read.Tick);
+        VERIFY_ARE_EQUAL(expected[i].Text, read.Text);
+        VERIFY_ARE_EQUAL(static_cast<int>(expected[i].End), static_cast<int>(read.End));
+    }
+
+    // Another part singing only in another language keeps its words, sung by that part.
+    auto const parts = Import(Partwise(
+        Part(Measure(1, Attributes(1) + XmlNote("C", 4, 1, sky) + XmlNote("D", 4, 1, blue))) +
+        Part(Measure(1, Attributes(1) + XmlNote("C", 3, 2, "<lyric number=\"1\"><text xml:lang=\"es\">cielo</text></lyric>")), "P2"),
+        PianoPart + "<score-part id=\"P2\"><part-name>Alto</part-name></score-part>"));
+
+    VERIFY_IS_TRUE(parts.Status == MusicXmlStatus::Read);
+    VERIFY_IS_TRUE(parts.Lyrics.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, parts.Tracks.size());
+    VERIFY_ARE_EQUAL(parts.Tracks[0].Id, parts.Lyrics->TrackId);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, parts.Lyrics->Streams.size());
+    VERIFY_ARE_EQUAL(parts.Tracks[1].Id, parts.Lyrics->Streams.at(0).TrackId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"es" }, parts.Lyrics->Streams.at(0).Language);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, parts.Lyrics->Streams.at(0).Syllables.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"cielo" }, parts.Lyrics->Streams.at(0).Syllables.at(0).Text);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, parts.Changes.LyricsLeftOut);
 }
 
 void MusicXmlImportTests::RepeatsEndingsAndJumpsAreWrittenOut()

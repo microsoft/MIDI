@@ -35,6 +35,7 @@ class ContentPackTests
     TEST_METHOD(APackRoundTrips);
     TEST_METHOD(PackPathsAreBareAndSafe);
     TEST_METHOD(AChangedFileIsCaught);
+    TEST_METHOD(ASequenceCanRecoverEditsButNotAnUnlistedScript);
     TEST_METHOD(AFileTheListDoesNotNameIsRefused);
     TEST_METHOD(AFileTheListNamesMustBeThere);
     TEST_METHOD(NamesThatDifferOnlyInCaseAreRefused);

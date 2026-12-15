@@ -47,4 +47,13 @@ public:
     TEST_METHOD(EventLanesMatchingAutomationOnlyWarn);
     TEST_METHOD(MusicXmlReportsEventStepsAsLeftOut);
     TEST_METHOD(EventLaneEditsUndoAndFollowTheStepCount);
+    TEST_METHOD(StepLocksSetBeforeTheNoteAndGoBackAfter);
+    TEST_METHOD(LocksOnStepsInARowHoldTheController);
+    TEST_METHOD(LocksGoBackToTheEventLaneValue);
+    TEST_METHOD(StepsThatDontPlaySendNoLocks);
+    TEST_METHOD(RatchetsSetALockOnceAndGoBackAfterTheLastHit);
+    TEST_METHOD(PerNoteLocksChangeJustTheNoteOnMidi2);
+    TEST_METHOD(PerNoteLocksOnMidi1FallBackOrAreCounted);
+    TEST_METHOD(StepLocksPlayTheSameInPieces);
+    TEST_METHOD(MakeNotesCarriesTheLocks);
 };

@@ -47,6 +47,7 @@
 #include <atlcoll.h>
 #include <atlsync.h>
 #include <sddl.h>
+#include <powrprof.h>
 
 #include "SWDevice.h"
 #include <initguid.h>
@@ -133,6 +134,7 @@ class CMidiDevicePipe;
 #include "MidiEndpointProtocolWorker.h"
 #include "MidiEndpointProtocolManager.h"
 #include "MidiSessionTracker.h"
+#include "MidiPowerManager.h"
 
 #include "MidiSrv.h"
 

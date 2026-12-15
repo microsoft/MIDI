@@ -56,8 +56,8 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // This pass on top, and the copies made from it below: the framed one plays next.
-            auto const& settings = *found->Generator;
+            // Candidates in the pass's key, before Chord tones.
+            auto const settings = s->ShownPassSettings(*found, s->ShownGeneratorPass(*found));
             auto const steps = seq::GeneratorStepCount(*found);
             auto const hearing = s->ShownPassHearing(*found, 0);
             auto const shown = seq::EvolveFamilyAt(settings, found->Seed, steps, settings.ChangesEachPass ? s->ShownGeneratorPass(*found) + 1 : 0, hearing.Before ? &hearing : nullptr);
@@ -83,7 +83,8 @@ namespace winrt::midisequencer::implementation
             auto const shown = s->ShownGeneratorPass(*found);
             auto const count = std::clamp<uint64_t>(shown + 16, 64, 2000);
             auto const hearing = s->ShownPassHearing(*found, 0);
-            seq::DrawScores(ds, width, height, seq::EvolveScores(*found->Generator, found->Seed, seq::GeneratorStepCount(*found), count, hearing.Before ? &hearing : nullptr), shown, color, s->App().m_palette);
+            auto const settings = s->ShownPassSettings(*found, shown);
+            seq::DrawScores(ds, width, height, seq::EvolveScores(settings, found->Seed, seq::GeneratorStepCount(*found), count, hearing.Before ? &hearing : nullptr), shown, color, s->App().m_palette);
         });
 
         scores.Width(440);

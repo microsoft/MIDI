@@ -46,6 +46,11 @@ namespace midisequencer
         // chase, so a jump into the middle of a pattern only plays event steps still to come, and
         // it goes after the other messages at its tick but before the note ons.
         PatternEventStep = 1,
+
+        // A step lock of a pattern's note lane (SequencePatternLocks.h): it goes after an event
+        // step at its tick, so the lock wins, and still before the note ons. A lock put back at a
+        // note's end goes after the note off. Chase treats it as Legacy.
+        PatternStepLock = 2,
     };
 
     struct RenderedMessage

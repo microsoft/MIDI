@@ -355,6 +355,7 @@
     <ClCompile Include="MidiEndpointProtocolWorker.cpp" />
     <ClCompile Include="MidiPerformanceManager.cpp" />
     <ClCompile Include="MidiProcessManager.cpp" />
+    <ClCompile Include="MidiPowerManager.cpp" />
     <ClCompile Include="MidiService.cpp" />
     <ClCompile Include="MidiSessionTracker.cpp" />
     <ClCompile Include="MidiSrv.cpp" />
@@ -371,6 +372,7 @@
     <ClInclude Include="..\Inc\MidiPerformanceManager.h" />
     <ClInclude Include="..\Inc\MidiPipe.h" />
     <ClInclude Include="..\Inc\MidiProcessManager.h" />
+    <ClInclude Include="..\Inc\MidiPowerManager.h" />
     <ClInclude Include="..\Inc\MidiSrv.h" />
     <ClInclude Include="..\Inc\MidiTelemetry.h" />
     <ClInclude Include="..\Inc\MidiTransformPipe.h" />

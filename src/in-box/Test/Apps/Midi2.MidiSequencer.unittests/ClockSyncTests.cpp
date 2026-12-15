@@ -118,6 +118,28 @@ void ClockSyncTests::FollowingKeepsTheChosenDeviceAndGroup()
     VERIFY_ARE_EQUAL(uint8_t{ 9 }, result.Kept.Group);
 }
 
+void ClockSyncTests::FollowingKeepsWhatHappensWhenTheClockStops()
+{
+    FollowClockChoice choice{};
+    choice.FromDevice = true;
+    choice.Device = Device(L"drum-machine");
+    choice.KeepPlayingWhenLost = true;
+
+    auto const keepPlaying = ResolveFollowClock(SavedFollow(), choice);
+    VERIFY_IS_NULL(keepPlaying.Problem);
+    VERIFY_IS_TRUE(keepPlaying.Kept.KeepPlayingWhenLost);
+
+    // Choosing Stop again is kept too, and so is the choice with following turned off.
+    choice.KeepPlayingWhenLost = false;
+    VERIFY_IS_FALSE(ResolveFollowClock(keepPlaying.Kept, choice).Kept.KeepPlayingWhenLost);
+
+    FollowClockChoice off{};
+    off.KeepPlayingWhenLost = true;
+    auto const kept = ResolveFollowClock(SavedFollow(), off);
+    VERIFY_IS_FALSE(kept.Kept.Enabled);
+    VERIFY_IS_TRUE(kept.Kept.KeepPlayingWhenLost);
+}
+
 void ClockSyncTests::TimeCodeThatsOnNeedsADevice()
 {
     TimeCodeChoice choice{};

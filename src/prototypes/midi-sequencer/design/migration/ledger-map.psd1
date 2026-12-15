@@ -75,9 +75,10 @@
         @{ Stem = '^PlaybackEngineKeepNotes$';                              Family = 'F14'; Owner = 'C'; Pane = 'Engine' }
         @{ Stem = '^(MainWindowPlayback|PlaybackEngine)$';                  Family = 'F06'; Owner = 'C'; Pane = 'Toolbar: transport'; Names = $true }
         @{ Stem = '^(MainWindow(Automation|MeterRow)|ArrangeRendererMeter)$'; Family = 'F12'; Owner = 'C'; Pane = 'Arrangement: tempo, meter and automation rows' }
+        @{ Stem = '^(MainWindowLaneShapes|LaneShapes)$';                    Family = 'F12'; Owner = 'C'; Pane = 'Arrangement: tempo, meter and automation rows' }
         @{ Stem = '^(MainWindow(Harmony|ChordAssistant|ChordFollow|ChordPlayback|ChordSuggest|Hooktheory|LiveChords)|Harmony(Follow|Song|Suggest)?|HooktheoryPaste|LiveChords|ArrangeRendererHarmony)$'; Family = 'F11'; Owner = 'C'; Pane = 'Arrangement: Key and chords row' }
         @{ Stem = '^(MainWindowChordClipboard|ChordClipboard)$';            Family = 'F25'; Owner = 'C'; Pane = 'Arrangement: Key and chords row' }
-        @{ Stem = '^(MainWindow(Devices|Sound)|Device(Choice|ListChoices|Properties)|EndpointDirectory|TrackSound|PreviewVoices|SessionEngineOutput|SourceMonitor)$'; Family = 'F16'; Owner = 'C'; Pane = 'Arrangement: track setup' }
+        @{ Stem = '^(MainWindow(Devices|Sound)|Device(Choice|ListChoices|Properties)|EndpointDirectory|TrackSound|PreviewVoices|SessionEngineOutput|SourceMonitor|UmpBatch|InputQueue)$'; Family = 'F16'; Owner = 'C'; Pane = 'Arrangement: track setup' }
         @{ Stem = '^(MainWindowRemote|Remote(Control|Endpoint)|GlassLayoutWriter)$'; Family = 'F19'; Owner = 'C'; Pane = 'Main menu: File' }
         @{ Stem = '^(MainWindowRecordPlayed|RecordingTake)$';               Family = 'F13'; Owner = 'C'; Pane = 'Arrangement: track headers' }
         @{ Stem = '^(MainWindowPerformance|PerformanceRecorder)$';          Family = 'F22'; Owner = 'C'; Pane = 'Toolbar: transport' }
@@ -91,6 +92,7 @@
         @{ Stem = '^(MainWindow(Studio|Ports)|StudioSetup)$';               Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowClock$';                                      Family = 'F18'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
+        @{ Stem = '^MainWindow(InputScripts|MidiScriptConsole|MidiScripts|TrackScripts)$'; Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
         @{ Stem = '^(SequencerSettings(Catalog|Pages)|MainWindow(SettingsStatePages|PageSettings)|SettingsStatePage|PageSettingsJournal)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
@@ -110,7 +112,7 @@
         @{ Stem = '^(MainWindowClipLanes|ClipLaneStrip)$';                  Family = 'F12'; Owner = 'E'; Pane = 'Clip editor tab: lanes' }
         @{ Stem = '^(MainWindowPattern\w*|PatternEditor\w*|PatternTemplates|SequencePattern\w*)$'; Family = 'F09'; Owner = 'E'; Pane = 'Clip editor tab: pattern' }
         @{ Stem = '^(MainWindow(Arpeggiator\w*|BlockChords\w*|Evolve|Generator\w*|Learn|Life|Listen|Streams|Strum\w*|StrokeLane)|Generator\w+|Sequence(Generator|Arpeggiator|BlockChords|Strum)|StrumLane)$'; Family = 'F10'; Owner = 'E'; Pane = 'Clip editor tab: generator' }
-        @{ Stem = '^(MainWindowLyrics|Lyrics|LyricData|ArrangeRendererLyrics)$'; Family = 'F23'; Owner = 'E'; Pane = 'Arrangement: lyrics row' }
+        @{ Stem = '^(MainWindowLyrics|Lyrics|LyricData|LyricStreams(Editor)?|ArrangeRendererLyrics)$'; Family = 'F23'; Owner = 'E'; Pane = 'Arrangement: lyrics row' }
 
         # F: mixer, event list and Stage view
         @{ Stem = '^(MainWindow(Mixer|MixerOffset|MixerStrip)|MixerSlots|DeviceMasterVolume)$'; Family = 'F15'; Owner = 'F'; Pane = 'MIDI Mixer tab' }
@@ -299,6 +301,8 @@
         'track.addTrack' = 'MainWindow::AddTrack(false, context) uses the captured primary arrangement track for destination and insertion through the existing EditTracks operation'
         'arrange.deleteSelection' = 'MainWindow::RunEditCommand preserves captured tempo/automation, harmony, meter, notes and placement priority, with document/version checks before the existing deletion helpers'
         'eventlist.eventList' = 'MainWindow::OpenShellPane(pane.eventList) opens or focuses the retained Event list through the guarded shell transition'
+        'automation.drawLine' = 'MainWindow::RunLaneShapeCommand(false) finds the selected automation lane, then ShowLaneShapeDialog checks the captured song before and after the dialog and writes the points with seq::ApplyLaneLine in one undo step'
+        'automation.fillWithShape' = 'MainWindow::RunLaneShapeCommand(true) finds the selected automation lane, then ShowLaneShapeDialog checks the captured song before and after the dialog and writes the points with seq::ApplyLaneFill in one undo step'
         'stage.stageView' = 'MainWindow::RunStageF11 uses the captured originating focus to open or focus Stage, or toggle its full-screen presentation'
         'layout.load' = 'MainWindow::RunShellLayoutCommand resolves Name through LayoutStore and calls ApplyShellLayout; the command keeps the captured host and exact transition result'
         'layout.reset' = 'MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read'

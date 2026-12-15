@@ -20,6 +20,7 @@
 #include "GeneratorKinds.h"
 #include "GeneratorNames.h"
 #include "GeneratorView.h"
+#include "HarmonyFollow.h"
 #include "SequenceArpeggiator.h"
 #include "SequenceGenerator.h"
 #include "SequenceStrum.h"
@@ -720,7 +721,7 @@ namespace winrt::midisequencer::implementation
             if (m_pickedPassClip != clip->Id)
             {
                 m_pickedPassClip = clip->Id;
-                m_pickedPass = 0;
+                m_pickedPass.reset();
             }
 
             auto const& generator = *clip->Generator;
@@ -1284,7 +1285,8 @@ namespace winrt::midisequencer::implementation
             else if (seq::IsSectionTwentyEightGenerator(clip->Generator->Type))
             {
                 // The pass the drawing shows, which the person can pick.
-                text = res::FormatString(L"GeneratorPassShownFormat", ShownGeneratorPass(*clip) + 1, steps);
+                auto const pass = seq::GeneratorUsesKey(clip->Generator->Type) ? GeneratorTimelinePass(*clip) : ShownGeneratorPass(*clip);
+                text = res::FormatString(L"GeneratorPassShownFormat", pass + 1, steps);
             }
             else
             {
@@ -1754,74 +1756,33 @@ namespace winrt::midisequencer::implementation
         formEdge.Child(form);
         Place(layout, formEdge, 0, 0);
 
-        // The first four passes, each with what's new since the one before outlined. One is enough
-        // when every pass is the same.
+        // Follow the current group of four passes, or just the current pass for a repeating melody.
         controls::StackPanel passes{};
         passes.Spacing(8);
-        passes.Children().Append(SectionTitle(res::GetString(generator.ChangesEachPass ? L"GeneratorFirstPasses" : L"GeneratorEveryPass"), secondary));
+        passes.Children().Append(SectionTitle(res::GetString(L"GeneratorPassNotes"), secondary));
 
         auto const count = generator.ChangesEachPass ? uint64_t{ 4 } : uint64_t{ 1 };
-        auto const low = static_cast<uint8_t>(std::max(0, std::min(generator.LowNote, generator.HighNote) - 1));
-        auto const high = static_cast<uint8_t>(std::min(127, std::max(generator.LowNote, generator.HighNote) + 1));
-        auto const color = ClipColor(clip);
-
-        std::vector<seq::RollNote> previous{};
 
         for (uint64_t pass = 0; pass < count; ++pass)
         {
-            auto notes = std::make_shared<std::vector<seq::RollNote>>();
-            size_t fresh{ 0 };
-
-            seq::ForEachGeneratorNote(clip, 0, clip.Length, pass, 0, clip.Length, true, [&](seq::Note const& note)
-            {
-                auto const before = std::any_of(previous.begin(), previous.end(), [&note](seq::RollNote const& old)
-                {
-                    return old.Tick == note.Tick && old.Number == note.Number;
-                });
-
-                auto const isNew = pass > 0 && !before;
-                fresh += isNew ? 1 : 0;
-                notes->push_back(seq::RollNote{ note.Tick, note.Length, note.Number, note.Velocity, isNew });
-            });
-
-            previous = *notes;
-
             controls::Grid row{};
             row.ColumnSpacing(10);
-            AddColumns(row, { Pixels(84), Star() });
+            AddColumns(row, { Pixels(120), Star() });
 
             controls::StackPanel label{};
             label.VerticalAlignment(xaml::VerticalAlignment::Top);
             label.Margin(xaml::Thickness{ 0, 4, 0, 0 });
 
-            auto passName = Text(res::FormatString(L"GeneratorPassFormat", pass + 1), strong, 12);
+            auto passName = Text({}, strong, 12);
             passName.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
             label.Children().Append(passName);
 
-            auto const detail = pass == 0
-                ? res::GetString(generator.ChangesEachPass ? L"GeneratorFirstPass" : L"GeneratorEveryPassDetail")
-                : res::FormatString(fresh == 1 ? L"GeneratorNewNoteOne" : L"GeneratorNewNotesFormat", fresh);
-            label.Children().Append(Text(detail, secondary, 11));
+            auto detail = Text({}, secondary, 11);
+            label.Children().Append(detail);
             Place(row, label, 0, 0);
 
-            auto const length = clip.Length;
-            auto const canvas = MakeGeneratorCanvas([weak, notes, length, low, high, color, pass](canvas::CanvasDrawingSession const& ds, float width, float height)
-            {
-                auto s = weak.get();
-
-                if (!s)
-                {
-                    return;
-                }
-
-                auto const& meter = s->App().m_doc.Meter.empty() ? seq::MeterChange{} : s->App().m_doc.Meter.front();
-                auto const playing = s->App().m_engine != nullptr && s->App().m_engine->IsPlaying() && s->m_editorPlayhead >= 0 && s->m_editorPass % 4 == pass;
-
-                seq::DrawRoll(ds, width, height, *notes, length, seq::TicksPerBar(meter), seq::TicksPerBeat(meter), low, high, 0.0f, color, playing ? s->m_editorPlayhead : -1, s->App().m_palette);
-            });
-
+            auto const canvas = MakeGeneratorPassRoll(clip, passName, count > 1 ? std::optional{ pass } : std::nullopt, detail);
             canvas.Height(PassRollHeight);
-            automation::AutomationProperties::SetName(canvas, res::FormatString(L"GeneratorPassFormat", pass + 1));
 
             controls::Border frame{};
             frame.CornerRadius(xaml::CornerRadius{ 4, 4, 4, 4 });

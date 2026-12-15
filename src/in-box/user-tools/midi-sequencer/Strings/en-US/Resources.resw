@@ -472,6 +472,18 @@
   <data name="FollowGroupName" xml:space="preserve">
     <value>Clock group</value>
   </data>
+  <data name="FollowWhenLostLabel" xml:space="preserve">
+    <value>When its clock stops</value>
+  </data>
+  <data name="FollowWhenLostStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="FollowWhenLostKeepPlaying" xml:space="preserve">
+    <value>Keep playing at the last tempo</value>
+  </data>
+  <data name="FollowWhenLostHelp" xml:space="preserve">
+    <value>This is for when the pulses stop coming, such as a cable pulled out. Stop sent by the device always stops playback. If you keep playing and the clock comes back, the sequencer follows it again from where it is.</value>
+  </data>
   <data name="FollowNoDevice" xml:space="preserve">
     <value>Choose the device whose clock to follow, or let the tempo come from this sequence.</value>
   </data>
@@ -834,6 +846,9 @@
   <data name="MusicXmlPartsOverLimitFormat" xml:space="preserve">
     <value>Parts past the most an import takes, left out: {0}</value>
   </data>
+  <data name="MusicXmlTagsOverLimitFormat" xml:space="preserve">
+    <value>Tags that didn't fit in the song: {0}</value>
+  </data>
   <data name="MusicXmlCutShort" xml:space="preserve">
     <value>The score plays longer than an import takes, so its end was left out.</value>
   </data>
@@ -981,6 +996,12 @@
   </data>
   <data name="ExportedDawProjectSkippedLanesFormat" xml:space="preserve">
     <value>Exported {0}. MIDI messages left out: {1}. RPN or NRPN lanes left out: {2}.</value>
+  </data>
+  <data name="ExportedDawProjectNoteAttributesFormat" xml:space="preserve">
+    <value>Note attributes left out: {0}.</value>
+  </data>
+  <data name="DawProjectStoredCurvesFormat" xml:space="preserve">
+    <value>Note curves kept for DAWproject export but not played over MIDI: {0}.</value>
   </data>
   <data name="CaptureNotACaptureFormat" xml:space="preserve">
     <value>{0} isn't a capture from MIDI Monitor or the console. In MIDI Monitor, save the capture as CSV and import that.</value>
@@ -1599,7 +1620,7 @@
     <value>As played</value>
   </data>
   <data name="EditorAsPlayedToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Outline where each note really plays, when the song's key moves it to another note</value>
+    <value>Show where the notes play in the song's key. You still edit the written notes.</value>
   </data>
   <data name="EditorAsPlayedToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Show notes as played</value>
@@ -1930,6 +1951,154 @@
   <data name="UndoDrawAutomation" xml:space="preserve">
     <value>Draw automation</value>
   </data>
+  <data name="UndoDrawLine" xml:space="preserve">
+    <value>Draw automation line</value>
+    <comment>Undo history name for drawing a straight line or a curve on an automation lane.</comment>
+  </data>
+  <data name="UndoFillLane" xml:space="preserve">
+    <value>Fill automation with a shape</value>
+    <comment>Undo history name for filling an automation lane with a repeating wave such as a sine or a square.</comment>
+  </data>
+  <data name="MenuLaneLineShape" xml:space="preserve">
+    <value>Line shape for Ctrl+Shift+drag</value>
+    <comment>Submenu on an automation lane. Picks the shape that Ctrl+Shift+drag draws.</comment>
+  </data>
+  <data name="MenuDrawLaneLine" xml:space="preserve">
+    <value>Draw line or curve…</value>
+    <comment>Automation lane menu item. Opens a dialog that draws a line or curve across the loop range or the whole clip.</comment>
+  </data>
+  <data name="MenuFillLaneWithShape" xml:space="preserve">
+    <value>Fill with shape…</value>
+    <comment>Automation lane menu item. Opens a dialog that fills the lane with a repeating wave.</comment>
+  </data>
+  <data name="LaneLineShapeStraight" xml:space="preserve">
+    <value>Straight</value>
+    <comment>Line shape: a straight ramp.</comment>
+  </data>
+  <data name="LaneLineShapeEaseIn" xml:space="preserve">
+    <value>Ease in (slow start)</value>
+    <comment>Line shape: changes slowly at first, then faster.</comment>
+  </data>
+  <data name="LaneLineShapeEaseOut" xml:space="preserve">
+    <value>Ease out (slow finish)</value>
+    <comment>Line shape: changes quickly at first, then slows down.</comment>
+  </data>
+  <data name="LaneLineShapeSCurve" xml:space="preserve">
+    <value>S-curve</value>
+    <comment>Line shape: slow at both ends and faster in the middle.</comment>
+  </data>
+  <data name="LaneLineShapeExponential" xml:space="preserve">
+    <value>Exponential</value>
+    <comment>Line shape: an exponential curve, like a volume fade that sounds even.</comment>
+  </data>
+  <data name="LaneFillShapeSine" xml:space="preserve">
+    <value>Sine</value>
+  </data>
+  <data name="LaneFillShapeTriangle" xml:space="preserve">
+    <value>Triangle</value>
+  </data>
+  <data name="LaneFillShapeSawUp" xml:space="preserve">
+    <value>Saw up</value>
+    <comment>A sawtooth wave that rises, then drops.</comment>
+  </data>
+  <data name="LaneFillShapeSawDown" xml:space="preserve">
+    <value>Saw down</value>
+    <comment>A sawtooth wave that drops, then rises.</comment>
+  </data>
+  <data name="LaneFillShapeSquare" xml:space="preserve">
+    <value>Square</value>
+  </data>
+  <data name="LaneFillShapeRandom" xml:space="preserve">
+    <value>Random steps</value>
+  </data>
+  <data name="LaneFillRateFourBars" xml:space="preserve">
+    <value>Every 4 bars</value>
+    <comment>How often the filled wave repeats.</comment>
+  </data>
+  <data name="LaneFillRateTwoBars" xml:space="preserve">
+    <value>Every 2 bars</value>
+  </data>
+  <data name="LaneFillRateOneBar" xml:space="preserve">
+    <value>Every bar</value>
+  </data>
+  <data name="LaneFillRateHalf" xml:space="preserve">
+    <value>Every 1/2 note</value>
+  </data>
+  <data name="LaneFillRateQuarter" xml:space="preserve">
+    <value>Every 1/4 note</value>
+  </data>
+  <data name="LaneFillRateEighth" xml:space="preserve">
+    <value>Every 1/8 note</value>
+  </data>
+  <data name="LaneFillRateSixteenth" xml:space="preserve">
+    <value>Every 1/16 note</value>
+  </data>
+  <data name="LaneLineTitle" xml:space="preserve">
+    <value>Draw a line or curve</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="LaneFillTitle" xml:space="preserve">
+    <value>Fill with a shape</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="LaneLineShapeHeader" xml:space="preserve">
+    <value>Shape</value>
+  </data>
+  <data name="LaneLineStartHeader" xml:space="preserve">
+    <value>Start value</value>
+  </data>
+  <data name="LaneLineEndHeader" xml:space="preserve">
+    <value>End value</value>
+  </data>
+  <data name="LaneFillShapeHeader" xml:space="preserve">
+    <value>Shape</value>
+  </data>
+  <data name="LaneFillRateHeader" xml:space="preserve">
+    <value>Repeats</value>
+    <comment>How often the wave repeats, in musical time.</comment>
+  </data>
+  <data name="LaneFillLowHeader" xml:space="preserve">
+    <value>Lowest value</value>
+  </data>
+  <data name="LaneFillHighHeader" xml:space="preserve">
+    <value>Highest value</value>
+  </data>
+  <data name="LaneFillPhaseHeader" xml:space="preserve">
+    <value>Starting point in the wave (degrees)</value>
+    <comment>Phase of the wave, from 0 to 359 degrees.</comment>
+  </data>
+  <data name="LaneFillSeedHeader" xml:space="preserve">
+    <value>Pattern number</value>
+    <comment>Seed for random steps. The same number makes the same steps every time.</comment>
+  </data>
+  <data name="LaneFillTempoNote" xml:space="preserve">
+    <value>The wave follows the song's beats, so it stays in time when the tempo changes.</value>
+  </data>
+  <data name="LaneShapeSpanFormat" xml:space="preserve">
+    <value>{0}, from {1} to {2} (the loop range)</value>
+    <comment>{0} is the automation lane's name. {1} and {2} are bar.beat.tick positions.</comment>
+  </data>
+  <data name="LaneShapeSpanClipFormat" xml:space="preserve">
+    <value>{0}, across the whole clip</value>
+    <comment>{0} is the automation lane's name.</comment>
+  </data>
+  <data name="LaneShapeNoSpan" xml:space="preserve">
+    <value>Set a loop range first. Lines and shapes on a track's lane go across the loop range.</value>
+  </data>
+  <data name="LaneShapeNoLane" xml:space="preserve">
+    <value>Select an automation lane first.</value>
+  </data>
+  <data name="LaneFillTooManyPoints" xml:space="preserve">
+    <value>That shape would need too many points. Pick a slower rate or a shorter loop range.</value>
+  </data>
+  <data name="CommandNameDrawLaneLine" xml:space="preserve">
+    <value>Draw line or curve…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameFillLaneWithShape" xml:space="preserve">
+    <value>Fill with shape…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
   <data name="UndoDeletePoint" xml:space="preserve">
     <value>Delete automation point</value>
   </data>
@@ -2215,6 +2384,9 @@
   </data>
   <data name="ClockStatusWaitingFormat" xml:space="preserve">
     <value>Following {0}, waiting for its clock</value>
+  </data>
+  <data name="ClockStatusKeptFormat" xml:space="preserve">
+    <value>Clock from {0} lost: playing at {1} BPM</value>
   </data>
   <data name="DevicesInUseOneFormat" xml:space="preserve">
     <value>{0} device in use</value>
@@ -2869,6 +3041,9 @@
   <data name="PatternNoteRowHint" xml:space="preserve">
     <value>Up and down arrows change it</value>
   </data>
+  <data name="PatternPlayedRowHint" xml:space="preserve">
+    <value>Written note above, changed pitches below</value>
+  </data>
   <data name="PatternAccentRow" xml:space="preserve">
     <value>Accent</value>
   </data>
@@ -3316,6 +3491,18 @@
   <data name="GeneratorFirstPasses" xml:space="preserve">
     <value>First 4 passes</value>
   </data>
+  <data name="GeneratorPassNotes" xml:space="preserve">
+    <value>Note preview</value>
+  </data>
+  <data name="GeneratorPlacedPassFormat" xml:space="preserve">
+    <value>Pass {0} · bar {1}</value>
+  </data>
+  <data name="GeneratorMissingPassFormat" xml:space="preserve">
+    <value>Pass {0} · outside this placement</value>
+  </data>
+  <data name="GeneratorUnplacedPassFormat" xml:space="preserve">
+    <value>Pass {0} · no placement</value>
+  </data>
   <data name="GeneratorEveryPass" xml:space="preserve">
     <value>Every pass</value>
   </data>
@@ -3632,6 +3819,146 @@
   </data>
   <data name="LyricsWordsHeader" xml:space="preserve">
     <value>Words</value>
+  </data>
+  <data name="LyricsTooManyWords" xml:space="preserve">
+    <value>All the languages together have too many syllables for one song.</value>
+  </data>
+  <data name="LyricStreamsTooManyFormat" xml:space="preserve">
+    <value>A song can have up to {0} languages.</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="LyricStreamsTextTooLongFormat" xml:space="preserve">
+    <value>A syllable can be up to {0} characters long.</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="LyricStreamsBadChannel" xml:space="preserve">
+    <value>A channel has to be from 1 to 16.</value>
+  </data>
+  <data name="LyricStreamsChannelClashFormat" xml:space="preserve">
+    <value>{0} and {1} are both sent on channel {2} of the same MIDI group. Pick another channel for one of them.</value>
+    <comment>{0} and {1} are names of languages in the lyrics, such as en or Spanish. {2} is a channel number.</comment>
+  </data>
+  <data name="LyricStreamsCantApply" xml:space="preserve">
+    <value>The lyrics weren't changed.</value>
+  </data>
+  <data name="LyricStreamsHelp" xml:space="preserve">
+    <value>Each language has its own syllables and line breaks, and can follow its own singing track. Pick one to edit it. MIDI 2.0 can send each language on its own channel. Standard MIDI Files and LRC keep one language, which you pick when you save.</value>
+  </data>
+  <data name="LyricStreamPickerHeader" xml:space="preserve">
+    <value>Language to edit</value>
+  </data>
+  <data name="LyricStreamMain" xml:space="preserve">
+    <value>Primary words</value>
+  </data>
+  <data name="LyricStreamMainFormat" xml:space="preserve">
+    <value>{0} (primary)</value>
+    <comment>{0} is the name or language of the main words of a song.</comment>
+  </data>
+  <data name="LyricStreamNumberFormat" xml:space="preserve">
+    <value>Language {0}</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="LyricStreamAdd" xml:space="preserve">
+    <value>Add language</value>
+  </data>
+  <data name="LyricStreamDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="LyricStreamRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="LyricStreamRenameConfirm" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="LyricStreamNameHeader" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="LyricStreamNamePlaceholder" xml:space="preserve">
+    <value>Leave empty to show the language</value>
+  </data>
+  <data name="LyricStreamRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="LyricStreamRemoveConfirm" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="LyricStreamRemoveConfirmFormat" xml:space="preserve">
+    <value>Remove {0} and all of its words?</value>
+    <comment>{0} is the name or language of a set of words in the lyrics.</comment>
+  </data>
+  <data name="LyricStreamMakeMain" xml:space="preserve">
+    <value>Set as primary</value>
+  </data>
+  <data name="LyricStreamSingerSame" xml:space="preserve">
+    <value>Same as the primary words</value>
+  </data>
+  <data name="LyricStreamChannelHeader" xml:space="preserve">
+    <value>MIDI 2.0 channel</value>
+  </data>
+  <data name="LyricStreamChannelWholeGroup" xml:space="preserve">
+    <value>Whole group</value>
+  </data>
+  <data name="LyricStreamChannelNone" xml:space="preserve">
+    <value>Don't send</value>
+  </data>
+  <data name="LyricStreamRubyLanguageHeader" xml:space="preserve">
+    <value>Language of the readings</value>
+  </data>
+  <data name="LyricsLanguageCountFormat" xml:space="preserve">
+    <value>{0} languages</value>
+    <comment>{0} is a number, 2 or more.</comment>
+  </data>
+  <data name="MenuShowLyricLanguages" xml:space="preserve">
+    <value>Show languages</value>
+  </data>
+  <data name="ExportLyricStreamsTitle" xml:space="preserve">
+    <value>Lyrics in more than one language</value>
+  </data>
+  <data name="ExportLyricStreamIntro" xml:space="preserve">
+    <value>This kind of file keeps one language and doesn't say which language it is. Pick the words to save.</value>
+  </data>
+  <data name="ExportLyricStreamsScoreIntro" xml:space="preserve">
+    <value>MusicXML can keep every language, each as its own line of words under the notes.</value>
+    <comment>MusicXML is the name of a file format. Don't translate it.</comment>
+  </data>
+  <data name="ExportLyricStreamHeader" xml:space="preserve">
+    <value>Words to save</value>
+  </data>
+  <data name="ExportLyricStreamsScoreHeader" xml:space="preserve">
+    <value>Lyrics to save</value>
+  </data>
+  <data name="ExportLyricStreamsMainOnly" xml:space="preserve">
+    <value>Primary words only</value>
+  </data>
+  <data name="ExportLyricStreamsAll" xml:space="preserve">
+    <value>All languages</value>
+  </data>
+  <data name="ExportLyricStreamsContinue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="ExportLyricStreamsLeftOutFormat" xml:space="preserve">
+    <value>Saved the words of {0}. Left out {1}, because this kind of file keeps one language and doesn't save language tags.</value>
+    <comment>{0} is the name or language of the words saved. {1} is a list of the others.</comment>
+  </data>
+  <data name="MusicXmlExportLyricStreamsFormat" xml:space="preserve">
+    <value>Lyrics in other languages, left out: {0}</value>
+    <comment>{0} is a list of names or languages of sets of words.</comment>
+  </data>
+  <data name="MusicXmlLyricStreamsFormat" xml:space="preserve">
+    <value>Lines of words in another language were kept as their own lyrics: {0} ({1})</value>
+    <comment>{0} is a number. {1} is a list of language tags, such as en, ja.</comment>
+  </data>
+  <data name="MusicXmlLyricStreamsCountFormat" xml:space="preserve">
+    <value>Lines of words in another language were kept as their own lyrics: {0}</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="ImportLyricStreamsFormat" xml:space="preserve">
+    <value>Other tracks of words were kept as more languages: {0}.</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="ImportLyricTracksLeftOutFormat" xml:space="preserve">
+    <value>Tracks of words left out because the lyrics were full: {0}.</value>
+    <comment>{0} is a number.</comment>
   </data>
   <data name="LyricsWordsPlaceholder" xml:space="preserve">
     <value>Hap-py birth-day to you</value>
@@ -4594,6 +4921,9 @@
   <data name="LifeBoardTip" xml:space="preserve">
     <value>Draw the first pass's cells here. While it plays, the board grows.</value>
   </data>
+  <data name="LifeWrittenBoard" xml:space="preserve">
+    <value>Cells in the generator's own key. See Note preview for the pitches in the song.</value>
+  </data>
   <data name="LifeFilmName" xml:space="preserve">
     <value>Passes</value>
   </data>
@@ -4704,7 +5034,7 @@
     <value>Learned transitions</value>
   </data>
   <data name="LearnGraphTip" xml:space="preserve">
-    <value>Each line is a move it learned from one note to the next, thicker the more often. The lit ones are this pass's.</value>
+    <value>Thicker lines show moves it learned more often. Lit lines show this pass's moves before Chord tones.</value>
   </data>
   <data name="LearnPassRollName" xml:space="preserve">
     <value>Current pass</value>
@@ -4788,13 +5118,13 @@
     <value>Letters climb the scale. A space rests, a period ends on the root, and a question ends on the fifth. Capitals are louder.</value>
   </data>
   <data name="WordsDrawingName" xml:space="preserve">
-    <value>Notes</value>
+    <value>Letters above the note preview</value>
   </data>
   <data name="EvolveFamilyName" xml:space="preserve">
     <value>Lineage</value>
   </data>
   <data name="EvolveFamilyTip" xml:space="preserve">
-    <value>On top, this pass, with outlines of what it heard when it listens to something. Below, the eight changed copies made from it, each with a bar for its score. The framed one plays next.</value>
+    <value>Below the parent melody are eight possible copies. Each bar shows a score. The frame marks the chosen copy, before Chord tones.</value>
   </data>
   <data name="EvolveScoresName" xml:space="preserve">
     <value>Scores</value>
@@ -7477,6 +7807,72 @@ Other events it plays: {2}</value>
   </data>
   <data name="PatternGraceDrag" xml:space="preserve">
     <value>Drag (two grace hits)</value>
+  </data>
+  <data name="PatternLocks" xml:space="preserve">
+    <value>Locks</value>
+  </data>
+  <data name="PatternLocksHelp" xml:space="preserve">
+    <value>A lock sets a controller for this step only. It's sent just before the note, and the controller goes back afterward unless the next step that plays locks it too. A step that doesn't play sends no locks.</value>
+  </data>
+  <data name="PatternLockFormat" xml:space="preserve">
+    <value>Lock {0}</value>
+  </data>
+  <data name="PatternLockKindHelp" xml:space="preserve">
+    <value>What the lock changes. A channel controller changes the whole channel until it goes back. A per-note controller changes just this note on a MIDI 2.0 device, and needs nothing put back.</value>
+  </data>
+  <data name="PatternLockKindController" xml:space="preserve">
+    <value>Channel controller</value>
+  </data>
+  <data name="PatternLockKindRegistered" xml:space="preserve">
+    <value>Per-note controller, just this note (MIDI 2.0)</value>
+  </data>
+  <data name="PatternLockKindAssignable" xml:space="preserve">
+    <value>Assignable per-note controller, just this note (MIDI 2.0)</value>
+  </data>
+  <data name="PatternLockController" xml:space="preserve">
+    <value>Controller number</value>
+  </data>
+  <data name="PatternLockPerNoteNumber" xml:space="preserve">
+    <value>Per-note controller number</value>
+  </data>
+  <data name="PatternLockValue" xml:space="preserve">
+    <value>Value (%)</value>
+  </data>
+  <data name="PatternLockMidi1FallbackFormat" xml:space="preserve">
+    <value>On a MIDI 1.0 device this is sent as controller {0} for the whole channel.</value>
+  </data>
+  <data name="PatternLockMidi1LeftOut" xml:space="preserve">
+    <value>MIDI 1.0 has no way to say this, so a MIDI 1.0 device doesn't get it.</value>
+  </data>
+  <data name="PatternLockRestoreFormat" xml:space="preserve">
+    <value>Afterward, controller {0} goes back to (%)</value>
+  </data>
+  <data name="PatternLockRestoreHelp" xml:space="preserve">
+    <value>Used when the pattern has no event lane for this controller. With one, the controller goes back to the lane's value at that moment. This setting is for the whole pattern.</value>
+  </data>
+  <data name="PatternLockRemove" xml:space="preserve">
+    <value>Remove lock</value>
+  </data>
+  <data name="PatternLockRemoveNameFormat" xml:space="preserve">
+    <value>Remove lock {0}</value>
+  </data>
+  <data name="PatternLockAdd" xml:space="preserve">
+    <value>Add lock</value>
+  </data>
+  <data name="PatternLockAddHelpFormat" xml:space="preserve">
+    <value>Adds a controller value for this step only. A step holds at most {0} locks.</value>
+  </data>
+  <data name="UndoAddStepLock" xml:space="preserve">
+    <value>Add lock</value>
+  </data>
+  <data name="UndoStepLock" xml:space="preserve">
+    <value>Change lock</value>
+  </data>
+  <data name="UndoRemoveStepLock" xml:space="preserve">
+    <value>Remove lock</value>
+  </data>
+  <data name="UndoLockRestore" xml:space="preserve">
+    <value>Change where a lock goes back to</value>
   </data>
   <data name="PatternNudgeHelp" xml:space="preserve">
     <value>Ticks early (negative) or late, at most half a step. You can also hold Ctrl and drag the step left or right, or press Ctrl+Left or Ctrl+Right (add Shift for one tick at a time).</value>
@@ -11066,6 +11462,34 @@ Other events it plays: {2}</value>
     <value>Strum lane</value>
     <comment>Documented shortcut location.</comment>
   </data>
+  <data name="ShortcutPlaceStrumCurve" xml:space="preserve">
+    <value>Strum curve</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceStrumNeck" xml:space="preserve">
+    <value>Strum neck</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceBlockChordsLane" xml:space="preserve">
+    <value>Block chords lane</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceGenerators" xml:space="preserve">
+    <value>Generators</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceNoteFields" xml:space="preserve">
+    <value>Note fields</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceMidiMixer" xml:space="preserve">
+    <value>MIDI Mixer</value>
+    <comment>Documented shortcut location. MIDI Mixer is a pane name.</comment>
+  </data>
+  <data name="ShortcutPlaceTrackSetup" xml:space="preserve">
+    <value>Track setup</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
   <data name="ShortcutNoteFootswitch" xml:space="preserve">
     <value>F7 and F8 step through the setlist, so they can't run another command.</value>
     <comment>Shown for F7/F8 without Ctrl, including Shift or Alt.</comment>
@@ -11534,4 +11958,99 @@ Other events it plays: {2}</value>
   <data name="ScriptTimedOut" xml:space="preserve"><value>The script ran out of time.</value></data>
   <data name="ScriptTooLarge" xml:space="preserve"><value>The script exceeded its size, output, or command limit.</value></data>
   <data name="ScriptOutput" xml:space="preserve"><value>Script output</value></data>
+  <data name="MidiScriptAtLine" xml:space="preserve"><value>{0} (line {1})</value></data>
+  <data name="MidiScriptScriptTooBig" xml:space="preserve"><value>The script is too large.</value></data>
+  <data name="MidiScriptScriptNotUtf8" xml:space="preserve"><value>The script must be UTF-8 text.</value></data>
+  <data name="MidiScriptRefusedSyntax" xml:space="preserve"><value>{0} isn't available in MIDI scripts.</value></data>
+  <data name="MidiScriptMissingOnMessage" xml:space="preserve"><value>The script needs a function named onMessage(m).</value></data>
+  <data name="MidiScriptTopLevelTooLong" xml:space="preserve"><value>The script took too long to start.</value></data>
+  <data name="MidiScriptCallTooLong" xml:space="preserve"><value>The script took too long to handle a message.</value></data>
+  <data name="MidiScriptOutOfMemory" xml:space="preserve"><value>The script ran out of memory.</value></data>
+  <data name="MidiScriptDeclareTwice" xml:space="preserve"><value>Call midi.declare only once.</value></data>
+  <data name="MidiScriptDeclareOutsideTopLevel" xml:space="preserve"><value>Call midi.declare at the top level, outside a function.</value></data>
+  <data name="MidiScriptDeclareNotObject" xml:space="preserve"><value>Pass one plain object to midi.declare.</value></data>
+  <data name="MidiScriptDeclareUnknownSetting" xml:space="preserve"><value>{0} isn't a script setting.</value></data>
+  <data name="MidiScriptDeclareNotInThisHost" xml:space="preserve"><value>{0} isn't available in Sequencer.</value></data>
+  <data name="MidiScriptDeclareNotBoolean" xml:space="preserve"><value>Set {0} to true or false.</value></data>
+  <data name="MidiScriptDeclareOutputsNotList" xml:space="preserve"><value>Use a list of names for outputs.</value></data>
+  <data name="MidiScriptDeclareOutputsCount" xml:space="preserve"><value>Use between 1 and 64 output names.</value></data>
+  <data name="MidiScriptDeclareOutputName" xml:space="preserve"><value>{0} isn't a valid output name.</value></data>
+  <data name="MidiScriptDeclareOutputDuplicate" xml:space="preserve"><value>{0} and {1} name the same output.</value></data>
+  <data name="MidiScriptNameNotThere" xml:space="preserve"><value>{0} isn't defined.</value></data>
+  <data name="MidiScriptFieldNotOnMessage" xml:space="preserve"><value>This message has no {0} field.</value></data>
+  <data name="MidiScriptReadOnly" xml:space="preserve"><value>{0} is read-only.</value></data>
+  <data name="MidiScriptNotANumber" xml:space="preserve"><value>Use a number for {0}.</value></data>
+  <data name="MidiScriptNoSuchOutput" xml:space="preserve"><value>There's no output named {0}.</value></data>
+  <data name="MidiScriptNotAMessage" xml:space="preserve"><value>Pass a message to {0}.</value></data>
+  <data name="MidiScriptBadArguments" xml:space="preserve"><value>An argument to {0} is out of range.</value></data>
+  <data name="MidiScriptVelocityOnNoteOff" xml:space="preserve"><value>Use releaseVelocity on a note off.</value></data>
+  <data name="MidiScriptResetFailed" xml:space="preserve"><value>Reset can't create that kind of message.</value></data>
+  <data name="MidiScriptInternalError" xml:space="preserve"><value>Sequencer couldn't run the script.</value></data>
+  <data name="StudioInputScripts" xml:space="preserve"><value>Input scripts…</value></data>
+  <data name="InputScriptDevice" xml:space="preserve"><value>Device input</value></data>
+  <data name="InputScriptFile" xml:space="preserve"><value>Script</value></data>
+  <data name="InputScriptNone" xml:space="preserve"><value>No script</value></data>
+  <data name="InputScriptHelp" xml:space="preserve"><value>Put .js files in Documents › MIDI Sequences › Input scripts. Choose a file to change what this input sends. This choice stays on this PC.</value></data>
+  <data name="InputScriptFailed" xml:space="preserve"><value>The input script for {0} didn't start: {1}</value></data>
+  <data name="InputScriptReadError" xml:space="preserve"><value>Couldn't read {0} for {1} (error {2}). If the file is missing, the input works without it.</value></data>
+  <data name="InputScriptReviewFile" xml:space="preserve"><value>{0} on {1}</value></data>
+  <data name="MidiScriptHidden" xml:space="preserve"><value>This script contains hidden characters. Each one is shown by its Unicode number.</value></data>
+  <data name="SequencePackConverted" xml:space="preserve"><value>This song now includes scripts. Older versions of Sequencer can't open it. A copy without scripts is in the Earlier versions folder beside the song.</value></data>
+  <data name="SequencePackWrongKind" xml:space="preserve"><value>{0} is a MIDI pack, but it isn't a Sequencer song.</value></data>
+  <data name="SequencePackDamaged" xml:space="preserve"><value>Sequencer couldn't open {0}. The pack is damaged or contains files it doesn't list.</value></data>
+  <data name="SequencePackRecoverTitle" xml:space="preserve"><value>Open the compressed copy of {0}?</value></data>
+  <data name="SequencePackRecoverBody" xml:space="preserve"><value>Another program compressed this song. Sequencer can try to open it. Its scripts stay off until you review them. Saving the song writes it in Sequencer's usual format without a signature.</value></data>
+  <data name="SequencePackRecoverOpen" xml:space="preserve"><value>Open song</value></data>
+  <data name="SequencePackJsonChanged" xml:space="preserve"><value>The song data was changed outside Sequencer. Its scripts still need your approval.</value></data>
+  <data name="SequenceSaveNewerOriginal" xml:space="preserve"><value>A newer version of Sequencer saved {0}. Choose a different name to save a copy.</value></data>
+  <data name="TrackScriptMissing" xml:space="preserve"><value>The script on track {0} is missing. This track won't pass input until you replace or turn off its script.</value></data>
+  <data name="StudioTrackScripts" xml:space="preserve"><value>Track scripts in this song</value></data>
+  <data name="TrackScriptNoneFormat" xml:space="preserve"><value>{0} — no script</value></data>
+  <data name="TrackScriptOnFormat" xml:space="preserve"><value>{0} — script on</value></data>
+  <data name="TrackScriptOffFormat" xml:space="preserve"><value>{0} — script off</value></data>
+  <data name="TrackScriptMissingFormat" xml:space="preserve"><value>{0} — script missing</value></data>
+  <data name="TrackScriptEdit" xml:space="preserve"><value>Edit track script…</value></data>
+  <data name="TrackScriptEditTitle" xml:space="preserve"><value>Input script for track {0}</value></data>
+  <data name="TrackScriptEnabled" xml:space="preserve"><value>Use this script when the track listens to input</value></data>
+  <data name="TrackScriptPass" xml:space="preserve"><value>Pass the original message if the script fails</value></data>
+  <data name="TrackScriptSave" xml:space="preserve"><value>Save script</value></data>
+  <data name="TrackScriptRemove" xml:space="preserve"><value>Remove script</value></data>
+  <data name="TrackScriptSource" xml:space="preserve"><value>JavaScript</value></data>
+  <data name="MidiScriptOpenConsole" xml:space="preserve"><value>MIDI script console…</value></data>
+  <data name="MidiScriptConsoleSource" xml:space="preserve"><value>Input or track</value></data>
+  <data name="MidiScriptConsoleTrack" xml:space="preserve"><value>Track: {0}</value></data>
+  <data name="MidiScriptConsoleMessages" xml:space="preserve"><value>Console messages</value></data>
+  <data name="MidiScriptConsoleRefresh" xml:space="preserve"><value>Refresh messages</value></data>
+  <data name="MidiScriptConsoleInactive" xml:space="preserve"><value>No script is listening here. Connect the input or arm the track, then reopen the console.</value></data>
+  <data name="MidiScriptConsoleRunning" xml:space="preserve"><value>Running</value></data>
+  <data name="MidiScriptConsoleBreaker" xml:space="preserve"><value>Stopped after repeated errors. Fix the script or turn it off and back on to restart it.</value></data>
+  <data name="MidiScriptConsoleFailed" xml:space="preserve"><value>The script didn't load.</value></data>
+  <data name="MidiScriptConsoleLoading" xml:space="preserve"><value>Loading</value></data>
+  <data name="MidiScriptConsoleStopped" xml:space="preserve"><value>Not running</value></data>
+  <data name="MidiScriptConsoleCounts" xml:space="preserve"><value>Errors: {0}. Slow calls: {1}. Forwards refused: {2}. Operations ignored: {3}. Console lines dropped: {4}.</value></data>
+  <data name="MidiScriptConsoleLine" xml:space="preserve"><value>{0} µs · {1}: {2}</value></data>
+  <data name="MidiScriptConsoleLog" xml:space="preserve"><value>Log</value></data>
+  <data name="MidiScriptConsoleWarn" xml:space="preserve"><value>Warning</value></data>
+  <data name="MidiScriptConsoleError" xml:space="preserve"><value>Error</value></data>
+  <data name="TrackScriptHiddenEditor" xml:space="preserve"><value>This script contains hidden characters, shown as &lt;U+…&gt;. Editing the text saves those markers as plain text. Export without editing to keep the original bytes.</value></data>
+  <data name="TrackScriptImport" xml:space="preserve"><value>Import script…</value></data>
+  <data name="TrackScriptExport" xml:space="preserve"><value>Export script…</value></data>
+  <data name="TrackScriptFileType" xml:space="preserve"><value>JavaScript file</value></data>
+  <data name="TrackScriptNoSource" xml:space="preserve"><value>There is no script text to export.</value></data>
+  <data name="TrackScriptImportFailed" xml:space="preserve"><value>Sequencer couldn't read this script. Use a UTF-8 JavaScript file no larger than 256 KB.</value></data>
+  <data name="TrackScriptExportFailed" xml:space="preserve"><value>Sequencer couldn't write the script. Choose another file or folder.</value></data>
+  <data name="TrackScriptUnreadable" xml:space="preserve"><value>Sequencer couldn't read the script on track {0}.</value></data>
+  <data name="TrackScriptReview" xml:space="preserve"><value>Track: {0} — not approved on this PC</value></data>
+  <data name="TrackScriptReviewChanged" xml:space="preserve"><value>Track: {0} — edited outside Sequencer since the song was saved</value></data>
+  <data name="MidiScriptReviewTitle" xml:space="preserve"><value>Allow these MIDI scripts to run?</value></data>
+  <data name="MidiScriptAllow" xml:space="preserve"><value>Allow these scripts</value></data>
+  <data name="MidiScriptDoNotRun" xml:space="preserve"><value>Don't allow</value></data>
+  <data name="MidiScriptForget" xml:space="preserve"><value>Forget all approvals</value></data>
+  <data name="MidiScriptCheck" xml:space="preserve"><value>Check script…</value></data>
+  <data name="MidiScriptCheckTitle" xml:space="preserve"><value>Check script: {0}</value></data>
+  <data name="MidiScriptCheckHelp" xml:space="preserve"><value>Read the code below. If you allow this check, Sequencer will run it once with sample messages. Nothing will go to a device or change your song. This doesn't allow the script to run live.</value></data>
+  <data name="MidiScriptCheckOnce" xml:space="preserve"><value>Allow this check</value></data>
+  <data name="MidiScriptCheckPassed" xml:space="preserve"><value>No errors on the sample messages: note on, note off, and sustain in MIDI 1.0 and MIDI 2.0, plus a timing clock. Other messages may take different paths through your script.</value></data>
+  <data name="MidiScriptCheckFailed" xml:space="preserve"><value>The check stopped with this error: {0}</value></data>
+  <data name="MidiScriptReviewUnavailable" xml:space="preserve"><value>Couldn't read or save the MIDI script choices.</value></data>
 </root>

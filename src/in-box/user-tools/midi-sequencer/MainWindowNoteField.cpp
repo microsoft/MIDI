@@ -1305,7 +1305,7 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::HearNoteListen(std::wstring const& endpointId, uint32_t const* words, uint8_t wordCount) noexcept
     {
-        // On the service's thread. Quick, and nothing here touches XAML.
+        // On the input thread. Quick, and nothing here touches XAML.
         try
         {
             auto const heard = seq::NoteOnIn(words, wordCount);

@@ -89,6 +89,10 @@ private:
 
     std::shared_ptr<CMidiSrvTraceLogger> m_TraceLogger;
 
+    // Kept until the service object is destroyed, because a power notification already in
+    // progress when it unregisters can still reach it.
+    std::shared_ptr<CMidiPowerManager> m_PowerManager;
+
     bool m_RpcRegistered{false};
     bool m_RpcBound {false};
     wil::unique_rpc_binding_vector  m_RpcBindingVector;

@@ -301,7 +301,7 @@ $ToolsFolderPayloads = @(
 # Themes\Generic.xbf, which ships inside midiglass.pri.
 $AppRequiredFiles = @{
     'midiglass' = @('Microsoft.Graphics.Canvas.dll', 'Themes\Generic.xbf')
-    'midisequencer' = @('Microsoft.Graphics.Canvas.dll')
+    'midisequencer' = @('Microsoft.Graphics.Canvas.dll', 'MidiAppMcpBridge.exe')
     # The WER crash handler the other tools register. It opens the Troubleshooter from the folder
     # it is in, and _CrashDumps.wxs registers it with Windows Error Reporting.
     'miditroubleshooter' = @('midicrashhandler.dll')
@@ -377,8 +377,10 @@ $SampleExcludedExtensions = @('.user', '.log', '.zip', '.pfx', '.suo', '.cache',
 # Surfaced in the generated version headers and shown in midi2monitor's settings dialog.
 $SdkBuildSource = 'GitHub Preview'
 
-# Some consumers link these libraries by path without declaring project dependencies. Build
-# them before starting the solution, or a parallel build can link before the library exists.
+# Consumers link these libraries by path, so Midi2.sln has to declare each dependency, or a
+# parallel build can link while the library is still being written (LNK1104).
+# Assert-SolutionLibraryDependencies stops the build if one is missing. These are still built
+# first, one at a time, as before.
 $ServicePrerequisiteProjects = @(
     @{ Project = 'idl\IDL.vcxproj'; Targets = @() }
     @{ Project = 'Libs\MidiPluginConfigurationLib\MidiPluginConfigurationLib.vcxproj'; Targets = @() }
@@ -1292,9 +1294,61 @@ function Invoke-SolutionRestore {
         -Properties @{ 'RestorePackagesConfig' = 'true' }
 }
 
+# A project that links another project's .lib by path needs a declared dependency on it, in the
+# solution or as a ProjectReference. Without one, a parallel build can link while the library is
+# still being written, and fails with LNK1104 only some of the time.
+function Assert-SolutionLibraryDependencies {
+    param([Parameter(Mandatory)] [string] $Solution)
+
+    $solutionFolder = Split-Path $Solution -Parent
+    $text = Get-Content -Raw -LiteralPath $Solution
+    $pattern = '(?s)Project\("\{[^}]+\}"\) = "([^"]+)", "([^"]+\.vcxproj)", "\{([^}]+)\}"(.*?)EndProject'
+    $projects = @{}
+    foreach ($match in [regex]::Matches($text, $pattern)) {
+        $path = [IO.Path]::GetFullPath((Join-Path $solutionFolder $match.Groups[2].Value))
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        $projects[$match.Groups[3].Value.ToUpperInvariant()] = [pscustomobject]@{
+            Name = $match.Groups[1].Value
+            Path = $path
+            Declared = @([regex]::Matches($match.Groups[4].Value, '\{([0-9A-Fa-f-]+)\} = ') | ForEach-Object { $_.Groups[1].Value.ToUpperInvariant() })
+            Xml = Get-Content -Raw -LiteralPath $path
+        }
+    }
+
+    $byLibrary = @{}
+    foreach ($guid in $projects.Keys) {
+        $project = $projects[$guid]
+        $targetName = [regex]::Match($project.Xml, '<TargetName[^>]*>([^<$]+)</TargetName>')
+        $library = if ($targetName.Success) { $targetName.Groups[1].Value } else { [IO.Path]::GetFileNameWithoutExtension($project.Path) }
+        $byLibrary[$library.ToLowerInvariant()] = $guid
+    }
+
+    $missing = @()
+    foreach ($guid in $projects.Keys) {
+        $project = $projects[$guid]
+        $references = @([regex]::Matches($project.Xml, '<ProjectReference Include="([^"]+)"') | ForEach-Object {
+            [IO.Path]::GetFullPath((Join-Path (Split-Path $project.Path -Parent) $_.Groups[1].Value))
+        })
+        $libraries = [regex]::Matches($project.Xml, 'vsfiles[^;<]*?\\\$\(Platform\)\\\$\(Configuration\)\\([A-Za-z0-9_.]+)\.lib') |
+            ForEach-Object { $_.Groups[1].Value.ToLowerInvariant() } | Sort-Object -Unique
+        foreach ($library in $libraries) {
+            $owner = $byLibrary[$library]
+            if (-not $owner -or $owner -eq $guid) { continue }
+            if ($project.Declared -contains $owner) { continue }
+            if ($references -contains $projects[$owner].Path) { continue }
+            $missing += "$($project.Name) links $library.lib without a declared dependency on $($projects[$owner].Name)"
+        }
+    }
+
+    if ($missing) {
+        throw "$(Split-Path $Solution -Leaf) is missing project dependencies:`n  $($missing -join "`n  ")"
+    }
+}
+
 function Invoke-ServiceTarget {
     Write-Step 'Build service and transports (Midi2.sln)'
 
+    Assert-SolutionLibraryDependencies -Solution $ServiceSolution
     Invoke-SolutionRestore -Solution $ServiceSolution
 
     foreach ($plat in $Platform) {
@@ -1344,6 +1398,7 @@ function Update-ApiReferenceIdlOutput {
 function Invoke-SdkTarget {
     Write-Step 'Build SDK, apps and tools (Midi2-AppSDK.sln)'
 
+    Assert-SolutionLibraryDependencies -Solution $SdkSolution
     Invoke-SolutionRestore -Solution $SdkSolution
 
     Update-ApiReferenceHeader

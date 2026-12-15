@@ -10,6 +10,10 @@
 
 #include "MidiEndpointCustomProperties.h"
 #include "MidiEndpointMatchCriteria.h"
+#include "..\KSAggregateTransport\KsInterfaceReconcile.h"
+
+#include <thread>
+#include <stop_token>
 
 using namespace winrt::Windows::Devices::Enumeration;
 
@@ -50,12 +54,21 @@ public:
 class CMidi2KSMidiEndpointManager : 
     public Microsoft::WRL::RuntimeClass<
         Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
-        IMidiEndpointManager>
+        IMidiEndpointManager,
+        IMidiSystemPowerEventSink>
 {
 public:
 
     STDMETHOD(Initialize(_In_ IMidiDeviceManager*, _In_ IMidiEndpointProtocolManager*));
     STDMETHOD(Shutdown)();
+
+    // IMidiSystemPowerEventSink
+    STDMETHOD(OnSystemPowerEvent)(
+        _In_ MidiSystemPowerEvent powerEvent,
+        _In_ MidiSystemPowerEventFlags flags,
+        _In_ UINT64 sequence,
+        _In_ UINT64 sleepDurationTicks,
+        _In_ UINT32 deadlineMilliseconds);
 
     // returns the endpointDeviceInterfaceId for a matching endpoint found in m_AvailableMidiPins
     winrt::hstring FindMatchingInstantiatedEndpoint(_In_ WindowsMidiServicesPluginConfigurationLib::MidiEndpointMatchCriteria& criteria);
@@ -64,10 +77,49 @@ private:
 
     
     HRESULT OnDeviceAdded(_In_ DeviceWatcher, _In_ DeviceInformation);
+    // BEGIN removal of Feature_Servicing_MIDI2SystemPowerEvents
     HRESULT OnDeviceRemoved(_In_ DeviceWatcher, _In_ DeviceInformationUpdate);
+    // END removal of Feature_Servicing_MIDI2SystemPowerEvents
     HRESULT OnDeviceUpdated(_In_ DeviceWatcher, _In_ DeviceInformationUpdate);
     HRESULT OnDeviceStopped(_In_ DeviceWatcher, _In_ winrt::Windows::Foundation::IInspectable);
     HRESULT OnEnumerationCompleted(_In_ DeviceWatcher, _In_ winrt::Windows::Foundation::IInspectable);
+
+    // The watcher's arrivals and removals, and the reconcile after a resume, all take
+    // m_interfaceProcessingLock, so only one of them changes the endpoints at a time.
+    HRESULT OnTrackedDeviceAdded(_In_ DeviceWatcher watcher, _In_ DeviceInformation device);
+    HRESULT OnTrackedDeviceRemoved(_In_ DeviceWatcher watcher, _In_ DeviceInformationUpdate update);
+
+    // the caller holds m_interfaceProcessingLock
+    HRESULT ProcessTrackedDeviceAdded(_In_ DeviceInformation device);
+    HRESULT RemoveDeviceInterface(_In_ std::wstring const& filterDeviceId);
+
+    // A quick restart of an interface can arrive from the watcher only as Updated, with
+    // InterfaceEnabled set to true. This removes and adds a tracked interface again for it.
+    HRESULT ProcessReenabledInterface(_In_ DeviceInformationUpdate const& update);
+
+    HRESULT RegisterWatcherHandlers();
+    HRESULT RestartStoppedWatcher();
+
+    void ReconcileWorker(_In_ std::stop_token token) noexcept;
+    void ReconcileDeviceInterfaces(_In_ std::stop_token const& token) noexcept;
+    void StopReconcileWorker() noexcept;
+
+    wil::critical_section m_interfaceProcessingLock;
+
+    // interface ids the watcher or reconcile have processed. Guarded by m_interfaceProcessingLock.
+    KsInterfaceReconcile::InterfaceIdSet m_knownInterfaceIds{ };
+
+    // the watcher's arrivals and removals, so a reconcile leaves alone anything that changed
+    // after its query. Guarded by m_interfaceProcessingLock.
+    KsInterfaceReconcile::InterfaceChangeLog m_interfaceChangeLog{ };
+
+    // when each interface was last removed and added again for an Updated event, so the second
+    // Updated event the watcher sends for one restart is ignored. Guarded by m_interfaceProcessingLock.
+    std::map<std::wstring, ULONGLONG> m_reenabledInterfaceReaddTicks{ };
+
+    // auto reset, so several power events while a reconcile runs cause only one more
+    wil::unique_event_nothrow m_reconcileRequested;
+    std::atomic<bool> m_shuttingDown{ false };
 
     std::wstring ResolveUniqueHardwareParentDeviceName(
         _In_ std::wstring const& hardwareParentName,
@@ -99,5 +151,6 @@ private:
     winrt::impl::consume_Windows_Devices_Enumeration_IDeviceWatcher<IDeviceWatcher>::EnumerationCompleted_revoker m_DeviceEnumerationCompleted;
     wil::unique_event m_EnumerationCompleted{wil::EventOptions::None};
 
-
+    // declared last so it is joined before any member the worker uses is destroyed
+    std::jthread m_reconcileThread;
 };

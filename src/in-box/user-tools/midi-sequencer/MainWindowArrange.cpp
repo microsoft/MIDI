@@ -760,6 +760,8 @@ namespace winrt::midisequencer::implementation
         context.EmptyLaneHint = m_textEmptyLane;
         context.ClipLaneCaption = m_textClipLane;
         context.EmptyLyricsHint = m_textEmptyLyrics;
+        context.LyricBands = LyricBandsShown();
+        context.LyricBandLabels = LyricBandLabels(context.LyricBands);
 
         context.SelectedLaneTrackId = m_selectedLaneTrackId;
         context.SelectedLaneId = m_selectedLaneId;
@@ -859,7 +861,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            m_layout = seq::BuildArrangeLayout(m_doc);
+            m_layout = seq::BuildArrangeLayout(m_doc, LyricBandsShown().size());
             PinnedRow().Height(Pixels(m_layout.PinnedHeight));
 
             // A selection that no longer exists goes.

@@ -8,6 +8,7 @@
 #include "StandardMidiFileBridge.h"
 #include "Harmony.h"
 #include "Lyrics.h"
+#include "LyricStreams.h"
 
 #include "SequenceRender.h"
 
@@ -372,6 +373,9 @@ namespace midisequencer
             }
         }
 
+        // The sequencer track made from each file track, where one was kept.
+        std::vector<std::wstring> keptTrackIds(clips.size());
+
         for (size_t i = 0; i < clips.size(); ++i)
         {
             auto& clip = clips[i];
@@ -407,6 +411,7 @@ namespace midisequencer
             tracks[i].Timeline.push_back(placement);
 
             imported.Clips.push_back(std::move(clip));
+            keptTrackIds[i] = tracks[i].Id;
             imported.Tracks.push_back(std::move(tracks[i]));
         }
 
@@ -434,24 +439,93 @@ namespace midisequencer
             auto const wordsTrack = std::max_element(lyricsPerTrack.begin(), lyricsPerTrack.end(),
                 [](auto const& a, auto const& b) { return a.second < b.second; })->first;
 
-            std::vector<LyricFileText> texts{};
-
-            for (auto const& text : file.TextEvents)
+            auto const wordsOf = [&](uint16_t trackIndex, size_t budget)
             {
-                if (text.Kind == lyricKind && text.TrackIndex == wordsTrack)
-                {
-                    texts.push_back(LyricFileText{ toTick(text.Tick), text.Text });
-                }
-            }
+                std::vector<LyricFileText> texts{};
 
-            std::stable_sort(texts.begin(), texts.end(), [](LyricFileText const& a, LyricFileText const& b) { return a.Tick < b.Tick; });
+                for (auto const& text : file.TextEvents)
+                {
+                    if (text.Kind == lyricKind && text.TrackIndex == trackIndex)
+                    {
+                        texts.push_back(LyricFileText{ toTick(text.Tick), text.Text });
+                    }
+                }
+
+                std::stable_sort(texts.begin(), texts.end(), [](LyricFileText const& a, LyricFileText const& b) { return a.Tick < b.Tick; });
+
+                SequenceLimits limits{};
+                limits.MaximumLyrics = budget;
+                return LyricsFromFileText(texts, file.IsKaraoke, limits);
+            };
+
+            auto const singerOf = [&](uint16_t trackIndex, std::vector<Lyric> const& syllables)
+            {
+                return trackIndex < keptTrackIds.size() && !keptTrackIds[trackIndex].empty()
+                    ? keptTrackIds[trackIndex]
+                    : TrackThatSings(imported.Tracks, imported.Clips, syllables);
+            };
+
+            auto const sameWords = [](std::vector<Lyric> const& a, std::vector<Lyric> const& b)
+            {
+                return std::equal(a.begin(), a.end(), b.begin(), b.end(),
+                    [](Lyric const& x, Lyric const& y) { return x.Text == y.Text; });
+            };
 
             LyricsTrack lyrics{};
-            lyrics.Syllables = LyricsFromFileText(texts, file.IsKaraoke, SequenceLimits{});
+            lyrics.Syllables = wordsOf(wordsTrack, SequenceLimits{}.MaximumLyrics);
 
             if (!lyrics.Syllables.empty())
             {
                 lyrics.TrackId = TrackThatSings(imported.Tracks, imported.Clips, lyrics.Syllables);
+
+                // Other tracks with different words, such as a second language, are kept as
+                // other sets of words. A track whose words would go past the limits is left out
+                // whole, not cut short. A Soft Karaoke file has one words track, and its other
+                // text events aren't words.
+                auto used = lyrics.Syllables.size();
+
+                for (auto const& [trackIndex, count] : lyricsPerTrack)
+                {
+                    if (trackIndex == wordsTrack || file.IsKaraoke)
+                    {
+                        continue;
+                    }
+
+                    if (lyrics.Streams.size() + 1 >= MaximumLyricStreams ||
+                        used + count > SequenceLimits{}.MaximumLyrics)
+                    {
+                        ++imported.LyricTracksLeftOut;
+                        continue;
+                    }
+
+                    auto syllables = wordsOf(trackIndex, SequenceLimits{}.MaximumLyrics - used);
+
+                    if (syllables.empty() || sameWords(syllables, lyrics.Syllables) ||
+                        std::any_of(lyrics.Streams.begin(), lyrics.Streams.end(),
+                            [&](LyricStream const& stream) { return sameWords(syllables, stream.Syllables); }))
+                    {
+                        continue;
+                    }
+
+                    LyricStream stream{};
+                    stream.Id = NewId(L"ly");
+                    stream.TrackId = singerOf(trackIndex, syllables);
+
+                    if (stream.TrackId == lyrics.TrackId)
+                    {
+                        stream.TrackId.clear();
+                    }
+
+                    used += syllables.size();
+                    stream.Syllables = std::move(syllables);
+                    lyrics.Streams.push_back(std::move(stream));
+                }
+
+                if (!lyrics.Streams.empty())
+                {
+                    lyrics.Id = NewId(L"ly");
+                }
+
                 imported.Lyrics = std::move(lyrics);
             }
         }
@@ -463,9 +537,11 @@ namespace midisequencer
     StandardMidiFileExport ExportStandardMidiFile(
         Sequence const& sequence,
         std::vector<std::wstring> const& trackIds,
-        ClipFileText const& text)
+        ClipFileText const& text,
+        size_t lyricStream)
     {
         StandardMidiFileExport result{};
+        auto const singer = sequence.Lyrics ? LyricSingerTrackId(sequence, *sequence.Lyrics, lyricStream) : std::wstring{};
 
         midifile::MidiSequence file{};
         file.Format = midifile::SequenceFormat::MultiTrack;
@@ -622,7 +698,7 @@ namespace midisequencer
             }
 
             // RP-017 puts the words on the track that sings them.
-            if (sequence.Lyrics && !sequence.Lyrics->TrackId.empty() && sequence.Lyrics->TrackId == track.Id)
+            if (!singer.empty() && singer == track.Id)
             {
                 lyricsTrackIndex = trackIndex;
             }
@@ -630,14 +706,14 @@ namespace midisequencer
 
         // Lyrics no track sings go on the first track, so they aren't lost. Lyrics that belong to
         // a track left out of the export stay out with it.
-        if (sequence.Lyrics && lyricsTrackIndex == 0 && FindTrack(sequence, sequence.Lyrics->TrackId) != nullptr)
+        if (sequence.Lyrics && lyricsTrackIndex == 0 && FindTrack(sequence, singer) != nullptr)
         {
             lyricsTrackIndex = UINT16_MAX;
         }
 
         if (sequence.Lyrics && lyricsTrackIndex != UINT16_MAX)
         {
-            for (auto& lyric : LyricsToFileText(sequence.Lyrics->Syllables))
+            for (auto& lyric : LyricsToFileText(LyricStreamSyllables(*sequence.Lyrics, lyricStream)))
             {
                 file.TextEvents.push_back(midifile::TextEvent{ clampTick(lyric.Tick), lyricsTrackIndex, midifile::TextKind::Lyric, std::move(lyric.Text) });
             }

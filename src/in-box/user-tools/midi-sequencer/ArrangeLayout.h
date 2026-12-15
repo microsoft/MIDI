@@ -99,6 +99,6 @@ namespace midisequencer
 
     // The Tempo and meter track is always the first pinned row. A pinned track is drawn only in
     // the pinned area, even when its folder is closed. A track's open lanes follow it, wherever
-    // it's drawn.
-    ArrangeLayout BuildArrangeLayout(_In_ Sequence const& sequence);
+    // it's drawn. The lyrics row is one band tall for each set of words shown.
+    ArrangeLayout BuildArrangeLayout(_In_ Sequence const& sequence, _In_ size_t lyricBands = 1);
 }

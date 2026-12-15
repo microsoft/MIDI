@@ -20,6 +20,7 @@
 #include <compare>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -49,7 +50,13 @@ namespace midisequencer
     // Typed events on a pattern's event lanes (PatternSettings::EventLanes).
     inline constexpr uint32_t PatternEventLanesFileVersion = 2;
 
-    inline constexpr uint32_t MaximumReadableFileVersion = PatternEventLanesFileVersion;
+    inline constexpr uint32_t TrackScriptFileVersion = 3;
+    // More than one set of words (LyricsTrack::Streams), or a named main set.
+    inline constexpr uint32_t LyricStreamsFileVersion = 4;
+    inline constexpr uint32_t StoredNoteCurvesFileVersion = 5;
+    // Step locks on a pattern's steps (PatternStep::Locks, SequencePatternLocks.h).
+    inline constexpr uint32_t PatternStepLocksFileVersion = 6;
+    inline constexpr uint32_t MaximumReadableFileVersion = PatternStepLocksFileVersion;
 
     // How tall a track's or folder's row can be made (Track::Height), in pixels at 100% scaling.
     // The shortest is one line of the track's name: a compact track.
@@ -93,6 +100,39 @@ namespace midisequencer
         int64_t MaximumTick{ 0x7FFFFFFF };
     };
 
+    // DAWproject curves without a playable MIDI equivalent travel with their note through edits.
+    struct StoredCurvePoint
+    {
+        int64_t Tick{}; // relative to the note
+        double Value{};
+        bool Hold{ true };
+        bool operator==(_In_ StoredCurvePoint const&) const = default;
+    };
+
+    struct StoredNoteCurve
+    {
+        bool Gain{}; // otherwise formant
+        std::wstring Unit{};
+        std::vector<StoredCurvePoint> Points{};
+        bool operator==(_In_ StoredNoteCurve const&) const = default;
+    };
+
+    inline bool IsStoredCurveUnit(_In_ std::wstring_view unit) noexcept
+    {
+        return unit.empty() || unit == L"normalized" || unit == L"percent" || unit == L"linear" || unit == L"decibel" ||
+            unit == L"hertz" || unit == L"semitones" || unit == L"seconds" || unit == L"beats" || unit == L"bpm";
+    }
+
+    struct StoredNoteCurves
+    {
+        // Ordinary notes allocate nothing. Copying a note during playback must not copy points.
+        std::shared_ptr<std::vector<StoredNoteCurve> const> Data{};
+        bool operator==(_In_ StoredNoteCurves const& other) const
+        {
+            return Data == other.Data || (Data && other.Data && *Data == *other.Data);
+        }
+    };
+
     // A note at MIDI 2.0 resolution. Per-note pitch bend and per-note controllers are ordinary
     // events in the clip, because that is what they are on the wire: messages that name a note
     // number, which apply to whichever note with that number is sounding.
@@ -111,6 +151,7 @@ namespace midisequencer
         // How far the piano roll's Strum moved the note's start, in ticks. Strum keeps the end where
         // it was, so Remove strum puts both back exactly. 0 for a note that isn't strummed.
         int32_t StrumOffset{ 0 };
+        StoredNoteCurves StoredCurves{};
 
         bool operator==(Note const&) const = default;
     };
@@ -264,6 +305,32 @@ namespace midisequencer
         FromClip = 9,       // the feel of another clip
     };
 
+    // A step lock (SequencePatternLocks.h): a controller value for one step only. Kept in a fixed
+    // array on the step, so copying a pattern while it plays allocates nothing for them.
+    inline constexpr uint8_t MaximumStepLocks = 4;
+
+    struct StepLock
+    {
+        // Controller: the channel's controller (Number 0 to 127), sent just before the step's note
+        // on and put back after it. Registered and Assignable: a MIDI 2.0 Registered or Assignable
+        // Per-Note Controller (Number 0 to 255) for just the step's note. Nothing else is a lock.
+        LaneTarget Target{ LaneTarget::Controller };
+        uint8_t Number{ 0 };
+        uint32_t Value{ 0x80000000u };      // 32 bits like a lane point
+
+        bool operator==(StepLock const&) const = default;
+    };
+
+    // What a pattern puts a channel controller back to after a lock, when none of its event lanes
+    // is holding a value for it. Only the ones changed from DefaultLockRestore are kept.
+    struct LockRestore
+    {
+        uint8_t Controller{ 0 };
+        uint32_t Value{ 0 };
+
+        bool operator==(LockRestore const&) const = default;
+    };
+
     // A step that plays. Steps that don't play aren't stored.
     struct PatternStep
     {
@@ -283,6 +350,11 @@ namespace midisequencer
         StepGrace Grace{ StepGrace::None };
         RatchetTiming Timing{ RatchetTiming::Even };
         bool Ghost{ false };                // plays softly (SequencePatternDynamics.h). Never with Accent.
+
+        // The first LockCount are in use, at most one per target and number. The rest stay at
+        // their defaults, so two steps with the same locks compare equal.
+        std::array<StepLock, MaximumStepLocks> Locks{};
+        uint8_t LockCount{ 0 };
 
         bool operator==(PatternStep const&) const = default;
     };
@@ -438,6 +510,10 @@ namespace midisequencer
         // parameters) on their own steps. Absent in a file written before the feature, which is
         // what the note-only path plays; never part of a pattern's notes or note seeds.
         std::vector<PatternEventLane> EventLanes{};
+
+        // Step locks (SequencePatternLocks.h): what each channel controller a lock sets goes back
+        // to, when it isn't DefaultLockRestore. Sorted by controller, one each.
+        std::vector<LockRestore> LockRestores{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
@@ -1035,6 +1111,17 @@ namespace midisequencer
         Percussion = 2,
     };
 
+    struct TrackScript
+    {
+        std::wstring File{};
+        // Immutable so undo and playback snapshots need not copy the same source text.
+        // Null means the file is missing, distinct from an empty script.
+        std::shared_ptr<std::string const> Bytes{};
+        bool Enabled{ true };
+        bool PassThroughOnError{ false };
+        bool ChangedOutside{ false };
+    };
+
     struct Track
     {
         std::wstring Id{};
@@ -1103,6 +1190,7 @@ namespace midisequencer
 
         // Whether a score writes the notes as pitches or as drums. Never on a folder.
         TrackNotation Notation{ TrackNotation::Auto };
+        std::optional<TrackScript> Script{};
     };
 
     // What a scene does by itself once it has played a while (design section 71): launch
@@ -1263,6 +1351,37 @@ namespace midisequencer
         bool operator==(Lyric const&) const = default;
     };
 
+    // How many sets of words a song can hold, counting the main one. Every syllable in every set
+    // counts against SequenceLimits::MaximumLyrics.
+    inline constexpr size_t MaximumLyricStreams = 16;
+    inline constexpr size_t MaximumLyricStreamIdLength = 64;
+    inline constexpr size_t MaximumLyricStreamNameLength = 128;
+
+    // Another set of words sung with the song, usually in another language. Its syllables and line
+    // breaks have their own timing.
+    struct LyricStream
+    {
+        // Made once and never changed: not from the language, the words or the place in the list.
+        std::wstring Id{};
+
+        // What the person calls it. Empty shows the language.
+        std::wstring Name{};
+
+        // BCP 47. Empty when no one said.
+        std::wstring Language{};
+        std::vector<Lyric> Syllables{};
+        std::wstring RubyLanguage{};
+
+        // The track that sings these words. Empty, or a track that's gone, means the main words'
+        // singer.
+        std::wstring TrackId{};
+
+        // The MIDI 2.0 channel these words are sent on, 0 to 15. None doesn't send them.
+        std::optional<uint8_t> Channel{};
+
+        winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+    };
+
     // The optional lyrics track (design section 23).
     struct LyricsTrack
     {
@@ -1277,9 +1396,19 @@ namespace midisequencer
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
 
-        // The language of the ruby, also BCP 47. Empty when no one said. Last, so lyrics written
-        // as { language, track, syllables } still read the same.
+        // The language of the ruby, also BCP 47. Empty when no one said.
         std::wstring RubyLanguage{};
+
+        // The other sets of words, in the order they're shown. Up to MaximumLyricStreams - 1.
+        std::vector<LyricStream> Streams{};
+
+        // The main words' ID and name, as a stream has. The ID is given when there are other
+        // streams, so it survives being swapped with one.
+        std::wstring Id{};
+        std::wstring Name{};
+
+        // The channel the main words are sent on once another stream sends: 0 when none.
+        std::optional<uint8_t> Channel{};
     };
 
     // ---- key and chords (#1326 follow-up, Pete's proposal of November 1 2026) ----

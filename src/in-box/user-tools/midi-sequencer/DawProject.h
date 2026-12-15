@@ -50,8 +50,7 @@ namespace midisequencer
         // Automation of mixer and plug-in settings, and of anything a sequence has no lane for.
         size_t OtherAutomation{ 0 };
 
-        // A note's own expressions that have no MIDI message, such as its gain or formant. Its
-        // pitch, timbre, pan and pressure come in as per-note messages.
+        // Unsupported or malformed expressions. Curves kept for export aren't counted as lost.
         size_t NoteExpressions{ 0 };
     };
 
@@ -79,6 +78,7 @@ namespace midisequencer
         std::vector<std::pair<std::wstring, std::wstring>> Instruments{};
 
         DawProjectLeftOut LeftOut{};
+        size_t StoredSilentExpressions{ 0 };
     };
 
     // Reads only project.xml and metadata.xml: audio and plug-in files in the zip are never opened.
@@ -103,12 +103,10 @@ namespace midisequencer
         std::vector<uint8_t> Bytes{};
         bool Succeeded{ false };
 
-        // Messages the format has no place for: system exclusive, start-up messages, per-note
-        // controllers other than timbre and pan, per-note management, and a per-note message with
-        // no note to go with. Controllers, pitch bend, pressure and program changes in clips go
-        // out as automation, poly pressure as a lane for its key, and per-note pitch bend, timbre
-        // and pan as the note's own expressions.
+        // Includes SysEx, unsupported start-up messages, and per-note messages without a matching
+        // note or expression. Unrepresentable note attributes are counted separately.
         size_t SkippedMessages{ 0 };
+        size_t SkippedNoteAttributes{ 0 };
 
         // RPN and NRPN lanes, which it has no target for.
         size_t SkippedLanes{ 0 };

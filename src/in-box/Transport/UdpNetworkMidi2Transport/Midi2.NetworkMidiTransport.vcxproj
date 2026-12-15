@@ -293,6 +293,7 @@
     <ClCompile Include="Midi2.NetworkMidiTransport.cpp" />
     <ClCompile Include="Midi2.NetworkMidiConfigurationManager.cpp" />
     <ClCompile Include="Midi2.NetworkMidiEndpointManager.cpp" />
+    <ClCompile Include="Midi2.NetworkMidiEndpointManagerPower.cpp" />
     <ClCompile Include="Midi2.NetworkMidiBidi.cpp" />
     <ClCompile Include="Midi2.NetworkMidiPluginMetadataProvider.cpp" />
     <ClCompile Include="$(SolutionDir)inc\midi_network_port_picker.cpp">

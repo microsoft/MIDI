@@ -21,6 +21,13 @@ namespace midisequencer
 {
     class AppearanceEditGate;
 
+    struct InputScriptAssignment
+    {
+        std::wstring File{};
+        bool PassThroughOnError{};
+        bool operator==(InputScriptAssignment const&) const = default;
+    };
+
     using midiapp::AppTheme;
     using midiapp::WindowBackdrop;
     using midiapp::WindowPlacementInfo;
@@ -233,6 +240,8 @@ namespace midisequencer
         // setup. Only groups with something turned off are kept.
         std::vector<PortSetting> const& PortsOff() const noexcept { return m_portsOff; }
         void PortsOff(_In_ std::vector<PortSetting> const& value) noexcept;
+        InputScriptAssignment InputScript(_In_ std::wstring const& endpointId) const;
+        void SetInputScript(_In_ std::wstring const& endpointId, _In_ InputScriptAssignment const& assignment);
 
         // The recent sequences and the pinned ones, as the list's own text. Read again each time,
         // because every sequencer window on the PC writes it.
@@ -268,13 +277,11 @@ namespace midisequencer
         std::wstring WindowingAppearance() const;
         void WindowingAppearance(_In_ std::wstring const& value) const;
 
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         // Permissions use checked storage and never enter the edit journal.
         bool McpEnabled() const;
         void McpEnabled(_In_ bool enabled) const;
         std::wstring McpApprovals() const;
         void McpApprovals(_In_ std::wstring const& value) const;
-#endif
 
         // UI-thread notification after the main window has applied the settings. True means
         // theme resource keys changed, not just the colors of the existing brushes.

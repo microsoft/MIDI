@@ -408,6 +408,7 @@
     <ClInclude Include="Midi2.KSAggregateMidiEndpointManager2.h" />
     <ClInclude Include="Midi2.KSAggregateMidiEndpointManager3.h" />
     <ClInclude Include="midi_ksa_usb_strings.h" />
+    <ClInclude Include="KsInterfaceReconcile.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Midi2.KSAggregateTransport.rc" />

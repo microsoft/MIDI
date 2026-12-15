@@ -155,6 +155,19 @@ namespace winrt::midisequencer::implementation
         // A note's name, for the transpose source's no-transpose key.
         Add(shows, static_cast<int64_t>(midiapp::middlec::NoteOctave(60)));
 
+        Add(shows, L"trackScripts");
+        Add(shows, static_cast<int64_t>(m_document.Id()));
+        seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
+        {
+            if (!track.IsFolder)
+            {
+                Add(shows, track.Id);
+                Add(shows, track.Name);
+                Add(shows, !track.Script ? 0 : !track.Script->Enabled ? 1 : !track.Script->Bytes ? 2 : 3);
+            }
+            return true;
+        });
+
         for (auto const& row : StudioRowsNow())
         {
             Add(shows, row.Endpoint);

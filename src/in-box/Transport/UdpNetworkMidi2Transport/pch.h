@@ -51,6 +51,8 @@ namespace foundation = ::winrt::Windows::Foundation;
 #include <atomic>
 #include <thread>
 #include <stop_token>
+#include <mutex>
+#include <condition_variable>
 
 #define _ATL_APARTMENT_THREADED
 #define _ATL_NO_AUTOMATIC_NAMESPACE

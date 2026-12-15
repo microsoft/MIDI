@@ -37,6 +37,10 @@ public:
     TEST_METHOD(FollowingWaitsForTheFirstPulse);
     TEST_METHOD(FollowingStopsWithTheClock);
     TEST_METHOD(FollowingStartsWhereTheSongPositionSays);
+    TEST_METHOD(FollowingKeepsPlayingWhenTheClockIsLost);
+    TEST_METHOD(FollowingStopsWhenTheClockIsLostIfChosen);
+    TEST_METHOD(StopFromTheDeviceStopsWhenKeepingOn);
+    TEST_METHOD(FollowingPicksUpPulsesThatComeBack);
     TEST_METHOD(ClockOutputsSendOnlyWhatTheyAskFor);
     TEST_METHOD(ClockOutputsCanSendTheTempo);
     TEST_METHOD(TheLoopTellsClockFollowersWhereItWent);
@@ -48,6 +52,7 @@ public:
     TEST_METHOD(TheThreadPlaysOnItsOwn);
     TEST_METHOD(TheLoopGoesRoundAtItsEnd);
     TEST_METHOD(ANoteHeldOverTheLoopEndEndsThere);
+    TEST_METHOD(AStepLockHeldOverTheLoopEndIsPutBackThere);
     TEST_METHOD(ALaunchedClipStartsAtTheNextBar);
     TEST_METHOD(ALaunchLightsOnlyItsSlot);
     TEST_METHOD(ALaunchWhileStoppedStartsPlaybackWithTheClip);
@@ -65,6 +70,7 @@ public:
     TEST_METHOD(AMidi1DestinationGetsALaneAsMidi1);
     TEST_METHOD(AnEditWhilePlayingSendsTheNewValue);
     TEST_METHOD(TheMeterShowsOnlyHeldNotes);
+    TEST_METHOD(EverythingSentIsFlushedWhenTheEngineLetsGo);
 };
 
 class MessageTranslationTests : public WEX::TestClass<MessageTranslationTests>

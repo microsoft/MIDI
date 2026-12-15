@@ -90,6 +90,7 @@
       $(NetworkTransportObjectDir)MidiNetworkNotificationSignal.obj;
       $(NetworkTransportObjectDir)Midi2.NetworkMidiConfigurationManager.obj;
       $(NetworkTransportObjectDir)Midi2.NetworkMidiEndpointManager.obj;
+      $(NetworkTransportObjectDir)Midi2.NetworkMidiEndpointManagerPower.obj;
       $(NetworkTransportObjectDir)Midi2.NetworkMidiBidi.obj;
       $(NetworkTransportObjectDir)Midi2.NetworkMidiPluginMetadataProvider.obj;
       $(NetworkTransportObjectDir)midi_network_port_picker.obj;
@@ -211,6 +212,7 @@
     <ClInclude Include="NetworkMidiShutdownTests.h" />
     <ClInclude Include="NetworkMidiInProcessTests.h" />
     <ClInclude Include="NetworkMidiRemoteByeTests.h" />
+    <ClInclude Include="NetworkMidiPowerTests.h" />
     <ClInclude Include="NetworkMidiSessionRefusalTests.h" />
     <ClInclude Include="NetworkMidiTestInProcess.h" />
     <ClInclude Include="NetworkMidiErrorTests.h" />
@@ -236,6 +238,7 @@
     <ClCompile Include="NetworkMidiShutdownTests.cpp" />
     <ClCompile Include="NetworkMidiInProcessTests.cpp" />
     <ClCompile Include="NetworkMidiRemoteByeTests.cpp" />
+    <ClCompile Include="NetworkMidiPowerTests.cpp" />
     <ClCompile Include="NetworkMidiSessionRefusalTests.cpp" />
     <ClCompile Include="NetworkMidiTestInProcess.cpp" />
     <!-- White-box: compiled against the transport's own headers and precompiled header, and

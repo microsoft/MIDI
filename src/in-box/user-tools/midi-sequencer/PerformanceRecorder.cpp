@@ -8,6 +8,8 @@
 #include "PerformanceRecorder.h"
 
 #include "Harmony.h"
+#include "Lyrics.h"
+#include "LyricStreams.h"
 #include "MessageTranslation.h"
 #include "Midi2ProtocolUpgrade.h"
 #include "MidiClipFile.h"
@@ -1163,11 +1165,24 @@ namespace midisequencer
         // A file track for each sequencer track that played something, in the order they were met.
         std::vector<uint16_t> fileTrack(recording.Tracks.size(), 0);
 
+        // Words sent on more than one channel of a group are other languages of the same song.
+        // The lowest channel with words is the one kept for each track and group.
+        std::vector<std::array<uint8_t, 16>> lyricChannels(recording.Tracks.size());
+        for (auto& channels : lyricChannels) { channels.fill(16); }
+
         for (auto const& message : timeline.Messages)
         {
             if (message.Track < fileTrack.size() && fileTrack[message.Track] == 0)
             {
                 fileTrack[message.Track] = UINT16_MAX;
+            }
+            if (message.Track < fileTrack.size() && message.WordCount == 4)
+            {
+                if (auto const channel = ChannelOfLyric(message.Words[0]))
+                {
+                    auto& lowest = lyricChannels[message.Track][(message.Words[0] >> 24) & 0xF];
+                    lowest = std::min(lowest, *channel);
+                }
             }
         }
 
@@ -1198,6 +1213,17 @@ namespace midisequencer
             }
 
             auto const trackIndex = fileTrack[message.Track];
+
+            // An SMF lyric meta event has no channel. Don't interleave other languages with the
+            // main words. A lone recording on any one channel still keeps its words.
+            if (message.WordCount == 4)
+            {
+                if (auto const channel = ChannelOfLyric(message.Words[0]);
+                    channel && *channel != lyricChannels[message.Track][(message.Words[0] >> 24) & 0xF])
+                {
+                    continue;
+                }
+            }
 
             if (lyrics.Take(message.Track, message.Words, lyric))
             {

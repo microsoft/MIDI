@@ -68,3 +68,5 @@ Parameters that don't set `choiceEnglishNames` keep the first set of rules.
 A project that uses CommandKit imports `CommandKit.props`, adds `$(CommandKitIncludeDir)` to its include path and `$(CommandKitLibDir)` to its library path, links `CommandKit.lib`, and references `$(CommandKitProject)`. The projects find each other through a `SharedComponents.props` file in a folder above them, which sets `CommandKitProps` and `WindowingProps` to the paths of the two props files.
 
 The tests (`tests\CommandKitTests.vcxproj`) use TAEF from the Windows SDK (`$(WindowsSdkDir)Testing\`); set `TaefRoot` to use another copy.
+
+To check the built MCP bridge, run `pwsh -File tests\mcp-bridge.tests.ps1 -BridgePath <path-to-MidiAppMcpBridge.exe>` from this folder. It sends a request and a UTF-8 reply through the executable, then closes the client's input and checks that the bridge exits. It uses a temporary pipe with a fake app, not Sequencer, and doesn't use MIDI or change saved approvals.

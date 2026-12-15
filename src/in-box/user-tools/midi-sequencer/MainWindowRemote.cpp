@@ -484,10 +484,12 @@ namespace winrt::midisequencer::implementation
             }
 
             auto state = CurrentRemoteState();
+            auto const feedback = seq::RemoteFeedback(m_remoteShown.has_value() ? &*m_remoteShown : nullptr, state);
 
-            for (auto const word : seq::RemoteFeedback(m_remoteShown.has_value() ? &*m_remoteShown : nullptr, state))
+            // All at once, so a surface catching up gets them in as few calls as fit.
+            if (!feedback.empty())
             {
-                m_remote->Send(&word, 1);
+                m_remote->Send(feedback.data(), static_cast<uint32_t>(feedback.size()));
             }
 
             m_remoteShown = std::move(state);

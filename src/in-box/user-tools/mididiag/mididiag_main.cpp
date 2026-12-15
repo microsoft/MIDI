@@ -2651,6 +2651,7 @@ bool DoSectionSystemInfo(_In_ bool verbose)
 #include "Feature_Servicing_MIDI2LoopbackRejectRemovedEndpoint.h"
 #include "Feature_Servicing_MIDI2LoopbackUniqueEndpointNames.h"
 #include "Feature_Servicing_MIDI2PortNamingRework.h"
+#include "Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice.h"
 #include "Feature_Servicing_MIDI2ProtocolNegotiationDeadlock.h"
 #include "Feature_Servicing_MIDI2RecommendedCCIntervalProp.h"
 #include "Feature_Servicing_MIDI2SchedulerV2.h"
@@ -2681,6 +2682,8 @@ bool DoSectionSystemInfo(_In_ bool verbose)
 #include "Feature_Servicing_MIDI2CapabilityInquiryWholeMessageSend.h"
 #include "Feature_Servicing_MIDI2WiderPlaybackRateRange.h"
 #include "Feature_Servicing_MIDI2SynthDrumNoteMapProfile.h"
+#include "Feature_Servicing_MIDI2SystemPowerEvents.h"
+#include "Feature_Servicing_MIDI2KSReaddReenabledInterface.h"
 
 void OutputSingleFeatureEnablement(_In_ bool enabled, _In_ std::wstring const& featureName)
 {
@@ -2734,6 +2737,7 @@ bool DoSectionFeatureEnablement(_In_ bool verbose)
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2LoopbackRejectRemovedEndpoint::IsEnabled(),        L"MIDI2LoopbackRejectRemovedEndpoint (fail an open of a removed midi 2.0 loopback endpoint instead of connecting it to nothing)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2LoopbackUniqueEndpointNames::IsEnabled(),          L"MIDI2LoopbackUniqueEndpointNames (reject duplicate names when creating loopback endpoints)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2PortNamingRework::IsEnabled(),                     L"MIDI2PortNamingRework (rework of how midi 1.0 port names are generated)");
+    OutputSingleFeatureEnablement(Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice::IsEnabled(),       L"MIDI2OneProtocolDownscalerPerDevice (apps using the new API keep sending to a MIDI 1.0 device after another app using it closes)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2ProtocolNegotiationDeadlock::IsEnabled(),          L"MIDI2ProtocolNegotiationDeadlock (fix service hang during endpoint protocol negotiation)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2RecommendedCCIntervalProp::IsEnabled(),            L"MIDI2RecommendedCCIntervalProp (recommended control change interval property for an endpoint)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SchedulerV2::IsEnabled(),                          L"MIDI2SchedulerV2 (replacement message scheduler, removes the busy wait and applies latency compensation)");
@@ -2764,6 +2768,8 @@ bool DoSectionFeatureEnablement(_In_ bool verbose)
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2CapabilityInquiryWholeMessageSend::IsEnabled(),    L"MIDI2CapabilityInquiryWholeMessageSend (sdk sends each midi-ci message in one call, so midi-ci sysex from two apps to the same endpoint and group is not mixed together)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled(),               L"MIDI2WiderPlaybackRateRange (sdk sequence player and midi player play from 0.1 to 4.0 times the written speed, instead of 0.25 to 2.0)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SynthDrumNoteMapProfile::IsEnabled(),              L"MIDI2SynthDrumNoteMapProfile (general midi synth answers the midi-ci default drum note map profile on drum channels)");
+    OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled(),                    L"MIDI2SystemPowerEvents (sleep, hibernate and resume: endpoint list rechecked, scheduler emptied, network sessions ended and restored, ks midi 1.0 input timestamps corrected)");
+    OutputSingleFeatureEnablement(Feature_Servicing_MIDI2KSReaddReenabledInterface::IsEnabled(),            L"MIDI2KSReaddReenabledInterface (ks devices that restart quickly get a fresh endpoint, so apps don't send into an old one that reaches nothing; needs MIDI2SystemPowerEvents)");
 
     
 #endif    

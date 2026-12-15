@@ -46,7 +46,12 @@ public:
     TEST_METHOD(KeysFromANewerBuildSurvive);
     TEST_METHOD(ANewerFileIsFlagged);
     TEST_METHOD(EventLanesNeedTheirOwnFileVersion);
-    TEST_METHOD(ANewerFormatIsRecognizedFromItsFirstBytes);
+    TEST_METHOD(LyricStreamsNeedTheirOwnFileVersion);
+    TEST_METHOD(StepLocksNeedTheirOwnFileVersion);
+    TEST_METHOD(ADamagedPackIsRecognizedFromItsFirstBytes);
+    TEST_METHOD(TrackScriptConversionKeepsTheOriginalAndRoundTripsExactBytes);
+    TEST_METHOD(RecompressedSongNeedsConsentAndReviewsEvenUnchangedScripts);
+    TEST_METHOD(RecompressedSongRejectsUnlistedOversizedAndDamagedEntries);
     TEST_METHOD(BytesReadTheSameAsText);
     TEST_METHOD(OtherBytesKeepTheirStatuses);
     TEST_METHOD(AFileIsReadFromItsPath);

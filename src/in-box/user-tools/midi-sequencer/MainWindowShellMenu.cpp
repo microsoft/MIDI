@@ -355,14 +355,10 @@ namespace winrt::midisequencer::implementation
             L"clipboard.pasteMessages", L"clipboard.pasteHooktheory", L"clipboard.pasteChords",
             L"clipboard.pastePatternSteps", L"clipboard.pasteAsNewPatternLane" });
         edit.Items().Append(paste);
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         addItems(edit.Items(), { L"", L"script.run", L"script.stop", L"", L"settings.open" });
-#else
-        addItems(edit.Items(), { L"", L"settings.open" });
-#endif
 
         auto const sequence = addMenu(L"CommandGroupSequence", L"menu.sequence@menu.main", L"ShellSequenceAccessKey");
-        addItems(sequence.Items(), { L"harmony.keyAndChords", L"harmony.askAssistant", L"lyrics.editLyrics", L"remote.remoteControl",
+        addItems(sequence.Items(), { L"harmony.keyAndChords", L"harmony.askAssistant", L"lyrics.editLyrics", L"automation.drawLine", L"automation.fillWithShape", L"remote.remoteControl",
             L"record.recordPerformance", L"perform.performanceSettings", L"provenance.sequenceInfo", L"" });
         controls::MenuFlyoutSubItem transport{};
         transport.Text(::midisequencer::resources::GetString(L"CommandGroupTransport"));

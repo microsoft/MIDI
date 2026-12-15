@@ -12,10 +12,12 @@
 #include "SequenceEdits.h"
 #include "SequencePattern.h"
 #include "SequencePatternEvents.h"
+#include "SequencePatternLocks.h"
 #include "SequencePatternTiming.h"
 #include "SequenceRender.h"
 #include "SequenceSerializer.h"
 #include "SequenceUndo.h"
+#include "StandardMidiFileBridge.h"
 
 #include <algorithm>
 
@@ -169,6 +171,65 @@ namespace
         auto messages = RenderAll(sequence, from, to);
         std::erase_if(messages, [](RenderedMessage const& message) { return message.Origin != RenderedOrigin::PatternEventStep; });
         return messages;
+    }
+
+    StepLock Lock(LaneTarget target, uint8_t number, uint32_t value)
+    {
+        StepLock lock{};
+        lock.Target = target;
+        lock.Number = number;
+        lock.Value = value;
+        return lock;
+    }
+
+    PatternStep LockedOn(uint16_t index, std::initializer_list<StepLock> locks)
+    {
+        auto step = On(index);
+
+        for (auto const& lock : locks)
+        {
+            VERIFY_IS_TRUE(SetStepLock(step, lock));
+        }
+
+        return step;
+    }
+
+    // A drum pattern where only the kick lane plays, these steps.
+    PatternSettings KickOnly(std::vector<PatternStep> steps)
+    {
+        auto pattern = MakeDrumPattern();
+
+        for (auto& lane : pattern.Lanes)
+        {
+            lane.Steps.clear();
+        }
+
+        pattern.Lanes[0].Steps = std::move(steps);
+        return pattern;
+    }
+
+    std::vector<RenderedMessage> RenderFor(Sequence const& sequence, int64_t from, int64_t to, bool midi2)
+    {
+        RenderOptions options{};
+        options.Midi2 = midi2;
+
+        std::vector<RenderedMessage> messages{};
+        RenderTrack(sequence, sequence.Tracks[0], from, to, messages, options);
+        return messages;
+    }
+
+    // What the steps' locks sent, in the order a render gave it.
+    std::vector<RenderedMessage> LockMessages(Sequence const& sequence, int64_t from, int64_t to, bool midi2 = true)
+    {
+        auto messages = RenderFor(sequence, from, to, midi2);
+        std::erase_if(messages, [](RenderedMessage const& message) { return message.Origin != RenderedOrigin::PatternStepLock; });
+        return messages;
+    }
+
+    // A MIDI 2.0 Control Change for this controller, on any channel.
+    bool IsControlChange(RenderedMessage const& message, uint8_t controller) noexcept
+    {
+        return message.WordCount == 2 && (message.Words[0] & 0xFFF07F00u) == (0x40B00000u | (static_cast<uint32_t>(controller) << 8));
     }
 }
 
@@ -1232,4 +1293,321 @@ void PatternTests::EventLaneEditsUndoAndFollowTheStepCount()
     programs.EventLanes = { EventLane(LaneTarget::Program, 0, 0, { EventOn(0, 0x7FFFFFFF) }) };
     NormalizePattern(programs);
     VERIFY_ARE_EQUAL(ScaleUp(ScaleDown(0x7FFFFFFFu, 32, 7), 7, 32), programs.EventLanes[0].Steps[0].Value);
+}
+
+void PatternTests::StepLocksSetBeforeTheNoteAndGoBackAfter()
+{
+    auto pattern = KickOnly({ LockedOn(0, { Lock(LaneTarget::Controller, 74, 0x40000000) }) });
+    auto sequence = PatternSequence(pattern, 1);
+
+    // The lock, the note, the note's end, then the controller put back, all on the pattern's channel.
+    auto const all = RenderAll(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 4 }, all.size());
+
+    VERIFY_IS_TRUE(all[0].Origin == RenderedOrigin::PatternStepLock && IsControlChange(all[0], 74));
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, all[0].Tick);
+    VERIFY_ARE_EQUAL(0x40000000u, all[0].Words[1]);
+    VERIFY_ARE_EQUAL(uint8_t{ 9 }, Channel(all[0]));
+
+    VERIFY_IS_TRUE(all[1].Kind == RenderedKind::NoteOn && all[1].Tick == 0);
+    VERIFY_IS_TRUE(all[2].Kind == RenderedKind::NoteOff);
+
+    VERIFY_IS_TRUE(all[3].Origin == RenderedOrigin::PatternStepLock && IsControlChange(all[3], 74));
+    VERIFY_ARE_EQUAL(all[2].Tick, all[3].Tick);
+    VERIFY_ARE_EQUAL(DefaultLockRestore(74), all[3].Words[1]);
+    VERIFY_ARE_EQUAL(uint8_t{ 9 }, Channel(all[3]));
+
+    // The pattern's "Restore to" value, when it has one.
+    SetLockRestore(*sequence.Clips[0].Pattern, 74, 0x10000000);
+    auto const locks = LockMessages(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, locks.size());
+    VERIFY_ARE_EQUAL(0x10000000u, locks[1].Words[1]);
+}
+
+void PatternTests::LocksOnStepsInARowHoldTheController()
+{
+    auto pattern = KickOnly({
+        LockedOn(0, { Lock(LaneTarget::Controller, 74, 0x10000000) }),
+        LockedOn(1, { Lock(LaneTarget::Controller, 74, 0x20000000) }),
+        LockedOn(2, { Lock(LaneTarget::Controller, 74, 0x30000000), Lock(LaneTarget::Controller, 71, 0x50000000) }),
+        On(3) });
+
+    // Each step sets its value, and the controller goes back once, after the last of them.
+    auto const locks = LockMessages(PatternSequence(pattern, 1), 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 6 }, locks.size());
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 0, Step, 2 * Step, 2 * Step, 2 * Step + Step / 2, 2 * Step + Step / 2 }) == Ticks(locks));
+
+    VERIFY_ARE_EQUAL(0x10000000u, locks[0].Words[1]);
+    VERIFY_ARE_EQUAL(0x20000000u, locks[1].Words[1]);
+
+    auto const restores = std::count_if(locks.begin(), locks.end(), [](RenderedMessage const& message)
+    {
+        return message.Tick == 2 * Step + Step / 2;
+    });
+    VERIFY_ARE_EQUAL(ptrdiff_t{ 2 }, restores);
+    VERIFY_IS_TRUE(std::any_of(locks.begin(), locks.end(), [](RenderedMessage const& message)
+    {
+        return message.Tick == 2 * Step + Step / 2 && IsControlChange(message, 74) && message.Words[1] == DefaultLockRestore(74);
+    }));
+    VERIFY_IS_TRUE(std::any_of(locks.begin(), locks.end(), [](RenderedMessage const& message)
+    {
+        return message.Tick == 2 * Step + Step / 2 && IsControlChange(message, 71) && message.Words[1] == DefaultLockRestore(71);
+    }));
+}
+
+void PatternTests::LocksGoBackToTheEventLaneValue()
+{
+    auto pattern = KickOnly({
+        LockedOn(4, { Lock(LaneTarget::Controller, 74, 0xF0000000) }),
+        On(6),
+        LockedOn(12, { Lock(LaneTarget::Controller, 74, 0xF0000000) }) });
+    pattern.EventLanes = { EventLane(LaneTarget::Controller, 74, 9, { EventOn(0, 0x20000000), EventOn(8, 0x60000000) }) };
+
+    // Each lock goes back to what the event lane is holding at that moment. The plain step at 6
+    // comes between them, so the first lock isn't held over to the second.
+    auto sequence = PatternSequence(pattern, 1);
+    auto locks = LockMessages(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 4 }, locks.size());
+    VERIFY_ARE_EQUAL(4 * Step + Step / 2, locks[1].Tick);
+    VERIFY_ARE_EQUAL(0x20000000u, locks[1].Words[1]);
+    VERIFY_ARE_EQUAL(12 * Step + Step / 2, locks[3].Tick);
+    VERIFY_ARE_EQUAL(0x60000000u, locks[3].Words[1]);
+
+    // A muted lane, or one on another channel, isn't what the pattern's notes hear.
+    sequence.Clips[0].Pattern->EventLanes[0].Muted = true;
+    locks = LockMessages(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(DefaultLockRestore(74), locks[1].Words[1]);
+
+    sequence.Clips[0].Pattern->EventLanes[0].Muted = false;
+    sequence.Clips[0].Pattern->EventLanes[0].Channel = 2;
+    locks = LockMessages(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(DefaultLockRestore(74), locks[1].Words[1]);
+
+    // Before the lane's first step of a pass, it's holding the last value of the pass before.
+    // The very first pass has none, so that one goes back to the pattern's value.
+    auto later = KickOnly({ LockedOn(4, { Lock(LaneTarget::Controller, 74, 0xF0000000) }) });
+    later.EventLanes = { EventLane(LaneTarget::Controller, 74, 9, { EventOn(8, 0x60000000) }) };
+
+    locks = LockMessages(PatternSequence(later, 2), 0, 2 * Bar);
+    VERIFY_ARE_EQUAL(size_t{ 4 }, locks.size());
+    VERIFY_ARE_EQUAL(DefaultLockRestore(74), locks[1].Words[1]);
+    VERIFY_ARE_EQUAL(Bar + 4 * Step + Step / 2, locks[3].Tick);
+    VERIFY_ARE_EQUAL(0x60000000u, locks[3].Words[1]);
+}
+
+void PatternTests::StepsThatDontPlaySendNoLocks()
+{
+    auto pattern = KickOnly({
+        LockedOn(0, { Lock(LaneTarget::Controller, 74, 0x10000000) }),
+        LockedOn(1, { Lock(LaneTarget::Controller, 74, 0x20000000) }),
+        LockedOn(4, { Lock(LaneTarget::Controller, 71, 0x30000000) }) });
+
+    // Step 2 never plays, and step 5 only on the second of every two passes.
+    pattern.Lanes[0].Steps[1].Chance = 0;
+    pattern.Lanes[0].Steps[2].Condition = StepCondition::Every;
+    pattern.Lanes[0].Steps[2].Every = 2;
+    pattern.Lanes[0].Steps[2].Of = 2;
+
+    // So the first step's lock isn't held by the one after it, and goes back each pass.
+    auto const locks = LockMessages(PatternSequence(pattern, 2), 0, 2 * Bar);
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 0, Step / 2, Bar, Bar + Step / 2, Bar + 4 * Step, Bar + 4 * Step + Step / 2 }) == Ticks(locks));
+    VERIFY_IS_FALSE(std::any_of(locks.begin(), locks.end(), [](RenderedMessage const& message) { return message.Words[1] == 0x20000000u; }));
+    VERIFY_IS_TRUE(IsControlChange(locks[4], 71));
+}
+
+void PatternTests::RatchetsSetALockOnceAndGoBackAfterTheLastHit()
+{
+    auto pattern = KickOnly({ LockedOn(0, { Lock(LaneTarget::Controller, 74, 0x40000000) }) });
+    pattern.Lanes[0].Steps[0].Ratchet = 3;
+
+    auto const sequence = PatternSequence(pattern, 1);
+    auto const all = RenderAll(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, NoteOns(sequence, 0, Bar).size());
+
+    int64_t lastEnd{ 0 };
+
+    for (auto const& message : all)
+    {
+        if (message.Kind == RenderedKind::NoteOff)
+        {
+            lastEnd = std::max(lastEnd, message.Tick);
+        }
+    }
+
+    auto const locks = LockMessages(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, locks.size());
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, locks[0].Tick);
+    VERIFY_ARE_EQUAL(lastEnd, locks[1].Tick);
+    VERIFY_IS_TRUE(lastEnd > Step / 3);
+}
+
+void PatternTests::PerNoteLocksChangeJustTheNoteOnMidi2()
+{
+    auto pattern = KickOnly({ LockedOn(0, {
+        Lock(LaneTarget::Registered, 74, 0x12345678),
+        Lock(LaneTarget::Assignable, 5, 0x01020304) }) });
+    pattern.Lanes[0].Steps[0].Ratchet = 2;
+
+    auto const sequence = PatternSequence(pattern, 1);
+    auto const all = RenderAll(sequence, 0, Bar);
+    auto const locks = LockMessages(sequence, 0, Bar);
+
+    // Before each hit, a Registered and an Assignable Per-Note Controller for the kick's note 36,
+    // and nothing put back afterward.
+    VERIFY_ARE_EQUAL(size_t{ 4 }, locks.size());
+
+    auto const ons = NoteOns(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, ons.size());
+
+    for (size_t hit = 0; hit < 2; ++hit)
+    {
+        VERIFY_ARE_EQUAL(ons[hit].Tick, locks[2 * hit].Tick);
+        VERIFY_ARE_EQUAL(ons[hit].Tick, locks[2 * hit + 1].Tick);
+        VERIFY_ARE_EQUAL(0x4009244Au, locks[2 * hit].Words[0]);
+        VERIFY_ARE_EQUAL(0x12345678u, locks[2 * hit].Words[1]);
+        VERIFY_ARE_EQUAL(0x40192405u, locks[2 * hit + 1].Words[0]);
+        VERIFY_ARE_EQUAL(0x01020304u, locks[2 * hit + 1].Words[1]);
+    }
+
+    // Each goes just before its note on.
+    for (size_t i = 0; i < all.size(); ++i)
+    {
+        if (all[i].Kind == RenderedKind::NoteOn)
+        {
+            VERIFY_IS_TRUE(i >= 2);
+            VERIFY_IS_TRUE(all[i - 1].Origin == RenderedOrigin::PatternStepLock && all[i - 1].Tick == all[i].Tick);
+            VERIFY_IS_TRUE(all[i - 2].Origin == RenderedOrigin::PatternStepLock && all[i - 2].Tick == all[i].Tick);
+        }
+    }
+}
+
+void PatternTests::PerNoteLocksOnMidi1FallBackOrAreCounted()
+{
+    // Per-note volume has a channel controller of the same meaning. Per-note controller 3 and an
+    // Assignable one don't.
+    auto pattern = KickOnly({ LockedOn(0, {
+        Lock(LaneTarget::Registered, 7, 0x40000000),
+        Lock(LaneTarget::Registered, 3, 0x12345678),
+        Lock(LaneTarget::Assignable, 5, 0x01020304) }) });
+
+    auto const sequence = PatternSequence(pattern, 1);
+    auto const locks = LockMessages(sequence, 0, Bar, false);
+
+    // For MIDI 1.0, volume as Control Change 7, put back after the note; the others stay as they
+    // are, for what MIDI 1.0 can't say to count.
+    auto const volume = std::count_if(locks.begin(), locks.end(), [](RenderedMessage const& message) { return IsControlChange(message, 7); });
+    VERIFY_ARE_EQUAL(ptrdiff_t{ 2 }, volume);
+    VERIFY_IS_TRUE(std::any_of(locks.begin(), locks.end(), [](RenderedMessage const& message)
+    {
+        return IsControlChange(message, 7) && message.Tick == 0 && message.Words[1] == 0x40000000u;
+    }));
+    VERIFY_IS_TRUE(std::any_of(locks.begin(), locks.end(), [](RenderedMessage const& message)
+    {
+        return IsControlChange(message, 7) && message.Tick == Step / 2 && message.Words[1] == DefaultLockRestore(7);
+    }));
+    VERIFY_ARE_EQUAL(size_t{ 4 }, locks.size());
+
+    // A Standard MIDI File gets the volume and counts the other two as left out.
+    auto const plain = ExportStandardMidiFile(PatternSequence(KickOnly({ On(0) }), 1), {}, ClipFileText{});
+    auto const exported = ExportStandardMidiFile(sequence, {}, ClipFileText{});
+    VERIFY_IS_TRUE(plain.Succeeded && exported.Succeeded);
+    VERIFY_ARE_EQUAL(plain.SkippedMessages + 2, exported.SkippedMessages);
+    VERIFY_IS_TRUE(exported.Bytes.size() > plain.Bytes.size());
+
+    // On MIDI 2.0 all three are per-note, and none is put back.
+    auto const midi2 = LockMessages(sequence, 0, Bar);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, midi2.size());
+    VERIFY_IS_FALSE(std::any_of(midi2.begin(), midi2.end(), [](RenderedMessage const& message) { return IsControlChange(message, 7); }));
+}
+
+void PatternTests::StepLocksPlayTheSameInPieces()
+{
+    auto pattern = BusyPattern();
+    SetStepLock(pattern.Lanes[0].Steps[0], Lock(LaneTarget::Controller, 74, 0x10000000));
+    SetStepLock(pattern.Lanes[0].Steps[1], Lock(LaneTarget::Controller, 74, 0x20000000));
+    SetStepLock(pattern.Lanes[0].Steps[4], Lock(LaneTarget::Controller, 1, 0x30000000));
+    SetStepLock(pattern.Lanes[1].Steps[0], Lock(LaneTarget::Controller, 10, 0x40000000));
+    SetStepLock(pattern.Lanes[1].Steps[2], Lock(LaneTarget::Registered, 74, 0x50000000));
+    SetStepLock(pattern.Lanes[2].Steps[2], Lock(LaneTarget::Controller, 71, 0x60000000));
+    SetStepLock(pattern.Lanes[2].Steps[2], Lock(LaneTarget::Assignable, 9, 0x70000000));
+    SetStepLock(pattern.Lanes[3].Steps[1], Lock(LaneTarget::Controller, 91, 0x80000000));
+    pattern.EventLanes = { EventLane(LaneTarget::Controller, 74, 9, { EventOn(2, 1), EventOn(9, 2) }) };
+
+    auto const sequence = PatternSequence(pattern, 8);
+
+    auto const sorted = [](std::vector<RenderedMessage> messages)
+    {
+        std::stable_sort(messages.begin(), messages.end(), [](RenderedMessage const& a, RenderedMessage const& b)
+        {
+            return a.Tick != b.Tick ? a.Tick < b.Tick : a.Words < b.Words;
+        });
+        return messages;
+    };
+
+    for (bool const midi2 : { true, false })
+    {
+        auto const whole = sorted(LockMessages(sequence, 0, 8 * Bar, midi2));
+        VERIFY_IS_TRUE(whole.size() > 40);
+
+        for (int64_t const window : { int64_t{ 37 }, int64_t{ 240 }, int64_t{ 1001 } })
+        {
+            std::vector<RenderedMessage> pieces{};
+            RenderOptions options{};
+            options.Midi2 = midi2;
+
+            for (int64_t from = 0; from < 8 * Bar; from += window)
+            {
+                RenderTrack(sequence, sequence.Tracks[0], from, std::min(from + window, 8 * Bar), pieces, options);
+            }
+
+            std::erase_if(pieces, [](RenderedMessage const& message) { return message.Origin != RenderedOrigin::PatternStepLock; });
+
+            Log::Comment(String().Format(L"Window %lld: %zu lock messages, %zu whole", window, pieces.size(), whole.size()));
+            VERIFY_IS_TRUE(SameMessages(whole, sorted(pieces)));
+        }
+    }
+
+    // The note lanes play exactly what they did without the locks.
+    auto notes = RenderAll(sequence, 0, 8 * Bar);
+    std::erase_if(notes, [](RenderedMessage const& message) { return message.Origin == RenderedOrigin::PatternStepLock; });
+
+    auto unlocked = sequence;
+
+    for (auto& lane : unlocked.Clips[0].Pattern->Lanes)
+    {
+        for (auto& step : lane.Steps)
+        {
+            step.Locks = {};
+            step.LockCount = 0;
+        }
+    }
+
+    VERIFY_IS_TRUE(SameMessages(RenderAll(unlocked, 0, 8 * Bar), notes));
+}
+
+void PatternTests::MakeNotesCarriesTheLocks()
+{
+    auto pattern = KickOnly({
+        LockedOn(0, { Lock(LaneTarget::Controller, 74, 0x40000000) }),
+        LockedOn(8, { Lock(LaneTarget::Registered, 3, 0x12345678) }) });
+
+    auto const sequence = PatternSequence(pattern, 1);
+    auto const notes = MakeNotesFromPattern(sequence.Clips[0], 8 * Bar);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, notes.Events.size());
+
+    // Placed, the notes clip sends the same messages the pattern did.
+    auto copy = sequence;
+    copy.Clips.push_back(notes);
+    copy.Tracks[0].Timeline = { Placement{ notes.Id, 0, notes.Length } };
+
+    auto const others = [](Sequence const& song)
+    {
+        auto messages = RenderAll(song, 0, Bar);
+        std::erase_if(messages, [](RenderedMessage const& message) { return message.Kind != RenderedKind::Other; });
+        return messages;
+    };
+
+    auto const fromPattern = others(sequence);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, fromPattern.size());
+    VERIFY_IS_TRUE(SameMessages(fromPattern, others(copy)));
 }

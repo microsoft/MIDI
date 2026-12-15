@@ -309,6 +309,23 @@ namespace NetworkMidiTest
             L"{\"transportCommand\":{\"commandName\":\"disconnectClient\",\"commandArguments\":{\"entryIdentifier\":\"" + entryIdentifier + L"\"}}}");
     }
 
+    _Use_decl_annotations_
+    HRESULT InProcessTransport::SendSystemPowerEvent(
+        MidiSystemPowerEvent const powerEvent,
+        MidiSystemPowerEventFlags const flags,
+        uint64_t const sequence,
+        uint64_t const sleepDurationTicks,
+        uint32_t const deadlineMilliseconds)
+    {
+        if (m_endpointManager == nullptr) return E_UNEXPECTED;
+
+        auto sink = m_endpointManager.try_query<IMidiSystemPowerEventSink>();
+
+        if (sink == nullptr) return E_NOINTERFACE;
+
+        return sink->OnSystemPowerEvent(powerEvent, flags, sequence, sleepDurationTicks, deadlineMilliseconds);
+    }
+
     namespace
     {
         std::optional<winrt::Windows::Data::Json::JsonObject> FindEntry(

@@ -1,6 +1,6 @@
 # MIDI Script engine
 
-This folder is the shared engine that runs MIDI Scripts: small JavaScript programs that read, change and send UMP messages as they pass through an app. Windows MIDI Patchbay hosts it first, then Windows MIDI Sequencer, then Windows MIDI Glass. Every host builds the same source, so a script behaves the same in each one.
+This folder is the shared engine that runs MIDI Scripts: small JavaScript programs that read, change and send UMP messages as they pass through an app. Windows MIDI Sequencer hosts it today, for input scripts and track scripts. Windows MIDI Patchbay and Windows MIDI Glass are planned hosts. Every host builds the same source, so a script behaves the same in each one.
 
 The rules live in the contract, [MIDI-Script-contract.md](../../../../prototypes/midi-script/design/MIDI-Script-contract.md). This file says how the code is laid out and how to use it. When the code and the contract disagree, one of them is wrong: fix it, don't pick one.
 
@@ -33,7 +33,7 @@ The engine is QuickJS-ng 0.18.0, pinned by the overlay port in [`src/in-box/Libs
 
 1. Import `MidiScript.props` after the vcpkg settings. List `quickjs-ng` in the project's `vcpkg.json` with `"default-features": false`. The props file adds the overlay port, the sources and the include folders. The engine also uses `midi-app-shared\UmpMessageFacts.cpp`, which most hosts already build.
 2. Make a `midiscript::Step` for each script in the routing. Give it `StepSettings` (the host kind, the names the host provides, limits, checking mode and what an error does with its message) and `StepServices` (a clock, an output, and the shared values, host values and text the host offers). Everything in `StepServices` has to outlive the step.
-3. Call the step at these times. The ones that load a script compile it and run its top-level code on the calling thread, so keep them off the message path.
+3. Call the step at these times. The ones that load a script compile it and run its top-level code on the calling thread, so keep them off the message path. The engine has no approval step of its own. Because loading runs the script's code, the host shows the script and gets the person's approval before it calls any of them.
 
 | When | Call |
 | --- | --- |
@@ -86,7 +86,7 @@ The build copies `conformance\` to `MidiScriptConformance` next to the DLL. To r
 
 - **Parts of the per-kind test.** `catalog-kinds.json` checks `group` and `channel` only on types 2 and 4, because the engine asks the SDK which other types have them. It doesn't write raw fields or read with `fullScale`; the core tests cover those.
 - **v2 and v3.** Tables, clocks, `onStart`, `onStop`, `onTick`, `onTransport`, Glass controls and SysEx aren't built. The runner rejects `tick`, `transport`, `control`, `tables` and `controls` as v2.
-- **Hosts.** No app uses the engine yet.
+- **Hosts.** Only Windows MIDI Sequencer hosts the engine so far. Windows MIDI Patchbay and Windows MIDI Glass don't yet.
 - **Speed.** Nothing has been measured through `Step`.
 - **The stack limit.** In a Release build, the contract's 64 KB lets a script nest about 14 calls, because QuickJS-ng built with MSVC uses about 4.4 KB of stack for each one. 256 KB would allow about 58. The limit is waiting for a decision. Debug builds allow 8 times `Limits.StackBytes`, because a Debug build of QuickJS-ng uses about 7 times the stack for each call.
-- **QuickJS versions.** The Sequencer's command scripts use the registry's quickjs-ng 0.13. A project that imports `MidiScript.props` gets 0.18 for everything in its vcpkg manifest.
+- **QuickJS versions.** The Sequencer app and its tests import `MidiScript.props`. Command scripts and real-time scripts in those projects both use QuickJS-ng 0.18.0. Other command-script hosts can still use the registry port.

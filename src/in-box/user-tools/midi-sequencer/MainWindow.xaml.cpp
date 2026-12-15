@@ -137,9 +137,7 @@ namespace winrt::midisequencer::implementation
                 }
                 return strong->ReadApplicationCommandContext();
             });
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
             InitializeMcp();
-#endif
             InitializeShellCommands();
             InitializeStatusHints();
 
@@ -255,9 +253,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
             StartMcp();
-#endif
             auto const& startup = App::StartupOptions();
 
             if (!startup.File.empty())
@@ -711,6 +707,13 @@ namespace winrt::midisequencer::implementation
             {
                 auto const name = follow.EndpointName.empty() ? follow.EndpointId : follow.EndpointName;
                 auto const followed = m_engine != nullptr ? m_engine->FollowedBeatsPerMinute() : 0.0;
+                auto const kept = m_engine != nullptr ? m_engine->KeptBeatsPerMinute() : 0.0;
+
+                if (kept > 0)
+                {
+                    ClockStatusText().Text(res::FormatString(L"ClockStatusKeptFormat", name, std::format(L"{:.1f}", kept)));
+                    return;
+                }
 
                 if (followed <= 0)
                 {
@@ -741,6 +744,7 @@ namespace winrt::midisequencer::implementation
     void MainWindow::OnServiceTimer() noexcept
     {
         UpdateStatusBar();
+        ServiceMidiScripts();
     }
 
     void MainWindow::OnFrame() noexcept
@@ -1081,9 +1085,7 @@ namespace winrt::midisequencer::implementation
         });
         BeginShellShutdown();
         m_closing = true;
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
         CloseMcp();
-#endif
         if (!m_shellShutdownRequested || m_shellTeardownReleased) { CloseShellCommandFacilities(); }
 
         // The event list belongs to this window, and goes with it.
@@ -1104,6 +1106,7 @@ namespace winrt::midisequencer::implementation
             {
                 m_sources->SetHandler(nullptr);
             }
+            StopSongScripts();
 
             // Synchronous on purpose: the note offs have to reach the instrument before this
             // process ends, or a note is left sounding with nothing left to turn it off.

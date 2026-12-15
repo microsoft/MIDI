@@ -8,7 +8,7 @@
 #pragma once
 
 // MusicXML import (design section 44). Reads the part of a score that plays: notes, tempo,
-// meter, keys, chord symbols, lyrics, repeats and each part's MIDI instrument. The look of the
+// meter, keys, chord symbols, lyrics, tags, repeats and each part's MIDI instrument. The look of the
 // score (stems, beams, layout and the like) is left behind. Writing MusicXML is in
 // MusicXmlExport.h.
 //
@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-#include "SequenceModel.h"
+#include "SequenceEdits.h"
 
 namespace midisequencer
 {
@@ -76,6 +76,9 @@ namespace midisequencer
         // Past the most parts an import takes. Left out.
         size_t PartsOverLimit{ 0 };
 
+        // Tags beyond the sequence's count or tick limit.
+        size_t TagsOverLimit{ 0 };
+
         // Times a repeat sign sent playback back, which the import wrote out.
         size_t RepeatsPlayed{ 0 };
 
@@ -95,7 +98,8 @@ namespace midisequencer
         // Meters the app can't show, such as 3/10 or no meter at all. The bars still play.
         size_t SkippedMeters{ 0 };
 
-        // Lyrics of other verses, or of parts other than the one that sings.
+        // Lyrics of other verses, or of parts other than the one that sings, that didn't come in as
+        // another language's words.
         size_t LyricsLeftOut{ 0 };
 
         // The score plays longer than an import takes, so its end is left out.
@@ -103,7 +107,7 @@ namespace midisequencer
 
         bool Any() const noexcept
         {
-            return GraceNotes + CueNotes + RoundedMicrotones + NotesOutOfRange + NotesOverLimit + PartsOverLimit +
+            return GraceNotes + CueNotes + RoundedMicrotones + NotesOutOfRange + NotesOverLimit + PartsOverLimit + TagsOverLimit +
                 JumpsSkipped + ApproximatedChords + SkippedChords + ChangedKeys + SkippedMeters + LyricsLeftOut > 0 || CutShort;
         }
     };
@@ -116,12 +120,16 @@ namespace midisequencer
         std::vector<TempoPoint> Tempo{};
         std::vector<MeterChange> Meter{};
 
-        // One track and one clip for each part that plays a note. A track's name is the part's,
-        // or empty when the part has none. Each clip is placed at the start of its track.
+        // Rehearsal marks from the score. Words above a part go in that track's Tags instead.
+        std::vector<Tag> Tags{};
+
+        // One track and one clip for each part that plays a note. A part with only track tags
+        // keeps a track but no clip. Each clip is placed at the start of its track.
         std::vector<Track> Tracks{};
         std::vector<Clip> Clips{};
 
-        // From the part with the most lyrics, placed on its track.
+        // From the part with the most lyrics, placed on its track. Lines in another language
+        // become more streams, each sung by its own part.
         std::optional<LyricsTrack> Lyrics{};
 
         // Keys and chord symbols, for the Key and chords row.
@@ -143,6 +151,10 @@ namespace midisequencer
     // name. fileName goes on each clip as where it came from.
     ImportedMusicXml ImportMusicXml(_In_ std::span<uint8_t const> file, _In_ std::wstring const& fileName);
     ImportedMusicXml ImportMusicXmlFile(_In_ std::filesystem::path const& path);
+
+    // Adds the prepared tracks, their clips and the song tags. The caller keeps the track tree
+    // change after assigning placement ids, in the same undo step as the clips and tags.
+    void AppendMusicXmlParts(_Inout_ Sequence& song, _Inout_ ImportedMusicXml& score, _Inout_ ChangeList& changes);
 
     // The score inside a compressed file: the first one META-INF/container.xml names, or with no
     // container, the only .musicxml or .xml file outside META-INF.

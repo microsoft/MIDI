@@ -431,7 +431,8 @@ namespace midisequencer
                 auto const selectedStep = m_selectedLane == 0 ? static_cast<int32_t>(m_selectedStep) : -1;
 
                 auto top = RowTop(0);
-                DrawLaneHeader(ds, top, LaneHeight, m_color, std::wstring{ m_strings.NoteRow }, std::wstring{ m_strings.NoteRowHint }, nullptr);
+                DrawLaneHeader(ds, top, LaneHeight, m_color, std::wstring{ m_strings.NoteRow },
+                    std::wstring{ m_playedLabels.empty() ? m_strings.NoteRowHint : m_strings.PlayedRowHint }, nullptr);
 
                 auto cells = CellsLayer(ds);
 
@@ -440,6 +441,11 @@ namespace midisequencer
                     auto const step = column < laneSteps ? FindStep(lane, column) : nullptr;
                     DrawCell(ds, ColumnX(column), top, m_cellWidth, LaneHeight, step, column >= laneSteps, selectedStep == column, playing == column,
                         step != nullptr ? ShortNoteName(step->Note) : std::wstring{});
+                    if (auto const played = PlayedLabel(column); step && !played.empty())
+                    {
+                        ds.DrawText(winrt::hstring{ played }, ColumnX(column) + 3.0f, top + 16.0f, m_cellWidth - 5.0f,
+                            14.0f, colors.Light ? FromRgb(0x1A1A1A) : Rgba(255, 255, 255), m_badgeText);
+                    }
                 }
 
                 cells.Close();
@@ -697,6 +703,13 @@ namespace midisequencer
             // Along the bottom, ratchet repeats where they play; bottom left, grace hits; and a
             // mark where a nudge moves the step.
             DrawTimingMarks(ds, x, y, w, h, *step, selected, ink);
+
+            // Bottom right: a small square when the step locks a controller value.
+            if (step->LockCount > 0)
+            {
+                auto const lockY = y + h - (step->Ratchet > 1 ? 13.0f : 8.0f);
+                ds.FillRectangle(x + w - 8.0f, lockY - 2.0f, 4.0f, 4.0f, ink);
+            }
         }
 
         if (playing)

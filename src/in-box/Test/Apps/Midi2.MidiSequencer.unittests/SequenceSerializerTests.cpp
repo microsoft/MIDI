@@ -9,7 +9,12 @@
 #include "SequenceTestData.h"
 
 #include "SequenceEdits.h"
+#include "SequencePattern.h"
+#include "SequencePatternLocks.h"
 #include "SequenceSerializer.h"
+#include "SequencePack.h"
+#include "MidiAppFileIo.h"
+#include "ZipArchive.h"
 
 #include <windows.h>
 
@@ -280,21 +285,244 @@ void SequenceSerializerTests::EventLanesNeedTheirOwnFileVersion()
     VERIFY_IS_TRUE(result.FromNewerVersion);
 }
 
-void SequenceSerializerTests::ANewerFormatIsRecognizedFromItsFirstBytes()
+void SequenceSerializerTests::StepLocksNeedTheirOwnFileVersion()
+{
+    SequenceReadResult result{};
+
+    Sequence song{};
+    song.Tempo = { TempoPoint{ 0, 120.0, false } };
+
+    Clip clip{};
+    clip.Id = L"c-p";
+    clip.Kind = ClipKind::Pattern;
+    clip.Name = L"Beat";
+    clip.Length = TicksPerQuarterNote * 4;
+    clip.Pattern = MakeDrumPattern();
+    clip.Pattern->Lanes[0].Steps.resize(2);
+    clip.Pattern->Lanes[0].Steps[0].Index = 0;
+    clip.Pattern->Lanes[0].Steps[1].Index = 4;
+    song.Clips = { clip };
+
+    Track track{};
+    track.Id = L"t-1";
+    track.Name = L"Drums";
+    track.Timeline = { Placement{ L"c-p", 0, clip.Length } };
+    song.Tracks = { track };
+    NormalizeSequence(song);
+
+    // A pattern without locks is written exactly as before, at version 1.
+    auto const plain = WriteSequenceJson(song);
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(song));
+    VERIFY_IS_TRUE(Contains(plain, L"\"fileVersion\": 1"));
+    VERIFY_IS_FALSE(Contains(plain, L"\"locks\""));
+    VERIFY_IS_FALSE(Contains(plain, L"\"lockRestores\""));
+
+    // A lock needs version 6, and only the step with it changes.
+    auto& step = song.Clips[0].Pattern->Lanes[0].Steps[0];
+    VERIFY_IS_TRUE(SetStepLock(step, StepLock{ LaneTarget::Controller, 74, 0x40000000 }));
+    VERIFY_IS_TRUE(SetStepLock(step, StepLock{ LaneTarget::Controller, 71, 0x50000000 }));
+    VERIFY_IS_TRUE(SetStepLock(step, StepLock{ LaneTarget::Registered, 3, 0x12345678 }));
+    VERIFY_IS_TRUE(SetStepLock(step, StepLock{ LaneTarget::Assignable, 9, 0x01020304 }));
+    VERIFY_IS_FALSE(SetStepLock(step, StepLock{ LaneTarget::Controller, 1, 1 }));
+    VERIFY_IS_FALSE(SetStepLock(step, StepLock{ LaneTarget::PitchBend, 0, 1 }));
+    SetLockRestore(*song.Clips[0].Pattern, 74, 0x20000000);
+
+    VERIFY_ARE_EQUAL(PatternStepLocksFileVersion, MinimumFileVersion(song));
+    VERIFY_ARE_EQUAL(uint32_t{ 6 }, PatternStepLocksFileVersion);
+
+    auto const written = WriteSequenceJson(song);
+    VERIFY_IS_TRUE(Contains(written, L"\"fileVersion\": 6"));
+    VERIFY_IS_TRUE(Contains(written, L"[\"controller\", 74, 1073741824]"));
+    VERIFY_IS_TRUE(Contains(written, L"[\"perNoteRegistered\", 3, 305419896]"));
+    VERIFY_IS_TRUE(Contains(written, L"[\"perNoteAssignable\", 9, 16909060]"));
+    VERIFY_IS_TRUE(Contains(written, L"\"lockRestores\""));
+
+    // It comes back as it went out.
+    auto const again = ReadOrFail(written, &result);
+    VERIFY_IS_FALSE(result.FromNewerVersion);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, result.SkippedItems);
+    VERIFY_IS_TRUE(again.Clips[0].Pattern->Lanes[0].Steps == song.Clips[0].Pattern->Lanes[0].Steps);
+    VERIFY_IS_TRUE(again.Clips[0].Pattern->LockRestores == song.Clips[0].Pattern->LockRestores);
+    VERIFY_ARE_EQUAL(written, WriteSequenceJson(again));
+
+    // A lock this build can't read, or past the most a step keeps, is skipped and counted.
+    auto damaged = written;
+    std::wstring const first{ L"[\"controller\", 74, 1073741824]" };
+    damaged.replace(damaged.find(first), first.size(), first + L", [\"controller\", 1, 5], [\"futureTarget\", 2, 5], [\"controller\", 300, 5]");
+
+    auto const read = ReadOrFail(damaged, &result);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, result.SkippedItems);
+
+    auto const& locked = read.Clips[0].Pattern->Lanes[0].Steps[0];
+    VERIFY_ARE_EQUAL(uint8_t{ 4 }, locked.LockCount);
+    VERIFY_IS_NOT_NULL(FindStepLock(locked, LaneTarget::Controller, 1));
+    VERIFY_IS_NULL(FindStepLock(locked, LaneTarget::Assignable, 9));
+
+    // A "Restore to" value alone still needs 6. Without either, the file is as it was.
+    auto restoreOnly = song;
+    restoreOnly.Clips[0].Pattern->Lanes[0].Steps[0].Locks = {};
+    restoreOnly.Clips[0].Pattern->Lanes[0].Steps[0].LockCount = 0;
+    VERIFY_ARE_EQUAL(PatternStepLocksFileVersion, MinimumFileVersion(restoreOnly));
+
+    VERIFY_IS_TRUE(RemoveStepLock(step, LaneTarget::Controller, 74));
+    VERIFY_IS_TRUE(RemoveStepLock(step, LaneTarget::Controller, 71));
+    VERIFY_IS_TRUE(RemoveStepLock(step, LaneTarget::Registered, 3));
+    VERIFY_IS_TRUE(RemoveStepLock(step, LaneTarget::Assignable, 9));
+    SetLockRestore(*song.Clips[0].Pattern, 74, DefaultLockRestore(74));
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(song));
+    VERIFY_ARE_EQUAL(plain, WriteSequenceJson(song));
+}
+
+void SequenceSerializerTests::LyricStreamsNeedTheirOwnFileVersion()
+{
+    // One set of words stays at version 1, so an older build still reads it.
+    Sequence song{};
+    song.Lyrics = LyricsTrack{ L"en", {}, { Lyric{ 0, L"sky", LyricEnd::Word } }, nullptr };
+    song.Lyrics->Id = L"ly-main";
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(song));
+    VERIFY_IS_TRUE(Contains(WriteSequenceJson(song), L"\"fileVersion\": 1"));
+
+    // A name for the main words needs version 4, and so does another set of words.
+    song.Lyrics->Name = L"English";
+    VERIFY_ARE_EQUAL(LyricStreamsFileVersion, MinimumFileVersion(song));
+    VERIFY_IS_TRUE(Contains(WriteSequenceJson(song), L"\"fileVersion\": 4"));
+
+    song.Lyrics->Name.clear();
+    LyricStream spanish{};
+    spanish.Id = L"ly-es";
+    spanish.Language = L"es";
+    spanish.Syllables = { Lyric{ 0, L"cielo", LyricEnd::Word } };
+    song.Lyrics->Streams.push_back(spanish);
+    VERIFY_ARE_EQUAL(LyricStreamsFileVersion, MinimumFileVersion(song));
+
+    auto const written = WriteSequenceJson(song);
+    VERIFY_IS_TRUE(Contains(written, L"\"fileVersion\": 4"));
+    VERIFY_IS_TRUE(Contains(written, L"\"streams\""));
+    VERIFY_ARE_EQUAL(written, WriteSequenceJson(ReadOrFail(written)));
+
+    // Taking the other words away goes back to version 1.
+    song.Lyrics->Streams.clear();
+    VERIFY_ARE_EQUAL(BaseFileVersion, MinimumFileVersion(song));
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(song));
+}
+
+void SequenceSerializerTests::TrackScriptConversionKeepsTheOriginalAndRoundTripsExactBytes()
+{
+    ScratchFolder folder;
+    auto const path = folder.Path(L"Keys.midisequence");
+    Sequence song{};
+    song.Tracks.emplace_back().IsFolder = true;
+    song.Tracks.front().Id = L"folder";
+    auto& track = song.Tracks.front().Children.emplace_back();
+    track.Id = L"../../keys:1";
+    bool converted{};
+    VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(song), converted));
+    VERIFY_IS_FALSE(converted);
+    auto const original = midiapp::ReadFileBytes(path, 1024 * 1024);
+    VERIFY_IS_TRUE(original.Succeeded());
+    VERIFY_IS_FALSE(SaveSequenceFile(path, SequenceFileSnapshot{ "replacement", {} }, converted, path));
+    VERIFY_IS_TRUE(midiapp::ReadFileBytes(path, 1024 * 1024).Bytes == original.Bytes);
+    VERIFY_IS_TRUE(SaveSequenceFile(folder.Path(L"Copy.midisequence"), SnapshotSequenceFile(song), converted, path));
+    auto const bytes = std::make_shared<std::string const>("\xEF\xBB\xBF// keys\r\nfunction onMessage(m){ forward(m); }\r\n");
+    auto& script = track.Script.emplace();
+    script.Bytes = bytes;
+    script.Enabled = false;
+    script.PassThroughOnError = true;
+    VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(song), converted));
+    VERIFY_IS_TRUE(converted);
+    auto const earlier = std::filesystem::directory_iterator(folder.Path(L"Earlier versions"));
+    VERIFY_IS_TRUE(earlier != std::filesystem::directory_iterator{});
+    VERIFY_IS_TRUE(midiapp::ReadFileBytes(earlier->path().c_str(), 1024 * 1024).Bytes == original.Bytes);
+    auto packed = midiapp::ReadFileBytes(path, 1024 * 1024);
+    VERIFY_IS_TRUE(midiapp::StartsWithZipSignature(packed.Bytes));
+    Sequence again{};
+    VERIFY_IS_TRUE(ReadSequenceBytes(packed.Bytes, again).Succeeded());
+    auto const& attachment = again.Tracks.at(0).Children.at(0).Script;
+    VERIFY_IS_TRUE(attachment && attachment->Bytes && *attachment->Bytes == *bytes);
+    VERIFY_IS_FALSE(attachment->Enabled);
+    VERIFY_IS_TRUE(attachment->PassThroughOnError);
+    VERIFY_IS_FALSE(attachment->ChangedOutside);
+    VERIFY_ARE_EQUAL(TrackScriptFileVersion, again.FileVersion);
+    VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(again), converted));
+    VERIFY_IS_FALSE(converted);
+    VERIFY_IS_TRUE(midiapp::ReadFileBytes(path, 1024 * 1024).Bytes == packed.Bytes);
+    again.Tracks.at(0).Children.at(0).Script.reset();
+    VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(again), converted));
+    VERIFY_IS_FALSE(midiapp::FileStartsWithZipSignature(path));
+    VERIFY_IS_TRUE(ReadSequenceFile(path, 1024 * 1024, again)->Succeeded());
+    VERIFY_ARE_EQUAL(BaseFileVersion, again.FileVersion);
+}
+
+namespace
+{
+    std::vector<midiapp::ZipEntry> StoredSongEntries()
+    {
+        ScratchFolder folder;
+        auto path = folder.Path(L"Demo.midisequence");
+        Sequence song{};
+        auto& track = song.Tracks.emplace_back();
+        track.Id = L"keys";
+        track.Script.emplace().Bytes = std::make_shared<std::string const>("function onMessage(m){ forward(m); }\r\n");
+        bool converted{};
+        VERIFY_IS_TRUE(SaveSequenceFile(path, SnapshotSequenceFile(song), converted));
+        auto file = midiapp::ReadFileBytes(path, 1024 * 1024);
+        std::vector<midiapp::ZipEntry> entries;
+        VERIFY_IS_TRUE(midiapp::ReadStoredZip(file.Bytes, 16, entries) == midiapp::ZipStatus::Read);
+        return entries;
+    }
+}
+
+void SequenceSerializerTests::RecompressedSongNeedsConsentAndReviewsEvenUnchangedScripts()
+{
+    auto entries = StoredSongEntries();
+    auto bytes = midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate);
+    Sequence song{};
+    auto pending = ReadSequenceBytes(bytes, song);
+    VERIFY_IS_TRUE(pending.Status == SequenceReadStatus::NeedsPackRecovery && song.Tracks.empty());
+    bytes.clear(); // The decision belongs to the snapshot, not to the file at the path now.
+    VERIFY_IS_TRUE(RecoverSequencePack(pending, song).Succeeded());
+    auto const& attachment = song.Tracks.at(0).Script;
+    VERIFY_IS_TRUE(attachment && attachment->ChangedOutside);
+    VERIFY_IS_TRUE(*attachment->Bytes == "function onMessage(m){ forward(m); }\r\n");
+    for (auto& entry : entries) { if (entry.Name.ends_with(L".js")) { entry.Bytes = { '/', '/', 'x' }; } }
+    pending = ReadSequenceBytes(midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate), song);
+    VERIFY_IS_TRUE(RecoverSequencePack(pending, song).Succeeded());
+    VERIFY_IS_TRUE(song.Tracks.at(0).Script->ChangedOutside && *song.Tracks.at(0).Script->Bytes == "//x");
+}
+
+void SequenceSerializerTests::RecompressedSongRejectsUnlistedOversizedAndDamagedEntries()
+{
+    auto entries = StoredSongEntries();
+    Sequence song{};
+    auto inspect = [&] { return ReadSequenceBytes(midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate), song); };
+    entries.push_back({ L"other.js", { 'x' } });
+    auto pending = inspect();
+    VERIFY_IS_TRUE(pending.Status == SequenceReadStatus::NeedsPackRecovery);
+    VERIFY_IS_TRUE(RecoverSequencePack(pending, song).Status == SequenceReadStatus::DamagedPack && song.Tracks.empty());
+    entries.back().Name = L"scripts/large.js";
+    entries.back().Bytes.resize(256 * 1024 + 1);
+    VERIFY_IS_TRUE(inspect().Status == SequenceReadStatus::TooLarge);
+    entries.pop_back();
+    auto bytes = midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate);
+    bytes.at(14) ^= 1; // Local CRC no longer matches the directory.
+    VERIFY_IS_TRUE(ReadSequenceBytes(bytes, song).Status == SequenceReadStatus::DamagedPack);
+}
+
+void SequenceSerializerTests::ADamagedPackIsRecognizedFromItsFirstBytes()
 {
     Sequence sequence{};
     sequence.Name = L"Left over";
 
-    // Only the four bytes matter, whatever follows them.
+    // The four bytes select the pack reader, not the JSON reader.
     auto const result = ReadSequenceBytes(ZipBytes(64), sequence);
 
-    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(result.Status));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::DamagedPack), static_cast<int>(result.Status));
     VERIFY_IS_FALSE(result.Succeeded());
     VERIFY_IS_TRUE(sequence.Name.empty());
     VERIFY_ARE_EQUAL(WriteSequenceJson(Sequence{}), WriteSequenceJson(sequence));
 
     sequence.Name = L"Left over";
-    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(ReadSequenceBytes(ZipBytes(4), sequence).Status));
+    VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::DamagedPack), static_cast<int>(ReadSequenceBytes(ZipBytes(4), sequence).Status));
     VERIFY_IS_TRUE(sequence.Name.empty());
 
     // Near misses are only text that isn't JSON: three bytes, a zip with no files in it, and a
@@ -376,7 +604,7 @@ void SequenceSerializerTests::AFileIsReadFromItsPath()
         auto const newer = ReadSequenceFile(folder.Path(L"Newer.midisequence"), limit, sequence);
 
         VERIFY_IS_TRUE(newer.has_value());
-        VERIFY_ARE_EQUAL(static_cast<int>(SequenceReadStatus::NewerFormat), static_cast<int>(newer->Status));
+        VERIFY_ARE_EQUAL(static_cast<int>(limit == room ? SequenceReadStatus::DamagedPack : SequenceReadStatus::TooLarge), static_cast<int>(newer->Status));
         VERIFY_IS_TRUE(sequence.Name.empty());
     }
 

@@ -12,12 +12,25 @@
 class CMidi2RtpMidiEndpointManager :
     public Microsoft::WRL::RuntimeClass<
         Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
-        IMidiEndpointManager>,
+        IMidiEndpointManager,
+        IMidiSystemPowerEventSink>,
     public RtpMidiNode::IListener
 {
 public:
     STDMETHOD(Initialize)(_In_ IMidiDeviceManager* midiDeviceManager, _In_ IMidiEndpointProtocolManager* midiEndpointProtocolManager);
     STDMETHOD(Shutdown)();
+
+    // Sleep, hibernate and resume. In Midi2.RtpMidiEndpointManagerPower.cpp.
+    STDMETHOD(OnSystemPowerEvent)(
+        _In_ MidiSystemPowerEvent powerEvent,
+        _In_ MidiSystemPowerEventFlags flags,
+        _In_ UINT64 sequence,
+        _In_ UINT64 sleepDurationTicks,
+        _In_ UINT32 deadlineMilliseconds) override;
+
+    // True from the moment the PC starts to sleep until its hosts and clients have been put back
+    // after it wakes. The worker starts nothing meanwhile.
+    bool IsSuspendedForSystemPower() const noexcept { return m_systemPowerSuspended.load(); }
 
     bool IsInitialized() const noexcept { return m_initialized.load(); }
 
@@ -251,5 +264,47 @@ private:
     // Tells the notifications app when a host starts or stops waiting for its adapter
     RtpMidiNotificationSignal m_notificationSignal;
 
+    // Sleep and resume. midisrv calls OnSystemPowerEvent on its own threads and waits only a short
+    // time on a suspend, so the work is done by m_systemPowerThread, one request at a time.
+    void SystemPowerWorker(_In_ std::stop_token stopToken) noexcept;
+    HRESULT EnsureSystemPowerWorker();
+    void StopSystemPowerWorker() noexcept;
+
+    // Stops every running host and client node, which says goodbye (BY) on each of their
+    // connections, withdraws each host's advertisement and removes the connections' endpoints. A
+    // client entry which was connected goes back to pending, so it is invited again on resume.
+    void StopNodesForSystemPower();
+
+    // Waits for a network, then lets the worker start the hosts again and invite the client
+    // entries again. False when a new suspend or a stop cut it short.
+    bool RestoreAfterSystemPower(_In_ std::stop_token const& stopToken);
+
+    // Hosts and clients still waiting to try again do so now
+    void RetryAfterSystemPower();
+
+    bool WaitForUsableNetwork(_In_ std::stop_token const& stopToken, _In_ uint32_t const timeoutMilliseconds);
+    bool SystemPowerWorkInterrupted(_In_ std::stop_token const& stopToken);
+
+    std::atomic<bool> m_systemPowerSuspended{ false };
+
+    // Everything below is guarded by m_systemPowerLock
+    std::mutex m_systemPowerLock;
+    std::condition_variable_any m_systemPowerWorkChanged;
+    std::condition_variable m_systemPowerSuspendDone;
+    bool m_systemPowerWorkerStopped{ false };
+    bool m_systemPowerSuspendRequested{ false };
+    bool m_systemPowerRestoreRequested{ false };
+    bool m_systemPowerRestoreRunning{ false };
+    bool m_systemPowerRetryRequested{ false };
+    uint64_t m_systemPowerSuspendGeneration{ 0 };
+    uint64_t m_systemPowerSuspendDoneGeneration{ 0 };
+    std::optional<uint64_t> m_systemPowerLastResumedSequence{ };
+
+    // Client entries the suspend took down while connected. Guarded by m_runtimeLock.
+    std::vector<GUID> m_clientsDisconnectedForSystemPower;
+
     std::jthread m_worker;
+
+    // Joined before the worker, whose wakeups it uses
+    std::jthread m_systemPowerThread;
 };

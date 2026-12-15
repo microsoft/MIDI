@@ -136,7 +136,7 @@ namespace winrt::midisequencer::implementation
         {
             return a.Mode == b.Mode && a.StepCount == b.StepCount && a.StepTicks == b.StepTicks && a.Swing == b.Swing &&
                 a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && seq::SamePatternTiming(a, b) && seq::SamePatternDynamics(a, b) &&
-                seq::SamePatternSlide(a, b) && seq::SamePatternEvents(a, b) && SameSteps(a.Lanes, b.Lanes);
+                seq::SamePatternSlide(a, b) && seq::SamePatternEvents(a, b) && a.LockRestores == b.LockRestores && SameSteps(a.Lanes, b.Lanes);
         }
 
         controls::TextBlock SmallText(winrt::hstring const& text, media::Brush const& brush)
@@ -173,6 +173,7 @@ namespace winrt::midisequencer::implementation
             strings.AddLane = res::GetString(L"PatternAddLane");
             strings.NoteRow = res::GetString(L"PatternNoteRow");
             strings.NoteRowHint = res::GetString(L"PatternNoteRowHint");
+            strings.PlayedRowHint = res::GetString(L"PatternPlayedRowHint");
             strings.AccentRow = res::GetString(L"PatternAccentRow");
             strings.SlideRow = res::GetString(L"PatternSlideRow");
             strings.MuteLetter = res::GetString(L"PatternMuteLetter");
@@ -382,6 +383,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            m_patternPlayedText = nullptr;
             auto const body = Widgets().NoteInspectorBody;
             body.Children().Clear();
 
@@ -466,6 +468,13 @@ namespace winrt::midisequencer::implementation
             if (step == nullptr)
             {
                 return;
+            }
+
+            if (melodic && clip->FollowKey)
+            {
+                m_patternPlayedText = SmallText({}, secondary);
+                section(m_patternPlayedText, 2);
+                UpdatePatternPlayedText();
             }
 
             // A number box that changes the selected step when it's committed.
@@ -652,6 +661,9 @@ namespace winrt::midisequencer::implementation
 
                 section(slide, 10);
             }
+
+            // Controller values for this step only.
+            AddStepLockSettings(pattern, *step, section, stepEdit);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected step.")
     }

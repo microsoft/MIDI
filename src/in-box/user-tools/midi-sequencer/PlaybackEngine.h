@@ -17,7 +17,8 @@
 // Threading: the UI thread calls Play, Stop, SetSequence and the setters. The engine's own thread
 // calls Sweep. One lock guards the engine's state. While it's held, the engine calls into the app
 // only through IEngineOutput::Send and the destination lookup, and neither may call back into the
-// engine.
+// engine. Each time the lock is let go, the engine calls IEngineOutput::Flush, so the messages it
+// sent while holding it leave together.
 
 #include <sal.h>
 
@@ -59,12 +60,44 @@ namespace midisequencer
     public:
         virtual ~IEngineOutput() = default;
 
-        // The group and channel are already in the words. A timestamp of 0 means now.
+        // The group and channel are already in the words. A timestamp of 0 means now. The output
+        // may keep a message until Flush, so it can send several at once, but it keeps their order.
         virtual void Send(
             _In_ EndpointRef const& endpoint,
             _In_ uint64_t timestamp,
             _In_reads_(wordCount) uint32_t const* words,
             _In_ uint8_t wordCount) noexcept = 0;
+
+        // Sends whatever Send kept. The engine calls it after it lets go of its lock, never while
+        // holding it.
+        virtual void Flush() noexcept {}
+    };
+
+    // The engine's lock. Letting go of it flushes the output, so everything sent while it was held
+    // leaves together, and nothing is left waiting. It works with std::scoped_lock.
+    class EngineLock final
+    {
+    public:
+        explicit EngineLock(_In_ IEngineOutput& output) noexcept :
+            m_output(output)
+        {
+        }
+
+        EngineLock(EngineLock const&) = delete;
+        EngineLock& operator=(EngineLock const&) = delete;
+
+        void lock() { m_mutex.lock(); }
+        bool try_lock() { return m_mutex.try_lock(); }
+
+        void unlock() noexcept
+        {
+            m_mutex.unlock();
+            m_output.Flush();
+        }
+
+    private:
+        std::mutex m_mutex{};
+        IEngineOutput& m_output;
     };
 
     struct EngineClock
@@ -139,6 +172,10 @@ namespace midisequencer
         bool LoopEnabled{ false };
         int64_t LoopStart{ 0 };
         int64_t LoopEnd{ 0 };
+
+        // While following another device's clock: when its pulses stop coming, keep playing at
+        // the last tempo they set instead of stopping. Its Stop still stops playback.
+        bool FollowKeepsPlaying{ false };
     };
 
     struct EngineCounters
@@ -332,7 +369,7 @@ namespace midisequencer
         // Following another device's clock. While it's on, the app hands over what that device
         // sends, with the time each message arrived: its pulses set the tempo, and its Start,
         // Continue, Stop and song position run the transport. Play does nothing then, the loop is
-        // off, and playback stops when the pulses stop coming.
+        // off, and playback stops when the pulses stop coming, unless FollowKeepsPlaying is set.
         void SetFollowing(_In_ bool following);
         bool IsFollowing() const;
         void FollowPulse(_In_ uint64_t timestamp);
@@ -343,6 +380,10 @@ namespace midisequencer
 
         // The tempo of the clock being followed, or 0 while it isn't sending.
         double FollowedBeatsPerMinute() const;
+
+        // The tempo playback keeps to after the followed clock stopped coming, or 0 while it
+        // isn't doing that.
+        double KeptBeatsPerMinute() const;
 
         // Keys played on the source of a track, for an arpeggiator on it that plays what's held.
         // Any thread. Stopping playback ends what was latched.
@@ -717,7 +758,8 @@ namespace midisequencer
         IEngineOutput& m_output;
         EngineClock m_clock{};
 
-        mutable std::mutex m_lock{};
+        // After m_output, which it flushes.
+        mutable EngineLock m_lock{ m_output };
 
         std::shared_ptr<Sequence const> m_sequence{};
         TempoMap m_tempo{};
@@ -839,6 +881,12 @@ namespace midisequencer
 
         // Whether a pulse has placed the music since Start, Continue or a song position.
         bool m_followAnchored{ false };
+
+        // With FollowKeepsPlaying: the next pulse is late, so planning isn't held back to it
+        // (until a pulse comes), and the pulses have stopped coming, so playback keeps the pace
+        // they last set (until one comes again, or Stop).
+        bool m_followFreeRunning{ false };
+        bool m_followKeepingOn{ false };
 
         EngineCounters m_counters{};
 

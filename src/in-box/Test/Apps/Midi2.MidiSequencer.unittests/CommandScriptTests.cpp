@@ -5,8 +5,11 @@
 #define INLINE_TEST_METHOD_MARKUP
 #include <WexTestClass.h>
 #include <winrt/base.h>
+#include <winrt/Windows.Data.Json.h>
 #include "CommandRegistry.h"
 #include "CommandScript.h"
+#include "McpProtocol.h"
+#include "SequencerAutomation.h"
 
 using namespace commandkit;
 using namespace midi::scripting;
@@ -75,6 +78,52 @@ public:
         TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
         TEST_CLASS_PROPERTY(L"ThreadingModel", L"MTA")
     END_TEST_CLASS()
+
+    TEST_METHOD(ScriptAndApprovedMcpClientCanReadTheSameSong)
+    {
+        namespace seq = midisequencer;
+        using winrt::Windows::Data::Json::JsonObject;
+        seq::SequenceInspection song{ .Document = 17, .Version = 9007199254740993ull,
+            .Name = L"Song \u266a", .SelectedTrack = L"bass" };
+        auto const text = [](std::wstring_view key) { return std::wstring{ key }; };
+        auto const target = [&] { return std::to_wstring(song.Document); };
+        CommandRegistry registry;
+        VERIFY_IS_TRUE(seq::RegisterSequenceInspection(registry, [&] { return song; }, text));
+
+        CommandScript script{ registry, seq::MakeRequestPolicy(seq::RequestLevel::Play, target, text), target(), LR"(
+            const reply = yield midi.run("sequence.inspect");
+            const song = reply.steps[0].result;
+            return [song.name, song.documentVersion, song.selection.trackId].join("|");
+        )" };
+        VERIFY_IS_TRUE(Finish(script) == ScriptState::Done);
+        VERIFY_ARE_EQUAL(std::wstring{ L"sequence.inspect\nSong \u266a|9007199254740993|bass\n" }, script.Output());
+
+        uint64_t prompt{};
+        auto consent = std::make_shared<mcp::ConsentStore>(
+            [&](uint64_t token, auto const&) { prompt = token; }, [](auto const&) {});
+        consent->SetEnabled(true);
+        mcp::ServerOptions options;
+        options.name = L"midi-sequencer";
+        options.version = L"test";
+        options.target = target;
+        options.policy = [&] { return seq::MakeMcpRequestPolicy(target,
+            [&] { return seq::CommandContext{ .Document = song.Document }; }, text); };
+        std::wstring reply;
+        mcp::Session client{ registry, consent, options, L"test-bridge",
+            [&](std::wstring result) { reply = std::move(result); } };
+        client.Receive(LR"({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"sequence.inspect","_meta":{
+            "com.microsoft.commandkit/target":"17","io.modelcontextprotocol/protocolVersion":"2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"}}}})");
+        VERIFY_IS_TRUE(consent->Pending(prompt));
+        VERIFY_IS_TRUE(reply.empty());
+        consent->Resolve(prompt, true);
+        auto const result = JsonObject::Parse(reply).GetNamedObject(L"result").GetNamedObject(L"structuredContent");
+        VERIFY_IS_TRUE(result.GetNamedString(L"status") == L"done");
+        auto const value = result.GetNamedArray(L"steps").GetObjectAt(0).GetNamedObject(L"result");
+        VERIFY_ARE_EQUAL(song.Name, std::wstring{ value.GetNamedString(L"name") });
+        VERIFY_ARE_EQUAL(std::to_wstring(song.Version), std::wstring{ value.GetNamedString(L"documentVersion") });
+        VERIFY_ARE_EQUAL(song.SelectedTrack, std::wstring{ value.GetNamedObject(L"selection").GetNamedString(L"trackId") });
+    }
 
     TEST_METHOD(CommandsUseTypedRequestsAndOwnTheirUndo)
     {

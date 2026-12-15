@@ -678,6 +678,8 @@ namespace winrt::midisequencer::implementation
             }
         }, !lane->Points.empty());
 
+        AddLaneShapeItems(menu, trackId, laneId);
+
         // A clip's lanes show while it's open in the editor; only a track's can be hidden.
         if (onTrack)
         {
@@ -1392,8 +1394,21 @@ namespace winrt::midisequencer::implementation
         drag.LanesBefore = track->Lanes;
 
         auto const hitPoint = pencil ? SIZE_MAX : HitTestLanePoint(*lane, top, height, position);
+        auto const line = pencil && (args.KeyModifiers() & VirtualKeyModifiers::Shift) == VirtualKeyModifiers::Shift;
 
-        if (pencil)
+        if (line)
+        {
+            // Ctrl+Shift+drag draws a line or a curve from here, in the shape picked on the lane's menu.
+            drag.What = PointDrag::Kind::Line;
+            drag.LineTick = seq::SnapTick(TickAtLaneX(position.X), SnapGrid());
+            drag.LineValue = seq::LaneValueAtY(position.Y, top, height);
+
+            if (auto const interval = m_directory->Lookup(track->Destination.Endpoint, track->Destination.Group).AutomationIntervalMilliseconds; interval > 0)
+            {
+                drag.LineDeviceStep = seq::LaneStepTicks(seq::FastestTempo(m_doc.Tempo), interval);
+            }
+        }
+        else if (pencil)
         {
             drag.What = PointDrag::Kind::Pencil;
             drag.Moved = true;
@@ -1570,6 +1585,26 @@ namespace winrt::midisequencer::implementation
             value = seq::ScaleUp(seq::ScaleDown(value, 32, 7), 7, 32);
         }
 
+        if (m_pointDrag.What == PointDrag::Kind::Line)
+        {
+            // Each move draws the line again over the lane as it was before the drag.
+            auto const before = std::find_if(m_pointDrag.LanesBefore.begin(), m_pointDrag.LanesBefore.end(),
+                [this](seq::AutomationLane const& candidate) { return candidate.Id == m_pointDrag.LaneId; });
+
+            if (before == m_pointDrag.LanesBefore.end())
+            {
+                return;
+            }
+
+            auto const tick = seq::SnapTick(TickAtLaneX(position.X), SnapGrid());
+            auto const spacing = seq::LaneShapeSpacingTicks(std::abs(tick - m_pointDrag.LineTick), m_pointDrag.LineDeviceStep);
+
+            lane->Points = before->Points;
+            seq::ApplyLaneLine(*lane, m_laneLineShape, m_pointDrag.LineTick, m_pointDrag.LineValue, tick, value, spacing);
+            InvalidateArrange();
+            return;
+        }
+
         if (m_pointDrag.What == PointDrag::Kind::LanePoint)
         {
             seq::MoveLanePoint(*lane, m_pointDrag.Point, seq::SnapTick(TickAtLaneX(position.X), SnapGrid()), keepValue ? m_pointDrag.StartValue : value);
@@ -1658,7 +1693,8 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeTrackLanesChange(drag.TrackId, std::move(drag.LanesBefore), track->Lanes));
-            Commit(std::wstring{ res::GetString(drag.What == PointDrag::Kind::Pencil ? L"UndoDrawAutomation" : L"UndoEditAutomation") }, std::move(changes));
+            Commit(std::wstring{ res::GetString(drag.What == PointDrag::Kind::Line ? L"UndoDrawLine" :
+                (drag.What == PointDrag::Kind::Pencil ? L"UndoDrawAutomation" : L"UndoEditAutomation")) }, std::move(changes));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish an automation edit.")
     }

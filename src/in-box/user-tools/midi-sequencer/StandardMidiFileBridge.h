@@ -44,7 +44,12 @@ namespace midisequencer
         std::vector<Clip> Clips{};
 
         // From lyric events, or the words of a Soft Karaoke file, placed on the track that sings.
+        // The track with the most words gives the main words. Other tracks with different words
+        // become other sets of words, sung by their own track.
         std::optional<LyricsTrack> Lyrics{};
+
+        // Tracks of words left out because the lyrics were full.
+        size_t LyricTracksLeftOut{ 0 };
 
         // From key signature events (FF 59), for the Key and chords row. Keys only: a file has
         // no standard way to hold chords.
@@ -72,9 +77,11 @@ namespace midisequencer
     };
 
     // Format 1: a first track with tempo, meter and the sequence's tags, then one track for each
-    // track, in the order they're drawn. An empty list of track ids means every track.
+    // track, in the order they're drawn. An empty list of track ids means every track. A Standard
+    // MIDI File holds one set of words: lyricStream says which (0 is the main words).
     StandardMidiFileExport ExportStandardMidiFile(
         _In_ Sequence const& sequence,
         _In_ std::vector<std::wstring> const& trackIds,
-        _In_ ClipFileText const& text);
+        _In_ ClipFileText const& text,
+        _In_ size_t lyricStream = 0);
 }

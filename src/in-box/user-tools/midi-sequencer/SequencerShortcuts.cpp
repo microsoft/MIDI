@@ -56,8 +56,23 @@ namespace midisequencer
             { L"Ctrl+E", P::Window, K::Command, L"eventlist.eventList" },
             { L"Ctrl+V", P::Window, K::Command, L"edit.paste" },
 
-            // Home, End, Page Up and Page Down in the track view move the playhead: the timeline
-            // doesn't keep them, so the Everywhere rows above cover them.
+            // The docking library's window keys (DockCommands.cpp). The Stage view leaves them out.
+            { L"F6", P::Window, K::Docking, L"window.nextGroup" },
+            { L"Shift+F6", P::Window, K::Docking, L"window.previousGroup" },
+            { L"Ctrl+Tab", P::Window, K::Docking, L"window.switcher" },
+            { L"Ctrl+Shift+Tab", P::Window, K::Docking, L"window.switcherBack" },
+            { L"Ctrl+Page Down", P::Window, K::Docking, L"window.nextTab" },
+            { L"Ctrl+Page Up", P::Window, K::Docking, L"window.previousTab" },
+            { L"Ctrl+Shift+Page Down", P::Window, K::Docking, L"window.moveTabRight" },
+            { L"Ctrl+Shift+Page Up", P::Window, K::Docking, L"window.moveTabLeft" },
+            { L"Alt+Minus", P::Window, K::Docking, L"window.paneMenu" },
+            { L"Shift+Alt+Minus", P::Window, K::Docking, L"window.groupMenu" },
+            { L"Ctrl+F4", P::Window, K::Docking, L"window.closePane" },
+            { L"Shift+Alt+Enter", P::Window, K::Docking, L"window.fill" },
+
+            // Home and End in the track view move the playhead: the timeline doesn't keep them, so
+            // the Everywhere rows above cover them. Page Up and Page Down do nothing there. Ctrl+Up
+            // and Ctrl+Down work as Up and Down.
             { L"Up", P::TrackView, K::Navigation, L"arrange.moveKeyboardClipRow" },
             { L"Down", P::TrackView, K::Navigation, L"arrange.moveKeyboardClipRow" },
             { L"Left", P::TrackView, K::Navigation, L"arrange.announceKeyboardCursor" },
@@ -74,8 +89,6 @@ namespace midisequencer
             { L"Alt+Right", P::TrackView, K::PaneKey, L"arrange.nudgeClips" },
             { L"Ctrl+Left", P::TrackView, K::PaneKey, L"" },
             { L"Ctrl+Right", P::TrackView, K::PaneKey, L"" },
-            { L"Ctrl+Up", P::TrackView, K::PaneKey, L"" },
-            { L"Ctrl+Down", P::TrackView, K::PaneKey, L"" },
             { L"Ctrl+Plus", P::TrackView, K::PaneKey, L"" },
             { L"Ctrl+Minus", P::TrackView, K::PaneKey, L"" },
             { L"Ctrl+0", P::TrackView, K::PaneKey, L"" },
@@ -131,6 +144,9 @@ namespace midisequencer
             { L"Page Down", P::IntensityAndVariation, K::PaneKey, L"" },
             { L"Home", P::IntensityAndVariation, K::PaneKey, L"" },
             { L"End", P::IntensityAndVariation, K::PaneKey, L"" },
+            { L"Shift+F10", P::IntensityAndVariation, K::PaneKey, L"" },
+            { L"Apps", P::IntensityAndVariation, K::PaneKey, L"" },
+            { L"Esc", P::IntensityAndVariation, K::PaneKey, L"" },
 
             { L"V", P::ClipEditor, K::PaneKey, L"notes.useRollTool" },
             { L"B", P::ClipEditor, K::PaneKey, L"notes.useRollTool" },
@@ -217,6 +233,73 @@ namespace midisequencer
             { L"End", P::StrumLane, K::PaneKey, L"" },
             { L"Enter", P::StrumLane, K::PaneKey, L"" },
             { L"Space", P::StrumLane, K::PaneKey, L"" },
+            { L"Delete", P::StrumLane, K::PaneKey, L"" },
+            { L"Insert", P::StrumLane, K::PaneKey, L"" },
+            { L"Backspace", P::StrumLane, K::PaneKey, L"" },
+            { L"Page Up", P::StrumLane, K::PaneKey, L"" },
+            { L"Page Down", P::StrumLane, K::PaneKey, L"" },
+            { L"Shift+Page Up", P::StrumLane, K::PaneKey, L"" },
+            { L"Shift+Page Down", P::StrumLane, K::PaneKey, L"" },
+            { L"Shift+F10", P::StrumLane, K::Navigation, L"" },
+            { L"Apps", P::StrumLane, K::Navigation, L"" },
+
+            { L"Left", P::StrumCurve, K::PaneKey, L"" },
+            { L"Right", P::StrumCurve, K::PaneKey, L"" },
+            { L"Shift+Left", P::StrumCurve, K::PaneKey, L"" },
+            { L"Shift+Right", P::StrumCurve, K::PaneKey, L"" },
+            { L"Up", P::StrumCurve, K::PaneKey, L"" },
+            { L"Down", P::StrumCurve, K::PaneKey, L"" },
+
+            { L"Left", P::StrumNeck, K::PaneKey, L"" },
+            { L"Right", P::StrumNeck, K::PaneKey, L"" },
+            { L"Up", P::StrumNeck, K::PaneKey, L"" },
+            { L"Down", P::StrumNeck, K::PaneKey, L"" },
+
+            // Enter in the Edit as text box shares its entry with Enter on a step, in both lanes.
+            { L"Left", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Right", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Home", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"End", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Enter", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Space", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Delete", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Insert", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Backspace", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Page Up", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Page Down", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Shift+Page Up", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Shift+Page Down", P::BlockChordsLane, K::PaneKey, L"" },
+            { L"Shift+F10", P::BlockChordsLane, K::Navigation, L"" },
+            { L"Apps", P::BlockChordsLane, K::Navigation, L"" },
+
+            // Enter and Esc are for the Seed box and an L-system's rule boxes.
+            { L"Up", P::Generators, K::Navigation, L"" },
+            { L"Down", P::Generators, K::Navigation, L"" },
+            { L"Left", P::Generators, K::Navigation, L"" },
+            { L"Right", P::Generators, K::Navigation, L"" },
+            { L"Enter", P::Generators, K::Typing, L"" },
+            { L"Esc", P::Generators, K::Typing, L"" },
+            { L"Shift+F10", P::Generators, K::PaneKey, L"" },
+            { L"Apps", P::Generators, K::PaneKey, L"" },
+
+            // A note box, its keyboard picker and its Find a drum box.
+            { L"Up", P::NoteFields, K::Typing, L"" },
+            { L"Down", P::NoteFields, K::Typing, L"" },
+            { L"Page Up", P::NoteFields, K::Typing, L"" },
+            { L"Page Down", P::NoteFields, K::Typing, L"" },
+            { L"Enter", P::NoteFields, K::Typing, L"" },
+            { L"Esc", P::NoteFields, K::Typing, L"" },
+            { L"Left", P::NoteFields, K::Typing, L"" },
+            { L"Right", P::NoteFields, K::Typing, L"" },
+            { L"Space", P::NoteFields, K::Typing, L"" },
+
+            { L"Up", P::MidiMixer, K::PaneKey, L"" },
+            { L"Down", P::MidiMixer, K::PaneKey, L"" },
+            { L"Left", P::MidiMixer, K::PaneKey, L"" },
+            { L"Right", P::MidiMixer, K::PaneKey, L"" },
+
+            { L"Enter", P::TrackSetup, K::Typing, L"" },
+            { L"Esc", P::TrackSetup, K::Typing, L"" },
         };
 
         // The parts that keep keys of their own (KeyRouting.h), for PartKeepsKey. Text and Other
@@ -346,6 +429,13 @@ namespace midisequencer
         case ShortcutPlace::KeyAndChords: return L"ShortcutPlaceKeyAndChords";
         case ShortcutPlace::EventList: return L"ShortcutPlaceEventList";
         case ShortcutPlace::StrumLane: return L"ShortcutPlaceStrumLane";
+        case ShortcutPlace::StrumCurve: return L"ShortcutPlaceStrumCurve";
+        case ShortcutPlace::StrumNeck: return L"ShortcutPlaceStrumNeck";
+        case ShortcutPlace::BlockChordsLane: return L"ShortcutPlaceBlockChordsLane";
+        case ShortcutPlace::Generators: return L"ShortcutPlaceGenerators";
+        case ShortcutPlace::NoteFields: return L"ShortcutPlaceNoteFields";
+        case ShortcutPlace::MidiMixer: return L"ShortcutPlaceMidiMixer";
+        case ShortcutPlace::TrackSetup: return L"ShortcutPlaceTrackSetup";
         }
         return L"";
     }
@@ -379,6 +469,13 @@ namespace midisequencer
         case ShortcutPlace::StageView: return FocusState{ FocusArea::StagePane, FocusedPart::Other, false };
         case ShortcutPlace::TrackFlag: return in(FocusedPart::TrackFlag);
         case ShortcutPlace::StrumLane: return in(FocusedPart::OwnKeys);
+        case ShortcutPlace::StrumCurve: return in(FocusedPart::OwnKeys);
+        case ShortcutPlace::StrumNeck: return in(FocusedPart::OwnKeys);
+        case ShortcutPlace::BlockChordsLane: return in(FocusedPart::OwnKeys);
+        case ShortcutPlace::Generators: return in(FocusedPart::Other);
+        case ShortcutPlace::MidiMixer: return in(FocusedPart::PageKeys);
+        case ShortcutPlace::NoteFields: return in(FocusedPart::Text);
+        case ShortcutPlace::TrackSetup: return in(FocusedPart::Text);
         case ShortcutPlace::EventList: break;
         }
         return std::nullopt;
@@ -392,7 +489,9 @@ namespace midisequencer
 
         for (auto const& entry : Documented)
         {
-            if (entry.CommandId.empty() || std::find(seen.begin(), seen.end(), entry.CommandId) != seen.end())
+            // The docking library's keys aren't Sequencer's to map; a unit test checks them.
+            if (entry.Kind == ShortcutKind::Docking || entry.CommandId.empty() ||
+                std::find(seen.begin(), seen.end(), entry.CommandId) != seen.end())
             {
                 continue;
             }
@@ -573,7 +672,8 @@ namespace midisequencer
             {
                 continue;
             }
-            if (entry.Kind == ShortcutKind::Command && !entry.CommandId.empty() && registry.Find(std::wstring{ entry.CommandId }))
+            if ((entry.Kind == ShortcutKind::Command || entry.Kind == ShortcutKind::Docking) &&
+                !entry.CommandId.empty() && registry.Find(std::wstring{ entry.CommandId }))
             {
                 continue;
             }

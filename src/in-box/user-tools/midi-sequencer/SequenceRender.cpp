@@ -10,6 +10,7 @@
 #include "Harmony.h"
 #include "HarmonyFollow.h"
 #include "Lyrics.h"
+#include "LyricStreams.h"
 #include "SequenceArpeggiator.h"
 #include "GeneratorListen.h"
 #include "SequenceGenerator.h"
@@ -329,7 +330,13 @@ namespace midisequencer
                     Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount);
                 };
 
-                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent, options.Fill);
+                // A step's locks, tagged so they sort after the event lanes' steps at their tick.
+                std::function<void(ClipEvent const&)> const addLock = [&](ClipEvent const& event)
+                {
+                    Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount, RenderedOrigin::PatternStepLock);
+                };
+
+                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent, options.Fill, &addLock, options.Midi2);
 
                 // The pattern's event lanes send their own messages, tagged so chase leaves them
                 // out and so they sort after the other messages at their tick.
@@ -675,6 +682,17 @@ namespace midisequencer
 
         if (options.Lyrics && options.Midi2)
         {
+            if (auto const sent = LyricChannelsSentBy(sequence, track.Id); sent != 0)
+            {
+                // The destination puts every clip on one group. Raw lyrics from another group
+                // must not join a lyrics stream sent on the same channel there. Keep them in the clip.
+                messages.erase(std::remove_if(messages.begin() + static_cast<ptrdiff_t>(firstNew), messages.end(), [sent](auto const& message)
+                {
+                    if (message.WordCount != 4) { return false; }
+                    auto const channel = ChannelOfLyric(message.Words[0]);
+                    return channel && (sent & (1u << *channel)) != 0;
+                }), messages.end());
+            }
             RenderLyrics(sequence, track, fromTick, toTick, options.LaneStartValues, maximum, messages);
         }
 

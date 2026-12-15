@@ -27,6 +27,7 @@
 #include "BackgroundWork.h"
 #include "DialogParts.h"
 #include "DocumentFiles.h"
+#include "SequencePack.h"
 #include "StringResources.h"
 
 #include <cmath>
@@ -622,7 +623,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            if (ahead == nullptr)
+            auto readRequested = [&]() -> winrt::Windows::Foundation::IAsyncOperation<bool>
             {
                 auto read{ false };
                 auto const path = entry.Path;
@@ -634,21 +635,29 @@ namespace winrt::midisequencer::implementation
 
                 if (!target->Resolve(*this))
                 {
-                    co_return;
+                    co_return false;
                 }
 
                 if (!read)
                 {
                     ShowMessage(res::FormatString(L"SetlistSongOpenFailedFormat", name));
-                    co_return;
+                    co_return false;
                 }
 
-                if (result.Status == seq::SequenceReadStatus::NewerFormat)
+                if (result.Status == seq::SequenceReadStatus::NeedsPackRecovery)
                 {
-                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", name));
-                    co_return;
+                    if (!co_await ConfirmPackRecoveryAsync(target->Resolve(*this), name) || !target->Resolve(*this)) { co_return false; }
+                    co_await seq::RunOnBackgroundAsync([&] { result = seq::RecoverSequencePack(result, doc); });
+                    if (!target->Resolve(*this)) { co_return false; }
                 }
-            }
+                if (!result.Succeeded())
+                {
+                    SwitchSong(seq::SongSource::Setlist, {}, path, result);
+                    co_return false;
+                }
+                co_return true;
+            };
+            if (!ahead && !co_await readRequested()) { co_return; }
 
             // The sequence open now is saved, or the person says not to, or nothing happens.
             auto const savedBefore = m_savedAt;
@@ -682,30 +691,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 ahead.reset();
-                auto read{ false };
-                auto const path = entry.Path;
-
-                co_await ::midisequencer::RunOnBackgroundAsync([&]()
-                {
-                    read = ReadSongFile(path, doc, result);
-                });
-
-                if (!target->Resolve(*this))
-                {
-                    co_return;
-                }
-
-                if (!read)
-                {
-                    ShowMessage(res::FormatString(L"SetlistSongOpenFailedFormat", name));
-                    co_return;
-                }
-
-                if (result.Status == seq::SequenceReadStatus::NewerFormat)
-                {
-                    ShowMessage(res::FormatString(L"NewerSequenceFileOneFormat", name));
-                    co_return;
-                }
+                if (!co_await readRequested()) { co_return; }
             }
 
             if (ahead != nullptr)
@@ -769,7 +755,10 @@ namespace winrt::midisequencer::implementation
             UpdateSetlistViews();
             UpdateStageView();
 
-            ShowMessage(res::FormatString(L"SetlistLoadedFormat", index + 1, keep->List.Entries.size(), name));
+            if (!result.JsonChangedOutside && !result.FromNewerVersion && !result.SkippedItems)
+            {
+                ShowMessage(res::FormatString(L"SetlistLoadedFormat", index + 1, keep->List.Entries.size(), name));
+            }
 
             switching.reset();
             PreloadSetlistEntryAsync();
@@ -944,12 +933,14 @@ namespace winrt::midisequencer::implementation
             for (int32_t pass = 0; pass < 3; ++pass)
             {
                 auto const version = m_version;
-                auto const text = seq::ToUtf8(seq::WriteSequenceJson(m_doc));
+                auto const snapshot = seq::SnapshotSequenceFile(m_doc);
+                auto const protectedOriginal = m_readOnly ? m_path : std::wstring{};
                 auto saved{ false };
+                bool converted{};
 
                 m_saving = true;
                 auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
-                co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
+                co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = seq::SaveSequenceFile(path, snapshot, converted, protectedOriginal); });
                 writing.reset();
 
                 if (m_closing || document != m_document.Id())
@@ -961,12 +952,14 @@ namespace winrt::midisequencer::implementation
 
                 if (!saved)
                 {
-                    ShowMessage(res::FormatString(L"SaveFailedFormat", FileStem(path)));
+                    ShowMessage(res::FormatString(!protectedOriginal.empty() && seq::SameSequencePath(path, protectedOriginal) ?
+                        L"SequenceSaveNewerOriginal" : L"SaveFailedFormat", FileStem(path)));
                     RunPendingSave();
                     CloseIfAsked();
                     co_return false;
                 }
 
+                if (converted) { ShowMessage(res::GetString(L"SequencePackConverted")); }
                 auto prepared = PrepareSongTransition();
                 if (!prepared.IsDone())
                 {

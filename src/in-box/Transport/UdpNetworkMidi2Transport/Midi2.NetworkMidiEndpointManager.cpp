@@ -11,6 +11,7 @@
 #include "midi2.NetworkMidiTransport.h"
 #include "Feature_Servicing_MIDI2PortNamingRework.h"
 #include "Feature_Servicing_MIDI2SchedulerV2.h"
+#include "Feature_Servicing_MIDI2SystemPowerEvents.h"
 
 using namespace wil;
 using namespace Microsoft::WRL;
@@ -1386,12 +1387,30 @@ CMidi2NetworkMidiEndpointManager::EndpointCreatorWorker(std::stop_token stopToke
 
             UpdateRemoteHostWatcher();
 
-            // Negotiation runs on its own thread. It calls into the service and can block there
-            // behind a PnP notification, which used to stop this loop creating any client at all.
-            StartPendingHosts(stopToken);
-            StartPendingClients(stopToken);
+            if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+            {
+                // While the PC sleeps, and until the power worker has put things back, nothing is
+                // started. A host or client built now would carry a socket and a session which
+                // the sleep breaks, and an endpoint which can't carry data after it.
+                if (!IsSuspendedForSystemPower())
+                {
+                    // Negotiation runs on its own thread. It calls into the service and can block there
+                    // behind a PnP notification, which used to stop this loop creating any client at all.
+                    StartPendingHosts(stopToken);
+                    StartPendingClients(stopToken);
 
-            ReconcileHostNetworkAdapters();
+                    ReconcileHostNetworkAdapters();
+                }
+            }
+            else
+            {
+                // Negotiation runs on its own thread. It calls into the service and can block there
+                // behind a PnP notification, which used to stop this loop creating any client at all.
+                StartPendingHosts(stopToken);
+                StartPendingClients(stopToken);
+
+                ReconcileHostNetworkAdapters();
+            }
 
             // wait for notification of new hosts online or new entries added via config
             // the most time we wait is the DirectConnectionScanInterval
@@ -3256,6 +3275,16 @@ try
         TraceLoggingPointer(this, "this"),
         TraceLoggingWideString(L"Enter", MIDI_TRACE_EVENT_MESSAGE_FIELD)
     );
+
+    if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+    {
+        // First, because it stops and starts hosts and clients, and uses the other workers
+        StopSystemPowerWorker();
+    }
+    else
+    {
+        // No power events.
+    }
 
     StopBackgroundWork();
 

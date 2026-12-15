@@ -18,7 +18,7 @@ $ast = [System.Management.Automation.Language.Parser]::ParseFile($buildScript, [
 if ($parseErrors.Count) { throw ($parseErrors -join "`n") }
 
 # Import only declarations, never the build script's file-writing or cleanup operations.
-$functionNames = @('Expand-Argument', 'Invoke-MSBuild', 'Invoke-PrerequisiteProjects', 'Invoke-ServiceTarget', 'Invoke-SdkTarget')
+$functionNames = @('Expand-Argument', 'Invoke-MSBuild', 'Invoke-PrerequisiteProjects', 'Invoke-ServiceTarget', 'Invoke-SdkTarget', 'Assert-SolutionLibraryDependencies')
 $assignmentNames = @('AllTargets', 'ServicePrerequisiteProjects', 'SdkPrerequisiteProjects', 'Arm64ToolPrerequisiteProjects', 'Arm64EcProjects')
 foreach ($statement in $ast.EndBlock.Statements) {
     if (($statement -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $statement.Name -in $functionNames) -or
@@ -40,6 +40,8 @@ function Write-Step {}
 function Write-Detail {}
 function Write-Note {}
 function Update-ApiReferenceHeader {}
+function Invoke-SolutionRestore {}
+function Update-ApiReferenceIdlOutput {}
 function Remove-SdkLinkOutput {}
 function Test-SdkBuildOutput {}
 function Get-VersionProperties { @{ Version = 'test-version' } }
@@ -48,7 +50,7 @@ $ApiRoot = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'src\in-box'
 $ServiceSolution = Join-Path $ApiRoot 'Midi2.sln'
 $SdkSolution = Join-Path $ApiRoot 'Midi2-AppSDK.sln'
 $Transports = @()
-$script:Versions = @{ Sdk = @{} }
+$script:Versions = @{ Sdk = @{ Patch = 0 } }
 $script:Assertions = 0
 $script:Calls = [Collections.Generic.List[object]]::new()
 $script:FailProject = ''
@@ -178,6 +180,7 @@ $MaxCpuCount = 8
 $script:CompilersPerProject = 4
 $Priority = 'BelowNormal'
 $Verbosity = 'minimal'
+$VCToolsVersion = ''
 $script:NativeExitCode = 0
 foreach ($Configuration in @('Debug', 'Release')) {
     foreach ($plat in @('x64', 'Arm64', 'Arm64EC')) {
@@ -204,4 +207,39 @@ try { & $invokeMSBuild -ProjectOrSolution 'library.vcxproj' -BuildPlatform 'Arm6
     $failed = $true
 }
 Assert-Equal $failed $true 'Propagate native build exit code'
+
+# A library linked by path needs a declared dependency. Check the real solutions, then a small
+# solution that has the same gap Midi2.sln had (LNK1104 in a parallel build).
+Assert-SolutionLibraryDependencies -Solution $ServiceSolution
+Assert-SolutionLibraryDependencies -Solution $SdkSolution
+$script:Assertions += 2
+$fixture = Join-Path ([IO.Path]::GetTempPath()) "midi-sln-deps-$PID"
+New-Item -ItemType Directory -Force -Path $fixture | Out-Null
+try {
+    $projectType = '{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}'
+    $libraryGuid = '{11111111-1111-1111-1111-111111111111}'
+    $consumerGuid = '{22222222-2222-2222-2222-222222222222}'
+    Set-Content -LiteralPath (Join-Path $fixture 'Lib.vcxproj') -Value '<Project><PropertyGroup><TargetName>FixtureLib</TargetName></PropertyGroup></Project>'
+    Set-Content -LiteralPath (Join-Path $fixture 'App.vcxproj') -Value '<Project><ItemDefinitionGroup><Link><AdditionalDependencies>$(SolutionDir)vsfiles\$(Platform)\$(Configuration)\FixtureLib.lib</AdditionalDependencies></Link></ItemDefinitionGroup></Project>'
+    $libraryEntry = "Project(`"$projectType`") = `"Lib`", `"Lib.vcxproj`", `"$libraryGuid`"`r`nEndProject`r`n"
+    $consumerEntry = "Project(`"$projectType`") = `"App`", `"App.vcxproj`", `"$consumerGuid`"`r`n"
+    $solution = Join-Path $fixture 'Fixture.sln'
+
+    Set-Content -LiteralPath $solution -Value ($libraryEntry + $consumerEntry + "EndProject`r`n")
+    $failed = $false
+    try { Assert-SolutionLibraryDependencies -Solution $solution } catch {
+        if ($_.Exception.Message -notlike '*App links fixturelib.lib without a declared dependency on Lib*') { throw }
+        $failed = $true
+    }
+    Assert-Equal $failed $true 'Reject a by-path library link without a declared dependency'
+
+    Set-Content -LiteralPath $solution -Value ($libraryEntry + $consumerEntry +
+        "`tProjectSection(ProjectDependencies) = postProject`r`n`t`t$libraryGuid = $libraryGuid`r`n`tEndProjectSection`r`nEndProject`r`n")
+    Assert-SolutionLibraryDependencies -Solution $solution
+    $script:Assertions++
+}
+finally {
+    Remove-Item -LiteralPath $fixture -Recurse -Force
+}
+
 Write-Host "Passed $script:Assertions build prerequisite assertions."

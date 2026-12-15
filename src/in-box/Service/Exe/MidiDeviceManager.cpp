@@ -4380,3 +4380,26 @@ CMidiDeviceManager::SyncMidi1Ports(
 
     return S_OK;
 }
+
+_Use_decl_annotations_
+HRESULT
+CMidiDeviceManager::GetEndpointManagers(
+    std::vector<wil::com_ptr_nothrow<IUnknown>>& endpointManagers
+)
+{
+    try
+    {
+        auto mapsLock = m_midiManagerMapsLock.lock();
+
+        for (auto const& endpointManager : m_midiEndpointManagers)
+        {
+            if (endpointManager.second)
+            {
+                endpointManagers.push_back(wil::com_ptr_nothrow<IUnknown>(endpointManager.second.get()));
+            }
+        }
+    }
+    CATCH_RETURN();
+
+    return S_OK;
+}

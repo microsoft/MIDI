@@ -9,6 +9,7 @@
 #include "Lyrics.h"
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
+#include "SequencePatternLocks.h"
 
 #include <algorithm>
 #include <cmath>
@@ -64,6 +65,14 @@ namespace midisequencer
         bool IsPowerOfTwoDenominator(_In_ uint8_t value) noexcept
         {
             return value == 1 || value == 2 || value == 4 || value == 8 || value == 16 || value == 32;
+        }
+
+        bool HasTrackScript(_In_ std::vector<Track> const& tracks) noexcept
+        {
+            return std::ranges::any_of(tracks, [](Track const& track)
+            {
+                return track.IsFolder ? HasTrackScript(track.Children) : track.Script.has_value();
+            });
         }
 
         uint64_t SplitMix64(_In_ uint64_t value) noexcept
@@ -253,13 +262,40 @@ namespace midisequencer
             version = std::max(version, PatternEventLanesFileVersion);
         }
 
+        if (HasTrackScript(sequence.Tracks)) { version = TrackScriptFileVersion; }
+        if (sequence.Lyrics && (!sequence.Lyrics->Streams.empty() || !sequence.Lyrics->Name.empty()))
+        {
+            version = std::max(version, LyricStreamsFileVersion);
+        }
+        for (auto const& clip : sequence.Clips)
+        {
+            if (std::any_of(clip.Notes.begin(), clip.Notes.end(), [](Note const& n) { return n.StoredCurves.Data != nullptr; }))
+            {
+                version = std::max(version, StoredNoteCurvesFileVersion);
+                break;
+            }
+        }
+
+        auto const usesStepLocks = std::any_of(sequence.Clips.begin(), sequence.Clips.end(), [](Clip const& clip)
+        {
+            return clip.Pattern.has_value() && PatternUsesLocks(*clip.Pattern);
+        });
+
+        if (usesStepLocks)
+        {
+            version = std::max(version, PatternStepLocksFileVersion);
+        }
+
         return version;
     }
 
     _Use_decl_annotations_
     uint32_t FileVersionToWrite(Sequence const& sequence) noexcept
     {
-        return std::max({ sequence.FileVersion, MinimumFileVersion(sequence), BaseFileVersion });
+        auto const required = MinimumFileVersion(sequence);
+        // Removing newer content can make a song readable by an older build again.
+        return sequence.FileVersion >= TrackScriptFileVersion && sequence.FileVersion <= MaximumReadableFileVersion
+            ? required : std::max(sequence.FileVersion, required);
     }
 
     _Use_decl_annotations_

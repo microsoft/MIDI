@@ -7,6 +7,8 @@
 
 #include "SequenceEventList.h"
 #include "Harmony.h"
+#include "Lyrics.h"
+#include "LyricStreams.h"
 #include "SequenceRender.h"
 
 #include <algorithm>
@@ -473,19 +475,31 @@ namespace midisequencer
                 if (lyricsTrack.has_value() && m_sequence.Lyrics.has_value())
                 {
                     auto const lyricType = snapshot.AddText(m_words.TypeLyric);
-                    auto const& syllables = m_sequence.Lyrics->Syllables;
+                    auto const& lyrics = *m_sequence.Lyrics;
+                    auto const sends = LyricStreamsToSend(m_sequence, lyrics);
 
-                    for (size_t i = 0; i < syllables.size() && !Full(); ++i)
+                    for (size_t stream = 0; stream < LyricStreamCount(lyrics) && !Full(); ++stream)
                     {
-                        auto const& syllable = syllables[i];
+                        // In a song that sends on channels, a stream's words show the channel it uses.
+                        std::optional<uint8_t> channel{};
+                        for (auto const& send : sends)
+                        {
+                            if (send.Stream == stream) { channel = send.Channel; }
+                        }
 
-                        EventListRow row{};
-                        row.Tick = syllable.Tick;
-                        row.Track = lyricsTrack.value();
-                        row.Kind = EventListKind::Meta;
-                        row.TypeText = lyricType;
-                        row.Text = snapshot.AddText(syllable.Ruby.empty() ? syllable.Text : syllable.Text + L" (" + syllable.Ruby + L")");
-                        Add(row, EventSource{ EventSourceKind::Lyric, UINT32_MAX, static_cast<uint32_t>(i), 0 });
+                        auto const& syllables = LyricStreamSyllables(lyrics, stream);
+                        for (size_t i = 0; i < syllables.size() && !Full(); ++i)
+                        {
+                            auto const& syllable = syllables[i];
+                            EventListRow row{};
+                            row.Tick = syllable.Tick;
+                            row.Track = lyricsTrack.value();
+                            row.Kind = EventListKind::Meta;
+                            row.TypeText = lyricType;
+                            if (channel) { row.Channel = *channel; }
+                            row.Text = snapshot.AddText(syllable.Ruby.empty() ? syllable.Text : syllable.Text + L" (" + syllable.Ruby + L")");
+                            Add(row, EventSource{ EventSourceKind::Lyric, UINT32_MAX, static_cast<uint32_t>(i), 0 });
+                        }
                     }
                 }
             }

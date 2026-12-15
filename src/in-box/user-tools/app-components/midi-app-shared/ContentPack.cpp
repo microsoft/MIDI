@@ -41,6 +41,7 @@ namespace midiapp
         constexpr wchar_t KindGlassLayout[] = L"midiGlassLayout";
         constexpr wchar_t KindGlassTheme[] = L"midiGlassTheme";
         constexpr wchar_t KindPatchbayPatch[] = L"midiPatchbayPatch";
+        constexpr wchar_t KindMidiSequence[] = L"midiSequence";
 
         constexpr size_t MaximumPackPathLength = 200;
         constexpr size_t MaximumSubjectLength = 1024;
@@ -877,6 +878,8 @@ namespace midiapp
             return KindGlassTheme;
         case ContentPackKind::PatchbayPatch:
             return KindPatchbayPatch;
+        case ContentPackKind::MidiSequence:
+            return KindMidiSequence;
         default:
             return {};
         }
@@ -898,6 +901,11 @@ namespace midiapp
         if (name == KindPatchbayPatch)
         {
             return ContentPackKind::PatchbayPatch;
+        }
+
+        if (name == KindMidiSequence)
+        {
+            return ContentPackKind::MidiSequence;
         }
 
         return ContentPackKind::Unknown;
@@ -1227,6 +1235,7 @@ namespace midiapp
                 return opened;
             }
 
+            bool const recover = options.RecoverSequenceEdits && expectedKind == ContentPackKind::MidiSequence;
             for (size_t i = 0; i < manifest->Files.size(); ++i)
             {
                 auto const& path = manifest->Files[i].Path;
@@ -1279,20 +1288,39 @@ namespace midiapp
                 auto const entry = std::find_if(entries.begin(), entries.end(),
                     [&file](StoredZipEntry const& candidate) { return candidate.Name == file.Path; });
 
+                bool const script = file.Path.starts_with(L"scripts/") && file.Path.ends_with(L".js");
                 if (entry == entries.end())
                 {
+                    if (recover && script)
+                    {
+                        opened.MissingScripts.push_back(file.Path);
+                        continue;
+                    }
                     fail(ContentPackProblem::MissingFile, file.Path);
                     return opened;
                 }
 
-                if (entry->Bytes.size() != file.Size)
+                auto const sizeMatches = entry->Bytes.size() == file.Size;
+                auto const canRecover = recover && (script || file.Path == L"sequence.json");
+                if (!sizeMatches && !canRecover)
                 {
                     fail(ContentPackProblem::SizeMismatch, file.Path);
                     return opened;
                 }
 
-                if (Sha256Hex(entry->Bytes.data(), entry->Bytes.size()) != file.Sha256)
+                auto const hash = Sha256Hex(entry->Bytes.data(), entry->Bytes.size());
+                if (hash.empty())
                 {
+                    fail(ContentPackProblem::Damaged, file.Path);
+                    return opened;
+                }
+                if (!sizeMatches || hash != file.Sha256)
+                {
+                    if (canRecover)
+                    {
+                        opened.ChangedFiles.push_back(file.Path);
+                        continue;
+                    }
                     fail(ContentPackProblem::HashMismatch, file.Path);
                     return opened;
                 }
@@ -1360,9 +1388,16 @@ namespace midiapp
                 auto const entry = std::find_if(entries.begin(), entries.end(),
                     [&file](StoredZipEntry const& candidate) { return candidate.Name == file.Path; });
 
-                opened.Files.push_back(std::move(*entry));
+                if (entry != entries.end())
+                {
+                    opened.Files.push_back(std::move(*entry));
+                }
             }
 
+            if (!opened.ChangedFiles.empty() || !opened.MissingScripts.empty())
+            {
+                opened.Signatures.clear();
+            }
             opened.Problem = ContentPackProblem::None;
             return opened;
         }

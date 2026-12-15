@@ -54,6 +54,7 @@ namespace winrt::midisequencer::implementation
             bool FromDevice{ false };
             ::midisequencer::EndpointRef FollowDevice{};
             uint8_t FollowGroup{ 0 };
+            bool KeepPlayingWhenLost{ false };
 
             bool TimeCode{ false };
             bool TimeCodeOn{ false };
@@ -72,6 +73,7 @@ namespace winrt::midisequencer::implementation
             controls::RadioButton FromDevice{ nullptr };
             controls::ComboBox FollowDevice{ nullptr };
             controls::ComboBox FollowGroup{ nullptr };
+            controls::ComboBox WhenLost{ nullptr };
             controls::TextBlock FollowError{ nullptr };
             ::midisequencer::EndpointRef FollowShown{};
             bool FollowChanged{ false };
@@ -136,6 +138,7 @@ namespace winrt::midisequencer::implementation
                     draft->FromDevice = IsChecked(FromDevice);
                     draft->FollowDevice = ChosenEndpoint(FollowDevice, FollowShown, FollowChanged);
                     draft->FollowGroup = ChosenGroup(FollowGroup, pc.FollowClock().Group);
+                    draft->KeepPlayingWhenLost = WhenLost.SelectedIndex() == 1;
                 }
 
                 if ((Unkept & TimeCodePart) != 0)
@@ -307,6 +310,31 @@ namespace winrt::midisequencer::implementation
 
         panel.Children().Append(followRow);
 
+        // What happens when the followed clock stops coming, without a Stop from the device.
+        controls::StackPanel whenLostRow{};
+        whenLostRow.Orientation(controls::Orientation::Horizontal);
+        whenLostRow.Spacing(8);
+        whenLostRow.Margin(xaml::Thickness{ 28, 0, 0, 0 });
+
+        controls::TextBlock whenLostLabel{};
+        whenLostLabel.Text(res::GetString(L"FollowWhenLostLabel"));
+        whenLostLabel.VerticalAlignment(xaml::VerticalAlignment::Center);
+        whenLostRow.Children().Append(whenLostLabel);
+
+        page->WhenLost = controls::ComboBox{};
+        page->WhenLost.Width(DeviceListWidth);
+        midiapp::AppendChoice(page->WhenLost.Items(), res::GetString(L"FollowWhenLostStop"));
+        midiapp::AppendChoice(page->WhenLost.Items(), res::GetString(L"FollowWhenLostKeepPlaying"));
+        page->WhenLost.SelectedIndex((followDraft ? unkept->KeepPlayingWhenLost : follow.KeepPlayingWhenLost) ? 1 : 0);
+        automation::AutomationProperties::SetName(page->WhenLost, res::GetString(L"FollowWhenLostLabel"));
+        whenLostRow.Children().Append(page->WhenLost);
+
+        panel.Children().Append(whenLostRow);
+
+        auto const whenLostHelp = Note(res::GetString(L"FollowWhenLostHelp"), secondary);
+        whenLostHelp.Margin(xaml::Thickness{ 28, 0, 0, 0 });
+        panel.Children().Append(whenLostHelp);
+
         page->FollowError = Note(L"", warning);
         page->FollowError.Visibility(xaml::Visibility::Collapsed);
         page->FollowError.Margin(xaml::Thickness{ 28, 0, 0, 0 });
@@ -321,6 +349,7 @@ namespace winrt::midisequencer::implementation
                 auto const on = IsChecked(current->FromDevice);
                 current->FollowDevice.IsEnabled(on);
                 current->FollowGroup.IsEnabled(on);
+                current->WhenLost.IsEnabled(on);
             }
         };
 
@@ -539,6 +568,7 @@ namespace winrt::midisequencer::implementation
                 choice.FromDevice = IsChecked(current->FromDevice);
                 choice.Device = ChosenEndpoint(current->FollowDevice, current->FollowShown, current->FollowChanged);
                 choice.Group = ChosenGroup(current->FollowGroup, before.Group);
+                choice.KeepPlayingWhenLost = current->WhenLost.SelectedIndex() == 1;
 
                 auto const result = seq::ResolveFollowClock(before, choice);
                 ShowProblem(current->FollowError, result.Problem);
@@ -649,6 +679,15 @@ namespace winrt::midisequencer::implementation
                 KeepLater(weakPage, FollowPart);
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to change the group to follow.")
+        });
+
+        page->WhenLost.SelectionChanged([weakPage](auto&&, auto&&)
+        {
+            try
+            {
+                KeepLater(weakPage, FollowPart);
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change what happens when the followed clock stops.")
         });
 
         studio.Click([weak](auto&&, auto&&)

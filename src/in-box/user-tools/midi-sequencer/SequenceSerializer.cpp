@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "SequenceSerializer.h"
+#include "SequencePack.h"
 #include "GeneratorKinds.h"
 #include "GeneratorListen.h"
 #include "Harmony.h"
@@ -18,6 +19,7 @@
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
 #include "SequencePatternEvents.h"
+#include "SequencePatternLocks.h"
 #include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
@@ -69,6 +71,9 @@ namespace midisequencer
 
         // How a score writes a track (MusicXmlExport.h). Written only when it isn't automatic.
         constexpr wchar_t KeyNotation[] = L"notation";
+        constexpr wchar_t KeyScript[] = L"script";
+        constexpr wchar_t KeyScriptFile[] = L"file";
+        constexpr wchar_t KeyOnError[] = L"onError";
         constexpr wchar_t ValueAutomatic[] = L"auto";
         constexpr wchar_t ValuePitched[] = L"pitched";
         constexpr wchar_t ValuePercussion[] = L"percussion";
@@ -315,6 +320,16 @@ namespace midisequencer
         constexpr wchar_t KeyAccentRowAmount[] = L"accentRowAmount";
         constexpr wchar_t KeyFillEvery[] = L"fillEvery";
         constexpr wchar_t KeyAccentRow[] = L"accentRow";
+
+        // Step locks (SequencePatternLocks.h). Only written when a step or a pattern has them.
+        // A step's are [target, number, value]; a pattern's "Restore to" values are [controller, value].
+        constexpr wchar_t KeyLocks[] = L"locks";
+        constexpr wchar_t KeyLockRestores[] = L"lockRestores";
+        constexpr std::array<std::pair<LaneTarget, wchar_t const*>, 3> StepLockTargetNames{ {
+            { LaneTarget::Controller, L"controller" },
+            { LaneTarget::Registered, L"perNoteRegistered" },
+            { LaneTarget::Assignable, L"perNoteAssignable" },
+        } };
 
         // Melodic pattern slides (SequencePatternSlide.h). Only what isn't the default is written.
         constexpr wchar_t KeySlideStyle[] = L"slideStyle";
@@ -864,6 +879,16 @@ namespace midisequencer
             track.FollowsIntensity = ReadBool(object, KeyFollowsIntensity, true);
             track.Effects = ReadBool(object, KeyEffects, true);
             track.MuteGroup = MuteGroupFromLetter(ReadRawString(object, KeyMuteGroup).value_or(L""));
+            if (!track.IsFolder && Find(object, KeyScript) != nullptr)
+            {
+                auto& attachment = track.Script.emplace();
+                if (auto script = ReadObject(object, KeyScript); script != nullptr)
+                {
+                    attachment.File = ReadText(script, KeyScriptFile, 200);
+                    attachment.Enabled = ReadBool(script, L"enabled", true);
+                    attachment.PassThroughOnError = ReadRawString(script, KeyOnError).value_or(L"drop") == L"passThrough";
+                }
+            }
 
             // A value this version doesn't know is counted as skipped, and the track is automatic.
             // A folder has no notes to write, so one on a folder is skipped too.
@@ -892,7 +917,7 @@ namespace midisequencer
             track.Unknown = UnknownKeys(object, {
                 KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyTranspose, KeyOpen, KeyHeight, KeyTags, KeyPlaybackOffset,
                 KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen, KeyFollowsIntensity, KeyEffects, KeyMuteGroup,
-                KeyNotation });
+                KeyNotation, KeyScript });
 
             if (track.IsFolder)
             {
@@ -1110,8 +1135,51 @@ namespace midisequencer
             step.Of = static_cast<uint8_t>(of);
         }
 
+        // ["controller", 74, value], ["perNoteRegistered", 74, value] or ["perNoteAssignable", 3, value].
+        // False when it isn't a lock this version knows, or the step has no room for it.
+        bool ReadStepLock(_In_ mjson::IJsonValue const& value, _Inout_ PatternStep& step)
+        {
+            if (!IsType(value, mjson::JsonValueType::Array))
+            {
+                return false;
+            }
+
+            auto const fields = value.GetArray();
+
+            if (fields.Size() < 3 || !IsType(fields.GetAt(0), mjson::JsonValueType::String) ||
+                !IsType(fields.GetAt(1), mjson::JsonValueType::Number) || !IsType(fields.GetAt(2), mjson::JsonValueType::Number))
+            {
+                return false;
+            }
+
+            auto const targetText = std::wstring{ fields.GetAt(0).GetString() };
+            auto const target = std::find_if(StepLockTargetNames.begin(), StepLockTargetNames.end(),
+                [&targetText](auto const& entry) { return targetText == entry.second; });
+            auto const number = fields.GetAt(1).GetNumber();
+            auto const raw = fields.GetAt(2).GetNumber();
+
+            if (target == StepLockTargetNames.end() || !std::isfinite(number) || !std::isfinite(raw) || number < 0 ||
+                number > (target->first == LaneTarget::Controller ? 127.0 : 255.0))
+            {
+                return false;
+            }
+
+            StepLock lock{};
+            lock.Target = target->first;
+            lock.Number = static_cast<uint8_t>(number);
+            lock.Value = static_cast<uint32_t>(std::clamp(std::round(raw), 0.0, 4294967295.0));
+
+            // The first of a target and number wins, as it does for a key.
+            if (FindStepLock(step, lock.Target, lock.Number) != nullptr)
+            {
+                return false;
+            }
+
+            return SetStepLock(step, lock);
+        }
+
         // [index, velocity] or [index, velocity, { options }].
-        bool ReadPatternStep(_In_ ReadContext const& context, _In_ mjson::IJsonValue const& value, _In_ uint8_t laneNote, _Out_ PatternStep& step)
+        bool ReadPatternStep(_Inout_ ReadContext& context, _In_ mjson::IJsonValue const& value, _In_ uint8_t laneNote, _Out_ PatternStep& step)
         {
             step = PatternStep{};
             step.Note = laneNote;
@@ -1166,6 +1234,18 @@ namespace midisequencer
                 step.Grace = static_cast<StepGrace>(NameIndex(GraceNames, ReadRawString(options, KeyGrace), 0));
                 step.Timing = static_cast<RatchetTiming>(NameIndex(RatchetTimingNames, ReadRawString(options, KeyRatchetTiming), 0));
                 step.Ghost = ReadBool(options, KeyGhost, false) && !step.Accent;
+
+                // A lock this version can't read, or past the most a step keeps, is skipped.
+                if (auto const locks = ReadArray(options, KeyLocks); locks != nullptr)
+                {
+                    for (auto const& entry : locks)
+                    {
+                        if (!ReadStepLock(entry, step))
+                        {
+                            ++context.Skipped;
+                        }
+                    }
+                }
             }
 
             return true;
@@ -1425,9 +1505,32 @@ namespace midisequencer
 
             ReadEventLanes(context, object, pattern);
 
+            // [controller, value] pairs. Anything else is skipped.
+            if (auto const restores = ReadArray(object, KeyLockRestores); restores != nullptr)
+            {
+                for (auto const& entry : restores)
+                {
+                    auto const fields = IsType(entry, mjson::JsonValueType::Array) ? entry.GetArray() : nullptr;
+                    auto const valid = fields != nullptr && fields.Size() >= 2 && pattern.LockRestores.size() < 128 &&
+                        IsType(fields.GetAt(0), mjson::JsonValueType::Number) && IsType(fields.GetAt(1), mjson::JsonValueType::Number);
+                    auto const controller = valid ? fields.GetAt(0).GetNumber() : -1.0;
+                    auto const raw = valid ? fields.GetAt(1).GetNumber() : -1.0;
+
+                    if (!std::isfinite(controller) || !std::isfinite(raw) || controller < 0 || controller > 127 || raw < 0)
+                    {
+                        ++context.Skipped;
+                        continue;
+                    }
+
+                    pattern.LockRestores.push_back(LockRestore{ static_cast<uint8_t>(controller),
+                        static_cast<uint32_t>(std::min(std::round(raw), 4294967295.0)) });
+                }
+            }
+
             pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes, KeyEventLanes,
                 KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeySwingEvery, KeyGraceMs, KeyGraceVelocity, KeyGroove, KeyGrooveAmount,
-                KeyGrooveClip, KeyGhostVelocity, KeyAccentAmount, KeyAccentRowAmount, KeyFillEvery, KeyAccentRow, KeySlideStyle, KeySlideMs, KeySlideBendRange });
+                KeyGrooveClip, KeyGhostVelocity, KeyAccentAmount, KeyAccentRowAmount, KeyFillEvery, KeyAccentRow, KeySlideStyle, KeySlideMs, KeySlideBendRange,
+                KeyLockRestores });
             return pattern;
         }
 
@@ -1775,6 +1878,45 @@ namespace midisequencer
             return static_cast<uint32_t>(std::min(std::round(number), static_cast<double>(maximum)));
         }
 
+        StoredNoteCurves ReadStoredNoteCurves(_Inout_ ReadContext& context, _In_ mjson::JsonArray const& curves)
+        {
+            std::vector<StoredNoteCurve> stored{};
+            for (auto const& value : curves)
+            {
+                if (!IsType(value, mjson::JsonValueType::Object) || stored.size() >= context.Limits.MaximumLanesPerOwner) { ++context.Skipped; continue; }
+                auto const object = value.GetObject();
+                auto const target = ReadRawString(object, KeyTarget).value_or(L"");
+                auto const unit = ReadRawString(object, L"unit").value_or(L"");
+                auto const points = ReadArray(object, KeyPoints);
+                if ((target != L"formant" && target != L"gain") || !IsStoredCurveUnit(unit) || points == nullptr) { ++context.Skipped; continue; }
+                StoredNoteCurve curve{ target == L"gain", unit, {} };
+                for (uint32_t i = 0; i < points.Size(); ++i)
+                {
+                    if (curve.Points.size() >= context.Limits.MaximumPointsPerLane || context.TotalLanePoints >= context.Limits.MaximumLanePointsInSequence)
+                    {
+                        context.Skipped += points.Size() - i;
+                        break;
+                    }
+                    auto const p = points.GetAt(i);
+                    if (!IsType(p, mjson::JsonValueType::Array)) { ++context.Skipped; continue; }
+                    auto const fields = p.GetArray();
+                    if (fields.Size() != 3 || !IsType(fields.GetAt(0), mjson::JsonValueType::Number) ||
+                        !IsType(fields.GetAt(1), mjson::JsonValueType::Number) || !IsType(fields.GetAt(2), mjson::JsonValueType::Boolean))
+                    {
+                        ++context.Skipped;
+                        continue;
+                    }
+                    auto const tick = fields.GetAt(0).GetNumber();
+                    auto const raw = fields.GetAt(1).GetNumber();
+                    if (!std::isfinite(raw) || !std::isfinite(tick)) { ++context.Skipped; continue; }
+                    curve.Points.push_back({ tick < 0 ? -ScaleTick(context, -tick) : ScaleTick(context, tick), raw, fields.GetAt(2).GetBoolean() });
+                    ++context.TotalLanePoints;
+                }
+                if (!curve.Points.empty()) { stored.push_back(std::move(curve)); }
+            }
+            return { stored.empty() ? nullptr : std::make_shared<std::vector<StoredNoteCurve> const>(std::move(stored)) };
+        }
+
         void ReadNotes(_Inout_ ReadContext& context, _In_ mjson::JsonArray const& array, _Inout_ Clip& clip)
         {
             if (array == nullptr)
@@ -1836,7 +1978,13 @@ namespace midisequencer
                     note.StrumOffset = std::isfinite(offset) ? static_cast<int32_t>(std::clamp(std::round(offset), -static_cast<double>(TicksPerQuarterNote * 4), static_cast<double>(TicksPerQuarterNote * 4))) : 0;
                 }
 
-                clip.Notes.push_back(note);
+                if (fields.Size() > 10)
+                {
+                    auto const curves = fields.GetAt(10);
+                    if (IsType(curves, mjson::JsonValueType::Array)) { note.StoredCurves = ReadStoredNoteCurves(context, curves.GetArray()); }
+                    else { ++context.Skipped; }
+                }
+                clip.Notes.push_back(std::move(note));
                 ++context.TotalNotes;
             }
         }
@@ -2300,6 +2448,16 @@ namespace midisequencer
             if (track.MuteGroup != 0) members.Text(KeyMuteGroup, MuteGroupLetter(track.MuteGroup));
             if (!track.IsFolder && track.Notation == TrackNotation::Pitched) members.Text(KeyNotation, ValuePitched);
             if (!track.IsFolder && track.Notation == TrackNotation::Percussion) members.Text(KeyNotation, ValuePercussion);
+            if (!track.IsFolder && track.Script)
+            {
+                std::wstring script{ L"{" };
+                Members fields{ script, 0, true };
+                fields.Text(KeyScriptFile, TrackScriptPath(track.Id));
+                if (!track.Script->Enabled) { fields.Bool(L"enabled", false); }
+                if (track.Script->PassThroughOnError) { fields.Text(KeyOnError, L"passThrough"); }
+                script += L" }";
+                members.Raw(KeyScript, script);
+            }
 
             if (track.IsFolder)
             {
@@ -2543,11 +2701,34 @@ namespace midisequencer
             if (note.AttributeType != 0 || note.AttributeData != 0) last = 7;
             if (note.Chance != 100) last = 8;
             if (note.StrumOffset != 0) last = 9;
+            if (note.StoredCurves.Data) last = 10;
 
             if (last >= 5) { out += L", "; AppendInteger(out, note.ReleaseVelocity); }
             if (last >= 7) { out += L", "; AppendInteger(out, note.AttributeType); out += L", "; AppendInteger(out, note.AttributeData); }
             if (last >= 8) { out += L", "; AppendInteger(out, note.Chance); }
             if (last >= 9) { out += L", "; AppendInteger(out, note.StrumOffset); }
+            if (last >= 10)
+            {
+                out += L", [";
+                bool firstCurve = true;
+                for (auto const& curve : *note.StoredCurves.Data)
+                {
+                    if (!firstCurve) { out += L", "; }
+                    firstCurve = false;
+                    out += curve.Gain ? L"{\"target\":\"gain\",\"unit\":" : L"{\"target\":\"formant\",\"unit\":";
+                    AppendQuoted(out, curve.Unit);
+                    out += L",\"points\":[";
+                    bool firstPoint = true;
+                    for (auto const& p : curve.Points)
+                    {
+                        if (!firstPoint) { out += L","; }
+                        firstPoint = false;
+                        out += std::format(L"[{},{},{}]", p.Tick, p.Value, p.Hold);
+                    }
+                    out += L"]}";
+                }
+                out += L"]";
+            }
 
             out += L"]";
         }
@@ -2590,6 +2771,29 @@ namespace midisequencer
             if (step.Grace != StepGrace::None) members.Text(KeyGrace, GraceNames[std::min<size_t>(static_cast<size_t>(step.Grace), GraceNames.size() - 1)]);
             if (step.Timing != RatchetTiming::Even) members.Text(KeyRatchetTiming, RatchetTimingNames[std::min<size_t>(static_cast<size_t>(step.Timing), RatchetTimingNames.size() - 1)]);
             if (step.Ghost && !step.Accent) members.Bool(KeyGhost, true);
+
+            if (step.LockCount > 0)
+            {
+                std::wstring locks{ L"[" };
+
+                for (size_t i = 0; i < step.LockCount && i < step.Locks.size(); ++i)
+                {
+                    auto const& lock = step.Locks[i];
+                    auto const name = std::find_if(StepLockTargetNames.begin(), StepLockTargetNames.end(),
+                        [&lock](auto const& entry) { return entry.first == lock.Target; });
+
+                    locks += i == 0 ? L"[" : L", [";
+                    AppendQuoted(locks, name != StepLockTargetNames.end() ? name->second : StepLockTargetNames.front().second);
+                    locks += L", ";
+                    AppendInteger(locks, lock.Number);
+                    locks += L", ";
+                    AppendInteger(locks, lock.Value);
+                    locks += L"]";
+                }
+
+                locks += L"]";
+                members.Raw(KeyLocks, locks);
+            }
 
             members.Close();
 
@@ -2818,6 +3022,23 @@ namespace midisequencer
             if (!pattern.EventLanes.empty())
             {
                 WriteEventLanes(members, out, pattern.EventLanes, depth);
+            }
+
+            if (!pattern.LockRestores.empty())
+            {
+                std::wstring restores{ L"[" };
+
+                for (size_t i = 0; i < pattern.LockRestores.size(); ++i)
+                {
+                    restores += i == 0 ? L" [" : L", [";
+                    AppendInteger(restores, pattern.LockRestores[i].Controller);
+                    restores += L", ";
+                    AppendInteger(restores, pattern.LockRestores[i].Value);
+                    restores += L"]";
+                }
+
+                restores += L" ]";
+                members.Raw(KeyLockRestores, restores);
             }
 
             members.Unknown(pattern.Unknown);
@@ -3565,10 +3786,15 @@ namespace midisequencer
         // Lyrics are written in the file's ticks, like everything else, and kept in this version's.
         if (sequence.Lyrics.has_value() && context.TickScale != 1.0)
         {
-            for (auto& syllable : sequence.Lyrics->Syllables)
+            auto const scaleWords = [&](auto& part)
             {
-                syllable.Tick = ScaleTick(context, static_cast<double>(syllable.Tick));
-            }
+                for (auto& syllable : part.Syllables)
+                {
+                    syllable.Tick = ScaleTick(context, static_cast<double>(syllable.Tick));
+                }
+            };
+            scaleWords(*sequence.Lyrics);
+            for (auto& stream : sequence.Lyrics->Streams) { scaleWords(stream); }
         }
 
         sequence.Harmony = ReadHarmonyJson(root, context.Skipped);
@@ -3615,11 +3841,7 @@ namespace midisequencer
     {
         if (midiapp::StartsWithZipSignature(bytes))
         {
-            sequence = Sequence{};
-
-            SequenceReadResult result{};
-            result.Status = SequenceReadStatus::NewerFormat;
-            return result;
+            return ReadSequencePack(bytes, sequence, limits);
         }
 
         std::string_view utf8{ reinterpret_cast<char const*>(bytes.data()), bytes.size() };
@@ -3645,12 +3867,10 @@ namespace midisequencer
             return ReadSequenceBytes(file.Bytes, sequence, limits);
         }
 
-        // Over the limit, or unreadable part way: the first four bytes still say whether it's a
-        // file from a newer version.
-        if (midiapp::FileStartsWithZipSignature(path))
+        if (file.Error == ERROR_FILE_TOO_LARGE && midiapp::FileStartsWithZipSignature(path))
         {
             SequenceReadResult result{};
-            result.Status = SequenceReadStatus::NewerFormat;
+            result.Status = SequenceReadStatus::TooLarge;
             return result;
         }
 

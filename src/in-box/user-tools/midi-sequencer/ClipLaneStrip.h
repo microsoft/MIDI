@@ -13,7 +13,9 @@
 // back as the lanes before and after, which the window turns into one undo step.
 
 #include "PianoRoll.h"
+#include "LaneShapes.h"
 
+#include <optional>
 #include <utility>
 
 namespace midisequencer
@@ -25,6 +27,9 @@ namespace midisequencer
 
         // Drawn with the pencil, rather than a point added or moved.
         bool Drawn{ false };
+
+        // Drawn as a line or a curve.
+        bool Line{ false };
     };
 
     struct ClipLaneStrings
@@ -73,8 +78,9 @@ namespace midisequencer
 
         // A press on a lane starts a gesture: picking up a point, adding one, or drawing with
         // pencil. Each returns true when the strip needs drawing again. With keepValue (Shift
-        // held while dragging), a point keeps the value it had and only changes position.
-        bool PointerPressed(_In_ foundation::Point point, _In_ bool pencil, _In_ PianoRoll const& roll);
+        // held while dragging), a point keeps the value it had and only changes position. With a
+        // line shape (Ctrl and Shift held), the drag draws a line or a curve from the press.
+        bool PointerPressed(_In_ foundation::Point point, _In_ bool pencil, _In_ PianoRoll const& roll, _In_ std::optional<LaneLineShape> line = std::nullopt);
         bool PointerMoved(_In_ foundation::Point point, _In_ PianoRoll const& roll, _In_ bool keepValue = false);
         std::optional<ClipLaneEdit> PointerReleased(_In_ foundation::Point point, _In_ PianoRoll const& roll, _In_ bool keepValue = false);
         bool InGesture() const noexcept { return m_gesture != Gesture::None; }
@@ -106,6 +112,7 @@ namespace midisequencer
             None,
             Move,
             Pencil,
+            Line,
         };
 
         float LaneTop(_In_ size_t lane) const noexcept { return m_top + RowHeight * static_cast<float>(lane); }
@@ -147,6 +154,11 @@ namespace midisequencer
         std::map<int64_t, uint32_t> m_drawn{};
         int64_t m_lastTick{ -1 };
         uint32_t m_lastValue{ 0 };
+
+        // Where a line began, and its shape.
+        LaneLineShape m_lineShape{ LaneLineShape::Straight };
+        int64_t m_lineTick{ 0 };
+        uint32_t m_lineValue{ 0 };
 
         size_t m_selectedLane{ SIZE_MAX };
         size_t m_selectedPoint{ SIZE_MAX };

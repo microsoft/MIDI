@@ -12,8 +12,11 @@
 // playing back on it, so a surface such as a MIDI Glass layout can light up.
 
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <string>
+
+#include "UmpBatch.h"
 
 namespace midisequencer
 {
@@ -44,10 +47,22 @@ namespace midisequencer
         // False when the SDK on this PC can't say when an app starts using the endpoint.
         bool KnowsWhenAppsConnect() const noexcept;
 
-        // Sends now. Messages are dropped while the endpoint isn't open.
-        void Send(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        // Sends now. The words are one or more whole messages, and they go in as few calls to the
+        // service as fit. Messages are dropped while the endpoint isn't open.
+        void Send(_In_reads_(wordCount) uint32_t const* words, _In_ uint32_t wordCount) noexcept;
 
     private:
+        // Sends through the SDK's COM extension. Receiving stays on WinRT, because the virtual
+        // device is a message processing plugin, and the COM extension's receive callback can't be
+        // used on a connection that has one.
+        struct RawSink final : IUmpSink
+        {
+            winrt::com_ptr<IMidiEndpointConnectionRaw> Raw{};
+
+            bool SendWords(_In_ uint64_t timestamp, _In_ uint32_t wordCount,
+                _In_reads_(wordCount) uint32_t const* words) noexcept override;
+        };
+
         void Deliver(_In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept;
 
         midi2::MidiSession m_session{ nullptr };
@@ -59,5 +74,10 @@ namespace midisequencer
         winrt::event_token m_inUseToken{};
         Handler m_handler{};
         std::function<void()> m_connected{};
+
+        // Never held with m_lock. Held across each raw send, so Close can't disconnect mid-call.
+        std::mutex m_sendLock{};
+        RawSink m_sink{};
+        std::unique_ptr<UmpBatcher> m_batch{};
     };
 }

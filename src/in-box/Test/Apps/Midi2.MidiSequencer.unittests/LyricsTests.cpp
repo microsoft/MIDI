@@ -8,13 +8,16 @@
 #include "LyricsTests.h"
 
 #include "Lyrics.h"
+#include "LyricStreams.h"
 #include "MidiClipFile.h"
+#include "PerformanceRecorder.h"
 #include "SequenceRender.h"
 #include "SequenceSerializer.h"
 #include "StandardMidiFileBridge.h"
 
 #include "midi_file_smf_reader.h"
 
+#include <algorithm>
 #include <span>
 #include <string>
 #include <string_view>
@@ -741,4 +744,757 @@ void LyricsTests::ClipFileLyricsFromAnotherAppComeInOnce()
     RenderTrack(sequence, sequence.Tracks[0], 0, Beat * 4, messages, options);
     VERIFY_ARE_EQUAL(expected, CountLyricMessages(messages, 0x01));
     VERIFY_ARE_EQUAL(size_t{ 1 }, CountLyricMessages(messages, 0x02));
+}
+
+void LyricsTests::EditingAndReopeningKeepsBothLanguages()
+{
+    Sequence song{};
+    VERIFY_IS_TRUE(ReadSequenceJson(LR"({"fileVersion":1,"ticksPerQuarterNote":480,"tracks":[],"lyrics":{"language":"en","syllables":[[480,"Sky","line"],[960,"blue","verse"]]}})", song).Succeeded());
+    auto const original = song.Lyrics;
+    VERIFY_IS_TRUE(original && original->Streams.empty());
+    VERIFY_IS_TRUE(WriteSequenceJson(song).find(L"\"streams\"") == std::wstring::npos);
+
+    // Keep existing times uses the original words as the starting point for a new language.
+    // Extra syllables without a singer go a beat apart; simply opening the first box doesn't
+    // strip its imported final verse break.
+    auto& lyrics = *song.Lyrics;
+    lyrics.Syllables = EditedLyricWords(std::nullopt, original->Syllables, song, L"", LyricPlacement::KeepTimes, 0);
+    VERIFY_IS_TRUE(AddLyricStream(lyrics, L"ja"));
+    auto& second = lyrics.Streams.back();
+    second.RubyLanguage = L"ja-Hira";
+    second.Syllables = EditedLyricWords(L"\u7A7A[\u305D\u3089]\nA-o", {}, song, L"", LyricPlacement::KeepTimes, 0);
+    VERIFY_IS_FALSE(lyrics.Id.empty());
+    VERIFY_IS_FALSE(second.Id.empty());
+    VERIFY_ARE_NOT_EQUAL(lyrics.Id, second.Id);
+    VERIFY_IS_TRUE(original->Syllables == lyrics.Syllables);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, second.Syllables.size());
+    VerifySyllable(second.Syllables[0], Beat, L"\u7A7A", LyricEnd::Line);
+    VerifySyllable(second.Syllables[2], 3 * Beat, L"o", LyricEnd::None);
+    VERIFY_ARE_EQUAL(std::wstring{ L"\u305D\u3089" }, second.Syllables[0].Ruby);
+
+    // An edit to the other language must now use its own times, not revert to the primary's.
+    second.Syllables[1].Tick = 3 * Beat / 2;
+    second.Syllables = EditedLyricWords(L"\u7A7A[\u305D\u3089]\nAo-i", second.Syllables, song, L"", LyricPlacement::KeepTimes, 0);
+    auto const change = MakeLyricsChange(original, song.Lyrics);
+    auto const saved = WriteSequenceJson(song);
+    Sequence reopened{};
+    VERIFY_IS_TRUE(ReadSequenceJson(saved, reopened).Succeeded());
+    VERIFY_ARE_EQUAL(LyricStreamsFileVersion, reopened.FileVersion);
+    VERIFY_IS_TRUE(reopened.Lyrics && reopened.Lyrics->Streams.size() == 1);
+    VERIFY_IS_TRUE(original->Syllables == reopened.Lyrics->Syllables);
+    VERIFY_ARE_EQUAL(lyrics.Id, reopened.Lyrics->Id);
+    auto const& translated = reopened.Lyrics->Streams.front();
+    VERIFY_ARE_EQUAL(second.Id, translated.Id);
+    VERIFY_IS_FALSE(translated.Channel.has_value());
+    VERIFY_ARE_EQUAL(std::wstring{ L"ja" }, translated.Language);
+    VERIFY_ARE_EQUAL(std::wstring{ L"ja-Hira" }, translated.RubyLanguage);
+    VERIFY_IS_TRUE(second.Syllables == translated.Syllables);
+    VerifySyllable(translated.Syllables[1], 3 * Beat / 2, L"Ao", LyricEnd::None);
+    VERIFY_ARE_EQUAL(saved, WriteSequenceJson(reopened));
+    change->Revert(reopened);
+    VERIFY_IS_TRUE(reopened.Lyrics->Streams.empty());
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(reopened));
+    change->Apply(reopened);
+    VERIFY_ARE_EQUAL(second.Id, reopened.Lyrics->Streams.front().Id);
+
+    // Clearing the main words keeps the other language as the main words, ID and all.
+    reopened.Lyrics->Syllables.clear();
+    NormalizeLyrics(*reopened.Lyrics, SequenceLimits{});
+    VERIFY_IS_TRUE(reopened.Lyrics->Streams.empty());
+    VERIFY_ARE_EQUAL(std::wstring{ L"ja" }, reopened.Lyrics->Language);
+    VERIFY_ARE_EQUAL(second.Id, reopened.Lyrics->Id);
+    VERIFY_IS_TRUE(second.Syllables == reopened.Lyrics->Syllables);
+
+    // What an unreleased build wrote as "translation" reads as one more stream, sent on the
+    // second channel as it was.
+    SequenceLimits limits{};
+    limits.MaximumLyrics = 2;
+    Sequence bounded{};
+    auto const result = ReadSequenceJson(LR"({"fileVersion":4,"tracks":[],"ticksPerQuarterNote":480,"lyrics":{"syllables":[[480,"Sky"]],"translation":{"language":"ja","syllables":[["bad"],[960,"A"],[1440,"o"]],"future":true}}})", bounded, limits);
+    VERIFY_IS_TRUE(result.Succeeded());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, result.SkippedItems);
+    VERIFY_IS_TRUE(bounded.Lyrics && bounded.Lyrics->Streams.size() == 1);
+    auto const& legacy = bounded.Lyrics->Streams.front();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, legacy.Syllables.size());
+    VerifySyllable(legacy.Syllables.front(), 2 * Beat, L"A", LyricEnd::None);
+    VERIFY_ARE_EQUAL(std::wstring{ L"ja" }, legacy.Language);
+    VERIFY_IS_TRUE(legacy.Channel == uint8_t{ 1 });
+    VERIFY_IS_FALSE(legacy.Id.empty());
+    VERIFY_IS_TRUE(legacy.Unknown != nullptr && legacy.Unknown.HasKey(L"future"));
+    auto const rewritten = WriteSequenceJson(bounded);
+    VERIFY_IS_TRUE(rewritten.find(L"\"streams\"") != std::wstring::npos);
+    VERIFY_IS_TRUE(rewritten.find(L"\"translation\"") == std::wstring::npos);
+}
+
+void LyricsTests::BothLanguagesFollowTheirOwnLines()
+{
+    std::vector<Lyric> const words{ { 0, L"good", LyricEnd::Word }, { 2 * Beat, L"night", LyricEnd::Line } };
+    std::vector<Lyric> const translated{ { 0, L"buenas", LyricEnd::Line }, { Beat, L"no", LyricEnd::None }, { 8 * Beat, L"ches", LyricEnd::Word } };
+    auto const lines = LyricLines(words);
+    auto const other = LyricLines(translated);
+    auto const at = LyricDisplayAt(words, lines, Beat);
+    auto const also = LyricDisplayAt(translated, other, Beat);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, at.Line);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, also.Line);
+    VERIFY_ARE_EQUAL(std::wstring{ L"good " }, LyricLineText(words, lines[at.Line], Beat).first);
+    VERIFY_ARE_EQUAL(std::wstring{ L"no" }, LyricLineText(translated, other[also.Line], Beat).first);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, also.Sung);
+    VERIFY_ARE_EQUAL(SIZE_MAX, LyricDisplayAt(words, lines, 8 * Beat).Line);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, LyricDisplayAt(translated, other, 8 * Beat).Sung);
+}
+
+void LyricsTests::BilingualClipMessagesUseSeparateChannels()
+{
+    auto song = SungSequence();
+    auto& voice = song.Tracks[0];
+    voice.Destination.Channel = 12;
+    voice.Destination.Group = 5;
+    song.Lyrics = LyricsTrack{ L"en", voice.Id, { { Beat, L"blue", LyricEnd::Word } }, nullptr };
+    VERIFY_IS_TRUE(AddLyricStream(*song.Lyrics, L"es"));
+    auto& second = song.Lyrics->Streams.back();
+    second.RubyLanguage = L"es-fonipa";
+    second.Channel = uint8_t{ 1 };
+    second.Syllables = { { Beat / 2, L"abcdefghijkl\u00E9s", LyricEnd::None, L"abc" }, { Beat, L"", LyricEnd::Paragraph } };
+
+    RenderOptions options{};
+    options.Lyrics = true;
+    options.LaneStartValues = true;
+    std::vector<RenderedMessage> messages{};
+    RenderTrack(song, voice, Beat / 2, Beat, messages, options);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, CountLyricMessages(messages, 2));
+    VERIFY_IS_TRUE(messages.size() >= 4);
+    VERIFY_ARE_EQUAL(0xD0000202u, messages[0].Words[0]);
+    VERIFY_ARE_EQUAL(0xD0010202u, messages[1].Words[0]);
+    VERIFY_ARE_EQUAL(0xD0010204u, messages[2].Words[0]);
+    VERIFY_ARE_EQUAL(0xD0410201u, messages[3].Words[0]);
+
+    auto const file = ExportTrackToClipFile(song, voice, ClipFileText{});
+    ClipFile read{};
+    VERIFY_IS_TRUE(ReadClipFile(WriteClipFile(file), read).Succeeded());
+    auto imported = ImportClipFile(read);
+    for (auto const& event : imported.Content.Events)
+    {
+        if ((event.Words[0] & 0xF000FF00u) != 0xD0000200u) { continue; }
+        VERIFY_ARE_EQUAL(5u, (event.Words[0] >> 24) & 0xF);
+        VERIFY_IS_TRUE(((event.Words[0] >> 16) & 0x3Fu) <= 1u);
+    }
+
+    // Even a message on the same channel in another group belongs to neither set of words.
+    imported.Content.Events.push_back(ClipEvent{ 0, { 0xD3010201u, 0x78000000u, 0, 0 }, 4 });
+    SortClip(imported.Content);
+    auto const lyrics = TakeLyricsFromClip(imported.Content, SequenceLimits{});
+    VERIFY_IS_TRUE(lyrics && lyrics->Streams.size() == 1);
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, lyrics->Language);
+    VERIFY_IS_TRUE(lyrics->Channel == uint8_t{ 0 });
+    VERIFY_IS_TRUE(song.Lyrics->Syllables == lyrics->Syllables);
+    auto const& taken = lyrics->Streams.front();
+    VERIFY_IS_TRUE(taken.Channel == uint8_t{ 1 });
+    VERIFY_IS_FALSE(taken.Id.empty());
+    VERIFY_ARE_EQUAL(second.Language, taken.Language);
+    VERIFY_ARE_EQUAL(second.RubyLanguage, taken.RubyLanguage);
+    VERIFY_IS_TRUE(second.Syllables == taken.Syllables);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Content.Events.size());
+    VERIFY_ARE_EQUAL(0xD3010201u, imported.Content.Events.front().Words[0]);
+
+    // The destination rewrites the group but not the Flex Data channel. Keep the third voice in
+    // the clip, but don't mix it into the second language on this track's output.
+    song.Clips.front().Events = imported.Content.Events;
+    messages.clear();
+    RenderTrack(song, voice, 4 * Beat, 5 * Beat, messages, options);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, CountLyricMessages(messages, 1));
+}
+
+void LyricsTests::SingleLanguageExportsDoNotMixTheWords()
+{
+    auto song = SungSequence();
+    song.Lyrics = LyricsTrack{ L"en", song.Tracks[0].Id, { { 0, L"sky", LyricEnd::Word } }, nullptr };
+    VERIFY_IS_TRUE(AddLyricStream(*song.Lyrics, L"es"));
+    auto& second = song.Lyrics->Streams.back();
+    second.Channel = uint8_t{ 1 };
+    second.Syllables = { { 0, L"cielo", LyricEnd::Word } };
+    auto const lrc = LyricsToLrc(*song.Lyrics, song.Tempo, song.Name);
+    VERIFY_IS_TRUE(lrc.find("sky") != std::string::npos && lrc.find("cielo") == std::string::npos);
+
+    // The other language, when it's the one asked for.
+    auto const otherLrc = LyricsToLrc(LyricsWithOnlyStream(*song.Lyrics, 1), song.Tempo, song.Name);
+    VERIFY_IS_TRUE(otherLrc.find("cielo") != std::string::npos && otherLrc.find("sky") == std::string::npos);
+
+    auto const verifyFile = [](std::vector<uint8_t> const& bytes, std::string const& expected)
+    {
+        midifile::MidiSequence file{};
+        VERIFY_IS_TRUE(midifile::ParseStandardMidiFile(std::span<uint8_t const>{ bytes }, file).Succeeded());
+        std::vector<std::string> words{};
+        uint16_t trackIndex{ 0 };
+        for (auto const& event : file.TextEvents)
+        {
+            if (event.Kind == midifile::TextKind::Lyric)
+            {
+                words.push_back(event.Text);
+                trackIndex = event.TrackIndex;
+            }
+        }
+        VERIFY_ARE_EQUAL(size_t{ 1 }, words.size());
+        VERIFY_ARE_EQUAL(expected, words.front());
+        return trackIndex;
+    };
+    auto const songFile = ExportStandardMidiFile(song, {}, ClipFileText{});
+    VERIFY_IS_TRUE(songFile.Succeeded);
+    VERIFY_ARE_EQUAL(uint16_t{ 1 }, verifyFile(songFile.Bytes, "sky "));
+
+    // Sung by the main words' singer, as it has none of its own.
+    auto const otherFile = ExportStandardMidiFile(song, {}, ClipFileText{}, 1);
+    VERIFY_IS_TRUE(otherFile.Succeeded);
+    VERIFY_ARE_EQUAL(uint16_t{ 1 }, verifyFile(otherFile.Bytes, "cielo "));
+
+    // The performance SMF receives packets, not the song model. Don't let an earlier stream on
+    // another channel hide the first language or come out as a second word on the same track.
+    PerformanceRecording performance{};
+    performance.Tracks.push_back(PerformanceTrack{ L"voice", L"Voice" });
+    performance.Messages = {
+        { 0, 0, 1, { 0x20903C60u, 0, 0, 0 } },
+        { 0, 0, 4, { 0xD0010201u, 0x6369656Cu, 0x6F200000u, 0 } },
+        { 1000, 0, 4, { 0xD0000201u, 0x736B7920u, 0, 0 } },
+        { 2000, 0, 1, { 0x20803C00u, 0, 0, 0 } },
+    };
+    auto const performanceFile = WritePerformanceStandardMidiFile(performance);
+    VERIFY_IS_TRUE(performanceFile.Succeeded);
+    verifyFile(performanceFile.Bytes, "sky ");
+}
+
+void LyricsTests::ThreeStreamsRoundTrip()
+{
+    auto song = SungSequence();
+    auto syllables = HappyBirthday();
+
+    for (auto& syllable : syllables)
+    {
+        syllable.Tick += Beat * 4;
+    }
+
+    song.Lyrics = LyricsTrack{ L"en", L"t-voice", syllables, nullptr };
+    song.Lyrics->Id = L"ly-main";
+
+    // One set of words is written exactly as before, at the first file version.
+    VERIFY_ARE_EQUAL(BaseFileVersion, FileVersionToWrite(song));
+    auto const single = WriteSequenceJson(song);
+    VERIFY_IS_TRUE(single.find(L"\"fileVersion\": 1") != std::wstring::npos);
+    auto const singleLyrics = LyricsToJsonText(*song.Lyrics);
+    VERIFY_IS_TRUE(singleLyrics.find(L"\"streams\"") == std::wstring::npos);
+    VERIFY_IS_TRUE(singleLyrics.find(L"ly-main") == std::wstring::npos);
+    VERIFY_IS_TRUE(singleLyrics.find(L"\"channel\"") == std::wstring::npos);
+    Sequence singleRead{};
+    VERIFY_IS_TRUE(ReadSequenceJson(single, singleRead).Succeeded());
+    VERIFY_ARE_EQUAL(BaseFileVersion, singleRead.FileVersion);
+    VERIFY_ARE_EQUAL(single, WriteSequenceJson(singleRead));
+
+    auto& lyrics = *song.Lyrics;
+    lyrics.Name = L"English";
+
+    LyricStream spanish{};
+    spanish.Id = L"ly-es";
+    spanish.Name = L"Espa\u00F1ol";
+    spanish.Language = L"es";
+    spanish.TrackId = L"t-drums";
+    spanish.Channel = uint8_t{ 1 };
+    spanish.Syllables = { { Beat / 4, L"cie", LyricEnd::None }, { Beat * 3 / 4, L"lo", LyricEnd::Word } };
+    spanish.Unknown = winrt::Windows::Data::Json::JsonObject::Parse(L"{\"later\":[1,2]}");
+    lyrics.Streams.push_back(spanish);
+
+    LyricStream japanese{};
+    japanese.Id = L"ly-ja";
+    japanese.Language = L"ja";
+    japanese.RubyLanguage = L"ja-Hira";
+    japanese.Channel = uint8_t{ 2 };
+    japanese.Syllables = { { Beat * 4, L"\u7A7A", LyricEnd::Word, L"\u305D\u3089" } };
+    lyrics.Streams.push_back(japanese);
+
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::None), static_cast<int>(CheckLyricStreams(song, lyrics, SequenceLimits{})));
+    VERIFY_ARE_EQUAL(LyricStreamsFileVersion, FileVersionToWrite(song));
+
+    auto const saved = WriteSequenceJson(song);
+    VERIFY_IS_TRUE(saved.find(L"\"fileVersion\": 4") != std::wstring::npos);
+    Sequence reopened{};
+    auto const result = ReadSequenceJson(saved, reopened);
+    VERIFY_IS_TRUE(result.Succeeded());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, result.SkippedItems);
+    VERIFY_ARE_EQUAL(LyricStreamsFileVersion, reopened.FileVersion);
+    VERIFY_IS_TRUE(reopened.Lyrics && reopened.Lyrics->Streams.size() == 2);
+
+    auto const& primary = *reopened.Lyrics;
+    VERIFY_ARE_EQUAL(std::wstring{ L"ly-main" }, primary.Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"English" }, primary.Name);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-voice" }, primary.TrackId);
+    VERIFY_IS_FALSE(primary.Channel.has_value());
+    VERIFY_IS_TRUE(syllables == primary.Syllables);
+
+    auto const& es = primary.Streams[0];
+    VERIFY_ARE_EQUAL(spanish.Id, es.Id);
+    VERIFY_ARE_EQUAL(spanish.Name, es.Name);
+    VERIFY_ARE_EQUAL(spanish.Language, es.Language);
+    VERIFY_ARE_EQUAL(spanish.TrackId, es.TrackId);
+    VERIFY_IS_TRUE(es.Channel == uint8_t{ 1 });
+    VERIFY_IS_TRUE(spanish.Syllables == es.Syllables);
+    VERIFY_IS_TRUE(es.Unknown != nullptr && es.Unknown.HasKey(L"later"));
+
+    auto const& ja = primary.Streams[1];
+    VERIFY_ARE_EQUAL(japanese.Id, ja.Id);
+    VERIFY_ARE_EQUAL(japanese.Language, ja.Language);
+    VERIFY_ARE_EQUAL(japanese.RubyLanguage, ja.RubyLanguage);
+    VERIFY_IS_TRUE(ja.TrackId.empty());
+    VERIFY_IS_TRUE(ja.Channel == uint8_t{ 2 });
+    VERIFY_IS_TRUE(japanese.Syllables == ja.Syllables);
+
+    VERIFY_ARE_EQUAL(saved, WriteSequenceJson(reopened));
+}
+
+void LyricsTests::StreamIdsSurviveEditsSwapAndUndo()
+{
+    auto song = SungSequence();
+    auto syllables = HappyBirthday();
+
+    for (auto& syllable : syllables)
+    {
+        syllable.Tick += Beat * 4;
+    }
+
+    song.Lyrics = LyricsTrack{ L"en", L"t-voice", syllables, nullptr };
+    auto const before = song.Lyrics;
+
+    auto edited = *song.Lyrics;
+    VERIFY_IS_TRUE(AddLyricStream(edited, L"es"));
+    VERIFY_IS_TRUE(AddLyricStream(edited, L"fr"));
+    auto const mainId = edited.Id;
+    auto const spanishId = edited.Streams[0].Id;
+    auto const frenchId = edited.Streams[1].Id;
+    VERIFY_IS_FALSE(mainId.empty());
+    VERIFY_ARE_NOT_EQUAL(mainId, spanishId);
+    VERIFY_ARE_NOT_EQUAL(spanishId, frenchId);
+    edited.Streams[0].TrackId = L"t-drums";
+    edited.Streams[0].Channel = uint8_t{ 1 };
+
+    // Each stream's words go on its own singer's notes. Words not typed again stay as they are.
+    edited = EditedLyricStreams(edited, { std::nullopt, L"cie-lo", L"ciel" }, song, LyricPlacement::OnNotes, 0);
+    VERIFY_IS_TRUE(syllables == edited.Syllables);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, edited.Streams[0].Syllables.size());
+    VERIFY_ARE_EQUAL(Beat / 4, edited.Streams[0].Syllables[0].Tick);
+    VERIFY_ARE_EQUAL(std::wstring{ L"cie" }, edited.Streams[0].Syllables[0].Text);
+    VERIFY_ARE_EQUAL(Beat * 3 / 4, edited.Streams[0].Syllables[1].Tick);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, edited.Streams[1].Syllables.size());
+    VERIFY_ARE_EQUAL(Beat * 4, edited.Streams[1].Syllables[0].Tick);
+    VERIFY_ARE_EQUAL(mainId, edited.Id);
+    VERIFY_ARE_EQUAL(spanishId, edited.Streams[0].Id);
+    VERIFY_ARE_EQUAL(frenchId, edited.Streams[1].Id);
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::None), static_cast<int>(CheckLyricStreams(song, edited, SequenceLimits{})));
+
+    auto const change = MakeLyricsChange(before, edited);
+    change->Apply(song);
+    VERIFY_ARE_EQUAL(spanishId, song.Lyrics->Streams[0].Id);
+
+    // Set as primary swaps the words with their IDs, singers and channels. Every stream is still
+    // sung where it was.
+    auto swapped = *song.Lyrics;
+    VERIFY_IS_TRUE(SetLyricStreamAsPrimary(swapped, 1, song));
+    VERIFY_ARE_EQUAL(spanishId, swapped.Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"es" }, swapped.Language);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-drums" }, swapped.TrackId);
+    VERIFY_IS_TRUE(swapped.Channel == uint8_t{ 1 });
+    VERIFY_IS_TRUE(edited.Streams[0].Syllables == swapped.Syllables);
+    VERIFY_ARE_EQUAL(mainId, swapped.Streams[0].Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, swapped.Streams[0].Language);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-voice" }, swapped.Streams[0].TrackId);
+    VERIFY_IS_TRUE(swapped.Streams[0].Channel == uint8_t{ 0 });
+    VERIFY_IS_TRUE(syllables == swapped.Streams[0].Syllables);
+    VERIFY_ARE_EQUAL(frenchId, swapped.Streams[1].Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-voice" }, LyricSingerTrackId(song, swapped, 2));
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::None), static_cast<int>(CheckLyricStreams(song, swapped, SequenceLimits{})));
+
+    // Undo and redo bring back the same IDs.
+    auto const swap = MakeLyricsChange(song.Lyrics, swapped);
+    swap->Apply(song);
+    VERIFY_ARE_EQUAL(spanishId, song.Lyrics->Id);
+    swap->Revert(song);
+    VERIFY_ARE_EQUAL(mainId, song.Lyrics->Id);
+    VERIFY_ARE_EQUAL(spanishId, song.Lyrics->Streams[0].Id);
+    change->Revert(song);
+    VERIFY_IS_TRUE(song.Lyrics->Streams.empty());
+    change->Apply(song);
+    VERIFY_ARE_EQUAL(mainId, song.Lyrics->Id);
+    VERIFY_ARE_EQUAL(frenchId, song.Lyrics->Streams[1].Id);
+
+    // Swapping back gives the first arrangement.
+    VERIFY_IS_TRUE(SetLyricStreamAsPrimary(swapped, 1, song));
+    VERIFY_ARE_EQUAL(mainId, swapped.Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-voice" }, swapped.TrackId);
+    VERIFY_ARE_EQUAL(spanishId, swapped.Streams[0].Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-drums" }, swapped.Streams[0].TrackId);
+    VERIFY_IS_TRUE(swapped.Streams[0].Channel == uint8_t{ 1 });
+    VERIFY_IS_FALSE(SetLyricStreamAsPrimary(swapped, 0, song));
+    VERIFY_IS_FALSE(SetLyricStreamAsPrimary(swapped, 3, song));
+
+    // A copy gets its own ID and no channel, so it doesn't send on top of the one it copies.
+    auto& lyrics = *song.Lyrics;
+    VERIFY_IS_TRUE(DuplicateLyricStream(lyrics, 0, SequenceLimits{}));
+    auto const mainCopy = lyrics.Streams.back();
+    VERIFY_IS_FALSE(mainCopy.Id.empty());
+    VERIFY_IS_TRUE(mainCopy.Id != mainId && mainCopy.Id != spanishId && mainCopy.Id != frenchId);
+    VERIFY_IS_FALSE(mainCopy.Channel.has_value());
+    VERIFY_IS_TRUE(mainCopy.TrackId.empty());
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, mainCopy.Language);
+    VERIFY_IS_TRUE(syllables == mainCopy.Syllables);
+    VERIFY_IS_TRUE(DuplicateLyricStream(lyrics, 1, SequenceLimits{}));
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-drums" }, lyrics.Streams.back().TrackId);
+    VERIFY_IS_FALSE(lyrics.Streams.back().Channel.has_value());
+    VERIFY_IS_FALSE(DuplicateLyricStream(lyrics, 9, SequenceLimits{}));
+
+    // Never past the most words a song holds.
+    SequenceLimits tight{};
+    tight.MaximumLyrics = LyricSyllableCount(lyrics) + 5;
+    VERIFY_IS_FALSE(DuplicateLyricStream(lyrics, 0, tight));
+    VERIFY_IS_TRUE(DuplicateLyricStream(lyrics, 1, tight));
+
+    VERIFY_IS_FALSE(RemoveLyricStream(lyrics, 0));
+    VERIFY_IS_TRUE(RemoveLyricStream(lyrics, LyricStreamCount(lyrics) - 1));
+    VERIFY_IS_FALSE(RemoveLyricStream(lyrics, LyricStreamCount(lyrics)));
+    VERIFY_ARE_EQUAL(frenchId, lyrics.Streams[1].Id);
+
+    // Never more streams than a song holds.
+    while (LyricStreamCount(lyrics) < MaximumLyricStreams)
+    {
+        VERIFY_IS_TRUE(AddLyricStream(lyrics, L"de"));
+    }
+
+    VERIFY_IS_FALSE(AddLyricStream(lyrics, L"it"));
+    VERIFY_IS_FALSE(DuplicateLyricStream(lyrics, 1, SequenceLimits{}));
+    VERIFY_ARE_EQUAL(MaximumLyricStreams, LyricStreamCount(lyrics));
+
+    // Deleting a singer's track leaves its words, sung by the main words' singer.
+    song.Tracks.erase(song.Tracks.begin() + 1);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-voice" }, LyricSingerTrackId(song, lyrics, 1));
+    VERIFY_ARE_EQUAL(spanishId, lyrics.Streams[0].Id);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, lyrics.Streams[0].Syllables.size());
+
+    // Only the streams asked for are shown, after the main words, in their own order.
+    auto const shown = ShownLyricStreams(lyrics, { frenchId, L"ly-gone", spanishId });
+    VERIFY_ARE_EQUAL(size_t{ 3 }, shown.size());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, shown[0]);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, shown[1]);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, shown[2]);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, ShownLyricStreams(lyrics, {}).size());
+    VERIFY_IS_TRUE(FindLyricStream(lyrics, frenchId) == size_t{ 2 });
+    VERIFY_IS_FALSE(FindLyricStream(lyrics, L"ly-gone").has_value());
+}
+
+void LyricsTests::BadStreamsAreRejected()
+{
+    using winrt::Windows::Data::Json::JsonObject;
+
+    // Each stream with an ID or channel that can't be used is left out whole.
+    size_t skipped{ 0 };
+    auto const lyrics = ReadLyricsJson(JsonObject::Parse(LR"({"lyrics":{"id":"ly-main","syllables":[[0,"a"]],"streams":[
+        {"id":"ly-a","syllables":[[0,"b"]]},
+        {"id":"ly-a","syllables":[[0,"duplicate"]]},
+        {"id":"ly-main","syllables":[[0,"main"]]},
+        {"id":"","syllables":[[0,"empty"]]},
+        {"syllables":[[0,"missing"]]},
+        {"id":7,"syllables":[[0,"number"]]},
+        {"id":"ly-16","channel":16,"syllables":[[0,"x"]]},
+        {"id":"ly-negative","channel":-1,"syllables":[[0,"x"]]},
+        {"id":"ly-half","channel":1.5,"syllables":[[0,"x"]]},
+        {"id":"ly-text","channel":"2","syllables":[[0,"x"]]},
+        "not a stream",
+        {"id":"ly-c","channel":15,"syllables":[[0,"c"]]}
+    ]}})"), SequenceLimits{}, skipped);
+    VERIFY_ARE_EQUAL(size_t{ 10 }, skipped);
+    VERIFY_IS_TRUE(lyrics && lyrics->Streams.size() == 2);
+    VERIFY_ARE_EQUAL(std::wstring{ L"ly-main" }, lyrics->Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"ly-a" }, lyrics->Streams[0].Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"b" }, lyrics->Streams[0].Syllables.at(0).Text);
+    VERIFY_IS_FALSE(lyrics->Streams[0].Channel.has_value());
+    VERIFY_ARE_EQUAL(std::wstring{ L"ly-c" }, lyrics->Streams[1].Id);
+    VERIFY_IS_TRUE(lyrics->Streams[1].Channel == uint8_t{ 15 });
+
+    // No more than the most streams a song holds.
+    std::wstring many{ LR"({"lyrics":{"syllables":[[0,"a"]],"streams":[)" };
+
+    for (int i = 0; i < 20; ++i)
+    {
+        many += i == 0 ? L"" : L",";
+        many += L"{\"id\":\"ly-" + std::to_wstring(i) + L"\",\"syllables\":[[0,\"w\"]]}";
+    }
+
+    many += L"]}}";
+    skipped = 0;
+    auto const full = ReadLyricsJson(JsonObject::Parse(many), SequenceLimits{}, skipped);
+    VERIFY_ARE_EQUAL(size_t{ 5 }, skipped);
+    VERIFY_IS_TRUE(full && full->Streams.size() == MaximumLyricStreams - 1);
+    VERIFY_IS_FALSE(full->Id.empty());
+
+    // The main words keep their syllables with an ID or channel that can't be used.
+    skipped = 0;
+    auto const badMain = ReadLyricsJson(JsonObject::Parse(LR"({"lyrics":{"id":"","channel":99,"syllables":[[0,"a"]],"streams":[{"id":"ly-b","channel":1,"syllables":[[0,"b"]]}]}})"), SequenceLimits{}, skipped);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, skipped);
+    VERIFY_IS_TRUE(badMain && badMain->Streams.size() == 1);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, badMain->Syllables.size());
+    VERIFY_IS_FALSE(badMain->Id.empty());
+    VERIFY_ARE_NOT_EQUAL(std::wstring{ L"ly-b" }, badMain->Id);
+    VERIFY_IS_FALSE(badMain->Channel.has_value());
+    VERIFY_IS_TRUE(badMain->Streams[0].Channel == uint8_t{ 1 });
+
+    // Every stream's words count toward the most a song holds.
+    SequenceLimits small{};
+    small.MaximumLyrics = 3;
+    skipped = 0;
+    auto const bounded = ReadLyricsJson(JsonObject::Parse(LR"({"lyrics":{"syllables":[[0,"a"],[1,"b"]],"streams":[{"id":"ly-b","syllables":[[0,"c"],[1,"d"]]},{"id":"ly-c","syllables":[[0,"e"]]}]}})"), small, skipped);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, skipped);
+    VERIFY_IS_TRUE(bounded && bounded->Streams.size() == 1);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, LyricSyllableCount(*bounded));
+
+    // What the editor won't apply, rather than cutting anything off.
+    auto song = SungSequence();
+    LyricsTrack check{ L"en", L"t-voice", { { 0, L"a", LyricEnd::Word } }, nullptr };
+    auto const problem = [&song](LyricsTrack const& candidate, SequenceLimits const& limits)
+    {
+        return static_cast<int>(CheckLyricStreams(song, candidate, limits));
+    };
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::None), problem(check, SequenceLimits{}));
+
+    auto crowded = check;
+
+    for (size_t i = 0; i < MaximumLyricStreams; ++i)
+    {
+        LyricStream stream{};
+        stream.Id = L"ly-" + std::to_wstring(i);
+        stream.Syllables = { { 0, L"w", LyricEnd::Word } };
+        crowded.Streams.push_back(std::move(stream));
+    }
+
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::TooManyStreams), problem(crowded, SequenceLimits{}));
+
+    auto wordy = check;
+    VERIFY_IS_TRUE(AddLyricStream(wordy, L"es"));
+    wordy.Streams[0].Syllables = { { 0, L"b", LyricEnd::None }, { 1, L"c", LyricEnd::Word } };
+    SequenceLimits twoWords{};
+    twoWords.MaximumLyrics = 2;
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::TooManyWords), problem(wordy, twoWords));
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::None), problem(wordy, SequenceLimits{}));
+
+    SequenceLimits shortText{};
+    shortText.MaximumTextLength = 3;
+    auto longText = wordy;
+    longText.Streams[0].Syllables[1].Text = L"abcd";
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::TextTooLong), problem(longText, shortText));
+    longText.Streams[0].Syllables[1].Text = L"abc";
+    longText.Streams[0].Syllables[1].Ruby = L"abcd";
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::TextTooLong), problem(longText, shortText));
+
+    auto badChannel = wordy;
+    badChannel.Streams[0].Channel = uint8_t{ 16 };
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::BadChannel), problem(badChannel, SequenceLimits{}));
+    badChannel.Streams[0].Channel = uint8_t{ 1 };
+    badChannel.Channel = uint8_t{ 16 };
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::BadChannel), problem(badChannel, SequenceLimits{}));
+
+    // Two streams sung by the same track on the same channel would mix their words.
+    auto clash = wordy;
+    clash.Streams[0].Channel = uint8_t{ 0 };
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::ChannelClash), problem(clash, SequenceLimits{}));
+    auto const found = FindLyricChannelClash(song, clash);
+    VERIFY_IS_TRUE(found.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, found->First);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, found->Second);
+    VERIFY_ARE_EQUAL(uint8_t{ 0 }, found->Channel);
+
+    // Different tracks are different places, unless they send to the same group of one endpoint.
+    clash.Streams[0].TrackId = L"t-drums";
+    VERIFY_IS_FALSE(FindLyricChannelClash(song, clash).has_value());
+    song.Tracks[0].Destination.Endpoint = EndpointRef{ L"Synth", L"synth-1" };
+    song.Tracks[1].Destination.Endpoint = EndpointRef{ L"Synth", L"synth-1" };
+    VERIFY_IS_TRUE(FindLyricChannelClash(song, clash).has_value());
+    song.Tracks[1].Destination.Group = 1;
+    VERIFY_IS_FALSE(FindLyricChannelClash(song, clash).has_value());
+    VERIFY_IS_FALSE(FindLyricChannelClash(song, check).has_value());
+}
+
+void LyricsTests::StreamsSendOnTheirChannels()
+{
+    auto song = SungSequence();
+    auto syllables = HappyBirthday();
+
+    for (auto& syllable : syllables)
+    {
+        syllable.Tick += Beat * 4;
+    }
+
+    song.Lyrics = LyricsTrack{ L"en", L"t-voice", syllables, nullptr };
+    RenderOptions options{};
+    options.Lyrics = true;
+
+    auto const groupLyrics = [](std::vector<RenderedMessage> const& messages)
+    {
+        return static_cast<size_t>(std::count_if(messages.begin(), messages.end(),
+            [](RenderedMessage const& message) { return (message.Words[0] & 0xF030FF00u) == 0xD0100200u; }));
+    };
+
+    // One set of words goes to the whole group, as it always has.
+    auto sends = LyricStreamsToSend(song, *song.Lyrics);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, sends.size());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, sends[0].Stream);
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-voice" }, sends[0].TrackId);
+    VERIFY_IS_FALSE(sends[0].Channel.has_value());
+    VERIFY_ARE_EQUAL(uint16_t{ 0 }, LyricChannelsSentBy(song, L"t-voice"));
+
+    std::vector<RenderedMessage> messages{};
+    RenderTrack(song, song.Tracks[0], Beat * 4, Beat * 5, messages, options);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, CountLyricMessages(messages, 1));
+    VERIFY_IS_TRUE(groupLyrics(messages) > 0);
+    VERIFY_IS_TRUE(std::none_of(messages.begin(), messages.end(),
+        [](RenderedMessage const& message) { return ChannelOfLyric(message.Words[0]).has_value(); }));
+
+    // Another language with no channel is shown but not sent.
+    auto& lyrics = *song.Lyrics;
+    VERIFY_IS_TRUE(AddLyricStream(lyrics, L"es"));
+    lyrics.Streams[0].Syllables = { { Beat * 4, L"cie", LyricEnd::None }, { Beat * 4 + Beat / 2, L"lo", LyricEnd::Word } };
+    VERIFY_ARE_EQUAL(size_t{ 1 }, LyricStreamsToSend(song, lyrics).size());
+    VERIFY_IS_FALSE(LyricStreamsToSend(song, lyrics)[0].Channel.has_value());
+
+    // With channels, the main words send on the first channel unless they're given one, and
+    // each stream with a channel sends from its singer's track.
+    lyrics.Streams[0].Channel = uint8_t{ 3 };
+    VERIFY_IS_TRUE(AddLyricStream(lyrics, L"fr"));
+    lyrics.Streams[1].TrackId = L"t-drums";
+    lyrics.Streams[1].Channel = uint8_t{ 5 };
+    lyrics.Streams[1].Syllables = { { Beat / 4, L"ciel", LyricEnd::Word } };
+    VERIFY_IS_TRUE(AddLyricStream(lyrics, L"de"));
+    lyrics.Streams[2].Channel = uint8_t{ 3 };
+    lyrics.Streams[2].Syllables = { { Beat * 4, L"Him", LyricEnd::None }, { Beat * 4 + Beat / 2, L"mel", LyricEnd::Word } };
+    VERIFY_IS_TRUE(AddLyricStream(lyrics, L"it"));
+    lyrics.Streams[3].Syllables = { { Beat * 4, L"cielo", LyricEnd::Word } };
+
+    sends = LyricStreamsToSend(song, lyrics);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, sends.size());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, sends[0].Stream);
+    VERIFY_IS_TRUE(sends[0].Channel == uint8_t{ 0 });
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-voice" }, sends[0].TrackId);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, sends[1].Stream);
+    VERIFY_IS_TRUE(sends[1].Channel == uint8_t{ 3 });
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-voice" }, sends[1].TrackId);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, sends[2].Stream);
+    VERIFY_IS_TRUE(sends[2].Channel == uint8_t{ 5 });
+    VERIFY_ARE_EQUAL(std::wstring{ L"t-drums" }, sends[2].TrackId);
+
+    // The German words would mix with the Spanish, so the editor says so and they aren't sent.
+    auto const clash = FindLyricChannelClash(song, lyrics);
+    VERIFY_IS_TRUE(clash.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, clash->First);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, clash->Second);
+    VERIFY_ARE_EQUAL(uint8_t{ 3 }, clash->Channel);
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::ChannelClash), static_cast<int>(CheckLyricStreams(song, lyrics, SequenceLimits{})));
+
+    lyrics.Channel = uint8_t{ 7 };
+    VERIFY_IS_TRUE(LyricStreamsToSend(song, lyrics)[0].Channel == uint8_t{ 7 });
+    VERIFY_ARE_EQUAL(uint16_t{ (1u << 7) | (1u << 3) }, LyricChannelsSentBy(song, L"t-voice"));
+    VERIFY_ARE_EQUAL(uint16_t{ 1u << 5 }, LyricChannelsSentBy(song, L"t-drums"));
+    VERIFY_ARE_EQUAL(uint16_t{ 0 }, LyricChannelsSentBy(song, L"t-nobody"));
+
+    auto const countOn = [](std::vector<RenderedMessage> const& rendered, uint8_t channel)
+    {
+        return static_cast<size_t>(std::count_if(rendered.begin(), rendered.end(), [channel](RenderedMessage const& message)
+        {
+            return IsChannelLyric(message.Words[0], channel) && (message.Words[0] & 0xFF) == 1;
+        }));
+    };
+
+    messages.clear();
+    RenderTrack(song, song.Tracks[0], Beat * 4, Beat * 5, messages, options);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, countOn(messages, 7));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, countOn(messages, 3));
+    VERIFY_ARE_EQUAL(size_t{ 4 }, CountLyricMessages(messages, 1));
+    VERIFY_ARE_EQUAL(size_t{ 0 }, groupLyrics(messages));
+
+    messages.clear();
+    RenderTrack(song, song.Tracks[1], 0, Beat, messages, options);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, countOn(messages, 5));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, CountLyricMessages(messages, 1));
+
+    // A clip file keeps each channel's words, and they come back as streams with their channels.
+    // The lowest channel comes back as the main words.
+    auto const file = ExportTrackToClipFile(song, song.Tracks[0], ClipFileText{});
+    ClipFile read{};
+    VERIFY_IS_TRUE(ReadClipFile(WriteClipFile(file), read).Succeeded());
+    auto imported = ImportClipFile(read);
+    auto const taken = TakeLyricsFromClip(imported.Content, SequenceLimits{});
+    VERIFY_IS_TRUE(taken && taken->Streams.size() == 1);
+    VERIFY_ARE_EQUAL(std::wstring{ L"es" }, taken->Language);
+    VERIFY_IS_TRUE(taken->Channel == uint8_t{ 3 });
+    VERIFY_IS_TRUE(lyrics.Streams[0].Syllables == taken->Syllables);
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, taken->Streams[0].Language);
+    VERIFY_IS_TRUE(taken->Streams[0].Channel == uint8_t{ 7 });
+    VERIFY_IS_TRUE(syllables == taken->Streams[0].Syllables);
+    VERIFY_ARE_EQUAL(static_cast<int>(LyricStreamsProblem::None), static_cast<int>(CheckLyricStreams(song, *taken, SequenceLimits{})));
+}
+
+void LyricsTests::StandardMidiFilesKeepASecondLanguage()
+{
+    auto sequence = SungSequence();
+    auto syllables = HappyBirthday();
+
+    for (auto& syllable : syllables)
+    {
+        syllable.Tick += Beat * 4;
+    }
+
+    sequence.Lyrics = LyricsTrack{ L"", L"t-voice", syllables, nullptr };
+    auto const exported = ExportStandardMidiFile(sequence, {}, ClipFileText{});
+    VERIFY_IS_TRUE(exported.Succeeded);
+    midifile::MidiSequence file{};
+    VERIFY_IS_TRUE(midifile::ParseStandardMidiFile(std::span<uint8_t const>{ exported.Bytes }, file).Succeeded());
+
+    // As another app might write it: a second language's words on the drum track.
+    std::vector<midifile::TextEvent> others{};
+
+    for (auto const& text : file.TextEvents)
+    {
+        if (text.Kind == midifile::TextKind::Lyric && text.TrackIndex == 1)
+        {
+            auto copy = text;
+            copy.TrackIndex = 2;
+            copy.Text = "x" + copy.Text;
+            others.push_back(std::move(copy));
+        }
+    }
+
+    VERIFY_ARE_EQUAL(syllables.size(), others.size());
+    file.TextEvents.insert(file.TextEvents.end(), others.begin(), others.end());
+
+    auto const imported = ImportStandardMidiFile(file, L"Song.mid");
+    VERIFY_IS_TRUE(imported.Lyrics.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, imported.Tracks.size());
+    VERIFY_IS_TRUE(syllables == imported.Lyrics->Syllables);
+    VERIFY_ARE_EQUAL(imported.Tracks[0].Id, imported.Lyrics->TrackId);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Lyrics->Streams.size());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LyricTracksLeftOut);
+
+    auto const& second = imported.Lyrics->Streams.front();
+    VERIFY_IS_FALSE(second.Id.empty());
+    VERIFY_ARE_NOT_EQUAL(imported.Lyrics->Id, second.Id);
+    VERIFY_ARE_EQUAL(imported.Tracks[1].Id, second.TrackId);
+    VERIFY_IS_FALSE(second.Channel.has_value());
+    VERIFY_ARE_EQUAL(syllables.size(), second.Syllables.size());
+
+    for (size_t i = 0; i < syllables.size(); ++i)
+    {
+        VerifySyllable(second.Syllables[i], syllables[i].Tick, L"x" + syllables[i].Text, syllables[i].End);
+    }
+
+    // The same words twice is one set of words, as before.
+    for (auto& text : file.TextEvents)
+    {
+        if (text.TrackIndex == 2)
+        {
+            text.Text.erase(0, 1);
+        }
+    }
+
+    auto const repeated = ImportStandardMidiFile(file, L"Song.mid");
+    VERIFY_IS_TRUE(repeated.Lyrics && repeated.Lyrics->Streams.empty());
 }

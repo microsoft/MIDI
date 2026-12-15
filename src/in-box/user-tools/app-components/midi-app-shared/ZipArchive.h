@@ -113,7 +113,9 @@ namespace midiapp
         ZipReader& operator=(ZipReader const&) = delete;
 
         // The bytes have to stay alive as long as the reader.
-        ZipStatus Open(_In_ std::span<uint8_t const> zip, _In_ uint32_t maximumEntries) noexcept;
+        // For pack recovery, require matching local records and no gaps. Include directory entries
+        // in Items() so the caller can check their names and contents too.
+        ZipStatus Open(_In_ std::span<uint8_t const> zip, _In_ uint32_t maximumEntries, _In_ bool forPackRecovery = false) noexcept;
 
         ZipStatus OpenFile(_In_ std::filesystem::path const& path, _In_ uint32_t maximumEntries) noexcept;
 
@@ -122,7 +124,7 @@ namespace midiapp
         ZipStatus Extract(_In_ ZipItem const& item, _In_ size_t maximumSize, _Out_ std::vector<uint8_t>& bytes) const noexcept;
 
     private:
-        ZipStatus ReadDirectory(_In_ uint32_t maximumEntries) noexcept;
+        ZipStatus ReadDirectory(_In_ uint32_t maximumEntries, _In_ bool forPackRecovery = false) noexcept;
         bool ReadAt(_In_ uint64_t offset, _Out_writes_bytes_(size) uint8_t* destination, _In_ size_t size) const noexcept;
         void Close() noexcept;
 

@@ -16,6 +16,7 @@
 #include "DeviceListChoices.h"
 #include "DocumentFiles.h"
 #include "EndpointCatalog.h"
+#include "LyricStreams.h"
 #include "StringResources.h"
 
 #include <winver.h>
@@ -709,6 +710,10 @@ namespace winrt::midisequencer::implementation
             if (left.OtherAutomation > 0) leftOut.push_back(res::FormatString(L"DawProjectLeftOutAutomationFormat", left.OtherAutomation));
             if (left.NoteExpressions > 0) leftOut.push_back(res::FormatString(L"DawProjectLeftOutExpressionsFormat", left.NoteExpressions));
 
+            if (imported.StoredSilentExpressions != 0)
+            {
+                panel.Children().Append(DialogNote(res::FormatString(L"DawProjectStoredCurvesFormat", imported.StoredSilentExpressions), secondary));
+            }
             if (!leftOut.empty())
             {
                 panel.Children().Append(DialogHeading(res::GetString(L"DawProjectLeftOutHeading")));
@@ -971,8 +976,13 @@ namespace winrt::midisequencer::implementation
                 message = res::FormatString(L"ExportedFormat", FileStem(path));
             }
 
+            if (exported.SkippedNoteAttributes > 0)
+            {
+                message = message + L" " + res::FormatString(L"ExportedDawProjectNoteAttributesFormat", exported.SkippedNoteAttributes);
+            }
+
             // This export does not include lyrics.
-            if (m_doc.Lyrics && !m_doc.Lyrics->Syllables.empty())
+            if (m_doc.Lyrics && seq::LyricSyllableCount(*m_doc.Lyrics) > 0)
             {
                 message = message + L" " + res::GetString(L"DawProjectNoLyrics");
             }

@@ -207,27 +207,6 @@ void AppCommandTests::MappedIdsAreUniqueAndFound()
     VERIFY_IS_NULL(FindCommand(L"no.such.command"));
 }
 
-void AppCommandTests::ScriptCommandsFollowTheFeatureSwitch()
-{
-    // SequencerFeatures.props decides whether scripts are in the build. Without them, their commands
-    // aren't in the catalog, so no menu, palette entry or shortcut can reach them.
-    auto const commands = MappedCommands();
-    bool const listed = std::any_of(commands.begin(), commands.end(), [](CommandInfo const& command)
-    {
-        return command.Operation == ApplicationCommand::RunCommandScript ||
-            command.Operation == ApplicationCommand::StopCommandScript;
-    });
-#ifdef MIDISEQUENCER_SCRIPTS_AND_MCP
-    VERIFY_IS_NOT_NULL(FindCommand(L"script.run"));
-    VERIFY_IS_NOT_NULL(FindCommand(L"script.stop"));
-    VERIFY_IS_TRUE(listed);
-#else
-    VERIFY_IS_NULL(FindCommand(L"script.run"));
-    VERIFY_IS_NULL(FindCommand(L"script.stop"));
-    VERIFY_IS_FALSE(listed);
-#endif
-}
-
 void AppCommandTests::UndoAndRedoWaitForAGesture()
 {
     auto context = WithSong();
@@ -895,7 +874,9 @@ void AppCommandTests::MenuDialogsKeepTheirScopeAndShellRoute()
         Expected{ L"lyrics.editLyrics", ApplicationCommand::ShowLyrics, CommandScope::Document, true, L"CommandGroupSequence" },
         Expected{ L"perform.performanceSettings", ApplicationCommand::ShowPerformanceSettings, CommandScope::Window, false, L"CommandGroupSequence",
             ShellCommandHandler::SettingsTab },
-        Expected{ L"studio.setTransposeSource", ApplicationCommand::ShowTransposeSource, CommandScope::Window, false, L"CommandGroupStudio" } })
+        Expected{ L"studio.setTransposeSource", ApplicationCommand::ShowTransposeSource, CommandScope::Window, false, L"CommandGroupStudio" },
+        Expected{ L"automation.drawLine", ApplicationCommand::DrawLaneLine, CommandScope::Document, true, L"CommandGroupSequence" },
+        Expected{ L"automation.fillWithShape", ApplicationCommand::FillLaneWithShape, CommandScope::Document, true, L"CommandGroupSequence" } })
     {
         auto const& info = Command(expected.Id);
         VERIFY_IS_TRUE(info.Operation == expected.Operation);

@@ -122,7 +122,9 @@ namespace midi::scripting
             if (std::this_thread::get_id() != owner) { throw winrt::hresult_wrong_thread(); }
         }
 
-        static int Interrupt(JSRuntime*, _In_ void* data) noexcept
+        // QuickJS-ng 0.13 supplies a runtime; 0.18 supplies a context. Neither owns the deadline.
+        template<typename T>
+        static int Interrupt(_In_ T*, _In_ void* data) noexcept
         {
             return Clock::now() >= static_cast<Impl*>(data)->interruptAt;
         }

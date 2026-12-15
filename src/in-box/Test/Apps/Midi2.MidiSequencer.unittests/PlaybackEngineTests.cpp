@@ -14,6 +14,7 @@
 #include "SequenceEdits.h"
 #include "SequencePattern.h"
 #include "SequencePatternEvents.h"
+#include "SequencePatternLocks.h"
 
 #include <windows.h>
 
@@ -806,6 +807,191 @@ void PlaybackEngineTests::FollowingStartsWhereTheSongPositionSays()
     VERIFY_ARE_EQUAL(resumed + 24 * Pulse, ons[1].Timestamp);
 }
 
+namespace
+{
+    constexpr uint64_t FollowedPulse = 25000;
+
+    // Sweeps every 5 ms, the way the engine's thread does, up to a moment.
+    void SweepUntil(_Inout_ Fixture& f, _In_ uint64_t until)
+    {
+        while (f.Now < until)
+        {
+            f.Now = std::min(f.Now + 5000, until);
+            f.Engine.Sweep();
+        }
+    }
+
+    // Follows a clock at 100 BPM, sending its own clock to TR-8S, for the first 12 pulses of
+    // the sequence; then the pulses stop coming. Returns the moment the sequence started.
+    uint64_t FollowAClockThatStops(_Inout_ Fixture& f, _In_ bool keepPlaying)
+    {
+        EngineSettings settings{};
+        settings.FollowKeepsPlaying = keepPlaying;
+        settings.ClockOutputs = { ClockOutput{ EndpointRef{ L"TR-8S", L"" }, 0, 0 } };
+        f.Engine.SetSettings(settings);
+        f.Engine.SetSequence(Snapshot(KeysSequence()));
+        f.Engine.SetFollowing(true);
+
+        auto t = PlayPressedAt;
+
+        for (int i = 0; i < 8; ++i, t += FollowedPulse)
+        {
+            f.Now = t;
+            f.Engine.FollowPulse(t);
+        }
+
+        f.Now = t - 2000;
+        f.Engine.FollowStart(f.Now);
+        auto const top = t;
+
+        for (int i = 0; i < 12; ++i, t += FollowedPulse)
+        {
+            f.Now = t;
+            f.Engine.FollowPulse(t);
+            f.Engine.Sweep();
+            SweepUntil(f, t + FollowedPulse - 1);
+        }
+
+        return top;
+    }
+
+    std::vector<uint64_t> PulsesTo(_In_ std::vector<SentMessage> const& messages, _In_ std::wstring const& endpoint)
+    {
+        std::vector<uint64_t> pulses{};
+
+        for (auto const& message : SentTo(messages, endpoint))
+        {
+            if (message.Words[0] == 0x10F80000u)
+            {
+                pulses.push_back(message.Timestamp);
+            }
+        }
+
+        std::sort(pulses.begin(), pulses.end());
+        return pulses;
+    }
+}
+
+void PlaybackEngineTests::FollowingKeepsPlayingWhenTheClockIsLost()
+{
+    Fixture f{};
+    auto const top = FollowAClockThatStops(f, true);
+
+    // Well past the 0.3 s it waits for, and past the notes on beats 2 and 3.
+    SweepUntil(f, top + 1300000);
+    VERIFY_IS_TRUE(f.Engine.IsPlaying());
+    VERIFY_ARE_EQUAL(100.0, std::round(f.Engine.KeptBeatsPerMinute() * 100.0) / 100.0);
+    VERIFY_ARE_EQUAL(0.0, f.Engine.FollowedBeatsPerMinute());
+
+    // The music keeps the pace the pulses set, so the notes land where the pulses would have been,
+    // once each.
+    auto const ons = NoteOns(f.Output.All());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, ons.size());
+    VERIFY_ARE_EQUAL(top, ons[0].Timestamp);
+    VERIFY_ARE_EQUAL(top + 24 * FollowedPulse, ons[1].Timestamp);
+    VERIFY_ARE_EQUAL(top + 48 * FollowedPulse, ons[2].Timestamp);
+
+    auto const position = static_cast<double>(f.Engine.PositionTick()) / static_cast<double>(TicksPerQuarterNote / 24);
+    VERIFY_IS_TRUE(std::abs(position - 52.0) < 1.0);
+
+    // The clock sent on goes through the change without a gap or a pulse twice.
+    auto const pulses = PulsesTo(f.Output.All(), L"TR-8S");
+    VERIFY_IS_TRUE(pulses.size() > 52);
+    VERIFY_ARE_EQUAL(top, pulses.front());
+
+    for (size_t i = 1; i < pulses.size(); ++i)
+    {
+        auto const gap = pulses[i] - pulses[i - 1];
+        VERIFY_IS_TRUE(gap + 1 >= FollowedPulse && gap <= FollowedPulse + 1);
+    }
+}
+
+void PlaybackEngineTests::FollowingStopsWhenTheClockIsLostIfChosen()
+{
+    Fixture f{};
+    auto const top = FollowAClockThatStops(f, false);
+    SweepUntil(f, top + 12 * FollowedPulse + 400000);
+    VERIFY_IS_FALSE(f.Engine.IsPlaying());
+
+    // Choosing Stop while it's playing on without the clock stops it too.
+    Fixture g{};
+    auto const again = FollowAClockThatStops(g, true);
+    SweepUntil(g, again + 800000);
+    VERIFY_IS_TRUE(g.Engine.IsPlaying());
+
+    EngineSettings settings{};
+    settings.ClockOutputs = { ClockOutput{ EndpointRef{ L"TR-8S", L"" }, 0, 0 } };
+    g.Engine.SetSettings(settings);
+    SweepUntil(g, again + 805000);
+    VERIFY_IS_FALSE(g.Engine.IsPlaying());
+    VERIFY_ARE_EQUAL(0.0, g.Engine.KeptBeatsPerMinute());
+}
+
+void PlaybackEngineTests::StopFromTheDeviceStopsWhenKeepingOn()
+{
+    Fixture f{};
+    auto const top = FollowAClockThatStops(f, true);
+    SweepUntil(f, top + 800000);
+    VERIFY_IS_TRUE(f.Engine.KeptBeatsPerMinute() > 0);
+
+    f.Output.Clear();
+    f.Now += 1000;
+    f.Engine.FollowStop(f.Now);
+    VERIFY_IS_FALSE(f.Engine.IsPlaying());
+    VERIFY_ARE_EQUAL(0.0, f.Engine.KeptBeatsPerMinute());
+
+    // The devices that get the clock are told to stop too.
+    auto const sent = SentTo(f.Output.All(), L"TR-8S");
+    VERIFY_IS_TRUE(std::any_of(sent.begin(), sent.end(), [](SentMessage const& m) { return m.Words[0] == 0x10FC0000u; }));
+}
+
+void PlaybackEngineTests::FollowingPicksUpPulsesThatComeBack()
+{
+    Fixture f{};
+    auto const top = FollowAClockThatStops(f, true);
+    SweepUntil(f, top + 1000000);
+    VERIFY_IS_TRUE(f.Engine.KeptBeatsPerMinute() > 0);
+
+    // The clock comes back between where its pulses would have been: 40.28 pulses in.
+    auto t = f.Now + 7000;
+    auto const resumed = t;
+    f.Now = t;
+    auto const before = f.Engine.PositionTick();
+    f.Engine.FollowPulse(t);
+    auto const after = f.Engine.PositionTick();
+
+    // The music stays where it was, to the nearest pulse, and follows the clock from there.
+    VERIFY_IS_TRUE(std::abs(after - before) <= TicksPerQuarterNote / 48);
+    VERIFY_ARE_EQUAL(int64_t{ 40 * (TicksPerQuarterNote / 24) }, after);
+    VERIFY_ARE_EQUAL(0.0, f.Engine.KeptBeatsPerMinute());
+
+    for (int i = 0; i < 16; ++i)
+    {
+        f.Engine.Sweep();
+        SweepUntil(f, t + FollowedPulse - 1);
+        t += FollowedPulse;
+        f.Now = t;
+        f.Engine.FollowPulse(t);
+    }
+
+    VERIFY_IS_TRUE(f.Engine.IsPlaying());
+    VERIFY_ARE_EQUAL(100.0, std::round(f.Engine.FollowedBeatsPerMinute() * 100.0) / 100.0);
+
+    // Beat 3 is 8 pulses on from pulse 40, on the clock that came back, and plays once.
+    auto const ons = NoteOns(f.Output.All());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, ons.size());
+    VERIFY_ARE_EQUAL(resumed + 8 * FollowedPulse, ons[2].Timestamp);
+
+    // The clock sent on moves to the clock that came back, without a pulse twice.
+    auto const pulses = PulsesTo(f.Output.All(), L"TR-8S");
+
+    for (size_t i = 1; i < pulses.size(); ++i)
+    {
+        auto const gap = pulses[i] - pulses[i - 1];
+        VERIFY_IS_TRUE(gap >= FollowedPulse / 2 && gap <= 2 * FollowedPulse);
+    }
+}
+
 void PlaybackEngineTests::ClockOutputsSendOnlyWhatTheyAskFor()
 {
     ClockOutput pulses{ EndpointRef{ L"Pulses", L"" }, 0, 0 };
@@ -1267,6 +1453,86 @@ void PlaybackEngineTests::ANoteHeldOverTheLoopEndEndsThere()
 
     VERIFY_IS_TRUE(firstOff != sent.end());
     VERIFY_ARE_EQUAL(At(Bar), firstOff->Timestamp);
+}
+
+void PlaybackEngineTests::AStepLockHeldOverTheLoopEndIsPutBackThere()
+{
+    // The kick's eighth step locks the filter and lasts two steps, so it ends past a half-bar loop.
+    // The pattern and the clip go on past it, so only the loop going round can end it early.
+    constexpr int64_t Step = Bar / 16;
+
+    StepLock lock{};
+    lock.Target = LaneTarget::Controller;
+    lock.Number = 74;
+    lock.Value = 0x20000000;
+
+    PatternStep locked{};
+    locked.Index = 7;
+    locked.Length = 200;
+    VERIFY_IS_TRUE(SetStepLock(locked, lock));
+
+    auto pattern = MakeDrumPattern();
+
+    for (auto& lane : pattern.Lanes)
+    {
+        lane.Steps.clear();
+    }
+
+    pattern.Lanes[0].Steps = { locked };
+
+    Clip clip{};
+    clip.Id = L"c-beat";
+    clip.Kind = ClipKind::Pattern;
+    clip.Pattern = pattern;
+
+    auto track = MakeTrack(L"t-drums", L"Drums", L"c-beat");
+    track.Timeline = { Placement{ L"c-beat", 0, Bar * 2 } };
+
+    Sequence sequence{};
+    sequence.Tempo = { TempoPoint{ 0, 120.0, false } };
+    sequence.Clips = { clip };
+    sequence.Tracks = { track };
+    NormalizeSequence(sequence);
+
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(sequence));
+
+    EngineSettings settings{};
+    settings.LoopEnabled = true;
+    settings.LoopStart = 0;
+    settings.LoopEnd = Bar / 2;
+    f.Engine.SetSettings(settings);
+
+    f.Engine.Play(0);
+    RunUntil(f, At(Bar + Bar / 4));
+
+    // The filter's Control Changes, in the order they went out, with 7-bit values: 16 is the lock
+    // and 64, the middle, is what it goes back to.
+    std::vector<std::pair<uint64_t, uint32_t>> filter{};
+
+    for (auto const& message : f.Output.All())
+    {
+        auto const type = message.Words[0] >> 28;
+        auto const status = (message.Words[0] >> 20) & 0x0F;
+        auto const controller = (message.Words[0] >> 8) & 0x7F;
+
+        if ((type == 0x4 || type == 0x2) && status == 0xB && controller == 74)
+        {
+            filter.emplace_back(message.Timestamp, type == 0x4 ? message.Words[1] >> 25 : message.Words[0] & 0x7F);
+        }
+    }
+
+    // Each pass sets it at the eighth step and puts it back where the loop goes round, before the
+    // next pass sets it again, rather than a step into that pass.
+    VERIFY_IS_TRUE(filter.size() >= 4);
+    VERIFY_ARE_EQUAL(At(Bar / 2 - Step), filter[0].first);
+    VERIFY_ARE_EQUAL(16u, filter[0].second);
+    VERIFY_ARE_EQUAL(At(Bar / 2), filter[1].first);
+    VERIFY_ARE_EQUAL(64u, filter[1].second);
+    VERIFY_ARE_EQUAL(At(Bar - Step), filter[2].first);
+    VERIFY_ARE_EQUAL(16u, filter[2].second);
+    VERIFY_ARE_EQUAL(At(Bar), filter[3].first);
+    VERIFY_ARE_EQUAL(64u, filter[3].second);
 }
 
 void PlaybackEngineTests::ALaunchedClipStartsAtTheNextBar()
@@ -2005,4 +2271,118 @@ void PlaybackEngineTests::TheMeterShowsOnlyHeldNotes()
 
     f.Engine.Stop();
     VERIFY_ARE_EQUAL(0.0f, levelOf(0, At(Bar)));
+}
+
+namespace
+{
+    // Keeps what's sent in groups, one for each flush, the way the app's output sends it.
+    class FlushRecorder final : public IEngineOutput
+    {
+    public:
+        void Send(_In_ EndpointRef const& endpoint, _In_ uint64_t timestamp,
+            _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept override
+        {
+            try
+            {
+                SentMessage message{ endpoint.Name, timestamp, {}, wordCount };
+                std::copy_n(words, std::min<uint8_t>(wordCount, 4), message.Words.begin());
+
+                std::scoped_lock guard{ m_lock };
+                m_waiting.push_back(message);
+            }
+            catch (...)
+            {
+            }
+        }
+
+        void Flush() noexcept override
+        {
+            try
+            {
+                std::scoped_lock guard{ m_lock };
+
+                if (!m_waiting.empty())
+                {
+                    m_flushed.push_back(std::exchange(m_waiting, {}));
+                }
+            }
+            catch (...)
+            {
+            }
+        }
+
+        size_t Waiting()
+        {
+            std::scoped_lock guard{ m_lock };
+            return m_waiting.size();
+        }
+
+        std::vector<std::vector<SentMessage>> Flushed()
+        {
+            std::scoped_lock guard{ m_lock };
+            return m_flushed;
+        }
+
+    private:
+        std::mutex m_lock{};
+        std::vector<SentMessage> m_waiting{};
+        std::vector<std::vector<SentMessage>> m_flushed{};
+    };
+}
+
+void PlaybackEngineTests::EverythingSentIsFlushedWhenTheEngineLetsGo()
+{
+    uint64_t now{ PlayPressedAt };
+    FlushRecorder output{};
+    PlaybackEngine engine{ output, EngineClock{ [&now]() { return now; }, 1000000 } };
+
+    // A chord on the first beat.
+    Sequence sequence{};
+    sequence.Tempo = { TempoPoint{ 0, 120.0, false } };
+
+    Clip clip{};
+    clip.Id = L"c-chord";
+    clip.Length = Bar;
+    clip.Loop = false;
+    clip.Notes = {
+        testdata::MakeNote(0, 480, 60),
+        testdata::MakeNote(0, 480, 64),
+        testdata::MakeNote(0, 480, 67),
+    };
+
+    sequence.Tracks = { MakeTrack(L"t-chord", L"Synth", L"c-chord") };
+    sequence.Clips = { clip };
+    NormalizeSequence(sequence);
+
+    engine.SetSequence(Snapshot(sequence));
+    engine.Play(0);
+
+    // Nothing waits once Play returns, and the whole chord was handed over before one flush, so
+    // the output can send it in one call.
+    VERIFY_ARE_EQUAL(size_t{ 0 }, output.Waiting());
+
+    auto const groups = output.Flushed();
+    auto const chord = std::find_if(groups.begin(), groups.end(), [](std::vector<SentMessage> const& group)
+    {
+        return !NoteOns(group).empty();
+    });
+
+    VERIFY_IS_TRUE(chord != groups.end());
+
+    auto const ons = NoteOns(*chord);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, ons.size());
+
+    for (auto const& on : ons)
+    {
+        VERIFY_ARE_EQUAL(At(0), on.Timestamp);
+    }
+
+    // The same after a sweep and a stop.
+    now = At(480) + 50000;
+    engine.Sweep();
+    VERIFY_ARE_EQUAL(size_t{ 0 }, output.Waiting());
+    VERIFY_IS_TRUE(output.Flushed().size() > groups.size());
+
+    engine.Stop();
+    VERIFY_ARE_EQUAL(size_t{ 0 }, output.Waiting());
 }

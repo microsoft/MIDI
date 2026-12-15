@@ -66,6 +66,7 @@ namespace midisequencer
         constexpr uint32_t PolyPressureStatus = 0xA;
         constexpr uint32_t TimbreController = 74;
         constexpr uint32_t PanController = 10;
+        constexpr uint32_t VolumeController = 7;
 
         // DAWproject gives a note's pitch in semitones, and the message's value depends on the
         // instrument's per-note bend range: the clip's own range when it sets one, or this, the
@@ -83,6 +84,7 @@ namespace midisequencer
             PitchBend,      // the same, as a value from 0 to 1 (import only)
             Timbre,         // Registered Per-Note Controller 74
             Pan,            // Registered Per-Note Controller 10
+            Gain,           // Registered Per-Note Controller 7
             Pressure,       // Poly Pressure on its key (import only)
         };
 
@@ -930,13 +932,13 @@ namespace midisequencer
                     track.Slots.resize(m_result.Scenes.size());
                     FinishTracks(track.Children);
 
-                    auto const found = m_trackPressure.find(track.Id);
-                    if (found == m_trackPressure.end() || found->second.empty())
+                    auto const found = m_trackEvents.find(track.Id);
+                    if (found == m_trackEvents.end() || found->second.empty())
                     {
                         continue;
                     }
 
-                    // Track pressure follows the arrangement, not a note clip's loop or its linked
+                    // Track messages follow the arrangement, not a note clip's loop or its linked
                     // copies. Place it once, from the first message through the last (inclusive).
                     auto& events = found->second;
                     auto const [first, last] = std::minmax_element(events.begin(), events.end(),
@@ -982,6 +984,67 @@ namespace midisequencer
                 return found != m_trackIds.end() ? found->second : std::wstring{};
             }
 
+            // A group of three parallel, held bank-select and program lanes can play as one
+            // MIDI 2.0 program change. Never join independent lanes on just a matching time.
+            bool ReadBankedPrograms(_In_ XmlNode const& group, _In_ TimeUnit unit, _In_ int64_t offset, _In_ int64_t base,
+                _Inout_ std::vector<ClipEvent>& events)
+            {
+                if (group.Children.size() != 3) { return false; }
+                std::array<XmlNode const*, 3> lanes{};
+                std::optional<int64_t> channel{};
+                for (auto const& points : group.Children)
+                {
+                    if (points.Name != L"Points" || points.Attribute(L"track") != nullptr ||
+                        points.Attribute(L"unit") == nullptr || *points.Attribute(L"unit") != L"normalized" ||
+                        points.Children.size() < 2 || points.Children.front().Name != L"Target") { return false; }
+                    auto const& target = points.Children.front();
+                    auto const ch = Integer(target.Attribute(L"channel"));
+                    auto const expr = target.Attribute(L"expression");
+                    if (!ch || *ch < 0 || *ch > 15 || (channel && channel != ch) || !expr || target.Attribute(L"parameter") || target.Attribute(L"key")) { return false; }
+                    channel = ch;
+                    auto const cc = Integer(target.Attribute(L"controller"));
+                    size_t index{};
+                    if (*expr == L"programChange" && target.Attribute(L"controller") == nullptr) { index = 2; }
+                    else if (*expr == L"channelController" && (cc == 0 || cc == 32)) { index = cc == 0 ? 0 : 1; }
+                    else { return false; }
+                    if (lanes[index] != nullptr) { return false; }
+                    lanes[index] = &points;
+                }
+                auto const count = lanes[0]->Children.size() - 1;
+                if (lanes[1]->Children.size() != count + 1 || lanes[2]->Children.size() != count + 1) { return false; }
+                if (count > Limits.MaximumPointsPerLane || events.size() + count > Limits.MaximumEventsPerClip ||
+                    count * 3 + m_points > Limits.MaximumLanePointsInSequence)
+                {
+                    m_tooLarge = true;
+                    return true;
+                }
+                std::vector<ClipEvent> decoded{};
+                for (size_t i = 1; i <= count; ++i)
+                {
+                    std::array<uint32_t, 3> values{};
+                    int64_t tick{};
+                    for (size_t j = 0; j < lanes.size(); ++j)
+                    {
+                        auto const& point = lanes[j]->Children[i];
+                        auto const time = Number(point.Attribute(L"time"));
+                        auto const value = Number(point.Attribute(L"value"));
+                        if (point.Name != L"RealPoint" || !Holds(point) || !time || !value || *value < 0 || *value > 1) { return false; }
+                        auto const at = offset + Relative(*time, UnitOf(*lanes[j], unit), base);
+                        if (at < 0 || (j != 0 && tick != at)) { return false; }
+                        tick = at;
+                        auto const full = ToFullScale(*value);
+                        values[j] = ScaleDown(full, 32, 7);
+                        // Keep the original lanes if folding them would throw away precision.
+                        if (ScaleUp(values[j], 7, 32) != full) { return false; }
+                    }
+                    decoded.push_back({ tick, { 0x40C00001u | (static_cast<uint32_t>(*channel) << 16),
+                        (values[2] << 24) | (values[0] << 8) | values[1], 0, 0 }, 2 });
+                }
+                events.insert(events.end(), decoded.begin(), decoded.end());
+                m_points += count * 3;
+                return true;
+            }
+
             // ---- the arrangement ----
 
             void ReadLanes(_In_ XmlNode const& lanes, _In_ std::wstring const& trackId, _In_ TimeUnit unit, _In_ int depth)
@@ -1005,6 +1068,8 @@ namespace midisequencer
 
                     if (child.Name == L"Lanes")
                     {
+                        auto const track = childOwner.empty() ? nullptr : FindTrack(m_work, childOwner);
+                        if (track != nullptr && !track->IsFolder && ReadBankedPrograms(child, UnitOf(child, unitHere), 0, 0, m_trackEvents[track->Id])) { continue; }
                         ReadLanes(child, childOwner, unitHere, depth + 1);
                         continue;
                     }
@@ -1034,7 +1099,7 @@ namespace midisequencer
                     {
                         std::vector<AutomationLane> lanesRead{};
 
-                        ReadPoints(child, unitHere, 0, 0, lanesRead, m_trackPressure[track->Id], true);
+                        ReadPoints(child, unitHere, 0, 0, lanesRead, m_trackEvents[track->Id], true);
 
                         for (auto& lane : lanesRead)
                         {
@@ -1368,6 +1433,7 @@ namespace midisequencer
                 }
                 else if (content.Name == L"Lanes")
                 {
+                    if (ReadBankedPrograms(content, unitHere, offset, base, out.Events)) { return; }
                     for (auto const& child : content.Children)
                     {
                         Gather(child, unitHere, offset, base, out, depth + 1);
@@ -1435,23 +1501,26 @@ namespace midisequencer
 
                 // A note's own expressions, such as its pitch or pressure over time: one timeline, or
                 // lanes of them, which can hold lanes of their own.
+                std::vector<StoredNoteCurve> stored{};
                 for (auto const& child : node.Children)
                 {
                     if (child.Name == L"Points")
                     {
-                        ReadNoteExpression(child, note, unit, base, out);
+                        ReadNoteExpression(child, note, unit, base, out, stored);
                     }
                     else if (child.Name == L"Lanes")
                     {
-                        ReadNoteLanes(child, note, unit, base, out, 0);
+                        ReadNoteLanes(child, note, unit, base, out, stored, 0);
                     }
                 }
 
-                out.Notes.push_back(note);
+                if (!stored.empty()) { note.StoredCurves.Data = std::make_shared<std::vector<StoredNoteCurve> const>(std::move(stored)); }
+                out.Notes.push_back(std::move(note));
             }
 
             // Lanes inside lanes are read as deep as other content nests. Anything deeper is left out.
-            void ReadNoteLanes(_In_ XmlNode const& lanes, _In_ Note const& note, _In_ TimeUnit unit, _In_ int64_t base, _Inout_ Gathered& out, _In_ int depth)
+            void ReadNoteLanes(_In_ XmlNode const& lanes, _In_ Note const& note, _In_ TimeUnit unit, _In_ int64_t base, _Inout_ Gathered& out,
+                _Inout_ std::vector<StoredNoteCurve>& stored, _In_ int depth)
             {
                 if (depth > MaximumNesting)
                 {
@@ -1465,11 +1534,11 @@ namespace midisequencer
                 {
                     if (inner.Name == L"Points")
                     {
-                        ReadNoteExpression(inner, note, lanesUnit, base, out);
+                        ReadNoteExpression(inner, note, lanesUnit, base, out, stored);
                     }
                     else if (inner.Name == L"Lanes")
                     {
-                        ReadNoteLanes(inner, note, lanesUnit, base, out, depth + 1);
+                        ReadNoteLanes(inner, note, lanesUnit, base, out, stored, depth + 1);
                     }
                 }
             }
@@ -1484,8 +1553,9 @@ namespace midisequencer
             }
 
             // A note's own expression, as the per-note messages that do the same. Times are from the
-            // note's start. Gain, formant and the channel's own expressions have no per-note message.
-            void ReadNoteExpression(_In_ XmlNode const& points, _In_ Note const& note, _In_ TimeUnit unit, _In_ int64_t base, _Inout_ Gathered& out)
+            // note's start. Keep a formant or a gain outside MIDI volume's range for re-export.
+            void ReadNoteExpression(_In_ XmlNode const& points, _In_ Note const& note, _In_ TimeUnit unit, _In_ int64_t base, _Inout_ Gathered& out,
+                _Inout_ std::vector<StoredNoteCurve>& stored)
             {
                 auto const target = points.Child(L"Target");
                 auto const expression = target != nullptr ? target->Attribute(L"expression") : nullptr;
@@ -1498,7 +1568,40 @@ namespace midisequencer
 
                 std::optional<NoteCurve> curve{};
 
-                if (*expression == L"transpose")
+                auto const unitName = points.Attribute(L"unit");
+                auto const units = unitName ? std::wstring_view{ *unitName } : std::wstring_view{};
+                if (*expression == L"gain" || *expression == L"formant")
+                {
+                    if (!IsStoredCurveUnit(units)) { LeaveOutExpression(points); return; }
+                    auto const gain = *expression == L"gain";
+                    bool playable = gain && (units == L"normalized" || units == L"percent" || units == L"linear" || units == L"decibel");
+                    StoredNoteCurve lane{ gain, std::wstring{ units }, {} };
+                    for (auto const& p : points.Children)
+                    {
+                        if (p.Name == L"Target") { continue; }
+                        auto const time = Number(p.Attribute(L"time"));
+                        auto const value = Number(p.Attribute(L"value"));
+                        if ((p.Name != L"RealPoint" && p.Name != L"IntegerPoint") || !time || !value) { LeaveOutExpression(points); return; }
+                        if (lane.Points.size() >= Limits.MaximumPointsPerLane || lane.Points.size() + m_points >= Limits.MaximumLanePointsInSequence)
+                        {
+                            m_tooLarge = true;
+                            return;
+                        }
+                        lane.Points.push_back({ Relative(*time, UnitOf(points, unit), std::max<int64_t>(0, base + note.Tick)), *value, Holds(p) });
+                        playable = playable && (units == L"decibel" ? *value <= 0 : *value >= 0 && *value <= (units == L"percent" ? 100.0 : 1.0));
+                    }
+                    if (lane.Points.empty()) { LeaveOutExpression(points); return; }
+                    if (!playable)
+                    {
+                        if (stored.size() >= Limits.MaximumLanesPerOwner) { m_tooLarge = true; return; }
+                        m_points += lane.Points.size();
+                        stored.push_back(std::move(lane));
+                        if (m_expressions.insert(&points).second) { ++m_result.StoredSilentExpressions; }
+                        return;
+                    }
+                    curve = NoteCurve::Gain;
+                }
+                else if (*expression == L"transpose")
                 {
                     curve = NoteCurve::Transpose;
                 }
@@ -1525,7 +1628,6 @@ namespace midisequencer
                     return;
                 }
 
-                auto const unitName = points.Attribute(L"unit");
                 auto const percent = unitName != nullptr && *unitName == L"percent";
                 auto const read = ReadCurve(points, UnitOf(points, unit), note.Tick, std::max<int64_t>(0, base + note.Tick));
 
@@ -1546,6 +1648,10 @@ namespace midisequencer
                         break;
                     case NoteCurve::Pan:
                         out.Events.push_back(PerNoteEvent(tick, PerNoteRegisteredStatus, note.Channel, note.Number, PanController, value));
+                        break;
+                    case NoteCurve::Gain:
+                        out.Events.push_back(PerNoteEvent(tick, PerNoteRegisteredStatus, note.Channel, note.Number, VolumeController,
+                            units == L"decibel" ? ToFullScale(std::pow(10.0, raw / 20.0)) : value));
                         break;
                     case NoteCurve::Pressure:
                         out.Events.push_back(PerNoteEvent(tick, PolyPressureStatus, note.Channel, note.Number, 0, value));
@@ -1959,7 +2065,7 @@ namespace midisequencer
             Sequence m_work{};
             TempoMap m_tempoMap{};
             std::unordered_map<std::wstring, std::wstring> m_trackIds{};
-            std::unordered_map<std::wstring, std::vector<ClipEvent>> m_trackPressure{};
+            std::unordered_map<std::wstring, std::vector<ClipEvent>> m_trackEvents{};
             std::unordered_map<std::wstring, XmlNode const*> m_byId{};
             std::map<std::wstring, std::wstring> m_shared{};
             std::set<XmlNode const*> m_expressions{};
@@ -2206,11 +2312,13 @@ namespace midisequencer
         struct FromEvents
         {
             std::vector<AutomationLane> Lanes{};
+            // Bank MSB, bank LSB and program belong together, even beside ordinary program lanes.
+            std::map<uint8_t, std::array<AutomationLane, 3>> BankedPrograms{};
 
             // Poly pressure, a lane for each key.
             std::vector<KeyLane> Pressure{};
 
-            // A note's own pitch, timbre and pan, by the note's place in the clip's notes.
+            // A note's own expressions, by its place in the clip's notes.
             std::map<size_t, std::vector<NoteLane>> ByNote{};
 
             size_t Skipped{ 0 };
@@ -2362,7 +2470,7 @@ namespace midisequencer
                     attributes.emplace_back("comment", Escape(m_text.PlayedOn(endpoint.Name.empty() ? endpoint.Id : endpoint.Name)));
                 }
 
-                m_result.SkippedMessages += track.Startup.size();
+                if (track.IsFolder) { m_result.SkippedMessages += track.Startup.size(); }
 
                 x.Begin("Track", attributes);
                 x.Begin("Channel", { { "id", NextId() }, { "role", track.IsFolder ? "submix" : "regular" }, { "solo", track.Soloed ? "true" : "false" }, { "audioChannels", "2" } });
@@ -2383,6 +2491,36 @@ namespace midisequencer
 
                 auto const channel = track.Destination.Channel;
 
+                // DAWproject has no transport-start list. Use track automation at song start,
+                // never a looped clip or a scene, for setup messages it can represent.
+                std::vector<bool> written(track.Lanes.size());
+                if (!track.Startup.empty())
+                {
+                    Clip setup{};
+                    setup.Length = 1;
+                    setup.Events = track.Startup;
+                    for (auto& event : setup.Events) { event.Tick = 0; }
+                    auto const events = ConvertEvents(setup, channel);
+                    for (auto const& lane : events.Lanes)
+                    {
+                        // Keep setup and later automation for the same destination in one lane.
+                        auto const next = std::find_if(track.Lanes.begin(), track.Lanes.end(), [&](AutomationLane const& other)
+                        {
+                            return other.Target == lane.Target && (lane.Target != LaneTarget::Controller || other.Number == lane.Number) &&
+                                (channel >= 0 || lane.Channel == other.Channel);
+                        });
+                        if (next == track.Lanes.end()) { WritePoints(x, lane, channel); }
+                        else
+                        {
+                            WritePoints(x, *next, channel, &lane.Points);
+                            written[static_cast<size_t>(next - track.Lanes.begin())] = true;
+                        }
+                    }
+                    for (auto const& lane : events.Pressure) { WritePressure(x, lane, channel); }
+                    WriteBankedPrograms(x, events, channel);
+                    m_result.SkippedMessages += events.Skipped;
+                }
+
                 if (!track.Timeline.empty())
                 {
                     x.Begin("Clips", { { "id", NextId() } });
@@ -2399,9 +2537,9 @@ namespace midisequencer
                     x.End("Clips");
                 }
 
-                for (auto const& lane : track.Lanes)
+                for (size_t i = 0; i < track.Lanes.size(); ++i)
                 {
-                    WritePoints(x, lane, channel);
+                    if (!written[i]) { WritePoints(x, track.Lanes[i], channel); }
                 }
 
                 m_result.SkippedLanes += Unwritable(track.Lanes);
@@ -2473,6 +2611,10 @@ namespace midisequencer
                 if (m_counted.insert(clip.Id).second)
                 {
                     m_result.SkippedMessages += fromEvents.Skipped;
+                    m_result.SkippedNoteAttributes += static_cast<size_t>(std::count_if(clip.Notes.begin(), clip.Notes.end(), [&](Note const& note)
+                    {
+                        return note.Tick < clip.Length && note.AttributeType != 0;
+                    }));
                     m_result.SkippedLanes += Unwritable(clip.Lanes);
                 }
 
@@ -2494,7 +2636,7 @@ namespace midisequencer
                     attributes.emplace_back("color", HexColor(*clip.Color));
                 }
 
-                auto const lanes = clip.Lanes.size() - Unwritable(clip.Lanes) + fromEvents.Lanes.size() + fromEvents.Pressure.size();
+                auto const lanes = clip.Lanes.size() - Unwritable(clip.Lanes) + fromEvents.Lanes.size() + fromEvents.Pressure.size() + fromEvents.BankedPrograms.size();
 
                 x.Begin("Clip", attributes);
 
@@ -2517,6 +2659,7 @@ namespace midisequencer
                     {
                         WritePressure(x, lane, channel);
                     }
+                    WriteBankedPrograms(x, fromEvents, channel);
 
                     x.End("Lanes");
                 }
@@ -2549,14 +2692,17 @@ namespace midisequencer
 
                     auto const found = byNote.find(index);
 
-                    if (found == byNote.end())
+                    size_t const playable = found == byNote.end() ? 0 : found->second.size();
+                    auto const& stored = note.StoredCurves.Data;
+                    auto const laneCount = playable + (stored ? stored->size() : 0);
+                    if (!laneCount)
                     {
                         x.Line(std::format("<Note {}/>", attributes));
                         continue;
                     }
 
                     // A note holds one timeline: one expression goes straight in, more go in lanes.
-                    auto const several = found->second.size() > 1;
+                    auto const several = laneCount > 1;
                     x.Open(std::format("<Note {}>", attributes));
 
                     if (several)
@@ -2564,9 +2710,24 @@ namespace midisequencer
                         x.Begin("Lanes", { { "id", NextId() } });
                     }
 
-                    for (auto const& lane : found->second)
+                    if (playable)
                     {
-                        WriteNoteLane(x, lane, noteChannel, note.Number & 0x7F);
+                        for (auto const& lane : found->second) { WriteNoteLane(x, lane, noteChannel, note.Number & 0x7F); }
+                    }
+                    if (stored)
+                    {
+                        for (auto const& lane : *stored)
+                        {
+                            Attributes attrs{ { "id", NextId() } };
+                            if (!lane.Unit.empty()) { attrs.emplace_back("unit", Escape(lane.Unit)); }
+                            x.Begin("Points", attrs);
+                            x.Empty("Target", { { "expression", lane.Gain ? "gain" : "formant" }, { "channel", std::to_string(noteChannel) }, { "key", std::to_string(note.Number & 0x7F) } });
+                            for (auto const& p : lane.Points)
+                            {
+                                x.Line(std::format("<RealPoint time=\"{}\" value=\"{}\" interpolation=\"{}\"/>", Beats(p.Tick), p.Value, p.Hold ? "hold" : "linear"));
+                            }
+                            x.End("Points");
+                        }
                     }
 
                     if (several)
@@ -2584,7 +2745,7 @@ namespace midisequencer
             void WriteNoteLane(_Inout_ XmlOut& x, _In_ NoteLane const& lane, _In_ int noteChannel, _In_ int key)
             {
                 auto const transpose = lane.Curve == NoteCurve::Transpose;
-                auto const expression = transpose ? "transpose" : lane.Curve == NoteCurve::Timbre ? "timbre" : "pan";
+                auto const expression = transpose ? "transpose" : lane.Curve == NoteCurve::Timbre ? "timbre" : lane.Curve == NoteCurve::Gain ? "gain" : "pan";
 
                 x.Begin("Points", { { "id", NextId() }, { "unit", transpose ? "semitones" : "normalized" } });
                 x.Empty("Target", { { "expression", expression }, { "channel", std::to_string(noteChannel) }, { "key", std::to_string(key) } });
@@ -2669,9 +2830,28 @@ namespace midisequencer
                     return found->second;
                 }
 
+                return m_fromEvents.emplace(clip.Id, ConvertEvents(clip)).first->second;
+            }
+
+            FromEvents ConvertEvents(_In_ Clip const& clip, _In_ int8_t setupChannel = -1) const
+            {
                 FromEvents result{};
                 std::map<uint32_t, size_t> laneFor{};
                 std::map<uint32_t, size_t> pressureFor{};
+                auto const addPoint = [&](LaneTarget target, uint8_t channel, uint16_t number, int64_t tick, uint32_t value)
+                {
+                    auto const laneKey = (static_cast<uint32_t>(target) << 16) | (static_cast<uint32_t>(channel) << 8) | number;
+                    auto const [at, added] = laneFor.try_emplace(laneKey, result.Lanes.size());
+                    if (added)
+                    {
+                        AutomationLane lane{};
+                        lane.Target = target;
+                        lane.Number = number;
+                        lane.Channel = channel;
+                        result.Lanes.push_back(std::move(lane));
+                    }
+                    result.Lanes[at->second].Points.push_back(LanePoint{ tick, value, true });
+                };
 
                 // The written notes on each channel and number, in time order.
                 std::unordered_map<uint32_t, std::vector<size_t>> notesFor{};
@@ -2700,7 +2880,7 @@ namespace midisequencer
                     auto const word0 = event.Words[0];
                     auto const type = word0 >> 28;
                     auto const status = (word0 >> 20) & 0x0F;
-                    auto const channel = static_cast<uint8_t>((word0 >> 16) & 0x0F);
+                    auto const channel = static_cast<uint8_t>(setupChannel >= 0 ? setupChannel & 0x0F : (word0 >> 16) & 0x0F);
                     auto const key = static_cast<uint8_t>((word0 >> 8) & 0x7F);
                     auto const wide = type == 0x4 && event.WordCount >= 2;
 
@@ -2726,14 +2906,16 @@ namespace midisequencer
                         result.Pressure[at->second].Points.push_back(LanePoint{ event.Tick, value, true });
                         continue;
                     }
-                    else if (wide && (status == PerNotePitchBendStatus || (status == PerNoteRegisteredStatus && ((word0 & 0xFF) == TimbreController || (word0 & 0xFF) == PanController))))
+                    else if (wide && (status == PerNotePitchBendStatus || (status == PerNoteRegisteredStatus &&
+                        ((word0 & 0xFF) == TimbreController || (word0 & 0xFF) == PanController || (word0 & 0xFF) == VolumeController))))
                     {
                         auto const candidates = notesFor.find((static_cast<uint32_t>(channel) << 7) | key);
                         auto const owner = candidates != notesFor.end() ? NoteFor(clip, candidates->second, event.Tick) : std::nullopt;
 
                         if (owner.has_value())
                         {
-                            auto const curve = status == PerNotePitchBendStatus ? NoteCurve::Transpose : (word0 & 0xFF) == TimbreController ? NoteCurve::Timbre : NoteCurve::Pan;
+                            auto const curve = status == PerNotePitchBendStatus ? NoteCurve::Transpose : (word0 & 0xFF) == TimbreController ? NoteCurve::Timbre :
+                                (word0 & 0xFF) == VolumeController ? NoteCurve::Gain : NoteCurve::Pan;
                             auto const value = curve == NoteCurve::Transpose ? BendSemitones(event.Words[1], range[channel]) : static_cast<double>(event.Words[1]) / FullScale;
 
                             auto& lanes = result.ByNote[*owner];
@@ -2777,7 +2959,23 @@ namespace midisequencer
                         case 0xB: target = LaneTarget::Controller; number = static_cast<uint16_t>((word0 >> 8) & 0x7F); value = word1; break;
                         case 0xE: target = LaneTarget::PitchBend; value = word1; break;
                         case 0xD: target = LaneTarget::ChannelPressure; value = word1; break;
-                        case 0xC: target = LaneTarget::Program; value = ScaleUp((word1 >> 24) & 0x7F, 7, 32); break;
+                        case 0xC:
+                            if ((word0 & 1u) != 0)
+                            {
+                                auto& bank = result.BankedPrograms[channel];
+                                bank[1].Number = 32;
+                                bank[2].Target = LaneTarget::Program;
+                                for (size_t i = 0; i < bank.size(); ++i)
+                                {
+                                    bank[i].Channel = channel;
+                                    auto const shift = i == 0 ? 8 : i == 1 ? 0 : 24;
+                                    bank[i].Points.push_back({ event.Tick, ScaleUp((word1 >> shift) & 0x7F, 7, 32), true });
+                                }
+                                continue;
+                            }
+                            target = LaneTarget::Program;
+                            value = ScaleUp((word1 >> 24) & 0x7F, 7, 32);
+                            break;
                         default: break;
                         }
                     }
@@ -2788,25 +2986,24 @@ namespace midisequencer
                         continue;
                     }
 
-                    auto const laneKey = (static_cast<uint32_t>(*target) << 16) | (static_cast<uint32_t>(channel) << 8) | number;
-                    auto const [at, added] = laneFor.try_emplace(laneKey, result.Lanes.size());
-
-                    if (added)
-                    {
-                        AutomationLane lane{};
-                        lane.Target = *target;
-                        lane.Number = number;
-                        lane.Channel = channel;
-                        result.Lanes.push_back(std::move(lane));
-                    }
-
-                    result.Lanes[at->second].Points.push_back(LanePoint{ event.Tick, value, true });
+                    addPoint(*target, channel, number, event.Tick, value);
                 }
 
-                return m_fromEvents.emplace(clip.Id, std::move(result)).first->second;
+                return result;
             }
 
-            void WritePoints(_Inout_ XmlOut& x, _In_ AutomationLane const& lane, _In_ int8_t channel)
+            void WriteBankedPrograms(_Inout_ XmlOut& x, _In_ FromEvents const& events, _In_ int8_t channel)
+            {
+                for (auto const& entry : events.BankedPrograms)
+                {
+                    x.Begin("Lanes", { { "id", NextId() } });
+                    for (auto const& lane : entry.second) { WritePoints(x, lane, channel); }
+                    x.End("Lanes");
+                }
+            }
+
+            void WritePoints(_Inout_ XmlOut& x, _In_ AutomationLane const& lane, _In_ int8_t channel,
+                _In_opt_ std::vector<LanePoint> const* setup = nullptr)
             {
                 auto const expression = Expression(lane);
 
@@ -2827,11 +3024,13 @@ namespace midisequencer
                 x.Empty("Target", target);
 
                 // Ten places, so 32-bit values come back exactly.
-                for (auto const& point : lane.Points)
+                auto const write = [&](LanePoint const& point)
                 {
                     x.Line(std::format("<RealPoint time=\"{}\" value=\"{:.10f}\" interpolation=\"{}\"/>",
                         Beats(point.Tick), static_cast<double>(point.Value) / FullScale, point.Hold ? "hold" : "linear"));
-                }
+                };
+                if (setup) { for (auto const& point : *setup) { write(point); } }
+                for (auto const& point : lane.Points) { write(point); }
 
                 x.End("Points");
             }

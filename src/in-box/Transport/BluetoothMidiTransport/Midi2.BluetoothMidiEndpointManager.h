@@ -13,12 +13,21 @@
 class CMidi2BluetoothMidiEndpointManager :
     public Microsoft::WRL::RuntimeClass<
         Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
-        IMidiEndpointManager>
+        IMidiEndpointManager,
+        IMidiSystemPowerEventSink>
 
 {
 public:
     STDMETHOD(Initialize(_In_ IMidiDeviceManager*, _In_ IMidiEndpointProtocolManager*));
     STDMETHOD(Shutdown)();
+
+    // Returns at once. The work is queued for the background worker.
+    STDMETHOD(OnSystemPowerEvent)(
+        _In_ MidiSystemPowerEvent powerEvent,
+        _In_ MidiSystemPowerEventFlags flags,
+        _In_ UINT64 sequence,
+        _In_ UINT64 sleepDurationTicks,
+        _In_ UINT32 deadlineMilliseconds);
 
     STDMETHOD(InitiateDiscoveryAndNegotiation(_In_ std::wstring const& endpointDeviceInterfaceId));
 
@@ -166,6 +175,17 @@ private:
     // Removes the endpoints of devices which have been offline longer than their retention allows.
     void EnforceOfflineRetention();
 
+    // Runs on the background worker. Does whatever resume work is waiting.
+    void ProcessPendingResumeWork();
+
+    // A watcher the radio stopped or aborted across a sleep is built again, since neither one
+    // starts again by itself.
+    void RestartStoppedWatchers();
+
+    // Asks again for every remembered device whose link is down, without the wait a failed
+    // attempt normally adds, and leaves alone every device which is still connected.
+    void ReconnectAfterResume();
+
     // False while the name is still being resolved. An endpoint created in that window would be
     // named after the Bluetooth address, which is meaningless to the user.
     bool IsDeviceNameable(_In_ winrt::hstring const& deviceId);
@@ -275,6 +295,9 @@ private:
     // When each connected device's link went down, so retention can be measured from it. An entry
     // exists only while a connection is present but offline.
     std::map<winrt::hstring, uint64_t> m_connectionDropTimestamp;
+
+    // Work queued by power events for the background worker. Guarded by m_pendingRequestsLock.
+    MidiBlePowerEvents::PendingResumeWork m_pendingResumeWork{ };
 
     wil::srwlock m_pendingRequestsLock;
 

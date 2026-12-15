@@ -42,6 +42,7 @@
 // the KIR which gates the behavior under test. The tests of that behavior have to no-op when it
 // is disabled, otherwise a rollback turns the suite red.
 #include <Feature_Servicing_MIDI2KSAPinChangesWhileOpen.h>
+#include <Feature_Servicing_MIDI2SystemPowerEvents.h>
 
 // generated service interfaces, so the tests talk to the service without the SDK
 #include <WindowsMidiServices.h>
@@ -57,6 +58,7 @@ namespace internal = ::WindowsMidiServicesInternal;
 // the transport's pin map format, and its header-only code under test
 #include "midi_ksa_pin_map_property.h"
 #include "Midi2.KSAggregatePinMapUpdates.h"
+#include "KsInterfaceReconcile.h"
 
 #include "..\inc\MidiTestServiceHelpers.h"
 

@@ -30,6 +30,10 @@ public:
     HRESULT Start(_In_ MidiBleProtocol::Protocol const protocol);
     HRESULT Stop();
 
+    // After the system resumes. The radio can stop advertising across a sleep, and a Central can
+    // only find this PC while it advertises. Does nothing unless the peripheral is running.
+    HRESULT RestartAdvertisingIfStopped();
+
     // Raised on a Bluetooth callback thread, so the handler must only queue work.
     void SetClientChangedCallback(_In_ std::function<void()> callback);
 

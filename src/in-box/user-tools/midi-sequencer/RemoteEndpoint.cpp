@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "RemoteEndpoint.h"
+#include "UmpMessageFacts.h"
 
 namespace midisequencer
 {
@@ -130,11 +131,33 @@ namespace midisequencer
                 return false;
             }
 
-            std::scoped_lock guard{ m_lock };
-            m_device = device;
-            m_connection = connection;
-            m_token = token;
-            m_inUseToken = inUse;
+            // Without the COM extension, or the message sizes it needs, Send uses WinRT.
+            winrt::com_ptr<IMidiEndpointConnectionRaw> raw{};
+            uint32_t maxWords{ 0 };
+
+            if (midiapp::UmpMessageFacts::Initialize())
+            {
+                raw = connection.try_as<IMidiEndpointConnectionRaw>();
+                maxWords = raw != nullptr ? raw->GetSupportedMaxMidiWordsPerTransmission() : 0;
+            }
+
+            {
+                std::scoped_lock guard{ m_lock };
+                m_device = device;
+                m_connection = connection;
+                m_token = token;
+                m_inUseToken = inUse;
+            }
+
+            if (maxWords >= UmpBatcher::LargestMessageWords)
+            {
+                auto batch = std::make_unique<UmpBatcher>(m_sink, (std::min)(maxWords, 4096u));
+
+                std::scoped_lock guard{ m_sendLock };
+                m_sink.Raw = std::move(raw);
+                m_batch = std::move(batch);
+            }
+
             return true;
         }
         catch (...)
@@ -159,6 +182,13 @@ namespace midisequencer
             inUse = std::exchange(m_inUseToken, {});
             m_handler = nullptr;
             m_connected = nullptr;
+        }
+
+        // Waits for a raw send in progress. The COM reference goes before the connection does.
+        {
+            std::scoped_lock guard{ m_sendLock };
+            m_batch.reset();
+            m_sink.Raw = nullptr;
         }
 
         try
@@ -198,29 +228,75 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    void RemoteEndpoint::Send(uint32_t const* words, uint8_t wordCount) noexcept
+    bool RemoteEndpoint::RawSink::SendWords(uint64_t timestamp, uint32_t wordCount, uint32_t const* words) noexcept
     {
-        midi2::MidiEndpointConnection connection{ nullptr };
+        return Raw != nullptr && SUCCEEDED(Raw->SendMidiMessagesRaw(timestamp, wordCount, words));
+    }
 
-        {
-            std::scoped_lock guard{ m_lock };
-            connection = m_connection;
-        }
-
-        if (connection == nullptr || words == nullptr)
+    _Use_decl_annotations_
+    void RemoteEndpoint::Send(uint32_t const* words, uint32_t wordCount) noexcept
+    {
+        if (words == nullptr || wordCount == 0)
         {
             return;
         }
 
         try
         {
-            switch (wordCount)
             {
-            case 1: connection.SendSingleMessageWords(0, words[0]); break;
-            case 2: connection.SendSingleMessageWords(0, words[0], words[1]); break;
-            case 3: connection.SendSingleMessageWords(0, words[0], words[1], words[2]); break;
-            case 4: connection.SendSingleMessageWords(0, words[0], words[1], words[2], words[3]); break;
-            default: break;
+                std::scoped_lock guard{ m_sendLock };
+
+                if (m_batch != nullptr)
+                {
+                    // Timestamp 0 is now, so all of them go together, in as few calls as fit.
+                    for (uint32_t at = 0; at < wordCount;)
+                    {
+                        auto const size = midiapp::UmpMessageFacts::WordCount(words[at]);
+
+                        if (size == 0 || size > wordCount - at)
+                        {
+                            break;
+                        }
+
+                        m_batch->Add(0, words + at, size);
+                        at += size;
+                    }
+
+                    m_batch->Flush();
+                    return;
+                }
+            }
+
+            midi2::MidiEndpointConnection connection{ nullptr };
+
+            {
+                std::scoped_lock guard{ m_lock };
+                connection = m_connection;
+            }
+
+            if (connection == nullptr)
+            {
+                return;
+            }
+
+            for (uint32_t at = 0; at < wordCount;)
+            {
+                auto const size = midiapp::UmpMessageFacts::WordCount(words[at]);
+
+                if (size == 0 || size > wordCount - at)
+                {
+                    break;
+                }
+
+                switch (size)
+                {
+                case 1: connection.SendSingleMessageWords(0, words[at]); break;
+                case 2: connection.SendSingleMessageWords(0, words[at], words[at + 1]); break;
+                case 3: connection.SendSingleMessageWords(0, words[at], words[at + 1], words[at + 2]); break;
+                default: connection.SendSingleMessageWords(0, words[at], words[at + 1], words[at + 2], words[at + 3]); break;
+                }
+
+                at += size;
             }
         }
         catch (...)

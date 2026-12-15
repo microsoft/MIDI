@@ -98,6 +98,7 @@ namespace internal = ::WindowsMidiServicesInternal;
 
 #include "Feature_Servicing_MIDI2PortNamingRework.h"
 #include "Feature_Servicing_MIDI2SchedulerV2.h"
+#include "Feature_Servicing_MIDI2SystemPowerEvents.h"
 
 #include "midi_dnssd_browser.h"
 #include "midi_dnssd_announcer.h"
@@ -125,6 +126,7 @@ namespace internal = ::WindowsMidiServicesInternal;
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stop_token>
 #include <string>
 #include <thread>

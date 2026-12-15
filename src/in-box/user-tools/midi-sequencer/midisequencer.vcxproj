@@ -85,8 +85,7 @@
   </PropertyGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
-  <Import Project="SequencerFeatures.props" />
-  <Import Project="..\app-components\scripting\CommandScript.props" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+  <Import Project="..\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <!-- libmidi2 translates MIDI 1.0 messages to MIDI 2.0 for clip file export -->
   <PropertyGroup Label="Vcpkg">
@@ -98,6 +97,7 @@
   <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='ARM64'">
     <VcpkgTriplet>arm64-windows</VcpkgTriplet>
   </PropertyGroup>
+  <Import Project="..\app-components\midi-script\MidiScript.props" />
   <PropertyGroup>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
@@ -125,7 +125,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;shcore.lib;ole32.lib;uuid.lib;advapi32.lib;pathcch.lib;dwmapi.lib;comctl32.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;shcore.lib;ole32.lib;uuid.lib;advapi32.lib;pathcch.lib;dwmapi.lib;comctl32.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)SettingsModel\;$(WindowingLibDir)SettingsView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -197,6 +197,7 @@
     <ClInclude Include="GlassLayoutWriter.h" />
     <ClInclude Include="SampleSequence.h" />
     <ClInclude Include="SequenceEdits.h" />
+    <ClInclude Include="LaneShapes.h" />
     <ClInclude Include="SequenceMerge.h" />
     <ClInclude Include="SequenceModel.h" />
     <ClInclude Include="SequenceGenerator.h" />
@@ -235,7 +236,13 @@
     <ClInclude Include="SequencerResources.h" />
     <ClInclude Include="SequencerControlRow.h" />
     <ClInclude Include="SessionEngineOutput.h" />
+    <ClInclude Include="UmpBatch.h" />
+    <ClInclude Include="InputQueue.h" />
     <ClInclude Include="SourceMonitor.h" />
+    <ClInclude Include="SourcePackets.h" />
+    <ClInclude Include="MidiScriptReview.h" />
+    <ClInclude Include="InputScriptShelf.h" />
+    <ClInclude Include="SequencerMidiScript.h" />
     <ClInclude Include="StandardMidiFileBridge.h" />
     <ClInclude Include="StudioSetup.h" />
     <ClInclude Include="ClockSync.h" />
@@ -276,6 +283,7 @@
     <ClInclude Include="SequencePatternTiming.h" />
     <ClInclude Include="SequencePatternDynamics.h" />
     <ClInclude Include="SequencePatternEvents.h" />
+    <ClInclude Include="SequencePatternLocks.h" />
     <ClInclude Include="SequencePatternSlide.h" />
     <ClInclude Include="NoteSpelling.h" />
     <ClInclude Include="VelocityValues.h" />
@@ -298,6 +306,8 @@
     <ClInclude Include="CaptureImport.h" />
     <ClInclude Include="DocumentFiles.h" />
     <ClInclude Include="Lyrics.h" />
+    <ClInclude Include="LyricStreams.h" />
+    <ClInclude Include="LyricStreamsEditor.h" />
     <ClInclude Include="Harmony.h" />
     <ClInclude Include="HarmonySuggest.h" />
     <ClInclude Include="HarmonyFollow.h" />
@@ -305,6 +315,7 @@
     <ClInclude Include="PixelSnap.h" />
     <ClInclude Include="..\app-components\midi-app-shared\FrameTicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\LfoWave.h" />
     <ClInclude Include="SequenceProvenance.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />
@@ -368,8 +379,8 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
-    <ClCompile Include="AppMcpSettings.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
-    <ClCompile Include="MainWindowMcp.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+    <ClCompile Include="AppMcpSettings.cpp" />
+    <ClCompile Include="MainWindowMcp.cpp" />
     <ClCompile Include="SequencerAutomation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -388,6 +399,16 @@
     <ClCompile Include="ClipLaneStrip.cpp" />
     <ClCompile Include="PatternEditor.cpp" />
     <ClCompile Include="SourceMonitor.cpp" />
+    <ClCompile Include="MainWindowMidiScripts.cpp" />
+    <ClCompile Include="MainWindowInputScripts.cpp" />
+    <ClCompile Include="MainWindowTrackScripts.cpp" />
+    <ClCompile Include="MainWindowMidiScriptConsole.cpp" />
+    <ClCompile Include="InputScriptShelf.cpp;MidiScriptReview.cpp;SequencerMidiScript.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\UmpMessageFacts.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="ThemePalette.cpp">
@@ -418,6 +439,9 @@
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\FrameTicker.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\ChordTheory.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\LfoWave.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="ArrangeRendererHarmony.cpp" />
@@ -467,12 +491,14 @@
     </ClCompile>
     <ClCompile Include="MainWindowArrange.cpp" />
     <ClCompile Include="MainWindowAutomation.cpp" />
+    <ClCompile Include="MainWindowLaneShapes.cpp" />
     <ClCompile Include="MainWindowClock.cpp" />
     <ClCompile Include="MainWindowSettingsStatePages.cpp" />
     <ClCompile Include="MainWindowPageSettings.cpp" />
     <ClCompile Include="MainWindowDocument.cpp" />
     <ClCompile Include="MainWindowImport.cpp" />
     <ClCompile Include="MainWindowLyrics.cpp" />
+    <ClCompile Include="LyricStreamsEditor.cpp" />
     <ClCompile Include="MainWindowProvenance.cpp" />
     <ClCompile Include="ArrangeRendererLyrics.cpp" />
     <ClCompile Include="MainWindowEditor.cpp" />
@@ -590,7 +616,11 @@
     <ClCompile Include="SequencePatternEvents.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="SequencePatternLocks.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MainWindowPatternDynamics.cpp" />
+    <ClCompile Include="MainWindowPatternLocks.cpp" />
     <ClCompile Include="SequencePatternSlide.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -653,7 +683,7 @@
     <ClCompile Include="ClipEditorStatusHints.cpp" />
     <ClInclude Include="StatusHints.h" />
     <ClCompile Include="MainWindowShellPalette.cpp" />
-    <ClCompile Include="MainWindowScript.cpp" Condition="'$(SequencerScriptsAndMcp)' == 'true'" />
+    <ClCompile Include="MainWindowScript.cpp" />
     <ClCompile Include="SequencerControlRow.cpp" />
     <ClCompile Include="MainWindowShellAppearance.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
@@ -806,6 +836,9 @@
     <ClCompile Include="SequenceEdits.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="LaneShapes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="SequenceModel.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -840,6 +873,13 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SequenceSerializer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="SequencePack.h" />
+    <ClCompile Include="SequencePack.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ContentPack.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SequenceUndo.cpp">
@@ -898,6 +938,12 @@
     <ClCompile Include="SessionEngineOutput.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="UmpBatch.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="InputQueue.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="StandardMidiFileBridge.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -911,6 +957,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="LyricData.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LyricStreams.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Harmony.cpp">
@@ -1046,12 +1095,12 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
-    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe" Condition="'$(SequencerScriptsAndMcp)' == 'true'">
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe">
       <DestinationFolders>$(OutDir)</DestinationFolders>
       <DeploymentContent>true</DeploymentContent>
     </CopyFileToFolders>
     <ProjectReference Include="$(CommandKitProject)" />
-    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj" Condition="'$(SequencerScriptsAndMcp)' == 'true'">
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj">
       <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>

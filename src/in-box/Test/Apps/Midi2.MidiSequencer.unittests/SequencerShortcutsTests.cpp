@@ -30,6 +30,23 @@ using namespace midisequencer;
 
 namespace
 {
+    // app-components\windowing\src\view\DockCommands.cpp:774-783, 980, 1038.
+    // Model-only snapshot of all 12 keyed provider commands; no DockManager or XAML is created.
+    constexpr std::pair<wchar_t const*, wchar_t const*> DockingDefaults[]{
+        { L"window.nextGroup", L"F6" },
+        { L"window.previousGroup", L"Shift+F6" },
+        { L"window.switcher", L"Ctrl+Tab" },
+        { L"window.switcherBack", L"Ctrl+Shift+Tab" },
+        { L"window.nextTab", L"Ctrl+Page Down" },
+        { L"window.previousTab", L"Ctrl+Page Up" },
+        { L"window.moveTabRight", L"Ctrl+Shift+Page Down" },
+        { L"window.moveTabLeft", L"Ctrl+Shift+Page Up" },
+        { L"window.paneMenu", L"Alt+Minus" },
+        { L"window.groupMenu", L"Shift+Alt+Minus" },
+        { L"window.closePane", L"Ctrl+F4" },
+        { L"window.fill", L"Shift+Alt+Enter" },
+    };
+
     std::wstring EchoKey(_In_ std::wstring_view key)
     {
         return std::wstring{ key };
@@ -269,6 +286,43 @@ void SequencerShortcutsTests::ParityMatchesTheMappedDefaults()
             }
         }
     }
+}
+
+void SequencerShortcutsTests::WindowKeysMatchTheDockingDefaults()
+{
+    std::vector<std::pair<std::wstring, std::wstring>> documented{};
+    for (auto const& entry : DocumentedShortcuts())
+    {
+        if (entry.Kind != ShortcutKind::Docking) { continue; }
+        VERIFY_IS_TRUE(entry.Place == ShortcutPlace::Window, std::wstring{ entry.Keys }.c_str());
+        documented.emplace_back(entry.CommandId, entry.Keys);
+    }
+
+    // Both ways: every keyed docking command once, with its default key, and nothing else.
+    VERIFY_ARE_EQUAL(std::size(DockingDefaults), documented.size());
+    for (auto const& [id, keys] : DockingDefaults)
+    {
+        auto const matches = std::count(documented.begin(), documented.end(), std::pair{ std::wstring{ id }, std::wstring{ keys } });
+        VERIFY_ARE_EQUAL(static_cast<decltype(matches)>(1), matches, id);
+    }
+
+    // They aren't Sequencer's commands, so parity leaves them out.
+    auto const findings = CheckShortcutParity();
+    auto const mapped = MappedCommands();
+    for (auto const& [id, keys] : DockingDefaults)
+    {
+        VERIFY_IS_TRUE(std::none_of(mapped.begin(), mapped.end(), [&](auto const& command) { return command.Id == id; }), id);
+        VERIFY_IS_TRUE(std::none_of(findings.begin(), findings.end(), [&](auto const& finding) { return finding.CommandId == id; }), id);
+    }
+
+    // Registered, the registry's own conflicts cover them. Without them, another command taking
+    // the key is told the window uses it.
+    commandkit::CommandRegistry empty{};
+    VERIFY_ARE_EQUAL(size_t{ 1 }, Count(ShortcutNotes(empty, L"test.command", Keys(L"F6")), ShortcutNoteKind::TakesDocumentedKey));
+    commandkit::CommandRegistry docking{};
+    for (auto const& [id, keys] : DockingDefaults) { Add(docking, id, keys); }
+    VERIFY_ARE_EQUAL(size_t{ 0 }, Count(ShortcutNotes(docking, L"test.command", Keys(L"F6")), ShortcutNoteKind::TakesDocumentedKey));
+    VERIFY_IS_TRUE(FindSequencerConflicts(docking).empty());
 }
 
 void SequencerShortcutsTests::ParityFindsEveryKindOfMismatch()
@@ -658,27 +712,11 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
     // Alt+F4 remains native active-window close, not an app-wide exit from a floating pane.
     VERIFY_IS_TRUE(registry.Effective(L"file.closeWindow").empty());
 
-    // app-components\windowing\src\view\DockCommands.cpp:774-783, 967, 1025.
-    // Model-only snapshot of all 12 keyed provider commands; no DockManager or XAML is created.
-    constexpr std::pair<wchar_t const*, wchar_t const*> dockingDefaults[]{
-        { L"window.nextGroup", L"F6" },
-        { L"window.previousGroup", L"Shift+F6" },
-        { L"window.switcher", L"Ctrl+Tab" },
-        { L"window.switcherBack", L"Ctrl+Shift+Tab" },
-        { L"window.nextTab", L"Ctrl+Page Down" },
-        { L"window.previousTab", L"Ctrl+Page Up" },
-        { L"window.moveTabRight", L"Ctrl+Shift+Page Down" },
-        { L"window.moveTabLeft", L"Ctrl+Shift+Page Up" },
-        { L"window.paneMenu", L"Alt+Minus" },
-        { L"window.groupMenu", L"Shift+Alt+Minus" },
-        { L"window.closePane", L"Ctrl+F4" },
-        { L"window.fill", L"Shift+Alt+Enter" },
-    };
-    VERIFY_ARE_EQUAL(size_t{ 12 }, std::size(dockingDefaults));
-    for (auto const& [id, keys] : dockingDefaults) { Add(registry, id, keys); }
+    VERIFY_ARE_EQUAL(size_t{ 12 }, std::size(DockingDefaults));
+    for (auto const& [id, keys] : DockingDefaults) { Add(registry, id, keys); }
     auto const registered = registry.Commands();
-    VERIFY_ARE_EQUAL(sequencerCount + std::size(dockingDefaults), registered.size());
-    VERIFY_ARE_EQUAL(std::wstring{ dockingDefaults[0].first }, registered.at(sequencerCount)->id);
+    VERIFY_ARE_EQUAL(sequencerCount + std::size(DockingDefaults), registered.size());
+    VERIFY_ARE_EQUAL(std::wstring{ DockingDefaults[0].first }, registered.at(sequencerCount)->id);
     for (auto const& conflict : registry.FindConflicts())
     {
         VERIFY_IS_TRUE(conflict.commandId != L"app.commandPalette" &&
