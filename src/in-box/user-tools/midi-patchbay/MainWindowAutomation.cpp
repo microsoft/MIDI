@@ -95,6 +95,13 @@ namespace winrt::midipatchbay::implementation
                 activity.DialogOpen = activity.DialogOpen || HasOpenDialog(root);
             }
 
+            // No one types into a minimized window, even if a box in it kept the focus. An open
+            // dialog box still waits for the customer, so it still counts.
+            if (auto const handle = m_chrome.WindowHandle(); handle != nullptr && ::IsIconic(handle))
+            {
+                activity.Typing = false;
+            }
+
             return activity;
         }
         catch (...)
