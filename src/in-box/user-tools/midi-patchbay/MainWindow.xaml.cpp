@@ -1582,6 +1582,8 @@ namespace winrt::midipatchbay::implementation
 
             if (!showEndpoints)
             {
+                auto const view = patchbay::AppSettings::Current().StepsPaneView();
+
                 for (auto const category : { patchbay::BlockCategory::Filter, patchbay::BlockCategory::Transform,
                                              patchbay::BlockCategory::Sending, patchbay::BlockCategory::Distribution,
                                              patchbay::BlockCategory::Logic,
@@ -1590,7 +1592,7 @@ namespace winrt::midipatchbay::implementation
                                              patchbay::BlockCategory::GameController,
                                              patchbay::BlockCategory::Annotation })
                 {
-                    controls::GridView grid{ nullptr };
+                    controls::ListViewBase grid{ nullptr };
 
                     for (auto const kind : patchbay::AllBlockKinds)
                     {
@@ -1608,10 +1610,21 @@ namespace winrt::midipatchbay::implementation
                         if (grid == nullptr)
                         {
                             addHeading(patchbay::BlockCategoryName(category), patchbay::PatchCanvas::CategoryBrush(category));
-                            grid = addTileGrid();
+
+                            if (view == patchbay::StepsView::List)
+                            {
+                                controls::ListView list{};
+                                wire(list, false);
+                                content.Children().Append(list);
+                                grid = list;
+                            }
+                            else
+                            {
+                                grid = addTileGrid();
+                            }
                         }
 
-                        if (auto const tile = BuildBlockTile(kind))
+                        if (auto const tile = BuildBlockTile(kind, view))
                         {
                             grid.Items().Append(tile);
                             shown++;
@@ -1748,7 +1761,7 @@ namespace winrt::midipatchbay::implementation
     }
 
     _Use_decl_annotations_
-    xaml::UIElement MainWindow::BuildBlockTile(patchbay::BlockKind kind) noexcept
+    xaml::UIElement MainWindow::BuildBlockTile(patchbay::BlockKind kind, patchbay::StepsView view) noexcept
     {
         try
         {
@@ -1759,7 +1772,16 @@ namespace winrt::midipatchbay::implementation
 
             auto const& brushes = patchbay::ThemeBrushes::Current();
 
+            if (view == patchbay::StepsView::List)
+            {
+                return BuildBlockListRow(kind);
+            }
+
+            auto const small = view == patchbay::StepsView::SmallIcons;
+
             controls::Grid tile{};
+            tile.Width(small ? patchbay::SmallStepTileWidth : patchbay::LargeStepTileSize);
+            tile.Height(small ? patchbay::SmallStepTileHeight : patchbay::LargeStepTileSize);
 
             // A quiet square face, the way MIDI Glass draws its palette. A Rectangle rather than a
             // Border: a Border's corners are stepped at fractional scaling.
@@ -1781,11 +1803,11 @@ namespace winrt::midipatchbay::implementation
             stack.VerticalAlignment(xaml::VerticalAlignment::Center);
 
             controls::RowDefinition artRow{};
-            artRow.Height(xaml::GridLengthHelper::FromPixels(24));
+            artRow.Height(xaml::GridLengthHelper::FromPixels(small ? 20 : 24));
             stack.RowDefinitions().Append(artRow);
 
             controls::RowDefinition captionRow{};
-            captionRow.Height(xaml::GridLengthHelper::FromPixels(28));
+            captionRow.Height(xaml::GridLengthHelper::FromPixels(small ? 15 : 28));
             stack.RowDefinitions().Append(captionRow);
 
             // The same badge in the same color as the step on the canvas, so the two are seen to match.
@@ -1804,12 +1826,12 @@ namespace winrt::midipatchbay::implementation
             controls::TextBlock caption{};
 
             caption.Text(patchbay::BlockKindShortName(kind));
-            caption.FontSize(11);
-            caption.LineHeight(13);
+            caption.FontSize(small ? 10 : 11);
+            caption.LineHeight(small ? 12 : 13);
             caption.LineStackingStrategy(xaml::LineStackingStrategy::BlockLineHeight);
-            caption.TextWrapping(xaml::TextWrapping::WrapWholeWords);
+            caption.TextWrapping(small ? xaml::TextWrapping::NoWrap : xaml::TextWrapping::WrapWholeWords);
             caption.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-            caption.MaxLines(2);
+            caption.MaxLines(small ? 1 : 2);
             caption.TextAlignment(xaml::TextAlignment::Center);
             caption.HorizontalAlignment(xaml::HorizontalAlignment::Center);
             caption.VerticalAlignment(xaml::VerticalAlignment::Top);
@@ -1832,6 +1854,83 @@ namespace winrt::midipatchbay::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to build a palette tile.")
 
         return nullptr;
+    }
+
+    _Use_decl_annotations_
+    xaml::UIElement MainWindow::BuildBlockListRow(patchbay::BlockKind kind)
+    {
+        auto const category = patchbay::CategoryOf(kind);
+        auto const name = patchbay::BlockKindName(kind);
+        auto const hint = patchbay::BlockKindHint(kind);
+        auto const badge = patchbay::BlockKindBadge(kind);
+
+        auto const& brushes = patchbay::ThemeBrushes::Current();
+
+        controls::Grid row{};
+        row.ColumnSpacing(10);
+        row.Padding(xaml::ThicknessHelper::FromLengths(0, 4, 0, 4));
+
+        for (auto const width : { xaml::GridLength{ 0, xaml::GridUnitType::Auto },
+                                  xaml::GridLength{ 1, xaml::GridUnitType::Star } })
+        {
+            controls::ColumnDefinition column{};
+            column.Width(width);
+            row.ColumnDefinitions().Append(column);
+        }
+
+        // The small icon: the same face and badge as a tile.
+        controls::Grid icon{};
+        icon.Width(32);
+        icon.Height(32);
+        icon.VerticalAlignment(xaml::VerticalAlignment::Top);
+
+        shapes::Rectangle face{};
+        face.RadiusX(5);
+        face.RadiusY(5);
+        face.StrokeThickness(1);
+        face.UseLayoutRounding(false);
+        face.Fill(brushes.Get(L"SubtleFillColorSecondaryBrush"));
+        face.Stroke(brushes.Get(L"ControlStrokeColorDefaultBrush"));
+        icon.Children().Append(face);
+
+        controls::TextBlock badgeText{};
+        badgeText.Text(badge);
+        badgeText.FontSize(badge.size() >= 3 ? 10 : 12);
+        badgeText.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+        badgeText.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+        badgeText.VerticalAlignment(xaml::VerticalAlignment::Center);
+        badgeText.Foreground(patchbay::PatchCanvas::CategoryBrush(category));
+        icon.Children().Append(badgeText);
+
+        controls::Grid::SetColumn(icon, 0);
+        row.Children().Append(icon);
+
+        controls::StackPanel words{};
+        words.Spacing(1);
+        words.VerticalAlignment(xaml::VerticalAlignment::Center);
+
+        controls::TextBlock title{};
+        title.Text(name);
+        title.FontSize(13);
+        title.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+        title.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+        words.Children().Append(title);
+
+        controls::TextBlock description{};
+        description.Text(hint);
+        description.FontSize(11);
+        description.TextWrapping(xaml::TextWrapping::WrapWholeWords);
+        description.Foreground(brushes.Get(L"TextFillColorSecondaryBrush"));
+        words.Children().Append(description);
+
+        controls::Grid::SetColumn(words, 1);
+        row.Children().Append(words);
+
+        row.Tag(winrt::box_value(winrt::hstring{ patchbay::BlockKindKey(kind) }));
+        xaml::Automation::AutomationProperties::SetName(row, name);
+        xaml::Automation::AutomationProperties::SetHelpText(row, hint);
+
+        return row;
     }
 
     _Use_decl_annotations_

@@ -325,8 +325,9 @@ namespace winrt::midipatchbay::implementation
                 winrt::get_self<LibraryWindow>(g_libraryWindow)->ApplySettingChange(id);
             }
 
-            // The inspector lists every font or only the usual ones, so it's rebuilt too.
-            if (appearance || id == ids::ShowAllFonts)
+            // The inspector lists every font or only the usual ones, and the Steps pane shows its
+            // steps one of three ways, so both are rebuilt too.
+            if (appearance || id == ids::ShowAllFonts || id == ids::StepsView)
             {
                 ApplyAppearanceToEditors();
             }

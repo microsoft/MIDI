@@ -187,11 +187,13 @@ namespace winrt::midipatchbay::implementation
 
             auto const fallback = DefaultLayout();
             auto initial = fallback;
+            auto fromFile = false;
             auto const last = store->ReadLast();
 
             if (last.status == docking::LastLayoutStatus::Loaded && last.layout.has_value())
             {
                 initial = *last.layout;
+                fromFile = true;
 
                 // A pane an earlier version had, such as its step editor, is dropped by the library
                 // when docking starts.
@@ -320,7 +322,24 @@ namespace winrt::midipatchbay::implementation
 
             m_dockManager = std::make_shared<docking::ui::DockManager>(std::move(options));
             RegisterDockedPanes();
-            m_dockManager->Start(std::move(initial));
+
+            try
+            {
+                m_dockManager->Start(std::move(initial));
+            }
+            catch (...)
+            {
+                // The one cause under the app's control is a saved arrangement that can't be shown
+                // (a torn-off window that can't be made, say). The window opens as a new install's
+                // would instead, and that arrangement replaces the saved one.
+                if (!fromFile)
+                {
+                    throw;
+                }
+
+                MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the saved pane layout. Using the standard one.");
+                m_dockManager->Start(fallback);
+            }
         }
         catch (...)
         {

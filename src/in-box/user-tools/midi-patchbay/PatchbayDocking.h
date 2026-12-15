@@ -35,8 +35,8 @@ namespace midipatchbay
     // The memories and tags in the patch. Closed until asked for; opens under the details.
     inline constexpr wchar_t MemoriesPaneId[] = L"pane.memories";
 
-    // The editors that used to be dialogs. They open as tabs beside the patch, and can be torn off.
-    // The trace pane picks messages to trace. A step's settings are in the details pane.
+    // The editors that used to be dialogs. The trace pane picks messages to trace, and opens in a
+    // window of its own. A step's settings are in the details pane.
     inline constexpr wchar_t TracePaneId[] = L"pane.trace";
 
     // Runs a command script the customer pastes in. It opens beside the details, when they show.
@@ -48,9 +48,10 @@ namespace midipatchbay
     // The editor panes, which open when there's something to edit.
     std::vector<docking::PaneId> PatchbayEditorPaneIds();
 
-    // Opens an editor pane as a tab beside the patch (the script pane beside the details), or at the
-    // main window's right edge when that isn't showing. True when the pane is open afterward. Throws
-    // std::invalid_argument for a pane that isn't an editor.
+    // Opens an editor pane where it goes when it has no place to go back to: trace in a window of its
+    // own, the script pane beside the details (or at the main window's right edge when they aren't
+    // showing). True when the pane is open afterward. Throws std::invalid_argument for a pane that
+    // isn't an editor.
     bool PlacePatchbayEditorPane(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& pane);
 
     // The layout a patch window starts with when none has been saved: Steps and Endpoints on the

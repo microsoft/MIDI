@@ -64,6 +64,7 @@ namespace midipatchbay::settingsids
     inline constexpr wchar_t UseCustomColor[] = L"appearance.useCustomColor";
     inline constexpr wchar_t WindowColor[] = L"appearance.windowColor";
     inline constexpr wchar_t AlwaysOnTop[] = L"appearance.alwaysOnTop";
+    inline constexpr wchar_t StepsView[] = L"appearance.stepsView";
 
     // The commands the Settings window changes settings with.
     inline constexpr wchar_t SetCommand[] = L"settings.set";
@@ -77,6 +78,10 @@ namespace midipatchbay::settings
     std::optional<int32_t> ThemeFromWord(_In_ std::wstring_view word) noexcept;
     std::wstring_view BackdropWord(_In_ int32_t backdrop) noexcept;
     std::optional<int32_t> BackdropFromWord(_In_ std::wstring_view word) noexcept;
+
+    // Steps pane words, in the order of midipatchbay::StepsView.
+    std::wstring_view StepsViewWord(_In_ int32_t view) noexcept;
+    std::optional<int32_t> StepsViewFromWord(_In_ std::wstring_view word) noexcept;
 
     // "#AARRGGBB", as a Color setting keeps it.
     std::wstring ColorText(_In_ uint32_t argb);

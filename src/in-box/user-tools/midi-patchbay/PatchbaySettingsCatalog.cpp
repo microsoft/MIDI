@@ -19,6 +19,7 @@ namespace midipatchbay::settings
 
         constexpr std::array<wchar_t const*, 3> ThemeWords{ L"system", L"light", L"dark" };
         constexpr std::array<wchar_t const*, 3> BackdropWords{ L"solid", L"mica", L"acrylic" };
+        constexpr std::array<wchar_t const*, 3> StepsViewWords{ L"smallIcons", L"largeIcons", L"list" };
 
         struct AreaText
         {
@@ -151,6 +152,26 @@ namespace midipatchbay::settings
     }
 
     _Use_decl_annotations_
+    std::wstring_view StepsViewWord(int32_t view) noexcept
+    {
+        return view >= 0 && static_cast<size_t>(view) < StepsViewWords.size() ? StepsViewWords[view] : StepsViewWords[1];
+    }
+
+    _Use_decl_annotations_
+    std::optional<int32_t> StepsViewFromWord(std::wstring_view word) noexcept
+    {
+        for (size_t i = 0; i < StepsViewWords.size(); i++)
+        {
+            if (word == StepsViewWords[i])
+            {
+                return static_cast<int32_t>(i);
+            }
+        }
+
+        return std::nullopt;
+    }
+
+    _Use_decl_annotations_
     std::wstring ColorText(uint32_t argb)
     {
         constexpr wchar_t Digits[]{ L"0123456789ABCDEF" };
@@ -263,6 +284,23 @@ namespace midipatchbay::settings
         }
 
         AddSwitch(catalog, text, { settingsids::AlwaysOnTop, settingsids::WindowTab, L"SettingAlwaysOnTop", L"SettingAlwaysOnTopHint", false });
+
+        {
+            settingskit::Setting view{};
+            view.id = settingsids::StepsView;
+            view.tab = settingsids::WindowTab;
+            view.label = text(L"SettingStepsView");
+            view.description = text(L"SettingStepsViewHint");
+            view.kind = Kind::Choice;
+            view.choices = {
+                MakeChoice(text, StepsViewWords[0], L"SettingStepsViewSmallIcons"),
+                MakeChoice(text, StepsViewWords[1], L"SettingStepsViewLargeIcons"),
+                MakeChoice(text, StepsViewWords[2], L"SettingStepsViewList"),
+            };
+            // AppSettings' default.
+            view.defaultValue = Value(StepsViewWords[1]);
+            catalog.AddSetting(std::move(view));
+        }
     }
 
     _Use_decl_annotations_

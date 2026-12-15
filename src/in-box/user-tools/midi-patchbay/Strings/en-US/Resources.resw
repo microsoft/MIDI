@@ -7031,6 +7031,21 @@
   <data name="SettingsCommandNoSuchTab" xml:space="preserve">
     <value>There&apos;s no settings tab with that name.</value>
   </data>
+  <data name="SettingStepsView" xml:space="preserve">
+    <value>Steps pane</value>
+  </data>
+  <data name="SettingStepsViewHint" xml:space="preserve">
+    <value>How a patch window shows the steps you can add. A list shows what each step does beside its name.</value>
+  </data>
+  <data name="SettingStepsViewSmallIcons" xml:space="preserve">
+    <value>Small icons</value>
+  </data>
+  <data name="SettingStepsViewLargeIcons" xml:space="preserve">
+    <value>Large icons</value>
+  </data>
+  <data name="SettingStepsViewList" xml:space="preserve">
+    <value>List</value>
+  </data>
   <data name="SettingsStartupNotApplied" xml:space="preserve">
     <value>Windows didn&apos;t let Windows MIDI Patchbay change whether it starts with Windows. Your organization may manage the apps that start with Windows.</value>
   </data>

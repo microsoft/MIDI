@@ -32,7 +32,7 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 
 ![A patch open in a window of its own, with numbered callouts on the Steps and Endpoints panel, a connection, the details panel, the Routing button and Start automatically switch, the toolbar, the zoom controls, and the Test button]({{ site.baseurl }}/assets/images/midipatchbay-editor.png)
 
-1. **Steps and Endpoints.** The panel on the left has everything you can add. Drag a device from **Endpoints** onto the canvas. Each one shows the picture set for it in MIDI Settings, or an empty square when it has none. Drag a step from **Steps** onto a connection to put it in the way, or anywhere on the canvas to connect it yourself.
+1. **Steps and Endpoints.** The panel on the left has everything you can add. Drag a device from **Endpoints** onto the canvas. Each one shows the picture set for it in MIDI Settings, or an empty square when it has none. Drag a step from **Steps** onto a connection to put it in the way, or anywhere on the canvas to connect it yourself. **Steps** groups the steps by what they do. It shows them as large icons, small icons, or a list that says what each step does. Pick one with **Steps pane** in [Settings](#settings), under **Appearance** > **Window**. A wider pane fits more icons in a row.
 2. **Draw a connection** by dragging from an **Out** point to an **In** point.
 3. **The details panel** shows whatever you've selected. It opens when you click something on the canvas. Dragging something or right-clicking it selects it without opening the panel, so the panel doesn't pop up over what you're moving. Once the panel is open, it follows what you select. For a step, it has all of the step's settings.
 4. **Routing** turns the patch on and off. **Start automatically** starts it each time Windows MIDI Patchbay starts.
@@ -42,7 +42,7 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 
 ### Moving the panes
 
-**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. The patch fills the middle of the window, and the status bar runs along the bottom. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it. **Trace messages** opens as a tab beside the patch, in the middle of the window. You can tear panes off too, so a step's settings in **Details** can sit on another screen while you watch the patch.
+**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. The patch fills the middle of the window, and the status bar runs along the bottom. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it. **Trace messages** opens in a small window of its own, so the patch stays in view. Drag its tab into the patch window if you'd rather have it docked. You can tear panes off too, so a step's settings in **Details** can sit on another screen while you watch the patch.
 
 - **To resize a pane**, drag the bar between it and the patch.
 - **To move a pane**, drag its tab to another side of the window, or onto another pane to share its space.
@@ -524,7 +524,7 @@ Only one Settings window opens at a time. Opening it again brings it to the fron
 
 ### Appearance
 
-- **Window** sets the theme (light, dark, or the one Windows uses), the window background, a custom window color, and whether the main window stays on top of other windows. These change every Windows MIDI Patchbay window, including Settings. The pin in a patch window's title bar changes **Always on top** too.
+- **Window** sets the theme (light, dark, or the one Windows uses), the window background, a custom window color, and whether the main window stays on top of other windows. These change every Windows MIDI Patchbay window, including Settings. The pin in a patch window's title bar changes **Always on top** too. **Steps pane** sets how a patch window shows the steps you can add: **Large icons**, **Small icons**, or **List**.
 - **High-resolution values** sets how MIDI 2.0 values are shown. See [How values are shown](#how-values-are-shown).
 - **Middle C** sets which octave number middle C has, so note names match your other apps.
 
@@ -700,11 +700,11 @@ It only shows a patch that's routing, and it waits while a trace is on the canva
 
 ### Tracing messages
 
-**Trace messages…**, under **Test**, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in. The choices open in a tab beside the patch. They stay there while you work, so you can change a message and trace again without starting over.
+**Trace messages…**, under **Test**, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in. The choices open in a small window of their own, where you last left it. They stay open while you work, so you can change a message and trace again without starting over.
 
 1. Pick the endpoint the messages come in from, and the group.
 2. Make a list of messages, in order, such as a note on and its note off. Pick the kind, the channel, and the numbers, then select **Add**. Check **MIDI 2.0** for a MIDI 2.0 device, or type the words in hex for any other message.
-3. Select **Trace**. The patch comes to the front to show the trace.
+3. Select **Trace**. The patch shows the trace.
 
 The canvas shows where the first message went. The connections and steps it went through are drawn in green, a step that kept it out has a red edge, and everything else fades. The bar at the top says which devices it reached, and what it looked like when it got there. **Next** and **Previous** step through the list, and **Change messages** opens the list again. Close the bar to put the canvas back. Any change to the patch puts the canvas back too.
 

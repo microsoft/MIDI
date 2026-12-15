@@ -137,17 +137,32 @@ void PatchbayDockingTests::ALostPatchPaneIsPutBack()
     VERIFY_IS_TRUE(groups[1] == std::vector<docking::PaneId>{ PatchPaneId });
 }
 
-void PatchbayDockingTests::EditorsOpenAsTabsBesideThePatch()
+void PatchbayDockingTests::TraceOpensInAWindowOfItsOwn()
 {
     auto layout = MakeDefaultPatchbayLayout(0);
 
     VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
-    VERIFY_ARE_EQUAL(layout.Find(TracePaneId)->group, layout.Find(PatchPaneId)->group);
-    VERIFY_ARE_EQUAL(MainGroups(layout).size(), static_cast<size_t>(3));
+    auto const window = layout.Find(TracePaneId)->window;
+    VERIFY_ARE_NOT_EQUAL(window, layout.MainWindow()->id);
+    VERIFY_ARE_EQUAL(layout.Panes(window).size(), static_cast<size_t>(1));
 
-    // Opening one that's open already only brings it to the front.
+    // The patch keeps the middle of the main window to itself.
+    VERIFY_ARE_EQUAL(MainGroups(layout).size(), static_cast<size_t>(3));
+    VERIFY_IS_TRUE(MainGroups(layout)[1] == std::vector<docking::PaneId>{ PatchPaneId });
+
+    // Opening it while it's open only brings it to the front.
     VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
-    VERIFY_ARE_EQUAL(MainGroups(layout)[1].size(), static_cast<size_t>(2));
+    VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(2));
+
+    // Closed and opened again, it goes back to where its window was.
+    docking::Placement placement{};
+    placement.bounds = { 100, 120, 500, 400 };
+    layout.SetPlacement(window, placement);
+    auto const before = layout;
+    VERIFY_IS_TRUE(layout.Close(TracePaneId));
+    layout.RememberFloating(before);
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
+    VERIFY_IS_TRUE(layout.Window(layout.Find(TracePaneId)->window)->placement.bounds == placement.bounds);
 
     // The other panes aren't editors.
     VERIFY_THROWS(PlacePatchbayEditorPane(layout, InspectorPaneId), std::invalid_argument);
@@ -186,7 +201,9 @@ void PatchbayDockingTests::AnEarlierStepEditorPaneIsDroppedFromASavedLayout()
     layout.Reconcile(known);
 
     VERIFY_IS_FALSE(layout.Contains(retired));
-    VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(1));
+
+    // The main window, and trace's own.
+    VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(2));
     VERIFY_IS_TRUE(layout.Contains(PatchPaneId));
     VERIFY_IS_TRUE(layout.Contains(TracePaneId));
 }

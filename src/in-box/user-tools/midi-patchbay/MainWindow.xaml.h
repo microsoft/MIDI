@@ -267,7 +267,10 @@ namespace winrt::midipatchbay::implementation
         // Both lists: the steps, and the endpoints.
         void RebuildPalette() noexcept;
         void RebuildPaletteList(_In_ bool endpoints) noexcept;
-        xaml::UIElement BuildBlockTile(_In_ ::midipatchbay::BlockKind kind) noexcept;
+        xaml::UIElement BuildBlockTile(_In_ ::midipatchbay::BlockKind kind, _In_ ::midipatchbay::StepsView view) noexcept;
+
+        // A row of the Steps pane's list: a small icon, and the step's name with what it does beside it.
+        xaml::UIElement BuildBlockListRow(_In_ ::midipatchbay::BlockKind kind);
         xaml::UIElement BuildEndpointTile(
             _In_ std::wstring const& endpointDeviceId,
             _In_ std::wstring const& name,
@@ -356,7 +359,8 @@ namespace winrt::midipatchbay::implementation
         std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
         void ApplyHostAppearance() noexcept;
 
-        // Three square tiles to a row, whatever width the palette has been dragged to.
+        // Gives the Steps pane's tiles the size the Steps pane setting asks for. They keep that
+        // size whatever width the pane is, and wrap to fill it.
         void SizePaletteTiles() noexcept;
 
         // The point is where the middle of the step goes. Returns the new step's id, or empty.

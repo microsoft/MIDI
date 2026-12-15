@@ -128,7 +128,7 @@ void PatchbaySettingsTests::EveryAreaTabAndSettingIsThereInOrder()
     VERIFY_IS_TRUE(ids == (std::vector<std::wstring>{
         settingsids::StartWithWindows, settingsids::StartMinimized, settingsids::ActivateSavedPatches, settingsids::MinimizeToNotificationArea,
         settingsids::WarnAboutLoops, settingsids::ConfirmCanvasRemove, settingsids::ShowAllFonts, settingsids::ShowAssistant,
-        settingsids::Theme, settingsids::Backdrop, settingsids::UseCustomColor, settingsids::WindowColor, settingsids::AlwaysOnTop }));
+        settingsids::Theme, settingsids::Backdrop, settingsids::UseCustomColor, settingsids::WindowColor, settingsids::AlwaysOnTop, settingsids::StepsView }));
 
     // The custom tabs draw their own controls, so they have no rows.
     VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.SettingsOf(settingsids::ValuesTab).size());
@@ -168,7 +168,12 @@ void PatchbaySettingsTests::ThemeBackdropAndColorWordsRoundTrip()
     {
         VERIFY_ARE_EQUAL(i, settings::ThemeFromWord(settings::ThemeWord(i)).value_or(-1));
         VERIFY_ARE_EQUAL(i, settings::BackdropFromWord(settings::BackdropWord(i)).value_or(-1));
+        VERIFY_ARE_EQUAL(i, settings::StepsViewFromWord(settings::StepsViewWord(i)).value_or(-1));
     }
+
+    // The Steps pane words are saved by number (midipatchbay::StepsView), and large icons is the default.
+    VERIFY_ARE_EQUAL(std::wstring{ L"largeIcons" }, std::wstring{ settings::StepsViewWord(9) });
+    VERIFY_IS_FALSE(settings::StepsViewFromWord(L"tiles").has_value());
 
     // A number out of range reads as the default, and an unknown word is refused.
     VERIFY_ARE_EQUAL(std::wstring{ L"system" }, std::wstring{ settings::ThemeWord(7) });

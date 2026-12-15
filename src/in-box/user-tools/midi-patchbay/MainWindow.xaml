@@ -43,7 +43,7 @@
             <!-- Not an ItemsWrapGrid: that one throws its tiles away and builds them again each
                  time their size changes, which flickers while the palette is resized. -->
             <ItemsPanelTemplate x:Key="PaletteTilesPanel">
-                <VariableSizedWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" />
+                <VariableSizedWrapGrid Orientation="Horizontal" />
             </ItemsPanelTemplate>
             <Style x:Key="PaletteTileContainerStyle" TargetType="GridViewItem">
                 <Setter Property="Margin" Value="0,0,4,4" />

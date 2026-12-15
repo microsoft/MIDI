@@ -404,7 +404,7 @@ namespace midipatchbay
 
         docking::Layout layout{};
         layout.SetMainRoot(docking::Layout::MakeGroup({ TreePane }));
-        auto restored = false;
+        std::optional<docking::Layout> saved{};
 
         try
         {
@@ -419,8 +419,12 @@ namespace midipatchbay
                 last.layout->MainWindow() != nullptr && !last.layout->MainWindow()->placement.bounds.Empty())
             {
                 // The library fits it to the displays there are now.
-                layout = *last.layout;
-                restored = true;
+                saved = *last.layout;
+
+                if (auto* const main = saved->MainWindow())
+                {
+                    saved->SetPinned(main->id, patchbay::AppSettings::Current().AlwaysOnTop());
+                }
             }
             else if (last.status != docking::LastLayoutStatus::Missing && last.status != docking::LastLayoutStatus::Loaded)
             {
@@ -434,11 +438,8 @@ namespace midipatchbay
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to read the Settings window's saved layout.")
 
-        if (auto* const main = layout.MainWindow(); main != nullptr && restored)
-        {
-            layout.SetPinned(main->id, patchbay::AppSettings::Current().AlwaysOnTop());
-        }
-        else if (main != nullptr)
+        // Made even when the saved place is used, in case that can't be shown.
+        if (auto* const main = layout.MainWindow())
         {
             // Centered over the window it was opened from, in that window's monitor's work area.
             HWND const over = (anchor != nullptr && ::IsWindow(anchor)) ? anchor : nullptr;
@@ -486,7 +487,23 @@ namespace midipatchbay
             layout.SetPinned(main->id, patchbay::AppSettings::Current().AlwaysOnTop());
         }
 
-        m_dock->Start(std::move(layout));
+        if (saved.has_value())
+        {
+            try
+            {
+                m_dock->Start(std::move(*saved));
+            }
+            catch (...)
+            {
+                MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the Settings window's saved layout. Centering it instead.");
+                m_dock->Start(std::move(layout));
+            }
+        }
+        else
+        {
+            m_dock->Start(std::move(layout));
+        }
+
         m_settings->Open({}, {}, {});
     }
 
@@ -531,6 +548,16 @@ namespace midipatchbay
         bindSwitch(ids::ShowAssistant,
             []() { return AppSettings::Current().ShowAssistant(); },
             [](bool value) { AppSettings::Current().ShowAssistant(value); });
+
+        m_store.Bind(ids::StepsView, settingskit::Binding{
+            []() { return commandkit::Value(std::wstring{ settings::StepsViewWord(static_cast<int32_t>(AppSettings::Current().StepsPaneView())) }); },
+            [](commandkit::Value const& value)
+            {
+                if (auto const view = settings::StepsViewFromWord(value.AsText()))
+                {
+                    AppSettings::Current().StepsPaneView(static_cast<StepsView>(*view));
+                }
+            } });
 
         m_store.Bind(ids::Theme, settingskit::Binding{
             []() { return commandkit::Value(std::wstring{ settings::ThemeWord(static_cast<int32_t>(AppSettings::Current().Theme())) }); },
