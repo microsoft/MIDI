@@ -138,7 +138,7 @@ namespace midipatchbay::commands
                 { .Id = L"script.stop", .LineName = L"StopScript", .NameKey = L"CommandNameStopScript",
                     .DescriptionKey = L"CommandDescriptionStopScript", .GroupKey = L"CommandGroupTools" },
                 { .Id = L"settings.open", .LineName = L"Settings", .NameKey = L"CommandNameSettings",
-                    .DescriptionKey = L"CommandDescriptionSettings", .GroupKey = L"CommandGroupTools",
+                    .DescriptionKey = L"CommandDescriptionSettings", .GroupKey = L"CommandGroupEdit",
                     .Defaults = { Key(KeyOemComma, Ctrl) } },
 
                 // Window

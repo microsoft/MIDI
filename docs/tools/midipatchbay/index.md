@@ -458,7 +458,7 @@ Things game controller steps can't do:
 
 An annotation is a note on the canvas about the patch, such as which keyboard is which or what a split is for. Drag **Annotation** from the **Steps** tab onto the canvas, and type the text in the details panel on the right. The canvas shows it as you type. Press Enter to start a new line. Lines break only where you press Enter, so a long line stays on one line. An annotation can hold up to 1,000 characters.
 
-The details panel also sets the font, its size, bold, italic, and underline, and the color. The font list has the fonts every Windows PC has. **Show all fonts** lists every font on your PC, but if you share the patch, a PC without that font shows the annotation in the standard font.
+The details panel also sets the font, its size, bold, italic, and underline, and the color. The font list has the fonts every Windows PC has. To list every font on your PC, turn on **Show all fonts for notes** in [Settings](#settings). If you share the patch, though, a PC without that font shows the annotation in the standard font.
 
 An annotation has no **In** or **Out**, so nothing connects to it, and it doesn't change what routes. It isn't counted with the steps in the status bar, and **Auto arrange** leaves it where you put it. To change the text later, double-click the annotation, or right-click it and choose **Edit text**.
 
@@ -501,10 +501,10 @@ You can use both together. The throttler sets the most it sends in a second, and
 All of Windows MIDI Patchbay's settings are in one window. To open it, do any of these:
 
 - Select **Settings** (the gear) at the top of the main Windows MIDI Patchbay window.
-- In a patch window, select **Tools** > **Settings**.
+- In a patch window, select **Edit** > **Settings**.
 - Press **Ctrl+Comma**, or pick **Settings** in the command palette.
 
-Only one Settings window opens at a time. Opening it again brings it to the front. A change takes effect as soon as you make it, in every open window, and stays after you close the app. Use the search box to find a setting by name.
+Only one Settings window opens at a time. Opening it again brings it to the front. It opens where you last left it, at the same size, along with any part of it you dragged into a window of its own. A change takes effect as soon as you make it, in every open window, and stays after you close the app. Use the search box to find a setting by name.
 
 ### General
 
@@ -518,7 +518,7 @@ Only one Settings window opens at a time. Opening it again brings it to the fron
 **Editing** has the rest:
 
 - **Feedback loop warnings** tells you when a patch could send messages back to where they came from. See [Loops](#loops).
-- **Ask before removing from the canvas** asks before a step or an endpoint is removed from a patch.
+- **Ask before removing from the canvas** asks before a step or an endpoint is removed from a patch. This is the only place to turn the question off.
 - **Show all fonts for notes** lists every font on your PC when you style a note on the canvas. See [Annotations](#annotations).
 - **AI assistant** shows the **Ask an AI assistant…** button.
 

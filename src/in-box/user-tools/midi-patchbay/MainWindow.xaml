@@ -915,9 +915,6 @@
                        DefaultButton="Primary">
             <StackPanel Spacing="14" Width="400">
                 <TextBlock x:Name="ConfirmRemoveText" TextWrapping="Wrap" />
-                <CheckBox x:Name="ConfirmRemoveSkipCheck"
-                          x:Uid="ConfirmRemoveSkipCheck"
-                          Content="Don't ask again" />
             </StackPanel>
         </ContentDialog>
 

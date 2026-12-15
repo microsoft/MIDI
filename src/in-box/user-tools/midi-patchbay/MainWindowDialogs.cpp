@@ -763,21 +763,13 @@ namespace winrt::midipatchbay::implementation
 
             if (patchbay::AppSettings::Current().ConfirmCanvasRemove())
             {
+                // Turned off in Settings only (Ask before removing).
                 ConfirmRemoveText().Text(what);
-                ConfirmRemoveSkipCheck().IsChecked(false);
                 auto const result = co_await ShowDialogOnAsync(ConfirmRemoveDialog(), AskingRoot());
 
                 if (result != controls::ContentDialogResult::Primary)
                 {
                     co_return;
-                }
-
-                auto const skip = ConfirmRemoveSkipCheck().IsChecked();
-
-                if (skip && skip.Value())
-                {
-                    patchbay::AppSettings::Current().ConfirmCanvasRemove(false);
-                    App::SettingChangedElsewhere(patchbay::settingsids::ConfirmCanvasRemove);
                 }
             }
 

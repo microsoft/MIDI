@@ -1374,33 +1374,8 @@ namespace winrt::midipatchbay::implementation
                         change([name](patchbay::AnnotationSettings& settings) { settings.FontFamily = name; });
                     });
 
+                // Which fonts are listed is the Show all fonts setting, in Settings only.
                 section.Children().Append(family);
-
-                controls::CheckBox showAll{};
-                showAll.Content(winrt::box_value(resources::GetString(L"AnnotationShowAllFonts")));
-                showAll.IsChecked(patchbay::AppSettings::Current().ShowAllFonts());
-
-                auto const onShowAll = [weak, blockId, fill](bool all)
-                    {
-                        patchbay::AppSettings::Current().ShowAllFonts(all);
-                        App::SettingChangedElsewhere(patchbay::settingsids::ShowAllFonts);
-
-                        auto strong = weak.get();
-                        auto* current = strong == nullptr ? nullptr : strong->CurrentPatch();
-                        auto const* target = current == nullptr ? nullptr : current->FindBlock(blockId);
-
-                        fill(all, target == nullptr ? std::wstring{} : target->Settings.Annotation.FontFamily);
-                    };
-
-                showAll.Checked([onShowAll](auto&&, auto&&) { onShowAll(true); });
-                showAll.Unchecked([onShowAll](auto&&, auto&&) { onShowAll(false); });
-
-                section.Children().Append(showAll);
-
-                auto showAllHint = ValueText(resources::GetString(L"AnnotationShowAllFontsHint"), 11, true);
-                showAllHint.Margin(xaml::ThicknessHelper::FromLengths(0, -6, 0, 4));
-                showAllHint.Foreground(BrushOrNull(L"TextFillColorTertiaryBrush"));
-                section.Children().Append(showAllHint);
 
                 // ---- size and style, side by side
                 controls::Grid row{};

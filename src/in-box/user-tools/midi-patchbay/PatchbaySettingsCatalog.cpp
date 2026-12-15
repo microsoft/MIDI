@@ -319,9 +319,11 @@ namespace midipatchbay::settings
                     ? commandkit::SameName(now.AsText(), value.AsText())
                     : now == value;
 
+                // The Settings window shows why under the switch.
                 if (!applied)
                 {
-                    context.Fail(text(L"SettingsCommandNotApplied"));
+                    context.Fail(text(setting->id == settingsids::StartWithWindows ?
+                        L"SettingsStartupNotApplied" : L"SettingsCommandNotApplied"));
                 }
 
                 co_return {};

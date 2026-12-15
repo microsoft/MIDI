@@ -45,7 +45,11 @@ namespace midipatchbay
         // The windowing library's name for the Settings tree's pane.
         constexpr wchar_t TreePane[] = L"settings:tree";
 
-        // The window's size when it opens, in epx.
+        // Its layout's folder, under the patch windows' Layouts folder, so neither replaces the
+        // other's last arrangement.
+        constexpr wchar_t LayoutFolder[] = L"Microsoft\\Windows MIDI Patchbay\\Layouts\\Settings";
+
+        // The window's size the first time it opens, in epx.
         constexpr double WindowWidth = 1000;
         constexpr double WindowHeight = 680;
 
@@ -285,6 +289,12 @@ namespace midipatchbay
                 try
                 {
                     auto const self = weak.lock();
+
+                    if (self != nullptr && !self->m_closing)
+                    {
+                        self->QueueLayoutSave();
+                    }
+
                     auto const dock = self == nullptr || self->m_closing ? nullptr : self->m_dock;
                     auto const* main = dock == nullptr ? nullptr : dock->Current().MainWindow();
 
@@ -392,12 +402,45 @@ namespace midipatchbay
 
         m_settings->RegisterPanes();
 
-        // Centered over the window it was opened from, in that window's monitor's work area.
         docking::Layout layout{};
         layout.SetMainRoot(docking::Layout::MakeGroup({ TreePane }));
+        auto restored = false;
 
-        if (auto* const main = layout.MainWindow())
+        try
         {
+            wil::unique_cotaskmem_string local{};
+            THROW_IF_FAILED(::SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &local));
+
+            // No stock layouts: the folder beside the app is never there.
+            auto store = std::make_unique<docking::LayoutStore>(std::filesystem::path{}, std::filesystem::path{ local.get() } / LayoutFolder);
+            auto const last = store->ReadLast();
+
+            if (last.status == docking::LastLayoutStatus::Loaded && last.layout.has_value() &&
+                last.layout->MainWindow() != nullptr && !last.layout->MainWindow()->placement.bounds.Empty())
+            {
+                // The library fits it to the displays there are now.
+                layout = *last.layout;
+                restored = true;
+            }
+            else if (last.status != docking::LastLayoutStatus::Missing && last.status != docking::LastLayoutStatus::Loaded)
+            {
+                // A file this version can't read is left alone, for the version that wrote it.
+                MIDIAPP_LOG_WARNING(std::format(L"Unable to use the Settings window's saved layout ({}): {}. It won't be saved over this time.",
+                    static_cast<int>(last.status), last.error).c_str());
+            }
+
+            m_saveLayout = last.status == docking::LastLayoutStatus::Missing || last.status == docking::LastLayoutStatus::Loaded;
+            m_layoutStore = std::move(store);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the Settings window's saved layout.")
+
+        if (auto* const main = layout.MainWindow(); main != nullptr && restored)
+        {
+            layout.SetPinned(main->id, patchbay::AppSettings::Current().AlwaysOnTop());
+        }
+        else if (main != nullptr)
+        {
+            // Centered over the window it was opened from, in that window's monitor's work area.
             HWND const over = (anchor != nullptr && ::IsWindow(anchor)) ? anchor : nullptr;
             auto const monitor = over != nullptr
                 ? ::MonitorFromWindow(over, MONITOR_DEFAULTTONEAREST)
@@ -879,10 +922,13 @@ namespace midipatchbay
     {
         try
         {
-            if (std::exchange(m_closing, true) || m_dock == nullptr)
+            if (m_closing || m_dock == nullptr)
             {
                 return;
             }
+
+            SaveLayout();
+            m_closing = true;
 
             // Not from inside the dock's own close; App lets go of this once the dock is idle.
             m_dock->ReleaseWhenIdle([weak = weak_from_this()]() noexcept
@@ -897,6 +943,43 @@ namespace midipatchbay
                 });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to let go of the Settings window.")
+    }
+
+    void SettingsWindowHost::SaveLayout() noexcept
+    {
+        try
+        {
+            if (m_closing || !m_saveLayout || m_layoutStore == nullptr || m_dock == nullptr)
+            {
+                return;
+            }
+
+            if (!m_layoutStore->SaveLast(m_dock->Snapshot()))
+            {
+                MIDIAPP_LOG_WARNING(L"Unable to save the Settings window's layout.");
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the Settings window's layout.")
+    }
+
+    void SettingsWindowHost::QueueLayoutSave() noexcept
+    {
+        if (m_layoutSaveQueued || m_closing || !m_saveLayout)
+        {
+            return;
+        }
+
+        m_layoutSaveQueued = true;
+
+        // Once per turn, however many changes the library makes in it.
+        Queue([weak = weak_from_this()]()
+            {
+                if (auto const self = weak.lock())
+                {
+                    self->m_layoutSaveQueued = false;
+                    self->SaveLayout();
+                }
+            });
     }
 
     _Use_decl_annotations_

@@ -20,6 +20,7 @@
 
 #include "CommandRegistry.h"
 #include "DockLayout.h"
+#include "LayoutStore.h"
 #include "SettingsCatalog.h"
 #include "SettingsStore.h"
 #include "ShortcutRouting.h"
@@ -54,8 +55,9 @@ namespace midipatchbay
         SettingsWindowHost(SettingsWindowHost const&) = delete;
         SettingsWindowHost& operator=(SettingsWindowHost const&) = delete;
 
-        // Makes the window, centered over anchor (or the primary display when it has none), and
-        // shows it. Throws when it can't; the caller lets go of the host then.
+        // Makes the window and shows it where it was last time, with any panes torn off from it.
+        // The first time, or when that can't be read, it's centered over anchor (or the primary
+        // display when it has none). Throws when it can't; the caller lets go of the host then.
         void Start(_In_opt_ HWND anchor);
 
         // Brings the window forward, restoring it if it was minimized.
@@ -85,6 +87,8 @@ namespace midipatchbay
         void OnSettingChanged(_In_ std::wstring const& id) noexcept;
         void OnShortcutsChanged() noexcept;
         void OnMainWindowClosing() noexcept;
+        void SaveLayout() noexcept;
+        void QueueLayoutSave() noexcept;
         docking::ShortcutRoute RouteKey(_In_ docking::ShortcutKeyEvent const& event) noexcept;
 
         // In this order, so the window goes before what it shows (destruction is in reverse).
@@ -101,6 +105,11 @@ namespace midipatchbay
 
         // Each window's root, to see whether a text box has focus when a key comes in.
         std::map<docking::WindowId, winrt::weak_ref<winrt::Microsoft::UI::Xaml::Controls::Grid>> m_hostRoots{};
+
+        // Where the window and its torn-off panes were, kept beside the patch windows' layouts.
+        std::unique_ptr<docking::LayoutStore> m_layoutStore{};
+        bool m_saveLayout{ false };
+        bool m_layoutSaveQueued{ false };
 
         int m_storeListener{};
         bool m_closing{ false };
