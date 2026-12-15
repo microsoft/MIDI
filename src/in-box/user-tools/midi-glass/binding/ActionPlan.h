@@ -132,6 +132,22 @@ namespace glass
             _In_ MessageTrigger trigger,
             _In_ int32_t position) const noexcept;
 
+        // What a button, a toggle or a pad runs when it turns on or off: its On or Off rows, then
+        // its Value change rows, as one plan, so the second does not replace the first in the
+        // runner. A Value change plan that loops is left out of the release: the press started
+        // it, and the release stops it or leaves it running. Loops the way the On or Off rows
+        // do, when there are any.
+        ActionPlan ForPress(
+            _In_ size_t controlIndex,
+            _In_ bool isOn) const noexcept;
+
+        // What a switch runs when it lands on a new position: Off for the position it left, On
+        // for the one it landed on, then Value change, as one plan. Never loops.
+        ActionPlan ForSwitchMove(
+            _In_ size_t controlIndex,
+            _In_ int32_t from,
+            _In_ int32_t to) const noexcept;
+
         // The shortest a looping plan may take to come round again, so a plan with no waits in
         // it cannot spin the clock thread.
         static constexpr uint32_t MinimumLoopMilliseconds = 10;

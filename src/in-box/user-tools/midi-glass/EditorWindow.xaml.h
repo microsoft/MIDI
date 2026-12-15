@@ -582,6 +582,9 @@ namespace winrt::midiglass::implementation
         void RestoreMessageSelection();
         void ShowMessageSelectionNote();
 
+        // Learn fills in one row, so it is off while several are picked. EditorLearn.cpp.
+        void UpdateLearnForMessageSelection();
+
         // Blanks every field the picked rows disagree on.
         void ShowMixedMessageFields(_In_ glass::Control const& control);
 

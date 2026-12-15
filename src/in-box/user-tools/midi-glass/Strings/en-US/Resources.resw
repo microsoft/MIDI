@@ -3269,6 +3269,10 @@
   <data name="LearnBankLabel.Text" xml:space="preserve">
     <value>Learn bank</value>
   </data>
+  <data name="LearnPickOneAction" xml:space="preserve">
+    <value>Pick one action to use Learn. Learn fills in one action at a time.</value>
+    <comment>Shown on the turned off Learn button and in the learn status line while several rows of the action list are picked.</comment>
+  </data>
   <data name="LearnAcceptDevice.Content" xml:space="preserve">
     <value>Device</value>
   </data>

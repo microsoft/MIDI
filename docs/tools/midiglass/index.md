@@ -171,6 +171,7 @@ To change several rows at once, hold Ctrl or Shift while you click them. The set
 | Knob, Fader, Wheel, Ribbon, XY pad, Joystick | **Touch** | **Value change** | **Release** |
 
 - **Value change** on a button, a toggle or a pad sends the row's top value when it turns on, and its bottom value when it turns off.
+- A **Value change** row that sends system exclusive, a raw message, a sequence or a page change runs each time the value goes out. On a fader that's many times during one drag. A sequence starts over each time, and the one for where you stop plays to the end. On a button, a toggle or a pad it runs when it turns on and when it turns off. On a switch it runs once for each new position.
 - **On** and **Touch** send the row's top value. **Off** and **Release** send its bottom value.
 - Use **Touch** and **Release** on a fader to tell a DAW when you've grabbed it, the way a touch-sensitive motorized fader does, so the DAW doesn't move the fader out from under your finger.
 - Rows on the same trigger go out in the order they're listed.
@@ -185,7 +186,7 @@ A few types need more than a number:
 
 Windows MIDI Glass names notes the same way the rest of Windows MIDI Services does: note 60, middle C, is C3 unless you pick another name under **Middle C** in Settings.
 
-The fastest way to fill in a row is **MIDI Learn**. Turn on **Learn**, then move a knob or press a key on your hardware, and Windows MIDI Glass copies what it sends. **Learn bank** fills several controls in a row: touch the knobs on your hardware one after another, and each one fills the next control in keyboard order. MIDI Learn listens to the devices in the layout's device list, so add your hardware there first.
+The fastest way to fill in a row is **MIDI Learn**. Turn on **Learn**, then move a knob or press a key on your hardware, and Windows MIDI Glass copies what it sends. **Learn bank** fills several controls in a row: touch the knobs on your hardware one after another, and each one fills the next control in keyboard order. MIDI Learn listens to the devices in the layout's device list, so add your hardware there first. **Learn** fills in one row, so it's turned off while you have several rows picked.
 
 Each device has a **Protocol** setting: **MIDI 2.0**, **MIDI 1.0** or **Mackie Control**. It decides how you type values on the **Sends** tab. [How Windows MIDI Glass talks to each device]({{ site.baseurl }}/kb/midi-glass-mackie-control/#how-midi-glass-talks-to-each-device) explains the choices.
 

@@ -570,6 +570,7 @@
     <ClCompile Include="runtime\LivePlayer.cpp" />
     <ClCompile Include="runtime\LivePlayerKeys.cpp" />
     <ClCompile Include="runtime\LivePlayerRemote.cpp" />
+    <ClCompile Include="runtime\LivePlayerChanges.cpp" />
     <ClCompile Include="runtime\LivePlayerStrings.cpp" />
     <ClCompile Include="surface\InputRouterStrings.cpp" />
     <ClCompile Include="surface\SurfaceFretboard.cpp" />

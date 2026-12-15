@@ -29,6 +29,25 @@ namespace glass
             return static_cast<size_t>(trigger);
         }
 
+        // A pad grid row runs only on a press or a release. On Value change a fader would shift
+        // the grid an octave for every step of a drag.
+        bool ChangesPadGridOnValueChange(_In_ ControlMessage const& message) noexcept
+        {
+            return message.Trigger == MessageTrigger::Changes && message.Kind == MessageKind::PadGrid;
+        }
+
+        // One plan's steps after another's, so the runner runs both rather than the second
+        // replacing the first.
+        void AppendActions(
+            _In_opt_ ActionPlan const* part,
+            _Inout_ ActionPlan& plan)
+        {
+            if (part != nullptr)
+            {
+                plan.Actions.insert(plan.Actions.end(), part->Actions.begin(), part->Actions.end());
+            }
+        }
+
         // Which control this id is, counting every page in order then every control within a
         // page. The same index the binding engine and the surface use.
         int32_t ControlIndexOf(
@@ -571,7 +590,8 @@ namespace glass
 
                         for (auto const& message : control.Messages)
                         {
-                            if (message.Trigger == trigger && !(isSwitch && message.Position >= 0))
+                            if (message.Trigger == trigger && !(isSwitch && message.Position >= 0) &&
+                                !ChangesPadGridOnValueChange(message))
                             {
                                 AppendMessageActions(document, destinations, message, actions, mode, 0);
                             }
@@ -597,7 +617,8 @@ namespace glass
 
                             for (auto const& message : control.Messages)
                             {
-                                if (message.Trigger == trigger && message.Position == position)
+                                if (message.Trigger == trigger && message.Position == position &&
+                                    !ChangesPadGridOnValueChange(message))
                                 {
                                     AppendMessageActions(
                                         document, destinations, message, positionActions, positionMode, 0);
@@ -657,6 +678,62 @@ namespace glass
         }
 
         return nullptr;
+    }
+
+    _Use_decl_annotations_
+    ActionPlan ActionPlanSet::ForPress(size_t controlIndex, bool isOn) const noexcept
+    {
+        ActionPlan plan{};
+
+        try
+        {
+            auto const* const press = Find(controlIndex, isOn ? MessageTrigger::TurnsOn : MessageTrigger::TurnsOff);
+            auto const* changes = Find(controlIndex, MessageTrigger::Changes);
+
+            // A Value change plan that loops started on the press, and the release either stops
+            // it or leaves it running. Starting it again would only restart it.
+            if (!isOn && changes != nullptr && (changes->StopsOnRelease || changes->Loops))
+            {
+                changes = nullptr;
+            }
+
+            if (auto const* const flags = press != nullptr ? press : changes)
+            {
+                plan.Loops = flags->Loops;
+                plan.StopsOnRelease = flags->StopsOnRelease;
+            }
+
+            AppendActions(press, plan);
+            AppendActions(changes, plan);
+        }
+        catch (...)
+        {
+            plan = ActionPlan{};
+        }
+
+        return plan;
+    }
+
+    _Use_decl_annotations_
+    ActionPlan ActionPlanSet::ForSwitchMove(size_t controlIndex, int32_t from, int32_t to) const noexcept
+    {
+        ActionPlan plan{};
+
+        try
+        {
+            AppendActions(Find(controlIndex, MessageTrigger::TurnsOff), plan);
+            AppendActions(FindForPosition(controlIndex, MessageTrigger::TurnsOff, from), plan);
+            AppendActions(Find(controlIndex, MessageTrigger::TurnsOn), plan);
+            AppendActions(FindForPosition(controlIndex, MessageTrigger::TurnsOn, to), plan);
+            AppendActions(Find(controlIndex, MessageTrigger::Changes), plan);
+            AppendActions(FindForPosition(controlIndex, MessageTrigger::Changes, to), plan);
+        }
+        catch (...)
+        {
+            plan = ActionPlan{};
+        }
+
+        return plan;
     }
 
     void ActionPlanSet::Clear() noexcept

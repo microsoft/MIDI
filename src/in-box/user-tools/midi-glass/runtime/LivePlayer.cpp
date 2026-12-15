@@ -1048,6 +1048,8 @@ namespace glass
 
             if (!throttle.Release(value, trailing))
             {
+                // Nothing new to send, but letting go still stops a plan that runs while held.
+                QueueChangesPlan(controlIndex, false, true);
                 return;
             }
 
@@ -1061,6 +1063,8 @@ namespace glass
         SendPrepared(
             controlIndex,
             m_engine.Evaluate(controlIndex, MessageTrigger::Changes, value, m_sends));
+
+        QueueChangesPlan(controlIndex, true, isFinal);
 
         if (m_engine.HasRelativeRows(controlIndex) && controlIndex < m_relativeBase.size())
         {
@@ -1108,40 +1112,7 @@ namespace glass
         SendPrepared(controlIndex, m_engine.EvaluateSwitch(controlIndex, MessageTrigger::TurnsOff, from, m_sends));
         SendPrepared(controlIndex, m_engine.EvaluateSwitch(controlIndex, MessageTrigger::TurnsOn, to, m_sends));
 
-        if (!m_outputEnabled || m_runner == nullptr)
-        {
-            return;
-        }
-
-        // One plan, so what the old position does is not cut short by what the new one starts:
-        // the runner replaces whatever this control is already running.
-        try
-        {
-            ActionPlan plan{};
-
-            auto const append = [&plan](ActionPlan const* part)
-                {
-                    if (part != nullptr)
-                    {
-                        plan.Actions.insert(plan.Actions.end(), part->Actions.begin(), part->Actions.end());
-                    }
-                };
-
-            append(m_plans.Find(controlIndex, MessageTrigger::TurnsOff));
-            append(m_plans.FindForPosition(controlIndex, MessageTrigger::TurnsOff, from));
-            append(m_plans.Find(controlIndex, MessageTrigger::TurnsOn));
-            append(m_plans.FindForPosition(controlIndex, MessageTrigger::TurnsOn, to));
-
-            if (!plan.Actions.empty())
-            {
-                m_runner->Run(controlIndex, plan);
-            }
-        }
-        catch (...)
-        {
-            // Only an allocation can fail here. The channel voice rows above have already gone,
-            // and a plan that could not be built is dropped rather than half run.
-        }
+        QueueSwitchPlan(controlIndex, from, to);
     }
 
     _Use_decl_annotations_
@@ -1507,7 +1478,7 @@ namespace glass
             controlIndex,
             m_engine.EvaluatePress(controlIndex, MessageTrigger::Changes, isOn, hit, m_sends));
 
-        RunPlan(controlIndex, isOn ? MessageTrigger::TurnsOn : MessageTrigger::TurnsOff);
+        RunPressPlan(controlIndex, isOn);
     }
 
     _Use_decl_annotations_

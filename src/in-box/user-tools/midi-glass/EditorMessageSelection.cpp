@@ -194,6 +194,8 @@ namespace winrt::midiglass::implementation
             : winrt::hstring{});
 
         MessageSelectionText().Visibility(count > 1 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+        UpdateLearnForMessageSelection();
     }
 
     _Use_decl_annotations_

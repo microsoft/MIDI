@@ -252,6 +252,182 @@ void ActionPlanTests::ASwitchKeepsARowForOnePositionToThatPosition()
     VERIFY_IS_NULL(plans.FindForPosition(0, glass::MessageTrigger::TurnsOff, 1));
 }
 
+namespace
+{
+    glass::Control ControlOfKind(_In_ glass::ControlKind kind)
+    {
+        glass::Control control{};
+
+        control.Id = L"control-1";
+        control.Kind = kind;
+
+        return control;
+    }
+
+    glass::ControlMessage OnValueChange(_In_ glass::ControlMessage message)
+    {
+        message.Trigger = glass::MessageTrigger::Changes;
+
+        return message;
+    }
+}
+
+void ActionPlanTests::AFaderValueChangeRowMakesAPlan()
+{
+    auto control = ControlOfKind(glass::ControlKind::Fader);
+    control.Messages.push_back(OnValueChange(SysExMessage({ 0x7E, 0x7F, 0x06 })));
+
+    auto const document = DocumentWithOneControl(std::move(control));
+
+    glass::ActionPlanSet plans{};
+    plans.Prepare(document, OneDevice());
+
+    auto const* const plan = plans.Find(0, glass::MessageTrigger::Changes);
+
+    VERIFY_IS_NOT_NULL(plan);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, plan->Actions.size());
+    VERIFY_IS_TRUE(plan->Actions[0].Kind == glass::ActionKind::Send);
+}
+
+void ActionPlanTests::AFaderValueChangeSequenceMakesAPlan()
+{
+    glass::Sequence sequence{};
+    sequence.Name = L"Sweep";
+
+    glass::SequenceStep step{};
+    step.Kind = glass::SequenceStepKind::SendSystemExclusive;
+    step.Message.Kind = glass::MessageKind::SystemExclusive;
+    step.Message.DeviceName = L"Synth";
+    step.Message.SystemExclusive = { 0x01 };
+    sequence.Steps.push_back(step);
+    sequence.Steps.push_back(step);
+
+    glass::ControlMessage message{};
+    message.Trigger = glass::MessageTrigger::Changes;
+    message.Kind = glass::MessageKind::Sequence;
+    message.DeviceName = L"Synth";
+    message.SequenceName = sequence.Name;
+
+    auto control = ControlOfKind(glass::ControlKind::Fader);
+    control.Messages.push_back(message);
+
+    auto document = DocumentWithOneControl(std::move(control));
+    document.Sequences.push_back(std::move(sequence));
+
+    glass::ActionPlanSet plans{};
+    plans.Prepare(document, OneDevice());
+
+    auto const* const plan = plans.Find(0, glass::MessageTrigger::Changes);
+
+    VERIFY_IS_NOT_NULL(plan);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, plan->Actions.size());
+}
+
+void ActionPlanTests::APadGridRowOnValueChangeMakesNoPlan()
+{
+    glass::ControlMessage message{};
+    message.Trigger = glass::MessageTrigger::Changes;
+    message.Kind = glass::MessageKind::PadGrid;
+
+    auto control = ControlOfKind(glass::ControlKind::Fader);
+    control.Messages.push_back(message);
+
+    auto const document = DocumentWithOneControl(std::move(control));
+
+    glass::ActionPlanSet plans{};
+    plans.Prepare(document, OneDevice());
+
+    // A fader would shift the grid once for every step of a drag.
+    VERIFY_IS_NULL(plans.Find(0, glass::MessageTrigger::Changes));
+}
+
+void ActionPlanTests::APressRunsValueChangeRowsOnPressAndRelease()
+{
+    auto onRow = SysExMessage({ 0x7E, 0x7F, 0x06 });
+    auto changesRow = OnValueChange(SysExMessage({ 0x7E, 0x7F, 0x07, 0x01 }));
+
+    auto control = ButtonSending(onRow);
+    control.Messages.push_back(changesRow);
+
+    auto const document = DocumentWithOneControl(std::move(control));
+
+    glass::ActionPlanSet plans{};
+    plans.Prepare(document, OneDevice());
+
+    auto const changesFirstWord = plans.Find(0, glass::MessageTrigger::Changes)->Actions[0].Words[0];
+
+    // On rows then the Value change row, once each.
+    auto const press = plans.ForPress(0, true);
+
+    VERIFY_ARE_EQUAL(size_t{ 2 }, press.Actions.size());
+    VERIFY_ARE_NOT_EQUAL(changesFirstWord, press.Actions[0].Words[0]);
+    VERIFY_ARE_EQUAL(changesFirstWord, press.Actions[1].Words[0]);
+
+    // No Off rows, so the release is just the Value change row.
+    auto const release = plans.ForPress(0, false);
+
+    VERIFY_ARE_EQUAL(size_t{ 1 }, release.Actions.size());
+    VERIFY_ARE_EQUAL(changesFirstWord, release.Actions[0].Words[0]);
+}
+
+void ActionPlanTests::AHeldValueChangePlanIsLeftOutOfTheRelease()
+{
+    glass::Sequence sequence{};
+    sequence.Name = L"Held";
+    sequence.Mode = glass::SequenceRunMode::WhileHeld;
+
+    glass::SequenceStep step{};
+    step.Kind = glass::SequenceStepKind::SendSystemExclusive;
+    step.Message.Kind = glass::MessageKind::SystemExclusive;
+    step.Message.DeviceName = L"Synth";
+    step.Message.SystemExclusive = { 0x01 };
+    sequence.Steps.push_back(step);
+
+    glass::ControlMessage message{};
+    message.Trigger = glass::MessageTrigger::Changes;
+    message.Kind = glass::MessageKind::Sequence;
+    message.DeviceName = L"Synth";
+    message.SequenceName = sequence.Name;
+
+    auto document = DocumentWithOneControl(ButtonSending(message));
+    document.Sequences.push_back(std::move(sequence));
+
+    glass::ActionPlanSet plans{};
+    plans.Prepare(document, OneDevice());
+
+    auto const press = plans.ForPress(0, true);
+
+    VERIFY_ARE_EQUAL(size_t{ 1 }, press.Actions.size());
+    VERIFY_IS_TRUE(press.StopsOnRelease);
+
+    // The release stops it rather than starting it again.
+    VERIFY_ARE_EQUAL(size_t{ 0 }, plans.ForPress(0, false).Actions.size());
+}
+
+void ActionPlanTests::ASwitchMoveRunsValueChangeRowsOnce()
+{
+    auto control = ControlOfKind(glass::ControlKind::Switch);
+    control.Switch.Positions = { L"A", L"B", L"C" };
+
+    control.Messages.push_back(SysExMessage({ 0x7E, 0x7F, 0x06 }));
+    control.Messages.push_back(OnValueChange(SysExMessage({ 0x7E, 0x7F, 0x07, 0x01 })));
+
+    auto secondOnly = OnValueChange(SysExMessage({ 0x7E, 0x7F, 0x08, 0x02 }));
+    secondOnly.Position = 1;
+    control.Messages.push_back(secondOnly);
+
+    auto const document = DocumentWithOneControl(std::move(control));
+
+    glass::ActionPlanSet plans{};
+    plans.Prepare(document, OneDevice());
+
+    // On, then Value change for every position, then Value change for the one it landed on.
+    VERIFY_ARE_EQUAL(size_t{ 3 }, plans.ForSwitchMove(0, 0, 1).Actions.size());
+
+    // Landing anywhere else leaves out the row for position B.
+    VERIFY_ARE_EQUAL(size_t{ 2 }, plans.ForSwitchMove(0, 1, 2).Actions.size());
+}
+
 void ActionPlanTests::ARawMessageTravelsThroughUntouched()
 {
     glass::ControlMessage message{};

@@ -173,7 +173,8 @@ namespace glass
         void ValueChanged(_In_ uint32_t controlIndex, _In_ double value, _In_ bool isFinal);
 
         // A switch moved from one position to another. Its Off rows go out for the position it
-        // left, then its On rows for the one it landed on. Value change rows are ValueChanged's.
+        // left, then its On rows for the one it landed on. Its channel voice Value change rows
+        // are ValueChanged's; every other Value change row runs here, once per position.
         void SwitchMoved(_In_ uint32_t controlIndex, _In_ double fromValue, _In_ double toValue) noexcept;
 
         // The other axis of a two axis control. Throttled on its own, because a pad dragged in
@@ -312,6 +313,19 @@ namespace glass
         // Anything this control does for this trigger beyond the immediate channel voice
         // messages: a dump, a raw message, a sequence, a page change.
         void RunPlan(_In_ uint32_t controlIndex, _In_ MessageTrigger trigger) noexcept;
+
+        // The same for a button, a toggle or a pad turning on or off, with its Value change
+        // plan run once on each. LivePlayerChanges.cpp.
+        void RunPressPlan(_In_ uint32_t controlIndex, _In_ bool isOn) noexcept;
+
+        // A knob or a fader's Value change plan, run once each time a value goes out. It runs a
+        // moment later on the dispatcher, because a page change inside it would tear down the
+        // surface that is still in the middle of reporting the move. LivePlayerChanges.cpp.
+        void QueueChangesPlan(_In_ uint32_t controlIndex, _In_ bool sent, _In_ bool isFinal) noexcept;
+
+        // A switch's plan for landing on a new position, run on the dispatcher for the same
+        // reason. LivePlayerChanges.cpp.
+        void QueueSwitchPlan(_In_ uint32_t controlIndex, _In_ int32_t from, _In_ int32_t to) noexcept;
 
         // A picker's new position, made into a key and announced. False when the control is not
         // a picker. A picker sends nothing either way.
