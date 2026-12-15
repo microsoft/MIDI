@@ -73,6 +73,9 @@ public:
     TEST_METHOD(TestMidiSrvMultiClientBidi_Any_UMP);
     TEST_METHOD(TestMidiSrvMultiClientBidi_UMP_Any);
 
+    // UMP clients on a MIDI 1.0 device keep sending after the first UMP client on it closes
+    TEST_METHOD(TestMidiSrvSendAfterFirstClientCloses_UMP);
+
     TEST_METHOD(TestDriverDeviceInterfaceIdIsPresent);
 
     TEST_METHOD(MultiThreadedMidiSendTest);

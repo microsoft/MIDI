@@ -2651,6 +2651,7 @@ bool DoSectionSystemInfo(_In_ bool verbose)
 #include "Feature_Servicing_MIDI2LoopbackRejectRemovedEndpoint.h"
 #include "Feature_Servicing_MIDI2LoopbackUniqueEndpointNames.h"
 #include "Feature_Servicing_MIDI2PortNamingRework.h"
+#include "Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice.h"
 #include "Feature_Servicing_MIDI2ProtocolNegotiationDeadlock.h"
 #include "Feature_Servicing_MIDI2RecommendedCCIntervalProp.h"
 #include "Feature_Servicing_MIDI2SchedulerV2.h"
@@ -2735,6 +2736,7 @@ bool DoSectionFeatureEnablement(_In_ bool verbose)
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2LoopbackRejectRemovedEndpoint::IsEnabled(),        L"MIDI2LoopbackRejectRemovedEndpoint (fail an open of a removed midi 2.0 loopback endpoint instead of connecting it to nothing)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2LoopbackUniqueEndpointNames::IsEnabled(),          L"MIDI2LoopbackUniqueEndpointNames (reject duplicate names when creating loopback endpoints)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2PortNamingRework::IsEnabled(),                     L"MIDI2PortNamingRework (rework of how midi 1.0 port names are generated)");
+    OutputSingleFeatureEnablement(Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice::IsEnabled(),       L"MIDI2OneProtocolDownscalerPerDevice (apps using the new API keep sending to a MIDI 1.0 device after another app using it closes)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2ProtocolNegotiationDeadlock::IsEnabled(),          L"MIDI2ProtocolNegotiationDeadlock (fix service hang during endpoint protocol negotiation)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2RecommendedCCIntervalProp::IsEnabled(),            L"MIDI2RecommendedCCIntervalProp (recommended control change interval property for an endpoint)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SchedulerV2::IsEnabled(),                          L"MIDI2SchedulerV2 (replacement message scheduler, removes the busy wait and applies latency compensation)");

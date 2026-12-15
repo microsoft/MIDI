@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "Midi2TransportTestsBase.h"
 #include "Midi2SrvTransportTests.h"
+#include "Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice.h"
 
 void MidiSrvTransportTests::TestMidiSrvTransport_UMP()
 {
@@ -813,6 +814,163 @@ void MidiSrvTransportTests::TestMidiSrvMultiClientBidi_Any_UMP()
 void MidiSrvTransportTests::TestMidiSrvMultiClientBidi_UMP_Any()
 {
     TestMidiSrvMultiClientBidi(MidiDataFormats_UMP, MidiDataFormats_Any);
+}
+
+void MidiSrvTransportTests::TestMidiSrvSendAfterFirstClientCloses_UMP()
+{
+    if (!Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice::IsEnabled())
+    {
+        WEX::Logging::Log::Comment(L"Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice is disabled. Skipping.");
+        return;
+    }
+
+    WEX::TestExecution::SetVerifyOutput verifySettings(WEX::TestExecution::VerifyOutputSettings::LogOnlyFailures);
+
+    wil::com_ptr_nothrow<IMidiTransport> midiTransport;
+    wil::com_ptr_nothrow<IMidiSessionTracker> midiSessionTracker;
+    wil::com_ptr_nothrow<IMidiBidirectional> midiDevice1;
+    wil::com_ptr_nothrow<IMidiBidirectional> midiDevice2;
+    DWORD mmcssTaskId{ 0 };
+    wil::unique_event_nothrow client2Received;
+    wil::critical_section callbackLock;
+
+    const LONGLONG context1 = 1;
+    const LONGLONG context2 = 2;
+    const UINT32 expectedBytes = 4 * sizeof(UMP32);
+    UINT32 bytesReceived1 = 0;
+    UINT32 bytesReceived2 = 0;
+
+    TRANSPORTCREATIONPARAMS transportCreationParams1 { MessageOptionFlags_None, MidiDataFormats_UMP, TEST_APPID };
+    TRANSPORTCREATIONPARAMS transportCreationParams2 { MessageOptionFlags_None, MidiDataFormats_UMP, TEST_APPID };
+
+    VERIFY_SUCCEEDED(CoCreateInstance(__uuidof(Midi2MidiSrvTransport), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&midiTransport)));
+
+    auto cleanupOnFailure = wil::scope_exit([&]() {
+        if (midiDevice1.get())
+        {
+            midiDevice1->Shutdown();
+        }
+        if (midiDevice2.get())
+        {
+            midiDevice2->Shutdown();
+        }
+        if (midiSessionTracker.get() != nullptr)
+        {
+            midiSessionTracker->RemoveClientSession(m_SessionId);
+        }
+    });
+
+    VERIFY_SUCCEEDED(midiTransport->Activate(__uuidof(IMidiBidirectional), (void**)&midiDevice1));
+    VERIFY_SUCCEEDED(midiTransport->Activate(__uuidof(IMidiBidirectional), (void**)&midiDevice2));
+    VERIFY_SUCCEEDED(midiTransport->Activate(__uuidof(IMidiSessionTracker), (void**)&midiSessionTracker));
+    VERIFY_SUCCEEDED(midiSessionTracker->Initialize());
+
+    if (!midiSessionTracker->VerifyConnectivity())
+    {
+        midiSessionTracker.reset();
+        WEX::Logging::Log::Result(WEX::Logging::TestResults::Skipped, L"Test not applicable for legacy mode/no midisrv connectivity.");
+        return;
+    }
+
+    VERIFY_SUCCEEDED(midiSessionTracker->AddClientSession(m_SessionId, L"TestMidiSrvSendAfterFirstClientCloses_UMP"));
+
+    // The downscaler is only added for a MIDI 1.0 device behind a UMP endpoint, so this needs
+    // a looped back MIDI 1.0 device, such as a Roland UM-ONE with its OUT cabled to its IN.
+    std::vector<std::unique_ptr<MIDIU_DEVICE>> midiDevices;
+    VERIFY_SUCCEEDED(MidiSWDeviceEnum::EnumerateDevices(midiDevices, [&](PMIDIU_DEVICE device)
+    {
+        if (device->Flow != MidiFlowBidirectional ||
+            (std::wstring::npos == device->ParentDeviceInstanceId.find(L"MINMIDI") &&
+            std::wstring::npos == device->ParentDeviceInstanceId.find(L"VID_CAFE&PID_4001&MI_02") &&
+            std::wstring::npos == device->ParentDeviceInstanceId.find(L"VID_0582&PID_0168&MI_00")))
+        {
+            return false;
+        }
+
+        BYTE nativeDataFormat{ 0 };
+        return SUCCEEDED(GetEndpointNativeDataFormat(device->DeviceId, nativeDataFormat)) &&
+            nativeDataFormat == MidiDataFormats_ByteStream;
+    }));
+
+    if (midiDevices.size() == 0)
+    {
+        WEX::Logging::Log::Result(WEX::Logging::TestResults::Skipped, L"Test requires a looped back MIDI 1.0 bidi endpoint.");
+        return;
+    }
+
+    std::wstring midiInstanceId = midiDevices[0]->DeviceId;
+    LOG_OUTPUT(L"Using %s", midiInstanceId.c_str());
+
+    m_MidiInCallback = [&](PVOID, UINT32 payloadSize, LONGLONG, LONGLONG context)
+    {
+        auto lock = callbackLock.lock();
+
+        if (context == context1)
+        {
+            bytesReceived1 += payloadSize;
+        }
+        else if (context == context2)
+        {
+            bytesReceived2 += payloadSize;
+
+            if (bytesReceived2 >= expectedBytes)
+            {
+                client2Received.SetEvent();
+            }
+        }
+    };
+
+    VERIFY_SUCCEEDED(client2Received.create());
+
+    // client 1 opens first, so it is the client that sets up the outgoing path for the device
+    VERIFY_SUCCEEDED(midiDevice1->Initialize(midiInstanceId.c_str(), &transportCreationParams1, &mmcssTaskId, this, context1, m_SessionId));
+    VERIFY_SUCCEEDED(midiDevice2->Initialize(midiInstanceId.c_str(), &transportCreationParams2, &mmcssTaskId, this, context2, m_SessionId));
+    VERIFY_ARE_EQUAL(transportCreationParams2.DataFormat, MidiDataFormats_UMP);
+
+    auto sendFromClient2 = [&]()
+    {
+        for (LONGLONG i = 0; i < 4; i++)
+        {
+            VERIFY_SUCCEEDED(midiDevice2->SendMidiMessage(MessageOptionFlags_None, (void*)&g_MidiTestData2_32, sizeof(UMP32), 0));
+        }
+    };
+
+    LOG_OUTPUT(L"Sending from client 2 while both clients are open");
+    sendFromClient2();
+    VERIFY_IS_TRUE(client2Received.wait(5000));
+    Sleep(250);
+
+    {
+        auto lock = callbackLock.lock();
+        LOG_OUTPUT(L"Client 1 received %d bytes, client 2 received %d bytes", bytesReceived1, bytesReceived2);
+        VERIFY_ARE_EQUAL(bytesReceived1, expectedBytes);
+        VERIFY_ARE_EQUAL(bytesReceived2, expectedBytes);
+        bytesReceived1 = 0;
+        bytesReceived2 = 0;
+        client2Received.ResetEvent();
+    }
+
+    LOG_OUTPUT(L"Closing client 1");
+    VERIFY_SUCCEEDED(midiDevice1->Shutdown());
+    midiDevice1.reset();
+
+    LOG_OUTPUT(L"Sending from client 2 after client 1 closed");
+    sendFromClient2();
+    if (!client2Received.wait(5000))
+    {
+        LOG_OUTPUT(L"Timed out waiting for client 2 messages after client 1 closed");
+    }
+    Sleep(250);
+
+    {
+        auto lock = callbackLock.lock();
+        LOG_OUTPUT(L"Client 2 received %d bytes after client 1 closed", bytesReceived2);
+        VERIFY_ARE_EQUAL(bytesReceived2, expectedBytes);
+    }
+
+    cleanupOnFailure.release();
+    VERIFY_SUCCEEDED(midiDevice2->Shutdown());
+    VERIFY_SUCCEEDED(midiSessionTracker->RemoveClientSession(m_SessionId));
 }
 
 struct MultiThreadedMidiTestConfig

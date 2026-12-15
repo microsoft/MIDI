@@ -11,6 +11,7 @@
 #include "Feature_Servicing_MIDI2VirtualDeviceClientEndpointInUse.h"
 #include "Feature_Servicing_MIDI2LoopbackAndClientOpenHardening.h"
 #include "Feature_Servicing_MIDI2VirtualDeviceOpenDuringTeardownDeadlock.h"
+#include "Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice.h"
 
 #include <cfgmgr32.h>
 
@@ -614,12 +615,27 @@ CMidiClientManager::GetMidiProtocolDownscalerTransform(
     auto transforms = m_TransformPipes.equal_range(devicePipe->MidiDevice());
     for (auto& transform = transforms.first; transform != transforms.second; ++transform)
     {
-        if (transform->second->IsDevicePipe(devicePipe) &&
-            flow == transform->second->Flow() && 
-            transform->second->TransformGuid() == transformGuid)
+        if (Feature_Servicing_MIDI2OneProtocolDownscalerPerDevice::IsEnabled())
         {
-            RETURN_HR_IF(E_UNEXPECTED, transformPipe);
-            transformPipe = transform->second;
+            // Transform pipes always report a bidirectional flow, so match on the device and the
+            // transform. One downscaler per device keeps it alive for as long as the per-device
+            // scheduler that sends to it.
+            if (transform->second->IsDevicePipe(devicePipe) &&
+                transform->second->TransformGuid() == transformGuid)
+            {
+                RETURN_HR_IF(E_UNEXPECTED, transformPipe);
+                transformPipe = transform->second;
+            }
+        }
+        else
+        {
+            if (transform->second->IsDevicePipe(devicePipe) &&
+                flow == transform->second->Flow() && 
+                transform->second->TransformGuid() == transformGuid)
+            {
+                RETURN_HR_IF(E_UNEXPECTED, transformPipe);
+                transformPipe = transform->second;
+            }
         }
     }
 
