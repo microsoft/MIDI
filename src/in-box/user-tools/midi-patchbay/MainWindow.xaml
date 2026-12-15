@@ -165,8 +165,24 @@
              window. MainWindowMenu.cpp fills it from the commands. -->
         <Border x:Name="MenuBarHost" Grid.Row="1" />
 
+        <!-- ================================ Docking host ================================ -->
+        <!-- The panes, their own title bar and the menu go in here once the window has loaded.
+             MainWindowDocking.cpp moves each pane out of ContentRoot into it. ContentRoot is
+             only shown if the docking host can't start. -->
+        <Grid x:Name="ShellContentHost" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed" />
+
         <!-- =================================== Editor =================================== -->
             <Grid x:Name="ContentRoot" Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ============================== the patch ============================= -->
+                <!-- The header, messages, toolbar, canvas and status strip. One pane. -->
+                <Grid x:Name="PatchPanePanel" Grid.Column="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -457,113 +473,8 @@
                 </Grid>
 
                 <!-- =============================== canvas =============================== -->
-                <Grid Grid.Row="3">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <!-- WinUI has no splitter, so each resize bar is a border with pointer handlers,
-                         the way MIDI Glass does it: a transparent grab area wide enough to hit,
-                         with a hairline down the middle that is also the canvas's edge, and that
-                         lights up under the pointer. -->
-                    <Border x:Name="PaletteSplitter"
-                            x:Uid="PaletteSplitter"
-                            Grid.Column="1"
-                            Width="6"
-                            Background="Transparent"
-                            Tag="palette"
-                            PointerPressed="OnSplitterPressed"
-                            PointerMoved="OnSplitterMoved"
-                            PointerReleased="OnSplitterReleased"
-                            PointerCaptureLost="OnSplitterReleased"
-                            PointerEntered="OnSplitterEntered"
-                            PointerExited="OnSplitterExited">
-                        <Grid>
-                            <Rectangle Width="2"
-                                       HorizontalAlignment="Center"
-                                       Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                            <Rectangle Width="2"
-                                       HorizontalAlignment="Center"
-                                       Opacity="0"
-                                       Fill="{ThemeResource AccentFillColorDefaultBrush}" />
-                        </Grid>
-                    </Border>
-
-                    <Border x:Name="InspectorSplitter"
-                            x:Uid="InspectorSplitter"
-                            Grid.Column="3"
-                            Width="6"
-                            Background="Transparent"
-                            Visibility="Collapsed"
-                            Tag="inspector"
-                            PointerPressed="OnSplitterPressed"
-                            PointerMoved="OnSplitterMoved"
-                            PointerReleased="OnSplitterReleased"
-                            PointerCaptureLost="OnSplitterReleased"
-                            PointerEntered="OnSplitterEntered"
-                            PointerExited="OnSplitterExited">
-                        <Grid>
-                            <Rectangle Width="2"
-                                       HorizontalAlignment="Center"
-                                       Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                            <Rectangle Width="2"
-                                       HorizontalAlignment="Center"
-                                       Opacity="0"
-                                       Fill="{ThemeResource AccentFillColorDefaultBrush}" />
-                        </Grid>
-                    </Border>
-
-                    <!-- ============================== palette =============================== -->
-                    <Border x:Name="PalettePanel"
-                            Grid.Column="0"
-                            Width="240"
-                            Padding="0,6,0,0">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <SelectorBar x:Name="PaletteTabs"
-                                         x:Uid="PaletteTabs"
-                                         Grid.Row="0"
-                                         Margin="4,2,4,0"
-                                         SelectionChanged="OnPaletteTabChanged">
-                                <SelectorBarItem x:Name="PaletteStepsTab"
-                                                 x:Uid="PaletteStepsTab"
-                                                 Text="Steps"
-                                                 IsSelected="True" />
-                                <SelectorBarItem x:Name="PaletteEndpointsTab"
-                                                 x:Uid="PaletteEndpointsTab"
-                                                 Text="Endpoints" />
-                            </SelectorBar>
-
-                            <TextBox x:Name="PaletteSearchBox"
-                                     x:Uid="PaletteSearchBox"
-                                     Grid.Row="1"
-                                     Margin="10,4,10,8"
-                                     PlaceholderText="Search"
-                                     TextChanged="OnPaletteSearchChanged" />
-
-                            <ScrollViewer Grid.Row="2"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel x:Name="PaletteContent"
-                                            Spacing="4"
-                                            Padding="10,0,10,12"
-                                            SizeChanged="OnPaletteContentSizeChanged" />
-                            </ScrollViewer>
-                        </Grid>
-                    </Border>
-
                     <!-- Darker than the window, so it reads as the surface everything sits on. -->
-                    <Border Grid.Column="2" Background="{ThemeResource CanvasSurfaceBrush}">
+                    <Border Grid.Row="3" Background="{ThemeResource CanvasSurfaceBrush}">
                         <Grid>
                             <ScrollViewer x:Name="CanvasScroller"
                                           HorizontalScrollMode="Enabled"
@@ -699,8 +610,85 @@
                         </Grid>
                     </Border>
 
+
+                <!-- ============================== status bar ============================ -->
+                <Grid Grid.Row="4"
+                      Height="32"
+                      Padding="20,0,20,0"
+                      BorderThickness="0,1,0,0"
+                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                    <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+                        <TextBlock x:Name="StatusEndpointsText" Style="{StaticResource StatusTextStyle}" />
+                        <TextBlock x:Name="StatusStepsText" Style="{StaticResource StatusTextStyle}" />
+                        <TextBlock x:Name="StatusConnectionsText" Style="{StaticResource StatusTextStyle}" />
+                        <TextBlock x:Name="StatusRateText" Style="{StaticResource StatusTextStyle}" />
+                    </StackPanel>
+                    <TextBlock x:Name="StatusLoopText"
+                               HorizontalAlignment="Right"
+                               Style="{StaticResource StatusTextStyle}" />
+                </Grid>
+                </Grid>
+
+                    <!-- ============================== palette =============================== -->
+                    <!-- Steps over endpoints here; tabs of their own once docked. -->
+                    <Grid x:Name="PaletteColumn"
+                          Grid.Column="0"
+                          Width="240"
+                          BorderThickness="0,0,1,0"
+                          BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid x:Name="StepsPanel" Grid.Row="0" Padding="0,6,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <TextBox x:Name="StepsSearchBox"
+                                     x:Uid="StepsSearchBox"
+                                     Grid.Row="0"
+                                     Margin="10,4,10,8"
+                                     PlaceholderText="Search steps"
+                                     TextChanged="OnPaletteSearchChanged" />
+
+                            <ScrollViewer Grid.Row="1"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="StepsContent"
+                                            Spacing="4"
+                                            Padding="10,0,10,12"
+                                            SizeChanged="OnPaletteContentSizeChanged" />
+                            </ScrollViewer>
+                        </Grid>
+
+                        <Grid x:Name="EndpointsPanel" Grid.Row="1" Padding="0,6,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <TextBox x:Name="EndpointsSearchBox"
+                                     x:Uid="EndpointsSearchBox"
+                                     Grid.Row="0"
+                                     Margin="10,4,10,8"
+                                     PlaceholderText="Search endpoints"
+                                     TextChanged="OnPaletteSearchChanged" />
+
+                            <ScrollViewer Grid.Row="1"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="EndpointsContent"
+                                            Spacing="4"
+                                            Padding="10,0,10,12" />
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+
                     <Border x:Name="InspectorPanel"
-                            Grid.Column="4"
+                            Grid.Column="2"
                             Width="300"
                             Visibility="Collapsed">
                         <Grid>
@@ -757,7 +745,7 @@
                          one. Beside the details panel rather than in it, so selecting a step from
                          here shows its details without closing the list. -->
                     <Border x:Name="LogicNamesPanel"
-                            Grid.Column="5"
+                            Grid.Column="3"
                             Width="300"
                             BorderThickness="1,0,0,0"
                             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -803,24 +791,6 @@
                             </ScrollViewer>
                         </Grid>
                     </Border>
-                </Grid>
-
-                <!-- ============================== status bar ============================ -->
-                <Grid Grid.Row="4"
-                      Height="32"
-                      Padding="20,0,20,0"
-                      BorderThickness="0,1,0,0"
-                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                    <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
-                        <TextBlock x:Name="StatusEndpointsText" Style="{StaticResource StatusTextStyle}" />
-                        <TextBlock x:Name="StatusStepsText" Style="{StaticResource StatusTextStyle}" />
-                        <TextBlock x:Name="StatusConnectionsText" Style="{StaticResource StatusTextStyle}" />
-                        <TextBlock x:Name="StatusRateText" Style="{StaticResource StatusTextStyle}" />
-                    </StackPanel>
-                    <TextBlock x:Name="StatusLoopText"
-                               HorizontalAlignment="Right"
-                               Style="{StaticResource StatusTextStyle}" />
-                </Grid>
             </Grid>
 
         <!-- ================================== dialogs =================================== -->

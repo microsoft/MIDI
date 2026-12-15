@@ -13,6 +13,7 @@
 #include "CommandRegistry.h"
 #include "EndpointCatalog.h"
 #include "PatchbayCommands.h"
+#include "PatchbayDocking.h"
 #include "PatchCanvas.h"
 #include "PatchGraph.h"
 #include "PatchLibrary.h"
@@ -26,6 +27,17 @@
 namespace midipatchbay
 {
     class ResponseCurveEditor;
+}
+
+namespace docking
+{
+    class LayoutStore;
+}
+
+namespace docking::ui
+{
+    class DockManager;
+    struct HostAppearanceTarget;
 }
 
 namespace winrt::midipatchbay::implementation
@@ -47,6 +59,10 @@ namespace winrt::midipatchbay::implementation
 
         // The theme or the backdrop changed in the library.
         void ApplyAppearance() noexcept;
+
+        // Closes the window, and any of its panes that were torn off into windows of their own.
+        // Use this rather than Close: Close alone leaves those windows behind.
+        void CloseEditor() noexcept;
 
         void OnRootLoaded(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
@@ -94,18 +110,8 @@ namespace winrt::midipatchbay::implementation
         void OnSavePatchNameChanged(_In_ foundation::IInspectable const& sender, _In_ controls::TextChangedEventArgs const& args);
         void OnLoopbackNameChanged(_In_ foundation::IInspectable const& sender, _In_ controls::TextChangedEventArgs const& args);
 
-        void OnPaletteTabChanged(
-            _In_ controls::SelectorBar const& sender,
-            _In_ controls::SelectorBarSelectionChangedEventArgs const& args);
         void OnPaletteSearchChanged(_In_ foundation::IInspectable const& sender, _In_ controls::TextChangedEventArgs const& args);
         void OnPaletteContentSizeChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::SizeChangedEventArgs const& args);
-
-        // The bars between the palette, the canvas and the details panel, in MainWindowPanes.cpp.
-        void OnSplitterPressed(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
-        void OnSplitterMoved(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
-        void OnSplitterReleased(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
-        void OnSplitterEntered(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
-        void OnSplitterExited(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
 
         // Which mapping list a row belongs to. Public only so the helpers in MainWindowMapSteps.cpp
         // can name it; nothing is projected from here.
@@ -136,7 +142,7 @@ namespace winrt::midipatchbay::implementation
 
     private:
         // ---- startup and chrome, in MainWindow.xaml.cpp ----
-        void InitializeWindowChrome() noexcept;
+        void InitializeWindowChrome(_In_ bool docked) noexcept;
         void InitializeStaticText() noexcept;
         void UpdateTitle() noexcept;
         void SaveEditorPlacement() noexcept;
@@ -240,7 +246,9 @@ namespace winrt::midipatchbay::implementation
         void UpdateZoomText(_In_ float zoom) noexcept;
 
         // ---- palette and steps, in MainWindow.xaml.cpp ----
+        // Both lists: the steps, and the endpoints.
         void RebuildPalette() noexcept;
+        void RebuildPaletteList(_In_ bool endpoints) noexcept;
         xaml::UIElement BuildBlockTile(_In_ ::midipatchbay::BlockKind kind) noexcept;
         xaml::UIElement BuildEndpointTile(
             _In_ std::wstring const& endpointDeviceId,
@@ -250,8 +258,34 @@ namespace winrt::midipatchbay::implementation
             _In_ bool onCanvas) noexcept;
 
         // ---- panels, in MainWindowPanes.cpp ----
-        void InitializeSplitters() noexcept;
+        // The palette and details widths the old resize bars saved, for a window without docking.
+        void ApplyFallbackPaneWidths() noexcept;
         void SetInspectorVisible(_In_ bool visible) noexcept;
+
+        // The details pane's title and, when docked, a line saying what to select.
+        void ShowInspectorPlaceholder() noexcept;
+
+        // ---- docking, in MainWindowDocking.cpp ----
+        // The panes go into the docking library's windows. False leaves the window as it was,
+        // with the panes in their fixed places.
+        bool StartDocking() noexcept;
+        void RegisterDockedPanes();
+        xaml::FrameworkElement TakePaneContent(_In_ std::wstring const& paneId);
+        void ShowDockedPane(_In_ std::wstring const& paneId) noexcept;
+        void CloseDockedPane(_In_ std::wstring const& paneId) noexcept;
+        bool IsDockedPaneOpen(_In_ std::wstring const& paneId) const noexcept;
+        void TogglePane(_In_ std::wstring const& paneId) noexcept;
+        void ResetLayout() noexcept;
+        void OnLayoutChanged() noexcept;
+        void SaveLayout(_In_ bool final) noexcept;
+        void QueueLayoutSave() noexcept;
+        void FinishDocking() noexcept;
+        docking::ShortcutRoute RouteDockedKey(_In_ docking::ShortcutKeyEvent const& event) noexcept;
+        docking::Layout DefaultLayout();
+
+        // ---- floating windows' look, in MainWindowDockingHosts.cpp ----
+        std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
+        void ApplyHostAppearance() noexcept;
 
         // Three square tiles to a row, whatever width the palette has been dragged to.
         void SizePaletteTiles() noexcept;
@@ -555,11 +589,38 @@ namespace winrt::midipatchbay::implementation
         commandkit::CommandRegistry m_commands{};
         int m_commandOverridesToken{ 0 };
 
+        // The docking library's windows for this patch. After m_commands, so it goes first: its
+        // window commands live in that registry. Null when docking couldn't start.
+        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
+        std::shared_ptr<docking::LayoutStore> m_layoutStore{};
+        bool m_saveLastLayout{ false };
+        bool m_layoutFinalized{ false };
+
+        // A save of the layout is waiting for the docking library to finish the change it made.
+        bool m_layoutSaveQueued{ false };
+
+        // Set while this window opens or closes a pane itself, so the layout change it hears back
+        // isn't taken for the customer's.
+        bool m_syncingPanes{ false };
+
+        // The floating windows' looks, so a new theme or color reaches them too.
+        std::vector<std::weak_ptr<std::function<void()>>> m_hostAppearanceRefreshers{};
+
+        // The root of each window the panes are in, so a key can be checked against what has
+        // focus in its own window.
+        std::map<docking::WindowId, winrt::weak_ref<controls::Grid>> m_hostRoots{};
+
+        // Puts each pane's content back where MainWindow.xaml had it, when docking fails to start.
+        std::vector<std::function<void()>> m_paneHomes{};
+
         // Where a command that opens a menu shows it, while it runs from a button.
         xaml::FrameworkElement m_commandAnchor{ nullptr };
 
         // Names, keys, check marks and whether each menu bar item can run, from MainWindowMenu.cpp.
         std::function<void()> m_refreshMenuBar{};
+
+        // Kept here because docking moves it into the title bar, which can be made more than once.
+        controls::MenuBar m_menuBar{ nullptr };
 
         // Made the first time a connection is watched. Closed with this window.
         std::shared_ptr<::midipatchbay::WatchWindows> m_watchWindows{};
@@ -661,13 +722,6 @@ namespace winrt::midipatchbay::implementation
         bool m_inspectorOpen{ false };
 
         bool m_settingZoomBox{ false };
-
-        // A resize bar being dragged: which one, and where the drag started.
-        bool m_draggingSplitter{ false };
-        std::wstring m_splitterTag{};
-        double m_splitterStartX{ 0 };
-        double m_splitterStartWidth{ 0 };
-        uint32_t m_splitterPointerId{ 0 };
 
         // The palette's tile grids, so a new palette width can resize their tiles.
         std::vector<controls::GridView> m_paletteGrids{};

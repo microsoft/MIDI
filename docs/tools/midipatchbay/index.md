@@ -40,7 +40,18 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 6. **The zoom controls**, at the bottom right of the canvas, change how much of the canvas you see. **Fit** shows all of it. The overview above them shows the whole patch.
 7. **Test** opens a monitor, a keyboard, or MIDI Explorer pointed at the selected endpoint, or traces messages through the patch. See [Testing a route](#testing-a-route).
 
-To give the canvas more room, or the panels more, drag the bar between the left panel and the canvas, or between the canvas and the details panel. Each patch window opens with the widths you last used.
+### Moving the panes
+
+**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it.
+
+- **To resize a pane**, drag the bar between it and the patch.
+- **To move a pane**, drag its tab to another side of the window, or onto another pane to share its space.
+- **To tear a pane off**, drag its tab out of the window. It opens in a window of its own, which you can put on another screen. Drag its tab back to dock it again.
+- **To hide or show a pane**, use **View** > **Steps**, **Endpoints**, **Details**, or **Memories and tags**. You can also close a pane with the **X** on its tab. The patch pane can't be closed.
+- **To put everything back**, select **Window** > **Reset pane layout**.
+- **To move between panes** with the keyboard, press **F6**. **Ctrl+Tab** lists every pane and window to pick from.
+
+Windows MIDI Patchbay remembers where you put the panes. The next patch window you open uses the same layout.
 
 ### Menus and the command palette
 
@@ -63,6 +74,8 @@ These keys work on the canvas. They don't work while you're typing in a box, so 
 | Ctrl+Plus, Ctrl+Minus | Zoom in, zoom out |
 | Ctrl+0 | Fit the whole patch on the screen |
 | Ctrl+Shift+P | Command palette |
+| F6 | Go to the next pane |
+| Ctrl+Tab | Pick a pane or window to go to |
 | F1 | Open this help page |
 
 ## Your patches

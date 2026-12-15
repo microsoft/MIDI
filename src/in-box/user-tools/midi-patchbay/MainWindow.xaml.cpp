@@ -14,6 +14,7 @@
 #include "App.xaml.h"
 #include "BackgroundWork.h"
 #include "DialogColors.h"
+#include "DockManager.h"
 #include "OscText.h"
 #include "PatchLayout.h"
 #include "PatchSerializer.h"
@@ -180,8 +181,15 @@ namespace winrt::midipatchbay::implementation
             }
 
             m_chrome.ApplyTheme();
-            m_chrome.ApplyAlwaysOnTop();
+
+            // Docked, the title bar's pin keeps the window on top (ApplyHostAppearance).
+            if (m_dockManager == nullptr)
+            {
+                m_chrome.ApplyAlwaysOnTop();
+            }
+
             midiapp::ColorDialogs(RootGrid());
+            ApplyHostAppearance();
 
             RebuildCanvas();
             RefreshInspector();
@@ -209,11 +217,21 @@ namespace winrt::midipatchbay::implementation
 
             m_loaded = true;
 
-            InitializeWindowChrome();
             InitializeStaticText();
             InitializeCommands();
             InitializeMenuBar();
-            InitializeSplitters();
+
+            // After the commands, whose registry the docking library adds its own to, and the menu
+            // bar, which it moves up into the title bar.
+            auto const docked = StartDocking();
+
+            InitializeWindowChrome(docked);
+
+            if (!docked)
+            {
+                ApplyFallbackPaneWidths();
+            }
+
             CollapseClosedBars(MessageBars());
 
             // The canvas only ever lives as long as this window, and is shut down before it goes.
@@ -265,10 +283,11 @@ namespace winrt::midipatchbay::implementation
                 });
 
             // Here rather than on the canvas, so the keys work whichever part of the window has
-            // focus. Text boxes handle their own copy and paste and never get this far.
+            // focus. Text boxes handle their own copy and paste and never get this far. Docked,
+            // the docking library sends every key in each of its windows to the commands itself.
             RootGrid().KeyDown([weak](auto&&, input::KeyRoutedEventArgs const& args)
                 {
-                    if (auto strong = weak.get())
+                    if (auto strong = weak.get(); strong != nullptr && strong->m_dockManager == nullptr)
                     {
                         strong->HandleKeyDown(args);
                     }
@@ -296,6 +315,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        strong->FinishDocking();
                         strong->m_closing = true;
                         strong->ShutdownCommands();
                         strong->CloseWatchWindows();
@@ -325,6 +345,12 @@ namespace winrt::midipatchbay::implementation
             UpdateStatusStrip();
             UpdateCommandStates();
 
+            // A saved layout may have the memories and tags open; fill them now the canvas is ready.
+            if (docked)
+            {
+                OnLayoutChanged();
+            }
+
             // Once the panels have their sizes, so the fit uses the space there really is.
             RootGrid().UpdateLayout();
             m_canvas.FitToContent();
@@ -332,7 +358,8 @@ namespace winrt::midipatchbay::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the editor.")
     }
 
-    void MainWindow::InitializeWindowChrome() noexcept
+    _Use_decl_annotations_
+    void MainWindow::InitializeWindowChrome(bool docked) noexcept
     {
         try
         {
@@ -348,7 +375,17 @@ namespace winrt::midipatchbay::implementation
             elements.LeftInset = TitleBarLeftInsetColumn();
             elements.RightInset = TitleBarRightInsetColumn();
 
-            m_chrome.Initialize(elements, patchbay::AppSettings::Current());
+            if (docked)
+            {
+                // The docking library draws the title bar, and keeps the window on top when it's
+                // pinned; this only colors the window.
+                LOG_IF_FAILED(m_chrome.InitializeAppearance(elements, patchbay::AppSettings::Current()));
+            }
+            else
+            {
+                m_chrome.Initialize(elements, patchbay::AppSettings::Current());
+            }
+
             m_chrome.SetWindowIconFromResource(IDI_APPICON);
 
             // Lists, other pop-ups, and the zoom flyout take on the context menus' tinted look, so
@@ -385,6 +422,11 @@ namespace winrt::midipatchbay::implementation
 
             Title(title);
             AppTitleTextBlock().Text(title);
+
+            if (m_dockManager != nullptr && !m_closing)
+            {
+                m_dockManager->SetMainTitle(std::wstring{ title }, std::wstring{ title });
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set the window title.")
     }
@@ -451,7 +493,7 @@ namespace winrt::midipatchbay::implementation
                             {
                                 if (auto strong = weak.get())
                                 {
-                                    strong->Close();
+                                    strong->CloseEditor();
                                 }
                             });
                     }
@@ -569,9 +611,10 @@ namespace winrt::midipatchbay::implementation
         UpdateStatusStrip();
         UpdateCommandStates();
 
-        if (redraw && PaletteTabs().SelectedItem() == PaletteEndpointsTab())
+        // The endpoints list marks the ones already on the patch.
+        if (redraw)
         {
-            RebuildPalette();
+            RebuildPaletteList(true);
         }
     }
 
@@ -1359,26 +1402,21 @@ namespace winrt::midipatchbay::implementation
     // ------------------------------------------------------------------ palette
 
     _Use_decl_annotations_
-    void MainWindow::OnPaletteTabChanged(
-        controls::SelectorBar const& sender,
-        controls::SelectorBarSelectionChangedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        RebuildPalette();
-    }
-
-    _Use_decl_annotations_
     void MainWindow::OnPaletteSearchChanged(foundation::IInspectable const& sender, controls::TextChangedEventArgs const& args)
     {
-        UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        RebuildPalette();
+        RebuildPaletteList(sender == EndpointsSearchBox());
     }
 
     void MainWindow::RebuildPalette() noexcept
+    {
+        RebuildPaletteList(false);
+        RebuildPaletteList(true);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::RebuildPaletteList(bool endpoints) noexcept
     {
         try
         {
@@ -1387,12 +1425,16 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            auto const content = PaletteContent();
+            auto const showEndpoints = endpoints;
+            auto const content = showEndpoints ? EndpointsContent() : StepsContent();
             content.Children().Clear();
-            m_paletteGrids.clear();
 
-            auto const search = std::wstring{ PaletteSearchBox().Text() };
-            auto const showEndpoints = PaletteTabs().SelectedItem() == PaletteEndpointsTab();
+            if (!showEndpoints)
+            {
+                m_paletteGrids.clear();
+            }
+
+            auto const search = std::wstring{ showEndpoints ? EndpointsSearchBox().Text() : StepsSearchBox().Text() };
             auto const tertiary = patchbay::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush");
 
             auto weak = get_weak();

@@ -160,16 +160,21 @@ namespace winrt::midipatchbay::implementation
             auto* patch = CurrentPatch();
             auto const kind = m_canvas.SelectionKind();
 
+            // Docked, the details pane has its own room, so it follows the selection and says
+            // what to do when nothing is selected.
+            auto const docked = m_dockManager != nullptr;
+
             if (patch == nullptr || kind == patchbay::CanvasSelectionKind::None)
             {
                 m_inspectorOpen = false;
+                ShowInspectorPlaceholder();
                 SetInspectorVisible(false);
                 return;
             }
 
             // Pressing, dragging or right-clicking a node selects it but doesn't open the
             // inspector, which would take room from the canvas and could cover the node.
-            if (!m_inspectorOpen && !m_canvas.SelectionWantsInspector())
+            if (!docked && !m_inspectorOpen && !m_canvas.SelectionWantsInspector())
             {
                 SetInspectorVisible(false);
                 return;
@@ -229,9 +234,30 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
+            ShowInspectorPlaceholder();
             SetInspectorVisible(false);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the inspector.")
+    }
+
+    void MainWindow::ShowInspectorPlaceholder() noexcept
+    {
+        try
+        {
+            InspectorTitle().Text(resources::GetString(L"InspectorPaneTitle"));
+
+            if (m_dockManager == nullptr)
+            {
+                return;
+            }
+
+            controls::TextBlock hint{};
+            hint.Text(resources::GetString(L"InspectorEmptyText"));
+            hint.TextWrapping(xaml::TextWrapping::Wrap);
+            hint.Foreground(BrushOrNull(L"TextFillColorTertiaryBrush"));
+            InspectorContent().Children().Append(hint);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the empty details pane.")
     }
 
     void MainWindow::OpenInspector() noexcept
@@ -247,6 +273,13 @@ namespace winrt::midipatchbay::implementation
 
             m_inspectorOpen = true;
             RefreshInspector();
+
+            // Docked, asking for the details brings their pane forward, or back if it was closed.
+            if (m_dockManager != nullptr)
+            {
+                ShowDockedPane(::midipatchbay::InspectorPaneId);
+                return;
+            }
 
             if (wasOpen || !m_inspectorOpen)
             {

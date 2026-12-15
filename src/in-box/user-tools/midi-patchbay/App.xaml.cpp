@@ -122,7 +122,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& editor : editors)
             {
-                editor.Close();
+                winrt::get_self<MainWindow>(editor)->CloseEditor();
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to close the editors.")

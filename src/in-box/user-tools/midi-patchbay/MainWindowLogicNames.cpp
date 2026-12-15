@@ -108,7 +108,27 @@ namespace winrt::midipatchbay::implementation
             m_showingLogicNames = shown;
 
             LogicNamesToggle().IsChecked(shown);
-            LogicNamesPanel().Visibility(shown ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+            if (m_dockManager != nullptr)
+            {
+                // The pane follows the command; a pane the customer closes comes back here
+                // through OnLayoutChanged, which only needs the list cleared.
+                if (!m_syncingPanes)
+                {
+                    if (shown)
+                    {
+                        ShowDockedPane(::midipatchbay::MemoriesPaneId);
+                    }
+                    else
+                    {
+                        CloseDockedPane(::midipatchbay::MemoriesPaneId);
+                    }
+                }
+            }
+            else
+            {
+                LogicNamesPanel().Visibility(shown ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            }
 
             if (shown)
             {

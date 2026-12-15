@@ -102,7 +102,7 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(CommandKitIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -112,8 +112,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);hid.lib;windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;dwrite.lib;CommandKit.lib;ShortcutsView.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>%(AdditionalDependencies);hid.lib;windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;dwrite.lib;shcore.lib;ole32.lib;uuid.lib;dwmapi.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -142,6 +142,7 @@
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="CordPath.h" />
     <ClInclude Include="PatchbayCommands.h" />
+    <ClInclude Include="PatchbayDocking.h" />
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="BitRangePicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
@@ -417,6 +418,11 @@
     <ClCompile Include="MainWindowCommands.cpp" />
     <ClCompile Include="MainWindowCommandPalette.cpp" />
     <ClCompile Include="MainWindowMenu.cpp" />
+    <ClCompile Include="MainWindowDocking.cpp" />
+    <ClCompile Include="MainWindowDockingHosts.cpp" />
+    <ClCompile Include="PatchbayDocking.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="PatchbayCommands.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -517,6 +523,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(DockingModelProject)" />
+    <ProjectReference Include="$(DockingViewProject)" />
     <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>

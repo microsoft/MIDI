@@ -110,7 +110,24 @@ namespace winrt::midipatchbay::implementation
 
         if (id == L"file.save") { action.Run = [this]() { ShowSavePatchDialogAsync(); }; }
         else if (id == L"file.deletePatch") { action.Run = [this]() { ShowDeletePatchDialogAsync(); }; }
-        else if (id == L"file.closeWindow") { action.Run = [this]() { Close(); }; }
+        else if (id == L"file.closeWindow")
+        {
+            // Queued: a key press reaches this from inside the docking library, which mustn't be
+            // let go of while it's still handling the key.
+            action.Run = [this]()
+                {
+                    if (auto const queue = DispatcherQueue())
+                    {
+                        queue.TryEnqueue([weak = get_weak()]()
+                            {
+                                if (auto strong = weak.get())
+                                {
+                                    strong->CloseEditor();
+                                }
+                            });
+                    }
+                };
+        }
         else if (id == L"edit.undo") { action.Run = [this]() { Undo(); }; }
         else if (id == L"edit.redo") { action.Run = [this]() { Redo(); }; }
         else if (id == L"edit.cut") { action.Run = [this]() { CutSelection(); }; }
@@ -123,7 +140,11 @@ namespace winrt::midipatchbay::implementation
         else if (id == L"view.zoomIn") { action.Run = [this]() { StepZoom(true); }; }
         else if (id == L"view.zoomOut") { action.Run = [this]() { StepZoom(false); }; }
         else if (id == L"view.zoomToFit") { action.Run = [this]() { ZoomToFit(); }; }
+        else if (id == L"view.steps") { action.Run = [this]() { TogglePane(patchbay::StepsPaneId); }; }
+        else if (id == L"view.endpoints") { action.Run = [this]() { TogglePane(patchbay::EndpointsPaneId); }; }
+        else if (id == L"view.inspector") { action.Run = [this]() { TogglePane(patchbay::InspectorPaneId); }; }
         else if (id == L"view.memoriesAndTags") { action.Run = [this]() { ShowLogicNames(!m_showingLogicNames); }; }
+        else if (id == L"layout.reset") { action.Run = [this]() { ResetLayout(); }; }
         else if (id == L"view.liveRouting")
         {
             action.Run = [this]()
@@ -158,6 +179,14 @@ namespace winrt::midipatchbay::implementation
                 id == L"window.library" || id == L"file.closeWindow")
             {
                 return {};
+            }
+
+            // The panes only move, open and close when the window could be docked.
+            if (id == L"view.steps" || id == L"view.endpoints" || id == L"view.inspector" || id == L"layout.reset")
+            {
+                return m_dockManager != nullptr && !m_closing
+                    ? std::wstring{}
+                    : std::wstring{ resources::GetString(L"CommandWhyNotNoPanes") };
             }
 
             if (m_closing || CurrentPatch() == nullptr)
@@ -229,6 +258,21 @@ namespace winrt::midipatchbay::implementation
             if (id == L"view.liveRouting")
             {
                 return m_showingLiveRouting;
+            }
+
+            if (id == L"view.steps")
+            {
+                return IsDockedPaneOpen(patchbay::StepsPaneId);
+            }
+
+            if (id == L"view.endpoints")
+            {
+                return IsDockedPaneOpen(patchbay::EndpointsPaneId);
+            }
+
+            if (id == L"view.inspector")
+            {
+                return IsDockedPaneOpen(patchbay::InspectorPaneId);
             }
 
             auto const* patch = CurrentPatch();

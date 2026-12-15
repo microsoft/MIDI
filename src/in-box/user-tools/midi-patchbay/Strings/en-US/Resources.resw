@@ -2301,20 +2301,40 @@
   </data>
 
   <!-- =============================================================== palette -->
-  <data name="PaletteTabs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Palette</value>
+  <data name="StepsSearchBox.PlaceholderText" xml:space="preserve">
+    <value>Search steps</value>
   </data>
-  <data name="PaletteStepsTab.Text" xml:space="preserve">
+  <data name="StepsSearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Search the steps</value>
+  </data>
+  <data name="EndpointsSearchBox.PlaceholderText" xml:space="preserve">
+    <value>Search endpoints</value>
+  </data>
+  <data name="EndpointsSearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Search the endpoints</value>
+  </data>
+  <data name="PaneStepsTitle" xml:space="preserve">
     <value>Steps</value>
+    <comment>The title of the pane that lists the steps to add to a patch.</comment>
   </data>
-  <data name="PaletteEndpointsTab.Text" xml:space="preserve">
+  <data name="PaneEndpointsTitle" xml:space="preserve">
     <value>Endpoints</value>
+    <comment>The title of the pane that lists the MIDI endpoints to add to a patch.</comment>
   </data>
-  <data name="PaletteSearchBox.PlaceholderText" xml:space="preserve">
-    <value>Search</value>
+  <data name="PanePatchTitle" xml:space="preserve">
+    <value>Patch</value>
+    <comment>The title of the pane that shows the patch being edited.</comment>
   </data>
-  <data name="PaletteSearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Search the steps and endpoints</value>
+  <data name="PaneMemoriesTitle" xml:space="preserve">
+    <value>Memories and tags</value>
+    <comment>The title of the pane that lists the memories and tags in a patch.</comment>
+  </data>
+  <data name="InspectorPaneTitle" xml:space="preserve">
+    <value>Details</value>
+    <comment>The title of the pane that shows the settings of what is selected.</comment>
+  </data>
+  <data name="InspectorEmptyText" xml:space="preserve">
+    <value>Select a step, an endpoint or a link to see its settings here.</value>
   </data>
   <data name="PaletteConnectedHeading" xml:space="preserve">
     <value>On this PC</value>
@@ -3233,12 +3253,6 @@
   </data>
   <data name="ActionEditAnnotation" xml:space="preserve">
     <value>Edit text</value>
-  </data>
-  <data name="PaletteSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the palette</value>
-  </data>
-  <data name="InspectorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the details panel</value>
   </data>
   <data name="InspectorChannelsThrough" xml:space="preserve">
     <value>Allowed channels</value>
@@ -6784,6 +6798,30 @@
   <data name="CommandDescriptionZoomToFit" xml:space="preserve">
     <value>Zooms so the whole patch fits in the window.</value>
   </data>
+  <data name="CommandNameShowSteps" xml:space="preserve">
+    <value>Steps</value>
+  </data>
+  <data name="CommandDescriptionShowSteps" xml:space="preserve">
+    <value>Shows or hides the list of steps to add.</value>
+  </data>
+  <data name="CommandNameShowEndpoints" xml:space="preserve">
+    <value>Endpoints</value>
+  </data>
+  <data name="CommandDescriptionShowEndpoints" xml:space="preserve">
+    <value>Shows or hides the list of endpoints to add.</value>
+  </data>
+  <data name="CommandNameShowDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="CommandDescriptionShowDetails" xml:space="preserve">
+    <value>Shows or hides the settings of what is selected.</value>
+  </data>
+  <data name="CommandNameResetLayout" xml:space="preserve">
+    <value>Reset pane layout</value>
+  </data>
+  <data name="CommandDescriptionResetLayout" xml:space="preserve">
+    <value>Puts every pane back where it was when Patchbay was new.</value>
+  </data>
   <data name="CommandNameMemoriesAndTags" xml:space="preserve">
     <value>Memories and tags</value>
   </data>
@@ -6887,6 +6925,9 @@
   </data>
   <data name="CommandWhyNotNothingSelected" xml:space="preserve">
     <value>Select something on the canvas first.</value>
+  </data>
+  <data name="CommandWhyNotNoPanes" xml:space="preserve">
+    <value>The panes in this window can't be moved.</value>
   </data>
   <data name="CommandWhyNotNoLoop" xml:space="preserve">
     <value>This patch has no loops.</value>

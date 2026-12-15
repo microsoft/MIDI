@@ -5,8 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The panels beside the canvas: dragging the bars between them, sizing the palette's tiles to
-// the palette, and sizing the step dialog to the window.
+// The panels beside the canvas when they couldn't be docked, sizing the palette's tiles to the
+// palette, and sizing the step dialog to the window.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -19,62 +19,25 @@ namespace winrt::midipatchbay::implementation
 {
     namespace
     {
-        // Narrow enough to be worth dragging to, wide enough to still be a panel.
+        // A step dialog wider than this only makes its lines longer, not fewer.
+        constexpr double MaximumBlockDialogWidth = 1100.0;
+
+        // Only used when the panes couldn't be docked, so the window still has its old shape.
         constexpr double MinimumPaletteWidth = 200.0;
         constexpr double MaximumPaletteWidth = 440.0;
         constexpr double MinimumInspectorWidth = 240.0;
         constexpr double MaximumInspectorWidth = 600.0;
-
-        // Whatever the panels are dragged to, the canvas keeps this much.
-        constexpr double MinimumCanvasWidth = 240.0;
-
-        // The two bars, which neither panel can take.
-        constexpr double FixedRowWidth = 2 * 6.0;
-
-        // A step dialog wider than this only makes its lines longer, not fewer.
-        constexpr double MaximumBlockDialogWidth = 1100.0;
-
-        std::wstring TagOf(_In_ foundation::IInspectable const& sender)
-        {
-            auto const element = sender.try_as<xaml::FrameworkElement>();
-
-            return element == nullptr
-                ? std::wstring{}
-                : std::wstring{ winrt::unbox_value_or<winrt::hstring>(element.Tag(), L"") };
-        }
-
-        // The accent line sits on the plain one and fades in, so both keep following the theme.
-        void HighlightSplitter(_In_ foundation::IInspectable const& sender, _In_ bool on)
-        {
-            auto const border = sender.try_as<controls::Border>();
-            auto const lines = border == nullptr ? nullptr : border.Child().try_as<controls::Grid>();
-
-            if (lines != nullptr && lines.Children().Size() > 1)
-            {
-                lines.Children().GetAt(1).Opacity(on ? 1.0 : 0.0);
-            }
-        }
     }
 
-    void MainWindow::InitializeSplitters() noexcept
+    void MainWindow::ApplyFallbackPaneWidths() noexcept
     {
         try
         {
-            // ProtectedCursor is not on the projected type, but the interface carrying it is.
-            for (auto const& splitter : { PaletteSplitter(), InspectorSplitter() })
-            {
-                if (auto const element = splitter.try_as<xaml::IUIElementProtected>())
-                {
-                    element.ProtectedCursor(winrt::Microsoft::UI::Input::InputSystemCursor::Create(
-                        winrt::Microsoft::UI::Input::InputSystemCursorShape::SizeWestEast));
-                }
-            }
-
             auto const& settings = patchbay::AppSettings::Current();
 
             if (auto const width = settings.EditorPaletteWidth(); width > 0)
             {
-                PalettePanel().Width(std::clamp(static_cast<double>(width), MinimumPaletteWidth, MaximumPaletteWidth));
+                PaletteColumn().Width(std::clamp(static_cast<double>(width), MinimumPaletteWidth, MaximumPaletteWidth));
             }
 
             if (auto const width = settings.EditorInspectorWidth(); width > 0)
@@ -82,7 +45,7 @@ namespace winrt::midipatchbay::implementation
                 InspectorPanel().Width(std::clamp(static_cast<double>(width), MinimumInspectorWidth, MaximumInspectorWidth));
             }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the resize bars.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to size the panels.")
     }
 
     _Use_decl_annotations_
@@ -90,146 +53,16 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
-            auto const visibility = visible ? xaml::Visibility::Visible : xaml::Visibility::Collapsed;
+            if (m_dockManager != nullptr)
+            {
+                // Docked, the details pane stays where the customer put it, and says what to
+                // select when nothing is. Only a request to see it (OpenInspector) opens it again.
+                return;
+            }
 
-            InspectorPanel().Visibility(visibility);
-            InspectorSplitter().Visibility(visibility);
+            InspectorPanel().Visibility(visible ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the details panel.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnSplitterPressed(foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
-    {
-        try
-        {
-            auto const element = sender.try_as<xaml::UIElement>();
-
-            if (element == nullptr)
-            {
-                return;
-            }
-
-            m_splitterTag = TagOf(sender);
-
-            // Against the window, not the bar: the bar moves under the pointer as it is dragged.
-            auto const point = args.GetCurrentPoint(RootGrid());
-
-            m_splitterStartX = point.Position().X;
-            m_splitterStartWidth = m_splitterTag == L"palette"
-                ? PalettePanel().ActualWidth()
-                : InspectorPanel().ActualWidth();
-
-            m_splitterPointerId = point.PointerId();
-            m_draggingSplitter = element.CapturePointer(args.Pointer());
-
-            args.Handled(true);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to start resizing a panel.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnSplitterMoved(foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        if (!m_draggingSplitter)
-        {
-            return;
-        }
-
-        try
-        {
-            auto const point = args.GetCurrentPoint(RootGrid());
-
-            if (point.PointerId() != m_splitterPointerId)
-            {
-                return;
-            }
-
-            auto const delta = static_cast<double>(point.Position().X) - m_splitterStartX;
-            auto const palette = m_splitterTag == L"palette";
-
-            // Never so wide that the canvas is squeezed out.
-            auto const other = palette
-                ? (InspectorPanel().Visibility() == xaml::Visibility::Visible ? InspectorPanel().ActualWidth() : 0.0)
-                : PalettePanel().ActualWidth();
-
-            auto const room = ContentRoot().ActualWidth() - FixedRowWidth - other - MinimumCanvasWidth;
-
-            if (palette)
-            {
-                auto const maximum = (std::max)(MinimumPaletteWidth, (std::min)(MaximumPaletteWidth, room));
-
-                PalettePanel().Width(std::clamp(m_splitterStartWidth + delta, MinimumPaletteWidth, maximum));
-            }
-            else
-            {
-                // The details panel is to the right of its bar, so it grows as the pointer moves left.
-                auto const maximum = (std::max)(MinimumInspectorWidth, (std::min)(MaximumInspectorWidth, room));
-
-                InspectorPanel().Width(std::clamp(m_splitterStartWidth - delta, MinimumInspectorWidth, maximum));
-            }
-
-            args.Handled(true);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to resize a panel.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnSplitterReleased(foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
-    {
-        try
-        {
-            if (auto const element = sender.try_as<xaml::UIElement>())
-            {
-                element.ReleasePointerCapture(args.Pointer());
-            }
-
-            if (!m_draggingSplitter)
-            {
-                return;
-            }
-
-            m_draggingSplitter = false;
-
-            HighlightSplitter(sender, false);
-
-            // Every editor opens with the widths last dragged to, the same as its place on screen.
-            patchbay::AppSettings::Current().EditorPaneWidths(
-                static_cast<int32_t>(std::lround(PalettePanel().Width())),
-                static_cast<int32_t>(std::lround(InspectorPanel().Width())));
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to finish resizing a panel.")
-    }
-
-    // A bar that looks exactly like the line beside it gives nobody a reason to try dragging it,
-    // so it takes the resize cursor and lights up under the pointer.
-    _Use_decl_annotations_
-    void MainWindow::OnSplitterEntered(foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(args);
-
-        try
-        {
-            HighlightSplitter(sender, true);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to highlight a resize bar.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnSplitterExited(foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(args);
-
-        try
-        {
-            if (!m_draggingSplitter)
-            {
-                HighlightSplitter(sender, false);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to clear a resize bar highlight.")
     }
 
     _Use_decl_annotations_
@@ -245,7 +78,7 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
-            auto const content = PaletteContent();
+            auto const content = StepsContent();
             auto const padding = content.Padding();
             auto const width = content.ActualWidth() - padding.Left - padding.Right;
 
