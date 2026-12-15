@@ -12,6 +12,7 @@
 #include "MidiEndpointMatchCriteria.h"
 #include "..\KSAggregateTransport\KsInterfaceReconcile.h"
 
+#include <deque>
 #include <thread>
 #include <stop_token>
 
@@ -84,18 +85,40 @@ private:
     HRESULT OnDeviceStopped(_In_ DeviceWatcher, _In_ winrt::Windows::Foundation::IInspectable);
     HRESULT OnEnumerationCompleted(_In_ DeviceWatcher, _In_ winrt::Windows::Foundation::IInspectable);
 
-    // The watcher's arrivals and removals, and the reconcile after a resume, all take
-    // m_interfaceProcessingLock, so only one of them changes the endpoints at a time.
+    // The watcher callbacks only queue what changed and wake the worker. The worker applies the
+    // changes in order, and the reconcile after a resume, on its own thread, so nothing waits in
+    // a watcher callback and only one thread ever changes the endpoints.
     HRESULT OnTrackedDeviceAdded(_In_ DeviceWatcher watcher, _In_ DeviceInformation device);
     HRESULT OnTrackedDeviceRemoved(_In_ DeviceWatcher watcher, _In_ DeviceInformationUpdate update);
+    HRESULT OnTrackedEnumerationCompleted(_In_ DeviceWatcher watcher, _In_ winrt::Windows::Foundation::IInspectable);
 
     // the caller holds m_interfaceProcessingLock
     HRESULT ProcessTrackedDeviceAdded(_In_ DeviceInformation device);
     HRESULT RemoveDeviceInterface(_In_ std::wstring const& filterDeviceId);
 
     // A quick restart of an interface can arrive from the watcher only as Updated, with
-    // InterfaceEnabled set to true. This removes and adds a tracked interface again for it.
-    HRESULT ProcessReenabledInterface(_In_ DeviceInformationUpdate const& update);
+    // InterfaceEnabled set to true. The callback queues it, and the worker removes the tracked
+    // interface and adds it again.
+    HRESULT QueueReenabledInterface(_In_ DeviceInformationUpdate const& update);
+    HRESULT ProcessReenabledInterface(_In_ std::wstring const& filterDeviceId);
+
+    enum class KsInterfaceChangeType
+    {
+        Added,
+        Removed,
+        Reenabled,
+        EnumerationCompleted,
+    };
+
+    struct KsInterfaceChange
+    {
+        KsInterfaceChangeType Type{ KsInterfaceChangeType::Added };
+        DeviceInformation Device{ nullptr };    // only for Added
+        std::wstring FilterDeviceId{ };
+    };
+
+    void QueueInterfaceChange(_In_ KsInterfaceChange&& change);
+    void DrainInterfaceChanges(_In_ std::stop_token const& token) noexcept;
 
     HRESULT RegisterWatcherHandlers();
     HRESULT RestartStoppedWatcher();
@@ -106,18 +129,21 @@ private:
 
     wil::critical_section m_interfaceProcessingLock;
 
-    // interface ids the watcher or reconcile have processed. Guarded by m_interfaceProcessingLock.
+    // interface ids the worker has processed. Guarded by m_interfaceProcessingLock.
     KsInterfaceReconcile::InterfaceIdSet m_knownInterfaceIds{ };
 
-    // the watcher's arrivals and removals, so a reconcile leaves alone anything that changed
-    // after its query. Guarded by m_interfaceProcessingLock.
-    KsInterfaceReconcile::InterfaceChangeLog m_interfaceChangeLog{ };
+    // Changes from the watcher, waiting for the worker, and when each interface was last queued as
+    // enabled again, so the second Updated event the watcher sends for one restart is ignored.
+    // Guarded by m_interfaceChangeQueueLock, which the watcher callbacks hold only briefly and
+    // never while calling out.
+    wil::critical_section m_interfaceChangeQueueLock;
+    std::deque<KsInterfaceChange> m_interfaceChangeQueue{ };
+    std::map<std::wstring, ULONGLONG> m_reenabledInterfaceQueueTicks{ };
 
-    // when each interface was last removed and added again for an Updated event, so the second
-    // Updated event the watcher sends for one restart is ignored. Guarded by m_interfaceProcessingLock.
-    std::map<std::wstring, ULONGLONG> m_reenabledInterfaceReaddTicks{ };
+    // set when a resume asks for a reconcile, so waking the worker for a watcher change doesn't run one
+    std::atomic<bool> m_reconcileAfterResume{ false };
 
-    // auto reset, so several power events while a reconcile runs cause only one more
+    // auto reset, so several wakes while the worker is busy cause only one more pass
     wil::unique_event_nothrow m_reconcileRequested;
     std::atomic<bool> m_shuttingDown{ false };
 

@@ -58,6 +58,15 @@ CMidi2KSMidiEndpointManager::Initialize(
     CATCH_RETURN();
     if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
     {
+        // The watcher callbacks hand every change to the worker, so it starts before the watcher.
+        RETURN_IF_FAILED(m_reconcileRequested.create(wil::EventOptions::None));
+
+        try
+        {
+            m_reconcileThread = std::jthread(std::bind_front(&CMidi2KSMidiEndpointManager::ReconcileWorker, this));
+        }
+        CATCH_RETURN();
+
         RETURN_IF_FAILED(RegisterWatcherHandlers());
     }
     else
@@ -1103,7 +1112,7 @@ HRESULT CMidi2KSMidiEndpointManager::OnDeviceUpdated(DeviceWatcher, DeviceInform
         // and resume handling enabled.
         if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
         {
-            LOG_IF_FAILED(ProcessReenabledInterface(update));
+            LOG_IF_FAILED(QueueReenabledInterface(update));
         }
         else
         {
@@ -1126,7 +1135,7 @@ HRESULT CMidi2KSMidiEndpointManager::OnDeviceUpdated(DeviceWatcher, DeviceInform
 }
 
 _Use_decl_annotations_
-HRESULT CMidi2KSMidiEndpointManager::ProcessReenabledInterface(DeviceInformationUpdate const& update)
+HRESULT CMidi2KSMidiEndpointManager::QueueReenabledInterface(DeviceInformationUpdate const& update)
 {
     try
     {
@@ -1145,29 +1154,23 @@ HRESULT CMidi2KSMidiEndpointManager::ProcessReenabledInterface(DeviceInformation
             return S_OK;
         }
 
-        std::wstring const filterDeviceId{ update.Id().c_str() };
+        std::wstring filterDeviceId{ update.Id().c_str() };
 
-        auto lock = m_interfaceProcessingLock.lock();
-
-        bool const tracked = std::any_of(m_AvailableMidiPins.begin(), m_AvailableMidiPins.end(),
-            [&](std::unique_ptr<MIDI_PIN_INFO> const& pin) { return filterDeviceId == pin->Id; });
-
-        if (!tracked)
         {
-            return S_OK;
+            auto queueLock = m_interfaceChangeQueueLock.lock();
+
+            // the watcher sends two Updated events for one restart. Act on the first only.
+            constexpr ULONGLONG ReaddQuietPeriodMilliseconds{ 1000 };
+            auto const now = GetTickCount64();
+            auto const previous = m_reenabledInterfaceQueueTicks.find(filterDeviceId);
+
+            if (previous != m_reenabledInterfaceQueueTicks.end() && now - previous->second < ReaddQuietPeriodMilliseconds)
+            {
+                return S_OK;
+            }
+
+            m_reenabledInterfaceQueueTicks.insert_or_assign(filterDeviceId, now);
         }
-
-        // the watcher sends two Updated events for one restart. Act on the first only.
-        constexpr ULONGLONG ReaddQuietPeriodMilliseconds{ 1000 };
-        auto const now = GetTickCount64();
-        auto const previous = m_reenabledInterfaceReaddTicks.find(filterDeviceId);
-
-        if (previous != m_reenabledInterfaceReaddTicks.end() && now - previous->second < ReaddQuietPeriodMilliseconds)
-        {
-            return S_OK;
-        }
-
-        m_reenabledInterfaceReaddTicks.insert_or_assign(filterDeviceId, now);
 
         TraceLoggingWrite(
             MidiKSTransportTelemetryProvider::Provider(),
@@ -1175,23 +1178,65 @@ HRESULT CMidi2KSMidiEndpointManager::ProcessReenabledInterface(DeviceInformation
             TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
             TraceLoggingLevel(WINEVENT_LEVEL_INFO),
             TraceLoggingPointer(this, "this"),
-            TraceLoggingWideString(L"Interface reported as enabled again. Removing it and adding it again.", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingWideString(L"Interface reported as enabled again. Queued for the worker.", MIDI_TRACE_EVENT_MESSAGE_FIELD),
             TraceLoggingWideString(filterDeviceId.c_str(), "device id")
         );
 
-        // recorded so a reconcile that queried before this leaves the interface alone
-        m_interfaceChangeLog.Record(filterDeviceId);
-        m_knownInterfaceIds.erase(filterDeviceId);
+        QueueInterfaceChange({ KsInterfaceChangeType::Reenabled, nullptr, std::move(filterDeviceId) });
 
-        LOG_IF_FAILED(RemoveDeviceInterface(filterDeviceId));
+        return S_OK;
+    }
+    CATCH_RETURN();
+}
 
-        // the add path already looks the interface up the same way, so this wait matches it
-        auto const device = DeviceInformation::CreateFromIdAsync(
-            filterDeviceId,
-            winrt::single_threaded_vector<winrt::hstring>(),
-            DeviceInformationKind::DeviceInterface).get();
+_Use_decl_annotations_
+HRESULT CMidi2KSMidiEndpointManager::ProcessReenabledInterface(std::wstring const& filterDeviceId)
+{
+    try
+    {
+        // This is the worker thread, so waiting here holds up nothing else, and nothing else
+        // changes the endpoints meanwhile. A failed lookup means the interface is gone.
+        DeviceInformation device{ nullptr };
 
-        RETURN_IF_FAILED(ProcessTrackedDeviceAdded(device));
+        try
+        {
+            device = DeviceInformation::CreateFromIdAsync(
+                filterDeviceId,
+                winrt::single_threaded_vector<winrt::hstring>(),
+                DeviceInformationKind::DeviceInterface).get();
+        }
+        CATCH_LOG();
+
+        auto lock = m_interfaceProcessingLock.lock();
+
+        bool const tracked = std::any_of(m_AvailableMidiPins.begin(), m_AvailableMidiPins.end(),
+            [&](std::unique_ptr<MIDI_PIN_INFO> const& pin) { return filterDeviceId == pin->Id; });
+
+        TraceLoggingWrite(
+            MidiKSTransportTelemetryProvider::Provider(),
+            MIDI_TRACE_EVENT_INFO,
+            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingPointer(this, "this"),
+            TraceLoggingWideString(L"Interface was enabled again. Replacing its endpoints.", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingWideString(filterDeviceId.c_str(), "device id"),
+            TraceLoggingBool(tracked, "tracked"),
+            TraceLoggingBool(static_cast<bool>(device), "found")
+        );
+
+        // the old endpoints may reach nothing after the restart, so they go even when the lookup failed
+        if (tracked)
+        {
+            m_knownInterfaceIds.erase(filterDeviceId);
+            LOG_IF_FAILED(RemoveDeviceInterface(filterDeviceId));
+        }
+
+        // added whether or not it was tracked, in case a reconcile removed it during the restart.
+        // An interface already known and without endpoints is skipped, as for an arrival.
+        if (device)
+        {
+            RETURN_IF_FAILED(ProcessTrackedDeviceAdded(device));
+        }
 
         return S_OK;
     }
@@ -1234,7 +1279,7 @@ CMidi2KSMidiEndpointManager::RegisterWatcherHandlers()
         auto deviceRemovedHandler = TypedEventHandler<DeviceWatcher, DeviceInformationUpdate>(this, &CMidi2KSMidiEndpointManager::OnTrackedDeviceRemoved);
         auto deviceUpdatedHandler = TypedEventHandler<DeviceWatcher, DeviceInformationUpdate>(this, &CMidi2KSMidiEndpointManager::OnDeviceUpdated);
         auto deviceStoppedHandler = TypedEventHandler<DeviceWatcher, winrt::Windows::Foundation::IInspectable>(this, &CMidi2KSMidiEndpointManager::OnDeviceStopped);
-        auto deviceEnumerationCompletedHandler = TypedEventHandler<DeviceWatcher, winrt::Windows::Foundation::IInspectable>(this, &CMidi2KSMidiEndpointManager::OnEnumerationCompleted);
+        auto deviceEnumerationCompletedHandler = TypedEventHandler<DeviceWatcher, winrt::Windows::Foundation::IInspectable>(this, &CMidi2KSMidiEndpointManager::OnTrackedEnumerationCompleted);
 
         m_DeviceAdded = m_Watcher.Added(winrt::auto_revoke, deviceAddedHandler);
         m_DeviceRemoved = m_Watcher.Removed(winrt::auto_revoke, deviceRemovedHandler);
@@ -1337,13 +1382,9 @@ CMidi2KSMidiEndpointManager::OnTrackedDeviceAdded(DeviceWatcher, DeviceInformati
     {
         RETURN_HR_IF_NULL(E_INVALIDARG, device);
 
-        std::wstring filterDeviceId{ device.Id().c_str() };
+        QueueInterfaceChange({ KsInterfaceChangeType::Added, device, std::wstring{ device.Id().c_str() } });
 
-        auto lock = m_interfaceProcessingLock.lock();
-
-        m_interfaceChangeLog.Record(filterDeviceId);
-
-        return ProcessTrackedDeviceAdded(device);
+        return S_OK;
     }
     CATCH_RETURN();
 }
@@ -1356,16 +1397,112 @@ CMidi2KSMidiEndpointManager::OnTrackedDeviceRemoved(DeviceWatcher, DeviceInforma
     {
         RETURN_HR_IF_NULL(E_INVALIDARG, update);
 
-        std::wstring filterDeviceId{ update.Id().c_str() };
+        QueueInterfaceChange({ KsInterfaceChangeType::Removed, nullptr, std::wstring{ update.Id().c_str() } });
 
-        auto lock = m_interfaceProcessingLock.lock();
-
-        m_interfaceChangeLog.Record(filterDeviceId);
-        m_knownInterfaceIds.erase(filterDeviceId);
-
-        return RemoveDeviceInterface(filterDeviceId);
+        return S_OK;
     }
     CATCH_RETURN();
+}
+
+_Use_decl_annotations_
+HRESULT
+CMidi2KSMidiEndpointManager::OnTrackedEnumerationCompleted(DeviceWatcher, winrt::Windows::Foundation::IInspectable)
+{
+    // Initialize waits for this so the endpoints exist when the service starts. The worker
+    // signals it once it has built everything the watcher reported before it.
+    try
+    {
+        QueueInterfaceChange({ KsInterfaceChangeType::EnumerationCompleted, nullptr, std::wstring{ } });
+    }
+    catch (...)
+    {
+        LOG_CAUGHT_EXCEPTION();
+        m_EnumerationCompleted.SetEvent();
+    }
+
+    return S_OK;
+}
+
+_Use_decl_annotations_
+void
+CMidi2KSMidiEndpointManager::QueueInterfaceChange(KsInterfaceChange&& change)
+{
+    if (m_shuttingDown.load()) return;
+
+    {
+        auto queueLock = m_interfaceChangeQueueLock.lock();
+        m_interfaceChangeQueue.push_back(std::move(change));
+    }
+
+    m_reconcileRequested.SetEvent();
+}
+
+_Use_decl_annotations_
+void
+CMidi2KSMidiEndpointManager::DrainInterfaceChanges(std::stop_token const& token) noexcept
+{
+    while (!m_shuttingDown.load() && !token.stop_requested())
+    {
+        KsInterfaceChange change{ };
+
+        try
+        {
+            auto queueLock = m_interfaceChangeQueueLock.lock();
+
+            if (m_interfaceChangeQueue.empty())
+            {
+                return;
+            }
+
+            change = std::move(m_interfaceChangeQueue.front());
+            m_interfaceChangeQueue.pop_front();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return;
+        }
+
+        try
+        {
+            switch (change.Type)
+            {
+            case KsInterfaceChangeType::Added:
+            {
+                auto lock = m_interfaceProcessingLock.lock();
+                LOG_IF_FAILED(ProcessTrackedDeviceAdded(change.Device));
+                break;
+            }
+
+            case KsInterfaceChangeType::Removed:
+            {
+                auto lock = m_interfaceProcessingLock.lock();
+                m_knownInterfaceIds.erase(change.FilterDeviceId);
+                LOG_IF_FAILED(RemoveDeviceInterface(change.FilterDeviceId));
+                break;
+            }
+
+            case KsInterfaceChangeType::Reenabled:
+                if (Feature_Servicing_MIDI2KSReaddReenabledInterface::IsEnabled())
+                {
+                    LOG_IF_FAILED(ProcessReenabledInterface(change.FilterDeviceId));
+                }
+                else
+                {
+                    // nothing queues this type
+                }
+                break;
+
+            case KsInterfaceChangeType::EnumerationCompleted:
+                m_EnumerationCompleted.SetEvent();
+                break;
+
+            default:
+                break;
+            }
+        }
+        CATCH_LOG();
+    }
 }
 
 _Use_decl_annotations_
@@ -1385,15 +1522,9 @@ CMidi2KSMidiEndpointManager::ReconcileDeviceInterfaces(std::stop_token const& to
             LOG_IF_FAILED(RestartStoppedWatcher());
         }
 
-        // the watcher keeps delivering while the query runs. Anything it changes after this
-        // point is newer than the query's answer, so the loops below leave it alone.
-        uint64_t querySequence{ 0 };
-        {
-            auto lock = m_interfaceProcessingLock.lock();
-            querySequence = m_interfaceChangeLog.Current();
-        }
-
-        // this is our own thread, not a watcher callback, so waiting here holds up nothing else
+        // This is our own thread, not a watcher callback, so waiting here holds up nothing else.
+        // Watcher changes that arrive while the query runs are queued, and this thread applies
+        // them after the reconcile, so the newer answer wins.
         auto presentInterfaces = DeviceInformation::FindAllAsync(KsFilterInterfaceSelector()).get();
 
         if (m_shuttingDown.load() || token.stop_requested()) return;
@@ -1445,21 +1576,6 @@ CMidi2KSMidiEndpointManager::ReconcileDeviceInterfaces(std::stop_token const& to
             {
                 auto lock = m_interfaceProcessingLock.lock();
 
-                if (m_interfaceChangeLog.ChangedSince(id, querySequence))
-                {
-                    TraceLoggingWrite(
-                        MidiKSTransportTelemetryProvider::Provider(),
-                        MIDI_TRACE_EVENT_INFO,
-                        TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
-                        TraceLoggingLevel(WINEVENT_LEVEL_INFO),
-                        TraceLoggingPointer(this, "this"),
-                        TraceLoggingWideString(L"Watcher changed this interface after the query. Leaving it alone.", MIDI_TRACE_EVENT_MESSAGE_FIELD),
-                        TraceLoggingWideString(id.c_str(), "device id")
-                    );
-
-                    continue;
-                }
-
                 TraceLoggingWrite(
                     MidiKSTransportTelemetryProvider::Provider(),
                     MIDI_TRACE_EVENT_INFO,
@@ -1484,23 +1600,6 @@ CMidi2KSMidiEndpointManager::ReconcileDeviceInterfaces(std::stop_token const& to
             if (device == presentDevices.end()) continue;
 
             auto lock = m_interfaceProcessingLock.lock();
-
-            // an arrival the watcher already handled is skipped by ProcessTrackedDeviceAdded. A
-            // removal it handled after the query must not be undone from the query's stale answer.
-            if (m_interfaceChangeLog.ChangedSince(id, querySequence))
-            {
-                TraceLoggingWrite(
-                    MidiKSTransportTelemetryProvider::Provider(),
-                    MIDI_TRACE_EVENT_INFO,
-                    TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
-                    TraceLoggingLevel(WINEVENT_LEVEL_INFO),
-                    TraceLoggingPointer(this, "this"),
-                    TraceLoggingWideString(L"Watcher changed this interface after the query. Leaving it alone.", MIDI_TRACE_EVENT_MESSAGE_FIELD),
-                    TraceLoggingWideString(id.c_str(), "device id")
-                );
-
-                continue;
-            }
 
             TraceLoggingWrite(
                 MidiKSTransportTelemetryProvider::Provider(),
@@ -1541,7 +1640,14 @@ CMidi2KSMidiEndpointManager::ReconcileWorker(std::stop_token token) noexcept
 
             if (token.stop_requested()) break;
 
-            ReconcileDeviceInterfaces(token);
+            // watcher changes first, in the order they arrived. A reconcile runs only when a
+            // resume asked for one, not every time a watcher change wakes this thread.
+            DrainInterfaceChanges(token);
+
+            if (m_reconcileAfterResume.exchange(false))
+            {
+                ReconcileDeviceInterfaces(token);
+            }
         }
     }
     CATCH_LOG();
@@ -1589,22 +1695,13 @@ CMidi2KSMidiEndpointManager::OnSystemPowerEvent(
     {
     case MidiSystemPowerEvent_Resumed:
     case MidiSystemPowerEvent_ResumeSettled:
-        // Calls are serial and never overlap Initialize or Shutdown, so the worker can be
-        // started here the first time it's needed. It does the work; this returns right away.
+        // Initialize started the worker. It does the work; this returns right away.
         if (!m_reconcileRequested)
         {
-            RETURN_IF_FAILED(m_reconcileRequested.create(wil::EventOptions::None));
+            return S_OK;
         }
 
-        if (!m_reconcileThread.joinable())
-        {
-            try
-            {
-                m_reconcileThread = std::jthread(std::bind_front(&CMidi2KSMidiEndpointManager::ReconcileWorker, this));
-            }
-            CATCH_RETURN();
-        }
-
+        m_reconcileAfterResume.store(true);
         m_reconcileRequested.SetEvent();
         break;
 

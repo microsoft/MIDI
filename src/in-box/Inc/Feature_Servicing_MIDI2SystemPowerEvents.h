@@ -24,8 +24,10 @@
 // asleep in case a notification is missed. It tells each transport and transform that
 // implements the new optional IMidiSystemPowerEventSink interface. The scheduler discards its
 // queue on suspend. KS and KS Aggregate compare the device interfaces present against their
-// endpoints after resume and fix only the differences. Network MIDI 2.0 and RTP-MIDI end their
-// sessions and remove their endpoints on suspend, then rebind and create them again on resume.
+// endpoints after resume and fix only the differences. Their device watcher callbacks only
+// queue each change, and a worker thread applies the changes in order along with that
+// comparison, so no callback waits. Network MIDI 2.0 and RTP-MIDI end their sessions and
+// remove their endpoints on suspend, then rebind and create them again on resume.
 // Bluetooth LE MIDI resets its timestamp tracking and reconnects. KS MIDI 1.0 input moves its
 // time anchor when a driver timestamp lands in the future or more than a second in the past.
 //
