@@ -20,12 +20,12 @@
 // manager ignored Updated, so it never removed the old endpoint or built a new one. Apps then
 // opened the old endpoint, which no longer has a working connection to the restarted device.
 //
-// Fix: when the watcher reports Updated with InterfaceEnabled set to true for an interface the
-// KS endpoint manager already tracks, treat it as a removal followed by an arrival: remove the
-// interface's endpoints and add the interface again, through the same paths the watcher's
-// Removed and Added events use, and under the same lock. The watcher sends two Updated events for
-// one restart, so a second one for the same interface within one second is ignored. This uses
-// the tracked arrival and removal handling added for sleep and resume, so it only takes effect
+// Fix: when the watcher reports Updated with InterfaceEnabled set to true, the callback queues
+// the interface for the worker thread that applies every watcher change, and returns. The worker
+// removes the interface's endpoints if it has any, looks the interface up again, and adds it,
+// through the same paths the watcher's Removed and Added events use. The watcher sends two
+// Updated events for one restart, so a second one for the same interface within one second is
+// ignored. This uses the queue and worker added for sleep and resume, so it only takes effect
 // when that change is also enabled.
 //
 // Rollback: Updated events are ignored again, and a restart reported that way leaves the old
