@@ -83,21 +83,12 @@ namespace winrt::midipatchbay::implementation
             auto const shown = checked != nullptr && checked.Value();
 
             // ShowLogicNames sets the button too, which comes back here.
-            if (shown != m_showingLogicNames)
+            if (shown != m_showingLogicNames && !RunCommand(L"view.memoriesAndTags", commandkit::Source::Button))
             {
-                ShowLogicNames(shown);
+                LogicNamesToggle().IsChecked(m_showingLogicNames);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the memories and tags.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnLogicNamesCloseClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        ShowLogicNames(false);
     }
 
     _Use_decl_annotations_
@@ -108,7 +99,20 @@ namespace winrt::midipatchbay::implementation
             m_showingLogicNames = shown;
 
             LogicNamesToggle().IsChecked(shown);
-            LogicNamesPanel().Visibility(shown ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+            // The pane follows the command; a pane the customer closes comes back here through
+            // OnLayoutChanged, which only needs the list cleared.
+            if (!m_syncingPanes)
+            {
+                if (shown)
+                {
+                    ShowDockedPane(::midipatchbay::MemoriesPaneId);
+                }
+                else
+                {
+                    CloseDockedPane(::midipatchbay::MemoriesPaneId);
+                }
+            }
 
             if (shown)
             {

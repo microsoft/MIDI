@@ -204,4 +204,5 @@ public:
 
     TEST_METHOD(APlaceholderIsNeverSelectedOrPasted);
     TEST_METHOD(AMessageThisVersionDoesNotKnowIsNeverChangedOrPasted);
+    TEST_METHOD(SeveralRowsChangeAndComeBackTogether);
 };

@@ -2666,6 +2666,7 @@ bool DoSectionSystemInfo(_In_ bool verbose)
 #include "Feature_Servicing_MIDI2TransportConfigRejectionReasons.h"
 #include "Feature_Servicing_MIDI2VirtualDeviceClientEndpointInUse.h"
 #include "Feature_Servicing_MIDI2VirtualDeviceClientReconnect.h"
+#include "Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId.h"
 #include "Feature_Servicing_MIDI2VirtualDeviceOpenDuringTeardownDeadlock.h"
 #include "Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId.h"
 #include "Feature_Servicing_MIDI2WinMMCleanupAfterDeviceRemoval.h"
@@ -2752,6 +2753,7 @@ bool DoSectionFeatureEnablement(_In_ bool verbose)
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2TransportConfigRejectionReasons::IsEnabled(),      L"MIDI2TransportConfigRejectionReasons (return the reason a transport rejected a configuration)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2VirtualDeviceClientEndpointInUse::IsEnabled(),     L"MIDI2VirtualDeviceClientEndpointInUse (tell a virtual device when its client endpoint is in use)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2VirtualDeviceClientReconnect::IsEnabled(),         L"MIDI2VirtualDeviceClientReconnect (allow a client to reconnect to a virtual device endpoint)");
+    OutputSingleFeatureEnablement(Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled(),          L"MIDI2VirtualDeviceHashedUniqueId (hash a virtual device product instance id that has invalid characters, and report why a virtual device create failed)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2VirtualDeviceOpenDuringTeardownDeadlock::IsEnabled(), L"MIDI2VirtualDeviceOpenDuringTeardownDeadlock (fix service hang when a virtual device is opened while another one is shutting down)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId::IsEnabled(), L"MIDI2VirtualDeviceRejectDuplicateUniqueId (refuse to create a virtual device whose unique id is already in use)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2WinMMCleanupAfterDeviceRemoval::IsEnabled(),       L"MIDI2WinMMCleanupAfterDeviceRemoval (clean up winmm port state after a device is removed)");

@@ -10,7 +10,12 @@
 #include "MainWindow.g.h"
 
 #include "AppSettings.h"
+#include "CommandRegistry.h"
 #include "EndpointCatalog.h"
+#include "PatchbayCommands.h"
+#include "PatchbayAutomation.h"
+#include "CommandScript.h"
+#include "PatchbayDocking.h"
 #include "PatchCanvas.h"
 #include "PatchGraph.h"
 #include "PatchLibrary.h"
@@ -24,6 +29,17 @@
 namespace midipatchbay
 {
     class ResponseCurveEditor;
+}
+
+namespace docking
+{
+    class LayoutStore;
+}
+
+namespace docking::ui
+{
+    class DockManager;
+    struct HostAppearanceTarget;
 }
 
 namespace winrt::midipatchbay::implementation
@@ -43,8 +59,15 @@ namespace winrt::midipatchbay::implementation
         // Each editor is nudged down and across from the last, so a second one is seen to open.
         void RestoreWindowPlacement(_In_ int32_t cascade) noexcept;
 
-        // The theme or the backdrop changed in the library.
+        // The theme or the backdrop changed in Settings.
         void ApplyAppearance() noexcept;
+
+        // The keyboard shortcuts changed in Settings: json is CommandRegistry::OverridesToJson.
+        void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
+
+        // Closes the window, and any of its panes that were torn off into windows of their own.
+        // Use this rather than Close: Close alone leaves those windows behind.
+        void CloseEditor() noexcept;
 
         void OnRootLoaded(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
@@ -77,10 +100,8 @@ namespace winrt::midipatchbay::implementation
         // Automation, which raises no Click.
         void OnLiveRoutingToggleChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLogicNamesToggleChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnLogicNamesCloseClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnShowLoopClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnInspectorCloseClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLibraryButtonClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnConversionBarCloseClick(_In_ controls::InfoBar const& sender, _In_ foundation::IInspectable const& args);
 
@@ -92,18 +113,8 @@ namespace winrt::midipatchbay::implementation
         void OnSavePatchNameChanged(_In_ foundation::IInspectable const& sender, _In_ controls::TextChangedEventArgs const& args);
         void OnLoopbackNameChanged(_In_ foundation::IInspectable const& sender, _In_ controls::TextChangedEventArgs const& args);
 
-        void OnPaletteTabChanged(
-            _In_ controls::SelectorBar const& sender,
-            _In_ controls::SelectorBarSelectionChangedEventArgs const& args);
         void OnPaletteSearchChanged(_In_ foundation::IInspectable const& sender, _In_ controls::TextChangedEventArgs const& args);
         void OnPaletteContentSizeChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::SizeChangedEventArgs const& args);
-
-        // The bars between the palette, the canvas and the details panel, in MainWindowPanes.cpp.
-        void OnSplitterPressed(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
-        void OnSplitterMoved(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
-        void OnSplitterReleased(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
-        void OnSplitterEntered(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
-        void OnSplitterExited(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
 
         // Which mapping list a row belongs to. Public only so the helpers in MainWindowMapSteps.cpp
         // can name it; nothing is projected from here.
@@ -132,13 +143,70 @@ namespace winrt::midipatchbay::implementation
         // are rebuilt whenever one is added or removed.
         static constexpr int32_t AftertouchShapeIndex = -1;
 
+        // ---- for scripts and MCP clients, in MainWindowAutomation.cpp ----
+        // The commands this window runs. Lives as long as the window object does.
+        commandkit::CommandRegistry& Commands() noexcept { return m_commands; }
+        bool IsClosing() const noexcept { return m_closing; }
+
+        // What a request names to act on this window: the patch's key, or nothing while there's no
+        // patch or the window is closing.
+        std::wstring AutomationTarget() noexcept;
+        ::midipatchbay::automation::WindowActivity AutomationActivity() noexcept;
+        ::midipatchbay::automation::PatchInspection InspectPatch() noexcept;
+
+        // Where a question from an MCP client shows over this window, and in which theme.
+        xaml::XamlRoot AutomationDialogRoot() noexcept;
+        xaml::ElementTheme AutomationDialogTheme() noexcept;
+
     private:
         // ---- startup and chrome, in MainWindow.xaml.cpp ----
         void InitializeWindowChrome() noexcept;
         void InitializeStaticText() noexcept;
         void UpdateTitle() noexcept;
         void SaveEditorPlacement() noexcept;
-        void HandleKeyDown(_In_ input::KeyRoutedEventArgs const& args) noexcept;
+
+        // ---- commands, in MainWindowCommands.cpp ----
+        // Every action in this window is a command in PatchbayCommands.cpp. Its keys, its menu
+        // item, its toolbar button and its context menu item all run it here.
+        void InitializeCommands() noexcept;
+        void ShutdownCommands() noexcept;
+
+        // The anchor is where a command that opens a menu shows it. Without one, it uses its
+        // toolbar button. False when the command can't run now.
+        bool RunCommand(
+            _In_ std::wstring const& id,
+            _In_ commandkit::Source source,
+            _In_opt_ xaml::FrameworkElement const& anchor = nullptr) noexcept;
+        ::midipatchbay::commands::CommandAction CommandActionFor(_In_ std::wstring const& id);
+
+        // Why a command can't run now, in plain words, or nothing when it can.
+        std::wstring CommandWhyNot(_In_ std::wstring const& id) noexcept;
+
+        // On or off, for a command with a check mark.
+        bool CommandChecked(_In_ std::wstring const& id) noexcept;
+
+        // The command's keys as a menu shows them, like "Ctrl+Y or Ctrl+Shift+Z". Empty for none.
+        winrt::hstring ShortcutText(_In_ std::wstring const& id) noexcept;
+
+        // The toolbar's tooltips and the menu bar, after the keys change.
+        void RefreshCommandText() noexcept;
+
+
+        void ToggleRouting() noexcept;
+        void ToggleStartAutomatically() noexcept;
+        void ToggleWaitForSendComplete() noexcept;
+        void StepZoom(_In_ bool zoomIn) noexcept;
+        void ZoomToFit() noexcept;
+        void SelectEverything() noexcept;
+        void ShowFirstLoop() noexcept;
+        winrt::fire_and_forget OpenOnlineHelpAsync();
+        winrt::fire_and_forget ShowAboutAsync();
+
+        // ---- the menu bar, in MainWindowMenu.cpp ----
+        void InitializeMenuBar() noexcept;
+
+        // ---- the command palette, in MainWindowCommandPalette.cpp ----
+        void ShowCommandPalette() noexcept;
 
         // Null once the patch is gone. Looked up every time, so nothing here holds a pointer
         // across a suspend or a library change.
@@ -196,7 +264,9 @@ namespace winrt::midipatchbay::implementation
         void UpdateZoomText(_In_ float zoom) noexcept;
 
         // ---- palette and steps, in MainWindow.xaml.cpp ----
+        // Both lists: the steps, and the endpoints.
         void RebuildPalette() noexcept;
+        void RebuildPaletteList(_In_ bool endpoints) noexcept;
         xaml::UIElement BuildBlockTile(_In_ ::midipatchbay::BlockKind kind) noexcept;
         xaml::UIElement BuildEndpointTile(
             _In_ std::wstring const& endpointDeviceId,
@@ -205,15 +275,90 @@ namespace winrt::midipatchbay::implementation
             _In_ std::wstring const& imagePath,
             _In_ bool onCanvas) noexcept;
 
-        // ---- panels, in MainWindowPanes.cpp ----
-        void InitializeSplitters() noexcept;
-        void SetInspectorVisible(_In_ bool visible) noexcept;
+        // ---- the details pane, in MainWindowInspector.cpp ----
+        // The details pane's title and a line saying what to select.
+        void ShowInspectorPlaceholder() noexcept;
+
+        // ---- docking, in MainWindowDocking.cpp ----
+        // The panes go into the docking library's windows. The window can't work without them, so
+        // a failure here ends the app.
+        void StartDocking() noexcept;
+        void RegisterDockedPanes();
+        xaml::FrameworkElement TakePaneContent(_In_ std::wstring const& paneId);
+        void ShowDockedPane(_In_ std::wstring const& paneId) noexcept;
+        void CloseDockedPane(_In_ std::wstring const& paneId) noexcept;
+        bool IsDockedPaneOpen(_In_ std::wstring const& paneId) const noexcept;
+        void TogglePane(_In_ std::wstring const& paneId) noexcept;
+        void ResetLayout() noexcept;
+        void OnLayoutChanged() noexcept;
+        void SaveLayout(_In_ bool final) noexcept;
+        void QueueLayoutSave() noexcept;
+        void FinishDocking() noexcept;
+        docking::ShortcutRoute RouteDockedKey(_In_ docking::ShortcutKeyEvent const& event) noexcept;
+        docking::Layout DefaultLayout();
+
+        // ---- the step editor pane, in MainWindowEditorPanes.cpp ----
+        // The step settings, in a pane beside the patch.
+        xaml::UIElement MakeStepEditorPane();
+        winrt::fire_and_forget OpenStepEditorAsync(_In_ std::wstring blockId);
+        bool LoadStepEditor(_In_ std::wstring const& blockId, _In_ bool defaults) noexcept;
+        bool StepEditorDirty() noexcept;
+        void ApplyStepEditor() noexcept;
+        void CloseStepEditor() noexcept;
+        void EndStepEditing() noexcept;
+        void FollowPatchInStepEditor() noexcept;
+        void AskStepEditorMayClose(_In_ std::function<void(bool)> answer) noexcept;
+
+        // True when it's fine to move on: the edits were applied, there were none, or the customer
+        // chose not to keep them. False for Cancel.
+        winrt::Windows::Foundation::IAsyncOperation<bool> AskToKeepStepEditsAsync();
+
+        // Where a dialog asked from a pane shows: over that pane's window, even when it's torn off.
+        xaml::XamlRoot DialogRootFor(_In_ std::wstring const& paneId) noexcept;
+
+        // Where a dialog asked from a button, menu or key shows: over the torn-off window the
+        // customer is using, or else over this window.
+        xaml::XamlRoot AskingRoot() noexcept;
+
+        // Shows a dialog declared in MainWindow.xaml over root. Over another window, its content
+        // moves into a new dialog there for as long as it's shown, and then comes back.
+        winrt::Windows::Foundation::IAsyncOperation<controls::ContentDialogResult> ShowDialogOnAsync(
+            controls::ContentDialog declared, xaml::XamlRoot root);
+
+        // ---- the trace pane, in MainWindowEditorPanes.cpp; its choices in MainWindowTrace.cpp ----
+        xaml::UIElement MakeTracePane();
+        void OpenTracePane() noexcept;
+
+        // Makes the choices again when the endpoints with a link out have changed, or always with
+        // orce. Only while the pane is open.
+        void RefreshTracePane(_In_ bool force) noexcept;
+        void RunTrace(
+            _In_ std::wstring const& sourceId,
+            _In_ uint8_t group,
+            _In_ std::vector<::midipatchbay::TraceMessage> const& messages) noexcept;
+
+        // Fills `content` with the trace's choices. Returns what runs the trace, or nothing when no
+        // endpoint in the patch has a link out. `canRun` hears whether there's anything to trace.
+        // `live` keeps each choice in this window as it's made, for the pane; the dialog keeps
+        // them only when Trace is chosen.
+        std::function<void()> BuildTraceChoices(
+            _In_ controls::StackPanel const& content,
+            _In_ std::function<void(bool)> canRun,
+            _In_ bool live);
+
+        // ---- the script pane, in MainWindowScript.cpp ----
+        xaml::UIElement MakeScriptPane();
+        void OpenScriptPane() noexcept;
+        winrt::fire_and_forget RunScript();
+        void StopScript() noexcept;
+        void RefreshScriptPane() noexcept;
+
+        // ---- floating windows' look, in MainWindowDockingHosts.cpp ----
+        std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
+        void ApplyHostAppearance() noexcept;
 
         // Three square tiles to a row, whatever width the palette has been dragged to.
         void SizePaletteTiles() noexcept;
-
-        // As big as the window allows, so a long step shows without scrolling on a large screen.
-        void FitBlockDialogToWindow() noexcept;
 
         // The point is where the middle of the step goes. Returns the new step's id, or empty.
         std::wstring AddBlock(_In_ ::midipatchbay::BlockKind kind, _In_ foundation::Point const& center) noexcept;
@@ -234,7 +379,7 @@ namespace winrt::midipatchbay::implementation
         void SetBlockBypassed(_In_ std::wstring const& blockId, _In_ bool bypassed) noexcept;
 
         // ---- step settings, in MainWindowFilters.cpp ----
-        winrt::fire_and_forget ShowBlockDialogAsync(_In_ std::wstring blockId);
+        void OpenStepSettings(_In_ std::wstring const& blockId) noexcept;
         void BuildBlockDialog() noexcept;
         void UpdateBlockSummary() noexcept;
 
@@ -410,7 +555,8 @@ namespace winrt::midipatchbay::implementation
         void RecheckOscFirewall() noexcept;
 
         // ---- tracing messages through the patch, in MainWindowTrace.cpp ----
-        winrt::fire_and_forget ShowTraceDialogAsync();
+        // The choices of what to trace, in a pane beside the patch.
+        void ShowTraceChoices() noexcept;
 
         // The trace of the message the bar names, on the canvas and in the bar.
         void ShowTraceStep() noexcept;
@@ -506,6 +652,76 @@ namespace winrt::midipatchbay::implementation
         // ---- state ----
         midiapp::WindowChrome m_chrome{};
         ::midipatchbay::PatchCanvas m_canvas{};
+
+        // This window's commands, with the customer's own keys on top of the defaults.
+        commandkit::CommandRegistry m_commands{};
+        int m_commandOverridesToken{ 0 };
+
+        // The docking library's windows for this patch. After m_commands, so it goes first: its
+        // window commands live in that registry. Null when docking couldn't start.
+        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
+        std::shared_ptr<docking::LayoutStore> m_layoutStore{};
+        bool m_saveLastLayout{ false };
+        bool m_layoutFinalized{ false };
+
+        // A save of the layout is waiting for the docking library to finish the change it made.
+        bool m_layoutSaveQueued{ false };
+
+        // Set while this window opens or closes a pane itself, so the layout change it hears back
+        // isn't taken for the customer's.
+        bool m_syncingPanes{ false };
+
+        // The floating windows' looks, so a new theme or color reaches them too.
+        std::vector<std::weak_ptr<std::function<void()>>> m_hostAppearanceRefreshers{};
+
+        // The root of each window the panes are in, so a key can be checked against what has
+        // focus in its own window.
+        std::map<docking::WindowId, winrt::weak_ref<controls::Grid>> m_hostRoots{};
+
+        // The step editor pane's own parts. BlockDialogBody goes into m_stepEditorPane when the
+        // pane is first made, and stays there.
+        controls::Grid m_stepEditorPane{ nullptr };
+        bool m_stepEditorInPane{ false };
+
+        // The edited settings as they were when loaded or last applied, so leaving can ask only
+        // when something changed.
+        std::wstring m_stepEditorBase{};
+
+        // The step's own settings as they were then, so a change from somewhere else (an undo,
+        // the details pane) can be told apart from the editor's own.
+        std::wstring m_stepEditorStepBase{};
+
+        // A question about unapplied edits is showing. Nothing else is asked until it's answered.
+        bool m_stepEditorAsking{ false };
+
+        // The trace pane's parts, and the endpoints its choices were made for.
+        controls::Grid m_tracePane{ nullptr };
+        controls::StackPanel m_tracePaneContent{ nullptr };
+        controls::Button m_tracePaneRun{ nullptr };
+        std::function<void()> m_tracePaneRunTrace{};
+        std::wstring m_tracePaneSources{};
+
+        // The script pane's parts. Made once and kept, like the trace pane, so what was typed
+        // stays when the pane is closed and opened again.
+        controls::Grid m_scriptPane{ nullptr };
+        controls::TextBox m_scriptSourceBox{ nullptr };
+        controls::TextBox m_scriptOutputBox{ nullptr };
+        controls::CheckBox m_scriptEditChoice{ nullptr };
+        controls::Button m_scriptStartButton{ nullptr };
+        controls::Button m_scriptStopButton{ nullptr };
+
+        // The script that's running, if any. After m_commands, so it goes first: it runs them.
+        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
+        std::wstring m_scriptTranscript{};
+
+        // Where a command that opens a menu shows it, while it runs from a button.
+        xaml::FrameworkElement m_commandAnchor{ nullptr };
+
+        // Names, keys, check marks and whether each menu bar item can run, from MainWindowMenu.cpp.
+        std::function<void()> m_refreshMenuBar{};
+
+        // Kept here because docking moves it into the title bar, which can be made more than once.
+        controls::MenuBar m_menuBar{ nullptr };
 
         // Made the first time a connection is watched. Closed with this window.
         std::shared_ptr<::midipatchbay::WatchWindows> m_watchWindows{};
@@ -607,13 +823,6 @@ namespace winrt::midipatchbay::implementation
         bool m_inspectorOpen{ false };
 
         bool m_settingZoomBox{ false };
-
-        // A resize bar being dragged: which one, and where the drag started.
-        bool m_draggingSplitter{ false };
-        std::wstring m_splitterTag{};
-        double m_splitterStartX{ 0 };
-        double m_splitterStartWidth{ 0 };
-        uint32_t m_splitterPointerId{ 0 };
 
         // The palette's tile grids, so a new palette width can resize their tiles.
         std::vector<controls::GridView> m_paletteGrids{};
@@ -731,6 +940,9 @@ namespace winrt::midipatchbay::implementation
 
         bool m_loaded{ false };
         bool m_closing{ false };
+
+        // Help > About while it's open.
+        winrt::Microsoft::UI::Xaml::Controls::ContentDialog m_aboutDialog{ nullptr };
     };
 }
 

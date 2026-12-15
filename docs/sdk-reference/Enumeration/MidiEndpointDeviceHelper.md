@@ -43,4 +43,4 @@ The MIDI 2.0 specification sets the limits for UMP endpoint names and product in
 
 `EnsureCompliantUmpEndpointName` counts bytes and never cuts a character in half, so the result is always valid text.
 
-Use these when someone types a name or id, to see what the service will really store before you send it.
+`EnsureCompliantProductInstanceId` removes characters that aren't allowed in a software device id and keeps up to 42 ASCII characters. It doesn't check for duplicates. The SDK doesn't call this helper when you create a [virtual device]({{ site.baseurl }}/sdk-reference/Transports/Virtual/MidiVirtualDeviceCreationConfig/#choosing-a-product-instance-id). It sends the id you supplied to the service.

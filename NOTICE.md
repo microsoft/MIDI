@@ -38,7 +38,7 @@ repository.
 | 5 | Boost (`circular_buffer` and its dependencies) | Boost Software License 1.0 | Network MIDI 2.0 transport, Bluetooth MIDI transport |
 | 6 | USB MIDI 2.0 class driver source (AMEI / AmeNote) | MIT | `usbmidi2.sys` USB MIDI 2.0 class driver |
 | 7 | TinyUSB `tusb_ump` | MIT | `ump.h` in the USB MIDI 2.0 class driver |
-| 9 | QuickJS, the Next Generation (`quickjs-ng`) | MIT; Unicode-3.0 for the character data | MIDI Sequencer's command scripts and real-time MIDI scripts. See the [Sequencer copyright and license notices](src/in-box/user-tools/midi-sequencer/Notices/ThirdPartyNotices.txt). |
+| 9 | QuickJS, the Next Generation (`quickjs-ng`) | MIT; Unicode-3.0 for the character data | MIDI Sequencer's command scripts and real-time MIDI scripts, and MIDI Patchbay's scripts. See the [Sequencer copyright and license notices](src/in-box/user-tools/midi-sequencer/Notices/ThirdPartyNotices.txt) and the [Patchbay copyright and license notices](src/in-box/user-tools/midi-patchbay/Notices/ThirdPartyNotices.txt). |
 
 ### Build-time and development-time dependencies
 

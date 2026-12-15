@@ -306,8 +306,15 @@ namespace winrt::midipatchbay::implementation
                 co_return;
             }
 
+            auto const root = AskingRoot();
+
+            if (root == nullptr)
+            {
+                co_return;
+            }
+
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            dialog.XamlRoot(root);
 
             // A dialog made in code gets the old look unless it's given the default style.
             if (auto const style = xaml::Application::Current().Resources().TryLookup(winrt::box_value(L"DefaultContentDialogStyle")))
@@ -315,7 +322,11 @@ namespace winrt::midipatchbay::implementation
                 dialog.Style(style.try_as<xaml::Style>());
             }
 
-            dialog.RequestedTheme(RootGrid().ActualTheme());
+            if (auto const content = root.Content().try_as<FrameworkElement>())
+            {
+                dialog.RequestedTheme(content.ActualTheme());
+            }
+
             dialog.Title(winrt::box_value(resources::GetString(L"OscAddTitle")));
             dialog.PrimaryButtonText(resources::GetString(L"OscAddButton"));
             dialog.CloseButtonText(resources::GetString(L"OscCancelButton"));

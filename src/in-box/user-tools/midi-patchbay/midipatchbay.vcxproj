@@ -78,8 +78,26 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <PropertyGroup>
+    <SharedComponentsCopyLooseStrings>false</SharedComponentsCopyLooseStrings>
+  </PropertyGroup>
+  <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
+  <Import Project="..\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
+  <!-- QuickJS-ng runs the command scripts. The overlay pins it to the version CommandScript is tested with. -->
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+    <VcpkgAdditionalInstallOptions>$(VcpkgAdditionalInstallOptions) --overlay-ports="$(MSBuildThisFileDirectory)..\..\Libs\QuickJsNg\overlay-ports"</VcpkgAdditionalInstallOptions>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='x64'">
+    <VcpkgTriplet>x64-windows</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='ARM64'">
+    <VcpkgTriplet>arm64-windows</VcpkgTriplet>
+  </PropertyGroup>
   <PropertyGroup>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
@@ -96,7 +114,7 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(SettingsModelIncludeDir);$(SettingsViewIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -106,7 +124,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);hid.lib;windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;dwrite.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);hid.lib;windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;dwrite.lib;shcore.lib;ole32.lib;uuid.lib;dwmapi.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)SettingsModel\;$(WindowingLibDir)SettingsView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -134,9 +153,16 @@
     <ClInclude Include="BackgroundWork.h" />
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="CordPath.h" />
+    <ClInclude Include="PatchbayCommands.h" />
+    <ClInclude Include="PatchbayDocking.h" />
+    <ClInclude Include="PatchbaySettingsCatalog.h" />
+    <ClInclude Include="PatchbayAutomation.h" />
+    <ClInclude Include="PatchbayMcpHost.h" />
+    <ClInclude Include="SettingsWindowHost.h" />
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="BitRangePicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ThirdPartyNotices.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppBackgroundWork.h" />
     <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppStartup.h" />
@@ -243,7 +269,6 @@
     <ClInclude Include="..\app-components\midi-app-shared\LfoSweep.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChannelVoiceWords.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ClockFollower.h" />
-    <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
     <ClInclude Include="..\app-components\midi-app-shared\DialogColors.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AssistantPrompt.h" />
@@ -261,6 +286,9 @@
     <ClCompile Include="..\app-components\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <!-- The patch model is free of pch.h and XAML so the unit tests compile it exactly as it ships. -->
+    <ClCompile Include="..\app-components\midi-app-shared\ThirdPartyNotices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\MiddleC.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -404,8 +432,32 @@
     <ClCompile Include="MainWindowControllerSteps.cpp" />
     <ClCompile Include="MainWindowConverterSteps.cpp" />
     <ClCompile Include="MainWindowTrace.cpp" />
+    <ClCompile Include="MainWindowAbout.cpp" />
     <ClCompile Include="MainWindowLogicNames.cpp" />
     <ClCompile Include="MainWindowWatch.cpp" />
+    <ClCompile Include="MainWindowCommands.cpp" />
+    <ClCompile Include="MainWindowCommandPalette.cpp" />
+    <ClCompile Include="MainWindowMenu.cpp" />
+    <ClCompile Include="MainWindowDocking.cpp" />
+    <ClCompile Include="MainWindowDockingHosts.cpp" />
+    <ClCompile Include="MainWindowEditorPanes.cpp" />
+    <ClCompile Include="PatchbayDocking.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PatchbayCommands.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PatchbaySettingsCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PatchbayAutomation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PatchbayMcpHost.cpp" />
+    <ClCompile Include="AppMcpSettings.cpp" />
+    <ClCompile Include="MainWindowScript.cpp" />
+    <ClCompile Include="MainWindowAutomation.cpp" />
+    <ClCompile Include="SettingsWindowHost.cpp" />
     <ClCompile Include="WatchWindow.cpp" />
     <ClCompile Include="MainWindowParameterSteps.cpp" />
     <ClCompile Include="MainWindowFilters.cpp" />
@@ -461,7 +513,6 @@
     <ClCompile Include="..\app-components\midi-app-shared\ClockFollower.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\app-components\midi-app-shared\AppearanceFlyout.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\AssistantPrompt.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\FontCatalog.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
@@ -502,6 +553,50 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="vcpkg.json" />
+    <None Include="vcpkg-configuration.json" />
+    <!-- Notices\ThirdPartyNotices.txt is generated from the rest by New-ThirdPartyNotices.ps1, and
+         built into the executable by Resources.rc. -->
+    <None Include="Notices\ThirdPartyNotices.txt" />
+    <None Include="Notices\notices.json" />
+    <None Include="Notices\New-ThirdPartyNotices.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Licenses for Microsoft libraries in the app. Help > About doesn't list them, so they're
+         installed as files instead, in the Tools folder's Licenses folder. notices.json lists them
+         under redistributed, and New-ThirdPartyNotices.ps1 -Check fails if this list differs. -->
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.CppWinRT.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.ImplementationLibrary.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Web.WebView2.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The stdio bridge an MCP client starts. It looks for this app's pipe, and ships next to the exe. -->
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj">
+      <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="$(DockingModelProject)" />
+    <ProjectReference Include="$(DockingViewProject)" />
+    <ProjectReference Include="$(SettingsModelProject)" />
+    <ProjectReference Include="$(SettingsViewProject)" />
+    <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>
     </ProjectReference>

@@ -170,31 +170,52 @@ CMidi2VirtualMidiConfigurationManager::UpdateConfiguration(
                 }
                 else
                 {
-                    // The SDK cleans these before sending, so this is protection against
-                    // hand-authored configuration json reaching the device creation code.
+                    // The SDK sends the product instance id as declared. Check the whole value
+                    // before deriving the software device id, even if only a prefix will be used.
                     if (Feature_Servicing_MIDI2EndpointUniqueIdValidation::IsEnabled())
                     {
                         if (internal::RemoveInvalidSWDUniqueIdCharacters(deviceEntry.ShortUniqueId) != deviceEntry.ShortUniqueId)
                         {
-                            TraceLoggingWrite(
-                                MidiVirtualMidiTransportTelemetryProvider::Provider(),
-                                MIDI_TRACE_EVENT_ERROR,
-                                TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
-                                TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                                TraceLoggingPointer(this, "this"),
-                                TraceLoggingWideString(L"Unique identifier contains invalid characters", MIDI_TRACE_EVENT_MESSAGE_FIELD),
-                                TraceLoggingWideString(deviceEntry.ShortUniqueId.c_str(), "identifier")
-                            );
-
-                            internal::JsonStringifyObjectToOutParam(responseObject, response);
-
-                            if (Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId::IsEnabled())
+                            if (Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled())
                             {
-                                return internal::ConfigurationRejectionResult(E_INVALIDARG);
+                                // The product instance id comes from the device and is reported to
+                                // apps unchanged, so it can hold characters a device instance id
+                                // can't. Use a hash of the whole id instead, made from digits only.
+                                // It's lowercased first because ids are compared without case.
+                                TraceLoggingWrite(
+                                    MidiVirtualMidiTransportTelemetryProvider::Provider(),
+                                    MIDI_TRACE_EVENT_INFO,
+                                    TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                                    TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+                                    TraceLoggingPointer(this, "this"),
+                                    TraceLoggingWideString(L"Unique identifier contains invalid characters. Using a hash of it.", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                                    TraceLoggingWideString(deviceEntry.ShortUniqueId.c_str(), "identifier")
+                                );
+
+                                deviceEntry.ShortUniqueId = internal::StableWideStringHashString(internal::ToLowerWStringCopy(deviceEntry.ShortUniqueId));
                             }
                             else
                             {
-                                return E_INVALIDARG;
+                                TraceLoggingWrite(
+                                    MidiVirtualMidiTransportTelemetryProvider::Provider(),
+                                    MIDI_TRACE_EVENT_ERROR,
+                                    TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                                    TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
+                                    TraceLoggingPointer(this, "this"),
+                                    TraceLoggingWideString(L"Unique identifier contains invalid characters", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                                    TraceLoggingWideString(deviceEntry.ShortUniqueId.c_str(), "identifier")
+                                );
+
+                                internal::JsonStringifyObjectToOutParam(responseObject, response);
+
+                                if (Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId::IsEnabled())
+                                {
+                                    return internal::ConfigurationRejectionResult(E_INVALIDARG);
+                                }
+                                else
+                                {
+                                    return E_INVALIDARG;
+                                }
                             }
                         }
                     }
@@ -222,9 +243,19 @@ CMidi2VirtualMidiConfigurationManager::UpdateConfiguration(
                                 TraceLoggingWideString(deviceEntry.ShortUniqueId.c_str(), "identifier")
                             );
 
-                            responseObject.SetNamedValue(
-                                MIDI_CONFIG_JSON_CONFIGURATION_RESPONSE_SUCCESS_PROPERTY_KEY,
-                                jsonFalse);
+                            if (Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled())
+                            {
+                                internal::SetConfigurationResponseObjectFailWithErrorCode(
+                                    responseObject,
+                                    VIRTUAL_DEVICE_ERROR_CODE_DUPLICATE_UNIQUE_ID,
+                                    internal::ResourceGetWString(IDS_ERROR_DUPLICATE_UNIQUE_ID));
+                            }
+                            else
+                            {
+                                responseObject.SetNamedValue(
+                                    MIDI_CONFIG_JSON_CONFIGURATION_RESPONSE_SUCCESS_PROPERTY_KEY,
+                                    jsonFalse);
+                            }
 
                             internal::JsonStringifyObjectToOutParam(responseObject, response);
 
@@ -241,10 +272,52 @@ CMidi2VirtualMidiConfigurationManager::UpdateConfiguration(
 
                 }
 
-                internal::JsonStringifyObjectToOutParam(responseObject, response);
+                if (Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled())
+                {
+                    // create the device-side endpoint. This is a critical step
+                    auto const createResult = TransportState::Current().GetEndpointManager()->CreateDeviceSideEndpoint(deviceEntry);
 
-                // create the device-side endpoint. This is a critical step
-                RETURN_IF_FAILED(TransportState::Current().GetEndpointManager()->CreateDeviceSideEndpoint(deviceEntry));
+                    if (FAILED(createResult))
+                    {
+                        TraceLoggingWrite(
+                            MidiVirtualMidiTransportTelemetryProvider::Provider(),
+                            MIDI_TRACE_EVENT_ERROR,
+                            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                            TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
+                            TraceLoggingPointer(this, "this"),
+                            TraceLoggingWideString(L"Unable to create device-side endpoint", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                            TraceLoggingHResult(createResult, MIDI_TRACE_EVENT_HRESULT_FIELD),
+                            TraceLoggingWideString(deviceEntry.ShortUniqueId.c_str(), "identifier")
+                        );
+
+                        // another device can take the id between the check above and creation
+                        if (createResult == HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS))
+                        {
+                            internal::SetConfigurationResponseObjectFailWithErrorCode(
+                                responseObject,
+                                VIRTUAL_DEVICE_ERROR_CODE_DUPLICATE_UNIQUE_ID,
+                                internal::ResourceGetWString(IDS_ERROR_DUPLICATE_UNIQUE_ID));
+                        }
+                        else
+                        {
+                            internal::SetConfigurationResponseObjectFailWithErrorCode(
+                                responseObject,
+                                VIRTUAL_DEVICE_ERROR_CODE_DEVICE_CREATION_FAILED,
+                                internal::ResourceGetWString(IDS_ERROR_DEVICE_CREATION_FAILED));
+                        }
+
+                        internal::JsonStringifyObjectToOutParam(responseObject, response);
+
+                        return internal::ConfigurationRejectionResult(createResult);
+                    }
+                }
+                else
+                {
+                    internal::JsonStringifyObjectToOutParam(responseObject, response);
+
+                    // create the device-side endpoint. This is a critical step
+                    RETURN_IF_FAILED(TransportState::Current().GetEndpointManager()->CreateDeviceSideEndpoint(deviceEntry));
+                }
 
                 // mark success
                 responseObject.SetNamedValue(

@@ -15,11 +15,10 @@
 #include "BackgroundWork.h"
 #include "DialogColors.h"
 #include "DocumentHandoff.h"
-#include "MiddleCPanel.h"
-#include "HighResolutionValuePanel.h"
 #include "MidiServiceAvailability.h"
 #include "PatchCanvas.h"
 #include "PatchLayout.h"
+#include "PatchbaySettingsCatalog.h"
 #include "PatchProvenance.h"
 #include "PatchStore.h"
 #include "PopupBackdrop.h"
@@ -455,197 +454,52 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        try
-        {
-            midiapp::AppearanceStrings strings{};
-
-            strings.Title = resources::GetString(L"AppearanceTitle");
-            strings.ThemeLabel = resources::GetString(L"AppearanceTheme");
-            strings.ThemeSystem = resources::GetString(L"AppearanceThemeSystem");
-            strings.ThemeLight = resources::GetString(L"AppearanceThemeLight");
-            strings.ThemeDark = resources::GetString(L"AppearanceThemeDark");
-            strings.BackdropLabel = resources::GetString(L"AppearanceBackdrop");
-            strings.BackdropSolid = resources::GetString(L"AppearanceBackdropSolid");
-            strings.BackdropMica = resources::GetString(L"AppearanceBackdropMica");
-            strings.BackdropAcrylic = resources::GetString(L"AppearanceBackdropAcrylic");
-            strings.CustomColorCheckBox = resources::GetString(L"AppearanceCustomColor");
-            strings.ColorPickerName = resources::GetString(L"AppearanceColorPicker");
-
-            controls::InfoBar note{};
-            note.Severity(controls::InfoBarSeverity::Informational);
-            note.IsOpen(true);
-            note.IsClosable(false);
-            note.Message(resources::GetString(L"AppearanceRoutingNote"));
-
-            controls::StackPanel topContent{};
-            topContent.Spacing(16.0);
-            topContent.Children().Append(midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
-            topContent.Children().Append(note);
-
-            auto weak = get_weak();
-
-            midiapp::ShowAppearanceFlyout(
-                AppearanceButton(),
-                patchbay::AppSettings::Current(),
-                strings,
-                [weak]()
-                {
-                    if (auto strong = weak.get())
-                    {
-                        strong->m_chrome.ApplyTheme();
-                        midiapp::ColorDialogs(strong->RootGrid());
-                        strong->RebuildTiles();
-
-                        App::ApplyAppearanceToEditors();
-                    }
-                },
-                BuildAppSettingsPanel(),
-                topContent);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
+        // Every setting is in the Settings window now.
+        App::OpenSettingsWindow(m_chrome.WindowHandle());
     }
 
-    xaml::UIElement LibraryWindow::BuildAppSettingsPanel() noexcept
+    _Use_decl_annotations_
+    void LibraryWindow::ApplySettingChange(std::wstring const& id) noexcept
     {
         try
         {
-            controls::StackPanel panel{};
-            panel.Spacing(10);
-            panel.Margin(xaml::ThicknessHelper::FromLengths(0, 12, 0, 0));
+            namespace ids = ::midipatchbay::settingsids;
 
-            controls::TextBlock heading{};
-            heading.Text(resources::GetString(L"SettingsSectionHeading"));
-            heading.FontSize(12);
-            heading.Foreground(Brush(L"TextFillColorTertiaryBrush"));
-            panel.Children().Append(heading);
-
-            auto weak = get_weak();
-
-            auto const addToggle = [&panel](winrt::hstring const& header, winrt::hstring const& description,
-                bool isOn, std::function<void(bool)> onChanged)
+            if (id == ids::MinimizeToNotificationArea)
+            {
+                if (patchbay::AppSettings::Current().MinimizeToNotificationArea())
                 {
-                    controls::ToggleSwitch toggle{};
-
-                    toggle.Header(winrt::box_value(header));
-                    toggle.IsOn(isOn);
-                    toggle.OnContent(winrt::box_value(winrt::hstring{ L"" }));
-                    toggle.OffContent(winrt::box_value(winrt::hstring{ L"" }));
-
-                    toggle.Toggled([onChanged](foundation::IInspectable const& s, xaml::RoutedEventArgs const&)
-                        {
-                            if (auto const control = s.try_as<controls::ToggleSwitch>())
-                            {
-                                onChanged(control.IsOn());
-                            }
-                        });
-
-                    panel.Children().Append(toggle);
-
-                    if (!description.empty())
+                    m_tray.Show();
+                    UpdateTray();
+                }
+                else
+                {
+                    // A library hidden behind the icon has no other way back.
+                    if (auto const handle = m_chrome.WindowHandle(); handle != nullptr && !::IsWindowVisible(handle))
                     {
-                        controls::TextBlock hint{};
-                        hint.Text(description);
-                        hint.FontSize(11);
-                        hint.TextWrapping(xaml::TextWrapping::Wrap);
-                        hint.Margin(xaml::ThicknessHelper::FromLengths(0, -6, 0, 0));
-                        hint.Foreground(Brush(L"TextFillColorTertiaryBrush"));
-                        panel.Children().Append(hint);
+                        RestoreFromNotificationArea();
                     }
-                };
 
-            addToggle(
-                resources::GetString(L"SettingStartWithWindows"),
-                resources::GetString(L"SettingStartWithWindowsHint"),
-                patchbay::AppSettings::StartsWithWindows(),
-                [weak](bool value)
-                {
-                    if (!patchbay::AppSettings::TrySetStartsWithWindows(value))
-                    {
-                        if (auto strong = weak.get())
-                        {
-                            strong->ShowStatus(
-                                resources::GetString(L"ErrorStartupEntry"),
-                                controls::InfoBarSeverity::Warning);
-                        }
-                    }
-                });
-
-            addToggle(
-                resources::GetString(L"SettingNotificationArea"),
-                resources::GetString(L"SettingNotificationAreaHint"),
-                patchbay::AppSettings::Current().MinimizeToNotificationArea(),
-                [weak](bool value)
-                {
-                    patchbay::AppSettings::Current().MinimizeToNotificationArea(value);
-
-                    if (auto strong = weak.get())
-                    {
-                        if (value)
-                        {
-                            strong->m_tray.Show();
-                            strong->UpdateTray();
-                        }
-                        else
-                        {
-                            strong->m_tray.Hide();
-                        }
-                    }
-                });
-
-            addToggle(
-                resources::GetString(L"SettingStartMinimized"),
-                {},
-                patchbay::AppSettings::Current().StartMinimized(),
-                [](bool value) { patchbay::AppSettings::Current().StartMinimized(value); });
-
-            addToggle(
-                resources::GetString(L"SettingActivateAtStartup"),
-                {},
-                patchbay::AppSettings::Current().ActivateSavedPatchesAtStartup(),
-                [](bool value) { patchbay::AppSettings::Current().ActivateSavedPatchesAtStartup(value); });
-
-            addToggle(
-                resources::GetString(L"SettingWarnAboutLoops"),
-                {},
-                patchbay::AppSettings::Current().WarnAboutLoops(),
-                [](bool value) { patchbay::AppSettings::Current().WarnAboutLoops(value); });
-
-            addToggle(
-                resources::GetString(L"SettingAssistant"),
-                resources::GetString(L"SettingAssistantHint"),
-                patchbay::AppSettings::Current().ShowAssistant(),
-                [weak](bool value)
-                {
-                    patchbay::AppSettings::Current().ShowAssistant(value);
-
-                    if (auto strong = weak.get())
-                    {
-                        strong->ApplyAssistantVisibility();
-                    }
-                });
-
-            panel.Children().Append(midiapp::MakeHighResolutionValuePanel(
-                [](std::wstring_view key) { return resources::GetString(key); },
-                []()
-                {
-                    App::ApplyAppearanceToEditors();
-                }));
-
-            // step summaries in the open editors name notes, so they're drawn again
-            auto middleC = midiapp::MakeMiddleCPanel(
-                [](std::wstring_view key) { return resources::GetString(key); },
-                []()
-                {
-                    App::ApplyAppearanceToEditors();
-                });
-            middleC.as<xaml::FrameworkElement>().Margin(xaml::ThicknessHelper::FromLengths(0, 6, 0, 0));
-            panel.Children().Append(middleC);
-
-            return panel;
+                    m_tray.Hide();
+                }
+            }
+            else if (id == ids::ShowAssistant)
+            {
+                ApplyAssistantVisibility();
+            }
+            else if (id == ids::AlwaysOnTop)
+            {
+                m_chrome.ApplyAlwaysOnTop();
+                AlwaysOnTopToggle().IsChecked(patchbay::AppSettings::Current().AlwaysOnTop());
+            }
+            else if (id == ids::Theme || id == ids::Backdrop || id == ids::UseCustomColor || id == ids::WindowColor)
+            {
+                m_chrome.ApplyTheme();
+                midiapp::ColorDialogs(RootGrid());
+                RebuildTiles();
+            }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to build the app settings panel.")
-
-        return nullptr;
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply a changed setting to the library.")
     }
 
     _Use_decl_annotations_
@@ -662,6 +516,7 @@ namespace winrt::midipatchbay::implementation
             m_chrome.ApplyAlwaysOnTop();
 
             App::ApplyAppearanceToEditors();
+            App::SettingChangedElsewhere(::midipatchbay::settingsids::AlwaysOnTop);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
@@ -873,7 +728,10 @@ namespace winrt::midipatchbay::implementation
         {
             m_exiting = true;
 
+            // MCP clients go before the windows they act on.
+            App::CloseMcp();
             App::CloseAllEditors();
+            App::CloseSettingsWindow();
 
             // Already on its way out when Windows closed it after the session ended.
             if (!m_closing)

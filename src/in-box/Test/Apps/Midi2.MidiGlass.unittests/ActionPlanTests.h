@@ -32,6 +32,13 @@ public:
     TEST_METHOD(AChannelVoiceMessageMakesNoPlan);
     TEST_METHOD(ASystemExclusiveMessageMakesAPlan);
     TEST_METHOD(APlanIsFoundByItsOwnTrigger);
+    TEST_METHOD(ASwitchKeepsARowForOnePositionToThatPosition);
+    TEST_METHOD(AFaderValueChangeRowMakesAPlan);
+    TEST_METHOD(AFaderValueChangeSequenceMakesAPlan);
+    TEST_METHOD(APadGridRowOnValueChangeMakesNoPlan);
+    TEST_METHOD(APressRunsValueChangeRowsOnPressAndRelease);
+    TEST_METHOD(AHeldValueChangePlanIsLeftOutOfTheRelease);
+    TEST_METHOD(ASwitchMoveRunsValueChangeRowsOnce);
     TEST_METHOD(ARawMessageTravelsThroughUntouched);
     TEST_METHOD(AMessageNamingAMissingDeviceKeepsItsPlace);
 

@@ -74,10 +74,10 @@
 
   <!-- ============================================================== title bar -->
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Appearance and settings</value>
+    <value>Settings</value>
   </data>
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Appearance and settings</value>
+    <value>Settings</value>
   </data>
   <data name="AlwaysOnTopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Keep this window on top</value>
@@ -294,12 +294,6 @@
   </data>
   <data name="LogicNamesScroller.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Memories and tags in this patch</value>
-  </data>
-  <data name="LogicNamesCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Close memories and tags</value>
-  </data>
-  <data name="LogicNamesCloseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Close</value>
   </data>
   <data name="LogicNamesEmpty" xml:space="preserve">
     <value>This patch doesn't use any memories or tags yet. Add a Set memory or Set tag step from the Logic group, then pick its name in a Branch, Switch or Put value step.</value>
@@ -539,12 +533,6 @@
   </data>
 
   <!-- ============================================================= inspector -->
-  <data name="InspectorCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Close the details panel</value>
-  </data>
-  <data name="InspectorPopOutButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Open the details panel in its own window</value>
-  </data>
   <data name="InspectorConnectionTitle" xml:space="preserve">
     <value>Connection</value>
   </data>
@@ -1226,15 +1214,6 @@
   <data name="TestTraceMessages" xml:space="preserve">
     <value>Trace messages…</value>
   </data>
-  <data name="TraceDialog.Title" xml:space="preserve">
-    <value>Trace messages</value>
-  </data>
-  <data name="TraceDialog.PrimaryButtonText" xml:space="preserve">
-    <value>Trace</value>
-  </data>
-  <data name="TraceDialog.CloseButtonText" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="TraceIntro" xml:space="preserve">
     <value>See where messages go in this patch, one step at a time, without sending anything to a device. Steps remember from one message to the next, so a note off follows its note on. Memories start empty, and generators don't run.</value>
   </data>
@@ -1394,9 +1373,6 @@
   </data>
 
   <!-- ============================================================= settings -->
-  <data name="AppearanceTitle" xml:space="preserve">
-    <value>Appearance and settings</value>
-  </data>
   <data name="AppearanceTheme" xml:space="preserve">
     <value>Theme</value>
   </data>
@@ -1427,14 +1403,8 @@
   <data name="AppearanceColorPicker" xml:space="preserve">
     <value>Window color</value>
   </data>
-  <data name="AppearanceRoutingNote" xml:space="preserve">
-    <value>Routing only runs while Windows MIDI Patchbay is running. Closing the window stops every patch unless you keep it in the notification area.</value>
-  </data>
   <data name="UmpPrimerLink" xml:space="preserve">
     <value>UMP primer</value>
-  </data>
-  <data name="SettingsSectionHeading" xml:space="preserve">
-    <value>Windows MIDI Patchbay</value>
   </data>
   <data name="SettingStartWithWindows" xml:space="preserve">
     <value>Start with Windows</value>
@@ -1529,9 +1499,6 @@
   </data>
   <data name="ErrorRoutingFailed" xml:space="preserve">
     <value>The routing could not be set up. Check that the endpoints in this patch are still available.</value>
-  </data>
-  <data name="ErrorStartupEntry" xml:space="preserve">
-    <value>The startup entry could not be changed.</value>
   </data>
   <data name="ErrorBasicLoopbackUnavailable" xml:space="preserve">
     <value>The MIDI 1.0 basic loopback transport is not available on this PC.</value>
@@ -2197,38 +2164,20 @@
   <data name="UndoButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Undo</value>
   </data>
-  <data name="UndoButtonTip" xml:space="preserve">
-    <value>Undo (Ctrl+Z)</value>
-  </data>
   <data name="RedoButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Redo</value>
-  </data>
-  <data name="RedoButtonTip" xml:space="preserve">
-    <value>Redo (Ctrl+Y)</value>
   </data>
   <data name="CutButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Cut</value>
   </data>
-  <data name="CutButtonTip" xml:space="preserve">
-    <value>Cut (Ctrl+X)</value>
-  </data>
   <data name="CopyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Copy</value>
-  </data>
-  <data name="CopyButtonTip" xml:space="preserve">
-    <value>Copy (Ctrl+C)</value>
   </data>
   <data name="PasteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Paste</value>
   </data>
-  <data name="PasteButtonTip" xml:space="preserve">
-    <value>Paste (Ctrl+V)</value>
-  </data>
   <data name="DeleteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Remove</value>
-  </data>
-  <data name="DeleteButtonTip" xml:space="preserve">
-    <value>Remove (Delete)</value>
   </data>
   <data name="ConversionTitle" xml:space="preserve">
     <value>Updated for this version of Windows MIDI Patchbay</value>
@@ -2319,20 +2268,40 @@
   </data>
 
   <!-- =============================================================== palette -->
-  <data name="PaletteTabs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Palette</value>
+  <data name="StepsSearchBox.PlaceholderText" xml:space="preserve">
+    <value>Search steps</value>
   </data>
-  <data name="PaletteStepsTab.Text" xml:space="preserve">
+  <data name="StepsSearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Search the steps</value>
+  </data>
+  <data name="EndpointsSearchBox.PlaceholderText" xml:space="preserve">
+    <value>Search endpoints</value>
+  </data>
+  <data name="EndpointsSearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Search the endpoints</value>
+  </data>
+  <data name="PaneStepsTitle" xml:space="preserve">
     <value>Steps</value>
+    <comment>The title of the pane that lists the steps to add to a patch.</comment>
   </data>
-  <data name="PaletteEndpointsTab.Text" xml:space="preserve">
+  <data name="PaneEndpointsTitle" xml:space="preserve">
     <value>Endpoints</value>
+    <comment>The title of the pane that lists the MIDI endpoints to add to a patch.</comment>
   </data>
-  <data name="PaletteSearchBox.PlaceholderText" xml:space="preserve">
-    <value>Search</value>
+  <data name="PanePatchTitle" xml:space="preserve">
+    <value>Patch</value>
+    <comment>The title of the pane that shows the patch being edited.</comment>
   </data>
-  <data name="PaletteSearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Search the steps and endpoints</value>
+  <data name="PaneMemoriesTitle" xml:space="preserve">
+    <value>Memories and tags</value>
+    <comment>The title of the pane that lists the memories and tags in a patch.</comment>
+  </data>
+  <data name="InspectorPaneTitle" xml:space="preserve">
+    <value>Details</value>
+    <comment>The title of the pane that shows the settings of what is selected.</comment>
+  </data>
+  <data name="InspectorEmptyText" xml:space="preserve">
+    <value>Select a step, an endpoint or a link to see its settings here.</value>
   </data>
   <data name="PaletteConnectedHeading" xml:space="preserve">
     <value>On this PC</value>
@@ -2360,15 +2329,6 @@
   <data name="BlockPortAccessibleNameFormat" xml:space="preserve">
     <value>{0}, {1}</value>
     <comment>{0} is In or Out. {1} is the step name.</comment>
-  </data>
-  <data name="BlockDialog.PrimaryButtonText" xml:space="preserve">
-    <value>Apply</value>
-  </data>
-  <data name="BlockDialog.SecondaryButtonText" xml:space="preserve">
-    <value>Reset</value>
-  </data>
-  <data name="BlockDialog.CloseButtonText" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="BlockDialogSummaryFormat" xml:space="preserve">
     <value>Behavior: {0}</value>
@@ -3251,12 +3211,6 @@
   </data>
   <data name="ActionEditAnnotation" xml:space="preserve">
     <value>Edit text</value>
-  </data>
-  <data name="PaletteSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the palette</value>
-  </data>
-  <data name="InspectorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the details panel</value>
   </data>
   <data name="InspectorChannelsThrough" xml:space="preserve">
     <value>Allowed channels</value>
@@ -5954,14 +5908,6 @@
   <data name="WatchEverythingOutMenuItem" xml:space="preserve">
     <value>Watch output</value>
   </data>
-  <data name="WatchShortcutText" xml:space="preserve">
-    <value>Ctrl+M</value>
-    <comment>Shortcut shown beside the menu item.</comment>
-  </data>
-  <data name="WatchRemoveShortcutText" xml:space="preserve">
-    <value>Delete</value>
-    <comment>Shortcut shown beside the menu item: the Delete key.</comment>
-  </data>
   <data name="WatchPutStepMenuItem" xml:space="preserve">
     <value>Insert step</value>
   </data>
@@ -6646,5 +6592,618 @@
   </data>
   <data name="ResponseCurveWhatItDoes" xml:space="preserve">
     <value>What this curve does</value>
+  </data>
+  <data name="CommandGroupFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="CommandGroupEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="CommandGroupView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="CommandGroupPatch" xml:space="preserve">
+    <value>Patch</value>
+  </data>
+  <data name="CommandGroupInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="CommandGroupTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="CommandGroupWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="CommandGroupHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuBarFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MenuBarFileAccessKey" xml:space="preserve">
+    <value>F</value>
+    <comment>One letter, pressed with Alt, that opens the menu.</comment>
+  </data>
+  <data name="MenuBarEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="MenuBarEditAccessKey" xml:space="preserve">
+    <value>E</value>
+  </data>
+  <data name="MenuBarView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="MenuBarViewAccessKey" xml:space="preserve">
+    <value>V</value>
+  </data>
+  <data name="MenuBarPatch" xml:space="preserve">
+    <value>Patch</value>
+  </data>
+  <data name="MenuBarPatchAccessKey" xml:space="preserve">
+    <value>P</value>
+  </data>
+  <data name="MenuBarInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="MenuBarInsertAccessKey" xml:space="preserve">
+    <value>I</value>
+  </data>
+  <data name="MenuBarTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="MenuBarToolsAccessKey" xml:space="preserve">
+    <value>T</value>
+  </data>
+  <data name="MenuBarWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="MenuBarWindowAccessKey" xml:space="preserve">
+    <value>W</value>
+  </data>
+  <data name="MenuBarHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuBarHelpAccessKey" xml:space="preserve">
+    <value>H</value>
+  </data>
+  <data name="CommandNameSave" xml:space="preserve">
+    <value>Save…</value>
+  </data>
+  <data name="CommandDescriptionSave" xml:space="preserve">
+    <value>Saves this patch. A new patch asks for a name first.</value>
+  </data>
+  <data name="CommandNameDeletePatch" xml:space="preserve">
+    <value>Delete patch…</value>
+  </data>
+  <data name="CommandDescriptionDeletePatch" xml:space="preserve">
+    <value>Deletes this patch after you say yes.</value>
+  </data>
+  <data name="CommandNameCloseWindow" xml:space="preserve">
+    <value>Close window</value>
+  </data>
+  <data name="CommandDescriptionCloseWindow" xml:space="preserve">
+    <value>Closes this editor window.</value>
+  </data>
+  <data name="CommandNameUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="CommandDescriptionUndo" xml:space="preserve">
+    <value>Takes back your last change.</value>
+  </data>
+  <data name="CommandNameRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="CommandDescriptionRedo" xml:space="preserve">
+    <value>Puts back the change you just took back.</value>
+  </data>
+  <data name="CommandNameCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="CommandDescriptionCut" xml:space="preserve">
+    <value>Copies the selected steps and endpoints, then removes them.</value>
+  </data>
+  <data name="CommandNameCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CommandDescriptionCopy" xml:space="preserve">
+    <value>Copies the selected steps and endpoints.</value>
+  </data>
+  <data name="CommandNamePaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="CommandDescriptionPaste" xml:space="preserve">
+    <value>Adds the steps and endpoints you copied to this patch.</value>
+  </data>
+  <data name="CommandNameDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="CommandDescriptionDuplicate" xml:space="preserve">
+    <value>Makes a copy of the selected steps and endpoints in this patch.</value>
+  </data>
+  <data name="CommandNameDelete" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="CommandDescriptionDelete" xml:space="preserve">
+    <value>Removes what you selected from this patch.</value>
+  </data>
+  <data name="CommandNameSelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="CommandDescriptionSelectAll" xml:space="preserve">
+    <value>Selects every step and endpoint in this patch.</value>
+  </data>
+  <data name="CommandNameCommandPalette" xml:space="preserve">
+    <value>Command palette</value>
+  </data>
+  <data name="CommandDescriptionCommandPalette" xml:space="preserve">
+    <value>Find a command by typing part of its name, then run it.</value>
+  </data>
+  <data name="CommandNameZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="CommandDescriptionZoomIn" xml:space="preserve">
+    <value>Makes the canvas bigger.</value>
+  </data>
+  <data name="CommandNameZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="CommandDescriptionZoomOut" xml:space="preserve">
+    <value>Makes the canvas smaller.</value>
+  </data>
+  <data name="CommandNameZoomToFit" xml:space="preserve">
+    <value>Fit to screen</value>
+  </data>
+  <data name="CommandDescriptionZoomToFit" xml:space="preserve">
+    <value>Zooms so the whole patch fits in the window.</value>
+  </data>
+  <data name="CommandNameShowSteps" xml:space="preserve">
+    <value>Steps</value>
+  </data>
+  <data name="CommandDescriptionShowSteps" xml:space="preserve">
+    <value>Shows or hides the list of steps to add.</value>
+  </data>
+  <data name="CommandNameShowEndpoints" xml:space="preserve">
+    <value>Endpoints</value>
+  </data>
+  <data name="CommandDescriptionShowEndpoints" xml:space="preserve">
+    <value>Shows or hides the list of endpoints to add.</value>
+  </data>
+  <data name="CommandNameShowDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="CommandDescriptionShowDetails" xml:space="preserve">
+    <value>Shows or hides the settings of what is selected.</value>
+  </data>
+  <data name="CommandNameResetLayout" xml:space="preserve">
+    <value>Reset pane layout</value>
+  </data>
+  <data name="CommandDescriptionResetLayout" xml:space="preserve">
+    <value>Puts every pane back where it was when Patchbay was new.</value>
+  </data>
+  <data name="CommandNameMemoriesAndTags" xml:space="preserve">
+    <value>Memories and tags</value>
+  </data>
+  <data name="CommandDescriptionMemoriesAndTags" xml:space="preserve">
+    <value>Shows or hides the list of memories and tags in this patch.</value>
+  </data>
+  <data name="CommandNameLiveRouting" xml:space="preserve">
+    <value>Show live routing</value>
+  </data>
+  <data name="CommandDescriptionLiveRouting" xml:space="preserve">
+    <value>Lights up each link and step as messages go through it.</value>
+  </data>
+  <data name="CommandNameRouting" xml:space="preserve">
+    <value>Routing</value>
+  </data>
+  <data name="CommandDescriptionRouting" xml:space="preserve">
+    <value>Starts or stops routing messages through this patch.</value>
+  </data>
+  <data name="CommandNameStartAutomatically" xml:space="preserve">
+    <value>Start automatically</value>
+  </data>
+  <data name="CommandDescriptionStartAutomatically" xml:space="preserve">
+    <value>Turns on or off routing this patch when Windows MIDI Patchbay starts.</value>
+  </data>
+  <data name="CommandNameWaitForSendComplete" xml:space="preserve">
+    <value>Wait for send complete</value>
+  </data>
+  <data name="CommandDescriptionWaitForSendComplete" xml:space="preserve">
+    <value>Turns on or off waiting for each message to finish sending before the next one goes.</value>
+  </data>
+  <data name="CommandNameAutoArrange" xml:space="preserve">
+    <value>Auto arrange</value>
+  </data>
+  <data name="CommandDescriptionAutoArrange" xml:space="preserve">
+    <value>Lines up the steps and endpoints on the canvas so links are easy to follow.</value>
+  </data>
+  <data name="CommandNameWatch" xml:space="preserve">
+    <value>Watch messages</value>
+  </data>
+  <data name="CommandDescriptionWatch" xml:space="preserve">
+    <value>Shows the messages that go through the selected link, step or endpoint.</value>
+  </data>
+  <data name="CommandNameShowLoop" xml:space="preserve">
+    <value>Show loop</value>
+  </data>
+  <data name="CommandDescriptionShowLoop" xml:space="preserve">
+    <value>Selects the links in a loop, where messages could go around forever.</value>
+  </data>
+  <data name="CommandNameAddEndpoint" xml:space="preserve">
+    <value>Add endpoint…</value>
+  </data>
+  <data name="CommandDescriptionAddEndpoint" xml:space="preserve">
+    <value>Adds a MIDI endpoint to this patch.</value>
+  </data>
+  <data name="CommandNameCreateLoopback" xml:space="preserve">
+    <value>Create loopback…</value>
+  </data>
+  <data name="CommandDescriptionCreateLoopback" xml:space="preserve">
+    <value>Makes a new loopback endpoint pair for apps to send to and listen on.</value>
+  </data>
+  <data name="CommandNameTest" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="CommandDescriptionTest" xml:space="preserve">
+    <value>Sends a test message through this patch.</value>
+  </data>
+  <data name="CommandNameTraceMessages" xml:space="preserve">
+    <value>Trace messages…</value>
+  </data>
+  <data name="CommandDescriptionTraceMessages" xml:space="preserve">
+    <value>Shows where messages go in this patch, one step at a time, without sending anything to a device.</value>
+  </data>
+  <data name="CommandNameLibrary" xml:space="preserve">
+    <value>Show all patches</value>
+  </data>
+  <data name="CommandDescriptionLibrary" xml:space="preserve">
+    <value>Brings up the window with all your patches.</value>
+  </data>
+  <data name="CommandNameOnlineHelp" xml:space="preserve">
+    <value>Online help</value>
+  </data>
+  <data name="CommandDescriptionOnlineHelp" xml:space="preserve">
+    <value>Opens the Windows MIDI Patchbay help page in your web browser.</value>
+  </data>
+  <data name="CommandNameAbout" xml:space="preserve">
+    <value>About Windows MIDI Patchbay…</value>
+  </data>
+  <data name="CommandDescriptionAbout" xml:space="preserve">
+    <value>Says what the app is and shows the notices for the third-party software it uses.</value>
+  </data>
+  <data name="AboutTitle" xml:space="preserve">
+    <value>About Windows MIDI Patchbay</value>
+  </data>
+  <data name="AboutBody" xml:space="preserve">
+    <value>Part of Windows MIDI Services.&#xA;&#xA;Connects MIDI devices and apps, and filters or changes the messages between them.&#xA;&#xA;Copyright (c) Microsoft Corporation and Contributors.&#xA;Licensed under the MIT license.</value>
+  </data>
+  <data name="AboutNoticesHeading" xml:space="preserve">
+    <value>Third-party notices</value>
+  </data>
+  <data name="AboutNoticesUnavailable" xml:space="preserve">
+    <value>The third-party notices couldn't be read from the app. Error code: {0}</value>
+  </data>
+  <data name="AboutCloseButton" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ShortcutAlternatives" xml:space="preserve">
+    <value>{0} or {1}</value>
+    <comment>Two keyboard shortcuts for the same command. {0} and {1} are the keys, such as Ctrl+Y.</comment>
+  </data>
+  <data name="CommandTipFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A button tooltip. {0} is the command name and {1} is its keyboard shortcut.</comment>
+  </data>
+  <data name="CommandWhyNotNoPatch" xml:space="preserve">
+    <value>There&apos;s no patch open in this window.</value>
+  </data>
+  <data name="CommandWhyNotNothingToUndo" xml:space="preserve">
+    <value>There&apos;s nothing to undo.</value>
+  </data>
+  <data name="CommandWhyNotNothingToRedo" xml:space="preserve">
+    <value>There&apos;s nothing to redo.</value>
+  </data>
+  <data name="CommandWhyNotNothingSelected" xml:space="preserve">
+    <value>Select something on the canvas first.</value>
+  </data>
+  <data name="CommandWhyNotNoPanes" xml:space="preserve">
+    <value>The panes in this window can't be moved.</value>
+  </data>
+  <data name="CommandWhyNotNoLoop" xml:space="preserve">
+    <value>This patch has no loops.</value>
+  </data>
+  <data name="CommandPaletteUnavailable" xml:space="preserve">
+    <value>The command palette couldn&apos;t open.</value>
+  </data>
+  <data name="StepEditorPaneTitle" xml:space="preserve">
+    <value>Step settings</value>
+    <comment>The title of the pane that shows a step's full settings, beside the patch.</comment>
+  </data>
+  <data name="StepEditorApply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>Button in the step settings pane. Saves the edited settings to the step.</comment>
+  </data>
+  <data name="StepEditorRevert" xml:space="preserve">
+    <value>Revert</value>
+    <comment>Button in the step settings pane. Throws away the edits and shows the step's settings as they are now.</comment>
+  </data>
+  <data name="StepEditorReset" xml:space="preserve">
+    <value>Reset to defaults</value>
+    <comment>Button in the step settings pane. Fills in the step kind's default settings. They aren't kept until Apply.</comment>
+  </data>
+  <data name="StepEditorAskTitleFormat" xml:space="preserve">
+    <value>Apply your changes to {0}?</value>
+    <comment>Title of the question asked when the step settings pane closes, or moves to another step, with edits that weren't applied. {0} is the step's name.</comment>
+  </data>
+  <data name="StepEditorAskText" xml:space="preserve">
+    <value>You changed this step's settings but haven't applied them yet.</value>
+    <comment>Text of the question about unapplied step settings.</comment>
+  </data>
+  <data name="StepEditorAskApply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>Button in the question about unapplied step settings. Keeps the edits.</comment>
+  </data>
+  <data name="StepEditorAskDiscard" xml:space="preserve">
+    <value>Don't apply</value>
+    <comment>Button in the question about unapplied step settings. Throws the edits away.</comment>
+  </data>
+  <data name="StepEditorAskCancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Button in the question about unapplied step settings. Goes back to editing.</comment>
+  </data>
+  <data name="CommandNameEditStep" xml:space="preserve">
+    <value>Edit step settings…</value>
+    <comment>Command and Edit menu item. Opens the selected step's full settings.</comment>
+  </data>
+  <data name="CommandDescriptionEditStep" xml:space="preserve">
+    <value>Opens the selected step's full settings in the editor area, beside the patch.</value>
+    <comment>Description of the Edit step settings command, shown in the command palette.</comment>
+  </data>
+  <data name="CommandWhyNotSelectOneStep" xml:space="preserve">
+    <value>Select one step first.</value>
+    <comment>Why the Edit step settings command can't run.</comment>
+  </data>
+  <data name="PaneTraceTitle" xml:space="preserve">
+    <value>Trace messages</value>
+    <comment>The title of the pane where messages are picked to trace through the patch.</comment>
+  </data>
+  <data name="TracePaneRun" xml:space="preserve">
+    <value>Trace</value>
+    <comment>Button in the Trace messages pane. Traces the messages through the patch.</comment>
+  </data>
+  <data name="SettingsWindowTitle" xml:space="preserve">
+    <value>Windows MIDI Patchbay Settings</value>
+  </data>
+  <data name="SettingsWindowName" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsAreaGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="SettingsAreaAppearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsAreaKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+  </data>
+  <data name="SettingsTabStartup" xml:space="preserve">
+    <value>Startup</value>
+  </data>
+  <data name="SettingsTabEditing" xml:space="preserve">
+    <value>Editing</value>
+  </data>
+  <data name="SettingsTabWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="SettingsTabValues" xml:space="preserve">
+    <value>High-resolution values</value>
+  </data>
+  <data name="SettingsTabMiddleC" xml:space="preserve">
+    <value>Middle C</value>
+  </data>
+  <data name="SettingsTabShortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="SettingStartMinimizedHint" xml:space="preserve">
+    <value>Opens the Library minimized when the app starts. Handy with Start with Windows, so your patches run without a window in the way.</value>
+  </data>
+  <data name="SettingActivateAtStartupHint" xml:space="preserve">
+    <value>Turns on the patches that were on when you last closed the app. Turn this off to start with every patch off, so nothing routes until you say so.</value>
+  </data>
+  <data name="SettingWarnAboutLoopsHint" xml:space="preserve">
+    <value>Warns you when a patch could send messages back to where they came from. A loop like that can flood a device with messages.</value>
+  </data>
+  <data name="SettingConfirmCanvasRemove" xml:space="preserve">
+    <value>Ask before removing from the canvas</value>
+  </data>
+  <data name="SettingConfirmCanvasRemoveHint" xml:space="preserve">
+    <value>Asks before you remove a step or an endpoint from a patch, so a stray key press doesn&apos;t undo your work.</value>
+  </data>
+  <data name="SettingShowAllFonts" xml:space="preserve">
+    <value>Show all fonts for notes</value>
+  </data>
+  <data name="SettingShowAllFontsHint" xml:space="preserve">
+    <value>Lists every font on this PC when you style a note on the canvas. Off shows a short list of fonts that are easy to read.</value>
+  </data>
+  <data name="SettingThemeHint" xml:space="preserve">
+    <value>Light or dark. Use system setting follows the choice you made in Windows.</value>
+  </data>
+  <data name="SettingBackdropHint" xml:space="preserve">
+    <value>What shows behind the window. Mica and Acrylic let your desktop color show through. Solid is plain and easier on older PCs.</value>
+  </data>
+  <data name="SettingCustomColorHint" xml:space="preserve">
+    <value>Tints the windows with a color you pick, so you can tell Patchbay apart from other apps at a glance.</value>
+  </data>
+  <data name="SettingWindowColorHint" xml:space="preserve">
+    <value>The color used when Custom window color is on.</value>
+  </data>
+  <data name="SettingAlwaysOnTop" xml:space="preserve">
+    <value>Keep the Library on top</value>
+  </data>
+  <data name="SettingAlwaysOnTopHint" xml:space="preserve">
+    <value>Keeps the Library window and this window above other windows, so you can watch your patches while you work in another app.</value>
+  </data>
+  <data name="CommandNameSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CommandDescriptionSettings" xml:space="preserve">
+    <value>Open the Settings window to change how the app starts, looks and responds to keys.</value>
+  </data>
+  <data name="CommandGroupSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CommandNameSetSetting" xml:space="preserve">
+    <value>Change setting</value>
+  </data>
+  <data name="CommandDescriptionSetSetting" xml:space="preserve">
+    <value>Change one setting. Give the setting&apos;s path and the new value.</value>
+  </data>
+  <data name="CommandNameResetSetting" xml:space="preserve">
+    <value>Reset setting</value>
+  </data>
+  <data name="CommandDescriptionResetSetting" xml:space="preserve">
+    <value>Put one setting, or every setting on a tab, back to its default.</value>
+  </data>
+  <data name="SettingsCommandNeedsPathAndValue" xml:space="preserve">
+    <value>Give the path of a setting and the value to set it to.</value>
+  </data>
+  <data name="SettingsCommandNeedsPathOrTab" xml:space="preserve">
+    <value>Give the path of a setting or the name of a tab, but not both.</value>
+  </data>
+  <data name="SettingsCommandNoSuchSetting" xml:space="preserve">
+    <value>There&apos;s no setting with that path.</value>
+  </data>
+  <data name="SettingsCommandNoSuchTab" xml:space="preserve">
+    <value>There&apos;s no settings tab with that name.</value>
+  </data>
+  <data name="SettingsCommandNotApplied" xml:space="preserve">
+    <value>The setting couldn&apos;t be changed. Windows may have blocked it.</value>
+  </data>
+  <data name="CommandWhyNotPatchWindowOnly" xml:space="preserve">
+    <value>This command works in a patch window, not in Settings.</value>
+  </data>
+  <data name="CommandNameRunScript" xml:space="preserve">
+    <value>Run script…</value>
+    <comment>Menu item and command palette name. Opens the pane where you paste a script that runs Patchbay commands.</comment>
+  </data>
+  <data name="CommandDescriptionRunScript" xml:space="preserve">
+    <value>Opens the script pane, where a pasted script can run commands in this patch window.</value>
+  </data>
+  <data name="CommandNameStopScript" xml:space="preserve">
+    <value>Stop script</value>
+    <comment>Menu item, command palette name and button that stops the running script.</comment>
+  </data>
+  <data name="CommandDescriptionStopScript" xml:space="preserve">
+    <value>Stops the script that&apos;s running in this patch window. Changes it already made stay in the patch.</value>
+  </data>
+  <data name="CommandNameInspectPatch" xml:space="preserve">
+    <value>Inspect patch</value>
+    <comment>A command that scripts and MCP clients use to read a summary of the patch.</comment>
+  </data>
+  <data name="CommandDescriptionInspectPatch" xml:space="preserve">
+    <value>Returns the patch name, how many endpoints, steps and links it has, and whether it&apos;s routing. It doesn&apos;t change anything.</value>
+  </data>
+  <data name="PaneScriptTitle" xml:space="preserve">
+    <value>Script</value>
+    <comment>The title of the pane where a script is pasted and run.</comment>
+  </data>
+  <data name="ScriptRunning" xml:space="preserve">
+    <value>Script running</value>
+  </data>
+  <data name="ScriptNotRunning" xml:space="preserve">
+    <value>No script is running.</value>
+  </data>
+  <data name="ScriptSource" xml:space="preserve">
+    <value>JavaScript</value>
+    <comment>Label of the box where the script is pasted. JavaScript is the language name.</comment>
+  </data>
+  <data name="ScriptRun" xml:space="preserve">
+    <value>Run</value>
+    <comment>Button that starts the script.</comment>
+  </data>
+  <data name="ScriptAllowEdits" xml:space="preserve">
+    <value>Let this script edit the patch</value>
+    <comment>Check box. When it&apos;s clear, the script can only change the view.</comment>
+  </data>
+  <data name="ScriptInstructions" xml:space="preserve">
+    <value>Paste a script you trust. It can change the view and read the patch. Choose Tools &gt; Stop script to stop it. Changes already made stay in the patch.</value>
+  </data>
+  <data name="ScriptDone" xml:space="preserve">
+    <value>Script finished</value>
+  </data>
+  <data name="ScriptFailed" xml:space="preserve">
+    <value>Script failed</value>
+  </data>
+  <data name="ScriptCanceled" xml:space="preserve">
+    <value>Script stopped</value>
+  </data>
+  <data name="ScriptTimedOut" xml:space="preserve">
+    <value>The script ran out of time.</value>
+  </data>
+  <data name="ScriptTooLarge" xml:space="preserve">
+    <value>The script exceeded its size, output, or command limit.</value>
+  </data>
+  <data name="ScriptOutput" xml:space="preserve">
+    <value>Script output</value>
+    <comment>Label of the read-only box that shows what the script printed.</comment>
+  </data>
+  <data name="CommandRequestListOnly" xml:space="preserve">
+    <value>This request can list commands but not run them.</value>
+    <comment>A script or another program sent a request to run a command, and it&apos;s only allowed to see which commands there are.</comment>
+  </data>
+  <data name="CommandRequestNever" xml:space="preserve">
+    <value>A script or another program can&apos;t run this command. It opens a dialog box, changes routing, deletes something, or reaches outside this window, such as to files, the clipboard or your settings.</value>
+    <comment>Why a request from a script or another program was refused.</comment>
+  </data>
+  <data name="CommandRequestEdits" xml:space="preserve">
+    <value>This command changes the patch, and this request isn&apos;t allowed to change it.</value>
+    <comment>A script or another program that may only change the view asked to edit the patch.</comment>
+  </data>
+  <data name="CommandRequestTarget" xml:space="preserve">
+    <value>This request is for a different window or patch.</value>
+    <comment>A script or another program sent a request that named something other than this window&apos;s patch.</comment>
+  </data>
+  <data name="McpCommandNotSupported" xml:space="preserve">
+    <value>This command isn&apos;t available through MCP. Only patch inspection and edits that support undo are available.</value>
+  </data>
+  <data name="McpTypingHasFocus" xml:space="preserve">
+    <value>A typing box has focus. Finish typing and move focus to the patch before running an MCP edit.</value>
+  </data>
+  <data name="McpDialogOpen" xml:space="preserve">
+    <value>A dialog box is open in this patch window. Close it before running an MCP edit.</value>
+  </data>
+  <data name="SettingsAreaAssistance" xml:space="preserve">
+    <value>Assistance</value>
+    <comment>Settings area that holds the MCP clients tab.</comment>
+  </data>
+  <data name="SettingsTabMcp" xml:space="preserve">
+    <value>MCP clients</value>
+    <comment>Settings tab. MCP is the Model Context Protocol and isn&apos;t translated.</comment>
+  </data>
+  <data name="McpSettingsInvalid" xml:space="preserve">
+    <value>MCP access is off because its saved settings couldn&apos;t be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value>
+  </data>
+  <data name="McpControlUnavailable" xml:space="preserve">
+    <value>Another copy of MIDI Patchbay controls MCP access and saved approvals, even when access is off. This page is read-only. To use it here, close the other copies, then close and reopen this one.</value>
+  </data>
+  <data name="McpControlFailed" xml:space="preserve">
+    <value>Windows couldn&apos;t reserve the MCP controls for this copy of MIDI Patchbay. Access is off here and no saved settings were changed. Close the other copies, then close and reopen this one.</value>
+  </data>
+  <data name="McpApprovalSaveFailed" xml:space="preserve">
+    <value>Couldn&apos;t save the client approval. Access wasn&apos;t granted. Try again in Settings &gt; Assistance &gt; MCP clients.</value>
+  </data>
+  <data name="McpRevokeSaveFailed" xml:space="preserve">
+    <value>MCP access is off in this app session, but changed approvals couldn&apos;t be saved. Saved approvals may return next time you open the app. Select Clear all saved approvals to try again.</value>
+  </data>
+  <data name="McpEnableFailed" xml:space="preserve">
+    <value>MCP access couldn&apos;t be turned on. Another copy of MIDI Patchbay may already be accepting connections. Close that copy or try again.</value>
+  </data>
+  <data name="McpDisableSaveFailed" xml:space="preserve">
+    <value>MCP access is off now, but that change couldn&apos;t be saved. It may turn on the next time you open the app. Select Clear all saved approvals to save access as off before closing.</value>
+  </data>
+  <data name="McpConnectionFailed" xml:space="preserve">
+    <value>An MCP connection couldn&apos;t be handled. Turn MCP access off and on, then reconnect your client.</value>
+  </data>
+  <data name="McpPromptFailed" xml:space="preserve">
+    <value>The MCP permission prompt couldn&apos;t open. Access wasn&apos;t granted. Close any open dialog and reconnect your client.</value>
   </data>
 </root>

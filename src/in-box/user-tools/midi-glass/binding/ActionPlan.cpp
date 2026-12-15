@@ -29,6 +29,25 @@ namespace glass
             return static_cast<size_t>(trigger);
         }
 
+        // A pad grid row runs only on a press or a release. On Value change a fader would shift
+        // the grid an octave for every step of a drag.
+        bool ChangesPadGridOnValueChange(_In_ ControlMessage const& message) noexcept
+        {
+            return message.Trigger == MessageTrigger::Changes && message.Kind == MessageKind::PadGrid;
+        }
+
+        // One plan's steps after another's, so the runner runs both rather than the second
+        // replacing the first.
+        void AppendActions(
+            _In_opt_ ActionPlan const* part,
+            _Inout_ ActionPlan& plan)
+        {
+            if (part != nullptr)
+            {
+                plan.Actions.insert(plan.Actions.end(), part->Actions.begin(), part->Actions.end());
+            }
+        }
+
         // Which control this id is, counting every page in order then every control within a
         // page. The same index the binding engine and the surface use.
         int32_t ControlIndexOf(
@@ -557,6 +576,11 @@ namespace glass
             {
                 for (auto const& control : page.Controls)
                 {
+                    // A row for one position of a switch belongs to that position, not to every
+                    // move of the switch.
+                    auto const isSwitch = control.Kind == ControlKind::Switch;
+                    auto const positions = isSwitch ? SwitchPositionCount(control) : 0;
+
                     for (size_t slot = 0; slot < TriggerCount; ++slot)
                     {
                         auto const trigger = static_cast<MessageTrigger>(slot);
@@ -566,26 +590,54 @@ namespace glass
 
                         for (auto const& message : control.Messages)
                         {
-                            if (message.Trigger == trigger)
+                            if (message.Trigger == trigger && !(isSwitch && message.Position >= 0) &&
+                                !ChangesPadGridOnValueChange(message))
                             {
                                 AppendMessageActions(document, destinations, message, actions, mode, 0);
                             }
                         }
 
-                        if (actions.empty())
+                        if (!actions.empty())
                         {
-                            continue;
+                            ActionPlan plan{};
+                            plan.Actions = std::move(actions);
+                            plan.Loops = mode != SequenceRunMode::Once;
+                            plan.StopsOnRelease = mode == SequenceRunMode::WhileHeld;
+
+                            m_index[controlIndex * TriggerCount + slot] =
+                                static_cast<int32_t>(m_plans.size());
+
+                            m_plans.push_back(std::move(plan));
                         }
 
-                        ActionPlan plan{};
-                        plan.Actions = std::move(actions);
-                        plan.Loops = mode != SequenceRunMode::Once;
-                        plan.StopsOnRelease = mode == SequenceRunMode::WhileHeld;
+                        for (int32_t position = 0; position < positions; ++position)
+                        {
+                            std::vector<PlanAction> positionActions{};
+                            auto positionMode = SequenceRunMode::Once;
 
-                        m_index[controlIndex * TriggerCount + slot] =
-                            static_cast<int32_t>(m_plans.size());
+                            for (auto const& message : control.Messages)
+                            {
+                                if (message.Trigger == trigger && message.Position == position &&
+                                    !ChangesPadGridOnValueChange(message))
+                                {
+                                    AppendMessageActions(
+                                        document, destinations, message, positionActions, positionMode, 0);
+                                }
+                            }
 
-                        m_plans.push_back(std::move(plan));
+                            if (positionActions.empty())
+                            {
+                                continue;
+                            }
+
+                            ActionPlan plan{};
+                            plan.Actions = std::move(positionActions);
+                            plan.Loops = positionMode != SequenceRunMode::Once;
+                            plan.StopsOnRelease = positionMode == SequenceRunMode::WhileHeld;
+
+                            m_positionPlans.push_back({ controlIndex, trigger, position, m_plans.size() });
+                            m_plans.push_back(std::move(plan));
+                        }
                     }
 
                     ++controlIndex;
@@ -611,9 +663,83 @@ namespace glass
         return &m_plans[static_cast<size_t>(m_index[slot])];
     }
 
+    _Use_decl_annotations_
+    ActionPlan const* ActionPlanSet::FindForPosition(
+        size_t controlIndex,
+        MessageTrigger trigger,
+        int32_t position) const noexcept
+    {
+        for (auto const& entry : m_positionPlans)
+        {
+            if (entry.ControlIndex == controlIndex && entry.Trigger == trigger && entry.Position == position)
+            {
+                return entry.PlanIndex < m_plans.size() ? &m_plans[entry.PlanIndex] : nullptr;
+            }
+        }
+
+        return nullptr;
+    }
+
+    _Use_decl_annotations_
+    ActionPlan ActionPlanSet::ForPress(size_t controlIndex, bool isOn) const noexcept
+    {
+        ActionPlan plan{};
+
+        try
+        {
+            auto const* const press = Find(controlIndex, isOn ? MessageTrigger::TurnsOn : MessageTrigger::TurnsOff);
+            auto const* changes = Find(controlIndex, MessageTrigger::Changes);
+
+            // A Value change plan that loops started on the press, and the release either stops
+            // it or leaves it running. Starting it again would only restart it.
+            if (!isOn && changes != nullptr && (changes->StopsOnRelease || changes->Loops))
+            {
+                changes = nullptr;
+            }
+
+            if (auto const* const flags = press != nullptr ? press : changes)
+            {
+                plan.Loops = flags->Loops;
+                plan.StopsOnRelease = flags->StopsOnRelease;
+            }
+
+            AppendActions(press, plan);
+            AppendActions(changes, plan);
+        }
+        catch (...)
+        {
+            plan = ActionPlan{};
+        }
+
+        return plan;
+    }
+
+    _Use_decl_annotations_
+    ActionPlan ActionPlanSet::ForSwitchMove(size_t controlIndex, int32_t from, int32_t to) const noexcept
+    {
+        ActionPlan plan{};
+
+        try
+        {
+            AppendActions(Find(controlIndex, MessageTrigger::TurnsOff), plan);
+            AppendActions(FindForPosition(controlIndex, MessageTrigger::TurnsOff, from), plan);
+            AppendActions(Find(controlIndex, MessageTrigger::TurnsOn), plan);
+            AppendActions(FindForPosition(controlIndex, MessageTrigger::TurnsOn, to), plan);
+            AppendActions(Find(controlIndex, MessageTrigger::Changes), plan);
+            AppendActions(FindForPosition(controlIndex, MessageTrigger::Changes, to), plan);
+        }
+        catch (...)
+        {
+            plan = ActionPlan{};
+        }
+
+        return plan;
+    }
+
     void ActionPlanSet::Clear() noexcept
     {
         m_index.clear();
         m_plans.clear();
+        m_positionPlans.clear();
     }
 }

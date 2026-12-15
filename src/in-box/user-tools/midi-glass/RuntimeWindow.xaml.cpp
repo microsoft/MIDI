@@ -369,6 +369,14 @@ namespace winrt::midiglass::implementation
                 }
             };
 
+        m_input.SwitchMoved = [weak](size_t itemIndex, double fromValue, double toValue)
+            {
+                if (auto strong = weak.get(); strong != nullptr && strong->m_player != nullptr)
+                {
+                    strong->m_player->SwitchMoved(strong->m_renderer.ControlIndexOf(itemIndex), fromValue, toValue);
+                }
+            };
+
         m_input.Snap = [weak](size_t itemIndex, double position) -> double
             {
                 auto strong = weak.get();
@@ -409,11 +417,20 @@ namespace winrt::midiglass::implementation
 
             auto* implementation = winrt::get_self<implementation::GlassControl>(element);
 
-            implementation->SetValueRequestHandler([weak, i](uint32_t, double value)
+            implementation->SetValueRequestHandler([weak, i, implementation](uint32_t, double value)
                 {
                     if (auto strong = weak.get())
                     {
                         strong->m_renderer.SetValue(i, value);
+
+                        // A screen reader moving a switch moves it like a finger does, so the
+                        // position it left and the one it landed on get their Off and On rows.
+                        if (strong->m_player != nullptr && strong->m_renderer.KindAt(i) == glass::ControlKind::Switch)
+                        {
+                            strong->m_player->SwitchMoved(
+                                strong->m_renderer.ControlIndexOf(i), implementation->PreviousSurfaceValue(), value);
+                        }
+
                         strong->OnControlSetDirectly(i, value);
                     }
                 });

@@ -23,7 +23,7 @@ It's the software version of the patchbay in a studio rack: keys into a sound mo
 3. **All**, **Routing**, **Not routing**, and **Needs attention** show only some of your patches. Each one says how many patches it would show.
 4. **The search box** finds a patch by its name, its description, or the devices on it. The list next to it sorts your patches, and the two buttons after that show them as tiles or as a list.
 5. **Ask an AI assistant…** helps an AI assistant build a patch for you, and **Import patch…** adds a patch file that somebody sent you. **…** has **Open patch folder**, which shows your patch files in File Explorer.
-6. **Appearance and settings** changes the theme and the window background, and has settings such as **Run in notification area** and **Start patches automatically**. The pin keeps the window on top of other windows.
+6. **Settings** opens the Settings window, where you change how the app starts, how it looks, and its keyboard shortcuts. See [Settings](#settings). The pin keeps the window on top of other windows.
 7. **The status bar** shows where your patches are, how many are routing, how many messages go through each second, and whether the MIDI service is running.
 
 Routing happens only while Windows MIDI Patchbay is running. [Routing only runs while Windows MIDI Patchbay is running](#routing-only-runs-while-patchbay-is-running) explains how to keep it going in the background.
@@ -40,7 +40,48 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 6. **The zoom controls**, at the bottom right of the canvas, change how much of the canvas you see. **Fit** shows all of it. The overview above them shows the whole patch.
 7. **Test** opens a monitor, a keyboard, or MIDI Explorer pointed at the selected endpoint, or traces messages through the patch. See [Testing a route](#testing-a-route).
 
-To give the canvas more room, or the panels more, drag the bar between the left panel and the canvas, or between the canvas and the details panel. Each patch window opens with the widths you last used.
+### Moving the panes
+
+**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it. A step's full settings and **Trace messages** open as tabs beside the patch, in the middle of the window. You can tear them off too, so the settings for a step can sit on another screen while you watch the patch.
+
+- **To resize a pane**, drag the bar between it and the patch.
+- **To move a pane**, drag its tab to another side of the window, or onto another pane to share its space.
+- **To tear a pane off**, drag its tab out of the window. It opens in a window of its own, which you can put on another screen. Drag its tab back to dock it again.
+- **To hide or show a pane**, use **View** > **Steps**, **Endpoints**, **Details**, or **Memories and tags**. You can also close a pane with the **X** on its tab. The patch pane can't be closed.
+- **To put everything back**, select **Window** > **Reset pane layout**.
+- **To move between panes** with the keyboard, press **F6**. **Ctrl+Tab** lists every pane and window to pick from.
+
+Windows MIDI Patchbay remembers where you put the panes. The next patch window you open uses the same layout.
+
+### Menus and the command palette
+
+The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **View**, **Patch**, **Insert**, **Tools**, **Window**, and **Help**. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
+
+**Help** > **About Windows MIDI Patchbay** says what the app is and shows the notices for the third-party software it uses.
+
+If you'd rather type than hunt through menus, open the **command palette**. Select **View** > **Command palette**, or press **Ctrl+Shift+P**. Type part of a command's name, then pick it from the list. The palette is hidden until you open it.
+
+These keys work in the patch window. They don't work while you're typing in a box, so the box gets them instead. Cut, copy, paste, duplicate, remove and select everything act on the patch only while the patch pane has focus. In another pane, such as the endpoint list, those keys do that pane's usual job.
+
+| Keys | What they do |
+| --- | --- |
+| Ctrl+S | Save the patch |
+| Ctrl+Z | Undo |
+| Ctrl+Y or Ctrl+Shift+Z | Redo |
+| Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste |
+| Ctrl+D | Duplicate |
+| Delete | Remove what's selected |
+| Ctrl+A | Select everything |
+| Ctrl+M | Watch messages on the selected connection, step, or endpoint |
+| Ctrl+Plus, Ctrl+Minus | Zoom in, zoom out |
+| Ctrl+0 | Fit the whole patch on the screen |
+| Ctrl+Shift+P | Command palette |
+| Ctrl+Comma | Settings |
+| F6 | Go to the next pane |
+| Ctrl+Tab | Pick a pane or window to go to |
+| F1 | Open this help page |
+
+These are the keys a new install uses. You can change any of them in [Settings](#settings).
 
 ## Your patches
 
@@ -130,7 +171,7 @@ The **Steps** tab also has **Annotation**, a note on the canvas. It isn't a step
 
 Messages go through the steps in the order the connections lead them, and each step only sees what the steps before it let through. When an **Out** leads to more than one place, each one gets its own copy of every message, so a step on one path never changes what another path carries. When more than one connection leads into the same **In**, their messages are merged.
 
-Select a step to see what it does, in a sentence, under **Behavior**. When a step's settings are short, they're right there in the panel on the right, and a change takes effect as soon as you make it: the channel, group, and velocity filters, transpose, the channel, group, note, control change, and program and bank mappers, the message converter, the message throttler, the clock divider, the note distributor, the logic steps except the gate, the MIDI-CI responder and filter, MIDI clock, MIDI Time Code, and the game controller steps. Double-click one of those, and the panel is ready for you to change it. For the other steps, **Edit settings…**, or a double-click, opens their settings, as large as the patch window allows, so on a big screen a step with a lot of settings fits without scrolling. Nothing changes until you select **Apply**, and **Reset** puts the step back the way it started. Under **Name**, you can give a step a name of its own, such as "Bass side".
+Select a step to see what it does, in a sentence, under **Behavior**. When a step's settings are short, they're right there in the panel on the right, and a change takes effect as soon as you make it: the channel, group, and velocity filters, transpose, the channel, group, note, control change, and program and bank mappers, the message converter, the message throttler, the clock divider, the note distributor, the logic steps except the gate, the MIDI-CI responder and filter, MIDI clock, MIDI Time Code, and the game controller steps. Double-click one of those, and the panel is ready for you to change it. For the other steps, **Edit settings…**, a double-click, or **Edit** > **Edit step settings…** opens their settings in a tab beside the patch, so a step with a lot of settings has room. Opening the same step again takes you back to its tab. Nothing changes until you select **Apply**. **Revert** puts the settings back the way the step has them now, and **Reset to defaults** fills in the settings a new step of that kind starts with. Those aren't kept until you select **Apply** either. If you close the tab, or open another step, before you apply your changes, Windows MIDI Patchbay asks whether to keep them. If you delete the step, its tab closes. The settings tab isn't kept when you close the patch window, and changes you didn't apply are lost then. Under **Name**, you can give a step a name of its own, such as "Bass side".
 
 **Bypass** lets everything through a step unchanged, so you can hear the patch with and without it. A bypassed generator or game controller step sends nothing.
 
@@ -262,7 +303,7 @@ What the message converter can't do:
 
 MIDI 2.0 carries velocity in sixteen bits and controller values in thirty-two, so a share of the whole range is what those values really mean, and that's how Windows MIDI Patchbay stores them. But plenty of controllers give each of the 128 MIDI 1.0 steps its own meaning, such as a pad color, and typing 0.79% when you mean step 1 is no fun.
 
-So there is one choice for the whole app, and every step follows it. It's **High-resolution values**, under **Appearance and settings**. The velocity rescaler, the aftertouch rescaler, control change values, the controller and message converter steps, the logic steps, the velocity filter, and the response curve all show and read their values the way it says. See [Watching a connection](#watching-a-connection) for what the choice offers.
+So there is one choice for the whole app, and every step follows it. It's **High-resolution values**, under **Appearance** in [Settings](#settings). The velocity rescaler, the aftertouch rescaler, control change values, the controller and message converter steps, the logic steps, the velocity filter, and the response curve all show and read their values the way it says. See [Watching a connection](#watching-a-connection) for what the choice offers.
 
 - With **0-100%**, you type a percentage, like 63.52.
 - With **0-127**, you type a number on the MIDI 1.0 scale. A whole number is that exact MIDI 1.0 step. Type 63.5 for the middle.
@@ -455,9 +496,78 @@ It applies to every connection in the patch, because it changes how Windows MIDI
 
 You can use both together. The throttler sets the most it sends in a second, and waiting makes sure the device has taken each message before the next one goes.
 
+## Settings
+
+All of Windows MIDI Patchbay's settings are in one window. To open it, do any of these:
+
+- Select **Settings** (the gear) at the top of the main Windows MIDI Patchbay window.
+- In a patch window, select **Tools** > **Settings**.
+- Press **Ctrl+Comma**, or pick **Settings** in the command palette.
+
+Only one Settings window opens at a time. Opening it again brings it to the front. A change takes effect as soon as you make it, in every open window, and stays after you close the app. Use the search box to find a setting by name.
+
+### General
+
+**Startup** has the settings that keep your patches running. See [Routing only runs while Windows MIDI Patchbay is running](#routing-only-runs-while-patchbay-is-running).
+
+- **Start with Windows** starts the app when you sign in to Windows. It's for your account only.
+- **Start minimized** opens the main window minimized. It's handy with **Start with Windows**.
+- **Start patches automatically** turns on the patches that were on when you last closed the app. Turn it off if you want nothing to route until you turn a patch on.
+- **Run in notification area** keeps the app, and your routes, running after you close or minimize the main window.
+
+**Editing** has the rest:
+
+- **Feedback loop warnings** tells you when a patch could send messages back to where they came from. See [Loops](#loops).
+- **Ask before removing from the canvas** asks before a step or an endpoint is removed from a patch.
+- **Show all fonts for notes** lists every font on your PC when you style a note on the canvas. See [Annotations](#annotations).
+- **AI assistant** shows the **Ask an AI assistant…** button.
+
+### Appearance
+
+- **Window** sets the theme (light, dark, or the one Windows uses), the window background, a custom window color, and whether the main window stays on top of other windows. These change every Windows MIDI Patchbay window, including Settings. The pin in a patch window's title bar changes **Always on top** too.
+- **High-resolution values** sets how MIDI 2.0 values are shown. See [How values are shown](#how-values-are-shown).
+- **Middle C** sets which octave number middle C has, so note names match your other apps.
+
+### Keyboard shortcuts
+
+**Keyboard** > **Keyboard shortcuts** lists every command in a patch window and its keys. To give a command new keys, select it, select **Add shortcut**, press the keys, then press Enter. Esc cancels. To take keys away, select the remove button next to them. If the keys are already used by another command, or Windows keeps them for itself, it tells you, so you can pick something else. **Reset** puts back the keys a new install uses.
+
+Your keys are saved for your Windows account, and every open patch window picks them up right away.
+
+### MCP clients
+
+**Assistance** > **MCP clients** lets an AI app on your PC work with your patches, using the Model Context Protocol (MCP). It's off until you turn it on here.
+
+When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs next to Windows MIDI Patchbay. The page shows the command to put in the AI app's settings. The first time an app connects, Windows MIDI Patchbay asks whether to let it in. You can clear one saved approval, or all of them, on the same page. Only apps running as you on this PC can connect.
+
+An MCP client can do much less than you can:
+
+- It works on the patch window you used last before it connected, and stays with that window. To work on a different patch, switch to its window and have the AI app reconnect. Closing the patch window disconnects the app.
+- It can read a summary of the patch: its name, how many endpoints, steps and links it has, and whether it's routing.
+- It can only make changes you can undo: **Undo**, **Redo**, **Duplicate**, **Auto arrange** and **Wait for send complete**.
+- It can't open or delete patches, turn routing on or off, change your settings, or read or write files.
+- It can't make a change while you're typing in a box or a dialog box is open in that patch window. It's told why, and it can try again.
+- If no patch window is open when it connects, it can't do anything until you open one and it reconnects.
+
+If the patch is routing, a change it makes, including **Undo**, changes the routes right away, the same as when you make it yourself.
+
+## Scripts
+
+A script is a short piece of JavaScript that runs commands in a patch window for you. To run one, open the patch, select **Tools** > **Run script…**, paste the script into the box, and select **Run**. Only run scripts you trust.
+
+A script can use these:
+
+- `midi.list()` lists the commands it can run.
+- `midi.run(id, args)` runs a command, such as `midi.run('view.zoomToFit')`.
+- `midi.print(text)` writes a line in the **Script output** box.
+
+A script can change the view and read the patch summary. It can only change the patch if you check **Let this script edit the patch** before you select **Run**, and then only with the same commands an MCP client gets. The box clears after each run, so you have to check it each time.
+
+A script stops after 10 seconds, or after 32 commands. To stop it sooner, select **Stop script** in the script pane, or **Tools** > **Stop script**. It also stops if you close the patch window. Changes it already made stay in the patch, and you can undo them.
+
 ## Routing only runs while Windows MIDI Patchbay is running {#routing-only-runs-while-patchbay-is-running}
 
-This is the important limitation. Windows MIDI Patchbay routes by receiving messages in its own process and sending them back out, so the routes exist only while the app is open. Two settings in the appearance and settings flyout, in the main Windows MIDI Patchbay window, deal with that:
+This is the important limitation. Windows MIDI Patchbay routes by receiving messages in its own process and sending them back out, so the routes exist only while the app is open. Two settings in [Settings](#settings), under **General** > **Startup**, deal with that:
 
 - **Start with Windows** launches Windows MIDI Patchbay when you sign in.
 - **Run in notification area** means closing or minimizing the main window puts Windows MIDI Patchbay in the notification area with the routes still up. Click the icon to bring the window back, or right-click it for the list of patches, to stop everything, or to exit properly.
@@ -590,11 +700,11 @@ It only shows a patch that's routing, and it waits while a trace is on the canva
 
 ### Tracing messages
 
-**Trace messages…**, under **Test**, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in.
+**Trace messages…**, under **Test**, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in. The choices open in a tab beside the patch. They stay there while you work, so you can change a message and trace again without starting over.
 
 1. Pick the endpoint the messages come in from, and the group.
 2. Make a list of messages, in order, such as a note on and its note off. Pick the kind, the channel, and the numbers, then select **Add**. Check **MIDI 2.0** for a MIDI 2.0 device, or type the words in hex for any other message.
-3. Select **Trace**.
+3. Select **Trace**. The patch comes to the front to show the trace.
 
 The canvas shows where the first message went. The connections and steps it went through are drawn in green, a step that kept it out has a red edge, and everything else fades. The bar at the top says which devices it reached, and what it looked like when it got there. **Next** and **Previous** step through the list, and **Change messages** opens the list again. Close the bar to put the canvas back. Any change to the patch puts the canvas back too.
 
@@ -606,7 +716,7 @@ A trace doesn't run generators, and it doesn't wait for a message throttler. Wha
 
 Right-click a connection and select **Watch messages**, or select it and press **Ctrl+M**. A small window opens and lists every message that goes along that connection, as it goes. It shows the time, the message in hex with its name, its channel (1–16) for channel voice messages, and a description. Messages from **Trace messages…** show up there too, marked **Test**, so you can watch a test without a device plugged in.
 
-Under **Appearance and settings**, **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear, and how the number boxes in the steps show them.
+In [Settings](#settings), **Appearance** > **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear, and how the number boxes in the steps show them.
 
 - **0-100%** is the default. It shows a percentage.
 - **0-127** shows the same value on the MIDI 1.0 scale.

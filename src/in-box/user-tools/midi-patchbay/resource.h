@@ -12,6 +12,10 @@
 #define IDS_FRIENDLY_APP_NAME           102
 #define IDS_APP_DESCRIPTION             103
 
+// The third-party notices Help > About shows (Notices\ThirdPartyNotices.txt, UTF-8). It's built in
+// as RCDATA, made by Notices\New-ThirdPartyNotices.ps1.
+#define IDR_THIRD_PARTY_NOTICES         301
+
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED

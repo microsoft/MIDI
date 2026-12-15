@@ -2640,7 +2640,7 @@
                                     <TextBlock x:Uid="InspectorMessagesHeading" Text="Action list" Style="{StaticResource InspectorHeadingStyle}" />
                                     <ListView x:Name="MessageList"
                                               x:Uid="MessageList"
-                                              SelectionMode="Single"
+                                              SelectionMode="Extended"
                                               MaxHeight="150"
                                               SelectionChanged="OnMessageSelectionChanged" />
 
@@ -2685,6 +2685,13 @@
                                             <FontIcon Glyph="&#xE738;" FontSize="12" />
                                         </Button>
                                     </StackPanel>
+
+                                    <!-- Shift or Ctrl picks several rows; a change then goes to all of them. -->
+                                    <TextBlock x:Name="MessageSelectionText"
+                                               FontSize="11"
+                                               TextWrapping="Wrap"
+                                               Visibility="Collapsed"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
                                     <!-- Touching a control on hardware says five things, not one:
                                          which endpoint it arrived on, which group, which channel,

@@ -22,6 +22,7 @@ namespace winrt::midiglass::implementation
             return;
         }
 
+        m_previousValue = m_value;
         m_value = clamped;
 
         if (m_valueRequested)

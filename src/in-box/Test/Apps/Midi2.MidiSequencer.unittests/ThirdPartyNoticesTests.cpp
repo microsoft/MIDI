@@ -14,7 +14,7 @@
 using namespace WEX::Common;
 using namespace WEX::Logging;
 using namespace WEX::TestExecution;
-using namespace midisequencer;
+using namespace midiapp;
 
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 

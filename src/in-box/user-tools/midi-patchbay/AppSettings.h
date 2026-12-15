@@ -30,9 +30,19 @@ namespace midipatchbay
     class AppSettings : public midiapp::MidiAppSettings
     {
     public:
+        static constexpr wchar_t SettingsKeyPath[] = LR"(Software\Microsoft\Windows MIDI Services\Tools\midipatchbay)";
+
         static AppSettings& Current() noexcept;
 
         void Load() noexcept;
+
+        // Whether MCP clients may connect, and which ones the customer approved. Off until they
+        // say so. Read and written straight from the registry each time, checked, and never part of
+        // undo. In AppMcpSettings.cpp.
+        bool McpEnabled() const;
+        void McpEnabled(_In_ bool enabled) const;
+        std::wstring McpApprovals() const;
+        void McpApprovals(_In_ std::wstring const& value) const;
 
         PatchSortOrder SortOrder() const noexcept { return m_sortOrder; }
         void SortOrder(_In_ PatchSortOrder value) noexcept;
@@ -78,12 +88,6 @@ namespace midipatchbay
         WindowPlacementInfo const& EditorPlacement() const noexcept { return m_editorPlacement; }
         void EditorPlacement(_In_ WindowPlacementInfo const& value) noexcept;
 
-        // How wide the palette and the details panel were dragged, for every editor. 0 is the
-        // width they start at.
-        int32_t EditorPaletteWidth() const noexcept { return m_editorPaletteWidth; }
-        int32_t EditorInspectorWidth() const noexcept { return m_editorInspectorWidth; }
-        void EditorPaneWidths(_In_ int32_t paletteWidth, _In_ int32_t inspectorWidth) noexcept;
-
         // The per-user Run entry. Reads and writes HKCU directly rather than caching, because the
         // customer can change it outside the app.
         static bool StartsWithWindows() noexcept;
@@ -103,7 +107,5 @@ namespace midipatchbay
         bool m_libraryShowsList{ false };
 
         WindowPlacementInfo m_editorPlacement{};
-        int32_t m_editorPaletteWidth{ 0 };
-        int32_t m_editorInspectorWidth{ 0 };
     };
 }

@@ -10,9 +10,9 @@
 
 // Pushes hand-rolled configuration json into the running service the same way the SDK does.
 //
-// The SDK is the canonical path for these workloads and cleans everything it sends, so it can
-// never produce the payloads these tests need. This is the only way to reach a transport's
-// configuration manager with the untrusted input a hand-authored config file would supply.
+// Sending the request directly lets tests check the transport's reply and send malformed
+// requests. The SDK also sends product instance ids unchanged, including characters
+// that aren't allowed in software device ids.
 
 #include <string>
 #include <optional>
@@ -52,6 +52,6 @@ namespace TransportConfigTest
     // A fresh association id / GUID string, for tests which need a unique one per run.
     std::wstring MakeGuidString();
 
-    // Hex-digits-only GUID, which is the shape the SDK generates for unique ids.
+    // A fresh id made of 32 hex digits, short enough to keep the full value.
     std::wstring MakeUniqueIdString();
 }

@@ -107,6 +107,16 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        // The button has flipped itself already. The command flips the patch, and the header
+        // then shows the patch as it is.
+        if (!RunCommand(L"patch.routing", commandkit::Source::Button))
+        {
+            UpdatePatchHeader();
+        }
+    }
+
+    void MainWindow::ToggleRouting() noexcept
+    {
         try
         {
             if (CurrentPatch() == nullptr)
@@ -114,9 +124,9 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            auto const isChecked = RoutingToggle().IsChecked();
+            auto& library = patchbay::PatchLibrary::Current();
 
-            patchbay::PatchLibrary::Current().SetRouting(m_patchKey, isChecked && isChecked.Value());
+            library.SetRouting(m_patchKey, !library.IsRouting(m_patchKey));
             UpdatePatchHeader();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the patch is routing.")
@@ -155,13 +165,33 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            if (!saved)
+            if (!RunCommand(L"patch.startAutomatically", commandkit::Source::Button))
+            {
+                UpdatePatchHeader();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the patch starts automatically.")
+    }
+
+    void MainWindow::ToggleStartAutomatically() noexcept
+    {
+        try
+        {
+            auto* patch = CurrentPatch();
+
+            if (patch == nullptr)
+            {
+                return;
+            }
+
+            // Only a saved patch can start with Windows, so the first time asks for a name.
+            if (patch->FilePath.empty())
             {
                 ShowSavePatchDialogAsync(true);
                 return;
             }
 
-            patch->ActivateAtStartup = on;
+            patch->ActivateAtStartup = !patch->ActivateAtStartup;
 
             // A setting of the patch rather than an edit, so it is saved but not undone.
             m_committing = true;

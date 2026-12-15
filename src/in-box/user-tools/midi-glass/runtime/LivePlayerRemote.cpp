@@ -385,6 +385,7 @@ namespace glass
             auto const next = (SwitchPositionAt(last, positions) + 1) % positions;
             auto const value = SwitchValueOf(next, positions);
 
+            SwitchMoved(controlIndex, last, value);
             ValueChanged(controlIndex, value, true);
             RememberValue(controlIndex, value);
 

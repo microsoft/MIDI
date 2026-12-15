@@ -8,6 +8,9 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "App.xaml.h"
+#include "PatchbaySettingsCatalog.h"
+
 #include "BackgroundWork.h"
 #include "StringResources.h"
 #include "TextMatch.h"
@@ -67,7 +70,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ShowSavePatchDialogAsync();
+        RunCommand(L"file.save", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -109,9 +112,7 @@ namespace winrt::midipatchbay::implementation
             SavePatchTemporaryRadio().IsChecked(false);
             SavePatchStartupCheck().IsChecked(startAutomatically || patch->ActivateAtStartup);
             SavePatchDialog().IsPrimaryButtonEnabled(!patch->Name.empty());
-            SavePatchDialog().XamlRoot(Content().XamlRoot());
-
-            auto const result = co_await SavePatchDialog().ShowAsync();
+            auto const result = co_await ShowDialogOnAsync(SavePatchDialog(), AskingRoot());
 
             if (result != controls::ContentDialogResult::Primary)
             {
@@ -212,81 +213,41 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            auto const key = m_patchKey;
             auto weak = get_weak();
 
             controls::MenuFlyout menu{};
 
-            controls::ToggleMenuFlyoutItem routingItem{};
-            routingItem.Text(resources::GetString(L"MenuRouteThisPatch"));
-            routingItem.IsChecked(patchbay::PatchLibrary::Current().IsRouting(key));
-
-            routingItem.Click([key](foundation::IInspectable const& s, auto&&)
+            // Each item runs its command, the same one the menu bar and the keys run.
+            auto const commandItem = [&](controls::MenuFlyoutItem const& item, std::wstring const& id, wchar_t const* textKey)
                 {
-                    auto const item = s.try_as<controls::ToggleMenuFlyoutItem>();
-                    patchbay::PatchLibrary::Current().SetRouting(key, item != nullptr && item.IsChecked());
-                });
+                    item.Text(resources::GetString(textKey));
+                    item.KeyboardAcceleratorTextOverride(ShortcutText(id));
+                    item.Click([weak, id](auto&&, auto&&)
+                        {
+                            if (auto strong = weak.get())
+                            {
+                                strong->RunCommand(id, commandkit::Source::Menu);
+                            }
+                        });
+                    menu.Items().Append(item);
+                };
 
-            menu.Items().Append(routingItem);
+            controls::ToggleMenuFlyoutItem routingItem{};
+            routingItem.IsChecked(patchbay::PatchLibrary::Current().IsRouting(m_patchKey));
+            commandItem(routingItem, L"patch.routing", L"MenuRouteThisPatch");
 
             // A patch setting rather than a connection setting, because it is how Patchbay
             // connects to each device
             controls::ToggleMenuFlyoutItem waitItem{};
-            waitItem.Text(resources::GetString(L"MenuWaitForSendComplete"));
             waitItem.IsChecked(patch->WaitForSendComplete);
             controls::ToolTipService::SetToolTip(waitItem,
                 winrt::box_value(resources::GetString(L"MenuWaitForSendCompleteTip")));
+            commandItem(waitItem, L"patch.waitForSendComplete", L"MenuWaitForSendComplete");
 
-            waitItem.Click([weak, key](foundation::IInspectable const& s, auto&&)
-                {
-                    auto strong = weak.get();
+            menu.Items().Append(controls::MenuFlyoutSeparator{});
 
-                    if (strong == nullptr)
-                    {
-                        return;
-                    }
-
-                    auto const item = s.try_as<controls::ToggleMenuFlyoutItem>();
-                    auto* current = strong->CurrentPatch();
-
-                    // The menu belongs to the patch that was showing when it opened
-                    if (item == nullptr || current == nullptr || strong->m_patchKey != key ||
-                        current->WaitForSendComplete == item.IsChecked())
-                    {
-                        return;
-                    }
-
-                    current->WaitForSendComplete = item.IsChecked();
-
-                    strong->CommitChange(true, false);
-                });
-
-            menu.Items().Append(waitItem);
-
-            controls::MenuFlyoutSeparator separator{};
-            menu.Items().Append(separator);
-
-            controls::MenuFlyoutItem renameItem{};
-            renameItem.Text(resources::GetString(L"MenuRenameAndSave"));
-            renameItem.Click([weak](auto&&, auto&&)
-                {
-                    if (auto strong = weak.get())
-                    {
-                        strong->ShowSavePatchDialogAsync();
-                    }
-                });
-            menu.Items().Append(renameItem);
-
-            controls::MenuFlyoutItem deleteItem{};
-            deleteItem.Text(resources::GetString(L"MenuDeletePatch"));
-            deleteItem.Click([weak](auto&&, auto&&)
-                {
-                    if (auto strong = weak.get())
-                    {
-                        strong->ShowDeletePatchDialogAsync();
-                    }
-                });
-            menu.Items().Append(deleteItem);
+            commandItem(controls::MenuFlyoutItem{}, L"file.save", L"MenuRenameAndSave");
+            commandItem(controls::MenuFlyoutItem{}, L"file.deletePatch", L"MenuDeletePatch");
 
             menu.ShowAt(anchor);
         }
@@ -309,9 +270,7 @@ namespace winrt::midipatchbay::implementation
             auto const key = m_patchKey;
 
             ConfirmDeleteText().Text(resources::FormatString(L"DeletePatchMessageFormat", patch->Name));
-            ConfirmDeleteDialog().XamlRoot(Content().XamlRoot());
-
-            auto const result = co_await ConfirmDeleteDialog().ShowAsync();
+            auto const result = co_await ShowDialogOnAsync(ConfirmDeleteDialog(), AskingRoot());
 
             if (result != controls::ContentDialogResult::Primary)
             {
@@ -336,10 +295,7 @@ namespace winrt::midipatchbay::implementation
     {
         UNREFERENCED_PARAMETER(args);
 
-        if (auto const anchor = sender.try_as<xaml::FrameworkElement>())
-        {
-            ShowEndpointPalette(anchor);
-        }
+        RunCommand(L"insert.endpoint", commandkit::Source::Button, sender.try_as<xaml::FrameworkElement>());
     }
 
     std::vector<patchbay::PatchEndpoint> MainWindow::RememberedEndpoints() noexcept
@@ -586,7 +542,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ShowCreateLoopbackDialogAsync();
+        RunCommand(L"insert.loopback", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -616,9 +572,7 @@ namespace winrt::midipatchbay::implementation
             LoopbackKeepCheck().IsChecked(true);
             LoopbackErrorText().Visibility(xaml::Visibility::Collapsed);
             CreateLoopbackDialog().IsPrimaryButtonEnabled(true);
-            CreateLoopbackDialog().XamlRoot(Content().XamlRoot());
-
-            auto const result = co_await CreateLoopbackDialog().ShowAsync();
+            auto const result = co_await ShowDialogOnAsync(CreateLoopbackDialog(), AskingRoot());
 
             if (result != controls::ContentDialogResult::Primary)
             {
@@ -808,9 +762,7 @@ namespace winrt::midipatchbay::implementation
             {
                 ConfirmRemoveText().Text(what);
                 ConfirmRemoveSkipCheck().IsChecked(false);
-                ConfirmRemoveDialog().XamlRoot(Content().XamlRoot());
-
-                auto const result = co_await ConfirmRemoveDialog().ShowAsync();
+                auto const result = co_await ShowDialogOnAsync(ConfirmRemoveDialog(), AskingRoot());
 
                 if (result != controls::ContentDialogResult::Primary)
                 {
@@ -822,6 +774,7 @@ namespace winrt::midipatchbay::implementation
                 if (skip && skip.Value())
                 {
                     patchbay::AppSettings::Current().ConfirmCanvasRemove(false);
+                    App::SettingChangedElsewhere(patchbay::settingsids::ConfirmCanvasRemove);
                 }
             }
 
@@ -863,10 +816,7 @@ namespace winrt::midipatchbay::implementation
     {
         UNREFERENCED_PARAMETER(args);
 
-        if (auto const anchor = sender.try_as<xaml::FrameworkElement>())
-        {
-            ShowTestMenu(anchor);
-        }
+        RunCommand(L"tools.test", commandkit::Source::Button, sender.try_as<xaml::FrameworkElement>());
     }
 
     _Use_decl_annotations_
@@ -880,9 +830,9 @@ namespace winrt::midipatchbay::implementation
             auto const checked = LiveRoutingToggle().IsChecked();
             auto const shown = checked != nullptr && checked.Value();
 
-            if (shown != m_showingLiveRouting)
+            if (shown != m_showingLiveRouting && !RunCommand(L"view.liveRouting", commandkit::Source::Button))
             {
-                ShowLiveRouting(shown);
+                LiveRoutingToggle().IsChecked(m_showingLiveRouting);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to turn live routing on or off.")
@@ -907,11 +857,12 @@ namespace winrt::midipatchbay::implementation
             // Works without a device, so it is there whatever is plugged in.
             controls::MenuFlyoutItem trace{};
             trace.Text(resources::GetString(L"TestTraceMessages"));
+            trace.KeyboardAcceleratorTextOverride(ShortcutText(L"tools.traceMessages"));
             trace.Click([weak](auto&&, auto&&)
                 {
                     if (auto strong = weak.get())
                     {
-                        strong->ShowTraceDialogAsync();
+                        strong->RunCommand(L"tools.traceMessages", commandkit::Source::Menu);
                     }
                 });
 
@@ -1007,10 +958,28 @@ namespace winrt::midipatchbay::implementation
                     menu.Items().Append(controls::MenuFlyoutSeparator{});
                 };
 
+            // Runs the command, so the item shows the keys the customer chose for it.
+            auto const addCommandItem = [this, &menu, weak](winrt::hstring const& text, std::wstring const& id)
+                {
+                    controls::MenuFlyoutItem item{};
+
+                    item.Text(text);
+                    item.KeyboardAcceleratorTextOverride(ShortcutText(id));
+                    item.Click([weak, id](auto&&, auto&&)
+                        {
+                            if (auto strong = weak.get())
+                            {
+                                strong->RunCommand(id, commandkit::Source::Menu);
+                            }
+                        });
+
+                    menu.Items().Append(item);
+                };
+
             // Copy, cut, duplicate and remove act on everything selected, which is what a
             // right click on part of a selection means. A right click on a group leaves the
             // selection alone, so they would act on something else, and are left out.
-            auto const addEditItems = [&addItem, &addSeparator, includeEditItems]()
+            auto const addEditItems = [&addCommandItem, &addSeparator, includeEditItems]()
                 {
                     if (!includeEditItems)
                     {
@@ -1018,11 +987,11 @@ namespace winrt::midipatchbay::implementation
                     }
 
                     addSeparator();
-                    addItem(resources::GetString(L"ActionCopy"), [](MainWindow& window) { window.CopySelection(); });
-                    addItem(resources::GetString(L"ActionCut"), [](MainWindow& window) { window.CutSelection(); });
-                    addItem(resources::GetString(L"ActionDuplicate"), [](MainWindow& window) { window.DuplicateSelection(); });
+                    addCommandItem(resources::GetString(L"ActionCopy"), L"edit.copy");
+                    addCommandItem(resources::GetString(L"ActionCut"), L"edit.cut");
+                    addCommandItem(resources::GetString(L"ActionDuplicate"), L"edit.duplicate");
                     addSeparator();
-                    addItem(resources::GetString(L"ActionRemove"), [](MainWindow& window) { window.DeleteSelection(); });
+                    addCommandItem(resources::GetString(L"ActionRemove"), L"edit.delete");
                 };
 
             if (auto const* block = patch->FindBlock(nodeId))
@@ -1040,7 +1009,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     // Steps edited in the inspector open it; the rest open their settings dialog.
                     addItem(resources::GetString(L"ActionEditStep"),
-                        [blockId](MainWindow& window) { window.ShowBlockDialogAsync(blockId); });
+                        [blockId](MainWindow& window) { window.OpenStepSettings(blockId); });
 
                     controls::ToggleMenuFlyoutItem bypassItem{};
 

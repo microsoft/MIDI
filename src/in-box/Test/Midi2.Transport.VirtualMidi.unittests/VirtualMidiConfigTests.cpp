@@ -40,6 +40,7 @@ namespace
     }
 
 
+    // BEGIN removal of Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId
     // create is an array of entries, unlike loopback which keys them by association id
     std::wstring BuildCreateJson(
         std::wstring const& associationId,
@@ -54,6 +55,7 @@ namespace
             L"\"uniqueIdentifier\":\"" + EscapeJsonString(uniqueId) + L"\""
             L"}]}";
     }
+    // END removal of Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId
 }
 
 
@@ -97,83 +99,106 @@ void VirtualMidiConfigTests::TestMalformedJsonIsRejected()
 }
 
 
+// BEGIN removal of Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId
 void VirtualMidiConfigTests::TestUniqueIdWithInvalidCharactersIsRejected()
 {
-    // The behavior under test is KIR-gated, so the test has to no-op when the KIR is off,
-    // otherwise a rollback turns this suite red.
-    if (!Feature_Servicing_MIDI2EndpointUniqueIdValidation::IsEnabled())
+    if (Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled())
     {
-        Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2EndpointUniqueIdValidation is disabled.");
-        return;
+        Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId is enabled, so the service hashes these ids instead of refusing them. VirtualMidiEndpointTests::TestUniqueIdWithInvalidCharactersIsHashed covers that.");
     }
-
-    if (!VirtualAvailable())
+    else
     {
-        Log::Result(TestResults::Skipped, L"Virtual MIDI transport is not available.");
-        return;
+        // The behavior under test is KIR-gated, so the test has to no-op when the KIR is off,
+        // otherwise a rollback turns this suite red.
+        if (!Feature_Servicing_MIDI2EndpointUniqueIdValidation::IsEnabled())
+        {
+            Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2EndpointUniqueIdValidation is disabled.");
+            return;
+        }
+
+        if (!VirtualAvailable())
+        {
+            Log::Result(TestResults::Skipped, L"Virtual MIDI transport is not available.");
+            return;
+        }
+
+        auto result = SendVirtualConfig(
+            BuildCreateJson(MakeGuidString(), L"Service Test Virtual", L"bad id with spaces"));
+
+        VERIFY_IS_FALSE(result.IsSuccess());
     }
-
-    auto result = SendVirtualConfig(
-        BuildCreateJson(MakeGuidString(), L"Service Test Virtual", L"bad id with spaces"));
-
-    VERIFY_IS_FALSE(result.IsSuccess());
 }
 
 
 void VirtualMidiConfigTests::TestUniqueIdWithPathCharactersIsRejected()
 {
-    if (!Feature_Servicing_MIDI2EndpointUniqueIdValidation::IsEnabled())
+    if (Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled())
     {
-        Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2EndpointUniqueIdValidation is disabled.");
-        return;
+        Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId is enabled, so the service hashes these ids instead of refusing them. VirtualMidiEndpointTests::TestUniqueIdWithInvalidCharactersIsHashed covers that.");
     }
-
-    if (!VirtualAvailable())
+    else
     {
-        Log::Result(TestResults::Skipped, L"Virtual MIDI transport is not available.");
-        return;
+        if (!Feature_Servicing_MIDI2EndpointUniqueIdValidation::IsEnabled())
+        {
+            Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2EndpointUniqueIdValidation is disabled.");
+            return;
+        }
+
+        if (!VirtualAvailable())
+        {
+            Log::Result(TestResults::Skipped, L"Virtual MIDI transport is not available.");
+            return;
+        }
+
+        // separators and wildcards are the characters which matter here, because this value ends up
+        // inside a device instance id
+        for (auto const& dirty : { L"..\\..\\escape", L"id/with/slashes", L"wild*card?id", L"semi;colon" })
+        {
+            auto result = SendVirtualConfig(
+                BuildCreateJson(MakeGuidString(), L"Service Test Virtual", dirty));
+
+            VERIFY_IS_FALSE(result.IsSuccess());
+        }
+
+        VERIFY_IS_TRUE(VirtualAvailable());
     }
-
-    // separators and wildcards are the characters which matter here, because this value ends up
-    // inside a device instance id
-    for (auto const& dirty : { L"..\\..\\escape", L"id/with/slashes", L"wild*card?id", L"semi;colon" })
-    {
-        auto result = SendVirtualConfig(
-            BuildCreateJson(MakeGuidString(), L"Service Test Virtual", dirty));
-
-        VERIFY_IS_FALSE(result.IsSuccess());
-    }
-
-    VERIFY_IS_TRUE(VirtualAvailable());
 }
 
 
 void VirtualMidiConfigTests::TestServiceSurvivesAWholeBatchOfBadEntries()
 {
-    if (!Feature_Servicing_MIDI2EndpointUniqueIdValidation::IsEnabled())
+    if (Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled())
     {
-        Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2EndpointUniqueIdValidation is disabled.");
-        return;
+        Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId is enabled, so the service hashes these ids instead of refusing them. VirtualMidiEndpointTests::TestUniqueIdWithInvalidCharactersIsHashed covers that.");
     }
-
-    if (!VirtualAvailable())
+    else
     {
-        Log::Result(TestResults::Skipped, L"Virtual MIDI transport is not available.");
-        return;
+        if (!Feature_Servicing_MIDI2EndpointUniqueIdValidation::IsEnabled())
+        {
+            Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2EndpointUniqueIdValidation is disabled.");
+            return;
+        }
+
+        if (!VirtualAvailable())
+        {
+            Log::Result(TestResults::Skipped, L"Virtual MIDI transport is not available.");
+            return;
+        }
+
+        // several bad entries in one payload, which is what a hand-edited config file looks like
+        std::wstring json =
+            L"{\"create\":["
+            L"{\"associationIdentifier\":\"" + MakeGuidString() + L"\",\"name\":\"Bad One\",\"uniqueIdentifier\":\"has space\"},"
+            L"{\"associationIdentifier\":\"" + MakeGuidString() + L"\",\"name\":\"Bad Two\",\"uniqueIdentifier\":\"has/slash\"},"
+            L"{\"associationIdentifier\":\"" + MakeGuidString() + L"\",\"name\":\"Bad Three\",\"uniqueIdentifier\":\"has*star\"}"
+            L"]}";
+
+        auto result = SendVirtualConfig(json);
+
+        VERIFY_IS_FALSE(result.IsSuccess());
+
+        // the point of this one is that the service is still alive and answering afterwards
+        VERIFY_IS_TRUE(VirtualAvailable());
     }
-
-    // several bad entries in one payload, which is what a hand-edited config file looks like
-    std::wstring json =
-        L"{\"create\":["
-        L"{\"associationIdentifier\":\"" + MakeGuidString() + L"\",\"name\":\"Bad One\",\"uniqueIdentifier\":\"has space\"},"
-        L"{\"associationIdentifier\":\"" + MakeGuidString() + L"\",\"name\":\"Bad Two\",\"uniqueIdentifier\":\"has/slash\"},"
-        L"{\"associationIdentifier\":\"" + MakeGuidString() + L"\",\"name\":\"Bad Three\",\"uniqueIdentifier\":\"has*star\"}"
-        L"]}";
-
-    auto result = SendVirtualConfig(json);
-
-    VERIFY_IS_FALSE(result.IsSuccess());
-
-    // the point of this one is that the service is still alive and answering afterwards
-    VERIFY_IS_TRUE(VirtualAvailable());
 }
+// END removal of Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId

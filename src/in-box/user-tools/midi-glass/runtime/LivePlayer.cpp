@@ -1048,6 +1048,8 @@ namespace glass
 
             if (!throttle.Release(value, trailing))
             {
+                // Nothing new to send, but letting go still stops a plan that runs while held.
+                QueueChangesPlan(controlIndex, false, true);
                 return;
             }
 
@@ -1062,6 +1064,8 @@ namespace glass
             controlIndex,
             m_engine.Evaluate(controlIndex, MessageTrigger::Changes, value, m_sends));
 
+        QueueChangesPlan(controlIndex, true, isFinal);
+
         if (m_engine.HasRelativeRows(controlIndex) && controlIndex < m_relativeBase.size())
         {
             auto const ticks = TakeRelativeTicks(m_relativeBase[controlIndex], value);
@@ -1072,6 +1076,43 @@ namespace glass
         // A knob or a fader can be a tempo control. Nothing happens unless some clock on this
         // layout named it, so every other control pays one loop over an empty list.
         TempoSourceMoved(controlIndex, value);
+    }
+
+    _Use_decl_annotations_
+    void LivePlayer::SwitchMoved(uint32_t controlIndex, double fromValue, double toValue) noexcept
+    {
+        if (controlIndex >= m_throttles.size() || !TakesInput(controlIndex))
+        {
+            return;
+        }
+
+        auto const* const control = m_document.ControlAtIndex(controlIndex);
+
+        if (control == nullptr || control->Kind != ControlKind::Switch)
+        {
+            return;
+        }
+
+        // A picker changes the pad grids instead of sending its rows.
+        if (std::any_of(m_pickerControls.begin(), m_pickerControls.end(),
+            [controlIndex](PickerEntry const& entry) { return entry.ControlIndex == controlIndex; }))
+        {
+            return;
+        }
+
+        auto const positions = SwitchPositionCount(*control);
+        auto const from = SwitchPositionAt(fromValue, positions);
+        auto const to = SwitchPositionAt(toValue, positions);
+
+        if (from == to)
+        {
+            return;
+        }
+
+        SendPrepared(controlIndex, m_engine.EvaluateSwitch(controlIndex, MessageTrigger::TurnsOff, from, m_sends));
+        SendPrepared(controlIndex, m_engine.EvaluateSwitch(controlIndex, MessageTrigger::TurnsOn, to, m_sends));
+
+        QueueSwitchPlan(controlIndex, from, to);
     }
 
     _Use_decl_annotations_
@@ -1437,7 +1478,7 @@ namespace glass
             controlIndex,
             m_engine.EvaluatePress(controlIndex, MessageTrigger::Changes, isOn, hit, m_sends));
 
-        RunPlan(controlIndex, isOn ? MessageTrigger::TurnsOn : MessageTrigger::TurnsOff);
+        RunPressPlan(controlIndex, isOn);
     }
 
     _Use_decl_annotations_

@@ -192,6 +192,48 @@ namespace winrt::midiglass::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to describe what learn is doing.")
     }
 
+    void EditorWindow::UpdateLearnForMessageSelection()
+    {
+        if (!m_loaded)
+        {
+            return;
+        }
+
+        try
+        {
+            auto const several = IsEditingSeveralMessages();
+            auto const wasEnabled = LearnOneToggle().IsEnabled();
+
+            // Learn writes what it hears into one row, and several picked rows leave it no way
+            // to know which.
+            if (several && m_learnMode == LearnMode::One)
+            {
+                SetLearnMode(LearnMode::Off);
+            }
+
+            LearnOneToggle().IsEnabled(!several);
+
+            auto const why = several ? resources::GetString(L"LearnPickOneAction") : winrt::hstring{};
+
+            controls::ToolTipService::SetToolTip(
+                LearnOneToggle(),
+                several ? box_value(why) : foundation::IInspectable{ nullptr });
+            xaml::Automation::AutomationProperties::SetHelpText(LearnOneToggle(), why);
+
+            // A turned off button shows no tooltip, so the reason is in the status line as well,
+            // unless a bank learn is using that line.
+            if (several && m_learnMode == LearnMode::Off)
+            {
+                LearnStatusText().Text(why);
+            }
+            else if (!wasEnabled)
+            {
+                UpdateLearnStatus();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn learn on or off for the picked actions.")
+    }
+
     _Use_decl_annotations_
     void EditorWindow::OnLearned(glass::LearnedBinding const& learned)
     {

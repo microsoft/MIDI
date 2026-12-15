@@ -10,6 +10,17 @@
 #include "App.xaml.g.h"
 #include "CommandLineOptions.h"
 
+namespace midipatchbay
+{
+    class SettingsWindowHost;
+}
+
+namespace settingskit::ui
+{
+    class CustomTab;
+    class SettingsPage;
+}
+
 namespace winrt::midipatchbay::implementation
 {
     struct App : AppT<App>
@@ -30,6 +41,34 @@ namespace winrt::midipatchbay::implementation
 
         // The app is closing. Routing lives in the library, so an editor closing loses nothing.
         static void CloseAllEditors();
+
+        // The Settings window: one for the app. Opening it again brings it forward. anchor is the
+        // window it opens over, when there is one.
+        static void OpenSettingsWindow(_In_opt_ HWND anchor) noexcept;
+        static void CloseSettingsWindow() noexcept;
+
+        // Lets go of the Settings window after it closed. Ignored unless host is the one open.
+        static void ReleaseSettingsWindow(_In_opt_ ::midipatchbay::SettingsWindowHost const* host) noexcept;
+
+        // A setting changed outside the Settings window (the library's pin button, say): Settings
+        // shows the new value. Changes nothing else.
+        static void SettingChangedElsewhere(_In_ std::wstring const& id) noexcept;
+
+        // A setting changed in the Settings window: every window that shows it follows.
+        static void ApplySettingChangeEverywhere(_In_ std::wstring const& id) noexcept;
+
+        // A title bar's pin was clicked. It's the Always on top setting, so every window follows
+        // and Settings shows the new value. Does nothing when the setting already matches.
+        static void AlwaysOnTopFromPin(_In_ bool pinned) noexcept;
+
+        // The keyboard shortcuts changed in Settings: every patch window takes them.
+        static void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
+
+        // The Settings window's MCP clients tab, or null for any other tab.
+        static std::shared_ptr<settingskit::ui::CustomTab> MakeMcpSettingsTab(_Inout_ settingskit::ui::SettingsPage& page);
+
+        // The app is closing: MCP clients are disconnected before any window goes.
+        static void CloseMcp() noexcept;
 
     private:
         void OnUnhandledException(

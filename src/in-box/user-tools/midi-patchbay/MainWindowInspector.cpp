@@ -8,6 +8,9 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "App.xaml.h"
+#include "PatchbaySettingsCatalog.h"
+
 #include "FontCatalog.h"
 #include "PopupBackdrop.h"
 #include "RoundedShape.h"
@@ -160,23 +163,16 @@ namespace winrt::midipatchbay::implementation
             auto* patch = CurrentPatch();
             auto const kind = m_canvas.SelectionKind();
 
+            // The details pane has its own room, so it follows the selection and says what to do
+            // when nothing is selected.
             if (patch == nullptr || kind == patchbay::CanvasSelectionKind::None)
             {
                 m_inspectorOpen = false;
-                SetInspectorVisible(false);
-                return;
-            }
-
-            // Pressing, dragging or right-clicking a node selects it but doesn't open the
-            // inspector, which would take room from the canvas and could cover the node.
-            if (!m_inspectorOpen && !m_canvas.SelectionWantsInspector())
-            {
-                SetInspectorVisible(false);
+                ShowInspectorPlaceholder();
                 return;
             }
 
             m_inspectorOpen = true;
-            SetInspectorVisible(true);
 
             // Several nodes at once: only what can be done to all of them.
             if (auto const count = m_canvas.SelectedNodeIds().size(); count > 1)
@@ -229,9 +225,24 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            SetInspectorVisible(false);
+            ShowInspectorPlaceholder();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the inspector.")
+    }
+
+    void MainWindow::ShowInspectorPlaceholder() noexcept
+    {
+        try
+        {
+            InspectorTitle().Text(resources::GetString(L"InspectorPaneTitle"));
+
+            controls::TextBlock hint{};
+            hint.Text(resources::GetString(L"InspectorEmptyText"));
+            hint.TextWrapping(xaml::TextWrapping::Wrap);
+            hint.Foreground(BrushOrNull(L"TextFillColorTertiaryBrush"));
+            InspectorContent().Children().Append(hint);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the empty details pane.")
     }
 
     void MainWindow::OpenInspector() noexcept
@@ -243,24 +254,11 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            auto const wasOpen = m_inspectorOpen;
-
             m_inspectorOpen = true;
             RefreshInspector();
 
-            if (wasOpen || !m_inspectorOpen)
-            {
-                return;
-            }
-
-            // The inspector takes its room from the canvas, which can put the node that was just
-            // clicked under it. The scroller is laid out first so it knows its new width.
-            CanvasScroller().UpdateLayout();
-
-            if (auto const& nodeId = m_canvas.SelectedNodeId(); !nodeId.empty())
-            {
-                m_canvas.BringIntoView(nodeId);
-            }
+            // Asking for the details brings their pane forward, or back if it was closed.
+            ShowDockedPane(::midipatchbay::InspectorPaneId);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open the inspector.")
     }
@@ -1083,7 +1081,7 @@ namespace winrt::midipatchbay::implementation
                         {
                             if (auto strong = weak.get())
                             {
-                                strong->ShowBlockDialogAsync(blockId);
+                                strong->OpenStepSettings(blockId);
                             }
                         });
 
@@ -1376,6 +1374,7 @@ namespace winrt::midipatchbay::implementation
                 auto const onShowAll = [weak, blockId, fill](bool all)
                     {
                         patchbay::AppSettings::Current().ShowAllFonts(all);
+                        App::SettingChangedElsewhere(patchbay::settingsids::ShowAllFonts);
 
                         auto strong = weak.get();
                         auto* current = strong == nullptr ? nullptr : strong->CurrentPatch();

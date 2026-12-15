@@ -61,11 +61,12 @@ namespace VirtualDeviceTest
         std::wstring DeviceEndpointId{ };   // empty when the service did not create the device
         std::wstring ClientEndpointId{ };   // the service creates it only once the device side opens
         std::wstring Detail{ };
+        TransportConfigTest::ServiceConfigResult Result{ };
     };
 
     // There is no command to remove a virtual device. Opening its device side and closing it again
     // is what removes it, so a device which never gets that far stays until the service restarts.
-    inline CreatedDevice CreateDevice(_In_ std::wstring const& name)
+    inline CreatedDevice CreateDevice(_In_ std::wstring const& name, _In_ std::wstring const& uniqueId)
     {
         CreatedDevice created{ };
 
@@ -74,9 +75,10 @@ namespace VirtualDeviceTest
             L"\"associationIdentifier\":\"" + TransportConfigTest::MakeGuidString() + L"\","
             L"\"name\":\"" + TransportConfigTest::EscapeJsonString(name) + L"\","
             L"\"description\":\"Service test virtual device\","
-            L"\"uniqueIdentifier\":\"" + TransportConfigTest::MakeUniqueIdString() + L"\""
+            L"\"uniqueIdentifier\":\"" + TransportConfigTest::EscapeJsonString(uniqueId) + L"\""
             L"}]}");
 
+        created.Result = result;
         created.Detail = result.Message + L" " + result.ResponseJson;
 
         if (!result.IsSuccess())
@@ -102,5 +104,10 @@ namespace VirtualDeviceTest
         created.ClientEndpointId = ClientEndpointIdFor(created.DeviceEndpointId);
 
         return created;
+    }
+
+    inline CreatedDevice CreateDevice(_In_ std::wstring const& name)
+    {
+        return CreateDevice(name, TransportConfigTest::MakeUniqueIdString());
     }
 }

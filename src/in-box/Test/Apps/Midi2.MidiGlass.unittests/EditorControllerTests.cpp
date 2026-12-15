@@ -2852,3 +2852,62 @@ void EditorControllerTests::AMessageThisVersionDoesNotKnowIsNeverChangedOrPasted
     // The row it knows can still be changed.
     VERIFY_IS_TRUE(controller.SetMessage(L"knob", 0, replacement));
 }
+
+void EditorControllerTests::SeveralRowsChangeAndComeBackTogether()
+{
+    auto const read = glass::ReadLayoutFromJson(
+        LR"({ "fileVersion": 1, "name": "T", "pageWidth": 1280, "pageHeight": 800, "devices": [ { "name": "Synth" } ],
+              "pages": [ { "id": "p", "name": "P", "controls": [
+            { "id": "button", "kind": "button", "x": 100, "y": 100, "width": 56, "height": 56,
+              "messages": [
+                { "trigger": "turnsOn", "kind": "note", "device": "Synth", "number": 60 },
+                { "trigger": "turnsOff", "kind": "note", "device": "Synth", "number": 60 },
+                { "trigger": "turnsOn", "kind": "controlChange", "device": "Synth", "number": 20 } ] } ] } ] })");
+
+    VERIFY_IS_TRUE(read.Succeeded);
+
+    glass::EditorController controller{};
+    controller.Load(read.Document);
+
+    auto const& before = controller.CurrentPage()->Controls.front().Messages;
+
+    std::vector<std::pair<size_t, glass::ControlMessage>> changes{};
+
+    for (size_t index : { size_t{ 0 }, size_t{ 1 } })
+    {
+        auto row = before[index];
+        row.ChannelIndex = 9;
+        changes.emplace_back(index, row);
+    }
+
+    VERIFY_IS_TRUE(controller.SetMessages(L"button", changes));
+
+    auto const& after = controller.CurrentPage()->Controls.front().Messages;
+
+    VERIFY_ARE_EQUAL(9, after[0].ChannelIndex);
+    VERIFY_ARE_EQUAL(9, after[1].ChannelIndex);
+    VERIFY_ARE_EQUAL(0, after[2].ChannelIndex);
+
+    // Nothing changed is no edit at all.
+    VERIFY_IS_FALSE(controller.SetMessages(L"button", changes));
+
+    // One undo puts both back.
+    VERIFY_IS_TRUE(controller.Undo());
+    VERIFY_ARE_EQUAL(0, controller.CurrentPage()->Controls.front().Messages[0].ChannelIndex);
+    VERIFY_ARE_EQUAL(0, controller.CurrentPage()->Controls.front().Messages[1].ChannelIndex);
+
+    // A row that isn't there changes nothing, not even the rows that are.
+    changes.emplace_back(size_t{ 7 }, before[0]);
+    VERIFY_IS_FALSE(controller.SetMessages(L"button", changes));
+    VERIFY_ARE_EQUAL(0, controller.CurrentPage()->Controls.front().Messages[0].ChannelIndex);
+
+    VERIFY_IS_TRUE(controller.RemoveMessages(L"button", { 2, 0 }));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, controller.CurrentPage()->Controls.front().Messages.size());
+    VERIFY_IS_TRUE(controller.CurrentPage()->Controls.front().Messages[0].Trigger == glass::MessageTrigger::TurnsOff);
+
+    VERIFY_IS_TRUE(controller.Undo());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, controller.CurrentPage()->Controls.front().Messages.size());
+
+    VERIFY_IS_FALSE(controller.RemoveMessages(L"button", { 1, 5 }));
+    VERIFY_ARE_EQUAL(size_t{ 3 }, controller.CurrentPage()->Controls.front().Messages.size());
+}

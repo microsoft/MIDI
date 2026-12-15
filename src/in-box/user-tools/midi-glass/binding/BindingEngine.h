@@ -206,6 +206,16 @@ namespace glass
             _In_ double velocity,
             _Inout_ std::span<PreparedSend> sends) const noexcept;
 
+        // A switch treated as a row of buttons. Off is the position it left and On is the one it
+        // landed on. A row for one position goes out only for that position; a row for every
+        // position goes out for each. Either way On sends the top of the row's range and Off
+        // the bottom, the way a button does, and a note row plays a note on or a note off.
+        uint32_t EvaluateSwitch(
+            _In_ size_t controlIndex,
+            _In_ MessageTrigger trigger,
+            _In_ int32_t position,
+            _Inout_ std::span<PreparedSend> sends) const noexcept;
+
         // A key on a piano keyboard. The note number comes from the key rather than from the
         // message's own number, which is the whole difference between a keyboard and a pad.
         uint32_t EvaluateNote(
@@ -370,6 +380,7 @@ namespace glass
             _In_ ValueAxis axis,
             _In_ NoteGate gate,
             _In_ bool atStartup,
+            _In_ int32_t switchPosition,
             _Inout_ std::span<PreparedSend> sends) const noexcept;
 
         // The rows and the feedback one Mackie Control function stands for.

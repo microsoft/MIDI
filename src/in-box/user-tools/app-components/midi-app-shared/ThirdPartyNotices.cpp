@@ -10,7 +10,7 @@
 #include <climits>
 #include <new>
 
-namespace midisequencer
+namespace midiapp
 {
     namespace
     {

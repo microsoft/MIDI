@@ -229,120 +229,41 @@ namespace winrt::midipatchbay::implementation
         };
     }
 
-    // The dialog edits a copy. Nothing reaches the step until Apply, so Cancel really does leave
-    // a running patch alone.
+    // Annotations and the simple steps edit in the details pane. The rest open their settings in
+    // a pane beside the patch, which edits a copy: nothing reaches the step until Apply, so a
+    // running patch is left alone.
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::ShowBlockDialogAsync(std::wstring blockId)
+    void MainWindow::OpenStepSettings(std::wstring const& blockId) noexcept
     {
-        auto strong = get_strong();
-
         try
         {
-            // One at a time: the dialog's sections are built for the step being edited, so a
-            // second request would rebuild them under the first.
-            if (!m_editingBlockId.empty())
-            {
-                co_return;
-            }
-
             auto* patch = CurrentPatch();
             auto const* block = patch == nullptr ? nullptr : patch->FindBlock(blockId);
 
             if (block == nullptr)
             {
-                co_return;
+                return;
             }
 
             // Everything an annotation has fits in the inspector.
             if (patchbay::IsAnnotation(block->Kind))
             {
                 FocusAnnotationText(blockId);
-                co_return;
+                return;
             }
 
             if (EditsInInspector(block->Kind))
             {
                 FocusStepSettings(blockId);
-                co_return;
+                return;
             }
 
-            m_editingBlockId = blockId;
-
-            auto const editingDone = wil::scope_exit([this]() { m_editingBlockId.clear(); });
-
-            // The curve editor in the inspector is let go while the dialog is open, so it is made
-            // again from the step as it is when the dialog is done, whether it was applied or not.
-            auto const inspectorAgain = wil::scope_exit([this]()
-                {
-                    if (m_editingKind == patchbay::BlockKind::ResponseCurve)
-                    {
-                        RefreshInspector();
-                    }
-                });
-
-            m_editingKind = block->Kind;
-            m_editingSettings = block->Settings;
-            m_maskActiveCondition = 0;
-            m_editingFilter = block->Settings.Filter;
-            m_editingTransform = block->Settings.Transform;
-            m_learnedLow = false;
-
-            // Captured now, so a change behind the dialog cannot move where a test note plays.
-            FindTestDestination(blockId);
-
-            PrepareTransformRows();
-            BuildBlockDialog();
-
-            BlockDialog().Title(winrt::box_value(patchbay::BlockDisplayName(*block)));
-            BlockDialogIntroText().Text(patchbay::BlockKindHint(block->Kind));
-            BlockDialog().XamlRoot(Content().XamlRoot());
-
-            FitBlockDialogToWindow();
-
-            auto const result = co_await BlockDialog().ShowAsync();
-
-            StopLearning();
-            StopCurveEditors(true);
-
-            if (result == controls::ContentDialogResult::None)
+            if (!m_closing)
             {
-                co_return;
+                OpenStepEditorAsync(blockId);
             }
-
-            // Looked up again: the step can go while the dialog is open.
-            patch = CurrentPatch();
-            auto* target = patch == nullptr ? nullptr : patch->FindBlock(blockId);
-
-            if (target == nullptr)
-            {
-                co_return;
-            }
-
-            auto settings = result == controls::ContentDialogResult::Secondary
-                ? patchbay::DefaultBlockSettings(target->Kind)
-                : EditedSettings();
-
-            // Through the file format and back, so what is kept is exactly what a saved patch
-            // reads back as.
-            settings = patchbay::BlockSettingsFromJson(target->Kind,
-                patchbay::BlockSettingsToJson(target->Kind, settings));
-
-            if (patchbay::BlockSettingsSignature(target->Kind, settings) ==
-                patchbay::BlockSettingsSignature(target->Kind, target->Settings))
-            {
-                co_return;
-            }
-
-            target->Settings = std::move(settings);
-
-            CommitChange(true);
         }
-        catch (...)
-        {
-            StopLearning();
-            StopCurveEditors(true);
-            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to edit the step.");
-        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to edit the step.")
     }
 
     ::midipatchbay::BlockSettings MainWindow::EditedSettings() noexcept

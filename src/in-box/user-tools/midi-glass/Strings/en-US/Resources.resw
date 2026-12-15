@@ -887,7 +887,13 @@
     <value>Position</value>
   </data>
   <data name="SwitchPositionEvery" xml:space="preserve">
-    <value>Every change</value>
+    <value>Every position</value>
+  </data>
+  <data name="MessageMultiSelectFormat" xml:space="preserve">
+    <value>{0} actions selected. A change goes to all of them.</value>
+  </data>
+  <data name="MessageFieldMixed" xml:space="preserve">
+    <value>Mixed</value>
   </data>
   <data name="SwitchPositionItemFormat" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -2968,7 +2974,7 @@
     <value>Add a message</value>
   </data>
   <data name="RemoveMessageButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Remove this message</value>
+      <value>Remove the selected actions</value>
   </data>
   <data name="MessageRowFormat" xml:space="preserve">
     <value>{0}  ·  {1} {2}  ·  {3}</value>
@@ -3262,6 +3268,10 @@
   </data>
   <data name="LearnBankLabel.Text" xml:space="preserve">
     <value>Learn bank</value>
+  </data>
+  <data name="LearnPickOneAction" xml:space="preserve">
+    <value>Pick one action to use Learn. Learn fills in one action at a time.</value>
+    <comment>Shown on the turned off Learn button and in the learn status line while several rows of the action list are picked.</comment>
   </data>
   <data name="LearnAcceptDevice.Content" xml:space="preserve">
     <value>Device</value>

@@ -79,6 +79,9 @@
     <ClInclude Include="virtual_midi_transport_defs.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="virtual_midi_transport_error_codes.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Midi2.VirtualMidiBidi.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -14,6 +14,7 @@
 #include "App.xaml.h"
 #include "BackgroundWork.h"
 #include "DialogColors.h"
+#include "DockManager.h"
 #include "OscText.h"
 #include "PatchLayout.h"
 #include "PatchSerializer.h"
@@ -86,11 +87,6 @@ namespace winrt::midipatchbay::implementation
 
         using patchbay::ContainsText;
         using patchbay::SameText;
-
-        bool IsKeyDown(_In_ int virtualKey) noexcept
-        {
-            return (::GetKeyState(virtualKey) & 0x8000) != 0;
-        }
 
         // A closed InfoBar keeps its place in a StackPanel, so the panel's spacing still leaves a
         // gap for each one. Collapsing the closed ones gives that room back to the canvas.
@@ -185,8 +181,9 @@ namespace winrt::midipatchbay::implementation
             }
 
             m_chrome.ApplyTheme();
-            m_chrome.ApplyAlwaysOnTop();
+
             midiapp::ColorDialogs(RootGrid());
+            ApplyHostAppearance();
 
             RebuildCanvas();
             RefreshInspector();
@@ -214,9 +211,16 @@ namespace winrt::midipatchbay::implementation
 
             m_loaded = true;
 
-            InitializeWindowChrome();
             InitializeStaticText();
-            InitializeSplitters();
+            InitializeCommands();
+            InitializeMenuBar();
+
+            // After the commands, whose registry the docking library adds its own to, and the menu
+            // bar, which it moves up into the title bar.
+            StartDocking();
+
+            InitializeWindowChrome();
+
             CollapseClosedBars(MessageBars());
 
             // The canvas only ever lives as long as this window, and is shut down before it goes.
@@ -235,7 +239,7 @@ namespace winrt::midipatchbay::implementation
                 { OnBlockDropped(kind, point, connectionId); };
             callbacks.EndpointDropped = [this](std::wstring endpointDeviceId, foundation::Point point)
                 { OnEndpointDropped(endpointDeviceId, point); };
-            callbacks.BlockActivated = [this](std::wstring blockId) { ShowBlockDialogAsync(blockId); };
+            callbacks.BlockActivated = [this](std::wstring blockId) { OpenStepSettings(blockId); };
             callbacks.ConnectionContextMenuRequested = [this](std::wstring connectionId, foundation::Point position)
                 { ShowConnectionMenu(connectionId, position); };
             callbacks.WatchMarkClicked = [this](uint32_t number)
@@ -267,25 +271,6 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
 
-            // Here rather than on the canvas, so the keys work whichever part of the window has
-            // focus. Text boxes handle their own copy and paste and never get this far.
-            RootGrid().KeyDown([weak](auto&&, input::KeyRoutedEventArgs const& args)
-                {
-                    if (auto strong = weak.get())
-                    {
-                        strong->HandleKeyDown(args);
-                    }
-                });
-
-            // An open step dialog follows the window, so making the window bigger shows more.
-            RootGrid().SizeChanged([weak](auto&&, auto&&)
-                {
-                    if (auto strong = weak.get(); strong != nullptr && !strong->m_editingBlockId.empty())
-                    {
-                        strong->FitBlockDialogToWindow();
-                    }
-                });
-
             m_libraryToken = patchbay::PatchLibrary::Current().Subscribe(
                 [weak](patchbay::LibraryChange change, std::wstring const& key)
                 {
@@ -299,7 +284,10 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        strong->FinishDocking();
                         strong->m_closing = true;
+                        strong->StopScript();
+                        strong->ShutdownCommands();
                         strong->CloseWatchWindows();
                         strong->StopLearning();
                         strong->StopControllerLearn();
@@ -327,139 +315,14 @@ namespace winrt::midipatchbay::implementation
             UpdateStatusStrip();
             UpdateCommandStates();
 
+            // A saved layout may have the memories and tags open; fill them now the canvas is ready.
+            OnLayoutChanged();
+
             // Once the panels have their sizes, so the fit uses the space there really is.
             RootGrid().UpdateLayout();
             m_canvas.FitToContent();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the editor.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::HandleKeyDown(input::KeyRoutedEventArgs const& args) noexcept
-    {
-        try
-        {
-            using winrt::Windows::System::VirtualKey;
-
-            // Anything the customer might be typing in keeps its keys.
-            auto const focused = xaml::Input::FocusManager::GetFocusedElement(Content().XamlRoot());
-
-            if (focused.try_as<controls::TextBox>() != nullptr ||
-                focused.try_as<controls::NumberBox>() != nullptr ||
-                focused.try_as<controls::AutoSuggestBox>() != nullptr ||
-                focused.try_as<controls::RichEditBox>() != nullptr)
-            {
-                return;
-            }
-
-            auto const control = IsKeyDown(VK_CONTROL);
-            auto const shift = IsKeyDown(VK_SHIFT);
-
-            auto handled = true;
-
-            switch (args.Key())
-            {
-            case VirtualKey::Delete:
-                DeleteSelection();
-                break;
-
-            case VirtualKey::Z:
-                if (!control)
-                {
-                    handled = false;
-                }
-                else if (shift)
-                {
-                    Redo();
-                }
-                else
-                {
-                    Undo();
-                }
-                break;
-
-            case VirtualKey::Y:
-                handled = control;
-                if (control)
-                {
-                    Redo();
-                }
-                break;
-
-            case VirtualKey::C:
-                handled = control;
-                if (control)
-                {
-                    CopySelection();
-                }
-                break;
-
-            case VirtualKey::X:
-                handled = control;
-                if (control)
-                {
-                    CutSelection();
-                }
-                break;
-
-            case VirtualKey::V:
-                handled = control;
-                if (control)
-                {
-                    PasteAsync();
-                }
-                break;
-
-            case VirtualKey::D:
-                handled = control;
-                if (control)
-                {
-                    DuplicateSelection();
-                }
-                break;
-
-            case VirtualKey::M:
-                handled = control;
-                if (control)
-                {
-                    WatchSelection();
-                }
-                break;
-
-            case VirtualKey::A:
-                handled = control;
-                if (control)
-                {
-                    if (auto const* patch = CurrentPatch())
-                    {
-                        std::vector<std::wstring> everything{};
-
-                        for (auto const& endpoint : patch->Endpoints)
-                        {
-                            everything.push_back(endpoint.Id);
-                        }
-
-                        for (auto const& block : patch->Blocks)
-                        {
-                            everything.push_back(block.Id);
-                        }
-
-                        m_canvas.SelectNodes(everything);
-                    }
-                }
-                break;
-
-            default:
-                handled = false;
-                break;
-            }
-
-            if (handled)
-            {
-                args.Handled(true);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to act on a key.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -478,7 +341,10 @@ namespace winrt::midipatchbay::implementation
             elements.LeftInset = TitleBarLeftInsetColumn();
             elements.RightInset = TitleBarRightInsetColumn();
 
-            m_chrome.Initialize(elements, patchbay::AppSettings::Current());
+            // The docking library draws the title bar, and keeps the window on top when it's
+            // pinned; this only colors the window.
+            LOG_IF_FAILED(m_chrome.InitializeAppearance(elements, patchbay::AppSettings::Current()));
+
             m_chrome.SetWindowIconFromResource(IDI_APPICON);
 
             // Lists, other pop-ups, and the zoom flyout take on the context menus' tinted look, so
@@ -515,6 +381,11 @@ namespace winrt::midipatchbay::implementation
 
             Title(title);
             AppTitleTextBlock().Text(title);
+
+            if (m_dockManager != nullptr && !m_closing)
+            {
+                m_dockManager->SetMainTitle(std::wstring{ title }, std::wstring{ title });
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set the window title.")
     }
@@ -526,19 +397,8 @@ namespace winrt::midipatchbay::implementation
             ZoomText().Text(resources::FormatString(L"ZoomPercentFormat", 100));
             MinimapPanel().Visibility(xaml::Visibility::Collapsed);
 
-            // Shown with the shortcut, so the keys are found by hovering.
-            auto const setTip = [](xaml::DependencyObject const& target, wchar_t const* key)
-                {
-                    controls::ToolTipService::SetToolTip(target, winrt::box_value(resources::GetString(key)));
-                };
-
-            setTip(UndoButton(), L"UndoButtonTip");
-            setTip(RedoButton(), L"RedoButtonTip");
-            setTip(CutButton(), L"CutButtonTip");
-            setTip(CopyButton(), L"CopyButtonTip");
-            setTip(PasteButton(), L"PasteButtonTip");
-            setTip(DeleteButton(), L"DeleteButtonTip");
-            setTip(LibraryButton(), L"LibraryButtonTip");
+            // The toolbar buttons with keys get their tips from RefreshCommandText.
+            controls::ToolTipService::SetToolTip(LibraryButton(), winrt::box_value(resources::GetString(L"LibraryButtonTip")));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set the static text.")
     }
@@ -549,7 +409,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        App::ActivateLibraryWindow();
+        RunCommand(L"window.library", commandkit::Source::Button);
     }
 
     // ------------------------------------------------------------------ the patch
@@ -592,7 +452,7 @@ namespace winrt::midipatchbay::implementation
                             {
                                 if (auto strong = weak.get())
                                 {
-                                    strong->Close();
+                                    strong->CloseEditor();
                                 }
                             });
                     }
@@ -612,6 +472,8 @@ namespace winrt::midipatchbay::implementation
                     UpdatePatchHeader();
                     UpdateMessages();
                     UpdateTitle();
+                    FollowPatchInStepEditor();
+                    RefreshTracePane(false);
                 }
                 break;
 
@@ -630,6 +492,7 @@ namespace winrt::midipatchbay::implementation
                 RefreshInspector();
                 UpdateMessages();
                 RebuildPalette();
+                RefreshTracePane(false);
                 break;
 
             case patchbay::LibraryChange::Activity:
@@ -710,9 +573,15 @@ namespace winrt::midipatchbay::implementation
         UpdateStatusStrip();
         UpdateCommandStates();
 
-        if (redraw && PaletteTabs().SelectedItem() == PaletteEndpointsTab())
+        // Open editors follow the patch: a deleted step's editor closes, and the trace's
+        // choices list the endpoints there are now.
+        FollowPatchInStepEditor();
+        RefreshTracePane(false);
+
+        // The endpoints list marks the ones already on the patch.
+        if (redraw)
         {
-            RebuildPalette();
+            RebuildPaletteList(true);
         }
     }
 
@@ -812,6 +681,8 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
+        FollowPatchInStepEditor();
+        RefreshTracePane(false);
     }
 
     void MainWindow::Redo() noexcept
@@ -845,6 +716,8 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
+        FollowPatchInStepEditor();
+        RefreshTracePane(false);
     }
 
     void MainWindow::UpdateCommandStates() noexcept
@@ -869,7 +742,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        Undo();
+        RunCommand(L"edit.undo", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -878,7 +751,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        Redo();
+        RunCommand(L"edit.redo", commandkit::Source::Button);
     }
 
     // ---------------------------------------------------------------- clipboard
@@ -1244,7 +1117,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        CutSelection();
+        RunCommand(L"edit.cut", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -1253,7 +1126,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        CopySelection();
+        RunCommand(L"edit.copy", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -1262,7 +1135,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        PasteAsync();
+        RunCommand(L"edit.paste", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -1271,7 +1144,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        DeleteSelection();
+        RunCommand(L"edit.delete", commandkit::Source::Button);
     }
 
     // ------------------------------------------------------------------- canvas
@@ -1500,26 +1373,21 @@ namespace winrt::midipatchbay::implementation
     // ------------------------------------------------------------------ palette
 
     _Use_decl_annotations_
-    void MainWindow::OnPaletteTabChanged(
-        controls::SelectorBar const& sender,
-        controls::SelectorBarSelectionChangedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        RebuildPalette();
-    }
-
-    _Use_decl_annotations_
     void MainWindow::OnPaletteSearchChanged(foundation::IInspectable const& sender, controls::TextChangedEventArgs const& args)
     {
-        UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        RebuildPalette();
+        RebuildPaletteList(sender == EndpointsSearchBox());
     }
 
     void MainWindow::RebuildPalette() noexcept
+    {
+        RebuildPaletteList(false);
+        RebuildPaletteList(true);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::RebuildPaletteList(bool endpoints) noexcept
     {
         try
         {
@@ -1528,12 +1396,16 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            auto const content = PaletteContent();
+            auto const showEndpoints = endpoints;
+            auto const content = showEndpoints ? EndpointsContent() : StepsContent();
             content.Children().Clear();
-            m_paletteGrids.clear();
 
-            auto const search = std::wstring{ PaletteSearchBox().Text() };
-            auto const showEndpoints = PaletteTabs().SelectedItem() == PaletteEndpointsTab();
+            if (!showEndpoints)
+            {
+                m_paletteGrids.clear();
+            }
+
+            auto const search = std::wstring{ showEndpoints ? EndpointsSearchBox().Text() : StepsSearchBox().Text() };
             auto const tertiary = patchbay::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush");
 
             auto weak = get_weak();
@@ -2298,7 +2170,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        m_canvas.AutoArrange();
+        RunCommand(L"patch.autoArrange", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -2307,6 +2179,11 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        RunCommand(L"view.zoomToFit", commandkit::Source::Button);
+    }
+
+    void MainWindow::ZoomToFit() noexcept
+    {
         try
         {
             ZoomFlyout().Hide();
@@ -2322,7 +2199,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ApplyZoom(NextZoomStep(CanvasScroller().ZoomFactor(), true));
+        RunCommand(L"view.zoomIn", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -2331,7 +2208,17 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ApplyZoom(NextZoomStep(CanvasScroller().ZoomFactor(), false));
+        RunCommand(L"view.zoomOut", commandkit::Source::Button);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::StepZoom(bool zoomIn) noexcept
+    {
+        try
+        {
+            ApplyZoom(NextZoomStep(CanvasScroller().ZoomFactor(), zoomIn));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the zoom.")
     }
 
     _Use_decl_annotations_
@@ -2420,20 +2307,16 @@ namespace winrt::midipatchbay::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnInspectorCloseClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        m_canvas.ClearSelection();
-    }
-
-    _Use_decl_annotations_
     void MainWindow::OnShowLoopClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
     {
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        RunCommand(L"patch.showLoop", commandkit::Source::Button);
+    }
+
+    void MainWindow::ShowFirstLoop() noexcept
+    {
         try
         {
             auto const& analysis = Analysis();

@@ -73,7 +73,7 @@ namespace midisequencer
             xaml::Automation::AutomationProperties::SetName(scroller, headingText);
             xaml::Automation::AutomationProperties::SetAutomationId(text, L"ApplicationAboutNoticesText");
 
-            auto const notices = LoadThirdPartyNotices(nullptr, IDR_THIRD_PARTY_NOTICES);
+            auto const notices = midiapp::LoadThirdPartyNotices(nullptr, IDR_THIRD_PARTY_NOTICES);
             if (SUCCEEDED(notices.Error))
             {
                 text.Text(notices.Text);

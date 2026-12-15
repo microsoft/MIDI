@@ -511,6 +511,13 @@ namespace glass
         bool AddMessage(_In_ std::wstring const& id);
         bool RemoveMessage(_In_ std::wstring const& id, _In_ size_t index);
         bool SetMessage(_In_ std::wstring const& id, _In_ size_t index, _In_ ControlMessage const& message);
+
+        // Several rows of one control, removed or changed together as one undo entry. Nothing
+        // changes if any index is out of range or names a row this build doesn't understand.
+        bool RemoveMessages(_In_ std::wstring const& id, _In_ std::vector<size_t> const& indexes);
+        bool SetMessages(
+            _In_ std::wstring const& id,
+            _In_ std::vector<std::pair<size_t, ControlMessage>> const& changes);
         bool SetFeedback(_In_ std::wstring const& id, _In_ FeedbackBinding const& feedback);
 
         // Where several controls send, read and set in one go. Every row that goes to a device

@@ -40,6 +40,10 @@ public:
     TEST_METHOD(TestOverlongUnicodeNameIsCutOnCharacterBoundary);
     TEST_METHOD(TestEndpointNameFromDeviceIsDecodedAsUtf8);
 
+    // unique ids
+    TEST_METHOD(TestUniqueIdWithInvalidCharactersIsHashed);
+    TEST_METHOD(TestDuplicateUniqueIdReportsErrorCode);
+
 private:
 
     MidiTest::DeviceNodeTracker m_deviceNodeTracker{};

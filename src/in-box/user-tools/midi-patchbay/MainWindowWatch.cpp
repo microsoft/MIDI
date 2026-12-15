@@ -179,7 +179,7 @@ namespace winrt::midipatchbay::implementation
             controls::MenuFlyoutItem watch{};
             watch.Text(resources::GetString(L"WatchEverythingOutMenuItem"));
             watch.Icon(MenuIcon(L"\xE7B3"));
-            watch.KeyboardAcceleratorTextOverride(resources::GetString(L"WatchShortcutText"));
+            watch.KeyboardAcceleratorTextOverride(ShortcutText(L"patch.watch"));
             watch.Click([weak = get_weak(), nodeId](auto&&, auto&&)
                 {
                     if (auto strong = weak.get())
@@ -222,7 +222,7 @@ namespace winrt::midipatchbay::implementation
             controls::MenuFlyoutItem watch{};
             watch.Text(resources::GetString(L"WatchMessagesMenuItem"));
             watch.Icon(MenuIcon(L"\xE7B3"));
-            watch.KeyboardAcceleratorTextOverride(resources::GetString(L"WatchShortcutText"));
+            watch.KeyboardAcceleratorTextOverride(ShortcutText(L"patch.watch"));
             watch.Click([weak, connectionId](auto&&, auto&&)
                 {
                     if (auto strong = weak.get())
@@ -274,7 +274,7 @@ namespace winrt::midipatchbay::implementation
             controls::MenuFlyoutItem remove{};
             remove.Text(resources::GetString(L"ActionRemoveConnection"));
             remove.Icon(MenuIcon(L"\xE74D"));
-            remove.KeyboardAcceleratorTextOverride(resources::GetString(L"WatchRemoveShortcutText"));
+            remove.KeyboardAcceleratorTextOverride(ShortcutText(L"edit.delete"));
             remove.Click([weak, connectionId](auto&&, auto&&)
                 {
                     if (auto strong = weak.get())
