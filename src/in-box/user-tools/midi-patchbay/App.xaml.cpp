@@ -13,6 +13,7 @@
 
 #include "AppSettings.h"
 #include "PatchbayMcpHost.h"
+#include "PatchLibrary.h"
 #include "PatchbaySettingsCatalog.h"
 #include "SettingsWindowHost.h"
 #include <AppResources.h>
@@ -39,7 +40,7 @@ namespace winrt::midipatchbay::implementation
         // land exactly on top of the first and look like nothing happened.
         constexpr int32_t EditorCascadeStep = 28;
 
-        // The patch window the customer used last. An MCP client that connects acts on it.
+        // The patch window the customer used last. An MCP client's question shows over it.
         winrt::weak_ref<MainWindow>& g_lastActiveEditor = *new winrt::weak_ref<MainWindow>{};
 
         // MCP access, for the whole app. Never destroyed, for the same reason as the Settings
@@ -68,24 +69,75 @@ namespace winrt::midipatchbay::implementation
             return nullptr;
         }
 
+        // The open window on a patch, if it isn't closing.
+        winrt::com_ptr<MainWindow> EditorForPatch(_In_ std::wstring const& patchKey)
+        {
+            for (auto const& window : g_editorWindows)
+            {
+                auto* const editor = winrt::get_self<MainWindow>(window);
+
+                if (editor != nullptr && !editor->IsClosing() && editor->PatchKey() == patchKey)
+                {
+                    winrt::com_ptr<MainWindow> strong{};
+                    strong.copy_from(editor);
+                    return strong;
+                }
+            }
+
+            return nullptr;
+        }
+
         void StartMcp()
         {
             ::midipatchbay::PatchbayMcpHost::Callbacks callbacks{};
-            callbacks.editorForConnection = [] { return EditorForMcp(); };
 
-            // Over the patch window used last, or the library when no patch is open.
+            callbacks.listPatches = []
+                {
+                    auto& library = ::midipatchbay::PatchLibrary::Current();
+                    std::vector<::midipatchbay::automation::PatchListing> patches{};
+
+                    for (auto const* patch : library.Patches())
+                    {
+                        if (patch != nullptr)
+                        {
+                            patches.push_back({ patch->SessionKey, patch->Name,
+                                EditorForPatch(patch->SessionKey) != nullptr, library.IsRouting(patch->SessionKey) });
+                        }
+                    }
+
+                    return patches;
+                };
+
+            callbacks.openPatch = [](std::wstring const& patchKey)
+                {
+                    if (patchKey.empty() || ::midipatchbay::PatchLibrary::Current().Find(patchKey) == nullptr)
+                    {
+                        return false;
+                    }
+
+                    App::OpenEditorWindow(patchKey);
+                    return EditorForPatch(patchKey) != nullptr;
+                };
+
+            callbacks.findEditor = [](std::wstring const& patchKey) { return EditorForPatch(patchKey); };
+
+            // Over the patch window used last, or the library when no patch is open. Either is
+            // brought forward first, out of the notification area or from minimized, so the
+            // customer sees the question.
             callbacks.promptRoot = []() -> xaml::XamlRoot
                 {
                     if (auto const editor = EditorForMcp())
                     {
                         if (auto const root = editor->AutomationDialogRoot())
                         {
+                            editor->BringForward();
                             return root;
                         }
                     }
 
                     if (g_libraryWindow != nullptr && g_libraryWindow.Content() != nullptr)
                     {
+                        winrt::get_self<LibraryWindow>(g_libraryWindow)->BringForward();
                         return g_libraryWindow.Content().XamlRoot();
                     }
 
@@ -172,12 +224,6 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto const closed = weak.get())
                     {
-                        // MCP clients using this window are let go first.
-                        if (auto const mcp = g_mcp)
-                        {
-                            mcp->EditorClosing(winrt::get_self<MainWindow>(closed));
-                        }
-
                         g_editorWindows.erase(
                             std::remove(g_editorWindows.begin(), g_editorWindows.end(), closed),
                             g_editorWindows.end());

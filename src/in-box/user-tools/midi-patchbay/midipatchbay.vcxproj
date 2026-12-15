@@ -157,6 +157,7 @@
     <ClInclude Include="PatchbayDocking.h" />
     <ClInclude Include="PatchbaySettingsCatalog.h" />
     <ClInclude Include="PatchbayAutomation.h" />
+    <ClInclude Include="PatchbayMcpTools.h" />
     <ClInclude Include="PatchbayMcpHost.h" />
     <ClInclude Include="SettingsWindowHost.h" />
     <ClInclude Include="DialogParts.h" />
@@ -454,6 +455,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PatchbayAutomation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PatchbayMcpTools.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PatchbayMcpHost.cpp" />

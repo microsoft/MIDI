@@ -158,6 +158,9 @@ namespace winrt::midipatchbay::implementation
         xaml::XamlRoot AutomationDialogRoot() noexcept;
         xaml::ElementTheme AutomationDialogTheme() noexcept;
 
+        // Restores the window if it's minimized, and activates it, so a question can be seen.
+        void BringForward() noexcept;
+
     private:
         // ---- startup and chrome, in MainWindow.xaml.cpp ----
         void InitializeWindowChrome() noexcept;

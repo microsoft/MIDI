@@ -25,4 +25,6 @@ public:
     TEST_METHOD(McpLeavesTypingAndDialogsAlone);
     TEST_METHOD(ARequestForAnotherPatchIsRefused);
     TEST_METHOD(InspectionReadsTheOpenPatch);
+    TEST_METHOD(McpToolsNameThePatchTheyActOn);
+    TEST_METHOD(McpToolsListAndOpenPatches);
 };

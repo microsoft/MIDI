@@ -538,17 +538,17 @@ Your keys are saved for your Windows account, and every open patch window picks 
 
 **Assistance** > **MCP clients** lets an AI app on your PC work with your patches, using the Model Context Protocol (MCP). It's off until you turn it on here.
 
-When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs next to Windows MIDI Patchbay. The page shows the command to put in the AI app's settings. The first time an app connects, Windows MIDI Patchbay asks whether to let it in. You can clear one saved approval, or all of them, on the same page. Only apps running as you on this PC can connect.
+When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs next to Windows MIDI Patchbay. The page shows the command to put in the AI app's settings. The first time an app connects, Windows MIDI Patchbay asks whether to let it in. If the app is minimized or in the notification area, its window comes forward so you can see the question. You can clear one saved approval, or all of them, on the same page. Only apps running as you on this PC can connect.
 
 An MCP client can do much less than you can:
 
-- It works on the patch window you used last before it connected, and stays with that window. To work on a different patch, switch to its window and have the AI app reconnect. Closing the patch window disconnects the app.
+- It can list your patches, and open one. Each patch has an id, which the app uses to say which patch a command is for, so one AI app can work on several patches. The ids change each time Windows MIDI Patchbay starts.
+- A patch's commands only run while its window is open. A minimized window counts as open.
 - It can read a summary of the patch: its name, how many endpoints, steps and links it has, and whether it's routing.
 - It can only make changes you can undo: **Undo**, **Redo**, **Duplicate**, **Auto arrange** and **Wait for send complete**.
 - **Assistance** > **MCP commands** has a switch for each command an MCP client may run. At first it can read the patch summary and make the changes above, but not move the view. Turn a switch off to stop it running that command, or turn on a view command such as **Zoom to fit** to let it.
-- It can't open or delete patches, turn routing on or off, change your settings, or read or write files.
+- It can't create or delete patches, turn routing on or off, change your settings, or read or write files.
 - It can't make a change while you're typing in a box or a dialog box is open in that patch window. It's told why, and it can try again.
-- If no patch window is open when it connects, it can't do anything until you open one and it reconnects.
 
 If the patch is routing, a change it makes, including **Undo**, changes the routes right away, the same as when you make it yourself.
 

@@ -145,6 +145,25 @@ namespace winrt::midipatchbay::implementation
         }
     }
 
+    void MainWindow::BringForward() noexcept
+    {
+        try
+        {
+            if (m_closing)
+            {
+                return;
+            }
+
+            if (auto const handle = m_chrome.WindowHandle(); handle != nullptr && ::IsIconic(handle))
+            {
+                ::ShowWindow(handle, SW_RESTORE);
+            }
+
+            Activate();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring the patch window forward.")
+    }
+
     xaml::XamlRoot MainWindow::AutomationDialogRoot() noexcept
     {
         try

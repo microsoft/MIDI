@@ -9,6 +9,7 @@
 
 #include "PatchbayAutomation.h"
 #include "PatchbayCommands.h"
+#include "PatchbayMcpTools.h"
 
 #include <set>
 
@@ -246,4 +247,158 @@ void PatchbayAutomationTests::InspectionReadsTheOpenPatch()
 
     snapshot.Target.clear();
     VERIFY_ARE_EQUAL(std::wstring{ L"CommandWhyNotNoPatch" }, registry.WhyNot(InspectCommandId));
+}
+
+namespace
+{
+    // One patch window, "patch-1", whose commands note that they ran.
+    struct FakeWindow
+    {
+        commandkit::CommandRegistry Commands;
+        std::vector<std::wstring> Ran;
+        WindowActivity Now{};
+
+        FakeWindow()
+        {
+            midipatchbay::commands::RegisterCommands(
+                Commands,
+                [](std::wstring const& key) { return key; },
+                [this](midipatchbay::commands::CommandSpec const& spec)
+                {
+                    midipatchbay::commands::CommandAction action{};
+                    action.Run = [this, id = std::wstring{ spec.Id }]() { Ran.push_back(id); };
+                    return action;
+                });
+        }
+    };
+
+    McpApp MakeApp(FakeWindow& window, std::vector<std::wstring>& opened, bool& open)
+    {
+        McpApp app{};
+        app.List = [&open]
+            {
+                return std::vector<PatchListing>{ { L"patch-1", L"Drums", open, true }, { L"patch-2", L"Keys", false, false } };
+            };
+        app.Open = [&opened, &open](std::wstring const& id)
+            {
+                if (id != L"patch-1" && id != L"patch-2")
+                {
+                    return false;
+                }
+
+                opened.push_back(id);
+                open = open || id == L"patch-1";
+                return true;
+            };
+        app.Find = [&window, &open](std::wstring const& id) -> std::optional<McpPatchWindow>
+            {
+                if (id != L"patch-1" || !open)
+                {
+                    return std::nullopt;
+                }
+
+                return McpPatchWindow{ &window.Commands, [&window] { return window.Now; }, nullptr };
+            };
+        app.Permitted = Defaults(Requester::Mcp);
+        app.Text = Key;
+        return app;
+    }
+
+    std::shared_ptr<commandkit::RequestRun> Request(
+        commandkit::CommandRegistry& tools,
+        std::wstring const& command,
+        commandkit::Record args)
+    {
+        commandkit::Request request;
+        request.target = McpAppTarget;
+        request.steps.push_back({ command, std::move(args) });
+        return commandkit::RequestRun::Start(tools, request, MakeMcpAppPolicy(Defaults(Requester::Mcp), Key), commandkit::Source::Api);
+    }
+}
+
+void PatchbayAutomationTests::McpToolsNameThePatchTheyActOn()
+{
+    FakeWindow window;
+    std::vector<std::wstring> opened;
+    bool open{ true };
+    commandkit::CommandRegistry tools;
+    VERIFY_IS_TRUE(RegisterMcpTools(tools, MakeApp(window, opened, open)).empty());
+
+    // Every command a client may be let run takes the patch it acts on.
+    for (auto const id : PermissionCommands())
+    {
+        auto const* info = tools.Find(std::wstring{ id });
+        VERIFY_IS_NOT_NULL(info);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, info->params.size());
+        VERIFY_ARE_EQUAL(std::wstring{ PatchIdParam }, info->params.front().name);
+    }
+
+    auto run = Request(tools, L"edit.undo", { { PatchIdParam, L"patch-1" } });
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_IS_TRUE(window.Ran == std::vector<std::wstring>{ L"edit.undo" });
+
+    // A patch with no window open, and a patch that isn't there.
+    run = Request(tools, L"edit.undo", { { PatchIdParam, L"patch-2" } });
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpPatchNotOpen" }, run->Error().message);
+    run = Request(tools, L"edit.undo", {});
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
+
+    // The window is busy: edits wait, reading doesn't.
+    window.Now.DialogOpen = true;
+    run = Request(tools, L"patch.autoArrange", { { PatchIdParam, L"patch-1" } });
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpDialogOpen" }, run->Error().message);
+    window.Now = WindowActivity{ .Typing = true };
+    run = Request(tools, L"patch.autoArrange", { { PatchIdParam, L"patch-1" } });
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpTypingHasFocus" }, run->Error().message);
+    VERIFY_IS_TRUE(window.Ran.size() == 1);
+
+    // A view command is off for MCP clients until the customer turns it on.
+    window.Now = WindowActivity{};
+    run = Request(tools, L"view.zoomIn", { { PatchIdParam, L"patch-1" } });
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
+    VERIFY_IS_TRUE(window.Ran.size() == 1);
+
+    // Only the app is a target now.
+    commandkit::Request other;
+    other.target = L"patch-1";
+    other.steps.push_back({ L"edit.undo", { { PatchIdParam, L"patch-1" } } });
+    run = commandkit::RequestRun::Start(tools, other, MakeMcpAppPolicy(Defaults(Requester::Mcp), Key), commandkit::Source::Api);
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
+    VERIFY_IS_TRUE(window.Ran.size() == 1);
+}
+
+void PatchbayAutomationTests::McpToolsListAndOpenPatches()
+{
+    FakeWindow window;
+    std::vector<std::wstring> opened;
+    bool open{ false };
+    commandkit::CommandRegistry tools;
+    VERIFY_IS_TRUE(RegisterMcpTools(tools, MakeApp(window, opened, open)).empty());
+
+    auto run = Request(tools, ListPatchesCommandId, {});
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    auto const& patches = run->Steps().front().result.AsList();
+    VERIFY_ARE_EQUAL(size_t{ 2 }, patches.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"patch-1" }, patches[0].Field(L"patchId").AsText());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Drums" }, patches[0].Field(L"name").AsText());
+    VERIFY_IS_FALSE(patches[0].Field(L"open").AsBool());
+    VERIFY_IS_TRUE(patches[0].Field(L"routing").AsBool());
+
+    // Closed until it's opened.
+    run = Request(tools, L"edit.redo", { { PatchIdParam, L"patch-1" } });
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpPatchNotOpen" }, run->Error().message);
+
+    run = Request(tools, OpenPatchCommandId, { { PatchIdParam, L"patch-1" } });
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_IS_TRUE(opened == std::vector<std::wstring>{ L"patch-1" });
+
+    run = Request(tools, L"edit.redo", { { PatchIdParam, L"patch-1" } });
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_IS_TRUE(window.Ran == std::vector<std::wstring>{ L"edit.redo" });
+
+    run = Request(tools, OpenPatchCommandId, { { PatchIdParam, L"patch-9" } });
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpPatchNotFound" }, run->Error().message);
 }

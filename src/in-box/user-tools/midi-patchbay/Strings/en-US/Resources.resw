@@ -7139,6 +7139,29 @@
   <data name="McpCommandNotSupported" xml:space="preserve">
     <value>This command isn&apos;t available through MCP. Only patch inspection, view commands and edits that support undo can be turned on.</value>
   </data>
+  <data name="CommandNameListPatches" xml:space="preserve">
+    <value>List patches</value>
+    <comment>A command for MCP clients: lists every patch, with its id.</comment>
+  </data>
+  <data name="CommandDescriptionListPatches" xml:space="preserve">
+    <value>Lists every patch in the Library, with the id that other commands take, its name, and whether it&apos;s open and routing.</value>
+  </data>
+  <data name="CommandNameOpenPatch" xml:space="preserve">
+    <value>Open patch</value>
+    <comment>A command for MCP clients: opens a patch&apos;s window.</comment>
+  </data>
+  <data name="CommandDescriptionOpenPatch" xml:space="preserve">
+    <value>Opens the patch&apos;s window, or brings it forward if it&apos;s already open. A patch&apos;s commands only run while its window is open.</value>
+  </data>
+  <data name="McpPatchIdPrompt" xml:space="preserve">
+    <value>Which patch, by the id List patches gives</value>
+  </data>
+  <data name="McpPatchNotFound" xml:space="preserve">
+    <value>There&apos;s no patch with that id. Run List patches to get the ids, which change each time the app starts.</value>
+  </data>
+  <data name="McpPatchNotOpen" xml:space="preserve">
+    <value>That patch isn&apos;t open. Open it first with Open patch.</value>
+  </data>
   <data name="McpCommandNotPermitted" xml:space="preserve">
     <value>MCP clients aren&apos;t allowed to run this command. You can turn it on in Settings, under Assistance &gt; MCP commands.</value>
   </data>
