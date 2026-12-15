@@ -345,6 +345,7 @@
     <ClCompile Include="EditorRemoteControl.cpp" />
     <ClCompile Include="RuntimeWindowRemote.cpp" />
     <ClCompile Include="EditorPadGrids.cpp" />
+    <ClCompile Include="EditorMessageSelection.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\DocumentHandoff.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\NamedChoice.cpp" />

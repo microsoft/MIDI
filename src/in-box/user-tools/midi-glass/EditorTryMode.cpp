@@ -577,6 +577,14 @@ namespace winrt::midiglass::implementation
                     }
                 };
 
+            m_input.SwitchMoved = [weak](size_t itemIndex, double fromValue, double toValue)
+                {
+                    if (auto strong = weak.get(); strong != nullptr && strong->m_tryMode && strong->m_player != nullptr)
+                    {
+                        strong->m_player->SwitchMoved(strong->m_renderer.ControlIndexOf(itemIndex), fromValue, toValue);
+                    }
+                };
+
             m_input.Snap = [weak](size_t itemIndex, double position) -> double
                 {
                     auto strong = weak.get();

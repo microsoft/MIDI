@@ -172,6 +172,10 @@ namespace glass
 
         void ValueChanged(_In_ uint32_t controlIndex, _In_ double value, _In_ bool isFinal);
 
+        // A switch moved from one position to another. Its Off rows go out for the position it
+        // left, then its On rows for the one it landed on. Value change rows are ValueChanged's.
+        void SwitchMoved(_In_ uint32_t controlIndex, _In_ double fromValue, _In_ double toValue) noexcept;
+
         // The other axis of a two axis control. Throttled on its own, because a pad dragged in
         // a circle is two streams of values and limiting them together would halve both.
         void ValueYChanged(_In_ uint32_t controlIndex, _In_ double value, _In_ bool isFinal);

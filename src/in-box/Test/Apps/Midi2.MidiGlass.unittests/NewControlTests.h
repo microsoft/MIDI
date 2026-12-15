@@ -98,6 +98,7 @@ public:
     TEST_METHOD(ANewWheelIsAPitchWheel);
     TEST_METHOD(ASwitchPicksThePositionUnderTheFinger);
     TEST_METHOD(ASwitchSendsOnlyTheRowForItsPosition);
+    TEST_METHOD(ASwitchTurnsOffWhereItWasAndOnWhereItLands);
     TEST_METHOD(ASwitchSurvivesSavingAndLoading);
 
     // The step sequencer.

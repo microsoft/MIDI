@@ -662,7 +662,7 @@ namespace glass
         ValueAxis axis,
         std::span<PreparedSend> sends) const noexcept
     {
-        return EvaluateRows(controlIndex, trigger, value, axis, NoteGate::FromValue, false, sends);
+        return EvaluateRows(controlIndex, trigger, value, axis, NoteGate::FromValue, false, -1, sends);
     }
 
     _Use_decl_annotations_
@@ -680,6 +680,32 @@ namespace glass
             ValueAxis::X,
             isOn ? NoteGate::On : NoteGate::Off,
             false,
+            -1,
+            sends);
+    }
+
+    _Use_decl_annotations_
+    uint32_t BindingEngine::EvaluateSwitch(
+        size_t controlIndex,
+        MessageTrigger trigger,
+        int32_t position,
+        std::span<PreparedSend> sends) const noexcept
+    {
+        if (position < 0 || (trigger != MessageTrigger::TurnsOn && trigger != MessageTrigger::TurnsOff))
+        {
+            return 0;
+        }
+
+        auto const isOn = trigger == MessageTrigger::TurnsOn;
+
+        return EvaluateRows(
+            controlIndex,
+            trigger,
+            isOn ? 1.0 : 0.0,
+            ValueAxis::X,
+            isOn ? NoteGate::On : NoteGate::Off,
+            false,
+            position,
             sends);
     }
 
@@ -691,6 +717,7 @@ namespace glass
         ValueAxis axis,
         NoteGate gate,
         bool atStartup,
+        int32_t switchPosition,
         std::span<PreparedSend> sends) const noexcept
     {
         if (controlIndex >= m_controls.size() || sends.empty())
@@ -723,18 +750,22 @@ namespace glass
             }
 
             // A row for one position of a switch goes out only when the switch lands there, and
-            // then it sends its maximum, the way a button sends its on value.
+            // then it sends its maximum, the way a button sends its on value. Told which position
+            // it left, an Off row sends its minimum instead.
             auto rowValue = value;
 
             if (message.Position >= 0)
             {
-                if (control.SwitchPositions < MinimumSwitchPositions ||
-                    SwitchPositionAt(value, control.SwitchPositions) != message.Position)
+                auto const at = switchPosition >= 0
+                    ? switchPosition
+                    : SwitchPositionAt(value, control.SwitchPositions);
+
+                if (control.SwitchPositions < MinimumSwitchPositions || at != message.Position)
                 {
                     continue;
                 }
 
-                rowValue = 1.0;
+                rowValue = gate == NoteGate::Off ? 0.0 : 1.0;
             }
 
             if (message.DestinationIndex < 0 ||
@@ -1179,7 +1210,7 @@ namespace glass
             }
 
             written += EvaluateRows(index, MessageTrigger::Changes, control.DefaultValue, ValueAxis::X,
-                NoteGate::FromValue, true, sends.subspan(written));
+                NoteGate::FromValue, true, -1, sends.subspan(written));
         }
 
         return written;

@@ -729,6 +729,7 @@ The message kinds are `note`, `controlChange`, `programChange`, `pitchBend`, `ch
 
 - A `changes` row is sent whenever the control moves, at the control's position between `minimum` and `maximum`. On a button, a toggle, or a pad, it sends the maximum when the control turns on and the minimum when it turns off.
 - A `turnsOn` row is sent when a button, toggle, or pad turns on, and sends its `maximum`. A `turnsOff` row is sent when it turns off, and sends its `minimum`.
+- A switch sends only when it lands on a different position. Moving a finger around inside one position, or tapping the position that's already picked, sends nothing. Its `changes` rows go out at the new position. It also treats its positions like a row of buttons: the position it left gets its `turnsOff` rows, at their `minimum`, and then the position it landed on gets its `turnsOn` rows, at their `maximum`. A `turnsOn` or `turnsOff` row with a `position` belongs to that position only; one without a `position` goes out for every position.
 - A `touched` row is sent when a finger first touches the control, and sends its `maximum`. A `released` row is sent when the finger lets go, and sends its `minimum`.
 - A toggle flips when the finger goes down. So its first press sends `turnsOn` and `touched`, the next press sends `turnsOff` and `touched`, and every time the finger lets go it sends `released`. On a button or a pad, `turnsOff` and `released` both happen when the finger lets go.
 - There's no trigger for a long press or a double press. Don't write one.

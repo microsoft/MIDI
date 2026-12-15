@@ -120,10 +120,17 @@ namespace glass
             _In_ LayoutDocument const& document,
             _In_ std::vector<PreparedDestination> const& destinations) noexcept;
 
-        // Null when this control does nothing for this trigger, which is the common case.
+        // Null when this control does nothing for this trigger, which is the common case. On a
+        // switch, rows for one position are not in here: they are in FindForPosition.
         ActionPlan const* Find(
             _In_ size_t controlIndex,
             _In_ MessageTrigger trigger) const noexcept;
+
+        // The rows of a switch that go out only at one position, for this trigger.
+        ActionPlan const* FindForPosition(
+            _In_ size_t controlIndex,
+            _In_ MessageTrigger trigger,
+            _In_ int32_t position) const noexcept;
 
         // The shortest a looping plan may take to come round again, so a plan with no waits in
         // it cannot spin the clock thread.
@@ -136,8 +143,19 @@ namespace glass
     private:
         static constexpr size_t TriggerCount = 5;
 
+        struct PositionPlan
+        {
+            size_t ControlIndex{ 0 };
+            MessageTrigger Trigger{ MessageTrigger::Changes };
+            int32_t Position{ -1 };
+            size_t PlanIndex{ 0 };
+        };
+
         // control index * TriggerCount + trigger, holding an index into m_plans or -1.
         std::vector<int32_t> m_index{};
         std::vector<ActionPlan> m_plans{};
+
+        // Few, and only on switches, so a straight search is the right lookup.
+        std::vector<PositionPlan> m_positionPlans{};
     };
 }

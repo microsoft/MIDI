@@ -1385,6 +1385,105 @@ namespace glass
     }
 
     _Use_decl_annotations_
+    bool EditorController::RemoveMessages(std::wstring const& id, std::vector<size_t> const& indexes)
+    {
+        auto* const control = MutableControl(id);
+
+        if (control == nullptr || indexes.empty())
+        {
+            return false;
+        }
+
+        auto sorted = indexes;
+        std::sort(sorted.begin(), sorted.end());
+        sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
+
+        // All or nothing, so one undo puts back exactly what was there.
+        for (auto const index : sorted)
+        {
+            if (index >= control->Messages.size() || control->Messages[index].Kind == MessageKind::Unrecognized)
+            {
+                return false;
+            }
+        }
+
+        for (auto index = sorted.rbegin(); index != sorted.rend(); ++index)
+        {
+            control->Messages.erase(control->Messages.begin() + static_cast<ptrdiff_t>(*index));
+        }
+
+        Commit(EditNames::Messages);
+
+        return true;
+    }
+
+    _Use_decl_annotations_
+    bool EditorController::SetMessages(
+        std::wstring const& id,
+        std::vector<std::pair<size_t, ControlMessage>> const& changes)
+    {
+        auto* const control = MutableControl(id);
+
+        if (control == nullptr || changes.empty())
+        {
+            return false;
+        }
+
+        for (auto const& [index, message] : changes)
+        {
+            if (index >= control->Messages.size() ||
+                control->Messages[index].Kind == MessageKind::Unrecognized ||
+                message.SystemExclusive.size() > MaximumSystemExclusiveBytes)
+            {
+                return false;
+            }
+        }
+
+        std::wstring key{ L"messages:" + id };
+        auto changed = false;
+
+        for (auto const& change : changes)
+        {
+            key += L":" + std::to_wstring(change.first);
+        }
+
+        for (auto const& [index, message] : changes)
+        {
+            if (SameMessage(control->Messages[index], message))
+            {
+                continue;
+            }
+
+            auto updated = message;
+            updated.Unknown = control->Messages[index].Unknown;
+
+            if (updated.DeviceName != control->Messages[index].DeviceName)
+            {
+                ConvertRow(
+                    updated,
+                    control->Kind,
+                    m_document.ProtocolOf(control->Messages[index].DeviceName),
+                    m_document.ProtocolOf(updated.DeviceName));
+            }
+
+            control->Messages[index] = std::move(updated);
+            changed = true;
+        }
+
+        if (!changed)
+        {
+            return false;
+        }
+
+        SpringForTurns(*control);
+
+        // Typing a number into the box for several rows is one edit, not one per keystroke.
+        CommitCoalesced(EditNames::Messages, key);
+
+        return true;
+    }
+
+    _Use_decl_annotations_
     bool EditorController::SetMessage(std::wstring const& id, size_t index, ControlMessage const& message)
     {
         auto* const control = MutableControl(id);

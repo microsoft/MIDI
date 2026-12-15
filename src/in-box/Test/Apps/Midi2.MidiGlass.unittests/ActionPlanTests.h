@@ -32,6 +32,7 @@ public:
     TEST_METHOD(AChannelVoiceMessageMakesNoPlan);
     TEST_METHOD(ASystemExclusiveMessageMakesAPlan);
     TEST_METHOD(APlanIsFoundByItsOwnTrigger);
+    TEST_METHOD(ASwitchKeepsARowForOnePositionToThatPosition);
     TEST_METHOD(ARawMessageTravelsThroughUntouched);
     TEST_METHOD(AMessageNamingAMissingDeviceKeepsItsPlace);
 

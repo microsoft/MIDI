@@ -1221,6 +1221,7 @@ namespace winrt::midiglass::implementation
             if (control == nullptr)
             {
                 m_messageIndex = -1;
+                ShowMessageSelectionNote();
                 RefreshMessageFields();
                 return;
             }
@@ -1329,11 +1330,11 @@ namespace winrt::midiglass::implementation
                     m_messageIndex = 0;
                 }
 
-                MessageList().SelectedIndex(m_messageIndex);
-                MessageList().ScrollIntoView(MessageList().SelectedItem());
+                RestoreMessageSelection();
             }
 
             RemoveMessageButton().IsEnabled(m_messageIndex >= 0);
+            ShowMessageSelectionNote();
 
             RefreshMessageFields();
         }
@@ -1461,6 +1462,7 @@ namespace winrt::midiglass::implementation
             AttributeDataBox().Text(winrt::hstring{ glass::FormatHexNumber(message.AttributeData, 4) });
 
             RefreshMessageKindFields(*control);
+            ShowMixedMessageFields(*control);
 
             m_updatingInspector = previous;
         }
@@ -1908,7 +1910,7 @@ namespace winrt::midiglass::implementation
         // A row sent when the control lands on something sends the top of its range, and one
         // sent when it lets go sends the bottom. One that follows the control sends both.
         auto const landsOn =
-            message.Position >= 0 ||
+            (message.Position >= 0 && message.Trigger != glass::MessageTrigger::TurnsOff) ||
             message.Trigger == glass::MessageTrigger::TurnsOn ||
             message.Trigger == glass::MessageTrigger::Touched;
 
@@ -2748,9 +2750,10 @@ namespace winrt::midiglass::implementation
             return;
         }
 
-        m_messageIndex = MessageList().SelectedIndex();
+        ReadMessageSelection();
 
         RemoveMessageButton().IsEnabled(m_messageIndex >= 0);
+        ShowMessageSelectionNote();
 
         RefreshMessageFields();
     }
@@ -2766,6 +2769,7 @@ namespace winrt::midiglass::implementation
         if (control != nullptr && m_editor.AddMessage(control->Id))
         {
             m_messageIndex = static_cast<int32_t>(SingleSelectedControl()->Messages.size()) - 1;
+            ForgetMessageSelection();
 
             RefreshMessageList();
             MarkChanged();
@@ -2779,11 +2783,15 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(args);
 
         auto const* const control = SingleSelectedControl();
+        auto const indexes = SelectedMessageIndexes();
 
-        if (control != nullptr && m_messageIndex >= 0 &&
-            m_editor.RemoveMessage(control->Id, static_cast<size_t>(m_messageIndex)))
+        if (control != nullptr && !indexes.empty() &&
+            (indexes.size() == 1
+                ? m_editor.RemoveMessage(control->Id, indexes.front())
+                : m_editor.RemoveMessages(control->Id, indexes)))
         {
             m_messageIndex = -1;
+            ForgetMessageSelection();
 
             RefreshMessageList();
             MarkChanged();
@@ -2795,7 +2803,6 @@ namespace winrt::midiglass::implementation
         foundation::IInspectable const& sender,
         controls::SelectionChangedEventArgs const& args)
     {
-        UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
         if (m_updatingInspector)
@@ -2882,6 +2889,12 @@ namespace winrt::midiglass::implementation
             auto const id = control->Id;
             auto const index = static_cast<size_t>(m_messageIndex);
 
+            if (IsEditingSeveralMessages())
+            {
+                ApplyMessageFieldToSelection(sender, message);
+                return;
+            }
+
             if (m_editor.SetMessage(id, index, message))
             {
                 RefreshMessageList();
@@ -2917,6 +2930,14 @@ namespace winrt::midiglass::implementation
 
         if (!std::isfinite(value))
         {
+            return;
+        }
+
+        if (IsEditingSeveralMessages())
+        {
+            auto const number = static_cast<uint32_t>(std::clamp(std::lround(value), 0L, 127L));
+
+            EditSelectedMessages([number](glass::ControlMessage& m) { m.Number = number; return true; }, true);
             return;
         }
 
@@ -2959,6 +2980,12 @@ namespace winrt::midiglass::implementation
 
         if (!std::isfinite(shown))
         {
+            return;
+        }
+
+        if (IsEditingSeveralMessages())
+        {
+            SetSelectedMessageValues(shown, sender == MessageSecondValueBox());
             return;
         }
 
@@ -3011,6 +3038,27 @@ namespace winrt::midiglass::implementation
 
             if (!std::isfinite(bank) || !std::isfinite(index))
             {
+                return;
+            }
+
+            if (IsEditingSeveralMessages())
+            {
+                auto const number = glass::ControllerNumber(
+                    static_cast<uint32_t>(std::clamp(std::lround(bank), 0L, 127L)),
+                    static_cast<uint32_t>(std::clamp(std::lround(index), 0L, 127L)));
+
+                // Only rows that take a bank and an index have one to set.
+                EditSelectedMessages([number](glass::ControlMessage& m)
+                    {
+                        if (!glass::HasBankAndIndex(m.Kind))
+                        {
+                            return false;
+                        }
+
+                        m.Number = number;
+                        return true;
+                    }, true);
+
                 return;
             }
 
@@ -3067,6 +3115,24 @@ namespace winrt::midiglass::implementation
                 m_messageIndex < 0 ||
                 m_messageIndex >= static_cast<int32_t>(control->Messages.size()))
             {
+                return;
+            }
+
+            if (IsEditingSeveralMessages())
+            {
+                auto const clamped = (std::min)(controller, glass::MaximumPerNoteController);
+
+                EditSelectedMessages([clamped](glass::ControlMessage& m)
+                    {
+                        if (!glass::IsPerNoteController(m.Kind))
+                        {
+                            return false;
+                        }
+
+                        m.Controller = clamped;
+                        return true;
+                    }, true);
+
                 return;
             }
 
@@ -3131,6 +3197,28 @@ namespace winrt::midiglass::implementation
 
             uint32_t type{ 0 };
             uint32_t data{ 0 };
+
+            if (IsEditingSeveralMessages())
+            {
+                // A blank box, where the rows disagree, leaves that half as each row has it.
+                auto const hasType = glass::TryParseHexNumber(std::wstring_view{ AttributeTypeBox().Text() }, glass::MaximumAttributeType, type);
+                auto const hasData = glass::TryParseHexNumber(std::wstring_view{ AttributeDataBox().Text() }, glass::MaximumAttributeData, data);
+
+                EditSelectedMessages([hasType, hasData, type, data](glass::ControlMessage& m)
+                    {
+                        if (m.Kind != glass::MessageKind::Note || (!hasType && !hasData))
+                        {
+                            return false;
+                        }
+
+                        if (hasType) { m.AttributeType = type; }
+                        if (hasData) { m.AttributeData = data; }
+
+                        return true;
+                    }, true);
+
+                return;
+            }
 
             // A typo puts back what was there rather than quietly becoming zero.
             if (glass::TryParseHexNumber(std::wstring_view{ AttributeTypeBox().Text() }, glass::MaximumAttributeType, type))
@@ -3357,25 +3445,14 @@ namespace winrt::midiglass::implementation
             return false;
         }
 
-        auto message = control->Messages[static_cast<size_t>(m_messageIndex)];
+        // A payload belongs to a kind of message, so with several rows picked it goes to every
+        // picked row of the same kind as the one shown, and the others keep theirs.
+        auto const kind = control->Messages[static_cast<size_t>(m_messageIndex)].Kind;
 
-        if (!edit(message))
-        {
-            return false;
-        }
-
-        auto const id = control->Id;
-        auto const index = static_cast<size_t>(m_messageIndex);
-
-        if (!m_editor.SetMessage(id, index, message))
-        {
-            return false;
-        }
-
-        RefreshMessageList();
-        MarkChanged();
-
-        return true;
+        return EditSelectedMessages([&edit, kind](glass::ControlMessage& message)
+            {
+                return message.Kind == kind && edit(message);
+            }, true);
     }
 
     _Use_decl_annotations_

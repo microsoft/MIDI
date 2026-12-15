@@ -1075,6 +1075,76 @@ namespace glass
     }
 
     _Use_decl_annotations_
+    void LivePlayer::SwitchMoved(uint32_t controlIndex, double fromValue, double toValue) noexcept
+    {
+        if (controlIndex >= m_throttles.size() || !TakesInput(controlIndex))
+        {
+            return;
+        }
+
+        auto const* const control = m_document.ControlAtIndex(controlIndex);
+
+        if (control == nullptr || control->Kind != ControlKind::Switch)
+        {
+            return;
+        }
+
+        // A picker changes the pad grids instead of sending its rows.
+        if (std::any_of(m_pickerControls.begin(), m_pickerControls.end(),
+            [controlIndex](PickerEntry const& entry) { return entry.ControlIndex == controlIndex; }))
+        {
+            return;
+        }
+
+        auto const positions = SwitchPositionCount(*control);
+        auto const from = SwitchPositionAt(fromValue, positions);
+        auto const to = SwitchPositionAt(toValue, positions);
+
+        if (from == to)
+        {
+            return;
+        }
+
+        SendPrepared(controlIndex, m_engine.EvaluateSwitch(controlIndex, MessageTrigger::TurnsOff, from, m_sends));
+        SendPrepared(controlIndex, m_engine.EvaluateSwitch(controlIndex, MessageTrigger::TurnsOn, to, m_sends));
+
+        if (!m_outputEnabled || m_runner == nullptr)
+        {
+            return;
+        }
+
+        // One plan, so what the old position does is not cut short by what the new one starts:
+        // the runner replaces whatever this control is already running.
+        try
+        {
+            ActionPlan plan{};
+
+            auto const append = [&plan](ActionPlan const* part)
+                {
+                    if (part != nullptr)
+                    {
+                        plan.Actions.insert(plan.Actions.end(), part->Actions.begin(), part->Actions.end());
+                    }
+                };
+
+            append(m_plans.Find(controlIndex, MessageTrigger::TurnsOff));
+            append(m_plans.FindForPosition(controlIndex, MessageTrigger::TurnsOff, from));
+            append(m_plans.Find(controlIndex, MessageTrigger::TurnsOn));
+            append(m_plans.FindForPosition(controlIndex, MessageTrigger::TurnsOn, to));
+
+            if (!plan.Actions.empty())
+            {
+                m_runner->Run(controlIndex, plan);
+            }
+        }
+        catch (...)
+        {
+            // Only an allocation can fail here. The channel voice rows above have already gone,
+            // and a plan that could not be built is dropped rather than half run.
+        }
+    }
+
+    _Use_decl_annotations_
     void LivePlayer::ValueYChanged(uint32_t controlIndex, double value, bool isFinal)
     {
         if (controlIndex >= m_throttlesY.size() || (!isFinal && !TakesInput(controlIndex)))

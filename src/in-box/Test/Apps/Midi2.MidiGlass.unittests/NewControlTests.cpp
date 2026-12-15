@@ -1356,6 +1356,55 @@ void NewControlTests::ASwitchSendsOnlyTheRowForItsPosition()
     VERIFY_ARE_EQUAL(middle, SentValue(sends[0]));
 }
 
+void NewControlTests::ASwitchTurnsOffWhereItWasAndOnWhereItLands()
+{
+    glass::Page page{};
+
+    auto control = glass::MakeNewControl(glass::ControlKind::Switch, 0, 0, 1280, 800, L"Synth", page);
+
+    glass::ControlMessage leaveFirst{};
+    leaveFirst.Trigger = glass::MessageTrigger::TurnsOff;
+    leaveFirst.Kind = glass::MessageKind::Note;
+    leaveFirst.DeviceName = L"Synth";
+    leaveFirst.Number = 60;
+    leaveFirst.Position = 0;
+
+    auto landSecond = leaveFirst;
+    landSecond.Trigger = glass::MessageTrigger::TurnsOn;
+    landSecond.Number = 61;
+    landSecond.Position = 1;
+
+    auto landAnywhere = ControlChangeOn(20, glass::ValueAxis::X);
+    landAnywhere.Trigger = glass::MessageTrigger::TurnsOn;
+
+    control.Messages = { leaveFirst, landSecond, landAnywhere };
+
+    glass::BindingEngine engine{};
+    engine.Prepare(OneControl(control), OneDevice());
+
+    std::array<glass::PreparedSend, glass::MaximumSendsPerEvent> sends{};
+
+    // Leaving the first position: its note off, and nothing for the rows that land.
+    VERIFY_ARE_EQUAL(1u, engine.EvaluateSwitch(0, glass::MessageTrigger::TurnsOff, 0, sends));
+    VERIFY_ARE_EQUAL(0x8u, (sends[0].Words[0] >> 20) & 0xF);
+    VERIFY_ARE_EQUAL(60u, (sends[0].Words[0] >> 8) & 0x7F);
+
+    // Leaving any other position sends nothing: that row belongs to the first.
+    VERIFY_ARE_EQUAL(0u, engine.EvaluateSwitch(0, glass::MessageTrigger::TurnsOff, 2, sends));
+
+    // Landing on the second: its note on, and the row for every position at the top of its range.
+    VERIFY_ARE_EQUAL(2u, engine.EvaluateSwitch(0, glass::MessageTrigger::TurnsOn, 1, sends));
+    VERIFY_ARE_EQUAL(0x9u, (sends[0].Words[0] >> 20) & 0xF);
+    VERIFY_ARE_EQUAL(61u, (sends[0].Words[0] >> 8) & 0x7F);
+
+    std::array<glass::PreparedSend, glass::MaximumSendsPerEvent> top{};
+    VERIFY_ARE_EQUAL(1u, engine.EvaluateSwitch(0, glass::MessageTrigger::TurnsOn, 2, top));
+    VERIFY_ARE_EQUAL(SentValue(sends[1]), SentValue(top[0]));
+
+    // None of these follow the value, so moving the switch sends none of them as a value change.
+    VERIFY_ARE_EQUAL(0u, engine.Evaluate(0, glass::MessageTrigger::Changes, 0.5, sends));
+}
+
 void NewControlTests::ASwitchSurvivesSavingAndLoading()
 {
     glass::Page page{};

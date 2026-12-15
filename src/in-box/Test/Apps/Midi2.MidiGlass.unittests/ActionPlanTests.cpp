@@ -216,6 +216,42 @@ void ActionPlanTests::APlanIsFoundByItsOwnTrigger()
     VERIFY_IS_NULL(plans.Find(0, glass::MessageTrigger::Changes));
 }
 
+void ActionPlanTests::ASwitchKeepsARowForOnePositionToThatPosition()
+{
+    glass::Control control{};
+
+    control.Id = L"control-1";
+    control.Kind = glass::ControlKind::Switch;
+    control.Switch.Positions = { L"A", L"B", L"C" };
+
+    auto everyPosition = SysExMessage({ 0x7E, 0x7F, 0x06 });
+    control.Messages.push_back(everyPosition);
+
+    auto secondOnly = SysExMessage({ 0x7E, 0x7F, 0x07, 0x01 });
+    secondOnly.Position = 1;
+    control.Messages.push_back(secondOnly);
+
+    auto const document = DocumentWithOneControl(std::move(control));
+
+    glass::ActionPlanSet plans{};
+    plans.Prepare(document, OneDevice());
+
+    // The row for every position is the plain plan, and the row for one position is not in it.
+    auto const* const every = plans.Find(0, glass::MessageTrigger::TurnsOn);
+
+    VERIFY_IS_NOT_NULL(every);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, every->Actions.size());
+
+    auto const* const second = plans.FindForPosition(0, glass::MessageTrigger::TurnsOn, 1);
+
+    VERIFY_IS_NOT_NULL(second);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, second->Actions.size());
+    VERIFY_ARE_NOT_EQUAL(every->Actions[0].Words[0], second->Actions[0].Words[0]);
+
+    VERIFY_IS_NULL(plans.FindForPosition(0, glass::MessageTrigger::TurnsOn, 0));
+    VERIFY_IS_NULL(plans.FindForPosition(0, glass::MessageTrigger::TurnsOff, 1));
+}
+
 void ActionPlanTests::ARawMessageTravelsThroughUntouched()
 {
     glass::ControlMessage message{};

@@ -98,7 +98,7 @@ A few of them need a word of explanation:
 
 - A **Button** is on while you hold it, and off when you let go. A **Toggle** turns on with one press and off with the next. A **Pad** works like a button, and with **Pressure sensitive** on, on its **Behavior** tab, it plays harder the harder you press, on a pen or a screen that measures pressure.
 - A **Page tab** switches to another page of the layout when you press it.
-- A **Switch** has two to sixteen positions, each with a name that shows on the switch. Tap a position to pick it, and the switch shows which one is picked. Each position sends its own message, so a switch can pick a synth's waveform or a looper's mode. A **Press a control** rule, from [MIDI remote control]({{ site.baseurl }}/kb/midi-glass-remote-control/), steps it to its next position, so one foot switch can step through them.
+- A **Switch** has two to sixteen positions, each with a name that shows on the switch. Tap a position to pick it, and the switch shows which one is picked. Each position sends its own message, so a switch can pick a synth's waveform or a looper's mode. A **Press a control** rule, from [MIDI remote control]({{ site.baseurl }}/kb/midi-glass-remote-control/), steps it to its next position, so one foot switch can step through them. A switch only sends when it lands on a different position, never twice for the same one. You can also treat its positions like a row of buttons: set a message to **Off** and it goes out for the position the switch leaves, and set one to **On** and it goes out for the position it lands on. Pick a position for the message, or leave it on every position.
 - An **XY pad** or a **Joystick** sends two values at once: one for across and one for up and down.
 - A **Ribbon** is a strip you slide a finger along. It sends one value, like a fader.
 - **Generators** play by themselves once they start. **Beat clock** sends MIDI clock at the tempo you set. **LFO** sweeps a value up and down. **Steps** plays a short pattern of notes, one step at a time.
@@ -154,6 +154,8 @@ Type in **Search controls** to narrow the list. To add a control without the mou
 The **Sends** tab has an **Action list**. Each row in it says when to send, what to send, and where to send it.
 
 Select a row to edit it. It stays selected while you change its settings. Drag the divider below the list to make it taller or shorter. You can also Tab to the divider and use the Up and Down arrow keys.
+
+To change several rows at once, hold Ctrl or Shift while you click them. The settings show the first row you picked, and any setting the rows don't agree on is blank and reads **Mixed**. Change a setting, such as the channel or the trigger, and every picked row takes it, while their other settings stay as they were. **Remove** removes all the picked rows. One **Undo** puts back the whole change.
 
 - **Trigger** is one of these: **Value change**, **On**, **Off**, **Touch** or **Release**. A fader usually sends on **Value change**. A button usually sends one message on **On** and another on **Off**.
 - **Type** can be a note, a control change, a program change, pitch bend, channel pressure, a per-note controller, an RPN or NRPN, or system exclusive.

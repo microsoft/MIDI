@@ -289,12 +289,30 @@ namespace glass
             snapped = Snap(binding.ItemIndex, snapped);
         }
 
+        auto const previous = binding.Value;
+
+        // A finger moving about inside one position of a switch has changed nothing, so it sends
+        // nothing. Without this every small wobble sent the same value again.
+        auto const isSwitch = binding.Kind == ControlKind::Switch && binding.SwitchPositions >= MinimumSwitchPositions;
+        auto const movedSwitch = isSwitch &&
+            SwitchPositionAt(previous, binding.SwitchPositions) != SwitchPositionAt(snapped, binding.SwitchPositions);
+
+        if (isSwitch && !movedSwitch && !isFinal)
+        {
+            return;
+        }
+
         binding.Value = snapped;
 
         if (binding.Element != nullptr)
         {
             winrt::get_self<winrt::midiglass::implementation::GlassControl>(binding.Element)
                 ->SetValueDirect(snapped);
+        }
+
+        if (movedSwitch && SwitchMoved)
+        {
+            SwitchMoved(binding.ItemIndex, previous, snapped);
         }
 
         if (ValueChanged)

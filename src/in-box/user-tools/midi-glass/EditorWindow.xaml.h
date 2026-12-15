@@ -571,6 +571,33 @@ namespace winrt::midiglass::implementation
         // the caller says something changed. One path, so every payload field is saved the same
         // way and none of them can forget to mark the layout dirty.
         bool TryEditSelectedMessage(_In_ std::function<bool(glass::ControlMessage&)> const& edit);
+
+        // ---- several rows of the action list at once (EditorMessageSelection.cpp) ----
+
+        // The picked rows, first to last, or just the row being shown. Empty when there is none.
+        std::vector<size_t> SelectedMessageIndexes() const;
+        bool IsEditingSeveralMessages() const;
+        void ForgetMessageSelection() noexcept;
+        void ReadMessageSelection();
+        void RestoreMessageSelection();
+        void ShowMessageSelectionNote();
+
+        // Blanks every field the picked rows disagree on.
+        void ShowMixedMessageFields(_In_ glass::Control const& control);
+
+        // Hands each picked row to the caller to change; a row it returns false for is left
+        // alone. One undo entry for all of them.
+        bool EditSelectedMessages(_In_ std::function<bool(glass::ControlMessage&)> const& edit, _In_ bool refreshList);
+
+        // The one field the sender holds, copied from the row as the fields now show it onto
+        // every picked row.
+        void ApplyMessageFieldToSelection(
+            _In_ foundation::IInspectable const& sender,
+            _In_ glass::ControlMessage const& shown);
+
+        // A value box typed into with several rows picked: each row takes it at whichever end
+        // of its range that box means for it.
+        bool SetSelectedMessageValues(_In_ double shown, _In_ bool secondBox);
         void SyncStyleSegments(_In_ glass::ControlStyleOverride style);
         void RefreshPreview(_In_ glass::Control const& control);
 
@@ -1076,6 +1103,11 @@ namespace winrt::midiglass::implementation
         // raised by that filling does not write straight back and record an undo entry.
         bool m_updatingInspector{ false };
         int32_t m_messageIndex{ -1 };
+
+        // Every row picked in the action list, and which control they were picked on. Only
+        // trusted while m_messageIndex is one of them; see SelectedMessageIndexes.
+        std::vector<size_t> m_messageIndexes{};
+        std::wstring m_messageSelectionControlId{};
 
         int32_t m_inspectorTab{ 0 };
         int32_t m_leftTab{ 0 };

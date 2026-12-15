@@ -54,6 +54,10 @@ namespace glass
         // hard it was hit, which is 1.0 for everything that does not measure it.
         std::function<void(size_t itemIndex, bool isOn, double velocity)> Switched{};
 
+        // A switch landed on a different position. Raised just before ValueChanged reports the
+        // new value, and never for a finger that moves without leaving its position.
+        std::function<void(size_t itemIndex, double fromValue, double toValue)> SwitchMoved{};
+
         // The other axis of a two axis control. Separate from ValueChanged so every control
         // that only has one value pays nothing for the ones that have two.
         std::function<void(size_t itemIndex, double value, bool isFinal)> ValueYChanged{};

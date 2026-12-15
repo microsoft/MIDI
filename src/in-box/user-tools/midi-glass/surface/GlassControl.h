@@ -61,8 +61,13 @@ namespace winrt::midiglass::implementation
 
         void RaiseInvoke();
 
+        // What the value was just before assistive technology last set it. Read inside the value
+        // request handler, where a switch needs to know which position it left.
+        double PreviousSurfaceValue() const noexcept { return m_previousValue; }
+
     private:
         double m_value{ 0.0 };
+        double m_previousValue{ 0.0 };
         hstring m_name{};
         midiglass::SurfaceControlRole m_role{ midiglass::SurfaceControlRole::Slider };
         uint32_t m_controlIndex{ 0 };
