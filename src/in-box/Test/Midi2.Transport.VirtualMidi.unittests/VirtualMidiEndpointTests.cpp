@@ -9,6 +9,10 @@
 #include "pch.h"
 
 #include <array>
+#include <cwctype>
+
+#include <MidiStableStringHash.h>
+#include "virtual_midi_transport_error_codes.h"
 
 #include "VirtualMidiEndpointTests.h"
 #include "VirtualDeviceTestSupport.h"
@@ -59,9 +63,9 @@ namespace
         wil::com_ptr_nothrow<IMidiBidirectional> DeviceSide{ };
     };
 
-    void Open(_In_ std::wstring const& name, _Inout_ OpenDevice& device)
+    void Open(_In_ std::wstring const& name, _In_ std::wstring const& uniqueId, _Inout_ OpenDevice& device)
     {
-        device.Device = CreateDevice(name);
+        device.Device = CreateDevice(name, uniqueId);
         VERIFY_IS_FALSE(device.Device.DeviceEndpointId.empty(), device.Device.Detail.c_str());
         VERIFY_IS_FALSE(device.Device.ClientEndpointId.empty());
 
@@ -71,6 +75,11 @@ namespace
         VERIFY_IS_NOT_NULL(device.Received.get());
 
         VERIFY_SUCCEEDED(device.Session.Connect(device.Device.DeviceEndpointId, device.Received.get(), device.DeviceSide));
+    }
+
+    void Open(_In_ std::wstring const& name, _Inout_ OpenDevice& device)
+    {
+        Open(name, TransportConfigTest::MakeUniqueIdString(), device);
     }
 
     // Closing the device side is what removes the device, and it is the call a hung service never
@@ -93,6 +102,71 @@ namespace
         VERIFY_IS_TRUE(Close(device), String().Format(
             L"The service did not return within %u seconds while closing the device side, so it is hung. MIDI will not work on this PC until the MIDI service is restarted.",
             MidiTest::HangTimeoutMilliseconds / 1000));
+    }
+
+
+    bool CanRunUniqueIdTest()
+    {
+        // an invalid id only reaches the hash when the service checks ids at all
+        if (!Feature_Servicing_MIDI2EndpointUniqueIdValidation::IsEnabled())
+        {
+            Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2EndpointUniqueIdValidation is disabled.");
+            return false;
+        }
+
+        // without it, a second device with the same id stops the service
+        if (!Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId::IsEnabled())
+        {
+            Log::Result(TestResults::Skipped, L"Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId is disabled.");
+            return false;
+        }
+
+        return CanRun(Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled(), L"Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId");
+    }
+
+    std::wstring LowerCase(_In_ std::wstring value)
+    {
+        std::transform(value.begin(), value.end(), value.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+        return value;
+    }
+
+    std::wstring UpperCase(_In_ std::wstring value)
+    {
+        std::transform(value.begin(), value.end(), value.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towupper(c)); });
+        return value;
+    }
+
+    winrt::Windows::Data::Json::JsonObject ParseResponse(_In_ TransportConfigTest::ServiceConfigResult const& result)
+    {
+        winrt::Windows::Data::Json::JsonObject response{ nullptr };
+
+        if (!winrt::Windows::Data::Json::JsonObject::TryParse(winrt::hstring{ result.ResponseJson }, response))
+        {
+            return nullptr;
+        }
+
+        return response;
+    }
+
+    uint32_t ReportedErrorCode(_In_ TransportConfigTest::ServiceConfigResult const& result)
+    {
+        auto const response = ParseResponse(result);
+
+        return response == nullptr ? 0 : static_cast<uint32_t>(response.GetNamedNumber(L"errorCode", 0));
+    }
+
+    std::wstring ReportedMessage(_In_ TransportConfigTest::ServiceConfigResult const& result)
+    {
+        auto const response = ParseResponse(result);
+
+        return response == nullptr ? std::wstring{ } : std::wstring{ response.GetNamedString(L"message", L"") };
+    }
+
+    // The service throws away the reply to a refused create unless it is told to keep it, so an
+    // error code can only arrive when it is.
+    bool RefusedCreateKeepsReply()
+    {
+        return Feature_Servicing_MIDI2TransportConfigRejectionReasons::IsEnabled();
     }
 
 
@@ -397,4 +471,101 @@ void VirtualMidiEndpointTests::TestEndpointNameFromDeviceIsDecodedAsUtf8()
 
     closeDevice.release();
     VerifyClosed(device);
+}
+
+
+void VirtualMidiEndpointTests::TestUniqueIdWithInvalidCharactersIsHashed()
+{
+    if (!CanRunUniqueIdTest())
+    {
+        return;
+    }
+
+    MidiTest::MultithreadedApartment apartment{ };
+
+    // New on every run, because a device that a failed run leaves behind keeps its id until the
+    // service restarts. It also makes every id here longer than the 32 characters a valid id is
+    // cut to.
+    auto const suffix = TransportConfigTest::MakeUniqueIdString();
+
+    for (auto const& dirty : { L"Dots.And Spaces ", L"..\\..\\escape", L"id/with/slashes", L"wild*card?id", L"semi;colon" })
+    {
+        std::wstring const uniqueId{ std::wstring{ dirty } + suffix };
+
+        Log::Comment(String().Format(L"Unique id: %s", uniqueId.c_str()));
+
+        OpenDevice device{ };
+        auto closeDevice = wil::scope_exit([&] { Close(device); });
+
+        Open(L"Hashed Id Test Virtual", uniqueId, device);
+
+        // the hash of the whole id, lowercased, is all there is between the separators
+        auto const expected = L"#midiu_appdev_" + WindowsMidiServicesInternal::StableWideStringHashString(LowerCase(uniqueId)) + L"#";
+
+        VERIFY_IS_TRUE(
+            LowerCase(device.Device.DeviceEndpointId).find(expected) != std::wstring::npos,
+            String().Format(L"%s does not contain %s", device.Device.DeviceEndpointId.c_str(), expected.c_str()));
+
+        closeDevice.release();
+        VerifyClosed(device);
+    }
+
+    // two ids that only differ after the first 32 characters are still two devices
+    OpenDevice first{ };
+    auto closeFirst = wil::scope_exit([&] { Close(first); });
+    Open(L"Hashed Id Test Virtual", L"same start " + suffix + L" first", first);
+
+    OpenDevice second{ };
+    auto closeSecond = wil::scope_exit([&] { Close(second); });
+    Open(L"Hashed Id Test Virtual", L"same start " + suffix + L" second", second);
+
+    VERIFY_ARE_NOT_EQUAL(LowerCase(first.Device.DeviceEndpointId), LowerCase(second.Device.DeviceEndpointId));
+
+    closeSecond.release();
+    VerifyClosed(second);
+
+    closeFirst.release();
+    VerifyClosed(first);
+}
+
+
+void VirtualMidiEndpointTests::TestDuplicateUniqueIdReportsErrorCode()
+{
+    if (!CanRunUniqueIdTest())
+    {
+        return;
+    }
+
+    MidiTest::MultithreadedApartment apartment{ };
+
+    auto const suffix = TransportConfigTest::MakeUniqueIdString();
+
+    // a valid id, and one the service hashes
+    for (auto const& uniqueId : { suffix, L"Dots.And Spaces " + suffix })
+    {
+        Log::Comment(String().Format(L"Unique id: %s", uniqueId.c_str()));
+
+        OpenDevice first{ };
+        auto closeFirst = wil::scope_exit([&] { Close(first); });
+
+        Open(L"Duplicate Id Test Virtual", uniqueId, first);
+
+        // ids are compared without regard to case
+        auto const second = CreateDevice(L"Duplicate Id Test Virtual", UpperCase(uniqueId));
+
+        VERIFY_IS_TRUE(second.DeviceEndpointId.empty(), second.Detail.c_str());
+        VERIFY_IS_FALSE(second.Result.IsSuccess(), second.Detail.c_str());
+
+        if (RefusedCreateKeepsReply())
+        {
+            VERIFY_ARE_EQUAL(static_cast<uint32_t>(VIRTUAL_DEVICE_ERROR_CODE_DUPLICATE_UNIQUE_ID), ReportedErrorCode(second.Result), second.Detail.c_str());
+            VERIFY_IS_FALSE(ReportedMessage(second.Result).empty(), second.Detail.c_str());
+        }
+
+        // the service is still answering
+        VERIFY_IS_TRUE(VirtualAvailable());
+
+        closeFirst.release();
+        VerifyClosed(first);
+    }
 }

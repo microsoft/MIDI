@@ -19,7 +19,7 @@ Apps use this class to create new virtual devices, for app-to-app MIDI.
 
 | Name | Description |
 | --------------- | ----------- |
-| `CreateVirtualDevice(creationConfig)` | Creates a new virtual device with this configuration. Returns the `MidiVirtualDevice` |
+| `CreateVirtualDevice(creationConfig)` | Returns the new `MidiVirtualDevice`, or `null` if creation fails. Before you call it, check that no other virtual device uses your [product instance id]({{ site.baseurl }}/sdk-reference/Transports/Virtual/MidiVirtualDeviceCreationConfig/#choosing-a-product-instance-id) |
 | `GetAssociatedClientEndpointDeviceId(associationId)` | Returns the endpoint device id of the client endpoint for this association id |
 
 ## Examples

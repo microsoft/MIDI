@@ -18,6 +18,10 @@
 
 #include "Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId.h"
 #include "Feature_Servicing_MIDI2StreamConfigurationFromEndpoint.h"
+#include "Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId.h"
+#include "Feature_Servicing_MIDI2TransportConfigRejectionReasons.h"
+
+#include "..\..\..\Transport\VirtualMidiTransport\virtual_midi_transport_error_codes.h"
 
 
 namespace
@@ -811,6 +815,142 @@ void MidiVirtualDeviceTests::TestDuplicateUniqueIdOfUnopenedDeviceIsRejected()
     TestVirtualDevice other{};
     auto cleanupOther = wil::scope_exit([&] { CleanupTestVirtualDevice(other); });
     VERIFY_IS_TRUE(CreateTestVirtualDevice(L"Contoso Unopened Duplicate Test Other", other));
+}
+
+
+void MidiVirtualDeviceTests::TestProductInstanceIdWithInvalidCharactersCreatesDevice()
+{
+    if (!Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId is disabled. Skipping.");
+        return;
+    }
+
+    // A dot and a space, which a device instance id can't hold. Short enough to fit in the product
+    // instance id notification, so apps can be shown the whole thing.
+    std::wstring const productInstanceId{ L"Synth. " + MakeUniqueProductInstanceId() };
+
+    TestVirtualDevice device{};
+    auto cleanupDevice = wil::scope_exit([&] { CleanupTestVirtualDevice(device); });
+    VERIFY_IS_TRUE(CreateTestVirtualDevice(L"Contoso Invalid Id Test", productInstanceId, device));
+    VERIFY_IS_TRUE(ServiceStillHasSession(device.Session));
+
+    // the device's endpoint id holds only digits where the product instance id would be
+    std::wstring deviceEndpointId{ device.DeviceEndpointDeviceId };
+    std::transform(deviceEndpointId.begin(), deviceEndpointId.end(), deviceEndpointId.begin(), [](wchar_t c) { return (wchar_t)std::towlower(c); });
+
+    constexpr std::wstring_view devicePrefix{ L"midiu_appdev_" };
+    auto const idStart = deviceEndpointId.find(devicePrefix);
+    VERIFY_ARE_NOT_EQUAL(idStart, std::wstring::npos);
+
+    auto const idEnd = deviceEndpointId.find(L'#', idStart + devicePrefix.size());
+    VERIFY_ARE_NOT_EQUAL(idEnd, std::wstring::npos);
+
+    auto const idPart = deviceEndpointId.substr(idStart + devicePrefix.size(), idEnd - idStart - devicePrefix.size());
+    LOG_OUTPUT(L"Id in the device endpoint id: %s", idPart.c_str());
+
+    VERIFY_IS_FALSE(idPart.empty());
+    VERIFY_IS_TRUE(std::all_of(idPart.begin(), idPart.end(), [](wchar_t c) { return std::iswdigit(c) != 0; }));
+
+    // apps still see the product instance id exactly as the device declared it
+    std::wstring reported{};
+
+    for (int i = 0; i < 100 && reported != productInstanceId; i++)
+    {
+        auto info = MidiEndpointDeviceInformation::CreateFromEndpointDeviceId(device.ClientEndpointDeviceId);
+
+        if (info != nullptr)
+        {
+            auto const declared = info.GetDeclaredEndpointInfo();
+
+            if (declared != nullptr)
+            {
+                reported = std::wstring{ declared.ProductInstanceId() };
+            }
+        }
+
+        if (reported != productInstanceId)
+        {
+            Sleep(100);
+        }
+    }
+
+    VERIFY_ARE_EQUAL(reported, productInstanceId);
+
+    auto client = device.Session.CreateEndpointConnection(device.ClientEndpointDeviceId);
+    VERIFY_IS_NOT_NULL(client);
+    VERIFY_IS_TRUE(client.Open());
+
+    VERIFY_IS_TRUE(MessageFlows(device.DeviceConnection, client));
+    VERIFY_IS_TRUE(MessageFlows(client, device.DeviceConnection));
+
+    device.Session.DisconnectEndpointConnection(client.ConnectionId());
+}
+
+
+void MidiVirtualDeviceTests::TestDuplicateProductInstanceIdWithInvalidCharactersIsRejected()
+{
+    if (!Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId is disabled. Skipping.");
+        return;
+    }
+
+    if (!Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId is disabled. Skipping.");
+        return;
+    }
+
+    std::wstring const productInstanceId{ L"Synth. " + MakeUniqueProductInstanceId() };
+
+    TestVirtualDevice first{};
+    auto cleanupFirst = wil::scope_exit([&] { CleanupTestVirtualDevice(first); });
+    VERIFY_IS_TRUE(CreateTestVirtualDevice(L"Contoso Invalid Duplicate Test", productInstanceId, first));
+
+    // the service compares product instance ids without regard to case
+    std::wstring upperId{ productInstanceId };
+    std::transform(upperId.begin(), upperId.end(), upperId.begin(), [](wchar_t c) { return (wchar_t)std::towupper(c); });
+
+    MidiDeclaredEndpointInfo declaredEndpointInfo{};
+    declaredEndpointInfo.Name(L"Contoso Invalid Duplicate Test");
+    declaredEndpointInfo.ProductInstanceId(winrt::hstring{ upperId });
+    declaredEndpointInfo.SpecificationVersionMajor(1);
+    declaredEndpointInfo.SpecificationVersionMinor(1);
+    declaredEndpointInfo.SupportsMidi20Protocol(true);
+
+    MidiVirtualDeviceCreationConfig config(
+        L"Contoso Invalid Duplicate Test",
+        L"Virtual device integration test",
+        L"Windows MIDI Services Test",
+        declaredEndpointInfo);
+
+    VERIFY_IS_NULL(MidiVirtualDeviceManager::CreateVirtualDevice(config));
+
+    // a null result is also what an app sees when the service stops, so check it did not
+    VERIFY_IS_TRUE(ServiceStillHasSession(first.Session));
+
+    // the reason is in the service's reply, when the service passes the reply on
+    auto const response = MidiServiceTransportPluginConfigManager::SendUpdate(config);
+
+    VERIFY_IS_TRUE(response.Status() != MidiServiceConfigResponseStatus::Success);
+
+    if (Feature_Servicing_MIDI2TransportConfigRejectionReasons::IsEnabled())
+    {
+        LOG_OUTPUT(L"Service error 0x%08X: %s", response.ServiceErrorCode(), response.ServiceErrorMessage().c_str());
+
+        VERIFY_ARE_EQUAL(response.ServiceErrorCode(), static_cast<uint32_t>(VIRTUAL_DEVICE_ERROR_CODE_DUPLICATE_UNIQUE_ID));
+        VERIFY_IS_FALSE(response.ServiceErrorMessage().empty());
+    }
+
+    VERIFY_IS_TRUE(ServiceStillHasSession(first.Session));
+    VERIFY_IS_TRUE(EndpointExists(first.DeviceEndpointDeviceId));
+    VERIFY_IS_TRUE(EndpointExists(first.ClientEndpointDeviceId));
+
+    // the same process can still make a device after a refusal
+    TestVirtualDevice other{};
+    auto cleanupOther = wil::scope_exit([&] { CleanupTestVirtualDevice(other); });
+    VERIFY_IS_TRUE(CreateTestVirtualDevice(L"Contoso Invalid Duplicate Test Other", L"Synth. " + MakeUniqueProductInstanceId(), other));
 }
 
 

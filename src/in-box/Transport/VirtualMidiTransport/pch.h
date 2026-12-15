@@ -76,6 +76,7 @@
 #include "Feature_Servicing_MIDI2EndpointUniqueIdValidation.h"
 #include "Feature_Servicing_MIDI2VirtualDeviceClientEndpointInUse.h"
 #include "Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId.h"
+#include "Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId.h"
 
 // TransportUtilities
 #include "wstring_util.h"
@@ -92,6 +93,8 @@ namespace internal = ::WindowsMidiServicesInternal;
 #include "resource_util.h"
 
 #include "virtual_midi_transport_defs.h"
+#include "virtual_midi_transport_error_codes.h"
+#include "MidiStableStringHash.h"
 
 #include "Midi2VirtualMidiTransport_i.c"
 #include "Midi2VirtualMidiTransport.h"

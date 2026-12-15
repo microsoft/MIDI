@@ -22,7 +22,7 @@ What the transport knows about an endpoint, such as the name Windows has for the
 | `IsReadOnly` | True if you should treat this object as read-only |
 | `Name` | The endpoint name from the transport |
 | `Description` | The description from the transport, if there is one |
-| `SerialNumber` | A serial number from the transport, if there is one, such as `iSerial` for a USB device |
+| `SerialNumber` | A serial number from the transport, if there is one, such as `iSerial` for a USB device. For a [virtual device]({{ site.baseurl }}/sdk-reference/Transports/Virtual/MidiVirtualDeviceCreationConfig/#choosing-a-product-instance-id), it's the id the service used to create both endpoints, which can differ from `ProductInstanceId` |
 | `VendorId` | The USB vendor id (`idVendor`), when the device uses the new UMP USB driver or the id is available another way |
 | `ProductId` | The USB product id (`idProduct`), when the device uses the new UMP USB driver or the id is available another way |
 | `ManufacturerName` | The manufacturer name from the USB descriptors, when the device uses the new UMP USB driver |

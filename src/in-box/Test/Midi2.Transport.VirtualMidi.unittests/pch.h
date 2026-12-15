@@ -40,6 +40,12 @@
 #include <Feature_Servicing_MIDI2VirtualDeviceClientReconnect.h>
 #include <Feature_Servicing_MIDI2VirtualDeviceClientEndpointInUse.h>
 #include <Feature_Servicing_MIDI2StreamTextUtf8.h>
+#include <Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId.h>
+#include <Feature_Servicing_MIDI2VirtualDeviceRejectDuplicateUniqueId.h>
+
+// decides whether a refused create comes back with its error code, so tests expect one only when
+// it's on
+#include <Feature_Servicing_MIDI2TransportConfigRejectionReasons.h>
 
 // not a skip condition for the hang tests, which fail whichever way it is set
 #include <Feature_Servicing_MIDI2VirtualDeviceRemovalDeadlock.h>

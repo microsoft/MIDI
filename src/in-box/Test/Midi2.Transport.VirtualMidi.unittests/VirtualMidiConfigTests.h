@@ -12,9 +12,9 @@
 
 // Service-side tests for the Virtual MIDI transport's configuration manager.
 //
-// The SDK tests are canonical for normal workloads. These exist for the payloads the SDK can
-// never produce, because it cleans and shortens everything before sending: a hand-authored
-// config file is untrusted input and the transport has to defend itself.
+// These tests check the transport's replies directly, including malformed requests the
+// SDK can't produce. A product instance id with spaces can also come from the SDK,
+// which sends the id as declared.
 //
 // Note on scope: this transport's configuration manager implements "create" only, with no
 // removal command, so anything successfully created here would live until the service restarts.
@@ -32,8 +32,10 @@ public:
     TEST_METHOD(TestEmptyCreateArrayIsAccepted);
     TEST_METHOD(TestMalformedJsonIsRejected);
 
+    // BEGIN removal of Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId
     // untrusted config entries
     TEST_METHOD(TestUniqueIdWithInvalidCharactersIsRejected);
     TEST_METHOD(TestUniqueIdWithPathCharactersIsRejected);
     TEST_METHOD(TestServiceSurvivesAWholeBatchOfBadEntries);
+    // END removal of Feature_Servicing_MIDI2VirtualDeviceHashedUniqueId
 };

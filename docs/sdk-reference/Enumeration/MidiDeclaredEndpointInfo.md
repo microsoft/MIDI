@@ -23,7 +23,7 @@ A virtual device application creates one to describe its device. See [`MidiVirtu
 | --------------- | ----------- |
 | `IsReadOnly` | True if you should treat this object as read-only |
 | `Name` | The name the endpoint gave during discovery |
-| `ProductInstanceId` | The endpoint's product instance id, which is usually its serial number |
+| `ProductInstanceId` | The product instance id the endpoint reports during discovery, usually its serial number. For [virtual devices]({{ site.baseurl }}/sdk-reference/Transports/Virtual/MidiVirtualDeviceCreationConfig/#choosing-a-product-instance-id), this can differ from the id Windows uses to create the endpoints |
 | `SupportsMidi10Protocol` | True if the endpoint can use the MIDI 1.0 protocol in UMP. It says only that it can, not that it's set up to |
 | `SupportsMidi20Protocol` | True if the endpoint can use the MIDI 2.0 protocol in UMP. It says only that it can, not that it's set up to |
 | `SupportsReceivingJitterReductionTimestamps` | True if the endpoint can receive jitter reduction (JR) timestamps |

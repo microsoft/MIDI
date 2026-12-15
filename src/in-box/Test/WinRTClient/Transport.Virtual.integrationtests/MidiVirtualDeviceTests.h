@@ -73,6 +73,10 @@ public:
     TEST_METHOD(TestDuplicateUniqueIdIsRejected);
     TEST_METHOD(TestDuplicateUniqueIdOfUnopenedDeviceIsRejected);
 
+    // product instance id with characters a device instance id can't hold
+    TEST_METHOD(TestProductInstanceIdWithInvalidCharactersCreatesDevice);
+    TEST_METHOD(TestDuplicateProductInstanceIdWithInvalidCharactersIsRejected);
+
 
 private:
 

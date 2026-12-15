@@ -97,6 +97,9 @@ BEGIN
 
     IDS_PLUGIN_METADATA_NAME            "Virtual Midi"
     IDS_PLUGIN_METADATA_DESCRIPTION     "Provides virtual device (app-to-app MIDI) support for MIDI 2.0"
+
+    IDS_ERROR_DUPLICATE_UNIQUE_ID       "Another virtual device is already using this product instance id."
+    IDS_ERROR_DEVICE_CREATION_FAILED    "The service couldn't create the virtual device."
 END
 
 IDR_MIDI2VIRTUALMIDITRANSPORT REGISTRY "Midi2.VirtualMidiTransport.rgs"
