@@ -21,6 +21,7 @@ public:
     TEST_METHOD(EveryCommandRegistersWithItsOwnIdAndLineName);
     TEST_METHOD(DefaultKeysDontConflict);
     TEST_METHOD(TheEditorsKeysRunTheSameJobsAsBefore);
+    TEST_METHOD(TheSelectionKeysWorkOnlyInThePatchPane);
     TEST_METHOD(AKeyThatCantRunNowIsLeftForTheFocusedControl);
     TEST_METHOD(ACustomerKeyReplacesTheDefault);
 };

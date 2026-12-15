@@ -12,8 +12,6 @@
 // The same sections are built for the pane as for the dialog.
 //
 // The trace pane picks the messages to trace. Its choices are kept as they're made.
-//
-// The dialogs are still used when the panes couldn't be docked.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -23,6 +21,9 @@
 #include "MessageText.h"
 #include "ResponseCurveEditor.h"
 #include "StringResources.h"
+
+#include <winrt/Microsoft.UI.Content.h>
+#include <winrt/Microsoft.UI.Interop.h>
 
 namespace patchbay = ::midipatchbay;
 namespace resources = ::midipatchbay::resources;
@@ -154,16 +155,8 @@ namespace winrt::midipatchbay::implementation
 
         auto const body = BlockDialogBody();
 
-        if (BlockDialog().Content() == body)
-        {
-            BlockDialog().Content(nullptr);
-        }
-
         Unparent(body);
 
-        // The dialog's fixed size is the window's to decide now.
-        body.Width(std::numeric_limits<double>::quiet_NaN());
-        body.MaxHeight(std::numeric_limits<double>::infinity());
         body.Margin(xaml::ThicknessHelper::FromLengths(16, 12, 16, 0));
 
         controls::StackPanel footer{};
@@ -780,5 +773,115 @@ namespace winrt::midipatchbay::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to find where to show a question.")
 
         return nullptr;
+    }
+
+    xaml::XamlRoot MainWindow::AskingRoot() noexcept
+    {
+        try
+        {
+            auto const main = Content().XamlRoot();
+            auto const foreground = ::GetForegroundWindow();
+
+            if (m_closing || foreground == nullptr)
+            {
+                return main;
+            }
+
+            for (auto const& [id, weak] : m_hostRoots)
+            {
+                auto const root = weak.get();
+
+                if (root == nullptr || root.XamlRoot() == nullptr || root.XamlRoot() == main)
+                {
+                    continue;
+                }
+
+                auto const xamlRoot = root.XamlRoot();
+
+                if (winrt::Microsoft::UI::GetWindowFromWindowId(xamlRoot.ContentIslandEnvironment().AppWindowId()) == foreground)
+                {
+                    return xamlRoot;
+                }
+            }
+
+            return main;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find where to show a question.")
+
+        return nullptr;
+    }
+
+    _Use_decl_annotations_
+    winrt::Windows::Foundation::IAsyncOperation<controls::ContentDialogResult> MainWindow::ShowDialogOnAsync(
+        controls::ContentDialog declared, xaml::XamlRoot root)
+    {
+        auto strong = get_strong();
+
+        auto const main = Content().XamlRoot();
+
+        if (root == nullptr || root == main)
+        {
+            declared.XamlRoot(main);
+            co_return co_await declared.ShowAsync();
+        }
+
+        // The declared dialog belongs to this window, so a new one shows its content over the other.
+        controls::ContentDialog dialog{};
+        dialog.XamlRoot(root);
+
+        if (auto const style = xaml::Application::Current().Resources().TryLookup(winrt::box_value(L"DefaultContentDialogStyle")))
+        {
+            dialog.Style(style.try_as<xaml::Style>());
+        }
+
+        if (auto const content = root.Content().try_as<xaml::FrameworkElement>())
+        {
+            dialog.RequestedTheme(content.ActualTheme());
+        }
+
+        for (auto const& resource : declared.Resources())
+        {
+            dialog.Resources().Insert(resource.Key(), resource.Value());
+        }
+
+        dialog.Title(declared.Title());
+        dialog.PrimaryButtonText(declared.PrimaryButtonText());
+        dialog.SecondaryButtonText(declared.SecondaryButtonText());
+        dialog.CloseButtonText(declared.CloseButtonText());
+        dialog.DefaultButton(declared.DefaultButton());
+        dialog.IsPrimaryButtonEnabled(declared.IsPrimaryButtonEnabled());
+        dialog.IsSecondaryButtonEnabled(declared.IsSecondaryButtonEnabled());
+        xaml::Automation::AutomationProperties::SetAutomationId(dialog,
+            xaml::Automation::AutomationProperties::GetAutomationId(declared));
+        xaml::Automation::AutomationProperties::SetName(dialog,
+            xaml::Automation::AutomationProperties::GetName(declared));
+
+        // The code that checks what's typed turns the declared dialog's buttons on and off.
+        auto const primaryToken = declared.RegisterPropertyChangedCallback(
+            controls::ContentDialog::IsPrimaryButtonEnabledProperty(),
+            [weakDialog = winrt::make_weak(dialog)](xaml::DependencyObject const& sender, xaml::DependencyProperty const&)
+            {
+                if (auto const shown = weakDialog.get())
+                {
+                    shown.IsPrimaryButtonEnabled(sender.as<controls::ContentDialog>().IsPrimaryButtonEnabled());
+                }
+            });
+
+        auto const content = declared.Content();
+        declared.Content(nullptr);
+        dialog.Content(content);
+
+        auto putBack = wil::scope_exit([declared, dialog, content, primaryToken]() noexcept
+            {
+                try
+                {
+                    declared.UnregisterPropertyChangedCallback(controls::ContentDialog::IsPrimaryButtonEnabledProperty(), primaryToken);
+                    dialog.Content(nullptr);
+                    declared.Content(content);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to put a dialog's content back.")
+            });
+
+        co_return co_await dialog.ShowAsync();
     }
 }

@@ -28,6 +28,8 @@
 
 IDI_APPICON ICON "Assets\\AppIcon.ico"
 
+IDR_THIRD_PARTY_NOTICES RCDATA "Notices\\ThirdPartyNotices.txt"
+
 STRINGTABLE
 BEGIN
     IDS_PATCH_FILE_TYPE     "Windows MIDI Patchbay patch"

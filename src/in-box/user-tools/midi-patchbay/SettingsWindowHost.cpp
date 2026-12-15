@@ -278,6 +278,43 @@ namespace midipatchbay
                 MIDIAPP_LOG_WARNING(error.c_str());
             };
 
+        // The title bar's pin is the Always on top setting, as it is in a patch window. Written
+        // after the library has finished the change, since this window follows the setting too.
+        options.layoutChanged = [weak]() noexcept
+            {
+                try
+                {
+                    auto const self = weak.lock();
+                    auto const dock = self == nullptr || self->m_closing ? nullptr : self->m_dock;
+                    auto const* main = dock == nullptr ? nullptr : dock->Current().MainWindow();
+
+                    if (main == nullptr || main->pinned == AppSettings::Current().AlwaysOnTop())
+                    {
+                        return;
+                    }
+
+                    if (auto const queue = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread())
+                    {
+                        queue.TryEnqueue([weak, pinned = main->pinned]() noexcept
+                            {
+                                try
+                                {
+                                    auto const self = weak.lock();
+                                    auto const dock = self == nullptr || self->m_closing ? nullptr : self->m_dock;
+                                    auto const* now = dock == nullptr ? nullptr : dock->Current().MainWindow();
+
+                                    if (now != nullptr && now->pinned == pinned)
+                                    {
+                                        winrt::midipatchbay::implementation::App::AlwaysOnTopFromPin(pinned);
+                                    }
+                                }
+                                MIDIAPP_CATCH_AND_LOG(L"Unable to keep the windows on top.")
+                            });
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to follow the Settings window's pin.")
+            };
+
         m_dock = std::make_shared<docking::ui::DockManager>(std::move(options));
 
         // After the dock's own commands are in, though overrides for commands that aren't yet are

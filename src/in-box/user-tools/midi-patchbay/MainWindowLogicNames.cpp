@@ -92,15 +92,6 @@ namespace winrt::midipatchbay::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnLogicNamesCloseClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        ShowLogicNames(false);
-    }
-
-    _Use_decl_annotations_
     void MainWindow::ShowLogicNames(bool shown) noexcept
     {
         try
@@ -109,25 +100,18 @@ namespace winrt::midipatchbay::implementation
 
             LogicNamesToggle().IsChecked(shown);
 
-            if (m_dockManager != nullptr)
+            // The pane follows the command; a pane the customer closes comes back here through
+            // OnLayoutChanged, which only needs the list cleared.
+            if (!m_syncingPanes)
             {
-                // The pane follows the command; a pane the customer closes comes back here
-                // through OnLayoutChanged, which only needs the list cleared.
-                if (!m_syncingPanes)
+                if (shown)
                 {
-                    if (shown)
-                    {
-                        ShowDockedPane(::midipatchbay::MemoriesPaneId);
-                    }
-                    else
-                    {
-                        CloseDockedPane(::midipatchbay::MemoriesPaneId);
-                    }
+                    ShowDockedPane(::midipatchbay::MemoriesPaneId);
                 }
-            }
-            else
-            {
-                LogicNamesPanel().Visibility(shown ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+                else
+                {
+                    CloseDockedPane(::midipatchbay::MemoriesPaneId);
+                }
             }
 
             if (shown)

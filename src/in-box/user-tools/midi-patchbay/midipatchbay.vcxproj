@@ -162,6 +162,7 @@
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="BitRangePicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ThirdPartyNotices.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppBackgroundWork.h" />
     <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppStartup.h" />
@@ -285,6 +286,9 @@
     <ClCompile Include="..\app-components\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <!-- The patch model is free of pch.h and XAML so the unit tests compile it exactly as it ships. -->
+    <ClCompile Include="..\app-components\midi-app-shared\ThirdPartyNotices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\MiddleC.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -428,6 +432,7 @@
     <ClCompile Include="MainWindowControllerSteps.cpp" />
     <ClCompile Include="MainWindowConverterSteps.cpp" />
     <ClCompile Include="MainWindowTrace.cpp" />
+    <ClCompile Include="MainWindowAbout.cpp" />
     <ClCompile Include="MainWindowLogicNames.cpp" />
     <ClCompile Include="MainWindowWatch.cpp" />
     <ClCompile Include="MainWindowCommands.cpp" />
@@ -550,6 +555,28 @@
   <ItemGroup>
     <None Include="vcpkg.json" />
     <None Include="vcpkg-configuration.json" />
+    <!-- Notices\ThirdPartyNotices.txt is generated from the rest by New-ThirdPartyNotices.ps1, and
+         built into the executable by Resources.rc. -->
+    <None Include="Notices\ThirdPartyNotices.txt" />
+    <None Include="Notices\notices.json" />
+    <None Include="Notices\New-ThirdPartyNotices.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Licenses for Microsoft libraries in the app. Help > About doesn't list them, so they're
+         installed as files instead, in the Tools folder's Licenses folder. notices.json lists them
+         under redistributed, and New-ThirdPartyNotices.ps1 -Check fails if this list differs. -->
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.CppWinRT.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.ImplementationLibrary.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Web.WebView2.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
   </ItemGroup>
   <ItemGroup>
     <!-- The stdio bridge an MCP client starts. It looks for this app's pipe, and ships next to the exe. -->

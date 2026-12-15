@@ -18,13 +18,9 @@ namespace midipatchbay
 {
     namespace
     {
-        // The widths the old resize bars started at, and the range they allowed, in DIPs.
+        // The side panes' first widths, in DIPs.
         constexpr int32_t DefaultPaletteWidth = 240;
-        constexpr int32_t MinimumPaletteWidth = 200;
-        constexpr int32_t MaximumPaletteWidth = 440;
         constexpr int32_t DefaultInspectorWidth = 300;
-        constexpr int32_t MinimumInspectorWidth = 240;
-        constexpr int32_t MaximumInspectorWidth = 600;
 
         // A typical editor window, and the least the canvas keeps of it.
         constexpr int32_t DefaultWindowWidth = 1360;
@@ -33,11 +29,6 @@ namespace midipatchbay
         // Virtual key codes, here so this file needs no Windows headers.
         constexpr uint16_t KeyF6 = 0x75;
         constexpr uint16_t KeyOemMinus = 0xBD;
-
-        int32_t ClampWidth(_In_ int32_t width, _In_ int32_t fallback, _In_ int32_t minimum, _In_ int32_t maximum) noexcept
-        {
-            return width <= 0 ? fallback : (std::clamp)(width, minimum, maximum);
-        }
 
         bool IsOpenAndShowing(_In_ docking::Layout const& layout, _In_ docking::PaneId const& pane)
         {
@@ -102,10 +93,10 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
-    docking::Layout MakeDefaultPatchbayLayout(int32_t paletteWidth, int32_t inspectorWidth, int32_t windowWidth)
+    docking::Layout MakeDefaultPatchbayLayout(int32_t windowWidth)
     {
-        auto const palette = ClampWidth(paletteWidth, DefaultPaletteWidth, MinimumPaletteWidth, MaximumPaletteWidth);
-        auto const inspector = ClampWidth(inspectorWidth, DefaultInspectorWidth, MinimumInspectorWidth, MaximumInspectorWidth);
+        auto const palette = DefaultPaletteWidth;
+        auto const inspector = DefaultInspectorWidth;
         auto const window = windowWidth > 0 ? windowWidth : DefaultWindowWidth;
         auto const canvas = (std::max)(window - palette - inspector, MinimumCanvasWidth);
 

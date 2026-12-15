@@ -46,7 +46,15 @@ namespace midipatchbay::commands
 
         // The command is the usual job of a standard Windows key, like Ctrl+C for Copy.
         bool Standard{ false };
+
+        // Where its keys work: null for anywhere in the window, or a pane's scope, like
+        // PatchPaneScope. The menus, the palette, scripts and MCP run it from anywhere.
+        wchar_t const* Scope{};
     };
+
+    // The keys of the commands that act on the patch's selection work only while the patch pane
+    // has focus, so Delete or Ctrl+A in another pane never changes the patch.
+    inline constexpr wchar_t PatchPaneScope[] = L"pane:pane.patch";
 
     // In menu order.
     std::vector<CommandSpec> const& CommandTable();

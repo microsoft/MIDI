@@ -345,6 +345,26 @@ namespace winrt::midipatchbay::implementation
     }
 
     _Use_decl_annotations_
+    void App::AlwaysOnTopFromPin(bool pinned) noexcept
+    {
+        try
+        {
+            auto& settings = ::midipatchbay::AppSettings::Current();
+
+            if (settings.AlwaysOnTop() == pinned)
+            {
+                return;
+            }
+
+            settings.AlwaysOnTop(pinned);
+
+            ApplySettingChangeEverywhere(::midipatchbay::settingsids::AlwaysOnTop);
+            SettingChangedElsewhere(::midipatchbay::settingsids::AlwaysOnTop);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep the windows on top.")
+    }
+
+    _Use_decl_annotations_
     void App::ApplyShortcutOverrides(std::wstring const& json) noexcept
     {
         try

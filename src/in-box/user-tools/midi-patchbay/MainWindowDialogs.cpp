@@ -112,9 +112,7 @@ namespace winrt::midipatchbay::implementation
             SavePatchTemporaryRadio().IsChecked(false);
             SavePatchStartupCheck().IsChecked(startAutomatically || patch->ActivateAtStartup);
             SavePatchDialog().IsPrimaryButtonEnabled(!patch->Name.empty());
-            SavePatchDialog().XamlRoot(Content().XamlRoot());
-
-            auto const result = co_await SavePatchDialog().ShowAsync();
+            auto const result = co_await ShowDialogOnAsync(SavePatchDialog(), AskingRoot());
 
             if (result != controls::ContentDialogResult::Primary)
             {
@@ -272,9 +270,7 @@ namespace winrt::midipatchbay::implementation
             auto const key = m_patchKey;
 
             ConfirmDeleteText().Text(resources::FormatString(L"DeletePatchMessageFormat", patch->Name));
-            ConfirmDeleteDialog().XamlRoot(Content().XamlRoot());
-
-            auto const result = co_await ConfirmDeleteDialog().ShowAsync();
+            auto const result = co_await ShowDialogOnAsync(ConfirmDeleteDialog(), AskingRoot());
 
             if (result != controls::ContentDialogResult::Primary)
             {
@@ -576,9 +572,7 @@ namespace winrt::midipatchbay::implementation
             LoopbackKeepCheck().IsChecked(true);
             LoopbackErrorText().Visibility(xaml::Visibility::Collapsed);
             CreateLoopbackDialog().IsPrimaryButtonEnabled(true);
-            CreateLoopbackDialog().XamlRoot(Content().XamlRoot());
-
-            auto const result = co_await CreateLoopbackDialog().ShowAsync();
+            auto const result = co_await ShowDialogOnAsync(CreateLoopbackDialog(), AskingRoot());
 
             if (result != controls::ContentDialogResult::Primary)
             {
@@ -768,9 +762,7 @@ namespace winrt::midipatchbay::implementation
             {
                 ConfirmRemoveText().Text(what);
                 ConfirmRemoveSkipCheck().IsChecked(false);
-                ConfirmRemoveDialog().XamlRoot(Content().XamlRoot());
-
-                auto const result = co_await ConfirmRemoveDialog().ShowAsync();
+                auto const result = co_await ShowDialogOnAsync(ConfirmRemoveDialog(), AskingRoot());
 
                 if (result != controls::ContentDialogResult::Primary)
                 {
@@ -1017,7 +1009,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     // Steps edited in the inspector open it; the rest open their settings dialog.
                     addItem(resources::GetString(L"ActionEditStep"),
-                        [blockId](MainWindow& window) { window.ShowBlockDialogAsync(blockId); });
+                        [blockId](MainWindow& window) { window.OpenStepSettings(blockId); });
 
                     controls::ToggleMenuFlyoutItem bypassItem{};
 

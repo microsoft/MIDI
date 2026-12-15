@@ -27,11 +27,6 @@ namespace winrt::midipatchbay::implementation
     namespace
     {
         constexpr wchar_t OnlineHelpUri[] = L"https://microsoft.github.io/MIDI/tools/midipatchbay/";
-
-        bool IsKeyDown(_In_ int virtualKey) noexcept
-        {
-            return (::GetKeyState(virtualKey) & 0x8000) != 0;
-        }
     }
 
     void MainWindow::InitializeCommands() noexcept
@@ -166,7 +161,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto const selected = m_canvas.SelectedNodeIds(); selected.size() == 1)
                     {
-                        ShowBlockDialogAsync(selected.front());
+                        OpenStepSettings(selected.front());
                     }
                 };
         }
@@ -197,9 +192,10 @@ namespace winrt::midipatchbay::implementation
         else if (id == L"insert.endpoint") { action.Run = [this, anchorOr]() { ShowEndpointPalette(anchorOr(AddEndpointButton())); }; }
         else if (id == L"insert.loopback") { action.Run = [this]() { ShowCreateLoopbackDialogAsync(); }; }
         else if (id == L"tools.test") { action.Run = [this, anchorOr]() { ShowTestMenu(anchorOr(TestButton())); }; }
-        else if (id == L"tools.traceMessages") { action.Run = [this]() { ShowTraceDialogAsync(); }; }
+        else if (id == L"tools.traceMessages") { action.Run = [this]() { ShowTraceChoices(); }; }
         else if (id == L"window.library") { action.Run = []() { App::ActivateLibraryWindow(); }; }
         else if (id == L"app.onlineHelp") { action.Run = [this]() { OpenOnlineHelpAsync(); }; }
+        else if (id == L"app.about") { action.Run = [this]() { ShowAboutAsync(); }; }
         else if (id == L"script.run")
         {
             // Queued, like Settings: the key may arrive from inside the docking library, which
@@ -246,7 +242,7 @@ namespace winrt::midipatchbay::implementation
         try
         {
             // These work with or without a patch.
-            if (id == L"app.commandPalette" || id == L"app.onlineHelp" ||
+            if (id == L"app.commandPalette" || id == L"app.onlineHelp" || id == L"app.about" ||
                 id == L"window.library" || id == L"file.closeWindow" || id == L"settings.open")
             {
                 return {};
@@ -476,45 +472,6 @@ namespace winrt::midipatchbay::implementation
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the commands' keys.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::HandleKeyDown(input::KeyRoutedEventArgs const& args) noexcept
-    {
-        try
-        {
-            // Anything the customer might be typing in keeps its keys.
-            auto const focused = xaml::Input::FocusManager::GetFocusedElement(Content().XamlRoot());
-
-            if (focused.try_as<controls::TextBox>() != nullptr ||
-                focused.try_as<controls::NumberBox>() != nullptr ||
-                focused.try_as<controls::AutoSuggestBox>() != nullptr ||
-                focused.try_as<controls::RichEditBox>() != nullptr)
-            {
-                return;
-            }
-
-            auto const key = static_cast<uint16_t>(args.Key());
-
-            if (commandkit::IsModifierKey(key))
-            {
-                return;
-            }
-
-            uint8_t modifiers{ commandkit::None };
-
-            if (IsKeyDown(VK_CONTROL)) { modifiers |= commandkit::Ctrl; }
-            if (IsKeyDown(VK_MENU)) { modifiers |= commandkit::Alt; }
-            if (IsKeyDown(VK_SHIFT)) { modifiers |= commandkit::Shift; }
-            if (IsKeyDown(VK_LWIN) || IsKeyDown(VK_RWIN)) { modifiers |= commandkit::Win; }
-
-            // A command that can't run now leaves the key alone, as the old keys did.
-            if (m_commands.HandleKey(commandkit::KeyChord{ key, modifiers }, {}) != commandkit::KeyResult::NotHandled)
-            {
-                args.Handled(true);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to act on a key.")
     }
 
     void MainWindow::ToggleWaitForSendComplete() noexcept

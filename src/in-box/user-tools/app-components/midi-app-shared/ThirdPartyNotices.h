@@ -16,9 +16,9 @@
 #include <string>
 #include <string_view>
 
-namespace midisequencer
+namespace midiapp
 {
-    // The third-party notices are UTF-8 text built into midisequencer.exe as RCDATA
+    // An app's third-party notices are UTF-8 text built into its exe as RCDATA
     // (Notices\ThirdPartyNotices.txt, made by Notices\New-ThirdPartyNotices.ps1). Help > About
     // shows them in full. Anything larger than this isn't the notices the build put there.
     inline constexpr size_t MaximumThirdPartyNoticesBytes{ 1024 * 1024 };

@@ -182,12 +182,6 @@ namespace winrt::midipatchbay::implementation
 
             m_chrome.ApplyTheme();
 
-            // Docked, the title bar's pin keeps the window on top (ApplyHostAppearance).
-            if (m_dockManager == nullptr)
-            {
-                m_chrome.ApplyAlwaysOnTop();
-            }
-
             midiapp::ColorDialogs(RootGrid());
             ApplyHostAppearance();
 
@@ -223,14 +217,9 @@ namespace winrt::midipatchbay::implementation
 
             // After the commands, whose registry the docking library adds its own to, and the menu
             // bar, which it moves up into the title bar.
-            auto const docked = StartDocking();
+            StartDocking();
 
-            InitializeWindowChrome(docked);
-
-            if (!docked)
-            {
-                ApplyFallbackPaneWidths();
-            }
+            InitializeWindowChrome();
 
             CollapseClosedBars(MessageBars());
 
@@ -250,7 +239,7 @@ namespace winrt::midipatchbay::implementation
                 { OnBlockDropped(kind, point, connectionId); };
             callbacks.EndpointDropped = [this](std::wstring endpointDeviceId, foundation::Point point)
                 { OnEndpointDropped(endpointDeviceId, point); };
-            callbacks.BlockActivated = [this](std::wstring blockId) { ShowBlockDialogAsync(blockId); };
+            callbacks.BlockActivated = [this](std::wstring blockId) { OpenStepSettings(blockId); };
             callbacks.ConnectionContextMenuRequested = [this](std::wstring connectionId, foundation::Point position)
                 { ShowConnectionMenu(connectionId, position); };
             callbacks.WatchMarkClicked = [this](uint32_t number)
@@ -279,26 +268,6 @@ namespace winrt::midipatchbay::implementation
                         strong->RebuildCanvas();
                         strong->RefreshInspector();
                         strong->RebuildPalette();
-                    }
-                });
-
-            // Here rather than on the canvas, so the keys work whichever part of the window has
-            // focus. Text boxes handle their own copy and paste and never get this far. Docked,
-            // the docking library sends every key in each of its windows to the commands itself.
-            RootGrid().KeyDown([weak](auto&&, input::KeyRoutedEventArgs const& args)
-                {
-                    if (auto strong = weak.get(); strong != nullptr && strong->m_dockManager == nullptr)
-                    {
-                        strong->HandleKeyDown(args);
-                    }
-                });
-
-            // An open step dialog follows the window, so making the window bigger shows more.
-            RootGrid().SizeChanged([weak](auto&&, auto&&)
-                {
-                    if (auto strong = weak.get(); strong != nullptr && !strong->m_editingBlockId.empty() && !strong->m_stepEditorInPane)
-                    {
-                        strong->FitBlockDialogToWindow();
                     }
                 });
 
@@ -347,10 +316,7 @@ namespace winrt::midipatchbay::implementation
             UpdateCommandStates();
 
             // A saved layout may have the memories and tags open; fill them now the canvas is ready.
-            if (docked)
-            {
-                OnLayoutChanged();
-            }
+            OnLayoutChanged();
 
             // Once the panels have their sizes, so the fit uses the space there really is.
             RootGrid().UpdateLayout();
@@ -359,8 +325,7 @@ namespace winrt::midipatchbay::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the editor.")
     }
 
-    _Use_decl_annotations_
-    void MainWindow::InitializeWindowChrome(bool docked) noexcept
+    void MainWindow::InitializeWindowChrome() noexcept
     {
         try
         {
@@ -376,16 +341,9 @@ namespace winrt::midipatchbay::implementation
             elements.LeftInset = TitleBarLeftInsetColumn();
             elements.RightInset = TitleBarRightInsetColumn();
 
-            if (docked)
-            {
-                // The docking library draws the title bar, and keeps the window on top when it's
-                // pinned; this only colors the window.
-                LOG_IF_FAILED(m_chrome.InitializeAppearance(elements, patchbay::AppSettings::Current()));
-            }
-            else
-            {
-                m_chrome.Initialize(elements, patchbay::AppSettings::Current());
-            }
+            // The docking library draws the title bar, and keeps the window on top when it's
+            // pinned; this only colors the window.
+            LOG_IF_FAILED(m_chrome.InitializeAppearance(elements, patchbay::AppSettings::Current()));
 
             m_chrome.SetWindowIconFromResource(IDI_APPICON);
 
@@ -2346,15 +2304,6 @@ namespace winrt::midipatchbay::implementation
             ZoomFlyout().Hide();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the zoom.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnInspectorCloseClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        m_canvas.ClearSelection();
     }
 
     _Use_decl_annotations_

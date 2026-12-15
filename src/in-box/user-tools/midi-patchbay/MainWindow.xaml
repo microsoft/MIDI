@@ -708,28 +708,6 @@
                                            FontWeight="SemiBold"
                                            VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" />
-                                <Button x:Name="InspectorPopOutButton"
-                                        x:Uid="InspectorPopOutButton"
-                                        Grid.Column="1"
-                                        Width="32"
-                                        Height="32"
-                                        Padding="0"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        Visibility="Collapsed">
-                                    <FontIcon Glyph="&#xE8A7;" FontSize="13" />
-                                </Button>
-                                <Button x:Name="InspectorCloseButton"
-                                        x:Uid="InspectorCloseButton"
-                                        Grid.Column="2"
-                                        Width="32"
-                                        Height="32"
-                                        Padding="0"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        Click="OnInspectorCloseClick">
-                                    <FontIcon Glyph="&#xE711;" FontSize="13" />
-                                </Button>
                             </Grid>
 
                             <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom"
@@ -767,17 +745,6 @@
                                            FontWeight="SemiBold"
                                            VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" />
-                                <Button x:Name="LogicNamesCloseButton"
-                                        x:Uid="LogicNamesCloseButton"
-                                        Grid.Column="1"
-                                        Width="32"
-                                        Height="32"
-                                        Padding="0"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        Click="OnLogicNamesCloseClick">
-                                    <FontIcon Glyph="&#xE711;" FontSize="13" />
-                                </Button>
                             </Grid>
 
                             <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom"
@@ -931,37 +898,11 @@
             </StackPanel>
         </ContentDialog>
 
-        <!-- Follows messages through the patch without sending anything. Built in code. -->
-        <ContentDialog x:Name="TraceDialog"
-                       x:Uid="TraceDialog"
-                       Title="Trace messages"
-                       PrimaryButtonText="Trace"
-                       CloseButtonText="Cancel"
-                       DefaultButton="Primary">
-            <ContentDialog.Resources>
-                <x:Double x:Key="ContentDialogMaxWidth">640</x:Double>
-            </ContentDialog.Resources>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="540" Padding="0,0,14,0">
-                <StackPanel x:Name="TraceDialogContent" Spacing="12" Width="520" />
-            </ScrollViewer>
-        </ContentDialog>
-
-        <!-- One dialog for every kind of step. Its sections are built in code for the kind being
-             edited, and it works on a copy, so Cancel leaves a running patch alone. -->
-        <ContentDialog x:Name="BlockDialog"
-                       x:Uid="BlockDialog"
-                       Title="Step"
-                       PrimaryButtonText="Apply"
-                       SecondaryButtonText="Reset"
-                       CloseButtonText="Cancel"
-                       DefaultButton="Primary">
-            <!-- Sized in code to the window, so a long step shows all at once on a large screen. The
-                 template's own limits are lifted so the content decides. -->
-            <ContentDialog.Resources>
-                <x:Double x:Key="ContentDialogMaxWidth">10000</x:Double>
-                <x:Double x:Key="ContentDialogMaxHeight">10000</x:Double>
-            </ContentDialog.Resources>
-            <Grid x:Name="BlockDialogBody" Width="760" MaxHeight="520">
+        <!-- The step settings editor's body, for every kind of step. Its sections are built in code
+             for the kind being edited. It's moved into the step settings pane when that pane is
+             made, and never shown here. -->
+        <Border x:Name="StepEditorHome" Visibility="Collapsed">
+            <Grid x:Name="BlockDialogBody">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -992,6 +933,6 @@
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </Grid>
             </Grid>
-        </ContentDialog>
+        </Border>
     </Grid>
 </Window>

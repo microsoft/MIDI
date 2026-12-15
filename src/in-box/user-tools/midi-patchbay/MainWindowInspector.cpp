@@ -163,28 +163,16 @@ namespace winrt::midipatchbay::implementation
             auto* patch = CurrentPatch();
             auto const kind = m_canvas.SelectionKind();
 
-            // Docked, the details pane has its own room, so it follows the selection and says
-            // what to do when nothing is selected.
-            auto const docked = m_dockManager != nullptr;
-
+            // The details pane has its own room, so it follows the selection and says what to do
+            // when nothing is selected.
             if (patch == nullptr || kind == patchbay::CanvasSelectionKind::None)
             {
                 m_inspectorOpen = false;
                 ShowInspectorPlaceholder();
-                SetInspectorVisible(false);
-                return;
-            }
-
-            // Pressing, dragging or right-clicking a node selects it but doesn't open the
-            // inspector, which would take room from the canvas and could cover the node.
-            if (!docked && !m_inspectorOpen && !m_canvas.SelectionWantsInspector())
-            {
-                SetInspectorVisible(false);
                 return;
             }
 
             m_inspectorOpen = true;
-            SetInspectorVisible(true);
 
             // Several nodes at once: only what can be done to all of them.
             if (auto const count = m_canvas.SelectedNodeIds().size(); count > 1)
@@ -238,7 +226,6 @@ namespace winrt::midipatchbay::implementation
             }
 
             ShowInspectorPlaceholder();
-            SetInspectorVisible(false);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the inspector.")
     }
@@ -248,11 +235,6 @@ namespace winrt::midipatchbay::implementation
         try
         {
             InspectorTitle().Text(resources::GetString(L"InspectorPaneTitle"));
-
-            if (m_dockManager == nullptr)
-            {
-                return;
-            }
 
             controls::TextBlock hint{};
             hint.Text(resources::GetString(L"InspectorEmptyText"));
@@ -272,31 +254,11 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            auto const wasOpen = m_inspectorOpen;
-
             m_inspectorOpen = true;
             RefreshInspector();
 
-            // Docked, asking for the details brings their pane forward, or back if it was closed.
-            if (m_dockManager != nullptr)
-            {
-                ShowDockedPane(::midipatchbay::InspectorPaneId);
-                return;
-            }
-
-            if (wasOpen || !m_inspectorOpen)
-            {
-                return;
-            }
-
-            // The inspector takes its room from the canvas, which can put the node that was just
-            // clicked under it. The scroller is laid out first so it knows its new width.
-            CanvasScroller().UpdateLayout();
-
-            if (auto const& nodeId = m_canvas.SelectedNodeId(); !nodeId.empty())
-            {
-                m_canvas.BringIntoView(nodeId);
-            }
+            // Asking for the details brings their pane forward, or back if it was closed.
+            ShowDockedPane(::midipatchbay::InspectorPaneId);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open the inspector.")
     }
@@ -1119,7 +1081,7 @@ namespace winrt::midipatchbay::implementation
                         {
                             if (auto strong = weak.get())
                             {
-                                strong->ShowBlockDialogAsync(blockId);
+                                strong->OpenStepSettings(blockId);
                             }
                         });
 

@@ -105,12 +105,41 @@ void PatchbayCommandTests::TheEditorsKeysRunTheSameJobsAsBefore()
 
     for (auto const& binding : keys)
     {
-        VERIFY_IS_TRUE(registry.HandleKey(binding.Key, {}) == commandkit::KeyResult::Handled);
+        VERIFY_IS_TRUE(registry.HandleKey(binding.Key, { PatchPaneScope }) == commandkit::KeyResult::Handled);
         VERIFY_IS_FALSE(host.Ran.empty());
         VERIFY_ARE_EQUAL(std::wstring{ binding.Id }, host.Ran.back());
     }
 
     VERIFY_ARE_EQUAL(std::size(keys), host.Ran.size());
+}
+
+void PatchbayCommandTests::TheSelectionKeysWorkOnlyInThePatchPane()
+{
+    Host host{};
+    commandkit::CommandRegistry registry{};
+    VERIFY_IS_TRUE(host.Register(registry).empty());
+
+    commandkit::KeyChord const selectionKeys[]{
+        { KeyDelete, commandkit::None },
+        { 'X', commandkit::Ctrl },
+        { 'C', commandkit::Ctrl },
+        { 'V', commandkit::Ctrl },
+        { 'D', commandkit::Ctrl },
+        { 'A', commandkit::Ctrl },
+    };
+
+    // In another pane, or with no pane focused, the focused control keeps these keys.
+    for (auto const& key : selectionKeys)
+    {
+        VERIFY_IS_TRUE(registry.HandleKey(key, { L"pane:pane.endpoints" }) == commandkit::KeyResult::NotHandled);
+        VERIFY_IS_TRUE(registry.HandleKey(key, {}) == commandkit::KeyResult::NotHandled);
+    }
+    VERIFY_IS_TRUE(host.Ran.empty());
+
+    // Undo, and keys for the whole patch, work anywhere.
+    VERIFY_IS_TRUE(registry.HandleKey({ 'Z', commandkit::Ctrl }, { L"pane:pane.endpoints" }) == commandkit::KeyResult::Handled);
+    VERIFY_IS_TRUE(registry.HandleKey({ 'M', commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, host.Ran.size());
 }
 
 void PatchbayCommandTests::AKeyThatCantRunNowIsLeftForTheFocusedControl()
@@ -120,7 +149,7 @@ void PatchbayCommandTests::AKeyThatCantRunNowIsLeftForTheFocusedControl()
     VERIFY_IS_TRUE(host.Register(registry).empty());
 
     host.WhyNot = L"Nothing is selected.";
-    VERIFY_IS_TRUE(registry.HandleKey({ 'C', commandkit::Ctrl }, {}) == commandkit::KeyResult::NotHandled);
+    VERIFY_IS_TRUE(registry.HandleKey({ 'C', commandkit::Ctrl }, { PatchPaneScope }) == commandkit::KeyResult::NotHandled);
     VERIFY_IS_TRUE(host.Ran.empty());
 }
 
@@ -139,6 +168,6 @@ void PatchbayCommandTests::ACustomerKeyReplacesTheDefault()
     VERIFY_ARE_EQUAL(std::wstring{ L"patch.watch" }, host.Ran.back());
 
     // The other commands keep their keys.
-    VERIFY_IS_TRUE(registry.HandleKey({ 'C', commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
+    VERIFY_IS_TRUE(registry.HandleKey({ 'C', commandkit::Ctrl }, { PatchPaneScope }) == commandkit::KeyResult::Handled);
     VERIFY_ARE_EQUAL(std::wstring{ L"edit.copy" }, host.Ran.back());
 }

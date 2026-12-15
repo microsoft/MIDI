@@ -28,8 +28,6 @@ namespace midipatchbay
         constexpr wchar_t ValueEditorWidth[] = L"EditorWindowWidth";
         constexpr wchar_t ValueEditorHeight[] = L"EditorWindowHeight";
         constexpr wchar_t ValueEditorMaximized[] = L"EditorWindowMaximized";
-        constexpr wchar_t ValueEditorPaletteWidth[] = L"EditorPaletteWidth";
-        constexpr wchar_t ValueEditorInspectorWidth[] = L"EditorInspectorWidth";
 
         constexpr wchar_t RunKeyPath[] = LR"(Software\Microsoft\Windows\CurrentVersion\Run)";
         constexpr wchar_t RunValueName[] = L"WindowsMidiServicesPatchbay";
@@ -99,9 +97,6 @@ namespace midipatchbay
         m_editorPlacement.Valid =
             m_editorPlacement.Width >= MinimumWindowWidth &&
             m_editorPlacement.Height >= MinimumWindowHeight;
-
-        m_editorPaletteWidth = static_cast<int32_t>(ReadDword(ValueEditorPaletteWidth, 0));
-        m_editorInspectorWidth = static_cast<int32_t>(ReadDword(ValueEditorInspectorWidth, 0));
     }
 
     _Use_decl_annotations_
@@ -115,16 +110,6 @@ namespace midipatchbay
         WriteDword(ValueEditorWidth, static_cast<uint32_t>(value.Width));
         WriteDword(ValueEditorHeight, static_cast<uint32_t>(value.Height));
         WriteDword(ValueEditorMaximized, value.Maximized ? 1u : 0u);
-    }
-
-    _Use_decl_annotations_
-    void AppSettings::EditorPaneWidths(int32_t paletteWidth, int32_t inspectorWidth) noexcept
-    {
-        m_editorPaletteWidth = (std::max)(paletteWidth, 0);
-        m_editorInspectorWidth = (std::max)(inspectorWidth, 0);
-
-        WriteDword(ValueEditorPaletteWidth, static_cast<uint32_t>(m_editorPaletteWidth));
-        WriteDword(ValueEditorInspectorWidth, static_cast<uint32_t>(m_editorInspectorWidth));
     }
 
     _Use_decl_annotations_

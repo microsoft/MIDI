@@ -12,7 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
-
+#include "App.xaml.h"
 #include "StringResources.h"
 #include "DockManager.h"
 #include "LayoutStore.h"
@@ -146,7 +146,7 @@ namespace winrt::midipatchbay::implementation
         }
     }
 
-    bool MainWindow::StartDocking() noexcept
+    void MainWindow::StartDocking() noexcept
     {
         auto const owner = get_strong();
 
@@ -154,7 +154,7 @@ namespace winrt::midipatchbay::implementation
         {
             if (m_closing || m_dockManager != nullptr)
             {
-                return false;
+                return;
             }
 
             wil::unique_cotaskmem_string local{};
@@ -285,61 +285,6 @@ namespace winrt::midipatchbay::implementation
                     MIDIAPP_LOG_WARNING(error.c_str());
                 };
 
-            auto const menuBar = MenuBarHost().Child();
-
-            auto restore = wil::scope_exit([&]() noexcept
-                {
-                    try
-                    {
-                        m_dockManager.reset();
-
-                        for (auto const& home : m_paneHomes)
-                        {
-                            home();
-                        }
-
-                        m_paneHomes.clear();
-                        m_hostRoots.clear();
-
-                        // The step settings go back into their dialog.
-                        if (m_stepEditorInPane)
-                        {
-                            EndStepEditing();
-
-                            auto const body = BlockDialogBody();
-                            Detach(body);
-                            body.Margin(xaml::ThicknessHelper::FromUniformLength(0));
-                            BlockDialog().Content(body);
-                            m_stepEditorInPane = false;
-                        }
-
-                        m_stepEditorPane = nullptr;
-                        m_tracePane = nullptr;
-                        m_tracePaneContent = nullptr;
-                        m_tracePaneRun = nullptr;
-                        m_tracePaneRunTrace = nullptr;
-                        m_layoutStore.reset();
-                        m_saveLastLayout = false;
-
-                        if (menuBar != nullptr && MenuBarHost().Child() == nullptr)
-                        {
-                            Detach(menuBar);
-                            MenuBarHost().Child(menuBar);
-                        }
-
-                        if (media::VisualTreeHelper::GetParent(LibraryButton()) == nullptr)
-                        {
-                            AppTitleBar().Children().Append(LibraryButton());
-                        }
-
-                        ShellContentHost().Visibility(xaml::Visibility::Collapsed);
-                        AppTitleBar().Visibility(xaml::Visibility::Visible);
-                        MenuBarHost().Visibility(xaml::Visibility::Visible);
-                        ContentRoot().Visibility(xaml::Visibility::Visible);
-                    }
-                    MIDIAPP_CATCH_AND_LOG(L"Unable to put the panes back after docking failed.")
-                });
-
             ShellContentHost().Visibility(xaml::Visibility::Visible);
             AppTitleBar().Visibility(xaml::Visibility::Collapsed);
             ContentRoot().Visibility(xaml::Visibility::Collapsed);
@@ -347,22 +292,14 @@ namespace winrt::midipatchbay::implementation
             m_dockManager = std::make_shared<docking::ui::DockManager>(std::move(options));
             RegisterDockedPanes();
             m_dockManager->Start(std::move(initial));
-
-            // The library's tabs close and move the side panes now.
-            InspectorCloseButton().Visibility(xaml::Visibility::Collapsed);
-            InspectorPopOutButton().Visibility(xaml::Visibility::Collapsed);
-            LogicNamesCloseButton().Visibility(xaml::Visibility::Collapsed);
-
-            restore.release();
-            m_paneHomes.clear();
-            return true;
         }
         catch (...)
         {
-            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to dock the editor's panes. They stay in their fixed places.");
+            // Every part of the window lives in a pane. Without them there's no editor to show, so
+            // the app stops here rather than leave a window that can't be used.
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to dock the editor's panes.");
+            FAIL_FAST_CAUGHT_EXCEPTION_MSG("Unable to dock the patch window's panes.");
         }
-
-        return false;
     }
 
     void MainWindow::RegisterDockedPanes()
@@ -437,39 +374,6 @@ namespace winrt::midipatchbay::implementation
         else if (paneId == patchbay::MemoriesPaneId) { content = LogicNamesPanel(); }
 
         THROW_HR_IF_NULL(E_INVALIDARG, content);
-
-        // Remember where MainWindow.xaml put it, in case docking fails part way through starting.
-        if (auto const home = media::VisualTreeHelper::GetParent(content).try_as<controls::Panel>())
-        {
-            uint32_t index{};
-
-            if (home.Children().IndexOf(content, index))
-            {
-                auto const row = controls::Grid::GetRow(content);
-                auto const column = controls::Grid::GetColumn(content);
-                auto const width = content.Width();
-                auto const visibility = content.Visibility();
-
-                m_paneHomes.push_back([weakHome = winrt::make_weak(home), weakContent = winrt::make_weak(content),
-                    index, row, column, width, visibility]()
-                    {
-                        auto const panel = weakHome.get();
-                        auto const element = weakContent.get();
-
-                        if (panel == nullptr || element == nullptr)
-                        {
-                            return;
-                        }
-
-                        Detach(element);
-                        controls::Grid::SetRow(element, row);
-                        controls::Grid::SetColumn(element, column);
-                        element.Width(width);
-                        element.Visibility(visibility);
-                        panel.Children().InsertAt((std::min)(index, panel.Children().Size()), element);
-                    });
-            }
-        }
 
         Detach(content);
 
@@ -646,6 +550,32 @@ namespace winrt::midipatchbay::implementation
 
             RefreshTracePane(false);
 
+            // The title bar's pin is the Always on top setting. Written after the library has
+            // finished the change, since every window, this one too, follows the setting.
+            if (auto const* main = m_dockManager->Current().MainWindow();
+                main != nullptr && main->pinned != patchbay::AppSettings::Current().AlwaysOnTop())
+            {
+                if (auto const queue = DispatcherQueue())
+                {
+                    queue.TryEnqueue([weak = get_weak(), pinned = main->pinned]() noexcept
+                        {
+                            try
+                            {
+                                auto const window = weak.get();
+                                auto const manager = window == nullptr || window->m_closing ? nullptr : window->m_dockManager.get();
+                                auto const* now = manager == nullptr ? nullptr : manager->Current().MainWindow();
+
+                                // Only if the pin is still where it was put.
+                                if (now != nullptr && now->pinned == pinned)
+                                {
+                                    App::AlwaysOnTopFromPin(pinned);
+                                }
+                            }
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to keep the windows on top.")
+                        });
+                }
+            }
+
             // The memories and tags list fills only while its pane is open.
             if (auto const open = IsDockedPaneOpen(patchbay::MemoriesPaneId); open != m_showingLogicNames && !m_syncingPanes)
             {
@@ -818,10 +748,8 @@ namespace winrt::midipatchbay::implementation
 
     docking::Layout MainWindow::DefaultLayout()
     {
-        auto const& settings = patchbay::AppSettings::Current();
         auto const width = RootGrid().ActualWidth();
 
-        return patchbay::MakeDefaultPatchbayLayout(settings.EditorPaletteWidth(), settings.EditorInspectorWidth(),
-            width > 0 ? static_cast<int32_t>(width) : 0);
+        return patchbay::MakeDefaultPatchbayLayout(width > 0 ? static_cast<int32_t>(width) : 0);
     }
 }

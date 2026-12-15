@@ -57,6 +57,10 @@ namespace winrt::midipatchbay::implementation
         // A setting changed in the Settings window: every window that shows it follows.
         static void ApplySettingChangeEverywhere(_In_ std::wstring const& id) noexcept;
 
+        // A title bar's pin was clicked. It's the Always on top setting, so every window follows
+        // and Settings shows the new value. Does nothing when the setting already matches.
+        static void AlwaysOnTopFromPin(_In_ bool pinned) noexcept;
+
         // The keyboard shortcuts changed in Settings: every patch window takes them.
         static void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
 

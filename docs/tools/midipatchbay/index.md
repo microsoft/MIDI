@@ -57,9 +57,11 @@ Windows MIDI Patchbay remembers where you put the panes. The next patch window y
 
 The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **View**, **Patch**, **Insert**, **Tools**, **Window**, and **Help**. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
 
+**Help** > **About Windows MIDI Patchbay** says what the app is and shows the notices for the third-party software it uses.
+
 If you'd rather type than hunt through menus, open the **command palette**. Select **View** > **Command palette**, or press **Ctrl+Shift+P**. Type part of a command's name, then pick it from the list. The palette is hidden until you open it.
 
-These keys work on the canvas. They don't work while you're typing in a box, so the box gets them instead.
+These keys work in the patch window. They don't work while you're typing in a box, so the box gets them instead. Cut, copy, paste, duplicate, remove and select everything act on the patch only while the patch pane has focus. In another pane, such as the endpoint list, those keys do that pane's usual job.
 
 | Keys | What they do |
 | --- | --- |
@@ -522,7 +524,7 @@ Only one Settings window opens at a time. Opening it again brings it to the fron
 
 ### Appearance
 
-- **Window** sets the theme (light, dark, or the one Windows uses), the window background, a custom window color, and whether the main window stays on top of other windows. These change every Windows MIDI Patchbay window, including Settings.
+- **Window** sets the theme (light, dark, or the one Windows uses), the window background, a custom window color, and whether the main window stays on top of other windows. These change every Windows MIDI Patchbay window, including Settings. The pin in a patch window's title bar changes **Always on top** too.
 - **High-resolution values** sets how MIDI 2.0 values are shown. See [How values are shown](#how-values-are-shown).
 - **Middle C** sets which octave number middle C has, so note names match your other apps.
 

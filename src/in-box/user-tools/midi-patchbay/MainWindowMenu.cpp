@@ -61,7 +61,7 @@ namespace winrt::midipatchbay::implementation
                     { L"window.library", nullptr, L"window.nextGroup", L"window.switcher", nullptr,
                       L"layout.reset", L"window.resetPlacements" } },
                 { L"MenuBarHelp", L"MenuBarHelpAccessKey",
-                    { L"app.onlineHelp" } },
+                    { L"app.onlineHelp", nullptr, L"app.about" } },
             };
 
             return menus;

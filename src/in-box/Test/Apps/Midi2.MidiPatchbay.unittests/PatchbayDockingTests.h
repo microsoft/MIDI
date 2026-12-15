@@ -19,7 +19,7 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(TheDefaultLayoutLooksLikeTheOldWindow);
-    TEST_METHOD(TheDefaultLayoutKeepsTheOldPanelWidths);
+    TEST_METHOD(TheDefaultLayoutGivesTheRestToTheCanvas);
     TEST_METHOD(EachPaneOpensWhereItBelongs);
     TEST_METHOD(ALostPatchPaneIsPutBack);
     TEST_METHOD(EditorsOpenAsTabsBesideThePatch);

@@ -59,10 +59,9 @@ namespace midipatchbay
     bool CloseStepEditorPane(_Inout_ docking::Layout& layout);
 
     // The layout a patch window starts with when none has been saved: Steps and Endpoints on the
-    // left, the patch in the middle, and the details on the right. The side widths are in DIPs,
-    // and come from the widths the old resize bars saved; 0 means the default width. `windowWidth`
-    // is the width they're shared out of, also in DIPs; 0 means a typical editor window.
-    docking::Layout MakeDefaultPatchbayLayout(_In_ int32_t paletteWidth, _In_ int32_t inspectorWidth, _In_ int32_t windowWidth);
+    // left, the patch in the middle, and the details on the right. `windowWidth` is the width the
+    // panes share, in DIPs; 0 means a typical editor window.
+    docking::Layout MakeDefaultPatchbayLayout(_In_ int32_t windowWidth);
 
     // Opens a pane where it belongs when it has no place of its own to go back to. True when the
     // pane is open afterward. Throws std::invalid_argument for a pane that isn't a patch window's.

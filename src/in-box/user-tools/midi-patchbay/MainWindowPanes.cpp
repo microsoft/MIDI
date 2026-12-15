@@ -5,66 +5,13 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The panels beside the canvas when they couldn't be docked, sizing the palette's tiles to the
-// palette, and sizing the step dialog to the window.
+// Sizing the palette's tiles to the palette.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
-#include "DialogSizing.h"
-
-namespace patchbay = ::midipatchbay;
-
 namespace winrt::midipatchbay::implementation
 {
-    namespace
-    {
-        // A step dialog wider than this only makes its lines longer, not fewer.
-        constexpr double MaximumBlockDialogWidth = 1100.0;
-
-        // Only used when the panes couldn't be docked, so the window still has its old shape.
-        constexpr double MinimumPaletteWidth = 200.0;
-        constexpr double MaximumPaletteWidth = 440.0;
-        constexpr double MinimumInspectorWidth = 240.0;
-        constexpr double MaximumInspectorWidth = 600.0;
-    }
-
-    void MainWindow::ApplyFallbackPaneWidths() noexcept
-    {
-        try
-        {
-            auto const& settings = patchbay::AppSettings::Current();
-
-            if (auto const width = settings.EditorPaletteWidth(); width > 0)
-            {
-                PaletteColumn().Width(std::clamp(static_cast<double>(width), MinimumPaletteWidth, MaximumPaletteWidth));
-            }
-
-            if (auto const width = settings.EditorInspectorWidth(); width > 0)
-            {
-                InspectorPanel().Width(std::clamp(static_cast<double>(width), MinimumInspectorWidth, MaximumInspectorWidth));
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to size the panels.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::SetInspectorVisible(bool visible) noexcept
-    {
-        try
-        {
-            if (m_dockManager != nullptr)
-            {
-                // Docked, the details pane stays where the customer put it, and says what to
-                // select when nothing is. Only a request to see it (OpenInspector) opens it again.
-                return;
-            }
-
-            InspectorPanel().Visibility(visible ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the details panel.")
-    }
-
     _Use_decl_annotations_
     void MainWindow::OnPaletteContentSizeChanged(foundation::IInspectable const& sender, xaml::SizeChangedEventArgs const& args)
     {
@@ -106,23 +53,5 @@ namespace winrt::midipatchbay::implementation
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to size the palette tiles.")
-    }
-
-    void MainWindow::FitBlockDialogToWindow() noexcept
-    {
-        try
-        {
-            // In the step editor pane, the pane's own size decides.
-            if (m_stepEditorInPane)
-            {
-                return;
-            }
-
-            auto const space = midiapp::DialogContentSpace(Content().XamlRoot());
-
-            BlockDialogBody().Width((std::min)(static_cast<double>(space.Width), MaximumBlockDialogWidth));
-            BlockDialogBody().MaxHeight(space.Height);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to size the step dialog.")
     }
 }

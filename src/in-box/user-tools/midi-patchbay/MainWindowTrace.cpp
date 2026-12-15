@@ -232,7 +232,7 @@ namespace winrt::midipatchbay::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ShowTraceDialogAsync();
+        ShowTraceChoices();
     }
 
     _Use_decl_annotations_
@@ -578,45 +578,12 @@ namespace winrt::midipatchbay::implementation
             };
     }
 
-    winrt::fire_and_forget MainWindow::ShowTraceDialogAsync()
+    void MainWindow::ShowTraceChoices() noexcept
     {
-        auto strong = get_strong();
-
-        try
+        if (!m_closing)
         {
-            // With docking, the choices are in a pane beside the patch.
-            if (m_dockManager != nullptr && !m_closing)
-            {
-                OpenTracePane();
-                co_return;
-            }
-
-            auto const dialog = TraceDialog();
-            auto const run = BuildTraceChoices(TraceDialogContent(),
-                [dialog](bool any) { dialog.IsPrimaryButtonEnabled(any); }, false);
-
-            if (!run)
-            {
-                if (CurrentPatch() != nullptr)
-                {
-                    ShowStatus(resources::GetString(L"TraceNothingToTrace"), controls::InfoBarSeverity::Informational);
-                }
-
-                co_return;
-            }
-
-            dialog.XamlRoot(Content().XamlRoot());
-
-            auto const result = co_await dialog.ShowAsync();
-
-            if (result != controls::ContentDialogResult::Primary || m_closing)
-            {
-                co_return;
-            }
-
-            run();
+            OpenTracePane();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to trace the messages.")
     }
 
     _Use_decl_annotations_

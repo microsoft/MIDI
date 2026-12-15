@@ -54,24 +54,24 @@ namespace midipatchbay::commands
                     .Defaults = { Key('Y', Ctrl), Key('Z', Ctrl | Shift) }, .Standard = true },
                 { .Id = L"edit.cut", .LineName = L"Cut", .NameKey = L"CommandNameCut",
                     .DescriptionKey = L"CommandDescriptionCut", .GroupKey = L"CommandGroupEdit",
-                    .Defaults = { Key('X', Ctrl) }, .Standard = true },
+                    .Defaults = { Key('X', Ctrl) }, .Standard = true, .Scope = PatchPaneScope },
                 { .Id = L"edit.copy", .LineName = L"Copy", .NameKey = L"CommandNameCopy",
                     .DescriptionKey = L"CommandDescriptionCopy", .GroupKey = L"CommandGroupEdit",
-                    .Defaults = { Key('C', Ctrl) }, .Standard = true },
+                    .Defaults = { Key('C', Ctrl) }, .Standard = true, .Scope = PatchPaneScope },
                 { .Id = L"edit.paste", .LineName = L"Paste", .NameKey = L"CommandNamePaste",
                     .DescriptionKey = L"CommandDescriptionPaste", .GroupKey = L"CommandGroupEdit",
-                    .Defaults = { Key('V', Ctrl) }, .Standard = true },
+                    .Defaults = { Key('V', Ctrl) }, .Standard = true, .Scope = PatchPaneScope },
                 { .Id = L"edit.duplicate", .LineName = L"Duplicate", .NameKey = L"CommandNameDuplicate",
                     .DescriptionKey = L"CommandDescriptionDuplicate", .GroupKey = L"CommandGroupEdit",
-                    .Defaults = { Key('D', Ctrl) } },
+                    .Defaults = { Key('D', Ctrl) }, .Scope = PatchPaneScope },
                 { .Id = L"edit.delete", .LineName = L"Remove", .NameKey = L"CommandNameDelete",
                     .DescriptionKey = L"CommandDescriptionDelete", .GroupKey = L"CommandGroupEdit",
-                    .Defaults = { Key(KeyDelete, None) } },
+                    .Defaults = { Key(KeyDelete, None) }, .Scope = PatchPaneScope },
                 { .Id = L"edit.stepSettings", .LineName = L"EditStep", .NameKey = L"CommandNameEditStep",
                     .DescriptionKey = L"CommandDescriptionEditStep", .GroupKey = L"CommandGroupEdit" },
                 { .Id = L"edit.selectAll", .LineName = L"SelectAll", .NameKey = L"CommandNameSelectAll",
                     .DescriptionKey = L"CommandDescriptionSelectAll", .GroupKey = L"CommandGroupEdit",
-                    .Defaults = { Key('A', Ctrl) }, .Standard = true },
+                    .Defaults = { Key('A', Ctrl) }, .Standard = true, .Scope = PatchPaneScope },
 
                 // View
                 { .Id = L"app.commandPalette", .LineName = L"CommandPalette", .NameKey = L"CommandNameCommandPalette",
@@ -149,6 +149,8 @@ namespace midipatchbay::commands
                 { .Id = L"app.onlineHelp", .LineName = L"OnlineHelp", .NameKey = L"CommandNameOnlineHelp",
                     .DescriptionKey = L"CommandDescriptionOnlineHelp", .GroupKey = L"CommandGroupHelp",
                     .Defaults = { Key(KeyF1, None) }, .Standard = true },
+                { .Id = L"app.about", .LineName = L"About", .NameKey = L"CommandNameAbout",
+                    .DescriptionKey = L"CommandDescriptionAbout", .GroupKey = L"CommandGroupHelp" },
             };
         }
     }
@@ -191,6 +193,7 @@ namespace midipatchbay::commands
             info.group = text(spec.GroupKey);
             info.defaults = spec.Defaults;
             info.standard = spec.Standard;
+            info.scope = spec.Scope != nullptr ? spec.Scope : L"";
 
             // Register refuses an id or a line name another command already has.
             auto command = action(spec);

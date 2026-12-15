@@ -295,12 +295,6 @@
   <data name="LogicNamesScroller.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Memories and tags in this patch</value>
   </data>
-  <data name="LogicNamesCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Close memories and tags</value>
-  </data>
-  <data name="LogicNamesCloseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Close</value>
-  </data>
   <data name="LogicNamesEmpty" xml:space="preserve">
     <value>This patch doesn't use any memories or tags yet. Add a Set memory or Set tag step from the Logic group, then pick its name in a Branch, Switch or Put value step.</value>
   </data>
@@ -539,12 +533,6 @@
   </data>
 
   <!-- ============================================================= inspector -->
-  <data name="InspectorCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Close the details panel</value>
-  </data>
-  <data name="InspectorPopOutButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Open the details panel in its own window</value>
-  </data>
   <data name="InspectorConnectionTitle" xml:space="preserve">
     <value>Connection</value>
   </data>
@@ -1225,15 +1213,6 @@
   <!-- ================================================================= test -->
   <data name="TestTraceMessages" xml:space="preserve">
     <value>Trace messages…</value>
-  </data>
-  <data name="TraceDialog.Title" xml:space="preserve">
-    <value>Trace messages</value>
-  </data>
-  <data name="TraceDialog.PrimaryButtonText" xml:space="preserve">
-    <value>Trace</value>
-  </data>
-  <data name="TraceDialog.CloseButtonText" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="TraceIntro" xml:space="preserve">
     <value>See where messages go in this patch, one step at a time, without sending anything to a device. Steps remember from one message to the next, so a note off follows its note on. Memories start empty, and generators don't run.</value>
@@ -2350,15 +2329,6 @@
   <data name="BlockPortAccessibleNameFormat" xml:space="preserve">
     <value>{0}, {1}</value>
     <comment>{0} is In or Out. {1} is the step name.</comment>
-  </data>
-  <data name="BlockDialog.PrimaryButtonText" xml:space="preserve">
-    <value>Apply</value>
-  </data>
-  <data name="BlockDialog.SecondaryButtonText" xml:space="preserve">
-    <value>Reset</value>
-  </data>
-  <data name="BlockDialog.CloseButtonText" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="BlockDialogSummaryFormat" xml:space="preserve">
     <value>Behavior: {0}</value>
@@ -6893,6 +6863,27 @@
   </data>
   <data name="CommandDescriptionOnlineHelp" xml:space="preserve">
     <value>Opens the Windows MIDI Patchbay help page in your web browser.</value>
+  </data>
+  <data name="CommandNameAbout" xml:space="preserve">
+    <value>About Windows MIDI Patchbay…</value>
+  </data>
+  <data name="CommandDescriptionAbout" xml:space="preserve">
+    <value>Says what the app is and shows the notices for the third-party software it uses.</value>
+  </data>
+  <data name="AboutTitle" xml:space="preserve">
+    <value>About Windows MIDI Patchbay</value>
+  </data>
+  <data name="AboutBody" xml:space="preserve">
+    <value>Part of Windows MIDI Services.&#xA;&#xA;Connects MIDI devices and apps, and filters or changes the messages between them.&#xA;&#xA;Copyright (c) Microsoft Corporation and Contributors.&#xA;Licensed under the MIT license.</value>
+  </data>
+  <data name="AboutNoticesHeading" xml:space="preserve">
+    <value>Third-party notices</value>
+  </data>
+  <data name="AboutNoticesUnavailable" xml:space="preserve">
+    <value>The third-party notices couldn't be read from the app. Error code: {0}</value>
+  </data>
+  <data name="AboutCloseButton" xml:space="preserve">
+    <value>Close</value>
   </data>
   <data name="ShortcutAlternatives" xml:space="preserve">
     <value>{0} or {1}</value>

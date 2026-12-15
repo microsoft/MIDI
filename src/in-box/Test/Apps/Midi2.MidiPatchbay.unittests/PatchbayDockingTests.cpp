@@ -48,7 +48,7 @@ namespace
 
 void PatchbayDockingTests::TheDefaultLayoutLooksLikeTheOldWindow()
 {
-    auto const layout = MakeDefaultPatchbayLayout(0, 0, 0);
+    auto const layout = MakeDefaultPatchbayLayout(0);
 
     std::vector<std::vector<docking::PaneId>> const expected{
         { StepsPaneId, EndpointsPaneId },
@@ -64,7 +64,7 @@ void PatchbayDockingTests::TheDefaultLayoutLooksLikeTheOldWindow()
     VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(1));
 }
 
-void PatchbayDockingTests::TheDefaultLayoutKeepsTheOldPanelWidths()
+void PatchbayDockingTests::TheDefaultLayoutGivesTheRestToTheCanvas()
 {
     // The layout keeps weights as shares of the row, so compare each column's share of the total.
     auto const share = [](docking::Layout const& layout, size_t column)
@@ -76,26 +76,22 @@ void PatchbayDockingTests::TheDefaultLayoutKeepsTheOldPanelWidths()
     };
     auto const near = [](double actual, double expected) { return std::abs(actual - expected) < 0.0001; };
 
-    auto const defaults = MakeDefaultPatchbayLayout(0, 0, 1360);
+    auto const defaults = MakeDefaultPatchbayLayout(1360);
     VERIFY_ARE_EQUAL(MainRoot(defaults).weights.size(), static_cast<size_t>(3));
     VERIFY_IS_TRUE(near(share(defaults, 0), 240.0 / 1360.0));
     VERIFY_IS_TRUE(near(share(defaults, 1), 820.0 / 1360.0));
     VERIFY_IS_TRUE(near(share(defaults, 2), 300.0 / 1360.0));
 
-    auto const saved = MakeDefaultPatchbayLayout(320, 400, 1360);
-    VERIFY_IS_TRUE(near(share(saved, 0), 320.0 / 1360.0));
-    VERIFY_IS_TRUE(near(share(saved, 2), 400.0 / 1360.0));
-
-    // Out of the old bars' range, a width is brought back into it, and the canvas keeps some room.
-    auto const wild = MakeDefaultPatchbayLayout(5000, 1, 600);
-    VERIFY_IS_TRUE(near(share(wild, 0), 440.0 / 920.0));
-    VERIFY_IS_TRUE(near(share(wild, 1), 240.0 / 920.0));
-    VERIFY_IS_TRUE(near(share(wild, 2), 240.0 / 920.0));
+    // In a narrow window the canvas still keeps some room.
+    auto const narrow = MakeDefaultPatchbayLayout(600);
+    VERIFY_IS_TRUE(near(share(narrow, 0), 240.0 / 780.0));
+    VERIFY_IS_TRUE(near(share(narrow, 1), 240.0 / 780.0));
+    VERIFY_IS_TRUE(near(share(narrow, 2), 300.0 / 780.0));
 }
 
 void PatchbayDockingTests::EachPaneOpensWhereItBelongs()
 {
-    auto layout = MakeDefaultPatchbayLayout(0, 0, 0);
+    auto layout = MakeDefaultPatchbayLayout(0);
 
     // Memories and tags goes under the details.
     VERIFY_IS_TRUE(PlacePatchbayPane(layout, MemoriesPaneId));
@@ -124,7 +120,7 @@ void PatchbayDockingTests::EachPaneOpensWhereItBelongs()
 
 void PatchbayDockingTests::ALostPatchPaneIsPutBack()
 {
-    auto layout = MakeDefaultPatchbayLayout(0, 0, 0);
+    auto layout = MakeDefaultPatchbayLayout(0);
     VERIFY_ARE_EQUAL(RestoreRequiredPatchbayPanes(layout).size(), static_cast<size_t>(0));
 
     layout.Close(PatchPaneId);
@@ -142,7 +138,7 @@ void PatchbayDockingTests::ALostPatchPaneIsPutBack()
 
 void PatchbayDockingTests::EditorsOpenAsTabsBesideThePatch()
 {
-    auto layout = MakeDefaultPatchbayLayout(0, 0, 0);
+    auto layout = MakeDefaultPatchbayLayout(0);
 
     VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, StepEditorPaneId));
     VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
@@ -160,14 +156,14 @@ void PatchbayDockingTests::EditorsOpenAsTabsBesideThePatch()
 
 void PatchbayDockingTests::TheScriptPaneOpensBesideTheDetails()
 {
-    auto layout = MakeDefaultPatchbayLayout(0, 0, 0);
+    auto layout = MakeDefaultPatchbayLayout(0);
 
     VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, ScriptPaneId));
     VERIFY_ARE_EQUAL(layout.Find(ScriptPaneId)->group, layout.Find(InspectorPaneId)->group);
     VERIFY_ARE_EQUAL(MainGroups(layout).size(), static_cast<size_t>(3));
 
     // Without the details, at the right edge, so the patch stays in sight.
-    auto bare = MakeDefaultPatchbayLayout(0, 0, 0);
+    auto bare = MakeDefaultPatchbayLayout(0);
     VERIFY_IS_TRUE(bare.Close(InspectorPaneId));
     VERIFY_IS_TRUE(PlacePatchbayEditorPane(bare, ScriptPaneId));
     VERIFY_ARE_NOT_EQUAL(bare.Find(ScriptPaneId)->group, bare.Find(PatchPaneId)->group);
@@ -175,7 +171,7 @@ void PatchbayDockingTests::TheScriptPaneOpensBesideTheDetails()
 
 void PatchbayDockingTests::ASavedStepEditorIsClosedButKeepsItsPlace()
 {
-    auto layout = MakeDefaultPatchbayLayout(0, 0, 0);
+    auto layout = MakeDefaultPatchbayLayout(0);
     VERIFY_IS_FALSE(CloseStepEditorPane(layout));
 
     // Torn off into a window of its own.

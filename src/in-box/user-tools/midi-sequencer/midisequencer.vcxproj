@@ -183,7 +183,7 @@
     <ClInclude Include="TransposeSteps.h" />
     <ClInclude Include="SceneThen.h" />
     <ClInclude Include="StageView.h" />
-    <ClInclude Include="ThirdPartyNotices.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ThirdPartyNotices.h" />
     <ClInclude Include="LiveControls.h" />
     <ClInclude Include="GeneratorControls.h" />
     <ClInclude Include="PerformanceRecorder.h" />
@@ -781,7 +781,7 @@
     <ClCompile Include="StageView.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="ThirdPartyNotices.cpp">
+    <ClCompile Include="..\app-components\midi-app-shared\ThirdPartyNotices.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineSceneThen.cpp">
