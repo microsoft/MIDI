@@ -93,6 +93,10 @@ private:
     HRESULT ProcessTrackedDeviceAdded(_In_ DeviceInformation device);
     HRESULT RemoveDeviceInterface(_In_ std::wstring const& filterDeviceId);
 
+    // A quick restart of an interface can arrive from the watcher only as Updated, with
+    // InterfaceEnabled set to true. This removes and adds a tracked interface again for it.
+    HRESULT ProcessReenabledInterface(_In_ DeviceInformationUpdate const& update);
+
     HRESULT RegisterWatcherHandlers();
     HRESULT RestartStoppedWatcher();
 
@@ -108,6 +112,10 @@ private:
     // the watcher's arrivals and removals, so a reconcile leaves alone anything that changed
     // after its query. Guarded by m_interfaceProcessingLock.
     KsInterfaceReconcile::InterfaceChangeLog m_interfaceChangeLog{ };
+
+    // when each interface was last removed and added again for an Updated event, so the second
+    // Updated event the watcher sends for one restart is ignored. Guarded by m_interfaceProcessingLock.
+    std::map<std::wstring, ULONGLONG> m_reenabledInterfaceReaddTicks{ };
 
     // auto reset, so several power events while a reconcile runs cause only one more
     wil::unique_event_nothrow m_reconcileRequested;

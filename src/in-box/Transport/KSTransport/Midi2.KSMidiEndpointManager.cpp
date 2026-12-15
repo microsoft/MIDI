@@ -15,6 +15,7 @@
 #include "Feature_Servicing_MIDI2PortNamingRework.h"
 #include "Feature_Servicing_MIDI2DuplicateDeviceNaming.h"
 #include "Feature_Servicing_MIDI2SystemPowerEvents.h"
+#include "Feature_Servicing_MIDI2KSReaddReenabledInterface.h"
 
 using namespace wil;
 using namespace winrt::Windows::Devices::Enumeration;
@@ -1096,14 +1097,105 @@ HRESULT CMidi2KSMidiEndpointManager::RemoveDeviceInterface(std::wstring const& f
 _Use_decl_annotations_
 HRESULT CMidi2KSMidiEndpointManager::OnDeviceUpdated(DeviceWatcher, DeviceInformationUpdate update)
 {
-    //see this function for info on the IDeviceInformationUpdate object: https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/enumerate-devices#enumerate-and-watch-devices
-
-    for (auto const& prop : update.Properties())
+    if (Feature_Servicing_MIDI2KSReaddReenabledInterface::IsEnabled())
     {
-        OutputDebugString((std::wstring(L"KS: ") + std::wstring(prop.Key().c_str())).c_str() );
-    }
+        // The tracked arrival and removal handling this relies on only exists with the sleep
+        // and resume handling enabled.
+        if (Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled())
+        {
+            LOG_IF_FAILED(ProcessReenabledInterface(update));
+        }
+        else
+        {
+            // nothing to do without the tracked arrival and removal handling
+        }
 
-    return S_OK;
+        return S_OK;
+    }
+    else
+    {
+        //see this function for info on the IDeviceInformationUpdate object: https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/enumerate-devices#enumerate-and-watch-devices
+
+        for (auto const& prop : update.Properties())
+        {
+            OutputDebugString((std::wstring(L"KS: ") + std::wstring(prop.Key().c_str())).c_str() );
+        }
+
+        return S_OK;
+    }
+}
+
+_Use_decl_annotations_
+HRESULT CMidi2KSMidiEndpointManager::ProcessReenabledInterface(DeviceInformationUpdate const& update)
+{
+    try
+    {
+        RETURN_HR_IF_NULL(E_INVALIDARG, update);
+
+        if (m_shuttingDown.load())
+        {
+            return S_OK;
+        }
+
+        // Only an Updated event that says the interface is enabled means it may have been
+        // removed and added again. Other property changes are not acted on.
+        auto const enabled = update.Properties().TryLookup(L"System.Devices.InterfaceEnabled");
+        if (!enabled || !winrt::unbox_value_or<bool>(enabled, false))
+        {
+            return S_OK;
+        }
+
+        std::wstring const filterDeviceId{ update.Id().c_str() };
+
+        auto lock = m_interfaceProcessingLock.lock();
+
+        bool const tracked = std::any_of(m_AvailableMidiPins.begin(), m_AvailableMidiPins.end(),
+            [&](std::unique_ptr<MIDI_PIN_INFO> const& pin) { return filterDeviceId == pin->Id; });
+
+        if (!tracked)
+        {
+            return S_OK;
+        }
+
+        // the watcher sends two Updated events for one restart. Act on the first only.
+        constexpr ULONGLONG ReaddQuietPeriodMilliseconds{ 1000 };
+        auto const now = GetTickCount64();
+        auto const previous = m_reenabledInterfaceReaddTicks.find(filterDeviceId);
+
+        if (previous != m_reenabledInterfaceReaddTicks.end() && now - previous->second < ReaddQuietPeriodMilliseconds)
+        {
+            return S_OK;
+        }
+
+        m_reenabledInterfaceReaddTicks.insert_or_assign(filterDeviceId, now);
+
+        TraceLoggingWrite(
+            MidiKSTransportTelemetryProvider::Provider(),
+            MIDI_TRACE_EVENT_INFO,
+            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingPointer(this, "this"),
+            TraceLoggingWideString(L"Interface reported as enabled again. Removing it and adding it again.", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingWideString(filterDeviceId.c_str(), "device id")
+        );
+
+        // recorded so a reconcile that queried before this leaves the interface alone
+        m_interfaceChangeLog.Record(filterDeviceId);
+        m_knownInterfaceIds.erase(filterDeviceId);
+
+        LOG_IF_FAILED(RemoveDeviceInterface(filterDeviceId));
+
+        // the add path already looks the interface up the same way, so this wait matches it
+        auto const device = DeviceInformation::CreateFromIdAsync(
+            filterDeviceId,
+            winrt::single_threaded_vector<winrt::hstring>(),
+            DeviceInformationKind::DeviceInterface).get();
+
+        RETURN_IF_FAILED(ProcessTrackedDeviceAdded(device));
+
+        return S_OK;
+    }
+    CATCH_RETURN();
 }
 
 _Use_decl_annotations_
