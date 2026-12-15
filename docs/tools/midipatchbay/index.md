@@ -545,6 +545,7 @@ An MCP client can do much less than you can:
 - It works on the patch window you used last before it connected, and stays with that window. To work on a different patch, switch to its window and have the AI app reconnect. Closing the patch window disconnects the app.
 - It can read a summary of the patch: its name, how many endpoints, steps and links it has, and whether it's routing.
 - It can only make changes you can undo: **Undo**, **Redo**, **Duplicate**, **Auto arrange** and **Wait for send complete**.
+- **Assistance** > **MCP commands** has a switch for each command an MCP client may run. At first it can read the patch summary and make the changes above, but not move the view. Turn a switch off to stop it running that command, or turn on a view command such as **Zoom to fit** to let it.
 - It can't open or delete patches, turn routing on or off, change your settings, or read or write files.
 - It can't make a change while you're typing in a box or a dialog box is open in that patch window. It's told why, and it can try again.
 - If no patch window is open when it connects, it can't do anything until you open one and it reconnects.
@@ -562,6 +563,8 @@ A script can use these:
 - `midi.print(text)` writes a line in the **Script output** box.
 
 A script can change the view and read the patch summary. It can only change the patch if you check **Let this script edit the patch** before you select **Run**, and then only with the same commands an MCP client gets. The box clears after each run, so you have to check it each time.
+
+**Assistance** > **Script commands** has a switch for each command a script may run. They're all on at first. Turning one off stops every script from running it, even with **Let this script edit the patch** checked.
 
 A script stops after 10 seconds, or after 32 commands. To stop it sooner, select **Stop script** in the script pane, or **Tools** > **Stop script**. It also stops if you close the patch window. Changes it already made stay in the patch, and you can undo them.
 

@@ -20,6 +20,7 @@ public:
 
     TEST_METHOD(OnlyCheckedCommandsCanBeRequested);
     TEST_METHOD(EachLevelRunsOnlyWhatItMay);
+    TEST_METHOD(SettingsListEveryRequestableCommand);
     TEST_METHOD(McpRunsInspectionAndUndoableEditsOnly);
     TEST_METHOD(McpLeavesTypingAndDialogsAlone);
     TEST_METHOD(ARequestForAnotherPatchIsRefused);

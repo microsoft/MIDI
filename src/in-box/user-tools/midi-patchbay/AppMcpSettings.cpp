@@ -15,6 +15,56 @@ namespace midipatchbay
         constexpr wchar_t ValueEnabled[]{ L"McpEnabled" };
         constexpr wchar_t ValueApprovals[]{ L"McpApprovals" };
         constexpr DWORD MaximumApprovalBytes = 2 * 1024 * 1024 + sizeof(wchar_t);
+
+        // One DWORD per command, named by its Settings id.
+        constexpr wchar_t PermissionsKeyPath[]{ LR"(Software\Microsoft\Windows MIDI Services\Tools\midipatchbay\CommandPermissions)" };
+    }
+
+    _Use_decl_annotations_
+    bool AppSettings::CommandPermitted(automation::Requester who, std::wstring_view id) const noexcept
+    {
+        auto const fallback = automation::AllowedByDefault(who, id);
+
+        if (automation::AccessOf(id) == automation::CommandAccess::Never)
+        {
+            return false;
+        }
+
+        try
+        {
+            auto const name = automation::PermissionSettingId(who, id);
+            DWORD value{}, bytes{ sizeof(value) };
+            auto const status = ::RegGetValueW(HKEY_CURRENT_USER, PermissionsKeyPath, name.c_str(),
+                RRF_RT_REG_DWORD, nullptr, &value, &bytes);
+
+            if (status != ERROR_SUCCESS || bytes != sizeof(value) || value > 1)
+            {
+                if (status != ERROR_FILE_NOT_FOUND)
+                {
+                    LOG_WIN32(status == ERROR_SUCCESS ? ERROR_INVALID_DATA : status);
+                }
+
+                return fallback;
+            }
+
+            return value != 0;
+        }
+        CATCH_LOG()
+
+        return fallback;
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::CommandPermitted(automation::Requester who, std::wstring_view id, bool allowed) const
+    {
+        THROW_HR_IF(E_INVALIDARG, automation::AccessOf(id) == automation::CommandAccess::Never);
+        auto const name = automation::PermissionSettingId(who, id);
+        wil::unique_hkey key;
+        THROW_IF_WIN32_ERROR(::RegCreateKeyExW(HKEY_CURRENT_USER, PermissionsKeyPath, 0, nullptr,
+            REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, nullptr, key.put(), nullptr));
+        DWORD const value{ allowed ? 1u : 0u };
+        THROW_IF_WIN32_ERROR(::RegSetValueExW(key.get(), name.c_str(), 0, REG_DWORD,
+            reinterpret_cast<BYTE const*>(&value), sizeof(value)));
     }
 
     bool AppSettings::McpEnabled() const

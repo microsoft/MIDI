@@ -58,6 +58,8 @@ namespace commandkit
         bool hasDialog = false;          // shows a dialog box unless run with noDialog
         bool insideOther = false;        // may run while another command is asking (zoom, scroll)
         bool recordable = true;          // written to the history
+        bool hidden = false;             // for scripts and other programs only: never in the command
+                                         // palette, the menus, or the keyboard shortcuts list
     };
 
     struct Conflict

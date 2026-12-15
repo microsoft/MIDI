@@ -10,6 +10,7 @@
 #include "MidiAppSettings.h"
 #include "MessageTransform.h"
 #include "HighResolutionValueSettings.h"
+#include "PatchbayAutomation.h"
 
 namespace midipatchbay
 {
@@ -56,6 +57,12 @@ namespace midipatchbay
         void McpEnabled(_In_ bool enabled) const;
         std::wstring McpApprovals() const;
         void McpApprovals(_In_ std::wstring const& value) const;
+
+        // Which commands the customer lets scripts and MCP clients run, read from the registry each
+        // time a step is checked. A command the customer hasn't set has its default. Never throws:
+        // a value that can't be read counts as the default.
+        bool CommandPermitted(_In_ automation::Requester who, _In_ std::wstring_view id) const noexcept;
+        void CommandPermitted(_In_ automation::Requester who, _In_ std::wstring_view id, _In_ bool allowed) const;
 
         PatchSortOrder SortOrder() const noexcept { return m_sortOrder; }
         void SortOrder(_In_ PatchSortOrder value) noexcept;

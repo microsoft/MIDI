@@ -7137,7 +7137,13 @@
     <comment>A script or another program sent a request that named something other than this window&apos;s patch.</comment>
   </data>
   <data name="McpCommandNotSupported" xml:space="preserve">
-    <value>This command isn&apos;t available through MCP. Only patch inspection and edits that support undo are available.</value>
+    <value>This command isn&apos;t available through MCP. Only patch inspection, view commands and edits that support undo can be turned on.</value>
+  </data>
+  <data name="McpCommandNotPermitted" xml:space="preserve">
+    <value>MCP clients aren&apos;t allowed to run this command. You can turn it on in Settings, under Assistance &gt; MCP commands.</value>
+  </data>
+  <data name="ScriptCommandNotPermitted" xml:space="preserve">
+    <value>Scripts aren&apos;t allowed to run this command. You can turn it on in Settings, under Assistance &gt; Script commands.</value>
   </data>
   <data name="McpTypingHasFocus" xml:space="preserve">
     <value>A typing box has focus. Finish typing and move focus to the patch before running an MCP edit.</value>
@@ -7152,6 +7158,14 @@
   <data name="SettingsTabMcp" xml:space="preserve">
     <value>MCP clients</value>
     <comment>Settings tab. MCP is the Model Context Protocol and isn&apos;t translated.</comment>
+  </data>
+  <data name="SettingsTabMcpCommands" xml:space="preserve">
+    <value>MCP commands</value>
+    <comment>Settings tab: which commands MCP clients may run. MCP is the Model Context Protocol and isn&apos;t translated.</comment>
+  </data>
+  <data name="SettingsTabScriptCommands" xml:space="preserve">
+    <value>Script commands</value>
+    <comment>Settings tab: which commands scripts may run.</comment>
   </data>
   <data name="McpSettingsInvalid" xml:space="preserve">
     <value>MCP access is off because its saved settings couldn&apos;t be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value>

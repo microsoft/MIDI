@@ -283,7 +283,9 @@ namespace midipatchbay
                         {
                             return editor != nullptr && !editor->IsClosing() ?
                                 editor->AutomationActivity() : automation::WindowActivity{ .Typing = true, .DialogOpen = true };
-                        }, Text);
+                        },
+                        [](std::wstring_view id) { return AppSettings::Current().CommandPermitted(automation::Requester::Mcp, id); },
+                        Text);
                 };
 
             auto& registry = editor != nullptr ? editor->Commands() : state.NoPatchCommands;

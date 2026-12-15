@@ -596,6 +596,26 @@ namespace midipatchbay
         bindSwitch(ids::AlwaysOnTop,
             []() { return AppSettings::Current().AlwaysOnTop(); },
             [](bool value) { AppSettings::Current().AlwaysOnTop(value); });
+
+        // Each check reads these again, so a change applies to the next step a script or MCP
+        // client asks for.
+        for (auto const who : { automation::Requester::Script, automation::Requester::Mcp })
+        {
+            for (auto const command : automation::PermissionCommands())
+            {
+                std::wstring id{ command };
+                m_store.Bind(automation::PermissionSettingId(who, id), settingskit::Binding{
+                    [who, id]() { return commandkit::Value(AppSettings::Current().CommandPermitted(who, id)); },
+                    [who, id](commandkit::Value const& value)
+                    {
+                        try
+                        {
+                            AppSettings::Current().CommandPermitted(who, id, value.AsBool());
+                        }
+                        CATCH_LOG()
+                    } });
+            }
+        }
     }
 
     void SettingsWindowHost::RegisterCommands()

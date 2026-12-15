@@ -18,6 +18,12 @@ namespace
 {
     std::wstring Key(std::wstring_view key) { return std::wstring{ key }; }
 
+    // What a new install lets each requester run.
+    Permission Defaults(Requester who)
+    {
+        return [who](std::wstring_view id) { return AllowedByDefault(who, id); };
+    }
+
     // Every command a patch window registers, with nothing behind them.
     void RegisterWindowCommands(commandkit::CommandRegistry& registry)
     {
@@ -70,9 +76,9 @@ void PatchbayAutomationTests::OnlyCheckedCommandsCanBeRequested()
 void PatchbayAutomationTests::EachLevelRunsOnlyWhatItMay()
 {
     auto const target = [] { return std::wstring{ L"patch-1" }; };
-    auto const list = MakeRequestPolicy(RequestLevel::List, target, Key);
-    auto const view = MakeRequestPolicy(RequestLevel::View, target, Key);
-    auto const edit = MakeRequestPolicy(RequestLevel::Edit, target, Key);
+    auto const list = MakeRequestPolicy(RequestLevel::List, target, Defaults(Requester::Script), Key);
+    auto const view = MakeRequestPolicy(RequestLevel::View, target, Defaults(Requester::Script), Key);
+    auto const edit = MakeRequestPolicy(RequestLevel::Edit, target, Defaults(Requester::Script), Key);
 
     for (auto const& id : ViewSet)
     {
@@ -98,6 +104,34 @@ void PatchbayAutomationTests::EachLevelRunsOnlyWhatItMay()
     auto inspect = Named(InspectCommandId);
     inspect.changesProject = true;
     VERIFY_ARE_EQUAL(std::wstring{ L"CommandRequestNever" }, edit.allow(inspect));
+
+    // A command the customer turned off for scripts in Settings.
+    auto const noUndo = MakeRequestPolicy(RequestLevel::Edit, target,
+        [](std::wstring_view id) { return id != L"edit.undo"; }, Key);
+    VERIFY_ARE_EQUAL(std::wstring{ L"ScriptCommandNotPermitted" }, noUndo.allow(Named(L"edit.undo")));
+    VERIFY_IS_TRUE(noUndo.allow(Named(L"edit.redo")).empty());
+}
+
+void PatchbayAutomationTests::SettingsListEveryRequestableCommand()
+{
+    auto const ids = PermissionCommands();
+    VERIFY_ARE_EQUAL(ViewSet.size() + EditSet.size(), ids.size());
+    VERIFY_ARE_EQUAL(std::wstring{ InspectCommandId }, std::wstring{ ids.front() });
+
+    for (auto const id : ids)
+    {
+        std::wstring const text{ id };
+        VERIFY_IS_TRUE(ViewSet.contains(text) || EditSet.contains(text), text.c_str());
+
+        // Scripts may run all of them at first; MCP clients the inspection and the edits.
+        VERIFY_IS_TRUE(AllowedByDefault(Requester::Script, id), text.c_str());
+        VERIFY_ARE_EQUAL(text == InspectCommandId || EditSet.contains(text), AllowedByDefault(Requester::Mcp, id), text.c_str());
+    }
+
+    VERIFY_IS_FALSE(AllowedByDefault(Requester::Script, L"edit.delete"));
+    VERIFY_IS_FALSE(AllowedByDefault(Requester::Mcp, L"edit.delete"));
+    VERIFY_ARE_EQUAL(std::wstring{ L"scripts.allow.edit.undo" }, PermissionSettingId(Requester::Script, L"edit.undo"));
+    VERIFY_ARE_EQUAL(std::wstring{ L"mcp.allow.patch.inspect" }, PermissionSettingId(Requester::Mcp, InspectCommandId));
 }
 
 void PatchbayAutomationTests::McpRunsInspectionAndUndoableEditsOnly()
@@ -107,7 +141,8 @@ void PatchbayAutomationTests::McpRunsInspectionAndUndoableEditsOnly()
     PatchInspection snapshot{ .Target = L"patch-1" };
     VERIFY_IS_TRUE(RegisterPatchInspection(registry, [&] { return snapshot; }, Key));
 
-    auto const policy = MakeMcpRequestPolicy([] { return std::wstring{ L"patch-1" }; }, [] { return WindowActivity{}; }, Key);
+    auto const policy = MakeMcpRequestPolicy([] { return std::wstring{ L"patch-1" }; }, [] { return WindowActivity{}; },
+        Defaults(Requester::Mcp), Key);
 
     for (auto const* command : registry.Commands())
     {
@@ -115,14 +150,20 @@ void PatchbayAutomationTests::McpRunsInspectionAndUndoableEditsOnly()
         VERIFY_ARE_EQUAL(allowed, policy.allow(*command).empty(), command->id.c_str());
     }
 
-    VERIFY_ARE_EQUAL(std::wstring{ L"McpCommandNotSupported" }, policy.allow(Named(L"view.zoomIn")));
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpCommandNotPermitted" }, policy.allow(Named(L"view.zoomIn")));
     VERIFY_ARE_EQUAL(std::wstring{ L"McpCommandNotSupported" }, policy.allow(Named(L"unknown.command")));
+
+    // What the customer turns on in Settings, within what may ever be run.
+    auto const everything = MakeMcpRequestPolicy([] { return std::wstring{ L"patch-1" }; }, [] { return WindowActivity{}; },
+        [](std::wstring_view) { return true; }, Key);
+    VERIFY_IS_TRUE(everything.allow(Named(L"view.zoomIn")).empty());
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpCommandNotSupported" }, everything.allow(Named(L"edit.delete")));
 }
 
 void PatchbayAutomationTests::McpLeavesTypingAndDialogsAlone()
 {
     WindowActivity now{};
-    auto const policy = MakeMcpRequestPolicy([] { return std::wstring{ L"patch-1" }; }, [&] { return now; }, Key);
+    auto const policy = MakeMcpRequestPolicy([] { return std::wstring{ L"patch-1" }; }, [&] { return now; }, Defaults(Requester::Mcp), Key);
 
     now.Typing = true;
     VERIFY_ARE_EQUAL(std::wstring{ L"McpTypingHasFocus" }, policy.allow(Named(L"edit.undo")));
@@ -139,7 +180,7 @@ void PatchbayAutomationTests::McpLeavesTypingAndDialogsAlone()
 void PatchbayAutomationTests::ARequestForAnotherPatchIsRefused()
 {
     std::wstring open{ L"patch-1" };
-    auto const policy = MakeRequestPolicy(RequestLevel::Edit, [&] { return open; }, Key);
+    auto const policy = MakeRequestPolicy(RequestLevel::Edit, [&] { return open; }, Defaults(Requester::Script), Key);
 
     VERIFY_IS_TRUE(policy.checkTarget(L"patch-1").empty());
     VERIFY_ARE_EQUAL(std::wstring{ L"CommandRequestTarget" }, policy.checkTarget(L"patch-2"));
@@ -151,7 +192,7 @@ void PatchbayAutomationTests::ARequestForAnotherPatchIsRefused()
     open.clear();
     VERIFY_ARE_EQUAL(std::wstring{ L"CommandRequestTarget" }, policy.checkTarget(L""));
 
-    auto const mcp = MakeMcpRequestPolicy([&] { return open; }, [] { return WindowActivity{}; }, Key);
+    auto const mcp = MakeMcpRequestPolicy([&] { return open; }, [] { return WindowActivity{}; }, Defaults(Requester::Mcp), Key);
     VERIFY_ARE_EQUAL(std::wstring{ L"CommandRequestTarget" }, mcp.checkTarget(L""));
 }
 
@@ -165,7 +206,7 @@ void PatchbayAutomationTests::InspectionReadsTheOpenPatch()
         .CanUndo = true, .CanRedo = false };
     VERIFY_IS_TRUE(RegisterPatchInspection(registry, [&] { return snapshot; }, Key));
 
-    auto const policy = MakeRequestPolicy(RequestLevel::View, [&] { return snapshot.Target; }, Key);
+    auto const policy = MakeRequestPolicy(RequestLevel::View, [&] { return snapshot.Target; }, Defaults(Requester::Script), Key);
     commandkit::Request request;
     request.target = L"patch-1";
     request.steps.push_back({ InspectCommandId, {} });
@@ -194,6 +235,9 @@ void PatchbayAutomationTests::InspectionReadsTheOpenPatch()
     VERIFY_IS_FALSE(info->changesProject);
     VERIFY_IS_FALSE(info->hasDialog);
     VERIFY_IS_FALSE(info->recordable);
+
+    // Only scripts and MCP clients use it, so the palette and the Keyboard page leave it out.
+    VERIFY_IS_TRUE(info->hidden);
 
     // The window opened another patch while the request waited.
     snapshot.Target = L"patch-2";

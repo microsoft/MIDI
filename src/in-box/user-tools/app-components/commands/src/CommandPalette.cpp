@@ -98,7 +98,7 @@ namespace commandkit
         std::vector<Ranked> found{};
         for (auto const info : registry.Commands())
         {
-            if (!info || (query.include && !query.include(*info)))
+            if (!info || info->hidden || (query.include && !query.include(*info)))
             {
                 continue;
             }
