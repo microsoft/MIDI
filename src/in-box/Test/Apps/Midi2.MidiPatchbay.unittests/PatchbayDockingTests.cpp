@@ -9,6 +9,7 @@
 
 #include "PatchbayDocking.h"
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -79,14 +80,14 @@ void PatchbayDockingTests::TheDefaultLayoutGivesTheRestToTheCanvas()
     auto const defaults = MakeDefaultPatchbayLayout(1360);
     VERIFY_ARE_EQUAL(MainRoot(defaults).weights.size(), static_cast<size_t>(3));
     VERIFY_IS_TRUE(near(share(defaults, 0), 240.0 / 1360.0));
-    VERIFY_IS_TRUE(near(share(defaults, 1), 820.0 / 1360.0));
-    VERIFY_IS_TRUE(near(share(defaults, 2), 300.0 / 1360.0));
+    VERIFY_IS_TRUE(near(share(defaults, 1), 760.0 / 1360.0));
+    VERIFY_IS_TRUE(near(share(defaults, 2), 360.0 / 1360.0));
 
     // In a narrow window the canvas still keeps some room.
     auto const narrow = MakeDefaultPatchbayLayout(600);
-    VERIFY_IS_TRUE(near(share(narrow, 0), 240.0 / 780.0));
-    VERIFY_IS_TRUE(near(share(narrow, 1), 240.0 / 780.0));
-    VERIFY_IS_TRUE(near(share(narrow, 2), 300.0 / 780.0));
+    VERIFY_IS_TRUE(near(share(narrow, 0), 240.0 / 840.0));
+    VERIFY_IS_TRUE(near(share(narrow, 1), 240.0 / 840.0));
+    VERIFY_IS_TRUE(near(share(narrow, 2), 360.0 / 840.0));
 }
 
 void PatchbayDockingTests::EachPaneOpensWhereItBelongs()
@@ -140,15 +141,13 @@ void PatchbayDockingTests::EditorsOpenAsTabsBesideThePatch()
 {
     auto layout = MakeDefaultPatchbayLayout(0);
 
-    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, StepEditorPaneId));
     VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
-    VERIFY_ARE_EQUAL(layout.Find(StepEditorPaneId)->group, layout.Find(PatchPaneId)->group);
     VERIFY_ARE_EQUAL(layout.Find(TracePaneId)->group, layout.Find(PatchPaneId)->group);
     VERIFY_ARE_EQUAL(MainGroups(layout).size(), static_cast<size_t>(3));
 
     // Opening one that's open already only brings it to the front.
-    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, StepEditorPaneId));
-    VERIFY_ARE_EQUAL(MainGroups(layout)[1].size(), static_cast<size_t>(3));
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
+    VERIFY_ARE_EQUAL(MainGroups(layout)[1].size(), static_cast<size_t>(2));
 
     // The other panes aren't editors.
     VERIFY_THROWS(PlacePatchbayEditorPane(layout, InspectorPaneId), std::invalid_argument);
@@ -169,28 +168,27 @@ void PatchbayDockingTests::TheScriptPaneOpensBesideTheDetails()
     VERIFY_ARE_NOT_EQUAL(bare.Find(ScriptPaneId)->group, bare.Find(PatchPaneId)->group);
 }
 
-void PatchbayDockingTests::ASavedStepEditorIsClosedButKeepsItsPlace()
+void PatchbayDockingTests::AnEarlierStepEditorPaneIsDroppedFromASavedLayout()
 {
+    // Earlier versions edited some steps in a pane of their own, and saved layouts can still have it.
+    docking::PaneId const retired{ L"pane.stepEditor" };
+
     auto layout = MakeDefaultPatchbayLayout(0);
-    VERIFY_IS_FALSE(CloseStepEditorPane(layout));
-
-    // Torn off into a window of its own.
-    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, StepEditorPaneId));
+    VERIFY_IS_TRUE(layout.OpenBeside(retired, PatchPaneId, docking::Side::Center));
     VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
-    VERIFY_ARE_NOT_EQUAL(layout.Float(StepEditorPaneId, docking::Placement{}), docking::NoWindow);
-    VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(2));
+    VERIFY_ARE_NOT_EQUAL(layout.Float(retired, docking::Placement{}), docking::NoWindow);
 
-    VERIFY_IS_TRUE(CloseStepEditorPane(layout));
-    VERIFY_IS_FALSE(layout.Contains(StepEditorPaneId));
+    // What the window registers is all it knows, so starting docking drops the pane and its window.
+    auto known = PatchbayPaneIds();
+    for (auto const& pane : PatchbayEditorPaneIds()) { known.push_back(pane); }
+    VERIFY_IS_TRUE(std::find(known.begin(), known.end(), retired) == known.end());
+
+    layout.Reconcile(known);
+
+    VERIFY_IS_FALSE(layout.Contains(retired));
     VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(1));
-
-    // The trace pane has nothing to lose, so it stays.
+    VERIFY_IS_TRUE(layout.Contains(PatchPaneId));
     VERIFY_IS_TRUE(layout.Contains(TracePaneId));
-
-    // Opened again, it goes back to a window of its own.
-    VERIFY_IS_TRUE(layout.Open(StepEditorPaneId, PlacePatchbayEditorPane));
-    VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(2));
-    VERIFY_ARE_NOT_EQUAL(layout.Find(StepEditorPaneId)->window, layout.MainWindow()->id);
 }
 
 void PatchbayDockingTests::ATextBoxKeepsItsKeysButF6AndThePaneMenus()

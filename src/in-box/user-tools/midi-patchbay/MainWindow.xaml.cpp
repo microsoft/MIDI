@@ -284,14 +284,17 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        // The last change to a step's settings is kept with the patch.
+                        strong->FlushStepEdits();
                         strong->FinishDocking();
                         strong->m_closing = true;
+                        strong->EndStepEditing();
                         strong->StopScript();
                         strong->ShutdownCommands();
                         strong->CloseWatchWindows();
                         strong->StopLearning();
                         strong->StopControllerLearn();
-                        strong->StopCurveEditors(true);
+                        strong->StopCurveEditor();
                         strong->ShowLiveRouting(false);
 
                         patchbay::PatchLibrary::Current().Unsubscribe(strong->m_libraryToken);
@@ -464,6 +467,9 @@ namespace winrt::midipatchbay::implementation
                 // made here is measured from what the patch is now.
                 if (key == m_patchKey && !m_committing)
                 {
+                    // The patch is what it is now. Settings still waiting were for the old one.
+                    DropStepEdits();
+
                     m_committedState = CaptureState();
 
                     ClearTrace();
@@ -472,7 +478,6 @@ namespace winrt::midipatchbay::implementation
                     UpdatePatchHeader();
                     UpdateMessages();
                     UpdateTitle();
-                    FollowPatchInStepEditor();
                     RefreshTracePane(false);
                 }
                 break;
@@ -517,6 +522,9 @@ namespace winrt::midipatchbay::implementation
     _Use_decl_annotations_
     void MainWindow::CommitChange(bool routingAffected, bool redraw) noexcept
     {
+        // A step's settings still waiting go first, as a change of their own.
+        FlushStepEdits();
+
         // A trace is of the patch as it was. Moving a node changes nothing it showed.
         if (routingAffected)
         {
@@ -573,9 +581,7 @@ namespace winrt::midipatchbay::implementation
         UpdateStatusStrip();
         UpdateCommandStates();
 
-        // Open editors follow the patch: a deleted step's editor closes, and the trace's
-        // choices list the endpoints there are now.
-        FollowPatchInStepEditor();
+        // The trace's choices list the endpoints there are now.
         RefreshTracePane(false);
 
         // The endpoints list marks the ones already on the patch.
@@ -652,6 +658,9 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
+            // A step's settings still waiting are a change of their own, so this takes them back.
+            FlushStepEdits();
+
             if (m_undoStates.empty() || CurrentPatch() == nullptr)
             {
                 return;
@@ -681,7 +690,6 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
-        FollowPatchInStepEditor();
         RefreshTracePane(false);
     }
 
@@ -689,6 +697,9 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
+            // A step's settings still waiting are a change of their own, so this takes them back.
+            FlushStepEdits();
+
             if (m_redoStates.empty() || CurrentPatch() == nullptr)
             {
                 return;
@@ -716,7 +727,6 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
-        FollowPatchInStepEditor();
         RefreshTracePane(false);
     }
 

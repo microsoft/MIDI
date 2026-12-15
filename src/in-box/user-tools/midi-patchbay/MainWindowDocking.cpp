@@ -107,18 +107,32 @@ namespace winrt::midipatchbay::implementation
             else if (paneId == patchbay::EndpointsPaneId) { key = L"PaneEndpointsTitle"; }
             else if (paneId == patchbay::InspectorPaneId) { key = L"InspectorPaneTitle"; }
             else if (paneId == patchbay::MemoriesPaneId) { key = L"PaneMemoriesTitle"; }
-            else if (paneId == patchbay::StepEditorPaneId) { key = L"StepEditorPaneTitle"; }
             else if (paneId == patchbay::TracePaneId) { key = L"PaneTraceTitle"; }
             else if (paneId == patchbay::ScriptPaneId) { key = L"PaneScriptTitle"; }
 
             return std::wstring{ resources::GetString(key) };
         }
 
+        // What holds an element. The element's own Parent first: once its holder is out of the
+        // window, the visual tree no longer says, but the holder still won't let it go.
+        xaml::DependencyObject HolderOf(_In_ xaml::UIElement const& element)
+        {
+            if (auto const framework = element.try_as<xaml::FrameworkElement>())
+            {
+                if (auto parent = framework.Parent())
+                {
+                    return parent;
+                }
+            }
+
+            return media::VisualTreeHelper::GetParent(element);
+        }
+
         // Takes an element out of whatever holds it, so it can go somewhere else: an element can
         // only have one parent.
         void Detach(_In_ xaml::UIElement const& element)
         {
-            auto const parent = media::VisualTreeHelper::GetParent(element);
+            auto const parent = HolderOf(element);
 
             if (auto const panel = parent.try_as<controls::Panel>())
             {
@@ -142,7 +156,7 @@ namespace winrt::midipatchbay::implementation
                 content.Content(nullptr);
             }
 
-            THROW_HR_IF(E_ILLEGAL_METHOD_CALL, media::VisualTreeHelper::GetParent(element) != nullptr);
+            THROW_HR_IF(E_ILLEGAL_METHOD_CALL, HolderOf(element) != nullptr);
         }
     }
 
@@ -179,13 +193,12 @@ namespace winrt::midipatchbay::implementation
             {
                 initial = *last.layout;
 
+                // A pane an earlier version had, such as its step editor, is dropped by the library
+                // when docking starts.
                 for (auto const& pane : patchbay::RestoreRequiredPatchbayPanes(initial))
                 {
                     MIDIAPP_LOG_INFO_WITH_DETAIL(L"Put a pane back in the saved layout.", pane.c_str());
                 }
-
-                // A new window has no step to edit yet.
-                patchbay::CloseStepEditorPane(initial);
             }
             else if (last.status != docking::LastLayoutStatus::Missing)
             {
@@ -217,7 +230,8 @@ namespace winrt::midipatchbay::implementation
                     return window->AttachHostAppearance(target);
                 };
 
-            // The menus move up into the title bar, beside the window's name.
+            // The menus move up into the title bar, beside the window's name, with Undo and Redo after
+            // them. The buttons are the ones in MainWindow.xaml, so UpdateCommandStates still dims them.
             options.mainTitleContent = [weak = get_weak()]() -> xaml::UIElement
                 {
                     auto const window = weak.get();
@@ -233,9 +247,24 @@ namespace winrt::midipatchbay::implementation
 
                     window->MenuBarHost().Visibility(xaml::Visibility::Collapsed);
 
-                    // Asked again when the title bar is made again: it may still be in the last one.
+                    // Asked again when the title bar is made again: they may still be in the last one.
                     Detach(bar);
-                    return bar;
+
+                    auto const history = window->TitleHistoryButtons();
+                    Detach(history);
+
+                    // As tall as the menu items, which stop 1 epx above the title bar's bottom border.
+                    history.Margin(xaml::ThicknessHelper::FromLengths(0, 0, 0, 1));
+                    history.VerticalAlignment(xaml::VerticalAlignment::Stretch);
+                    history.Visibility(xaml::Visibility::Visible);
+
+                    controls::StackPanel content{};
+                    content.Orientation(controls::Orientation::Horizontal);
+                    content.Spacing(4);
+                    content.Children().Append(bar);
+                    content.Children().Append(history);
+
+                    return content;
                 };
 
             options.mainTitleTrailingContent = [weak = get_weak()]() -> xaml::UIElement
@@ -313,6 +342,9 @@ namespace winrt::midipatchbay::implementation
             pane.id = id;
             pane.title = PaneTitle(id);
             pane.canClose = id != patchbay::PatchPaneId;
+
+            // The patch is the window's main content, so it has no tab while it's on its own.
+            pane.headerless = id == patchbay::PatchPaneId;
             pane.defaultPlace = patchbay::PlacePatchbayPane;
             pane.create = [weak = get_weak(), id]() -> xaml::UIElement
                 {
@@ -338,25 +370,9 @@ namespace winrt::midipatchbay::implementation
                     auto const window = weak.get();
                     THROW_HR_IF(RO_E_CLOSED, window == nullptr || window->m_closing);
 
-                    if (id == patchbay::StepEditorPaneId) { return window->MakeStepEditorPane(); }
                     if (id == patchbay::ScriptPaneId) { return window->MakeScriptPane(); }
                     return window->MakeTracePane();
                 };
-
-            if (id == patchbay::StepEditorPaneId)
-            {
-                // Unapplied settings are asked about before the editor closes.
-                pane.mayClose = [weak = get_weak()](docking::PaneId const&, std::function<void(bool)> answer)
-                    {
-                        if (auto const window = weak.get())
-                        {
-                            window->AskStepEditorMayClose(std::move(answer));
-                            return;
-                        }
-
-                        answer(true);
-                    };
-            }
 
             manager->RegisterPane(std::move(pane));
         }
@@ -534,20 +550,6 @@ namespace winrt::midipatchbay::implementation
             // Saved after the library has finished the change, not from inside it.
             QueueLayoutSave();
 
-            // The step editor was closed, by its tab or by putting the panes back. Whatever wasn't
-            // applied is let go. A step editor opened with nothing to edit, by a layout undo say,
-            // closes again.
-            auto const stepEditorOpen = IsDockedPaneOpen(patchbay::StepEditorPaneId);
-
-            if (!m_editingBlockId.empty() && m_stepEditorInPane && !stepEditorOpen)
-            {
-                EndStepEditing();
-            }
-            else if (m_editingBlockId.empty() && stepEditorOpen)
-            {
-                CloseStepEditor();
-            }
-
             RefreshTracePane(false);
 
             // The title bar's pin is the Always on top setting. Written after the library has
@@ -647,9 +649,6 @@ namespace winrt::midipatchbay::implementation
             }
 
             auto layout = m_dockManager->Snapshot();
-
-            // Without its step, the editor would open empty in the next window.
-            patchbay::CloseStepEditorPane(layout);
 
             // The editor keeps its own place (EditorPlacement), so new windows still cascade.
             if (auto const* main = layout.MainWindow())

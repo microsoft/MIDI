@@ -137,6 +137,11 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
+            // A change still waiting is kept before the controls holding it go.
+            FlushStepEdits();
+            EndStepEditing();
+            DetachStepSections();
+
             InspectorContent().Children().Clear();
 
             m_activityText = nullptr;
@@ -149,7 +154,7 @@ namespace winrt::midipatchbay::implementation
             m_oscCountsText = nullptr;
             m_oscHeardPanel = nullptr;
             StopControllerLearn();
-            StopCurveEditors(false);
+            StopCurveEditor();
             m_annotationTextBox = nullptr;
             m_inspectorSummary = nullptr;
             m_stepSettingsFocus = nullptr;
@@ -1067,25 +1072,14 @@ namespace winrt::midipatchbay::implementation
                 m_inspectorSummary = ValueText(patchbay::DescribeBlock(kind, block.Settings), 12, true);
                 body.Children().Append(m_inspectorSummary);
 
-                // Settings that fit are right here; the rest are behind the dialog.
-                BuildStepSettings(block, body);
-
-                if (!EditsInInspector(kind))
+                // All of the step's settings, right under what they add up to.
+                if (HasFullStepEditor(kind))
                 {
-                    controls::Button editButton{};
-
-                    editButton.Content(winrt::box_value(resources::GetString(L"ActionEditStep")));
-                    editButton.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-
-                    editButton.Click([weak, blockId](auto&&, auto&&)
-                        {
-                            if (auto strong = weak.get())
-                            {
-                                strong->OpenStepSettings(blockId);
-                            }
-                        });
-
-                    body.Children().Append(editButton);
+                    BuildFullStepSettings(block, body);
+                }
+                else
+                {
+                    BuildStepSettings(block, body);
                 }
 
                 section.Children().Append(Card(body));
@@ -1190,6 +1184,21 @@ namespace winrt::midipatchbay::implementation
                 actions.Children().Append(removeButton);
 
                 InspectorContent().Children().Append(actions);
+
+                // On its own line: the three don't fit side by side in a narrow pane.
+                controls::Button resetButton{};
+                resetButton.Content(winrt::box_value(resources::GetString(L"ActionResetStep")));
+                xaml::Automation::AutomationProperties::SetAutomationId(resetButton, L"ResetStepButton");
+
+                resetButton.Click([weak, blockId](auto&&, auto&&)
+                    {
+                        if (auto strong = weak.get())
+                        {
+                            strong->ResetStepToDefaults(blockId);
+                        }
+                    });
+
+                InspectorContent().Children().Append(resetButton);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the step inspector.")

@@ -5,7 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// Settings short enough to edit right in the inspector, so those steps have no dialog.
+// The settings of the steps that need only a few controls, in the details pane. The larger
+// editors are in MainWindowStepEditor.cpp.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -123,42 +124,6 @@ namespace winrt::midipatchbay::implementation
         {
             return resources::FormatString(L"DividerEffectFormat",
                 patchbay::DescribeNumber(120.0 / (std::max)(division, 1u), 2));
-        }
-    }
-
-    _Use_decl_annotations_
-    bool MainWindow::EditsInInspector(patchbay::BlockKind kind) noexcept
-    {
-        switch (kind)
-        {
-        case patchbay::BlockKind::ChannelFilter:
-        case patchbay::BlockKind::GroupFilter:
-        case patchbay::BlockKind::VelocityFilter:
-        case patchbay::BlockKind::ChannelMap:
-        case patchbay::BlockKind::GroupMap:
-        case patchbay::BlockKind::NoteMap:
-        case patchbay::BlockKind::ControlChangeMap:
-        case patchbay::BlockKind::ProgramMap:
-        case patchbay::BlockKind::Transpose:
-        case patchbay::BlockKind::Throttle:
-        case patchbay::BlockKind::ClockDivider:
-        case patchbay::BlockKind::ClockGenerator:
-        case patchbay::BlockKind::TimeCodeGenerator:
-        case patchbay::BlockKind::NoteDistributor:
-        case patchbay::BlockKind::CiResponder:
-        case patchbay::BlockKind::CiFilter:
-        case patchbay::BlockKind::Branch:
-        case patchbay::BlockKind::Switch:
-        case patchbay::BlockKind::SetTag:
-        case patchbay::BlockKind::SetMemory:
-        case patchbay::BlockKind::PutValue:
-        case patchbay::BlockKind::ControllerButton:
-        case patchbay::BlockKind::ControllerAxis:
-        case patchbay::BlockKind::MessageConverter:
-            return true;
-
-        default:
-            return false;
         }
     }
 

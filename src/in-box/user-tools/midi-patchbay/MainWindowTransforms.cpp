@@ -136,7 +136,7 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
-            auto const content = BlockDialogContent();
+            auto const content = StepSectionsPanel();
 
             switch (m_editingKind)
             {
@@ -175,16 +175,8 @@ namespace winrt::midipatchbay::implementation
             body.Children().Append(Heading(resources::GetString(L"TransformSectionVelocity")));
             body.Children().Append(HeadingHint(resources::GetString(L"TransformSectionVelocityHint")));
 
-            controls::Grid layout{};
-            layout.ColumnSpacing(20);
-
-            for (auto const width : { xaml::GridLength{ 1, xaml::GridUnitType::Star },
-                                      xaml::GridLength{ 0, xaml::GridUnitType::Auto } })
-            {
-                controls::ColumnDefinition column{};
-                column.Width(width);
-                layout.ColumnDefinitions().Append(column);
-            }
+            // The preview goes under the choices when the pane is too narrow for both.
+            auto layout = patchbay::parts::WrapRow(20, 12);
 
             controls::StackPanel options{};
             options.Spacing(6);
@@ -208,7 +200,7 @@ namespace winrt::midipatchbay::implementation
 
                             s->m_editingTransform.Curve = curve;
                             s->RefreshVelocityEnabledState();
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         });
 
                     options.Children().Append(radio);
@@ -238,7 +230,7 @@ namespace winrt::midipatchbay::implementation
                     s->m_editingTransform.FixedVelocityHundredths =
                         patchbay::HundredthsFromDisplay(args.NewValue(), patchbay::ShownScale());
 
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             options.Children().Append(m_fixedVelocityBox);
@@ -260,7 +252,7 @@ namespace winrt::midipatchbay::implementation
 
                     s->m_editingTransform.RescaleVelocity = value;
                     s->RefreshVelocityEnabledState();
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 };
 
             m_velocityRescaleCheck.Checked([setRescale](auto&&, auto&&) { setRescale(true); });
@@ -268,9 +260,7 @@ namespace winrt::midipatchbay::implementation
 
             options.Children().Append(m_velocityRescaleCheck);
 
-            controls::StackPanel range{};
-            range.Orientation(controls::Orientation::Horizontal);
-            range.Spacing(12);
+            auto range = patchbay::parts::WrapRow(12);
             range.Margin(xaml::ThicknessHelper::FromLengths(0, 4, 0, 0));
 
             auto const addRangeBox = [this, weak, &range](winrt::hstring const& header, bool isLow)
@@ -303,7 +293,7 @@ namespace winrt::midipatchbay::implementation
                                 s->m_editingTransform.MaximumVelocityHundredths = value;
                             }
 
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         });
 
                     range.Children().Append(box);
@@ -316,18 +306,16 @@ namespace winrt::midipatchbay::implementation
 
             options.Children().Append(range);
 
-            controls::Grid::SetColumn(options, 0);
             layout.Children().Append(options);
 
             m_velocityCurveCanvas = controls::Canvas{};
 
             auto frame = CurveFrame(m_velocityCurveCanvas, CurvePreviewSize);
-            controls::Grid::SetColumn(frame, 1);
             layout.Children().Append(frame);
 
             body.Children().Append(layout);
 
-            BlockDialogContent().Children().Append(Card(body));
+            StepSectionsPanel().Children().Append(Card(body));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the velocity section.")
     }
@@ -439,16 +427,8 @@ namespace winrt::midipatchbay::implementation
             body.Children().Append(Heading(resources::GetString(L"TransformSectionAftertouch")));
             body.Children().Append(HeadingHint(resources::GetString(L"TransformSectionAftertouchHint")));
 
-            controls::Grid layout{};
-            layout.ColumnSpacing(20);
-
-            for (auto const width : { xaml::GridLength{ 1, xaml::GridUnitType::Star },
-                                      xaml::GridLength{ 0, xaml::GridUnitType::Auto } })
-            {
-                controls::ColumnDefinition column{};
-                column.Width(width);
-                layout.ColumnDefinitions().Append(column);
-            }
+            // The preview goes under the choices when the pane is too narrow for both.
+            auto layout = patchbay::parts::WrapRow(20, 12);
 
             controls::StackPanel options{};
             options.Spacing(6);
@@ -458,9 +438,7 @@ namespace winrt::midipatchbay::implementation
             for (auto const& [low, high] : { std::pair{ ShapeField::InputMinimum, ShapeField::InputMaximum },
                                              std::pair{ ShapeField::OutputMinimum, ShapeField::OutputMaximum } })
             {
-                controls::StackPanel range{};
-                range.Orientation(controls::Orientation::Horizontal);
-                range.Spacing(12);
+                auto range = patchbay::parts::WrapRow(12);
 
                 range.Children().Append(ShapeRangeBox(AftertouchShapeIndex, low));
                 range.Children().Append(ShapeRangeBox(AftertouchShapeIndex, high));
@@ -468,13 +446,11 @@ namespace winrt::midipatchbay::implementation
                 options.Children().Append(range);
             }
 
-            controls::Grid::SetColumn(options, 0);
             layout.Children().Append(options);
 
             m_aftertouchPreview = controls::Canvas{};
 
             auto frame = CurveFrame(m_aftertouchPreview, CurvePreviewSize);
-            controls::Grid::SetColumn(frame, 1);
             layout.Children().Append(frame);
 
             body.Children().Append(layout);
@@ -541,7 +517,7 @@ namespace winrt::midipatchbay::implementation
                     rows.push_back(ControlValueRow{ controller, patchbay::ValueShape{} });
 
                     s->RebuildControlValueRows();
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             body.Children().Append(add);
@@ -592,22 +568,12 @@ namespace winrt::midipatchbay::implementation
                     m_controlValuePanel.Children().Append(divider);
                 }
 
-                controls::Grid row{};
-                row.ColumnSpacing(12);
-
-                for (int32_t i = 0; i < 2; i++)
-                {
-                    controls::ColumnDefinition column{};
-                    column.Width(xaml::GridLength{ 0, xaml::GridUnitType::Auto });
-                    row.ColumnDefinitions().Append(column);
-                }
+                auto row = patchbay::parts::WrapRow(12);
 
                 controls::StackPanel lines{};
                 lines.Spacing(6);
 
-                controls::StackPanel first{};
-                first.Orientation(controls::Orientation::Horizontal);
-                first.Spacing(8);
+                auto first = patchbay::parts::WrapRow(8);
 
                 auto controller = SmallNumberBox(0, 127, m_controlValueRows[position].Controller);
                 controller.Header(winrt::box_value(resources::GetString(L"TransformShapeController")));
@@ -625,7 +591,7 @@ namespace winrt::midipatchbay::implementation
                         s->m_controlValueRows[position].Controller =
                             static_cast<int32_t>(std::clamp(args.NewValue(), 0.0, 127.0));
 
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 first.Children().Append(controller);
@@ -648,15 +614,13 @@ namespace winrt::midipatchbay::implementation
                         s->m_controlValueRows.erase(s->m_controlValueRows.begin() + static_cast<ptrdiff_t>(position));
 
                         s->RebuildControlValueRows();
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 first.Children().Append(remove);
                 lines.Children().Append(first);
 
-                controls::StackPanel second{};
-                second.Orientation(controls::Orientation::Horizontal);
-                second.Spacing(8);
+                auto second = patchbay::parts::WrapRow(8);
 
                 second.Children().Append(ShapeRangeBox(which, ShapeField::InputMinimum));
                 second.Children().Append(ShapeRangeBox(which, ShapeField::InputMaximum));
@@ -666,7 +630,6 @@ namespace winrt::midipatchbay::implementation
 
                 lines.Children().Append(second);
 
-                controls::Grid::SetColumn(lines, 0);
                 row.Children().Append(lines);
 
                 controls::Canvas preview{};
@@ -674,7 +637,6 @@ namespace winrt::midipatchbay::implementation
                 auto frame = CurveFrame(preview, ShapeRowPreviewSize);
                 frame.VerticalAlignment(xaml::VerticalAlignment::Center);
 
-                controls::Grid::SetColumn(frame, 1);
                 row.Children().Append(frame);
 
                 m_controlValuePreviews.push_back(preview);
@@ -782,7 +744,7 @@ namespace winrt::midipatchbay::implementation
                     }
 
                     target->Curve = static_cast<patchbay::ValueCurve>(std::clamp(combo.SelectedIndex(), 0, 2));
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build a curve picker.")
@@ -817,7 +779,7 @@ namespace winrt::midipatchbay::implementation
                     if (auto* target = s->EditingShape(which))
                     {
                         target->Invert = value;
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     }
                 };
 
@@ -860,7 +822,7 @@ namespace winrt::midipatchbay::implementation
                         FieldOf(*target, field) =
                             patchbay::HundredthsFromDisplay(args.NewValue(), patchbay::ShownScale());
 
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     }
                 });
 

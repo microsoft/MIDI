@@ -73,14 +73,9 @@ namespace winrt::midipatchbay::implementation
             return box;
         }
 
-        controls::StackPanel GeneratorRow()
+        controls::Panel GeneratorRow()
         {
-            controls::StackPanel row{};
-
-            row.Orientation(controls::Orientation::Horizontal);
-            row.Spacing(16);
-
-            return row;
+            return patchbay::parts::WrapRow(16);
         }
 
         // What an LFO's number means for each kind, so changing the kind only resets it when the
@@ -103,7 +98,7 @@ namespace winrt::midipatchbay::implementation
         try
         {
             auto weak = get_weak();
-            auto const content = BlockDialogContent();
+            auto const content = StepSectionsPanel();
             auto const& lfo = m_editingSettings.Lfo;
 
             // ---------------------------------------------------- shape and rate
@@ -142,7 +137,7 @@ namespace winrt::midipatchbay::implementation
                         }
 
                         s->m_editingSettings.Lfo.Wave = midiapp::LfoWaveOrder[combo.SelectedIndex()];
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 row.Children().Append(wave);
@@ -184,7 +179,7 @@ namespace winrt::midipatchbay::implementation
 
                         s->m_editingSettings.Lfo.BeatsPerCycle = lengths[static_cast<size_t>(combo.SelectedIndex())];
                         s->RefreshGeneratorCaptions();
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 row.Children().Append(rate);
@@ -206,7 +201,7 @@ namespace winrt::midipatchbay::implementation
 
                         s->m_editingSettings.Lfo.BeatsPerMinute = RoundedTempo(args.NewValue());
                         s->RefreshGeneratorCaptions();
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 // Kept for when the clock is taken away again.
@@ -260,7 +255,7 @@ namespace winrt::midipatchbay::implementation
                                     0, patchbay::FullScaleHundredths);
 
                                 (isLowest ? s->m_editingSettings.Lfo.LowestHundredths : s->m_editingSettings.Lfo.HighestHundredths) = value;
-                                s->UpdateBlockSummary();
+                                s->StepSectionsChanged();
                             });
 
                         row.Children().Append(box);
@@ -288,7 +283,7 @@ namespace winrt::midipatchbay::implementation
                 controls::ComboBox kind{};
 
                 kind.Header(winrt::box_value(resources::GetString(L"GeneratorMessage")));
-                kind.MinWidth(280);
+                kind.MinWidth(220);
 
                 for (size_t i = 0; i < std::size(midiapp::AllValueMessageKinds); i++)
                 {
@@ -327,7 +322,7 @@ namespace winrt::midipatchbay::implementation
                         settings.Kind = chosen;
 
                         s->RefreshLfoMessageUi();
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 row.Children().Append(kind);
@@ -353,7 +348,7 @@ namespace winrt::midipatchbay::implementation
                         }
 
                         settings.Number = static_cast<uint32_t>(std::clamp(args.NewValue(), 0.0, 127.0));
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 row.Children().Append(m_lfoNumberBox);
@@ -385,7 +380,7 @@ namespace winrt::midipatchbay::implementation
                                 (isBank ? bank : index) = part;
 
                                 settings.Number = (bank << 7) | index;
-                                s->UpdateBlockSummary();
+                                s->StepSectionsChanged();
                             });
 
                         row.Children().Append(box);
@@ -410,7 +405,7 @@ namespace winrt::midipatchbay::implementation
                         if (s != nullptr && combo != nullptr && combo.SelectedIndex() >= 0)
                         {
                             s->m_editingSettings.Lfo.Target.Channel = static_cast<uint8_t>(combo.SelectedIndex());
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         }
                     });
 
@@ -426,7 +421,7 @@ namespace winrt::midipatchbay::implementation
                         if (s != nullptr && combo != nullptr && combo.SelectedIndex() >= 0)
                         {
                             s->m_editingSettings.Lfo.Target.Group = static_cast<uint8_t>(combo.SelectedIndex());
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         }
                     });
 
@@ -449,7 +444,7 @@ namespace winrt::midipatchbay::implementation
                         if (s != nullptr && list != nullptr && list.SelectedIndex() >= 0)
                         {
                             s->m_editingSettings.Lfo.Target.Midi1Protocol = list.SelectedIndex() == 1;
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         }
                     });
 
@@ -484,7 +479,7 @@ namespace winrt::midipatchbay::implementation
                             static_cast<double>(midiapp::MaximumLfoIntervalMilliseconds))));
 
                         s->RefreshGeneratorCaptions();
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 body.Children().Append(interval);
@@ -503,7 +498,7 @@ namespace winrt::midipatchbay::implementation
                         if (auto s = weak.get())
                         {
                             s->m_editingSettings.Lfo.ReturnsToMiddle = value;
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         }
                     };
 
@@ -524,7 +519,7 @@ namespace winrt::midipatchbay::implementation
                         if (auto s = weak.get())
                         {
                             s->m_editingSettings.Lfo.KeepsToStartAndStop = value;
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         }
                     };
 

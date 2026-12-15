@@ -2330,9 +2330,6 @@
     <value>{0}, {1}</value>
     <comment>{0} is In or Out. {1} is the step name.</comment>
   </data>
-  <data name="BlockDialogSummaryFormat" xml:space="preserve">
-    <value>Behavior: {0}</value>
-  </data>
 
   <!-- ============================================================ inspector -->
   <data name="InspectorStepKindFormat" xml:space="preserve">
@@ -2374,7 +2371,7 @@
     <value>Puts a step into this connection. You can also drag one from the panel on the left and drop it on the line.</value>
   </data>
   <data name="ActionEditStep" xml:space="preserve">
-    <value>Edit settings…</value>
+    <value>Edit settings</value>
   </data>
   <data name="ActionDuplicateStep" xml:space="preserve">
     <value>Duplicate</value>
@@ -6914,48 +6911,16 @@
   <data name="CommandPaletteUnavailable" xml:space="preserve">
     <value>The command palette couldn&apos;t open.</value>
   </data>
-  <data name="StepEditorPaneTitle" xml:space="preserve">
-    <value>Step settings</value>
-    <comment>The title of the pane that shows a step's full settings, beside the patch.</comment>
-  </data>
-  <data name="StepEditorApply" xml:space="preserve">
-    <value>Apply</value>
-    <comment>Button in the step settings pane. Saves the edited settings to the step.</comment>
-  </data>
-  <data name="StepEditorRevert" xml:space="preserve">
-    <value>Revert</value>
-    <comment>Button in the step settings pane. Throws away the edits and shows the step's settings as they are now.</comment>
-  </data>
-  <data name="StepEditorReset" xml:space="preserve">
+  <data name="ActionResetStep" xml:space="preserve">
     <value>Reset to defaults</value>
-    <comment>Button in the step settings pane. Fills in the step kind's default settings. They aren't kept until Apply.</comment>
-  </data>
-  <data name="StepEditorAskTitleFormat" xml:space="preserve">
-    <value>Apply your changes to {0}?</value>
-    <comment>Title of the question asked when the step settings pane closes, or moves to another step, with edits that weren't applied. {0} is the step's name.</comment>
-  </data>
-  <data name="StepEditorAskText" xml:space="preserve">
-    <value>You changed this step's settings but haven't applied them yet.</value>
-    <comment>Text of the question about unapplied step settings.</comment>
-  </data>
-  <data name="StepEditorAskApply" xml:space="preserve">
-    <value>Apply</value>
-    <comment>Button in the question about unapplied step settings. Keeps the edits.</comment>
-  </data>
-  <data name="StepEditorAskDiscard" xml:space="preserve">
-    <value>Don't apply</value>
-    <comment>Button in the question about unapplied step settings. Throws the edits away.</comment>
-  </data>
-  <data name="StepEditorAskCancel" xml:space="preserve">
-    <value>Cancel</value>
-    <comment>Button in the question about unapplied step settings. Goes back to editing.</comment>
+    <comment>Button in the details pane for a step. Puts all of the step's settings back to the ones a new step of its kind starts with. Undo takes it back.</comment>
   </data>
   <data name="CommandNameEditStep" xml:space="preserve">
-    <value>Edit step settings…</value>
-    <comment>Command and Edit menu item. Opens the selected step's full settings.</comment>
+    <value>Edit step settings</value>
+    <comment>Command and Edit menu item. Shows the selected step's settings in the details pane and moves the keyboard focus there.</comment>
   </data>
   <data name="CommandDescriptionEditStep" xml:space="preserve">
-    <value>Opens the selected step's full settings in the editor area, beside the patch.</value>
+    <value>Goes to the selected step's settings in the details pane.</value>
     <comment>Description of the Edit step settings command, shown in the command palette.</comment>
   </data>
   <data name="CommandWhyNotSelectOneStep" xml:space="preserve">

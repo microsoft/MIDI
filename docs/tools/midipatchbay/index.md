@@ -34,15 +34,15 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 
 1. **Steps and Endpoints.** The panel on the left has everything you can add. Drag a device from **Endpoints** onto the canvas. Each one shows the picture set for it in MIDI Settings, or an empty square when it has none. Drag a step from **Steps** onto a connection to put it in the way, or anywhere on the canvas to connect it yourself.
 2. **Draw a connection** by dragging from an **Out** point to an **In** point.
-3. **The details panel** shows whatever you've selected. It opens when you click something on the canvas. Dragging something or right-clicking it selects it without opening the panel, so the panel doesn't pop up over what you're moving. Once the panel is open, it follows what you select. For a step, **Edit settings…** changes what it does.
+3. **The details panel** shows whatever you've selected. It opens when you click something on the canvas. Dragging something or right-clicking it selects it without opening the panel, so the panel doesn't pop up over what you're moving. Once the panel is open, it follows what you select. For a step, it has all of the step's settings.
 4. **Routing** turns the patch on and off. **Start automatically** starts it each time Windows MIDI Patchbay starts.
-5. **The toolbar** has **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, and **Remove**, and buttons to add an endpoint, create a loopback, or arrange the canvas for you.
+5. **The toolbar** has **Cut**, **Copy**, **Paste**, and **Remove**, and buttons to add an endpoint, create a loopback, or arrange the canvas for you. **Undo** and **Redo** are in the title bar, after the menus.
 6. **The zoom controls**, at the bottom right of the canvas, change how much of the canvas you see. **Fit** shows all of it. The overview above them shows the whole patch.
 7. **Test** opens a monitor, a keyboard, or MIDI Explorer pointed at the selected endpoint, or traces messages through the patch. See [Testing a route](#testing-a-route).
 
 ### Moving the panes
 
-**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it. A step's full settings and **Trace messages** open as tabs beside the patch, in the middle of the window. You can tear them off too, so the settings for a step can sit on another screen while you watch the patch.
+**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. The patch fills the middle of the window, and the status bar runs along the bottom. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it. **Trace messages** opens as a tab beside the patch, in the middle of the window. You can tear panes off too, so a step's settings in **Details** can sit on another screen while you watch the patch.
 
 - **To resize a pane**, drag the bar between it and the patch.
 - **To move a pane**, drag its tab to another side of the window, or onto another pane to share its space.
@@ -148,7 +148,7 @@ The zoom controls at the bottom right of the canvas go from 10% to 400%. **Fit**
 
 ## Undo, copy, and paste
 
-Every change to a patch can be undone. **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y) are on the toolbar of the patch window. Each patch window keeps its own list of changes, back to when you opened it.
+Every change to a patch can be undone. **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y) are in the title bar of the patch window, after the menus. Each patch window keeps its own list of changes, back to when you opened it.
 
 To work with more than one endpoint or step at once, hold Ctrl or Shift and click each one, or drag a box around them, starting on an empty part of the canvas. Anything the box touches is selected. Hold Ctrl or Shift as you start the box to add to what's already selected. The connections between the selected endpoints and steps are highlighted too. Then you can move them together, or **Copy** (Ctrl+C), **Cut** (Ctrl+X), and **Paste** (Ctrl+V) them, in the same patch or in another one. The connections between them come along. **Duplicate** (Ctrl+D) copies and pastes in one go, and Ctrl+A selects everything. Pasted steps are new copies, with settings of their own. A pasted endpoint that's already on the patch isn't added twice: the pasted connections use the one that's there.
 
@@ -171,7 +171,7 @@ The **Steps** tab also has **Annotation**, a note on the canvas. It isn't a step
 
 Messages go through the steps in the order the connections lead them, and each step only sees what the steps before it let through. When an **Out** leads to more than one place, each one gets its own copy of every message, so a step on one path never changes what another path carries. When more than one connection leads into the same **In**, their messages are merged.
 
-Select a step to see what it does, in a sentence, under **Behavior**. When a step's settings are short, they're right there in the panel on the right, and a change takes effect as soon as you make it: the channel, group, and velocity filters, transpose, the channel, group, note, control change, and program and bank mappers, the message converter, the message throttler, the clock divider, the note distributor, the logic steps except the gate, the MIDI-CI responder and filter, MIDI clock, MIDI Time Code, and the game controller steps. Double-click one of those, and the panel is ready for you to change it. For the other steps, **Edit settings…**, a double-click, or **Edit** > **Edit step settings…** opens their settings in a tab beside the patch, so a step with a lot of settings has room. Opening the same step again takes you back to its tab. Nothing changes until you select **Apply**. **Revert** puts the settings back the way the step has them now, and **Reset to defaults** fills in the settings a new step of that kind starts with. Those aren't kept until you select **Apply** either. If you close the tab, or open another step, before you apply your changes, Windows MIDI Patchbay asks whether to keep them. If you delete the step, its tab closes. The settings tab isn't kept when you close the patch window, and changes you didn't apply are lost then. Under **Name**, you can give a step a name of its own, such as "Bass side".
+Select a step to see what it does, in a sentence, under **Behavior**. All of the step's settings are right under that, in the details panel, and a change takes effect as soon as you make it. A running patch follows along, so you can hear each change. If you type a number, the change is kept a moment after you stop typing. **Undo** takes back a change, one at a time. **Reset to defaults** puts back the settings a new step of that kind starts with, and **Undo** takes that back too. Double-click a step, or use **Edit** > **Edit step settings**, and the panel is ready for you to change it. Some steps have a lot of settings. To give them more room, make the details panel wider, or tear it off into a window of its own. Under **Name**, you can give a step a name of its own, such as "Bass side".
 
 **Bypass** lets everything through a step unchanged, so you can hear the patch with and without it. A bypassed generator or game controller step sends nothing.
 
@@ -238,14 +238,14 @@ To shape the curve:
 - **Drag a point** to move it. The first and last points can only move up and down, so every possible value has an answer.
 - **Double-click empty graph** to add a point. **Double-click a point** to take it away. A curve can have up to 32 points.
 - **Right-click a point** to pick its kind. A **Corner** is a sharp bend. **Smooth** rounds the line through the point. **Handles** gives the point two handles, one for each side, and you drag each one on its own.
-- **From the keyboard,** Tab moves from point to point, the arrow keys move the point one step, Shift with an arrow moves it ten, Insert adds a point after it, and Delete removes it. You can also type exact numbers in the **In** and **Out** boxes, or in the points table in the full editor.
+- **From the keyboard,** Tab moves from point to point, the arrow keys move the point one step, Shift with an arrow moves it ten, Insert adds a point after it, and Delete removes it. You can also type exact numbers in the **In** and **Out** boxes, or in the points table.
 - **Start from…** replaces the points with a shape to begin from, such as **Heavier touch**, **Lighter touch**, **S curve**, **Invert**, **Narrow range**, **Fixed**, **Trim the ends**, or **Switch at halfway**. The points open as ordinary points you can keep changing.
 
 Points snap to the 128 steps of MIDI 1.0 by default, so a point lands where a MIDI 1.0 device can also send it. Turn off **Snap to MIDI 1.0 steps**, or hold Alt while you drag, to place a point anywhere.
 
 Under the graph, a sentence says what the curve does in words, such as how a note played at one level comes out. Turn on **Show what I play** and the graph listens to whatever feeds the step. It shows faint bars for the last 200 values and a dot where the last message came in. Then you can tune the curve to your own playing. It only listens. It never sends anything on.
 
-**Edit settings…** opens the full editor, where one step can hold up to eight curves. Use **Add a curve** to add one. Each curve says which notes or controllers it is for, under **This curve is for**:
+One step can hold up to eight curves. Use **Add a curve** to add one. Each curve says which notes or controllers it is for, under **This curve is for**:
 
 - For notes: every note, the white keys, the black keys, a range of notes, one note, or a list of notes.
 - For controllers: one controller, a range, or a list. **Learn** listens to what feeds the step and fills the controller in from the one you move.

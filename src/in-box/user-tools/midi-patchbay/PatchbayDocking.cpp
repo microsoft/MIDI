@@ -20,7 +20,8 @@ namespace midipatchbay
     {
         // The side panes' first widths, in DIPs.
         constexpr int32_t DefaultPaletteWidth = 240;
-        constexpr int32_t DefaultInspectorWidth = 300;
+        // Wide enough for a step's full settings without scrolling sideways.
+        constexpr int32_t DefaultInspectorWidth = 360;
 
         // A typical editor window, and the least the canvas keeps of it.
         constexpr int32_t DefaultWindowWidth = 1360;
@@ -56,13 +57,13 @@ namespace midipatchbay
 
     std::vector<docking::PaneId> PatchbayEditorPaneIds()
     {
-        return { StepEditorPaneId, TracePaneId, ScriptPaneId };
+        return { TracePaneId, ScriptPaneId };
     }
 
     _Use_decl_annotations_
     bool PlacePatchbayEditorPane(docking::Layout& layout, docking::PaneId const& pane)
     {
-        if (pane != StepEditorPaneId && pane != TracePaneId && pane != ScriptPaneId)
+        if (pane != TracePaneId && pane != ScriptPaneId)
         {
             throw std::invalid_argument("A Patchbay editor pane ID is required.");
         }
@@ -83,13 +84,6 @@ namespace midipatchbay
         }
 
         return OpenAtMainEdge(layout, pane, docking::Side::Right);
-    }
-
-    _Use_decl_annotations_
-    bool CloseStepEditorPane(docking::Layout& layout)
-    {
-        docking::PaneId const pane{ StepEditorPaneId };
-        return layout.Contains(pane) && layout.Close(pane);
     }
 
     _Use_decl_annotations_

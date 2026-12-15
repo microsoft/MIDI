@@ -392,6 +392,9 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
+            // Whatever a command does, it sees a step's settings as they're shown.
+            FlushStepEdits();
+
             m_commandAnchor = anchor;
             auto const resetAnchor = wil::scope_exit([this]() { m_commandAnchor = nullptr; });
 

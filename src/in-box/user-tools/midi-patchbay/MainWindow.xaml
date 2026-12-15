@@ -13,6 +13,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid.Resources>
@@ -171,6 +172,57 @@
              only shown if the docking host can't start. -->
         <Grid x:Name="ShellContentHost" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed" />
 
+        <!-- ================================= Status bar ================================= -->
+        <!-- Under every pane, across the whole window. -->
+        <Grid x:Name="WindowStatusBar"
+              Grid.Row="3"
+              Height="32"
+              Padding="20,0,20,0"
+              BorderThickness="0,1,0,0"
+              BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+                <TextBlock x:Name="StatusEndpointsText" Style="{StaticResource StatusTextStyle}" />
+                <TextBlock x:Name="StatusStepsText" Style="{StaticResource StatusTextStyle}" />
+                <TextBlock x:Name="StatusConnectionsText" Style="{StaticResource StatusTextStyle}" />
+                <TextBlock x:Name="StatusRateText" Style="{StaticResource StatusTextStyle}" />
+            </StackPanel>
+            <TextBlock x:Name="StatusLoopText"
+                       HorizontalAlignment="Right"
+                       Style="{StaticResource StatusTextStyle}" />
+        </Grid>
+
+        <!-- Undo and Redo. MainWindowDocking.cpp moves them into the title bar, after the menus.
+             When there's nothing to undo or redo, the button and its icon dim. -->
+        <StackPanel x:Name="TitleHistoryButtons" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+            <StackPanel.Resources>
+                <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="TextFillColorDisabledBrush" />
+            </StackPanel.Resources>
+
+            <Button x:Name="UndoButton"
+                    x:Uid="UndoButton"
+                    Width="32" MinHeight="0" Padding="0" IsEnabled="False"
+                    VerticalAlignment="Stretch"
+                    Click="OnUndoClick">
+                <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+            </Button>
+
+            <Button x:Name="RedoButton"
+                    x:Uid="RedoButton"
+                    Width="32" MinHeight="0" Padding="0" IsEnabled="False"
+                    VerticalAlignment="Stretch"
+                    Click="OnRedoClick">
+                <FontIcon Glyph="&#xE7A6;" FontSize="14" />
+            </Button>
+        </StackPanel>
+
         <!-- =================================== Editor =================================== -->
             <Grid x:Name="ContentRoot" Grid.Row="2">
                 <Grid.ColumnDefinitions>
@@ -181,14 +233,13 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ============================== the patch ============================= -->
-                <!-- The header, messages, toolbar, canvas and status strip. One pane. -->
+                <!-- The header, messages, toolbar and canvas. One pane, the main content of the window. -->
                 <Grid x:Name="PatchPanePanel" Grid.Column="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!-- ============================ patch header ============================ -->
@@ -382,24 +433,6 @@
                                   VerticalScrollMode="Disabled"
                                   Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
-                            <Button x:Name="UndoButton"
-                                    x:Uid="UndoButton"
-                                    Style="{StaticResource ToolbarButtonStyle}"
-                                    Width="36"
-                                    IsEnabled="False"
-                                    Click="OnUndoClick">
-                                <FontIcon Glyph="&#xE7A7;" FontSize="14" />
-                            </Button>
-                            <Button x:Name="RedoButton"
-                                    x:Uid="RedoButton"
-                                    Style="{StaticResource ToolbarButtonStyle}"
-                                    Width="36"
-                                    IsEnabled="False"
-                                    Click="OnRedoClick">
-                                <FontIcon Glyph="&#xE7A6;" FontSize="14" />
-                            </Button>
-                            <Border Width="1" Height="20" Margin="4,0,4,0"
-                                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
                             <Button x:Name="CutButton"
                                     x:Uid="CutButton"
                                     Style="{StaticResource ToolbarButtonStyle}"
@@ -617,23 +650,6 @@
                         </Grid>
                     </Border>
 
-
-                <!-- ============================== status bar ============================ -->
-                <Grid Grid.Row="4"
-                      Height="32"
-                      Padding="20,0,20,0"
-                      BorderThickness="0,1,0,0"
-                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                    <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
-                        <TextBlock x:Name="StatusEndpointsText" Style="{StaticResource StatusTextStyle}" />
-                        <TextBlock x:Name="StatusStepsText" Style="{StaticResource StatusTextStyle}" />
-                        <TextBlock x:Name="StatusConnectionsText" Style="{StaticResource StatusTextStyle}" />
-                        <TextBlock x:Name="StatusRateText" Style="{StaticResource StatusTextStyle}" />
-                    </StackPanel>
-                    <TextBlock x:Name="StatusLoopText"
-                               HorizontalAlignment="Right"
-                               Style="{StaticResource StatusTextStyle}" />
-                </Grid>
                 </Grid>
 
                     <!-- ============================== palette =============================== -->
@@ -905,41 +921,12 @@
             </StackPanel>
         </ContentDialog>
 
-        <!-- The step settings editor's body, for every kind of step. Its sections are built in code
-             for the kind being edited. It's moved into the step settings pane when that pane is
-             made, and never shown here. -->
-        <Border x:Name="StepEditorHome" Visibility="Collapsed">
-            <Grid x:Name="BlockDialogBody">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <TextBlock x:Name="BlockDialogIntroText"
-                           Grid.Row="0"
-                           TextWrapping="Wrap"
-                           Margin="0,0,0,12"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
-                    <StackPanel x:Name="BlockDialogContent" Spacing="16" />
-                </ScrollViewer>
-
-                <Grid Grid.Row="2" Margin="0,14,0,0">
-                    <Rectangle RadiusX="5.5"
-                               RadiusY="5.5"
-                               StrokeThickness="1"
-                               UseLayoutRounding="False"
-                               Stroke="{ThemeResource CardStrokeColorDefaultBrush}"
-                               Fill="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
-                    <TextBlock x:Name="BlockSummaryText"
-                               Margin="13,11,13,11"
-                               FontSize="12"
-                               TextWrapping="Wrap"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </Grid>
-            </Grid>
+        <!-- A step's full settings. Its sections are built in code for the kind of step selected,
+             and the panel moves into the details pane under the step's summary. It's never shown
+             here. The sections are as wide as the pane: their rows fold onto more rows when it's
+             narrow, and only the keyboard and the bit grid scroll sideways. -->
+        <Border x:Name="StepSectionsHome" Visibility="Collapsed">
+            <StackPanel x:Name="StepSectionsPanel" Spacing="16" />
         </Border>
     </Grid>
 </Window>

@@ -73,14 +73,13 @@ namespace winrt::midipatchbay::implementation
             }
 
             patchbay::automation::WindowActivity activity{};
-            activity.DialogOpen = m_stepEditorAsking;
 
             // The main window, and each pane torn off into a window of its own.
             std::vector<xaml::XamlRoot> roots{ Content().XamlRoot() };
 
             for (auto const* paneId : { patchbay::StepsPaneId, patchbay::EndpointsPaneId, patchbay::PatchPaneId,
-                patchbay::InspectorPaneId, patchbay::MemoriesPaneId, patchbay::StepEditorPaneId,
-                patchbay::TracePaneId, patchbay::ScriptPaneId })
+                patchbay::InspectorPaneId, patchbay::MemoriesPaneId, patchbay::TracePaneId,
+                patchbay::ScriptPaneId })
             {
                 auto const root = DialogRootFor(paneId);
 

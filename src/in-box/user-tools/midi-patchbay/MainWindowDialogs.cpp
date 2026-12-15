@@ -97,6 +97,9 @@ namespace winrt::midipatchbay::implementation
 
         try
         {
+            // What's saved includes a step's settings still waiting to be kept.
+            FlushStepEdits();
+
             auto* patch = CurrentPatch();
 
             if (patch == nullptr)

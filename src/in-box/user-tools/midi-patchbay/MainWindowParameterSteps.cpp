@@ -29,14 +29,9 @@ namespace winrt::midipatchbay::implementation
         using patchbay::parts::Heading;
         using patchbay::parts::Hint;
 
-        controls::StackPanel Row()
+        controls::Panel Row()
         {
-            controls::StackPanel row{};
-
-            row.Orientation(controls::Orientation::Horizontal);
-            row.Spacing(8);
-
-            return row;
+            return patchbay::parts::WrapRow(8);
         }
 
         controls::ComboBox Choices(
@@ -245,7 +240,7 @@ namespace winrt::midipatchbay::implementation
                         s->m_editingSettings.ParameterFilter.Action = list.SelectedIndex() == 1
                             ? patchbay::FilterAction::KeepOut
                             : patchbay::FilterAction::LetThrough;
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     }
                 });
 
@@ -272,13 +267,13 @@ namespace winrt::midipatchbay::implementation
                         patchbay::ParameterMatch{ patchbay::ParameterKind::Registered, 0, 0 });
 
                     s->RebuildParameterRows();
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             body.Children().Append(add);
             body.Children().Append(Hint(resources::GetString(L"ParameterMidi1Hint")));
 
-            BlockDialogContent().Children().Append(Card(body));
+            StepSectionsPanel().Children().Append(Card(body));
 
             RebuildParameterRows();
         }
@@ -321,13 +316,13 @@ namespace winrt::midipatchbay::implementation
                     s->m_editingSettings.ParameterTransform.Rows.push_back(row);
 
                     s->RebuildParameterRows();
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             body.Children().Append(add);
             body.Children().Append(Hint(resources::GetString(L"ParameterTransformMidi1Hint")));
 
-            BlockDialogContent().Children().Append(Card(body));
+            StepSectionsPanel().Children().Append(Card(body));
 
             RebuildParameterRows();
         }
@@ -378,7 +373,7 @@ namespace winrt::midipatchbay::implementation
                         }
                     }
 
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 };
 
             auto const changeRow = [weak](size_t i, std::function<void(patchbay::ParameterMapRow&)> const& apply)
@@ -395,11 +390,11 @@ namespace winrt::midipatchbay::implementation
                     if (i < rows.size())
                     {
                         apply(rows[i]);
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     }
                 };
 
-            auto const addMatchControls = [&changeMatch](controls::StackPanel const& line, size_t i, patchbay::ParameterMatch const& match)
+            auto const addMatchControls = [&changeMatch](controls::Panel const& line, size_t i, patchbay::ParameterMatch const& match)
                 {
                     auto kind = Choices(resources::GetString(L"ParameterType"),
                         { L"ParameterKindRegistered", L"ParameterKindAssignable", L"ParameterKindEither" },
@@ -433,7 +428,7 @@ namespace winrt::midipatchbay::implementation
                     }
                 };
 
-            auto const addRemove = [weak, isFilter](controls::StackPanel const& line, size_t i)
+            auto const addRemove = [weak, isFilter](controls::Panel const& line, size_t i)
                 {
                     auto remove = RemoveButton();
 
@@ -471,7 +466,7 @@ namespace winrt::midipatchbay::implementation
                                     if (auto t = weak.get())
                                     {
                                         t->RebuildParameterRows();
-                                        t->UpdateBlockSummary();
+                                        t->StepSectionsChanged();
                                     }
                                 });
                         });
@@ -653,9 +648,7 @@ namespace winrt::midipatchbay::implementation
 
                 m_parameterCurveCanvases.push_back(curve);
 
-                controls::StackPanel layout{};
-                layout.Orientation(controls::Orientation::Horizontal);
-                layout.Spacing(16);
+                auto layout = patchbay::parts::WrapRow(16);
 
                 layout.Children().Append(rowBody);
                 layout.Children().Append(frame);
@@ -675,7 +668,7 @@ namespace winrt::midipatchbay::implementation
         try
         {
             auto weak = get_weak();
-            auto const content = BlockDialogContent();
+            auto const content = StepSectionsPanel();
 
             for (auto const open : { true, false })
             {
@@ -709,7 +702,7 @@ namespace winrt::midipatchbay::implementation
                         if (auto s = weak.get())
                         {
                             (startsOpen ? s->m_editingSettings.Gate.StartsOpen : s->m_editingSettings.Gate.PassesTriggers) = on;
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         }
                     };
 
@@ -749,7 +742,7 @@ namespace winrt::midipatchbay::implementation
                     if (auto s = weak.get())
                     {
                         apply(open ? s->m_editingSettings.Gate.Open : s->m_editingSettings.Gate.Close);
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     }
                 };
 

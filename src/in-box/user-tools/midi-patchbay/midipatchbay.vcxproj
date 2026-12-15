@@ -199,6 +199,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\CurveGraph.h" />
     <ClInclude Include="CurveListener.h" />
     <ClInclude Include="ResponseCurveEditor.h" />
+    <ClInclude Include="WrapPanel.h" />
     <ClInclude Include="ResponseCurveCard.h" />
     <ClInclude Include="ControllerHub.h" />
     <ClInclude Include="ControllerStepRunner.h" />
@@ -441,6 +442,8 @@
     <ClCompile Include="MainWindowDocking.cpp" />
     <ClCompile Include="MainWindowDockingHosts.cpp" />
     <ClCompile Include="MainWindowEditorPanes.cpp" />
+    <ClCompile Include="MainWindowStepEditor.cpp" />
+    <ClCompile Include="WrapPanel.cpp" />
     <ClCompile Include="PatchbayDocking.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -522,6 +525,7 @@
     <Midl Include="MainWindow.idl">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Midl>
+    <Midl Include="WrapPanel.idl" />
     <Midl Include="LibraryWindow.idl">
       <DependentUpon>LibraryWindow.xaml</DependentUpon>
     </Midl>
