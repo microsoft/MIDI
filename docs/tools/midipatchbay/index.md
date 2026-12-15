@@ -23,7 +23,7 @@ It's the software version of the patchbay in a studio rack: keys into a sound mo
 3. **All**, **Routing**, **Not routing**, and **Needs attention** show only some of your patches. Each one says how many patches it would show.
 4. **The search box** finds a patch by its name, its description, or the devices on it. The list next to it sorts your patches, and the two buttons after that show them as tiles or as a list.
 5. **Ask an AI assistant…** helps an AI assistant build a patch for you, and **Import patch…** adds a patch file that somebody sent you. **…** has **Open patch folder**, which shows your patch files in File Explorer.
-6. **Appearance and settings** changes the theme and the window background, and has settings such as **Run in notification area** and **Start patches automatically**. The pin keeps the window on top of other windows.
+6. **Settings** opens the Settings window, where you change how the app starts, how it looks, and its keyboard shortcuts. See [Settings](#settings). The pin keeps the window on top of other windows.
 7. **The status bar** shows where your patches are, how many are routing, how many messages go through each second, and whether the MIDI service is running.
 
 Routing happens only while Windows MIDI Patchbay is running. [Routing only runs while Windows MIDI Patchbay is running](#routing-only-runs-while-patchbay-is-running) explains how to keep it going in the background.
@@ -74,9 +74,12 @@ These keys work on the canvas. They don't work while you're typing in a box, so 
 | Ctrl+Plus, Ctrl+Minus | Zoom in, zoom out |
 | Ctrl+0 | Fit the whole patch on the screen |
 | Ctrl+Shift+P | Command palette |
+| Ctrl+Comma | Settings |
 | F6 | Go to the next pane |
 | Ctrl+Tab | Pick a pane or window to go to |
 | F1 | Open this help page |
+
+These are the keys a new install uses. You can change any of them in [Settings](#settings).
 
 ## Your patches
 
@@ -298,7 +301,7 @@ What the message converter can't do:
 
 MIDI 2.0 carries velocity in sixteen bits and controller values in thirty-two, so a share of the whole range is what those values really mean, and that's how Windows MIDI Patchbay stores them. But plenty of controllers give each of the 128 MIDI 1.0 steps its own meaning, such as a pad color, and typing 0.79% when you mean step 1 is no fun.
 
-So there is one choice for the whole app, and every step follows it. It's **High-resolution values**, under **Appearance and settings**. The velocity rescaler, the aftertouch rescaler, control change values, the controller and message converter steps, the logic steps, the velocity filter, and the response curve all show and read their values the way it says. See [Watching a connection](#watching-a-connection) for what the choice offers.
+So there is one choice for the whole app, and every step follows it. It's **High-resolution values**, under **Appearance** in [Settings](#settings). The velocity rescaler, the aftertouch rescaler, control change values, the controller and message converter steps, the logic steps, the velocity filter, and the response curve all show and read their values the way it says. See [Watching a connection](#watching-a-connection) for what the choice offers.
 
 - With **0-100%**, you type a percentage, like 63.52.
 - With **0-127**, you type a number on the MIDI 1.0 scale. A whole number is that exact MIDI 1.0 step. Type 63.5 for the middle.
@@ -491,9 +494,47 @@ It applies to every connection in the patch, because it changes how Windows MIDI
 
 You can use both together. The throttler sets the most it sends in a second, and waiting makes sure the device has taken each message before the next one goes.
 
+## Settings
+
+All of Windows MIDI Patchbay's settings are in one window. To open it, do any of these:
+
+- Select **Settings** (the gear) at the top of the main Windows MIDI Patchbay window.
+- In a patch window, select **Tools** > **Settings**.
+- Press **Ctrl+Comma**, or pick **Settings** in the command palette.
+
+Only one Settings window opens at a time. Opening it again brings it to the front. A change takes effect as soon as you make it, in every open window, and stays after you close the app. Use the search box to find a setting by name.
+
+### General
+
+**Startup** has the settings that keep your patches running. See [Routing only runs while Windows MIDI Patchbay is running](#routing-only-runs-while-patchbay-is-running).
+
+- **Start with Windows** starts the app when you sign in to Windows. It's for your account only.
+- **Start minimized** opens the main window minimized. It's handy with **Start with Windows**.
+- **Start patches automatically** turns on the patches that were on when you last closed the app. Turn it off if you want nothing to route until you turn a patch on.
+- **Run in notification area** keeps the app, and your routes, running after you close or minimize the main window.
+
+**Editing** has the rest:
+
+- **Feedback loop warnings** tells you when a patch could send messages back to where they came from. See [Loops](#loops).
+- **Ask before removing from the canvas** asks before a step or an endpoint is removed from a patch.
+- **Show all fonts for notes** lists every font on your PC when you style a note on the canvas. See [Annotations](#annotations).
+- **AI assistant** shows the **Ask an AI assistant…** button.
+
+### Appearance
+
+- **Window** sets the theme (light, dark, or the one Windows uses), the window background, a custom window color, and whether the main window stays on top of other windows. These change every Windows MIDI Patchbay window, including Settings.
+- **High-resolution values** sets how MIDI 2.0 values are shown. See [How values are shown](#how-values-are-shown).
+- **Middle C** sets which octave number middle C has, so note names match your other apps.
+
+### Keyboard shortcuts
+
+**Keyboard** > **Keyboard shortcuts** lists every command in a patch window and its keys. To give a command new keys, select it, select **Add shortcut**, press the keys, then press Enter. Esc cancels. To take keys away, select the remove button next to them. If the keys are already used by another command, or Windows keeps them for itself, it tells you, so you can pick something else. **Reset** puts back the keys a new install uses.
+
+Your keys are saved for your Windows account, and every open patch window picks them up right away.
+
 ## Routing only runs while Windows MIDI Patchbay is running {#routing-only-runs-while-patchbay-is-running}
 
-This is the important limitation. Windows MIDI Patchbay routes by receiving messages in its own process and sending them back out, so the routes exist only while the app is open. Two settings in the appearance and settings flyout, in the main Windows MIDI Patchbay window, deal with that:
+This is the important limitation. Windows MIDI Patchbay routes by receiving messages in its own process and sending them back out, so the routes exist only while the app is open. Two settings in [Settings](#settings), under **General** > **Startup**, deal with that:
 
 - **Start with Windows** launches Windows MIDI Patchbay when you sign in.
 - **Run in notification area** means closing or minimizing the main window puts Windows MIDI Patchbay in the notification area with the routes still up. Click the icon to bring the window back, or right-click it for the list of patches, to stop everything, or to exit properly.
@@ -642,7 +683,7 @@ A trace doesn't run generators, and it doesn't wait for a message throttler. Wha
 
 Right-click a connection and select **Watch messages**, or select it and press **Ctrl+M**. A small window opens and lists every message that goes along that connection, as it goes. It shows the time, the message in hex with its name, its channel (1–16) for channel voice messages, and a description. Messages from **Trace messages…** show up there too, marked **Test**, so you can watch a test without a device plugged in.
 
-Under **Appearance and settings**, **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear, and how the number boxes in the steps show them.
+In [Settings](#settings), **Appearance** > **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear, and how the number boxes in the steps show them.
 
 - **0-100%** is the default. It shows a percentage.
 - **0-127** shows the same value on the MIDI 1.0 scale.

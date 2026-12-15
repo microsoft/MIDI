@@ -8,6 +8,9 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "App.xaml.h"
+#include "PatchbaySettingsCatalog.h"
+
 #include "BackgroundWork.h"
 #include "StringResources.h"
 #include "TextMatch.h"
@@ -779,6 +782,7 @@ namespace winrt::midipatchbay::implementation
                 if (skip && skip.Value())
                 {
                     patchbay::AppSettings::Current().ConfirmCanvasRemove(false);
+                    App::SettingChangedElsewhere(patchbay::settingsids::ConfirmCanvasRemove);
                 }
             }
 

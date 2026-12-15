@@ -29,6 +29,10 @@ namespace winrt::midipatchbay::implementation
         // Back from the notification area, or from behind other windows.
         void BringForward() noexcept;
 
+        // A setting changed in the Settings window. Called on a later turn, never from inside a
+        // control's event.
+        void ApplySettingChange(_In_ std::wstring const& id) noexcept;
+
         void OnRootLoaded(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnAppearanceButtonClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -58,7 +62,6 @@ namespace winrt::midipatchbay::implementation
         // ---- startup and chrome, in LibraryWindow.xaml.cpp ----
         void InitializeWindowChrome() noexcept;
         void ApplyAssistantVisibility() noexcept;
-        xaml::UIElement BuildAppSettingsPanel() noexcept;
 
         // ---- notification area ----
         void InitializeNotificationArea() noexcept;

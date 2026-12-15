@@ -57,8 +57,11 @@ namespace winrt::midipatchbay::implementation
         // Each editor is nudged down and across from the last, so a second one is seen to open.
         void RestoreWindowPlacement(_In_ int32_t cascade) noexcept;
 
-        // The theme or the backdrop changed in the library.
+        // The theme or the backdrop changed in Settings.
         void ApplyAppearance() noexcept;
+
+        // The keyboard shortcuts changed in Settings: json is CommandRegistry::OverridesToJson.
+        void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
 
         // Closes the window, and any of its panes that were torn off into windows of their own.
         // Use this rather than Close: Close alone leaves those windows behind.

@@ -13,6 +13,7 @@
 #include "MainWindow.xaml.h"
 
 #include "App.xaml.h"
+#include "SettingsWindowHost.h"
 #include "StringResources.h"
 
 using namespace winrt::Microsoft::UI::Xaml;
@@ -26,21 +27,9 @@ namespace winrt::midipatchbay::implementation
     {
         constexpr wchar_t OnlineHelpUri[] = L"https://microsoft.github.io/MIDI/tools/midipatchbay/";
 
-        // The same folder and name as Windows MIDI Sequencer uses for its own keys.
-        constexpr wchar_t ShortcutsFolder[] = L"Microsoft\\Windows MIDI Patchbay";
-        constexpr wchar_t ShortcutsFileName[] = L"Keyboard shortcuts.json";
-
         bool IsKeyDown(_In_ int virtualKey) noexcept
         {
             return (::GetKeyState(virtualKey) & 0x8000) != 0;
-        }
-
-        std::filesystem::path ShortcutsFile()
-        {
-            wil::unique_cotaskmem_string local{};
-            THROW_IF_FAILED(::SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &local));
-
-            return std::filesystem::path{ local.get() } / ShortcutsFolder / ShortcutsFileName;
         }
     }
 
@@ -57,9 +46,9 @@ namespace winrt::midipatchbay::implementation
                 MIDIAPP_LOG_INFO_WITH_DETAIL(L"A command could not be registered.", id.c_str());
             }
 
-            // The customer's own keys. Settings will be where they're changed; until then a file
-            // written by hand still works. A file that can't be read leaves the default keys.
-            if (auto const file = ShortcutsFile(); std::filesystem::exists(file))
+            // The customer's own keys, changed in Settings (which then hands them to every window
+            // through ApplyShortcutOverrides). A file that can't be read leaves the default keys.
+            if (auto const file = patchbay::ShortcutsFile(); std::filesystem::exists(file))
             {
                 std::wstring error{};
 
@@ -94,6 +83,28 @@ namespace winrt::midipatchbay::implementation
             m_refreshMenuBar = nullptr;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to shut down the commands.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ApplyShortcutOverrides(std::wstring const& json) noexcept
+    {
+        try
+        {
+            if (m_closing)
+            {
+                return;
+            }
+
+            std::wstring error{};
+
+            if (!m_commands.LoadOverrides(json, &error))
+            {
+                MIDIAPP_LOG_INFO_WITH_DETAIL(L"Unable to take the changed keyboard shortcuts.", error.c_str());
+            }
+
+            RefreshCommandText();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to take the changed keyboard shortcuts.")
     }
 
     _Use_decl_annotations_
@@ -175,6 +186,23 @@ namespace winrt::midipatchbay::implementation
         else if (id == L"tools.traceMessages") { action.Run = [this]() { ShowTraceDialogAsync(); }; }
         else if (id == L"window.library") { action.Run = []() { App::ActivateLibraryWindow(); }; }
         else if (id == L"app.onlineHelp") { action.Run = [this]() { OpenOnlineHelpAsync(); }; }
+        else if (id == L"settings.open")
+        {
+            // Queued, like Close window: the key may arrive from inside the docking library.
+            action.Run = [this]()
+                {
+                    if (auto const queue = DispatcherQueue())
+                    {
+                        queue.TryEnqueue([weak = get_weak()]()
+                            {
+                                if (auto strong = weak.get(); strong != nullptr && !strong->m_closing)
+                                {
+                                    App::OpenSettingsWindow(strong->m_chrome.WindowHandle());
+                                }
+                            });
+                    }
+                };
+        }
 
         return action;
     }
@@ -186,7 +214,7 @@ namespace winrt::midipatchbay::implementation
         {
             // These work with or without a patch.
             if (id == L"app.commandPalette" || id == L"app.onlineHelp" ||
-                id == L"window.library" || id == L"file.closeWindow")
+                id == L"window.library" || id == L"file.closeWindow" || id == L"settings.open")
             {
                 return {};
             }

@@ -12,6 +12,8 @@
 #include "MainWindow.xaml.h"
 
 #include "AppSettings.h"
+#include "PatchbaySettingsCatalog.h"
+#include "SettingsWindowHost.h"
 #include <AppResources.h>
 
 using namespace winrt::Microsoft::UI::Xaml;
@@ -27,6 +29,10 @@ namespace winrt::midipatchbay::implementation
         std::vector<midipatchbay::MainWindow> g_editorWindows{};
 
         midipatchbay::LibraryWindow g_libraryWindow{ nullptr };
+
+        // Null while the Settings window isn't open. Never destroyed: if the process ends before the
+        // window is let go of, its XAML must not be released after XAML has shut down.
+        std::shared_ptr<::midipatchbay::SettingsWindowHost>& g_settingsWindow = *new std::shared_ptr<::midipatchbay::SettingsWindowHost>{};
 
         // Each new editor is nudged down and across from the last, so a second one does not
         // land exactly on top of the first and look like nothing happened.
@@ -126,6 +132,135 @@ namespace winrt::midipatchbay::implementation
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to close the editors.")
+    }
+
+    _Use_decl_annotations_
+    void App::OpenSettingsWindow(HWND anchor) noexcept
+    {
+        try
+        {
+            if (auto const existing = g_settingsWindow)
+            {
+                // A window that's closing goes on its own; the next open makes a new one.
+                if (!existing->IsClosing())
+                {
+                    existing->BringForward();
+                }
+
+                return;
+            }
+
+            auto settings = std::make_shared<::midipatchbay::SettingsWindowHost>();
+            g_settingsWindow = settings;
+
+            try
+            {
+                settings->Start(anchor);
+            }
+            catch (...)
+            {
+                if (g_settingsWindow == settings)
+                {
+                    g_settingsWindow.reset();
+                }
+
+                settings->Shutdown();
+                throw;
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Settings window.")
+    }
+
+    void App::CloseSettingsWindow() noexcept
+    {
+        try
+        {
+            if (auto const settings = g_settingsWindow)
+            {
+                settings->Close();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the Settings window.")
+    }
+
+    _Use_decl_annotations_
+    void App::ReleaseSettingsWindow(::midipatchbay::SettingsWindowHost const* host) noexcept
+    {
+        try
+        {
+            if (host == nullptr || g_settingsWindow.get() != host)
+            {
+                return;
+            }
+
+            // Kept alive until Shutdown is done, then let go.
+            auto const settings = std::exchange(g_settingsWindow, nullptr);
+            settings->Shutdown();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to let go of the Settings window.")
+    }
+
+    _Use_decl_annotations_
+    void App::SettingChangedElsewhere(std::wstring const& id) noexcept
+    {
+        try
+        {
+            if (auto const settings = g_settingsWindow)
+            {
+                settings->SettingChangedElsewhere(id);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a changed setting in Settings.")
+    }
+
+    _Use_decl_annotations_
+    void App::ApplySettingChangeEverywhere(std::wstring const& id) noexcept
+    {
+        try
+        {
+            namespace ids = ::midipatchbay::settingsids;
+
+            auto const appearance = id == ids::Theme || id == ids::Backdrop || id == ids::UseCustomColor ||
+                id == ids::WindowColor || id == ids::AlwaysOnTop;
+
+            if (g_libraryWindow != nullptr)
+            {
+                winrt::get_self<LibraryWindow>(g_libraryWindow)->ApplySettingChange(id);
+            }
+
+            // The inspector lists every font or only the usual ones, so it's rebuilt too.
+            if (appearance || id == ids::ShowAllFonts)
+            {
+                ApplyAppearanceToEditors();
+            }
+
+            if (appearance)
+            {
+                if (auto const settings = g_settingsWindow)
+                {
+                    settings->ApplyAppearance();
+                }
+            }
+
+            // Every other setting is read each time it's used.
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply a changed setting.")
+    }
+
+    _Use_decl_annotations_
+    void App::ApplyShortcutOverrides(std::wstring const& json) noexcept
+    {
+        try
+        {
+            // A copy, so a window closing part way through cannot change the list underneath.
+            auto const editors = g_editorWindows;
+
+            for (auto const& editor : editors)
+            {
+                winrt::get_self<MainWindow>(editor)->ApplyShortcutOverrides(json);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the keyboard shortcuts to the patch windows.")
     }
 
     App::App()

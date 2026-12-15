@@ -8,6 +8,9 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "App.xaml.h"
+#include "PatchbaySettingsCatalog.h"
+
 #include "FontCatalog.h"
 #include "PopupBackdrop.h"
 #include "RoundedShape.h"
@@ -1409,6 +1412,7 @@ namespace winrt::midipatchbay::implementation
                 auto const onShowAll = [weak, blockId, fill](bool all)
                     {
                         patchbay::AppSettings::Current().ShowAllFonts(all);
+                        App::SettingChangedElsewhere(patchbay::settingsids::ShowAllFonts);
 
                         auto strong = weak.get();
                         auto* current = strong == nullptr ? nullptr : strong->CurrentPatch();

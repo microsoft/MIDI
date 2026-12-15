@@ -20,6 +20,7 @@ namespace midipatchbay::commands
         constexpr uint16_t KeyF1 = 0x70;
         constexpr uint16_t KeyOemPlus = 0xBB;
         constexpr uint16_t KeyOemMinus = 0xBD;
+        constexpr uint16_t KeyOemComma = 0xBC;
 
         commandkit::Shortcut Key(_In_ uint16_t key, _In_ int modifiers)
         {
@@ -132,6 +133,9 @@ namespace midipatchbay::commands
                     .DescriptionKey = L"CommandDescriptionTest", .GroupKey = L"CommandGroupTools" },
                 { .Id = L"tools.traceMessages", .LineName = L"TraceMessages", .NameKey = L"CommandNameTraceMessages",
                     .DescriptionKey = L"CommandDescriptionTraceMessages", .GroupKey = L"CommandGroupTools" },
+                { .Id = L"settings.open", .LineName = L"Settings", .NameKey = L"CommandNameSettings",
+                    .DescriptionKey = L"CommandDescriptionSettings", .GroupKey = L"CommandGroupTools",
+                    .Defaults = { Key(KeyOemComma, Ctrl) } },
 
                 // Window
                 { .Id = L"window.library", .LineName = L"ShowAllPatches", .NameKey = L"CommandNameLibrary",

@@ -10,6 +10,11 @@
 #include "App.xaml.g.h"
 #include "CommandLineOptions.h"
 
+namespace midipatchbay
+{
+    class SettingsWindowHost;
+}
+
 namespace winrt::midipatchbay::implementation
 {
     struct App : AppT<App>
@@ -30,6 +35,24 @@ namespace winrt::midipatchbay::implementation
 
         // The app is closing. Routing lives in the library, so an editor closing loses nothing.
         static void CloseAllEditors();
+
+        // The Settings window: one for the app. Opening it again brings it forward. anchor is the
+        // window it opens over, when there is one.
+        static void OpenSettingsWindow(_In_opt_ HWND anchor) noexcept;
+        static void CloseSettingsWindow() noexcept;
+
+        // Lets go of the Settings window after it closed. Ignored unless host is the one open.
+        static void ReleaseSettingsWindow(_In_opt_ ::midipatchbay::SettingsWindowHost const* host) noexcept;
+
+        // A setting changed outside the Settings window (the library's pin button, say): Settings
+        // shows the new value. Changes nothing else.
+        static void SettingChangedElsewhere(_In_ std::wstring const& id) noexcept;
+
+        // A setting changed in the Settings window: every window that shows it follows.
+        static void ApplySettingChangeEverywhere(_In_ std::wstring const& id) noexcept;
+
+        // The keyboard shortcuts changed in Settings: every patch window takes them.
+        static void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
 
     private:
         void OnUnhandledException(

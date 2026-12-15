@@ -56,7 +56,7 @@ namespace winrt::midipatchbay::implementation
                 { L"MenuBarInsert", L"MenuBarInsertAccessKey",
                     { L"insert.endpoint", L"insert.loopback" } },
                 { L"MenuBarTools", L"MenuBarToolsAccessKey",
-                    { L"tools.test", L"tools.traceMessages" } },
+                    { L"tools.test", L"tools.traceMessages", nullptr, L"settings.open" } },
                 { L"MenuBarWindow", L"MenuBarWindowAccessKey",
                     { L"window.library", nullptr, L"window.nextGroup", L"window.switcher", nullptr,
                       L"layout.reset", L"window.resetPlacements" } },

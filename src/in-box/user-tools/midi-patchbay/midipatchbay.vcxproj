@@ -102,7 +102,7 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(SettingsModelIncludeDir);$(SettingsViewIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -112,8 +112,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);hid.lib;windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;dwrite.lib;shcore.lib;ole32.lib;uuid.lib;dwmapi.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;ShortcutsView.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>%(AdditionalDependencies);hid.lib;windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;dwrite.lib;shcore.lib;ole32.lib;uuid.lib;dwmapi.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)SettingsModel\;$(WindowingLibDir)SettingsView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -143,6 +143,8 @@
     <ClInclude Include="CordPath.h" />
     <ClInclude Include="PatchbayCommands.h" />
     <ClInclude Include="PatchbayDocking.h" />
+    <ClInclude Include="PatchbaySettingsCatalog.h" />
+    <ClInclude Include="SettingsWindowHost.h" />
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="BitRangePicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
@@ -252,7 +254,6 @@
     <ClInclude Include="..\app-components\midi-app-shared\LfoSweep.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChannelVoiceWords.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ClockFollower.h" />
-    <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
     <ClInclude Include="..\app-components\midi-app-shared\DialogColors.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AssistantPrompt.h" />
@@ -427,6 +428,10 @@
     <ClCompile Include="PatchbayCommands.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="PatchbaySettingsCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SettingsWindowHost.cpp" />
     <ClCompile Include="WatchWindow.cpp" />
     <ClCompile Include="MainWindowParameterSteps.cpp" />
     <ClCompile Include="MainWindowFilters.cpp" />
@@ -482,7 +487,6 @@
     <ClCompile Include="..\app-components\midi-app-shared\ClockFollower.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\app-components\midi-app-shared\AppearanceFlyout.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\AssistantPrompt.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\FontCatalog.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
@@ -526,6 +530,8 @@
     <ProjectReference Include="$(CommandKitProject)" />
     <ProjectReference Include="$(DockingModelProject)" />
     <ProjectReference Include="$(DockingViewProject)" />
+    <ProjectReference Include="$(SettingsModelProject)" />
+    <ProjectReference Include="$(SettingsViewProject)" />
     <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>

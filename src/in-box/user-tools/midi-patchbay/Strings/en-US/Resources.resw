@@ -74,10 +74,10 @@
 
   <!-- ============================================================== title bar -->
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Appearance and settings</value>
+    <value>Settings</value>
   </data>
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Appearance and settings</value>
+    <value>Settings</value>
   </data>
   <data name="AlwaysOnTopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Keep this window on top</value>
@@ -1394,9 +1394,6 @@
   </data>
 
   <!-- ============================================================= settings -->
-  <data name="AppearanceTitle" xml:space="preserve">
-    <value>Appearance and settings</value>
-  </data>
   <data name="AppearanceTheme" xml:space="preserve">
     <value>Theme</value>
   </data>
@@ -1427,14 +1424,8 @@
   <data name="AppearanceColorPicker" xml:space="preserve">
     <value>Window color</value>
   </data>
-  <data name="AppearanceRoutingNote" xml:space="preserve">
-    <value>Routing only runs while Windows MIDI Patchbay is running. Closing the window stops every patch unless you keep it in the notification area.</value>
-  </data>
   <data name="UmpPrimerLink" xml:space="preserve">
     <value>UMP primer</value>
-  </data>
-  <data name="SettingsSectionHeading" xml:space="preserve">
-    <value>Windows MIDI Patchbay</value>
   </data>
   <data name="SettingStartWithWindows" xml:space="preserve">
     <value>Start with Windows</value>
@@ -1529,9 +1520,6 @@
   </data>
   <data name="ErrorRoutingFailed" xml:space="preserve">
     <value>The routing could not be set up. Check that the endpoints in this patch are still available.</value>
-  </data>
-  <data name="ErrorStartupEntry" xml:space="preserve">
-    <value>The startup entry could not be changed.</value>
   </data>
   <data name="ErrorBasicLoopbackUnavailable" xml:space="preserve">
     <value>The MIDI 1.0 basic loopback transport is not available on this PC.</value>
@@ -6990,5 +6978,116 @@
   <data name="TracePaneRun" xml:space="preserve">
     <value>Trace</value>
     <comment>Button in the Trace messages pane. Traces the messages through the patch.</comment>
+  </data>
+  <data name="SettingsWindowTitle" xml:space="preserve">
+    <value>Windows MIDI Patchbay Settings</value>
+  </data>
+  <data name="SettingsWindowName" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsAreaGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="SettingsAreaAppearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsAreaKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+  </data>
+  <data name="SettingsTabStartup" xml:space="preserve">
+    <value>Startup</value>
+  </data>
+  <data name="SettingsTabEditing" xml:space="preserve">
+    <value>Editing</value>
+  </data>
+  <data name="SettingsTabWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="SettingsTabValues" xml:space="preserve">
+    <value>High-resolution values</value>
+  </data>
+  <data name="SettingsTabMiddleC" xml:space="preserve">
+    <value>Middle C</value>
+  </data>
+  <data name="SettingsTabShortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="SettingStartMinimizedHint" xml:space="preserve">
+    <value>Opens the Library minimized when the app starts. Handy with Start with Windows, so your patches run without a window in the way.</value>
+  </data>
+  <data name="SettingActivateAtStartupHint" xml:space="preserve">
+    <value>Turns on the patches that were on when you last closed the app. Turn this off to start with every patch off, so nothing routes until you say so.</value>
+  </data>
+  <data name="SettingWarnAboutLoopsHint" xml:space="preserve">
+    <value>Warns you when a patch could send messages back to where they came from. A loop like that can flood a device with messages.</value>
+  </data>
+  <data name="SettingConfirmCanvasRemove" xml:space="preserve">
+    <value>Ask before removing from the canvas</value>
+  </data>
+  <data name="SettingConfirmCanvasRemoveHint" xml:space="preserve">
+    <value>Asks before you remove a step or an endpoint from a patch, so a stray key press doesn&apos;t undo your work.</value>
+  </data>
+  <data name="SettingShowAllFonts" xml:space="preserve">
+    <value>Show all fonts for notes</value>
+  </data>
+  <data name="SettingShowAllFontsHint" xml:space="preserve">
+    <value>Lists every font on this PC when you style a note on the canvas. Off shows a short list of fonts that are easy to read.</value>
+  </data>
+  <data name="SettingThemeHint" xml:space="preserve">
+    <value>Light or dark. Use system setting follows the choice you made in Windows.</value>
+  </data>
+  <data name="SettingBackdropHint" xml:space="preserve">
+    <value>What shows behind the window. Mica and Acrylic let your desktop color show through. Solid is plain and easier on older PCs.</value>
+  </data>
+  <data name="SettingCustomColorHint" xml:space="preserve">
+    <value>Tints the windows with a color you pick, so you can tell Patchbay apart from other apps at a glance.</value>
+  </data>
+  <data name="SettingWindowColorHint" xml:space="preserve">
+    <value>The color used when Custom window color is on.</value>
+  </data>
+  <data name="SettingAlwaysOnTop" xml:space="preserve">
+    <value>Keep the Library on top</value>
+  </data>
+  <data name="SettingAlwaysOnTopHint" xml:space="preserve">
+    <value>Keeps the Library window and this window above other windows, so you can watch your patches while you work in another app.</value>
+  </data>
+  <data name="CommandNameSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CommandDescriptionSettings" xml:space="preserve">
+    <value>Open the Settings window to change how the app starts, looks and responds to keys.</value>
+  </data>
+  <data name="CommandGroupSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CommandNameSetSetting" xml:space="preserve">
+    <value>Change setting</value>
+  </data>
+  <data name="CommandDescriptionSetSetting" xml:space="preserve">
+    <value>Change one setting. Give the setting&apos;s path and the new value.</value>
+  </data>
+  <data name="CommandNameResetSetting" xml:space="preserve">
+    <value>Reset setting</value>
+  </data>
+  <data name="CommandDescriptionResetSetting" xml:space="preserve">
+    <value>Put one setting, or every setting on a tab, back to its default.</value>
+  </data>
+  <data name="SettingsCommandNeedsPathAndValue" xml:space="preserve">
+    <value>Give the path of a setting and the value to set it to.</value>
+  </data>
+  <data name="SettingsCommandNeedsPathOrTab" xml:space="preserve">
+    <value>Give the path of a setting or the name of a tab, but not both.</value>
+  </data>
+  <data name="SettingsCommandNoSuchSetting" xml:space="preserve">
+    <value>There&apos;s no setting with that path.</value>
+  </data>
+  <data name="SettingsCommandNoSuchTab" xml:space="preserve">
+    <value>There&apos;s no settings tab with that name.</value>
+  </data>
+  <data name="SettingsCommandNotApplied" xml:space="preserve">
+    <value>The setting couldn&apos;t be changed. Windows may have blocked it.</value>
+  </data>
+  <data name="CommandWhyNotPatchWindowOnly" xml:space="preserve">
+    <value>This command works in a patch window, not in Settings.</value>
   </data>
 </root>
