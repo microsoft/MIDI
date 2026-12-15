@@ -91,8 +91,20 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
-            // One editor listens at a time.
-            StopCurveEditors(true);
+            // One editor listens at a time. In the pane, the details pane's curve stays, since both
+            // are on screen together.
+            if (m_stepEditorInPane)
+            {
+                if (m_dialogCurveEditor != nullptr)
+                {
+                    m_dialogCurveEditor->Stop();
+                    m_dialogCurveEditor = nullptr;
+                }
+            }
+            else
+            {
+                StopCurveEditors(true);
+            }
 
             auto weak = get_weak();
             auto const blockId = m_editingBlockId;

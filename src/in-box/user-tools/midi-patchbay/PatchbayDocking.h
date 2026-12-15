@@ -35,8 +35,25 @@ namespace midipatchbay
     // The memories and tags in the patch. Closed until asked for; opens under the details.
     inline constexpr wchar_t MemoriesPaneId[] = L"pane.memories";
 
-    // Every pane a patch window has, in the order F6 and the menus list them.
+    // The editors that used to be dialogs. They open as tabs beside the patch, and can be torn off.
+    // The step editor shows one step's full settings; the trace pane picks messages to trace.
+    inline constexpr wchar_t StepEditorPaneId[] = L"pane.stepEditor";
+    inline constexpr wchar_t TracePaneId[] = L"pane.trace";
+
+    // Every pane a patch window has, in the order F6 and the menus list them. Not the editors.
     std::vector<docking::PaneId> PatchbayPaneIds();
+
+    // The editor panes, which open when there's something to edit.
+    std::vector<docking::PaneId> PatchbayEditorPaneIds();
+
+    // Opens an editor pane as a tab beside the patch, or at the main window's right edge when the
+    // patch isn't showing. True when the pane is open afterward. Throws std::invalid_argument for a
+    // pane that isn't an editor.
+    bool PlacePatchbayEditorPane(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& pane);
+
+    // Closes the step editor in a saved or loaded layout, so a new window never starts with an empty
+    // editor. Where it was is remembered, so it opens there again. True when it was open.
+    bool CloseStepEditorPane(_Inout_ docking::Layout& layout);
 
     // The layout a patch window starts with when none has been saved: Steps and Endpoints on the
     // left, the patch in the middle, and the details on the right. The side widths are in DIPs,

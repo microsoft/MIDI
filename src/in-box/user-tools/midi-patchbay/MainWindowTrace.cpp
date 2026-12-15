@@ -235,316 +235,408 @@ namespace winrt::midipatchbay::implementation
         ShowTraceDialogAsync();
     }
 
+    _Use_decl_annotations_
+    std::function<void()> MainWindow::BuildTraceChoices(
+        controls::StackPanel const& content,
+        std::function<void(bool)> canRun,
+        bool live)
+    {
+        content.Children().Clear();
+
+        auto const* patch = CurrentPatch();
+
+        if (patch == nullptr)
+        {
+            return {};
+        }
+
+        // Messages come in from an endpoint with a link out of it.
+        std::vector<patchbay::PatchEndpoint> sources{};
+
+        for (auto const& endpoint : patch->Endpoints)
+        {
+            auto const linked = std::any_of(patch->Connections.begin(), patch->Connections.end(),
+                [&endpoint](patchbay::PatchConnection const& link) { return link.SourceId == endpoint.Id; });
+
+            if (linked)
+            {
+                sources.push_back(endpoint);
+            }
+        }
+
+        if (sources.empty())
+        {
+            return {};
+        }
+
+        if (m_traceMessages.empty())
+        {
+            m_traceMessages = FirstTraceMessages();
+        }
+
+        auto const messages = std::make_shared<std::vector<patchbay::TraceMessage>>(m_traceMessages);
+        auto const weak = get_weak();
+
+        auto intro = Hint(resources::GetString(L"TraceIntro"));
+        intro.FontSize(12);
+        content.Children().Append(intro);
+
+        // ------------------------------------------------- where they come in
+        auto from = Choices(resources::GetString(L"TraceFrom"), {}, -1);
+        int32_t selectedSource{ 0 };
+
+        for (size_t i = 0; i < sources.size(); i++)
+        {
+            auto const& source = sources[i];
+            auto const resolved = patchbay::ResolveEndpoint(source);
+
+            // An OSC connection isn't an endpoint, and neither is a device that isn't here and
+            // was saved by name only, so those are keyed by their id in the patch.
+            std::wstring endpointDeviceId{};
+            std::wstring imagePath{};
+
+            if (resolved)
+            {
+                endpointDeviceId = resolved->EndpointDeviceId;
+                imagePath = resolved->ImagePath;
+            }
+            else if (!source.IsOsc())
+            {
+                endpointDeviceId = source.Match.EndpointDeviceId;
+            }
+
+            ::midiapp::AppendEndpointOrNamedChoice(from.Items(), source.DisplayName, endpointDeviceId, imagePath, source.Id);
+
+            if (source.Id == m_traceSourceId)
+            {
+                selectedSource = static_cast<int32_t>(i);
+            }
+        }
+
+        from.SelectedIndex(selectedSource);
+
+        auto group = Choices(resources::GetString(L"TraceGroup"), Sixteen(L"FilterGroupFormat"), m_traceGroup);
+
+        content.Children().Append(Pair(from, group));
+
+        // The pane keeps each choice as it's made, so it's still there when the pane is made
+        // again for a changed patch.
+        if (live)
+        {
+            from.SelectionChanged([weak, sources](foundation::IInspectable const& sender, auto&&)
+                {
+                    auto const strong = weak.get();
+                    auto const box = sender.try_as<controls::ComboBox>();
+
+                    if (strong == nullptr || box == nullptr)
+                    {
+                        return;
+                    }
+
+                    auto const index = box.SelectedIndex();
+
+                    if (index >= 0 && static_cast<size_t>(index) < sources.size())
+                    {
+                        strong->m_traceSourceId = sources[static_cast<size_t>(index)].Id;
+                    }
+                });
+
+            group.SelectionChanged([weak](foundation::IInspectable const& sender, auto&&)
+                {
+                    auto const strong = weak.get();
+                    auto const box = sender.try_as<controls::ComboBox>();
+
+                    if (strong != nullptr && box != nullptr && box.SelectedIndex() >= 0)
+                    {
+                        strong->m_traceGroup = static_cast<uint8_t>(std::clamp(box.SelectedIndex(), 0, 15));
+                    }
+                });
+        }
+
+        // ------------------------------------------------- the messages, in order
+        content.Children().Append(patchbay::parts::Heading(resources::GetString(L"TraceMessagesHeading")));
+
+        controls::StackPanel list{};
+        list.Spacing(2);
+        content.Children().Append(list);
+
+        auto const showList = std::make_shared<std::function<void()>>();
+
+        // Weak inside, so the list's own buttons don't keep it alive.
+        *showList = [list, messages, canRun, live, weak, weakShow = std::weak_ptr<std::function<void()>>{ showList }]()
+            {
+                list.Children().Clear();
+
+                if (messages->empty())
+                {
+                    list.Children().Append(Hint(resources::GetString(L"TraceNoMessages")));
+                }
+
+                for (size_t i = 0; i < messages->size(); i++)
+                {
+                    controls::Grid row{};
+                    row.ColumnDefinitions().Append(controls::ColumnDefinition{});
+
+                    controls::ColumnDefinition removeColumn{};
+                    removeColumn.Width(xaml::GridLengthHelper::Auto());
+                    row.ColumnDefinitions().Append(removeColumn);
+
+                    controls::TextBlock text{};
+                    text.Text(resources::FormatString(L"TraceListItemFormat", static_cast<int32_t>(i) + 1, DescribeTraceMessage((*messages)[i])));
+                    text.VerticalAlignment(xaml::VerticalAlignment::Center);
+                    text.TextWrapping(xaml::TextWrapping::Wrap);
+                    row.Children().Append(text);
+
+                    controls::HyperlinkButton remove{};
+                    remove.Content(winrt::box_value(resources::GetString(L"TransformRemove")));
+                    remove.Padding(xaml::ThicknessHelper::FromLengths(6, 2, 6, 2));
+                    controls::Grid::SetColumn(remove, 1);
+
+                    xaml::Automation::AutomationProperties::SetName(remove,
+                        resources::FormatString(L"TraceRemoveMessageFormat", static_cast<int32_t>(i) + 1));
+
+                    remove.Click([messages, i, weakShow](auto&&, auto&&)
+                        {
+                            if (i < messages->size())
+                            {
+                                messages->erase(messages->begin() + static_cast<std::ptrdiff_t>(i));
+                            }
+
+                            if (auto const show = weakShow.lock())
+                            {
+                                (*show)();
+                            }
+                        });
+
+                    row.Children().Append(remove);
+                    list.Children().Append(row);
+                }
+
+                if (canRun)
+                {
+                    canRun(!messages->empty());
+                }
+
+                if (live)
+                {
+                    if (auto const strong = weak.get())
+                    {
+                        strong->m_traceMessages = *messages;
+                    }
+                }
+            };
+
+        (*showList)();
+
+        // ------------------------------------------------- one more
+        controls::StackPanel adder{};
+        adder.Spacing(8);
+
+        auto kind = Choices(resources::GetString(L"TraceKind"),
+            { resources::GetString(L"TraceKindNoteOn"), resources::GetString(L"TraceKindNoteOff"),
+              resources::GetString(L"TraceKindControlChange"), resources::GetString(L"TraceKindProgramChange"),
+              resources::GetString(L"TraceKindPitchBend"), resources::GetString(L"TraceKindChannelPressure"),
+              resources::GetString(L"TraceKindWords") },
+            0);
+
+        auto channel = Choices(resources::GetString(L"TraceChannel"), Sixteen(L"FilterChannelFormat"), 0);
+
+        adder.Children().Append(Pair(kind, channel));
+
+        auto number = patchbay::parts::NumberBox(resources::GetString(L"TraceNote"), 0, 127, 60, 12);
+        number.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+
+        auto value = patchbay::parts::NumberBox(resources::GetString(L"TraceVelocity"), 0, 127, 100, 10);
+        value.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+
+        adder.Children().Append(Pair(number, value));
+
+        auto midi2 = Check(resources::GetString(L"TraceMidi2"), false);
+        adder.Children().Append(midi2);
+
+        controls::TextBox words{};
+        words.Header(winrt::box_value(resources::GetString(L"TraceWords")));
+        words.PlaceholderText(L"20903C64");
+        words.FontFamily(media::FontFamily{ L"Consolas" });
+        adder.Children().Append(words);
+
+        auto wordsHint = Hint(resources::GetString(L"TraceWordsHint"));
+        adder.Children().Append(wordsHint);
+
+        controls::Button add{};
+        add.Content(winrt::box_value(resources::GetString(L"TraceAdd")));
+        adder.Children().Append(add);
+
+        // The fields follow the kind. Not the kind box itself, which would keep itself alive.
+        auto const fitFields = [channel, number, value, midi2, words, wordsHint](int32_t index)
+            {
+                auto const isWords = index == TraceKindWordsIndex;
+                auto const shows = [](bool on) { return on ? xaml::Visibility::Visible : xaml::Visibility::Collapsed; };
+
+                auto const numberKey = index == 2 ? L"TraceController" : index == 3 ? L"TraceProgram" : L"TraceNote";
+                auto const valueKey = index == 2 ? L"TraceValue" : index == 4 ? L"TraceBend" : index == 5 ? L"TracePressure" : L"TraceVelocity";
+
+                number.Header(winrt::box_value(resources::GetString(numberKey)));
+                number.Visibility(shows(index >= 0 && index <= 3));
+
+                auto const bend = index == 4;
+
+                value.Header(winrt::box_value(resources::GetString(valueKey)));
+                value.Maximum(bend ? 16383.0 : 127.0);
+
+                // A bend starts in the middle, where it does nothing.
+                if (bend && (std::isnan(value.Value()) || value.Value() <= 127.0))
+                {
+                    value.Value(8192);
+                }
+                else if (!bend && (std::isnan(value.Value()) || value.Value() > 127.0))
+                {
+                    value.Value(100);
+                }
+
+                value.Visibility(shows(index == 0 || index == 1 || index == 2 || index == 4 || index == 5));
+                channel.Visibility(shows(!isWords));
+                midi2.Visibility(shows(!isWords));
+                words.Visibility(shows(isWords));
+                wordsHint.Visibility(shows(isWords));
+            };
+
+        kind.SelectionChanged([fitFields](foundation::IInspectable const& sender, auto&&)
+            {
+                if (auto const box = sender.try_as<controls::ComboBox>())
+                {
+                    fitFields(box.SelectedIndex());
+                }
+            });
+
+        fitFields(0);
+
+        add.Click([kind, channel, number, value, midi2, words, wordsHint, messages, weakShow = std::weak_ptr<std::function<void()>>{ showList }](auto&&, auto&&)
+            {
+                if (messages->size() >= patchbay::MaximumTraceMessages)
+                {
+                    return;
+                }
+
+                auto const index = kind.SelectedIndex();
+
+                if (index < 0)
+                {
+                    return;
+                }
+
+                if (index == TraceKindWordsIndex)
+                {
+                    auto const read = patchbay::ReadTraceWords(std::wstring_view{ words.Text() });
+
+                    if (!read.has_value())
+                    {
+                        wordsHint.Text(resources::GetString(L"TraceWordsNotUnderstood"));
+                        return;
+                    }
+
+                    wordsHint.Text(resources::GetString(L"TraceWordsHint"));
+                    messages->push_back(*read);
+                }
+                else
+                {
+                    auto const whole = [](double shown, long top)
+                        {
+                            return std::isnan(shown) ? 0u : static_cast<uint32_t>(std::clamp(std::lround(shown), 0L, top));
+                        };
+
+                    messages->push_back(patchbay::MakeTraceMessage(
+                        static_cast<patchbay::TraceMessageKind>(index),
+                        0,
+                        static_cast<uint8_t>(std::clamp(channel.SelectedIndex(), 0, 15)),
+                        whole(number.Value(), 127),
+                        whole(value.Value(), 16383),
+                        midi2.IsChecked() != nullptr && midi2.IsChecked().Value()));
+                }
+
+                if (auto const show = weakShow.lock())
+                {
+                    (*show)();
+                }
+            });
+
+        content.Children().Append(patchbay::parts::Card(adder));
+
+        // Holds the list, so its own buttons can draw it again for as long as the choices are shown.
+        return [weak, sources, from, group, messages, showList]()
+            {
+                auto const strong = weak.get();
+                auto const index = from.SelectedIndex();
+
+                if (strong == nullptr || strong->m_closing || index < 0 || static_cast<size_t>(index) >= sources.size())
+                {
+                    return;
+                }
+
+                strong->RunTrace(sources[static_cast<size_t>(index)].Id,
+                    static_cast<uint8_t>(std::clamp(group.SelectedIndex(), 0, 15)), *messages);
+            };
+    }
+
     winrt::fire_and_forget MainWindow::ShowTraceDialogAsync()
     {
         auto strong = get_strong();
 
         try
         {
-            auto const* patch = CurrentPatch();
-
-            if (patch == nullptr)
+            // With docking, the choices are in a pane beside the patch.
+            if (m_dockManager != nullptr && !m_closing)
             {
+                OpenTracePane();
                 co_return;
             }
 
-            // Messages come in from an endpoint with a link out of it.
-            std::vector<patchbay::PatchEndpoint> sources{};
-
-            for (auto const& endpoint : patch->Endpoints)
-            {
-                auto const linked = std::any_of(patch->Connections.begin(), patch->Connections.end(),
-                    [&endpoint](patchbay::PatchConnection const& link) { return link.SourceId == endpoint.Id; });
-
-                if (linked)
-                {
-                    sources.push_back(endpoint);
-                }
-            }
-
-            if (sources.empty())
-            {
-                ShowStatus(resources::GetString(L"TraceNothingToTrace"), controls::InfoBarSeverity::Informational);
-                co_return;
-            }
-
-            if (m_traceMessages.empty())
-            {
-                m_traceMessages = FirstTraceMessages();
-            }
-
-            auto const messages = std::make_shared<std::vector<patchbay::TraceMessage>>(m_traceMessages);
-            auto const content = TraceDialogContent();
             auto const dialog = TraceDialog();
+            auto const run = BuildTraceChoices(TraceDialogContent(),
+                [dialog](bool any) { dialog.IsPrimaryButtonEnabled(any); }, false);
 
-            content.Children().Clear();
-
-            auto intro = Hint(resources::GetString(L"TraceIntro"));
-            intro.FontSize(12);
-            content.Children().Append(intro);
-
-            // ------------------------------------------------- where they come in
-            auto from = Choices(resources::GetString(L"TraceFrom"), {}, -1);
-            int32_t selectedSource{ 0 };
-
-            for (size_t i = 0; i < sources.size(); i++)
+            if (!run)
             {
-                auto const& source = sources[i];
-                auto const live = patchbay::ResolveEndpoint(source);
-
-                // An OSC connection isn't an endpoint, and neither is a device that isn't here and
-                // was saved by name only, so those are keyed by their id in the patch.
-                std::wstring endpointDeviceId{};
-                std::wstring imagePath{};
-
-                if (live)
+                if (CurrentPatch() != nullptr)
                 {
-                    endpointDeviceId = live->EndpointDeviceId;
-                    imagePath = live->ImagePath;
-                }
-                else if (!source.IsOsc())
-                {
-                    endpointDeviceId = source.Match.EndpointDeviceId;
+                    ShowStatus(resources::GetString(L"TraceNothingToTrace"), controls::InfoBarSeverity::Informational);
                 }
 
-                ::midiapp::AppendEndpointOrNamedChoice(from.Items(), source.DisplayName, endpointDeviceId, imagePath, source.Id);
-
-                if (source.Id == m_traceSourceId)
-                {
-                    selectedSource = static_cast<int32_t>(i);
-                }
+                co_return;
             }
-
-            from.SelectedIndex(selectedSource);
-
-            auto group = Choices(resources::GetString(L"TraceGroup"), Sixteen(L"FilterGroupFormat"), m_traceGroup);
-
-            content.Children().Append(Pair(from, group));
-
-            // ------------------------------------------------- the messages, in order
-            content.Children().Append(patchbay::parts::Heading(resources::GetString(L"TraceMessagesHeading")));
-
-            controls::StackPanel list{};
-            list.Spacing(2);
-            content.Children().Append(list);
-
-            auto const showList = std::make_shared<std::function<void()>>();
-
-            // Weak inside, so the list's own buttons don't keep it alive.
-            *showList = [list, messages, dialog, weakShow = std::weak_ptr<std::function<void()>>{ showList }]()
-                {
-                    list.Children().Clear();
-
-                    if (messages->empty())
-                    {
-                        list.Children().Append(Hint(resources::GetString(L"TraceNoMessages")));
-                    }
-
-                    for (size_t i = 0; i < messages->size(); i++)
-                    {
-                        controls::Grid row{};
-                        row.ColumnDefinitions().Append(controls::ColumnDefinition{});
-
-                        controls::ColumnDefinition removeColumn{};
-                        removeColumn.Width(xaml::GridLengthHelper::Auto());
-                        row.ColumnDefinitions().Append(removeColumn);
-
-                        controls::TextBlock text{};
-                        text.Text(resources::FormatString(L"TraceListItemFormat", static_cast<int32_t>(i) + 1, DescribeTraceMessage((*messages)[i])));
-                        text.VerticalAlignment(xaml::VerticalAlignment::Center);
-                        text.TextWrapping(xaml::TextWrapping::Wrap);
-                        row.Children().Append(text);
-
-                        controls::HyperlinkButton remove{};
-                        remove.Content(winrt::box_value(resources::GetString(L"TransformRemove")));
-                        remove.Padding(xaml::ThicknessHelper::FromLengths(6, 2, 6, 2));
-                        controls::Grid::SetColumn(remove, 1);
-
-                        xaml::Automation::AutomationProperties::SetName(remove,
-                            resources::FormatString(L"TraceRemoveMessageFormat", static_cast<int32_t>(i) + 1));
-
-                        remove.Click([messages, i, weakShow](auto&&, auto&&)
-                            {
-                                if (i < messages->size())
-                                {
-                                    messages->erase(messages->begin() + static_cast<std::ptrdiff_t>(i));
-                                }
-
-                                if (auto const show = weakShow.lock())
-                                {
-                                    (*show)();
-                                }
-                            });
-
-                        row.Children().Append(remove);
-                        list.Children().Append(row);
-                    }
-
-                    dialog.IsPrimaryButtonEnabled(!messages->empty());
-                };
-
-            (*showList)();
-
-            // ------------------------------------------------- one more
-            controls::StackPanel adder{};
-            adder.Spacing(8);
-
-            auto kind = Choices(resources::GetString(L"TraceKind"),
-                { resources::GetString(L"TraceKindNoteOn"), resources::GetString(L"TraceKindNoteOff"),
-                  resources::GetString(L"TraceKindControlChange"), resources::GetString(L"TraceKindProgramChange"),
-                  resources::GetString(L"TraceKindPitchBend"), resources::GetString(L"TraceKindChannelPressure"),
-                  resources::GetString(L"TraceKindWords") },
-                0);
-
-            auto channel = Choices(resources::GetString(L"TraceChannel"), Sixteen(L"FilterChannelFormat"), 0);
-
-            adder.Children().Append(Pair(kind, channel));
-
-            auto number = patchbay::parts::NumberBox(resources::GetString(L"TraceNote"), 0, 127, 60, 12);
-            number.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-
-            auto value = patchbay::parts::NumberBox(resources::GetString(L"TraceVelocity"), 0, 127, 100, 10);
-            value.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-
-            adder.Children().Append(Pair(number, value));
-
-            auto midi2 = Check(resources::GetString(L"TraceMidi2"), false);
-            adder.Children().Append(midi2);
-
-            controls::TextBox words{};
-            words.Header(winrt::box_value(resources::GetString(L"TraceWords")));
-            words.PlaceholderText(L"20903C64");
-            words.FontFamily(media::FontFamily{ L"Consolas" });
-            adder.Children().Append(words);
-
-            auto wordsHint = Hint(resources::GetString(L"TraceWordsHint"));
-            adder.Children().Append(wordsHint);
-
-            controls::Button add{};
-            add.Content(winrt::box_value(resources::GetString(L"TraceAdd")));
-            adder.Children().Append(add);
-
-            // The fields follow the kind. Not the kind box itself, which would keep itself alive.
-            auto const fitFields = [channel, number, value, midi2, words, wordsHint](int32_t index)
-                {
-                    auto const isWords = index == TraceKindWordsIndex;
-                    auto const shows = [](bool on) { return on ? xaml::Visibility::Visible : xaml::Visibility::Collapsed; };
-
-                    auto const numberKey = index == 2 ? L"TraceController" : index == 3 ? L"TraceProgram" : L"TraceNote";
-                    auto const valueKey = index == 2 ? L"TraceValue" : index == 4 ? L"TraceBend" : index == 5 ? L"TracePressure" : L"TraceVelocity";
-
-                    number.Header(winrt::box_value(resources::GetString(numberKey)));
-                    number.Visibility(shows(index >= 0 && index <= 3));
-
-                    auto const bend = index == 4;
-
-                    value.Header(winrt::box_value(resources::GetString(valueKey)));
-                    value.Maximum(bend ? 16383.0 : 127.0);
-
-                    // A bend starts in the middle, where it does nothing.
-                    if (bend && (std::isnan(value.Value()) || value.Value() <= 127.0))
-                    {
-                        value.Value(8192);
-                    }
-                    else if (!bend && (std::isnan(value.Value()) || value.Value() > 127.0))
-                    {
-                        value.Value(100);
-                    }
-
-                    value.Visibility(shows(index == 0 || index == 1 || index == 2 || index == 4 || index == 5));
-                    channel.Visibility(shows(!isWords));
-                    midi2.Visibility(shows(!isWords));
-                    words.Visibility(shows(isWords));
-                    wordsHint.Visibility(shows(isWords));
-                };
-
-            kind.SelectionChanged([fitFields](foundation::IInspectable const& sender, auto&&)
-                {
-                    if (auto const box = sender.try_as<controls::ComboBox>())
-                    {
-                        fitFields(box.SelectedIndex());
-                    }
-                });
-
-            fitFields(0);
-
-            add.Click([kind, channel, number, value, midi2, words, wordsHint, messages, weakShow = std::weak_ptr<std::function<void()>>{ showList }](auto&&, auto&&)
-                {
-                    if (messages->size() >= patchbay::MaximumTraceMessages)
-                    {
-                        return;
-                    }
-
-                    auto const index = kind.SelectedIndex();
-
-                    if (index < 0)
-                    {
-                        return;
-                    }
-
-                    if (index == TraceKindWordsIndex)
-                    {
-                        auto const read = patchbay::ReadTraceWords(std::wstring_view{ words.Text() });
-
-                        if (!read.has_value())
-                        {
-                            wordsHint.Text(resources::GetString(L"TraceWordsNotUnderstood"));
-                            return;
-                        }
-
-                        wordsHint.Text(resources::GetString(L"TraceWordsHint"));
-                        messages->push_back(*read);
-                    }
-                    else
-                    {
-                        auto const whole = [](double shown, long top)
-                            {
-                                return std::isnan(shown) ? 0u : static_cast<uint32_t>(std::clamp(std::lround(shown), 0L, top));
-                            };
-
-                        messages->push_back(patchbay::MakeTraceMessage(
-                            static_cast<patchbay::TraceMessageKind>(index),
-                            0,
-                            static_cast<uint8_t>(std::clamp(channel.SelectedIndex(), 0, 15)),
-                            whole(number.Value(), 127),
-                            whole(value.Value(), 16383),
-                            midi2.IsChecked() != nullptr && midi2.IsChecked().Value()));
-                    }
-
-                    if (auto const show = weakShow.lock())
-                    {
-                        (*show)();
-                    }
-                });
-
-            content.Children().Append(patchbay::parts::Card(adder));
 
             dialog.XamlRoot(Content().XamlRoot());
 
             auto const result = co_await dialog.ShowAsync();
 
-            if (result != controls::ContentDialogResult::Primary)
+            if (result != controls::ContentDialogResult::Primary || m_closing)
             {
                 co_return;
             }
 
-            auto const sourceIndex = from.SelectedIndex();
+            run();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to trace the messages.")
+    }
 
-            if (sourceIndex < 0 || static_cast<size_t>(sourceIndex) >= sources.size())
-            {
-                co_return;
-            }
+    _Use_decl_annotations_
+    void MainWindow::RunTrace(
+        std::wstring const& sourceId,
+        uint8_t group,
+        std::vector<patchbay::TraceMessage> const& messages) noexcept
+    {
+        try
+        {
+            m_traceSourceId = sourceId;
+            m_traceGroup = group;
+            m_traceMessages = messages;
 
-            m_traceSourceId = sources[static_cast<size_t>(sourceIndex)].Id;
-            m_traceGroup = static_cast<uint8_t>(std::clamp(group.SelectedIndex(), 0, 15));
-            m_traceMessages = *messages;
-
-            // Looked up again: the patch can change while the dialog is open.
+            // Looked up now: the patch can change while the choices are open.
             auto const* current = CurrentPatch();
 
             if (current == nullptr)
             {
-                co_return;
+                return;
             }
 
             std::vector<patchbay::TraceMessage> grouped{};

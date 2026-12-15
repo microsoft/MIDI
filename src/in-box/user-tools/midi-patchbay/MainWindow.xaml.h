@@ -283,6 +283,47 @@ namespace winrt::midipatchbay::implementation
         docking::ShortcutRoute RouteDockedKey(_In_ docking::ShortcutKeyEvent const& event) noexcept;
         docking::Layout DefaultLayout();
 
+        // ---- the step editor pane, in MainWindowEditorPanes.cpp ----
+        // The step dialog's body, moved into a pane beside the patch. Without docking, the dialog
+        // is used as before.
+        xaml::UIElement MakeStepEditorPane();
+        winrt::fire_and_forget OpenStepEditorAsync(_In_ std::wstring blockId);
+        bool LoadStepEditor(_In_ std::wstring const& blockId, _In_ bool defaults) noexcept;
+        bool StepEditorDirty() noexcept;
+        void ApplyStepEditor() noexcept;
+        void CloseStepEditor() noexcept;
+        void EndStepEditing() noexcept;
+        void FollowPatchInStepEditor() noexcept;
+        void AskStepEditorMayClose(_In_ std::function<void(bool)> answer) noexcept;
+
+        // True when it's fine to move on: the edits were applied, there were none, or the customer
+        // chose not to keep them. False for Cancel.
+        winrt::Windows::Foundation::IAsyncOperation<bool> AskToKeepStepEditsAsync();
+
+        // Where a dialog asked from a pane shows: over that pane's window, even when it's torn off.
+        xaml::XamlRoot DialogRootFor(_In_ std::wstring const& paneId) noexcept;
+
+        // ---- the trace pane, in MainWindowEditorPanes.cpp; its choices in MainWindowTrace.cpp ----
+        xaml::UIElement MakeTracePane();
+        void OpenTracePane() noexcept;
+
+        // Makes the choices again when the endpoints with a link out have changed, or always with
+        // orce. Only while the pane is open.
+        void RefreshTracePane(_In_ bool force) noexcept;
+        void RunTrace(
+            _In_ std::wstring const& sourceId,
+            _In_ uint8_t group,
+            _In_ std::vector<::midipatchbay::TraceMessage> const& messages) noexcept;
+
+        // Fills `content` with the trace's choices. Returns what runs the trace, or nothing when no
+        // endpoint in the patch has a link out. `canRun` hears whether there's anything to trace.
+        // `live` keeps each choice in this window as it's made, for the pane; the dialog keeps
+        // them only when Trace is chosen.
+        std::function<void()> BuildTraceChoices(
+            _In_ controls::StackPanel const& content,
+            _In_ std::function<void(bool)> canRun,
+            _In_ bool live);
+
         // ---- floating windows' look, in MainWindowDockingHosts.cpp ----
         std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
         void ApplyHostAppearance() noexcept;
@@ -612,6 +653,29 @@ namespace winrt::midipatchbay::implementation
 
         // Puts each pane's content back where MainWindow.xaml had it, when docking fails to start.
         std::vector<std::function<void()>> m_paneHomes{};
+
+        // The step editor pane's own parts. BlockDialogBody goes into m_stepEditorPane when the
+        // pane is first made, and stays there.
+        controls::Grid m_stepEditorPane{ nullptr };
+        bool m_stepEditorInPane{ false };
+
+        // The edited settings as they were when loaded or last applied, so leaving can ask only
+        // when something changed.
+        std::wstring m_stepEditorBase{};
+
+        // The step's own settings as they were then, so a change from somewhere else (an undo,
+        // the details pane) can be told apart from the editor's own.
+        std::wstring m_stepEditorStepBase{};
+
+        // A question about unapplied edits is showing. Nothing else is asked until it's answered.
+        bool m_stepEditorAsking{ false };
+
+        // The trace pane's parts, and the endpoints its choices were made for.
+        controls::Grid m_tracePane{ nullptr };
+        controls::StackPanel m_tracePaneContent{ nullptr };
+        controls::Button m_tracePaneRun{ nullptr };
+        std::function<void()> m_tracePaneRunTrace{};
+        std::wstring m_tracePaneSources{};
 
         // Where a command that opens a menu shows it, while it runs from a button.
         xaml::FrameworkElement m_commandAnchor{ nullptr };

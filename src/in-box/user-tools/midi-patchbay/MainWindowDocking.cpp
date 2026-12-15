@@ -107,6 +107,8 @@ namespace winrt::midipatchbay::implementation
             else if (paneId == patchbay::EndpointsPaneId) { key = L"PaneEndpointsTitle"; }
             else if (paneId == patchbay::InspectorPaneId) { key = L"InspectorPaneTitle"; }
             else if (paneId == patchbay::MemoriesPaneId) { key = L"PaneMemoriesTitle"; }
+            else if (paneId == patchbay::StepEditorPaneId) { key = L"StepEditorPaneTitle"; }
+            else if (paneId == patchbay::TracePaneId) { key = L"PaneTraceTitle"; }
 
             return std::wstring{ resources::GetString(key) };
         }
@@ -180,6 +182,9 @@ namespace winrt::midipatchbay::implementation
                 {
                     MIDIAPP_LOG_INFO_WITH_DETAIL(L"Put a pane back in the saved layout.", pane.c_str());
                 }
+
+                // A new window has no step to edit yet.
+                patchbay::CloseStepEditorPane(initial);
             }
             else if (last.status != docking::LastLayoutStatus::Missing)
             {
@@ -294,6 +299,24 @@ namespace winrt::midipatchbay::implementation
 
                         m_paneHomes.clear();
                         m_hostRoots.clear();
+
+                        // The step settings go back into their dialog.
+                        if (m_stepEditorInPane)
+                        {
+                            EndStepEditing();
+
+                            auto const body = BlockDialogBody();
+                            Detach(body);
+                            body.Margin(xaml::ThicknessHelper::FromUniformLength(0));
+                            BlockDialog().Content(body);
+                            m_stepEditorInPane = false;
+                        }
+
+                        m_stepEditorPane = nullptr;
+                        m_tracePane = nullptr;
+                        m_tracePaneContent = nullptr;
+                        m_tracePaneRun = nullptr;
+                        m_tracePaneRunTrace = nullptr;
                         m_layoutStore.reset();
                         m_saveLastLayout = false;
 
@@ -359,6 +382,41 @@ namespace winrt::midipatchbay::implementation
                     THROW_HR_IF(RO_E_CLOSED, window == nullptr || window->m_closing);
                     return window->TakePaneContent(id);
                 };
+
+            manager->RegisterPane(std::move(pane));
+        }
+
+        // The editors that used to be dialogs. Each is made once and kept, so its state lives in
+        // this window rather than in whichever window shows it.
+        for (auto const& id : patchbay::PatchbayEditorPaneIds())
+        {
+            docking::ui::PaneSpec pane{};
+            pane.id = id;
+            pane.title = PaneTitle(id);
+            pane.canClose = true;
+            pane.defaultPlace = patchbay::PlacePatchbayEditorPane;
+            pane.create = [weak = get_weak(), id]() -> xaml::UIElement
+                {
+                    auto const window = weak.get();
+                    THROW_HR_IF(RO_E_CLOSED, window == nullptr || window->m_closing);
+
+                    return id == patchbay::StepEditorPaneId ? window->MakeStepEditorPane() : window->MakeTracePane();
+                };
+
+            if (id == patchbay::StepEditorPaneId)
+            {
+                // Unapplied settings are asked about before the editor closes.
+                pane.mayClose = [weak = get_weak()](docking::PaneId const&, std::function<void(bool)> answer)
+                    {
+                        if (auto const window = weak.get())
+                        {
+                            window->AskStepEditorMayClose(std::move(answer));
+                            return;
+                        }
+
+                        answer(true);
+                    };
+            }
 
             manager->RegisterPane(std::move(pane));
         }
@@ -569,6 +627,22 @@ namespace winrt::midipatchbay::implementation
             // Saved after the library has finished the change, not from inside it.
             QueueLayoutSave();
 
+            // The step editor was closed, by its tab or by putting the panes back. Whatever wasn't
+            // applied is let go. A step editor opened with nothing to edit, by a layout undo say,
+            // closes again.
+            auto const stepEditorOpen = IsDockedPaneOpen(patchbay::StepEditorPaneId);
+
+            if (!m_editingBlockId.empty() && m_stepEditorInPane && !stepEditorOpen)
+            {
+                EndStepEditing();
+            }
+            else if (m_editingBlockId.empty() && stepEditorOpen)
+            {
+                CloseStepEditor();
+            }
+
+            RefreshTracePane(false);
+
             // The memories and tags list fills only while its pane is open.
             if (auto const open = IsDockedPaneOpen(patchbay::MemoriesPaneId); open != m_showingLogicNames && !m_syncingPanes)
             {
@@ -640,6 +714,9 @@ namespace winrt::midipatchbay::implementation
             }
 
             auto layout = m_dockManager->Snapshot();
+
+            // Without its step, the editor would open empty in the next window.
+            patchbay::CloseStepEditorPane(layout);
 
             // The editor keeps its own place (EditorPlacement), so new windows still cascade.
             if (auto const* main = layout.MainWindow())

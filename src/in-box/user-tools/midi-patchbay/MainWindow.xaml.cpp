@@ -296,7 +296,7 @@ namespace winrt::midipatchbay::implementation
             // An open step dialog follows the window, so making the window bigger shows more.
             RootGrid().SizeChanged([weak](auto&&, auto&&)
                 {
-                    if (auto strong = weak.get(); strong != nullptr && !strong->m_editingBlockId.empty())
+                    if (auto strong = weak.get(); strong != nullptr && !strong->m_editingBlockId.empty() && !strong->m_stepEditorInPane)
                     {
                         strong->FitBlockDialogToWindow();
                     }
@@ -513,6 +513,8 @@ namespace winrt::midipatchbay::implementation
                     UpdatePatchHeader();
                     UpdateMessages();
                     UpdateTitle();
+                    FollowPatchInStepEditor();
+                    RefreshTracePane(false);
                 }
                 break;
 
@@ -531,6 +533,7 @@ namespace winrt::midipatchbay::implementation
                 RefreshInspector();
                 UpdateMessages();
                 RebuildPalette();
+                RefreshTracePane(false);
                 break;
 
             case patchbay::LibraryChange::Activity:
@@ -610,6 +613,11 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
+
+        // Open editors follow the patch: a deleted step's editor closes, and the trace's
+        // choices list the endpoints there are now.
+        FollowPatchInStepEditor();
+        RefreshTracePane(false);
 
         // The endpoints list marks the ones already on the patch.
         if (redraw)
@@ -714,6 +722,8 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
+        FollowPatchInStepEditor();
+        RefreshTracePane(false);
     }
 
     void MainWindow::Redo() noexcept
@@ -747,6 +757,8 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
+        FollowPatchInStepEditor();
+        RefreshTracePane(false);
     }
 
     void MainWindow::UpdateCommandStates() noexcept

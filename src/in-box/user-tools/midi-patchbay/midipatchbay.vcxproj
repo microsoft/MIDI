@@ -420,6 +420,7 @@
     <ClCompile Include="MainWindowMenu.cpp" />
     <ClCompile Include="MainWindowDocking.cpp" />
     <ClCompile Include="MainWindowDockingHosts.cpp" />
+    <ClCompile Include="MainWindowEditorPanes.cpp" />
     <ClCompile Include="PatchbayDocking.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

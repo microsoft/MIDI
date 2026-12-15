@@ -42,7 +42,7 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 
 ### Moving the panes
 
-**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it.
+**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it. A step's full settings and **Trace messages** open as tabs beside the patch, in the middle of the window. You can tear them off too, so the settings for a step can sit on another screen while you watch the patch.
 
 - **To resize a pane**, drag the bar between it and the patch.
 - **To move a pane**, drag its tab to another side of the window, or onto another pane to share its space.
@@ -166,7 +166,7 @@ The **Steps** tab also has **Annotation**, a note on the canvas. It isn't a step
 
 Messages go through the steps in the order the connections lead them, and each step only sees what the steps before it let through. When an **Out** leads to more than one place, each one gets its own copy of every message, so a step on one path never changes what another path carries. When more than one connection leads into the same **In**, their messages are merged.
 
-Select a step to see what it does, in a sentence, under **Behavior**. When a step's settings are short, they're right there in the panel on the right, and a change takes effect as soon as you make it: the channel, group, and velocity filters, transpose, the channel, group, note, control change, and program and bank mappers, the message converter, the message throttler, the clock divider, the note distributor, the logic steps except the gate, the MIDI-CI responder and filter, MIDI clock, MIDI Time Code, and the game controller steps. Double-click one of those, and the panel is ready for you to change it. For the other steps, **Edit settings…**, or a double-click, opens their settings, as large as the patch window allows, so on a big screen a step with a lot of settings fits without scrolling. Nothing changes until you select **Apply**, and **Reset** puts the step back the way it started. Under **Name**, you can give a step a name of its own, such as "Bass side".
+Select a step to see what it does, in a sentence, under **Behavior**. When a step's settings are short, they're right there in the panel on the right, and a change takes effect as soon as you make it: the channel, group, and velocity filters, transpose, the channel, group, note, control change, and program and bank mappers, the message converter, the message throttler, the clock divider, the note distributor, the logic steps except the gate, the MIDI-CI responder and filter, MIDI clock, MIDI Time Code, and the game controller steps. Double-click one of those, and the panel is ready for you to change it. For the other steps, **Edit settings…**, a double-click, or **Edit** > **Edit step settings…** opens their settings in a tab beside the patch, so a step with a lot of settings has room. Opening the same step again takes you back to its tab. Nothing changes until you select **Apply**. **Revert** puts the settings back the way the step has them now, and **Reset to defaults** fills in the settings a new step of that kind starts with. Those aren't kept until you select **Apply** either. If you close the tab, or open another step, before you apply your changes, Windows MIDI Patchbay asks whether to keep them. If you delete the step, its tab closes. The settings tab isn't kept when you close the patch window, and changes you didn't apply are lost then. Under **Name**, you can give a step a name of its own, such as "Bass side".
 
 **Bypass** lets everything through a step unchanged, so you can hear the patch with and without it. A bypassed generator or game controller step sends nothing.
 
@@ -626,11 +626,11 @@ It only shows a patch that's routing, and it waits while a trace is on the canva
 
 ### Tracing messages
 
-**Trace messages…**, under **Test**, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in.
+**Trace messages…**, under **Test**, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in. The choices open in a tab beside the patch. They stay there while you work, so you can change a message and trace again without starting over.
 
 1. Pick the endpoint the messages come in from, and the group.
 2. Make a list of messages, in order, such as a note on and its note off. Pick the kind, the channel, and the numbers, then select **Add**. Check **MIDI 2.0** for a MIDI 2.0 device, or type the words in hex for any other message.
-3. Select **Trace**.
+3. Select **Trace**. The patch comes to the front to show the trace.
 
 The canvas shows where the first message went. The connections and steps it went through are drawn in green, a step that kept it out has a red edge, and everything else fades. The bar at the top says which devices it reached, and what it looked like when it got there. **Next** and **Previous** step through the list, and **Change messages** opens the list again. Close the bar to put the canvas back. Any change to the patch puts the canvas back too.
 

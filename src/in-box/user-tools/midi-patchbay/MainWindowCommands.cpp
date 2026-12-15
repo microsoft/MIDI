@@ -135,6 +135,16 @@ namespace winrt::midipatchbay::implementation
         else if (id == L"edit.paste") { action.Run = [this]() { PasteAsync(); }; }
         else if (id == L"edit.duplicate") { action.Run = [this]() { DuplicateSelection(); }; }
         else if (id == L"edit.delete") { action.Run = [this]() { DeleteSelection(); }; }
+        else if (id == L"edit.stepSettings")
+        {
+            action.Run = [this]()
+                {
+                    if (auto const selected = m_canvas.SelectedNodeIds(); selected.size() == 1)
+                    {
+                        ShowBlockDialogAsync(selected.front());
+                    }
+                };
+        }
         else if (id == L"edit.selectAll") { action.Run = [this]() { SelectEverything(); }; }
         else if (id == L"app.commandPalette") { action.Run = [this]() { ShowCommandPalette(); }; }
         else if (id == L"view.zoomIn") { action.Run = [this]() { StepZoom(true); }; }
@@ -216,6 +226,12 @@ namespace winrt::midipatchbay::implementation
             if (id == L"edit.delete" && !hasNodes && kind != patchbay::CanvasSelectionKind::Connection)
             {
                 return nothingSelected;
+            }
+
+            if (id == L"edit.stepSettings" &&
+                (kind != patchbay::CanvasSelectionKind::Block || m_canvas.SelectedNodeIds().size() != 1))
+            {
+                return std::wstring{ resources::GetString(L"CommandWhyNotSelectOneStep") };
             }
 
             if (id == L"patch.watch" &&

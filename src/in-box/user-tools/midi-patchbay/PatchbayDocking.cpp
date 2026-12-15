@@ -63,6 +63,36 @@ namespace midipatchbay
         return { StepsPaneId, EndpointsPaneId, PatchPaneId, InspectorPaneId, MemoriesPaneId };
     }
 
+    std::vector<docking::PaneId> PatchbayEditorPaneIds()
+    {
+        return { StepEditorPaneId, TracePaneId };
+    }
+
+    _Use_decl_annotations_
+    bool PlacePatchbayEditorPane(docking::Layout& layout, docking::PaneId const& pane)
+    {
+        if (pane != StepEditorPaneId && pane != TracePaneId)
+        {
+            throw std::invalid_argument("A Patchbay editor pane ID is required.");
+        }
+
+        if (layout.Contains(pane)) { return layout.Activate(pane); }
+
+        if (IsOpenAndShowing(layout, PatchPaneId))
+        {
+            return layout.OpenBeside(pane, PatchPaneId, docking::Side::Center);
+        }
+
+        return OpenAtMainEdge(layout, pane, docking::Side::Right);
+    }
+
+    _Use_decl_annotations_
+    bool CloseStepEditorPane(docking::Layout& layout)
+    {
+        docking::PaneId const pane{ StepEditorPaneId };
+        return layout.Contains(pane) && layout.Close(pane);
+    }
+
     _Use_decl_annotations_
     docking::Layout MakeDefaultPatchbayLayout(int32_t paletteWidth, int32_t inspectorWidth, int32_t windowWidth)
     {

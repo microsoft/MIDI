@@ -238,13 +238,6 @@ namespace winrt::midipatchbay::implementation
 
         try
         {
-            // One at a time: the dialog's sections are built for the step being edited, so a
-            // second request would rebuild them under the first.
-            if (!m_editingBlockId.empty())
-            {
-                co_return;
-            }
-
             auto* patch = CurrentPatch();
             auto const* block = patch == nullptr ? nullptr : patch->FindBlock(blockId);
 
@@ -263,6 +256,20 @@ namespace winrt::midipatchbay::implementation
             if (EditsInInspector(block->Kind))
             {
                 FocusStepSettings(blockId);
+                co_return;
+            }
+
+            // With docking, the settings open in a pane beside the patch instead.
+            if (m_dockManager != nullptr && !m_closing)
+            {
+                OpenStepEditorAsync(blockId);
+                co_return;
+            }
+
+            // One at a time: the dialog's sections are built for the step being edited, so a
+            // second request would rebuild them under the first.
+            if (!m_editingBlockId.empty())
+            {
                 co_return;
             }
 

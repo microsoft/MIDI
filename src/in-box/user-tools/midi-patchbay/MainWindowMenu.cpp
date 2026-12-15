@@ -45,7 +45,7 @@ namespace winrt::midipatchbay::implementation
                     { L"file.save", L"file.deletePatch", nullptr, L"file.closeWindow" } },
                 { L"MenuBarEdit", L"MenuBarEditAccessKey",
                     { L"edit.undo", L"edit.redo", nullptr, L"edit.cut", L"edit.copy", L"edit.paste",
-                      L"edit.duplicate", L"edit.delete", nullptr, L"edit.selectAll" } },
+                      L"edit.duplicate", L"edit.delete", nullptr, L"edit.stepSettings", nullptr, L"edit.selectAll" } },
                 { L"MenuBarView", L"MenuBarViewAccessKey",
                     { L"app.commandPalette", nullptr, L"view.zoomIn", L"view.zoomOut", L"view.zoomToFit", nullptr,
                       L"view.steps", L"view.endpoints", L"view.inspector", L"view.memoriesAndTags", nullptr,

@@ -112,6 +112,12 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
+            // In the step editor pane, the pane's own size decides.
+            if (m_stepEditorInPane)
+            {
+                return;
+            }
+
             auto const space = midiapp::DialogContentSpace(Content().XamlRoot());
 
             BlockDialogBody().Width((std::min)(static_cast<double>(space.Width), MaximumBlockDialogWidth));

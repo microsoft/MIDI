@@ -140,6 +140,48 @@ void PatchbayDockingTests::ALostPatchPaneIsPutBack()
     VERIFY_IS_TRUE(groups[1] == std::vector<docking::PaneId>{ PatchPaneId });
 }
 
+void PatchbayDockingTests::EditorsOpenAsTabsBesideThePatch()
+{
+    auto layout = MakeDefaultPatchbayLayout(0, 0, 0);
+
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, StepEditorPaneId));
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
+    VERIFY_ARE_EQUAL(layout.Find(StepEditorPaneId)->group, layout.Find(PatchPaneId)->group);
+    VERIFY_ARE_EQUAL(layout.Find(TracePaneId)->group, layout.Find(PatchPaneId)->group);
+    VERIFY_ARE_EQUAL(MainGroups(layout).size(), static_cast<size_t>(3));
+
+    // Opening one that's open already only brings it to the front.
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, StepEditorPaneId));
+    VERIFY_ARE_EQUAL(MainGroups(layout)[1].size(), static_cast<size_t>(3));
+
+    // The other panes aren't editors.
+    VERIFY_THROWS(PlacePatchbayEditorPane(layout, InspectorPaneId), std::invalid_argument);
+}
+
+void PatchbayDockingTests::ASavedStepEditorIsClosedButKeepsItsPlace()
+{
+    auto layout = MakeDefaultPatchbayLayout(0, 0, 0);
+    VERIFY_IS_FALSE(CloseStepEditorPane(layout));
+
+    // Torn off into a window of its own.
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, StepEditorPaneId));
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, TracePaneId));
+    VERIFY_ARE_NOT_EQUAL(layout.Float(StepEditorPaneId, docking::Placement{}), docking::NoWindow);
+    VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(2));
+
+    VERIFY_IS_TRUE(CloseStepEditorPane(layout));
+    VERIFY_IS_FALSE(layout.Contains(StepEditorPaneId));
+    VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(1));
+
+    // The trace pane has nothing to lose, so it stays.
+    VERIFY_IS_TRUE(layout.Contains(TracePaneId));
+
+    // Opened again, it goes back to a window of its own.
+    VERIFY_IS_TRUE(layout.Open(StepEditorPaneId, PlacePatchbayEditorPane));
+    VERIFY_ARE_EQUAL(layout.Windows().size(), static_cast<size_t>(2));
+    VERIFY_ARE_NOT_EQUAL(layout.Find(StepEditorPaneId)->window, layout.MainWindow()->id);
+}
+
 void PatchbayDockingTests::ATextBoxKeepsItsKeysButF6AndThePaneMenus()
 {
     using docking::ShortcutRoute;

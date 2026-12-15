@@ -66,6 +66,8 @@ namespace midipatchbay::commands
                 { .Id = L"edit.delete", .LineName = L"Remove", .NameKey = L"CommandNameDelete",
                     .DescriptionKey = L"CommandDescriptionDelete", .GroupKey = L"CommandGroupEdit",
                     .Defaults = { Key(KeyDelete, None) } },
+                { .Id = L"edit.stepSettings", .LineName = L"EditStep", .NameKey = L"CommandNameEditStep",
+                    .DescriptionKey = L"CommandDescriptionEditStep", .GroupKey = L"CommandGroupEdit" },
                 { .Id = L"edit.selectAll", .LineName = L"SelectAll", .NameKey = L"CommandNameSelectAll",
                     .DescriptionKey = L"CommandDescriptionSelectAll", .GroupKey = L"CommandGroupEdit",
                     .Defaults = { Key('A', Ctrl) }, .Standard = true },
