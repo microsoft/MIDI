@@ -17,6 +17,7 @@
 #include "MainWindow.xaml.h"
 
 #include "DialogParts.h"
+#include "DialogSizing.h"
 #include "DockManager.h"
 #include "MessageText.h"
 #include "ResponseCurveEditor.h"
@@ -867,16 +868,40 @@ namespace winrt::midipatchbay::implementation
                 }
             });
 
+        // A torn-off window can be much smaller than the patch window, so the content is made to
+        // fit across it and scrolls down. Its own width comes back with it.
         auto const content = declared.Content();
-        declared.Content(nullptr);
-        dialog.Content(content);
+        auto const element = content.try_as<xaml::FrameworkElement>();
+        auto const ownWidth = element != nullptr ? element.Width() : std::numeric_limits<double>::quiet_NaN();
+        auto const space = ::midiapp::DialogContentSpace(root);
 
-        auto putBack = wil::scope_exit([declared, dialog, content, primaryToken]() noexcept
+        declared.Content(nullptr);
+
+        if (element != nullptr && !std::isnan(ownWidth) && ownWidth > space.Width)
+        {
+            element.Width(space.Width);
+        }
+
+        controls::ScrollViewer scroller{};
+        scroller.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);
+        scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+        scroller.MaxHeight(space.Height);
+        scroller.Content(content);
+        dialog.Content(scroller);
+
+        auto putBack = wil::scope_exit([declared, dialog, scroller, content, element, ownWidth, primaryToken]() noexcept
             {
                 try
                 {
                     declared.UnregisterPropertyChangedCallback(controls::ContentDialog::IsPrimaryButtonEnabledProperty(), primaryToken);
                     dialog.Content(nullptr);
+                    scroller.Content(nullptr);
+
+                    if (element != nullptr)
+                    {
+                        element.Width(ownWidth);
+                    }
+
                     declared.Content(content);
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to put a dialog's content back.")

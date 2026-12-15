@@ -375,77 +375,84 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
-                        <Button x:Name="UndoButton"
-                                x:Uid="UndoButton"
-                                Style="{StaticResource ToolbarButtonStyle}"
-                                Width="36"
-                                IsEnabled="False"
-                                Click="OnUndoClick">
-                            <FontIcon Glyph="&#xE7A7;" FontSize="14" />
-                        </Button>
-                        <Button x:Name="RedoButton"
-                                x:Uid="RedoButton"
-                                Style="{StaticResource ToolbarButtonStyle}"
-                                Width="36"
-                                IsEnabled="False"
-                                Click="OnRedoClick">
-                            <FontIcon Glyph="&#xE7A6;" FontSize="14" />
-                        </Button>
-                        <Border Width="1" Height="20" Margin="4,0,4,0"
-                                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                        <Button x:Name="CutButton"
-                                x:Uid="CutButton"
-                                Style="{StaticResource ToolbarButtonStyle}"
-                                Width="36"
-                                IsEnabled="False"
-                                Click="OnCutClick">
-                            <FontIcon Glyph="&#xE8C6;" FontSize="14" />
-                        </Button>
-                        <Button x:Name="CopyButton"
-                                x:Uid="CopyButton"
-                                Style="{StaticResource ToolbarButtonStyle}"
-                                Width="36"
-                                IsEnabled="False"
-                                Click="OnCopyClick">
-                            <FontIcon Glyph="&#xE8C8;" FontSize="14" />
-                        </Button>
-                        <Button x:Name="PasteButton"
-                                x:Uid="PasteButton"
-                                Style="{StaticResource ToolbarButtonStyle}"
-                                Width="36"
-                                Click="OnPasteClick">
-                            <FontIcon Glyph="&#xE77F;" FontSize="14" />
-                        </Button>
-                        <Button x:Name="DeleteButton"
-                                x:Uid="DeleteButton"
-                                Style="{StaticResource ToolbarButtonStyle}"
-                                Width="36"
-                                IsEnabled="False"
-                                Click="OnDeleteClick">
-                            <FontIcon Glyph="&#xE74D;" FontSize="14" />
-                        </Button>
-                        <Border Width="1" Height="20" Margin="4,0,4,0"
-                                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                        <Button x:Name="AddEndpointButton"
-                                x:Uid="AddEndpointButton"
-                                Content="Add endpoint"
-                                Height="32"
-                                Click="OnAddEndpointClick" />
-                        <Button x:Name="CreateLoopbackButton"
-                                x:Uid="CreateLoopbackButton"
-                                Content="Create loopback"
-                                Height="32"
-                                Margin="4,0,0,0"
-                                Click="OnCreateLoopbackClick" />
-                        <Border Width="1" Height="20" Margin="4,0,4,0"
-                                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                        <Button x:Name="AutoArrangeButton"
-                                x:Uid="AutoArrangeButton"
-                                Content="Auto arrange"
-                                Style="{StaticResource ToolbarButtonStyle}"
-                                Click="OnAutoArrangeClick" />
-                    </StackPanel>
+                    <!-- In a narrow patch pane the buttons scroll instead of running under the ones on the right. -->
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                  HorizontalScrollMode="Auto"
+                                  VerticalScrollBarVisibility="Disabled"
+                                  VerticalScrollMode="Disabled"
+                                  Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+                            <Button x:Name="UndoButton"
+                                    x:Uid="UndoButton"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    Width="36"
+                                    IsEnabled="False"
+                                    Click="OnUndoClick">
+                                <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+                            </Button>
+                            <Button x:Name="RedoButton"
+                                    x:Uid="RedoButton"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    Width="36"
+                                    IsEnabled="False"
+                                    Click="OnRedoClick">
+                                <FontIcon Glyph="&#xE7A6;" FontSize="14" />
+                            </Button>
+                            <Border Width="1" Height="20" Margin="4,0,4,0"
+                                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                            <Button x:Name="CutButton"
+                                    x:Uid="CutButton"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    Width="36"
+                                    IsEnabled="False"
+                                    Click="OnCutClick">
+                                <FontIcon Glyph="&#xE8C6;" FontSize="14" />
+                            </Button>
+                            <Button x:Name="CopyButton"
+                                    x:Uid="CopyButton"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    Width="36"
+                                    IsEnabled="False"
+                                    Click="OnCopyClick">
+                                <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                            </Button>
+                            <Button x:Name="PasteButton"
+                                    x:Uid="PasteButton"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    Width="36"
+                                    Click="OnPasteClick">
+                                <FontIcon Glyph="&#xE77F;" FontSize="14" />
+                            </Button>
+                            <Button x:Name="DeleteButton"
+                                    x:Uid="DeleteButton"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    Width="36"
+                                    IsEnabled="False"
+                                    Click="OnDeleteClick">
+                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                            </Button>
+                            <Border Width="1" Height="20" Margin="4,0,4,0"
+                                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                            <Button x:Name="AddEndpointButton"
+                                    x:Uid="AddEndpointButton"
+                                    Content="Add endpoint"
+                                    Height="32"
+                                    Click="OnAddEndpointClick" />
+                            <Button x:Name="CreateLoopbackButton"
+                                    x:Uid="CreateLoopbackButton"
+                                    Content="Create loopback"
+                                    Height="32"
+                                    Margin="4,0,0,0"
+                                    Click="OnCreateLoopbackClick" />
+                            <Border Width="1" Height="20" Margin="4,0,4,0"
+                                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                            <Button x:Name="AutoArrangeButton"
+                                    x:Uid="AutoArrangeButton"
+                                    Content="Auto arrange"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    Click="OnAutoArrangeClick" />
+                        </StackPanel>
+                    </ScrollViewer>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
                         <ToggleButton x:Name="LogicNamesToggle"
