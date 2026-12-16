@@ -141,10 +141,13 @@ namespace winrt::midisequencer::implementation
 
         section.Children().Append(row);
 
-        // The pass shown, each note as loud as it plays, over the band it plays in.
+        // The pass shown, each note as loud as it plays, over the band it plays in. While playing,
+        // one that listens or plays the keys held draws no notes, and says why under the band.
         auto const color = ClipColor(clip);
+        auto unavailableCaption = Text(res::GetString(L"GeneratorInputUnavailable"), App().BrushFor(App().m_palette.Text3));
+        unavailableCaption.Visibility(xaml::Visibility::Collapsed);
 
-        auto drawing = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
+        auto drawing = MakeGeneratorCanvas([weak, color, unavailableCaption, shown = false](canvas::CanvasDrawingSession const& ds, float width, float height) mutable
         {
             auto s = weak.get();
             auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
@@ -152,6 +155,12 @@ namespace winrt::midisequencer::implementation
             if (found == nullptr || !found->Generator.has_value())
             {
                 return;
+            }
+
+            if (auto const unavailable = s->GeneratorInputUnavailable(*found); unavailable != shown)
+            {
+                shown = unavailable;
+                unavailableCaption.Visibility(unavailable ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             }
 
             auto const pass = s->GeneratorTimelinePass(*found);
@@ -345,6 +354,7 @@ namespace winrt::midisequencer::implementation
         });
 
         section.Children().Append(drawing);
+        section.Children().Append(unavailableCaption);
 
         // The same edges as boxes, in percent, for the keyboard and a screen reader. A box keeps its
         // focus as it changes the range, since only the drawing changes with it.
