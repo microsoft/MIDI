@@ -453,6 +453,7 @@
     <ClCompile Include="MainWindowClipEdits.cpp" />
     <ClCompile Include="MainWindowGhostNotes.cpp" />
     <ClCompile Include="MainWindowAsPlayed.cpp" />
+    <ClCompile Include="MainWindowLivePreview.cpp" />
     <ClCompile Include="MainWindowPlaybackOffset.cpp" />
     <ClCompile Include="MainWindowMixerOffset.cpp" />
     <ClCompile Include="MainWindowPatternTools.cpp" />

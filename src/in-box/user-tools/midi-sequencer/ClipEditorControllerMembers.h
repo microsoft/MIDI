@@ -233,6 +233,29 @@
 
         std::optional<seq::PianoRoll::PlayedNote> m_playedHover{};
 
+        // While playing, the pass of the clip under the playhead and what it's heard with: the
+        // live transpose, the chord from the keyboard, Fill, a launched clip's pass and the pass a
+        // frozen generator played (MainWindowLivePreview.cpp, HeardRecord.h). Read from playback's
+        // heard record once a frame, without waiting on playback. Nothing while stopped.
+        void UpdateHeardPass() noexcept;
+
+        // What the editor's clip is heard with on this pass, or null to show it as it plays with
+        // nothing live.
+        seq::LivePlayContext const* HeardContext(_In_ seq::Clip const& clip, _In_ uint64_t pass) const noexcept;
+
+        // While playing, a generator that listens or plays the keys held makes its notes from
+        // what's played in, which its drawings can't know. They say Input unavailable.
+        bool GeneratorInputUnavailable(_In_ seq::Clip const& clip) const;
+
+        seq::HeardWatch m_heardWatch{};
+        std::wstring m_heardTrack{};
+        std::optional<seq::HeardPass> m_heard{};
+        std::optional<uint64_t> m_heardFrozen{};
+        bool m_heardFrozenMore{ false };
+
+        // Goes up each time what's heard changes, so the previews are worked out again only then.
+        uint64_t m_heardStamp{ 0 };
+
         // The placement the editor shows: the selected one when it's the clip open, or else the
         // clip's first on its track. Nothing for a clip that's only in the launcher.
         std::optional<seq::Placement> EditorPlacement() const noexcept;
@@ -554,7 +577,11 @@
         uint64_t ShownGeneratorPass(_In_ seq::Clip const& clip) const noexcept;
         uint64_t GeneratorTimelinePass(_In_ seq::Clip const& clip) const noexcept;
         uint64_t GeneratorDrawingVariation(_In_ seq::Clip const& clip, _In_ uint64_t pass) const;
-        std::vector<seq::Note> const& GeneratorPassNotes(_In_ seq::Clip const& clip, _In_ uint64_t pass, _In_ uint64_t variation);
+
+        // The pass heard while playing is drawn with what it's heard with. like, when set, draws
+        // it with that instead, so the pass before the heard one compares like for like.
+        std::vector<seq::Note> const& GeneratorPassNotes(_In_ seq::Clip const& clip, _In_ uint64_t pass, _In_ uint64_t variation,
+            _In_opt_ seq::LivePlayContext const* like = nullptr);
         canvasXaml::CanvasControl MakeGeneratorPassRoll(_In_ seq::Clip const& clip, _In_ controls::TextBlock const& caption,
             _In_ std::optional<uint64_t> row = std::nullopt, _In_ controls::TextBlock const& changes = nullptr);
 
@@ -982,6 +1009,7 @@
             seq::PlacementId Placement{};
             seq::DocumentId Document{};
             uint64_t Version{}, Pass{}, Variation{};
+            std::optional<seq::LivePlayContext> Heard{};
             std::vector<seq::Note> Notes;
         };
         std::deque<DrawnGeneratorPass> m_drawnPasses;

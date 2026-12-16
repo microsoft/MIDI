@@ -3506,6 +3506,10 @@
   <data name="GeneratorUnplacedPassFormat" xml:space="preserve">
     <value>Pass {0} · no placement</value>
   </data>
+  <data name="GeneratorInputUnavailable" xml:space="preserve">
+    <value>Input unavailable</value>
+    <comment>Shown in place of a generator's drawing while playing, when the notes it plays depend on what's played in or held on the keyboard.</comment>
+  </data>
   <data name="GeneratorEveryPass" xml:space="preserve">
     <value>Every pass</value>
   </data>

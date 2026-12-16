@@ -8,6 +8,7 @@
 #include "ClipLaneStrip.h"
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
+#include "LivePreview.h"
 #include "NoteExpression.h"
 #include "NoteField.h"
 #include "NoteTools.h"
