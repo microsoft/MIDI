@@ -7703,4 +7703,181 @@ Licensed under the MIT license.</value>
     <value>This command works in a layout editor, not in Settings.</value>
     <comment>Why a command can't run from the Settings window.</comment>
   </data>
+  <data name="CommandNameRunScript" xml:space="preserve">
+    <value>Run script…</value>
+  </data>
+  <data name="CommandDescriptionRunScript" xml:space="preserve">
+    <value>Opens the script pane, where a pasted script can run commands in this layout editor.</value>
+  </data>
+  <data name="CommandNameStopScript" xml:space="preserve">
+    <value>Stop script</value>
+  </data>
+  <data name="CommandDescriptionStopScript" xml:space="preserve">
+    <value>Stops the script that's running in this layout editor. Changes it already made stay in the layout.</value>
+  </data>
+  <data name="CommandNameInspectLayout" xml:space="preserve">
+    <value>Inspect layout</value>
+  </data>
+  <data name="CommandDescriptionInspectLayout" xml:space="preserve">
+    <value>Returns the layout name, how many pages and controls it has, its devices, and whether it's running. It doesn't change anything.</value>
+  </data>
+  <data name="CommandWhyNotNoLayout" xml:space="preserve">
+    <value>There's no layout open in this editor.</value>
+  </data>
+  <data name="CommandRequestTarget" xml:space="preserve">
+    <value>This request is for a different editor or layout.</value>
+  </data>
+  <data name="CommandRequestNever" xml:space="preserve">
+    <value>A script or another program can't run this command. It could send MIDI, run or try the layout, open a dialog box, delete something, or reach outside this editor, such as to files, the clipboard or your settings.</value>
+  </data>
+  <data name="CommandRequestListOnly" xml:space="preserve">
+    <value>This request can list commands but not run them.</value>
+  </data>
+  <data name="CommandRequestEdits" xml:space="preserve">
+    <value>This command changes the layout, and this request isn't allowed to change it.</value>
+  </data>
+  <data name="ScriptCommandNotPermitted" xml:space="preserve">
+    <value>Scripts aren't allowed to run this command. You can turn it on in Settings, under Assistance &gt; Script commands.</value>
+  </data>
+  <data name="McpCommandNotSupported" xml:space="preserve">
+    <value>This command isn't available through MCP. Only layout inspection, view commands and edits that support undo can be turned on.</value>
+  </data>
+  <data name="McpCommandNotPermitted" xml:space="preserve">
+    <value>MCP clients aren't allowed to run this command. You can turn it on in Settings, under Assistance &gt; MCP commands.</value>
+  </data>
+  <data name="McpTypingHasFocus" xml:space="preserve">
+    <value>A typing box has focus. Finish typing and move focus to the layout before running an MCP edit.</value>
+  </data>
+  <data name="McpDialogOpen" xml:space="preserve">
+    <value>A dialog box is open in this layout editor. Close it before running an MCP edit.</value>
+  </data>
+  <data name="McpLayoutIdPrompt" xml:space="preserve">
+    <value>Which layout, by the id List layouts gives</value>
+  </data>
+  <data name="McpLayoutNamePrompt" xml:space="preserve">
+    <value>What to call the new layout</value>
+  </data>
+  <data name="McpLayoutNotOpen" xml:space="preserve">
+    <value>That layout isn't open in an editor. Open it first with Open layout.</value>
+  </data>
+  <data name="McpLayoutNotFound" xml:space="preserve">
+    <value>There's no layout with that id. Run List layouts to get the ids, which change each time the app starts.</value>
+  </data>
+  <data name="McpLayoutNameTooLong" xml:space="preserve">
+    <value>That name is too long. Use 256 characters or fewer.</value>
+  </data>
+  <data name="McpLayoutNotCreated" xml:space="preserve">
+    <value>The layout couldn't be made. The layouts folder may be missing or full.</value>
+  </data>
+  <data name="CommandNameListLayouts" xml:space="preserve">
+    <value>List layouts</value>
+  </data>
+  <data name="CommandDescriptionListLayouts" xml:space="preserve">
+    <value>Lists every layout in the library, with the id that other commands take, its name, and whether it's open in an editor and running.</value>
+  </data>
+  <data name="CommandNameOpenLayout" xml:space="preserve">
+    <value>Open layout</value>
+  </data>
+  <data name="CommandDescriptionOpenLayout" xml:space="preserve">
+    <value>Opens the layout in an editor, or brings its editor forward if it's already open. It never runs the layout. A layout's commands only run while its editor is open.</value>
+  </data>
+  <data name="CommandNameCreateLayout" xml:space="preserve">
+    <value>Create layout</value>
+  </data>
+  <data name="CommandDescriptionCreateLayout" xml:space="preserve">
+    <value>Makes a new, empty layout with one page and no devices, and returns its id. It can't send anything until you give it a device in Windows MIDI Glass. Open it with Open layout to work on it.</value>
+  </data>
+  <data name="PaneScriptTitle" xml:space="preserve">
+    <value>Script</value>
+  </data>
+  <data name="ScriptInstructions" xml:space="preserve">
+    <value>Paste a script you trust. It can change the view and read the layout. It can never run the layout or send MIDI. Choose Tools &gt; Stop script to stop it. Changes already made stay in the layout.</value>
+  </data>
+  <data name="ScriptSource" xml:space="preserve">
+    <value>JavaScript</value>
+  </data>
+  <data name="ScriptAllowEdits" xml:space="preserve">
+    <value>Let this script edit the layout</value>
+  </data>
+  <data name="ScriptRun" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="ScriptOutput" xml:space="preserve">
+    <value>Script output</value>
+  </data>
+  <data name="ScriptRunning" xml:space="preserve">
+    <value>Script running</value>
+  </data>
+  <data name="ScriptNotRunning" xml:space="preserve">
+    <value>No script is running.</value>
+  </data>
+  <data name="ScriptDone" xml:space="preserve">
+    <value>Script finished</value>
+  </data>
+  <data name="ScriptFailed" xml:space="preserve">
+    <value>Script failed</value>
+  </data>
+  <data name="ScriptCanceled" xml:space="preserve">
+    <value>Script stopped</value>
+  </data>
+  <data name="ScriptTimedOut" xml:space="preserve">
+    <value>The script ran out of time.</value>
+  </data>
+  <data name="ScriptTooLarge" xml:space="preserve">
+    <value>The script exceeded its size, output, or command limit.</value>
+  </data>
+  <data name="SettingsAreaAssistance" xml:space="preserve">
+    <value>Assistance</value>
+  </data>
+  <data name="SettingsTabMcp" xml:space="preserve">
+    <value>MCP clients</value>
+  </data>
+  <data name="SettingsTabMcpCommands" xml:space="preserve">
+    <value>MCP commands</value>
+  </data>
+  <data name="SettingsTabScriptCommands" xml:space="preserve">
+    <value>Script commands</value>
+  </data>
+  <data name="McpConsentIntro" xml:space="preserve">
+    <value>This client wants to list your layouts, open them in an editor, read them and run the edits you allow in Settings. It can also create new, empty layouts. It can never run a layout, try it, or send MIDI. Approval is saved for this reported identity. You can revoke it in Settings. Commands that open dialogs or don't have verified Undo support are not allowed.</value>
+  </data>
+  <data name="McpSettingsInvalid" xml:space="preserve">
+    <value>MCP access is off because its saved settings couldn't be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value>
+  </data>
+  <data name="McpControlUnavailable" xml:space="preserve">
+    <value>Another copy of Windows MIDI Glass controls MCP access and saved approvals, even when access is off. This page is read-only. To use it here, close the other copies, then close and reopen this one.</value>
+  </data>
+  <data name="McpControlFailed" xml:space="preserve">
+    <value>Windows couldn't reserve the MCP controls for this copy of Windows MIDI Glass. Access is off here and no saved settings were changed. Close the other copies, then close and reopen this one.</value>
+  </data>
+  <data name="McpApprovalSaveFailed" xml:space="preserve">
+    <value>Couldn't save the client approval. Access wasn't granted. Try again in Settings &gt; Assistance &gt; MCP clients.</value>
+  </data>
+  <data name="McpRevokeSaveFailed" xml:space="preserve">
+    <value>MCP access is off in this app session, but changed approvals couldn't be saved. Saved approvals may return next time you open the app. Select Clear all saved approvals to try again.</value>
+  </data>
+  <data name="McpEnableFailed" xml:space="preserve">
+    <value>MCP access couldn't be turned on. Another copy of Windows MIDI Glass may already be accepting connections. Close that copy or try again.</value>
+  </data>
+  <data name="McpDisableSaveFailed" xml:space="preserve">
+    <value>MCP access is off now, but that change couldn't be saved. It may turn on the next time you open the app. Select Clear all saved approvals to save access as off before closing.</value>
+  </data>
+  <data name="McpConnectionFailed" xml:space="preserve">
+    <value>An MCP connection couldn't be handled. Turn MCP access off and on, then reconnect your client.</value>
+  </data>
+  <data name="McpPromptFailed" xml:space="preserve">
+    <value>The MCP permission prompt couldn't open. Access wasn't granted. Close any open dialog and reconnect your client.</value>
+  </data>
+  <data name="AboutNoticesHeading" xml:space="preserve">
+    <value>Third-party notices</value>
+  </data>
+  <data name="AboutNoticesUnavailable" xml:space="preserve">
+    <value>The third-party notices couldn't be read from the app. Error code: {0}</value>
+  </data>
+  <data name="AboutCloseButton" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ScriptNeedsYield" xml:space="preserve">
+    <value>Put yield in front of each midi.run, like this: yield midi.run('view.zoomToFit')</value>
+  </data>
 </root>

@@ -14,6 +14,12 @@ namespace midiglass
     class SettingsWindowHost;
 }
 
+namespace settingskit::ui
+{
+    class CustomTab;
+    class SettingsPage;
+}
+
 namespace winrt::midiglass::implementation
 {
     struct App : AppT<App>
@@ -77,6 +83,19 @@ namespace winrt::midiglass::implementation
 
         // Closes the window running this layout and opens it again from the file.
         static void ReloadRuntimeWindow(_In_ std::wstring const& filePath);
+
+        // The id a layout has for scripts and MCP clients while the app runs, so they never see
+        // a file path. The same path always gets the same id until the app closes.
+        static std::wstring LayoutIdFor(_In_ std::wstring const& filePath);
+
+        // A runtime window has this layout open, so it's sending MIDI.
+        static bool IsLayoutRunning(_In_ std::wstring const& filePath) noexcept;
+
+        // The Settings window's MCP clients tab, or null for any other tab.
+        static std::shared_ptr<settingskit::ui::CustomTab> MakeMcpSettingsTab(_Inout_ settingskit::ui::SettingsPage& page);
+
+        // The app is closing: MCP clients are disconnected before any window goes.
+        static void CloseMcp() noexcept;
 
     private:
         void OnUnhandledException(

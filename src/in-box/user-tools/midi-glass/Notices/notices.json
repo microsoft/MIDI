@@ -1,0 +1,53 @@
+{
+  "about": "The third-party software in Windows MIDI Glass, for Notices\\ThirdPartyNotices.txt. New-ThirdPartyNotices.ps1 builds that file from this list and the license files it names, and Resources.rc builds it into midiglass.exe for Help > About. List a component when its code is built into midiglass.exe or its DLL is installed beside it, and its license asks for its notice to go with copies. Microsoft's own libraries, such as C++/WinRT, WIL and the WebView2 SDK, aren't listed, but third-party code inside them is. Their own licenses are under redistributed instead: midiglass.vcxproj copies each of those files into the app's Licenses folder, so they're installed with it, and -Check makes sure it does. Each file is an exact copy of the one its package ships, named in upstream, and -Check compares them. A repository upstream is a file in this repository that must contain the copy. Run New-ThirdPartyNotices.ps1 after adding, removing or updating a component.",
+  "title": "Windows MIDI Glass",
+  "components": [
+    {
+      "name": "QuickJS, the Next Generation (quickjs-ng)",
+      "version": "0.18.0",
+      "license": "MIT",
+      "source": "https://github.com/quickjs-ng/quickjs/tree/v0.18.0",
+      "use": "Runs command scripts. Built into midiglass.exe.",
+      "files": [ "licenses/quickjs-ng-LICENSE.txt" ],
+      "upstream": [ { "kind": "vcpkg", "package": "quickjs-ng", "path": "copyright" } ]
+    },
+    {
+      "name": "Unicode Character Database",
+      "version": "17.0.0",
+      "license": "Unicode-3.0",
+      "source": "https://www.unicode.org/Public/17.0.0/ucd/",
+      "use": "QuickJS-ng's character tables are generated from it. Built into midiglass.exe. The license text is https://www.unicode.org/license.txt.",
+      "files": [ "licenses/unicode-LICENSE.txt" ],
+      "upstream": [ { "kind": "repository", "path": "src/in-box/user-tools/app-components/scripting/ThirdPartyNotices.txt" } ]
+    },
+    {
+      "name": "Third-party code in the Windows Implementation Libraries (WIL)",
+      "version": "1.0.260126.7",
+      "license": "MIT; BSL-1.0",
+      "source": "https://github.com/microsoft/wil",
+      "use": "WIL's wistd headers, built into midiglass.exe, contain code from libc++. This is the notice file WIL ships, which also covers Catch2 and Detours.",
+      "files": [ "licenses/wil-ThirdPartyNotices.txt" ],
+      "upstream": [ { "kind": "nuget", "package": "Microsoft.Windows.ImplementationLibrary", "path": "ThirdPartyNotices.txt" } ]
+    }
+  ],
+  "redistributed": [
+    {
+      "name": "C++/WinRT",
+      "version": "3.0.260520.1",
+      "files": [ "redistributed/Microsoft.Windows.CppWinRT.LICENSE.txt" ],
+      "upstream": [ { "kind": "nuget", "package": "Microsoft.Windows.CppWinRT", "path": "LICENSE" } ]
+    },
+    {
+      "name": "Windows Implementation Libraries (WIL)",
+      "version": "1.0.260126.7",
+      "files": [ "redistributed/Microsoft.Windows.ImplementationLibrary.LICENSE.txt" ],
+      "upstream": [ { "kind": "nuget", "package": "Microsoft.Windows.ImplementationLibrary", "path": "LICENSE" } ]
+    },
+    {
+      "name": "Microsoft Edge WebView2 SDK",
+      "version": "1.0.3719.77",
+      "files": [ "redistributed/Microsoft.Web.WebView2.LICENSE.txt" ],
+      "upstream": [ { "kind": "nuget", "package": "Microsoft.Web.WebView2", "path": "LICENSE.txt" } ]
+    }
+  ]
+}

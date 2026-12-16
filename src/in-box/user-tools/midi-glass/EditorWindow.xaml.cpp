@@ -222,6 +222,8 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        // A running script stops on its next turn, before it can reach a closed editor.
+        StopScript();
         FinishDocking();
         m_closing = true;
         ShutdownCommands();

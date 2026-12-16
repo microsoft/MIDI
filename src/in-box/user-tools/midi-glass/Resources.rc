@@ -33,6 +33,8 @@ IDR_THEME_OFFWORLD_STAINS   RCDATA "Assets\\Themes\\offworld-stains.png"
 IDR_THEME_NIGHT_DRIVE_SKY   RCDATA "Assets\\Themes\\night-drive-sky.png"
 IDR_THEME_VISOR_DOTS        RCDATA "Assets\\Themes\\visor-dots.png"
 
+IDR_THIRD_PARTY_NOTICES     RCDATA "Notices\\ThirdPartyNotices.txt"
+
 STRINGTABLE
 BEGIN
     IDS_LAYOUT_FILE_TYPE    "Windows MIDI Glass layout"

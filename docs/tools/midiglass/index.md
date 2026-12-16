@@ -75,7 +75,7 @@ The menu bar at the top of the editor has every command, and each menu item show
 | **Arrange** | Lining up and spacing out the selected controls, the drawing order, **Group**, **Ungroup**, **Lock**, **Repeat** and **Snap to grid** |
 | **Layout** | **Theme**, **Pages**, **Add page**, **Page size**, **Background**, **Behavior**, **Tab order**, **Accessibility check**, and zooming the page |
 | **Devices** | **Devices**, which picks the MIDI devices the layout sends to, and **MIDI remote control** |
-| **Tools** | **Try** |
+| **Tools** | **Try**, **Run script…** and **Stop script** |
 | **Window** | **Command palette**, showing or hiding **Add**, **Outline**, **Inspector** and **Sending**, **Library**, moving between panes, **Reset pane layout** and **Reset window positions and sizes** |
 | **Help** | **Online help** and **About** |
 
@@ -86,6 +86,8 @@ Select **Edit** > **Settings**, press Ctrl+Comma, or select the **Settings** but
 To change a command's keys, open **Keyboard** > **Keyboard shortcuts** in Settings, pick the command, and add or remove its keys. The menus show the new keys at once.
 
 The **command palette** finds a command by name. Press Ctrl+Shift+P, or select **Window** > **Command palette**, type part of the command's name, and press Enter.
+
+**Assistance** in Settings decides what an AI app and a script may do. See [MCP clients](#mcp-clients) and [Scripts](#scripts).
 
 ## Starting a new layout
 
@@ -390,6 +392,39 @@ Good to know:
 - **Paired PCs.** To see or remove the PCs this one is paired with, select **…** (More options) > **Paired devices…**. Each PC shows a short key, so you can check you have the right one. Removing a PC means it has to pair again.
 - **Windows Firewall.** The Receive window checks Windows Firewall first, and starts listening only once Windows Firewall lets Windows MIDI Glass in. If it doesn't yet, select **Allow on private networks**. That needs an administrator, and it lets in other PCs on your local network only. If your network is set to **Public**, Windows keeps other PCs out. Change it to **Private** in Windows Settings, under **Network & internet**, if it's a network you trust. The window notices the change within a few seconds.
 - **No network?** You can still use **Pack for sharing…** and copy the pack with a USB stick or OneDrive.
+
+## MCP clients
+
+**Assistance** > **MCP clients** in Settings lets an AI app on your PC work on your layouts, using the Model Context Protocol (MCP). It's off until you turn it on there.
+
+When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs next to Windows MIDI Glass. The page shows the command to put in the AI app's settings. The first time an app connects, Windows MIDI Glass asks whether to let it in. If the app is minimized, its window comes forward so you can see the question. You can clear one saved approval, or all of them, on the same page. Only apps running as you on this PC can connect.
+
+A layout sends MIDI, and some layouts send SysEx, which can change the settings on a device or even damage it. So an MCP client can do much less than you can:
+
+- It can make a new, empty layout with one page and no devices. It can't send anything until you pick its devices yourself.
+- It can list your layouts, and open one in an editor. Each layout has an id, which the app uses to say which layout a command is for, so one AI app can work on several layouts. The ids change each time Windows MIDI Glass starts.
+- A layout's commands only run while its editor is open. A minimized editor counts as open.
+- It can read a summary of the layout: its name, how many pages and controls it has, its devices, and whether it's running.
+- It can only make changes you can undo: **Undo**, **Redo**, **Duplicate**, lining up and spacing out controls, the drawing order, **Group**, **Ungroup** and **Lock**.
+- **Assistance** > **MCP commands** has a switch for each command an MCP client may run. At first it can read the layout summary and make the changes above, but not zoom or change the selection. Turn a switch off to stop it running that command, or turn on a view command such as **Zoom to fit** to let it.
+- It can never run a layout, use **Try**, send MIDI, use **Sync to device**, import packs or themes, delete layouts or controls, change your settings, or read or write files.
+- It can't make a change while you're typing in a box or a dialog box is open in that editor. It's told why, and it can try again.
+
+## Scripts
+
+A script is a short piece of JavaScript that runs commands in a layout editor for you. To run one, open the layout, select **Tools** > **Run script…**, paste the script into the box, and select **Run**. Only run scripts you trust.
+
+A script can use these:
+
+- `midi.list()` lists the commands it can run.
+- `yield midi.run(id, args)` runs a command and gives back its result, such as `yield midi.run('view.zoomToFit')`. Put `yield` in front of each `midi.run`, or the script stops with an error.
+- `midi.print(text)` writes a line in the **Script output** box.
+
+A script can zoom, select every control, and read the layout summary. It can only change the layout if you check **Let this script edit the layout** before you select **Run**, and then only with the same commands an MCP client gets. The box clears after each run, so you have to check it each time. Like an MCP client, a script can never run the layout, try it, or send MIDI.
+
+**Assistance** > **Script commands** has a switch for each command a script may run. They're all on at first. Turning one off stops every script from running it, even with **Let this script edit the layout** checked.
+
+A script stops after 10 seconds, or after 32 commands. To stop it sooner, select **Stop script** in the script pane, or **Tools** > **Stop script**. It also stops if you close the editor. Changes it already made stay in the layout, and you can undo them.
 
 ## Keyboard and screen readers
 

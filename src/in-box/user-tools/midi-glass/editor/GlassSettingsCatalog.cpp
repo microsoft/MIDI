@@ -7,6 +7,9 @@
 
 #include "GlassSettingsCatalog.h"
 
+#include "GlassAutomation.h"
+#include "GlassCommands.h"
+
 #include <array>
 #include <utility>
 
@@ -39,6 +42,7 @@ namespace midiglass::settings
             { settingsids::GeneralArea, L"SettingsAreaGeneral", L"\uE713" },
             { settingsids::AppearanceArea, L"SettingsAreaAppearance", L"\uE790" },
             { settingsids::KeyboardArea, L"SettingsAreaKeyboard", L"\uE765" },
+            { settingsids::AssistanceArea, L"SettingsAreaAssistance", L"\uE897" },
         };
 
         constexpr TabText Tabs[]{
@@ -48,6 +52,9 @@ namespace midiglass::settings
             { settingsids::ValuesTab, settingsids::AppearanceArea, L"SettingsTabValues", settingsids::ValuesPage },
             { settingsids::MiddleCTab, settingsids::AppearanceArea, L"SettingsTabMiddleC", settingsids::MiddleCPage },
             { settingsids::ShortcutsTab, settingsids::KeyboardArea, L"SettingsTabShortcuts", settingsids::ShortcutsPage },
+            { settingsids::ScriptCommandsTab, settingsids::AssistanceArea, L"SettingsTabScriptCommands", L"" },
+            { settingsids::McpTab, settingsids::AssistanceArea, L"SettingsTabMcp", settingsids::McpPage },
+            { settingsids::McpCommandsTab, settingsids::AssistanceArea, L"SettingsTabMcpCommands", L"" },
         };
 
         struct SwitchText
@@ -87,6 +94,42 @@ namespace midiglass::settings
             _In_ wchar_t const* labelKey)
         {
             return settingskit::Choice{ Value(word), text(labelKey) };
+        }
+
+        // A switch for each command the requester may be let run, named as the palette names it.
+        void AddPermissionSwitches(
+            _Inout_ settingskit::Catalog& catalog,
+            _In_ std::function<std::wstring(std::wstring const&)> const& text,
+            _In_ assist::Requester who,
+            _In_ wchar_t const* tab)
+        {
+            for (auto const id : assist::PermissionCommands())
+            {
+                std::wstring nameKey{ L"CommandNameInspectLayout" };
+                std::wstring descriptionKey{ L"CommandDescriptionInspectLayout" };
+
+                if (id != assist::InspectCommandId)
+                {
+                    auto const* spec = commands::FindCommandSpec(id);
+
+                    if (spec == nullptr)
+                    {
+                        continue;
+                    }
+
+                    nameKey = spec->NameKey;
+                    descriptionKey = spec->DescriptionKey;
+                }
+
+                settingskit::Setting setting{};
+                setting.id = assist::PermissionSettingId(who, id);
+                setting.tab = tab;
+                setting.label = text(nameKey);
+                setting.description = text(descriptionKey);
+                setting.kind = Kind::Switch;
+                setting.defaultValue = Value(assist::AllowedByDefault(who, id));
+                catalog.AddSetting(std::move(setting));
+            }
         }
 
         commandkit::ParamInfo TakesAnything(_In_ wchar_t const* name, _In_ commandkit::ParamKind exactKind)
@@ -248,6 +291,9 @@ namespace midiglass::settings
         }
 
         AddSwitch(catalog, text, { settingsids::AlwaysOnTop, settingsids::WindowTab, L"SettingAlwaysOnTop", L"SettingAlwaysOnTopHint", false });
+
+        AddPermissionSwitches(catalog, text, assist::Requester::Script, settingsids::ScriptCommandsTab);
+        AddPermissionSwitches(catalog, text, assist::Requester::Mcp, settingsids::McpCommandsTab);
     }
 
     _Use_decl_annotations_

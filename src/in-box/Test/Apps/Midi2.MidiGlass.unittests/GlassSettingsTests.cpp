@@ -91,7 +91,7 @@ void GlassSettingsTests::EveryAreaTabAndSettingIsThereInOrder()
         VERIFY_IS_FALSE(area.glyph.empty());
         areas.push_back(area.id);
     }
-    VERIFY_IS_TRUE(areas == (std::vector<std::wstring>{ settingsids::GeneralArea, settingsids::AppearanceArea, settingsids::KeyboardArea }));
+    VERIFY_IS_TRUE(areas == (std::vector<std::wstring>{ settingsids::GeneralArea, settingsids::AppearanceArea, settingsids::KeyboardArea, settingsids::AssistanceArea }));
 
     struct TabRow
     {
@@ -106,7 +106,10 @@ void GlassSettingsTests::EveryAreaTabAndSettingIsThereInOrder()
         TabRow{ settingsids::WindowTab, settingsids::AppearanceArea, L"" },
         TabRow{ settingsids::ValuesTab, settingsids::AppearanceArea, settingsids::ValuesPage },
         TabRow{ settingsids::MiddleCTab, settingsids::AppearanceArea, settingsids::MiddleCPage },
-        TabRow{ settingsids::ShortcutsTab, settingsids::KeyboardArea, settingsids::ShortcutsPage } })
+        TabRow{ settingsids::ShortcutsTab, settingsids::KeyboardArea, settingsids::ShortcutsPage },
+        TabRow{ settingsids::ScriptCommandsTab, settingsids::AssistanceArea, L"" },
+        TabRow{ settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage },
+        TabRow{ settingsids::McpCommandsTab, settingsids::AssistanceArea, L"" } })
     {
         auto const* tab = catalog.FindTab(row.Id);
         VERIFY_IS_NOT_NULL(tab);
@@ -122,6 +125,12 @@ void GlassSettingsTests::EveryAreaTabAndSettingIsThereInOrder()
         VERIFY_IS_FALSE(setting->label.empty());
         VERIFY_IS_FALSE(setting->description.empty());
         VERIFY_IS_NOT_NULL(catalog.FindTab(setting->tab));
+
+        // GlassAutomationTests checks the per-command switches on the Assistance tabs.
+        if (setting->tab == settingsids::ScriptCommandsTab || setting->tab == settingsids::McpCommandsTab)
+        {
+            continue;
+        }
         ids.push_back(setting->id);
     }
 
@@ -133,6 +142,7 @@ void GlassSettingsTests::EveryAreaTabAndSettingIsThereInOrder()
     VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.SettingsOf(settingsids::ValuesTab).size());
     VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.SettingsOf(settingsids::MiddleCTab).size());
     VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.SettingsOf(settingsids::ShortcutsTab).size());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.SettingsOf(settingsids::McpTab).size());
 }
 
 void GlassSettingsTests::DefaultsMatchANewInstall()

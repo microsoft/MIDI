@@ -59,7 +59,7 @@ namespace winrt::midiglass::implementation
                 { L"MenuBarDevices", L"MenuBarDevicesAccessKey",
                     { L"devices.outputs", L"devices.remote" } },
                 { L"MenuBarTools", L"MenuBarToolsAccessKey",
-                    { L"tools.try" } },
+                    { L"tools.try", nullptr, L"script.run", L"script.stop" } },
                 { L"MenuBarWindow", L"MenuBarWindowAccessKey",
                     { L"app.commandPalette", nullptr,
                       L"view.add", L"view.outline", L"view.inspector", L"view.monitor", nullptr,

@@ -311,6 +311,15 @@ namespace winrt::midiglass::implementation
         App::OpenSettingsWindow(m_chrome.WindowHandle());
     }
 
+    void MainWindow::RefreshLibraryNow() noexcept
+    {
+        try
+        {
+            RefreshLibrary();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layouts again.")
+    }
+
     _Use_decl_annotations_
     void MainWindow::ApplySettingChange(std::wstring const& id) noexcept
     {

@@ -128,6 +128,19 @@ namespace winrt::midiglass::implementation
                     }
                 });
 
+            // Scripts and MCP clients read the layout through this. It lives in the editor's own
+            // registry, so it goes with the editor.
+            if (!::midiglass::assist::RegisterLayoutInspection(m_commands,
+                [weak = get_weak()]()
+                {
+                    auto const strong = weak.get();
+                    return strong != nullptr ? strong->InspectLayout() : ::midiglass::assist::LayoutInspection{};
+                },
+                [](std::wstring_view key) { return std::wstring{ resources::GetString(key) }; }))
+            {
+                MIDIAPP_LOG_INFO_WITH_DETAIL(L"A command could not be registered.", ::midiglass::assist::InspectCommandId);
+            }
+
             RefreshCommandText();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set up the commands.")
@@ -263,6 +276,8 @@ namespace winrt::midiglass::implementation
         else if (id == L"view.zoomOut") { action.Run = [this]() { StepZoom(0.8); }; }
         else if (id == L"view.zoomToFit") { action.Run = [this]() { ZoomToFit(); }; }
         else if (id == L"tools.try") { action.Run = [this]() { SetTryMode(!m_tryMode); }; }
+        else if (id == L"script.run") { action.Run = [this]() { OpenScriptPane(); }; }
+        else if (id == L"script.stop") { action.Run = [this]() { StopScript(); }; }
         else if (id == L"app.commandPalette") { action.Run = [this]() { ShowCommandPalette(); }; }
         else if (id == L"window.library") { action.Run = [this]() { GoToLibrary(); }; }
         else if (id == L"view.add") { action.Run = [this]() { TogglePane(::midiglass::AddPaneId); }; }
@@ -292,6 +307,21 @@ namespace winrt::midiglass::implementation
                               L"view.zoomIn", L"view.zoomOut", L"view.zoomToFit" }))
             {
                 return {};
+            }
+
+            if (id == L"script.stop")
+            {
+                return m_scriptRun != nullptr
+                    ? std::wstring{}
+                    : std::wstring{ resources::GetString(L"ScriptNotRunning") };
+            }
+
+            // A script stops before it's run again, and the pane only opens once it's docked.
+            if (id == L"script.run")
+            {
+                return m_dockManager != nullptr
+                    ? std::wstring{}
+                    : std::wstring{ resources::GetString(L"CommandWhyNotNotReady") };
             }
 
             // The panes open, close and move whatever the editor is doing, once they're docked.

@@ -111,6 +111,7 @@
     <ClInclude Include="GlassCommandTests.h" />
     <ClInclude Include="GlassDockingTests.h" />
     <ClInclude Include="GlassSettingsTests.h" />
+    <ClInclude Include="GlassAutomationTests.h" />
     <ClInclude Include="NewControlTests.h" />
     <ClInclude Include="PadGridTests.h" />
     <ClInclude Include="KeyPickerTests.h" />
@@ -194,6 +195,7 @@
     <ClCompile Include="GlassCommandTests.cpp" />
     <ClCompile Include="GlassDockingTests.cpp" />
     <ClCompile Include="GlassSettingsTests.cpp" />
+    <ClCompile Include="GlassAutomationTests.cpp" />
     <ClCompile Include="NewControlTests.cpp" />
     <ClCompile Include="PadGridTests.cpp" />
     <ClCompile Include="KeyPickerTests.cpp" />
@@ -254,6 +256,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassCommands.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassDocking.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassSettingsCatalog.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassAutomation.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassMcpTools.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\EditorController.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\EditorControllerEdits.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\EditorControllerPickers.cpp" />

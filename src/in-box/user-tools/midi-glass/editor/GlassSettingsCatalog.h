@@ -35,8 +35,8 @@ namespace midiglass::settingsids
     inline constexpr wchar_t AppearanceArea[] = L"appearance";
     inline constexpr wchar_t KeyboardArea[] = L"keyboard";
 
-    // An "assistance" area, for what an AI assistant or a script may do, comes after Keyboard
-    // once Glass has one, as it does in Windows MIDI Patchbay.
+    // What a script or an AI assistant (an MCP client) may do, as in Windows MIDI Patchbay.
+    inline constexpr wchar_t AssistanceArea[] = L"assistance";
 
     inline constexpr wchar_t RunningTab[] = L"general.running";
     inline constexpr wchar_t EditingTab[] = L"general.editing";
@@ -44,11 +44,15 @@ namespace midiglass::settingsids
     inline constexpr wchar_t ValuesTab[] = L"appearance.values";
     inline constexpr wchar_t MiddleCTab[] = L"appearance.middleC";
     inline constexpr wchar_t ShortcutsTab[] = L"keyboard.shortcuts";
+    inline constexpr wchar_t ScriptCommandsTab[] = L"assistance.scriptCommands";
+    inline constexpr wchar_t McpTab[] = L"assistance.mcp";
+    inline constexpr wchar_t McpCommandsTab[] = L"assistance.mcpCommands";
 
     // What Tab::custom says for the tabs the app draws itself.
     inline constexpr wchar_t ValuesPage[] = L"values";
     inline constexpr wchar_t MiddleCPage[] = L"middleC";
     inline constexpr wchar_t ShortcutsPage[] = L"shortcuts";
+    inline constexpr wchar_t McpPage[] = L"app.mcpPermissions";
 
     inline constexpr wchar_t KeepAwakeWhileRunning[] = L"general.keepAwakeWhileRunning";
     inline constexpr wchar_t ShowAllFonts[] = L"general.showAllFonts";
@@ -59,6 +63,9 @@ namespace midiglass::settingsids
     inline constexpr wchar_t UseCustomColor[] = L"appearance.useCustomColor";
     inline constexpr wchar_t WindowColor[] = L"appearance.windowColor";
     inline constexpr wchar_t AlwaysOnTop[] = L"appearance.alwaysOnTop";
+
+    // One switch per command a script or MCP client may run is named by
+    // assist::PermissionSettingId, like "scripts.allow.edit.undo" and "mcp.allow.layout.inspect".
 
     // The commands the Settings window changes settings with.
     inline constexpr wchar_t SetCommand[] = L"settings.set";

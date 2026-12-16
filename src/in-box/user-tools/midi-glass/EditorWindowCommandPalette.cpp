@@ -7,7 +7,7 @@
 
 // The command palette: type part of a command's name and run it. It's hidden until Window >
 // Command palette or its keys open it, and lists every command in GlassCommands.cpp except
-// itself. Help > About is here too.
+// itself. Help > About is in EditorWindowAbout.cpp.
 
 #include "pch.h"
 #include "EditorWindow.xaml.h"
@@ -91,43 +91,5 @@ namespace winrt::midiglass::implementation
                 });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open the command palette.")
-    }
-
-    winrt::fire_and_forget EditorWindow::ShowAboutAsync()
-    {
-        auto strong = get_strong();
-
-        try
-        {
-            // One dialog at a time: a second ContentDialog on the same window fails to open.
-            if (m_closing || m_openDialog != nullptr || Content() == nullptr)
-            {
-                co_return;
-            }
-
-            controls::TextBlock text{};
-            text.Text(resources::GetString(L"AboutBody"));
-            text.TextWrapping(xaml::TextWrapping::Wrap);
-            text.MaxWidth(480.0);
-            text.IsTextSelectionEnabled(true);
-            xaml::Automation::AutomationProperties::SetAutomationId(text, L"AboutText");
-
-            controls::ContentDialog dialog{};
-            ShowOnAskingRoot(dialog);
-            dialog.Title(box_value(resources::GetString(L"AboutTitle")));
-            dialog.Content(text);
-            dialog.CloseButtonText(resources::GetString(L"DialogClose"));
-            dialog.DefaultButton(controls::ContentDialogButton::Close);
-            xaml::Automation::AutomationProperties::SetAutomationId(dialog, L"AboutDialog");
-
-            m_openDialog = dialog.ShowAsync();
-            co_await m_openDialog;
-            m_openDialog = nullptr;
-        }
-        catch (...)
-        {
-            m_openDialog = nullptr;
-            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show information about the app.");
-        }
     }
 }

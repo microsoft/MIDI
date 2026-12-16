@@ -121,6 +121,7 @@ namespace winrt::midiglass::implementation
             else if (paneId == ::midiglass::MonitorPaneId) { key = L"PaneMonitorTitle"; }
             else if (paneId == ::midiglass::LayoutSettingsPaneId) { key = L"PaneLayoutSettingsTitle"; }
             else if (paneId == ::midiglass::SequencePaneId) { key = L"PaneSequenceTitle"; }
+            else if (paneId == ::midiglass::ScriptPaneId) { key = L"PaneScriptTitle"; }
 
             return std::wstring{ resources::GetString(key) };
         }
@@ -447,6 +448,7 @@ namespace winrt::midiglass::implementation
         else if (paneId == ::midiglass::MonitorPaneId) { content = MonitorPanePanel(); }
         else if (paneId == ::midiglass::LayoutSettingsPaneId) { content = LayoutSettingsPanel(); }
         else if (paneId == ::midiglass::SequencePaneId) { content = SequencePaneContent(); }
+        else if (paneId == ::midiglass::ScriptPaneId) { content = MakeScriptPane(); }
 
         THROW_HR_IF_NULL(E_INVALIDARG, content);
 

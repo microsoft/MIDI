@@ -300,7 +300,7 @@ $ToolsFolderPayloads = @(
 # the app on a customer's PC. Glass draws its surface controls with the templates in
 # Themes\Generic.xbf, which ships inside midiglass.pri.
 $AppRequiredFiles = @{
-    'midiglass' = @('Microsoft.Graphics.Canvas.dll', 'Themes\Generic.xbf')
+    'midiglass' = @('Microsoft.Graphics.Canvas.dll', 'Themes\Generic.xbf', 'MidiAppMcpBridge.exe')
     'midipatchbay' = @('MidiAppMcpBridge.exe')
     'midisequencer' = @('Microsoft.Graphics.Canvas.dll', 'MidiAppMcpBridge.exe')
     # The WER crash handler the other tools register. It opens the Troubleshooter from the folder

@@ -18,8 +18,10 @@
 #include "SurfaceRenderer.h"
 #include "DeckBrush.h"
 #include "InputRouter.h"
+#include "GlassAutomation.h"
 #include "GlassCommands.h"
 #include "GlassDocking.h"
+#include "CommandScript.h"
 
 #include <map>
 
@@ -91,6 +93,24 @@ namespace winrt::midiglass::implementation
         // The keyboard shortcuts changed in Settings. A file that can't be read leaves the keys
         // as they were.
         void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
+
+        // ---- for scripts and MCP clients, in EditorWindowAutomation.cpp ----
+
+        commandkit::CommandRegistry& Commands() noexcept { return m_commands; }
+        bool IsClosing() const noexcept { return m_closing; }
+
+        // The layout's id while the app runs, as layouts.list gives it. Empty while the editor
+        // isn't ready or is closing. Never a file path.
+        std::wstring AutomationTarget() noexcept;
+        ::midiglass::assist::WindowActivity AutomationActivity() noexcept;
+        ::midiglass::assist::LayoutInspection InspectLayout() noexcept;
+
+        // Where to ask the customer about a new MCP client, and in which theme.
+        xaml::XamlRoot AutomationDialogRoot() noexcept;
+        xaml::ElementTheme AutomationDialogTheme() noexcept;
+
+        // Shows the editor, restoring it when it's minimized.
+        void BringForward() noexcept;
 
         void OnLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnCloseLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
@@ -986,6 +1006,27 @@ namespace winrt::midiglass::implementation
         int m_commandOverridesToken{ 0 };
         std::function<void()> m_refreshMenuBar{};
         controls::MenuBar m_menuBar{ nullptr };
+
+        // ---- the script pane, in EditorWindowScript.cpp ----
+
+        xaml::FrameworkElement MakeScriptPane();
+        void OpenScriptPane() noexcept;
+        winrt::fire_and_forget RunScript();
+        void StopScript() noexcept;
+        void RefreshScriptPane() noexcept;
+
+        // The script pane's parts. Made once and kept, so what was typed stays when the pane is
+        // closed and opened again.
+        controls::Grid m_scriptPane{ nullptr };
+        controls::TextBox m_scriptSourceBox{ nullptr };
+        controls::TextBox m_scriptOutputBox{ nullptr };
+        controls::CheckBox m_scriptEditChoice{ nullptr };
+        controls::Button m_scriptStartButton{ nullptr };
+        controls::Button m_scriptStopButton{ nullptr };
+
+        // The script that's running, if any. After m_commands, so it goes first: it runs them.
+        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
+        std::wstring m_scriptTranscript{};
 
         // ---- docking (EditorWindowDocking.cpp, EditorWindowDockingHosts.cpp) ----
 

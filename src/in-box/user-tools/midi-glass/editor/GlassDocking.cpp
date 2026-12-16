@@ -134,7 +134,7 @@ namespace midiglass
 
     std::vector<docking::PaneId> GlassEditorPaneIds()
     {
-        return { LayoutSettingsPaneId, SequencePaneId };
+        return { LayoutSettingsPaneId, SequencePaneId, ScriptPaneId };
     }
 
     _Use_decl_annotations_
@@ -174,7 +174,8 @@ namespace midiglass
     bool PlaceGlassPane(docking::Layout& layout, docking::PaneId const& pane)
     {
         if (pane != AddPaneId && pane != OutlinePaneId && pane != PagePaneId &&
-            pane != InspectorPaneId && pane != MonitorPaneId && pane != LayoutSettingsPaneId && pane != SequencePaneId)
+            pane != InspectorPaneId && pane != MonitorPaneId && pane != LayoutSettingsPaneId && pane != SequencePaneId &&
+            pane != ScriptPaneId)
         {
             throw std::invalid_argument("A MIDI Glass editor pane ID is required.");
         }
@@ -211,6 +212,13 @@ namespace midiglass
         {
             // A tab beside the page, where the screen it replaces used to cover the editor.
             if (IsOpenAndShowing(layout, PagePaneId)) { return layout.OpenBeside(pane, PagePaneId, docking::Side::Center); }
+            return OpenAtMainEdge(layout, pane, docking::Side::Right);
+        }
+
+        if (pane == ScriptPaneId)
+        {
+            // A tab beside the details, so the page stays in view while the script changes it.
+            if (IsOpenAndShowing(layout, InspectorPaneId)) { return layout.OpenBeside(pane, InspectorPaneId, docking::Side::Center); }
             return OpenAtMainEdge(layout, pane, docking::Side::Right);
         }
 

@@ -28,6 +28,9 @@ namespace winrt::midiglass::implementation
         // A setting changed in the Settings window: the library shows it.
         void ApplySettingChange(_In_ std::wstring const& id) noexcept;
 
+        // Reads the layouts folder again, after a layout was made somewhere other than here.
+        void RefreshLibraryNow() noexcept;
+
         void OnRootLoaded(
             foundation::IInspectable const& sender,
             xaml::RoutedEventArgs const& args);

@@ -111,6 +111,8 @@ namespace midiglass::commands
 
                 // Tools
                 { GLASS_COMMAND(L"tools.try", L"Try", L"Tools"), .Defaults = { Key(KeyEnter, Ctrl) }, .Toggle = true },
+                { GLASS_COMMAND(L"script.run", L"RunScript", L"Tools") },
+                { GLASS_COMMAND(L"script.stop", L"StopScript", L"Tools") },
 
                 // Window
                 { GLASS_COMMAND(L"app.commandPalette", L"CommandPalette", L"Window"), .Defaults = { Key('P', Ctrl | Shift) } },
