@@ -33,21 +33,38 @@ For each track, the engine keeps a small ring of **stretches**. A stretch is one
 - the clip's unwrapped start, so the pass can be worked out;
 - the live transpose, live chord and Fill state in force;
 - the Freeze pin, if there was one;
+- the ticket of the song it was rendered from (see "Names as numbers");
+- the run it belongs to: a number that goes up each time playback starts or jumps;
 - a sequence number that only goes up.
 
 The engine adds a stretch whenever any of these change: a launch, a loop pass, a transpose or chord change, Fill turning on or off at its quantized tick, or a Freeze pin. That covers changes from a MIDI keyboard too, because the engine writes the stretch from the values it renders with.
+
+### Where the playhead is
+
+The playhead is the engine's tick at the current time (`TickAtTimestamp`). The engine already sends each device's messages early by that device's lead, so this tick is what the listener hears from every device at once. The screen doesn't need to do any math per device.
+
+### Starting, stopping and jumping
+
+Some stretches are rendered but never heard, because playback stopped or jumped before the playhead got to them. The screen must never show one of those.
+
+- **Stop** empties every ring. The previews go back to the stopped behavior.
+- **A start, or a jump while playing,** begins a new run. A jump starts the unwrapped tick count again, so a stretch from the old run can have the same ticks as one from the new run. The screen ignores any stretch from an older run.
+- Between a jump and the moment the new run starts sounding, no stretch of the new run is under the playhead yet. The editor keeps what it's showing until one is.
 
 The ring has a fixed size, set once per song (for example, 32 stretches per track). It only needs to reach back as far as the playhead can trail the render point: the look-ahead plus the longest device lead, with room to spare. If the stretch under the playhead has already been overwritten, the answer is "not available", never a guess.
 
 ### Writing without slowing playback
 
 - The engine writes the ring during its sweep, with no memory allocation and no extra lock. Each entry is plain numbers.
-- Each track's ring uses a sequence lock. The writer bumps a counter before and after it writes. A reader copies the entry and checks that the counter didn't change. A reader that loses three times in a row gets "not available" for that frame.
+- Each track's ring uses a sequence lock. The writer bumps a counter before and after it writes. The counter and the entry's words are atomic values, so a copy that races the writer is caught and thrown away, never used.
+- A reader tries once per frame. If it loses the race, it keeps the last good copy it read and tries again at the next frame. A reader never spins, so it can never hold up the sweep, and the preview doesn't flicker to "not available" because of a race.
 - The screen never takes the engine's playback lock to read the ring. The December 13 investigation found the screen could stall the sweep by waiting on that lock.
 
 ### Names as numbers
 
-Clip and placement IDs are strings, and copying strings would allocate. When the screen hands the engine a new song (`SetSequence`), it also builds a table that gives each clip and placement a number. The engine stores those numbers. The screen keeps the exact song copy and table it handed over, with a ticket number, so it can turn the numbers back into IDs. If the ticket in the ring doesn't match the screen's latest ticket, the answer is "not available".
+Clip and placement IDs are strings, and copying strings would allocate. When the screen hands the engine a new song (`SetSequence`), it also builds a table that gives each clip and placement a number. The engine stores those numbers. The screen keeps the exact song copy and table it handed over, with a ticket number, so it can turn the numbers back into IDs.
+
+A song handed over while playing doesn't change what's already been rendered. Stretches from the old song are still heard for up to the look-ahead plus the longest device lead. So the screen keeps the previous song copy and table as well as the latest one, and looks each stretch up by its own ticket. It drops the previous one once no ring holds a stretch with its ticket. A stretch whose ticket matches neither gives "not available".
 
 ### Asking for a preview
 
@@ -77,14 +94,21 @@ Engine tests with a fake clock:
 - Fill's quantized tick passes while a preview worker runs. The result is rejected and asked for again.
 - A Freeze pin, and pass numbers after a thaw.
 - A ring that's too small reports "not available" instead of a wrong stretch.
-- The sequence lock under a writer that never stops: no torn copy is ever accepted.
+- A jump while playing: no stretch from before the jump is used after it, even where the ticks match.
+- Stop: every ring is empty, and the previews go back to the stopped behavior.
+- A new song handed over while playing: stretches from the old song still give the right clip until the playhead passes them.
+- The sequence lock under a writer that never stops: no torn copy is ever accepted, and a reader that loses keeps its last good copy.
 - The writer doesn't allocate (counted in a test).
 
 UI checks need Pete's approval before any run.
 
 ## Cost
 
-About 64 bytes per stretch, so about 2 KB per track for 32 stretches. One write per context change, not per message. The screen reads at most once per frame for each open editor.
+About 80 bytes per stretch, so about 2.5 KB per track for 32 stretches. One write per context change, not per message. The screen reads at most once per frame for each open editor.
+
+## Considered and not chosen
+
+The screen could keep working everything out from the song, as it does while stopped. The engine would send it only the live changes (transpose, chords, Fill, Freeze and launches), each stamped with its tick, and the screen would apply each one once the playhead reaches that tick. That needs fewer engine changes. But the screen would have to repeat the engine's rules for hand-overs, loop passes and Freeze, and the two copies of those rules could drift apart. The ring keeps the engine as the only source of truth.
 
 ## Decisions for Pete
 
