@@ -83,7 +83,7 @@ The proposal had the screen build a table of numbers for each song it handed ove
 
 The proposal had a background worker make each preview and check the stretch again before showing it. The previews are quick to work out, so they're made on the screen's own thread from the copy, as they are while stopped, and there's nothing to check again.
 
-Generators that listen to input, or play the keys held, show **Input unavailable** while playing, and draw no notes. The notes they'll play depend on what a person plays next.
+Generators that listen to input, or play the keys held, show **Input unavailable** while playing, and draw no notes. The notes they'll play depend on what a person plays next. The pass roll says it as its caption. The velocity drawing says it under its band. The Learn circle lights no walk, and the caption under it says why. They all go back to normal when playback stops.
 
 ### One copy of the rules
 
@@ -104,11 +104,27 @@ Nothing changes. The editors keep today's behavior: the selected placement, and 
 - **BL05, notes clips:** the outlines of the notes as played follow the same context.
 - **BL06, generator drawings:** draw the heard pass with the stretch's context. A frozen generator draws the pass it's pinned to, from the stretch. When more than four generators were frozen in one piece, the editor asks the engine for the pin instead. **Fill** draws once the stretch says it's on, which is once its quantized tick is heard.
 
+### What the launcher shows
+
+The launcher, the track headers, and the clip editor's playhead and pass caption switch to a newly launched clip when it's heard, not when it's rendered. Before, they switched up to the look-ahead plus the device lead early.
+
+This doesn't use the heard record. The record stores a hash of the clip, not its ID or its slot, and it can say "not yet". Instead, the engine's launch record keeps what the track played before its last switch, and where that switch is. Until the switch is heard, the launch state (`LaunchState`, `PlaybackEngineLaunchHeard.cpp`) shows the clip before it, with the new one still pending at the switch's tick. Progress and Pass follow the clip that's heard. The screen already reads the launch state once a frame, so this adds no new wait, and keeping the old clip costs no memory allocation.
+
+Each view also says what's been rendered (`Rendered`). Some things act on what playback will do, not on what's heard, so they keep reading that and behave exactly as before:
+
+- A second click on the playing clip in the launcher stops it.
+- Freeze pins the clip the track plays.
+- Stopping at the end of the song, and a setlist's next song, wait while a launched clip plays.
+- A control surface's slot lights.
+
+What playback does at a launch is unchanged.
+
 ## Tests
 
 The heard record tests (`HeardRecordTests`) use a fake clock and the engine's test output:
 
 - A hands over to B inside the look-ahead. The ring still says A under the playhead until the playhead reaches B.
+- The launcher shows A, with B pending, until B is heard, and then B. A launched clip's Progress and Pass follow the clip that's heard.
 - A launched clip goes round the loop, and its pass number keeps counting on both sides.
 - A transpose from MIDI input while playing starts a new stretch where it's first heard.
 - Fill's stretch starts on its quantized tick.
@@ -131,10 +147,9 @@ About 200 bytes per stretch, so about 7 KB per track for 32 stretches. One write
 ## Known limits
 
 - **Repeat** and **Half time** aren't in the record, so the previews don't show them.
-- The editor's playhead and pass caption still come from the launch state, which switches when a launch is rendered, not when it's heard. For up to the look-ahead and the device lead around a launch, they can be a pass apart from the previews.
+- When a second launch is rendered before the first one is heard, the launcher goes straight from the first clip to the third. The clip between them plays for less than the look-ahead and isn't shown.
 - A clip that doesn't follow the key has no **As played** row or played outlines, even on a track that moves with live transpose.
 - While Sequencer follows an outside clock, the times in the record are close, not exact.
-- While playing, a generator that listens or plays the keys held also draws no notes in its velocity and learn views.
 
 ## Considered and not chosen
 
@@ -147,3 +162,8 @@ Pete decided these on December 16, 2026:
 1. Build it this way.
 2. The ring holds a fixed 32 stretches per track.
 3. While playing, a generator that listens to input or follows held keys shows **Input unavailable**.
+
+He then asked for two more, built the same day:
+
+4. The launcher and the editor's playhead switch to a newly launched clip when it's heard, not when it's rendered.
+5. A listening generator's velocity and Learn views say **Input unavailable** while playing, instead of going blank.
