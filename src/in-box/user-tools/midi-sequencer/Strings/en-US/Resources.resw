@@ -63,6 +63,9 @@
   <data name="AppDisplayName" xml:space="preserve">
     <value>Windows MIDI Sequencer</value>
   </data>
+  <data name="McpConsentIntro" xml:space="preserve">
+    <value>This client wants to read the open document in Windows MIDI Sequencer and run its available undoable edits. Approval is saved for this reported identity. You can revoke it in Settings. Commands that open dialogs or don't have verified Undo support are not allowed.</value>
+  </data>
   <data name="WindowTitleFormat" xml:space="preserve">
     <value>{0} — Windows MIDI Sequencer</value>
     <comment>{0} is the sequence's name.</comment>

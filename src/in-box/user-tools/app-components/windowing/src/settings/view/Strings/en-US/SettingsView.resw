@@ -142,7 +142,6 @@
   <data name="McpReadFailed" xml:space="preserve"><value>Couldn't read MCP access settings. Close this page and try again.</value></data>
   <data name="McpChangeFailed" xml:space="preserve"><value>Couldn't save the MCP access change. Check the switch and saved approvals before trying again.</value></data>
   <data name="McpConsentTitle" xml:space="preserve"><value>Allow MCP access?</value></data>
-  <data name="McpConsentIntro" xml:space="preserve"><value>This client wants to read the open document in {0} and run its available undoable edits. Approval is saved for this reported identity. You can revoke it in Settings. Commands that open dialogs or don't have verified Undo support are not allowed.</value></data>
   <data name="McpAllow" xml:space="preserve"><value>Allow this client</value></data>
   <data name="McpDeny" xml:space="preserve"><value>Deny</value></data>
 </root>

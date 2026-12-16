@@ -538,7 +538,7 @@ namespace midipatchbay
                         auto const root = self->m_callbacks.promptRoot ? self->m_callbacks.promptRoot() : xaml::XamlRoot{ nullptr };
                         THROW_HR_IF(E_UNEXPECTED, root == nullptr || !self->m_state->Consent->Pending(token));
 
-                        auto dialog = settingskit::ui::MakeMcpConsentDialog(client, Text(L"AppDisplayName"));
+                        auto dialog = settingskit::ui::MakeMcpConsentDialog(client, Text(L"McpConsentIntro"));
                         dialog.XamlRoot(root);
 
                         if (self->m_callbacks.promptTheme)

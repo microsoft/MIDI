@@ -63,6 +63,9 @@
   <data name="AppDisplayName" xml:space="preserve">
     <value>Windows MIDI Patchbay</value>
   </data>
+  <data name="McpConsentIntro" xml:space="preserve">
+    <value>This client wants to list your patches, open them, read them and run the edits you allow in Settings. It can also create new patches, but they won't route until you start them. Approval is saved for this reported identity. You can revoke it in Settings. Commands that open dialogs or don't have verified Undo support are not allowed.</value>
+  </data>
   <data name="RoutingSessionName" xml:space="preserve">
     <value>Windows MIDI Patchbay</value>
     <comment>The name other MIDI tools, such as MIDI Settings, show for the connections this app opens to route patches.</comment>
