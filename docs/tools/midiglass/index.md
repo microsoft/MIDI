@@ -16,7 +16,7 @@ Each design is called a **layout**. A layout can have several pages and send to 
 
 ## Quick start
 
-![The Windows MIDI Glass library, with numbered callouts on the New layout button, a layout card, a card's device status, the search and sort controls, the Ask an AI assistant, Open a file and More options buttons, the Appearance and settings button, and the status bar]({{ site.baseurl }}/assets/images/midiglass-quick-start.png)
+![The Windows MIDI Glass library, with numbered callouts on the New layout button, a layout card, a card's device status, the search and sort controls, the Ask an AI assistant, Open a file and More options buttons, the Settings button, and the status bar]({{ site.baseurl }}/assets/images/midiglass-quick-start.png)
 
 Windows MIDI Glass opens to the **library**, where all your layouts are.
 
@@ -44,14 +44,14 @@ To play an app on the same PC, such as a DAW, pick **Default App Loopback (A)** 
 
 ## The editor
 
-![The Windows MIDI Glass editor, with numbered callouts on the Add pane, a selected fader on the page, the inspector tabs, the Edit and Try switch, the toolbar, the Layout button, and the page tabs and Sending list under the page]({{ site.baseurl }}/assets/images/midiglass-editor.png)
+![The Windows MIDI Glass editor, with numbered callouts on the Add and Outline pane, a selected fader on the page, the inspector tabs, the Edit and Try switch, the toolbar, the menus and Undo and Redo in the title bar, and the page tabs and Sending list under the page]({{ site.baseurl }}/assets/images/midiglass-editor.png)
 
 1. **Add** lists every kind of control. Click one, then click the page where you want it. You can also drag one onto the page, or double-click one to drop it in the first open spot. **Outline**, next to **Add**, lists every control on the page.
 2. **The page.** Click a control to select it. Drag it to move it, or drag a corner or an edge to resize it. The arrow keys move it one pixel at a time. Hold Shift to move it one grid square at a time.
 3. **The inspector** changes the selected control. **Look** sets its color, style, size and label. **Sends** sets what it sends. **Listens** sets what it does when a device sends something back. **Behavior** sets how it moves and where it starts.
 4. **Edit and Try.** **Try** plays the page for real without leaving the editor. Ctrl+Enter switches between the two.
-5. **The toolbar** at the top of the page has **Snap** and the grid size, the align and arrange buttons, **Repeat**, **Group** and **Lock**. **Undo** and **Redo** are in the title bar, next to the menus.
-6. **Layout…** has the settings for the whole layout: its theme and colors, its pages and devices, the page size, a background picture or video, its name, and its keyboard order. **Save and run** is here too.
+5. **The toolbar** at the top of the page has **Snap** and the grid size, the align and arrange buttons, **Repeat**, **Group** and **Lock**.
+6. **The menus** are in the title bar, with **Undo** and **Redo** next to them. **Layout** has the settings for the whole layout: its theme and colors, its pages, the page size, a background picture or video, and its keyboard order. **File** has **Save and run**, **Sync to device** and **Rename**. **Devices** picks the devices the layout works with.
 7. **Under the page** are the page tabs. **+ Page** adds a page. **Sending** lists each message the layout sends while you try it.
 
 ### Moving the panes

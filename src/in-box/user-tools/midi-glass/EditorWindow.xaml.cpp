@@ -135,11 +135,7 @@ namespace winrt::midiglass::implementation
             UseNoteNames(PadStartNoteBox(), true);
             UseNoteNames(LowestNoteBox(), true);
 
-            auto const title = resources::FormatString(
-                L"EditorWindowTitleFormat", m_editor.Document().Name);
-
-            Title(title);
-            AppTitleTextBlock().Text(title);
+            UpdateTitle();
 
             if (auto const icon = midiapp::WindowChrome::LoadIconImageSource(IDI_APPICON, 32))
             {

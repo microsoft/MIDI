@@ -986,6 +986,9 @@ namespace winrt::midiglass::implementation
         bool CommandChecked(_In_ std::wstring const& id) noexcept;
         winrt::hstring ShortcutText(_In_ std::wstring const& id) noexcept;
         void RefreshCommandText() noexcept;
+
+        // The layout's name in the title bar, the taskbar and Alt+Tab.
+        void UpdateTitle() noexcept;
         void ShowCommandPalette() noexcept;
         void OpenLayoutSettingsAt(_In_ std::wstring const& pane);
         std::wstring ArrangeCommandFor(_In_ std::wstring const& tag) const;

@@ -731,11 +731,7 @@ namespace winrt::midiglass::implementation
                 // The file keeps the name it was created with. Renaming the file as well would
                 // break a shortcut, a snippet reference or anything else pointing at it, and the
                 // library shows the name from inside the file anyway.
-                auto const title = resources::FormatString(
-                    L"EditorWindowTitleFormat", m_editor.Document().Name);
-
-                Title(title);
-                AppTitleTextBlock().Text(title);
+                UpdateTitle();
 
                 RefreshInspector();
                 MarkChanged();

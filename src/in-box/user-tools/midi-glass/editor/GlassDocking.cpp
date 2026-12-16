@@ -19,7 +19,7 @@ namespace midiglass
     namespace
     {
         // The sizes the editor's panes had before they could be moved, in DIPs.
-        constexpr int32_t DefaultLeftWidth = 240;
+        constexpr int32_t DefaultLeftWidth = 300;
         constexpr int32_t DefaultInspectorWidth = 300;
         constexpr int32_t DefaultMonitorHeight = 104;
 
@@ -36,7 +36,7 @@ namespace midiglass
         constexpr int32_t MinimumSideWidth = 150;
 
         // The Add and Outline tabs and the group's buttons all fit across the top at this width.
-        constexpr int32_t MinimumLeftWidth = 240;
+        constexpr int32_t MinimumLeftWidth = 300;
         constexpr int32_t MaximumSideWidth = 520;
         constexpr int32_t MinimumMonitorHeight = 28;
         constexpr int32_t MaximumMonitorHeight = 420;

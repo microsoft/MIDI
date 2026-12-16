@@ -89,18 +89,18 @@ void GlassDockingTests::TheDefaultLayoutLooksLikeTheOldWindow()
 
 void GlassDockingTests::TheDefaultLayoutKeepsTheSizesFromBefore()
 {
-    // A 240 pixel left pane, wide enough for both of its tabs, and the old 300 pixel inspector, in a 1500 pixel window.
+    // A 300 pixel left pane, wide enough for both of its tabs at 100% scaling, and the old 300 pixel inspector, in a 1500 pixel window.
     auto const standard = MakeDefaultGlassLayout(1500, 0, {});
-    VERIFY_IS_TRUE(Near(Share(MainRoot(standard), 0), 240.0 / 1500.0));
+    VERIFY_IS_TRUE(Near(Share(MainRoot(standard), 0), 300.0 / 1500.0));
     VERIFY_IS_TRUE(Near(Share(MainRoot(standard), 2), 300.0 / 1500.0));
 
     // Sizes somebody dragged to before the panes could move.
     GlassPaneSizes sizes{};
-    sizes.LeftWidth = 250;
+    sizes.LeftWidth = 320;
     sizes.InspectorWidth = 400;
     sizes.MonitorHeight = 200;
     auto kept = MakeDefaultGlassLayout(1500, 914, sizes);
-    VERIFY_IS_TRUE(Near(Share(MainRoot(kept), 0), 250.0 / 1500.0));
+    VERIFY_IS_TRUE(Near(Share(MainRoot(kept), 0), 320.0 / 1500.0));
     VERIFY_IS_TRUE(Near(Share(MainRoot(kept), 2), 400.0 / 1500.0));
 
     auto const* column = kept.Parent(kept.Find(PagePaneId)->group);
@@ -109,7 +109,7 @@ void GlassDockingTests::TheDefaultLayoutKeepsTheSizesFromBefore()
     // A size from a damaged setting can't hide a pane.
     sizes.LeftWidth = 5;
     auto const clamped = MakeDefaultGlassLayout(1500, 0, sizes);
-    VERIFY_IS_TRUE(Near(Share(MainRoot(clamped), 0), 240.0 / 1500.0));
+    VERIFY_IS_TRUE(Near(Share(MainRoot(clamped), 0), 300.0 / 1500.0));
 }
 
 void GlassDockingTests::EachPaneOpensWhereItBelongs()

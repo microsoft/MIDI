@@ -384,6 +384,9 @@ namespace winrt::midiglass::implementation
                 m_dockManager->Start(fallback);
             }
 
+            // The manager starts with the app's name in the title bar.
+            UpdateTitle();
+
             // A sequence pane kept from last time has nothing to show until a sequence is picked.
             if (IsDockedPaneOpen(::midiglass::SequencePaneId))
             {
@@ -750,6 +753,23 @@ namespace winrt::midiglass::implementation
             Close();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to close the editor.")
+    }
+
+    void EditorWindow::UpdateTitle() noexcept
+    {
+        try
+        {
+            auto const title = resources::FormatString(L"EditorWindowTitleFormat", m_editor.Document().Name);
+
+            Title(title);
+            AppTitleTextBlock().Text(title);
+
+            if (m_dockManager != nullptr && !m_closing)
+            {
+                m_dockManager->SetMainTitle(std::wstring{ title }, std::wstring{ title });
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the window title.")
     }
 
     xaml::XamlRoot EditorWindow::AskingRoot() noexcept
