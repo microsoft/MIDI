@@ -325,6 +325,12 @@ namespace winrt::midipatchbay::implementation
             if (!m_scriptRun->Error().empty())
             {
                 m_scriptTranscript.append(L"\n").append(m_scriptRun->Error());
+
+                // The library's code for a midi.run without yield in front of it.
+                if (std::wstring_view{ m_scriptRun->Error() }.find(L"expectedYield") != std::wstring_view::npos)
+                {
+                    m_scriptTranscript.append(L"\n").append(resources::GetString(L"ScriptNeedsYield"));
+                }
             }
         }
         catch (...)
