@@ -186,6 +186,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\ThirdPartyNotices.h" />
     <ClInclude Include="LiveControls.h" />
     <ClInclude Include="GeneratorControls.h" />
+    <ClInclude Include="HeardRecord.h" />
     <ClInclude Include="PerformanceRecorder.h" />
     <ClInclude Include="PerformanceEffects.h" />
     <ClInclude Include="DeviceMasterVolume.h" />
@@ -818,6 +819,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineFreeze.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineHeard.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="HeardRecord.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PerformanceRecorder.cpp">

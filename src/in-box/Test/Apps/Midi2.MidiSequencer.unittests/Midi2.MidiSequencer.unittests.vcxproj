@@ -124,6 +124,8 @@
     <ClInclude Include="GeneratorTests.h" />
     <ClInclude Include="RemoteControlTests.h" />
     <ClInclude Include="LiveTransposeTests.h" />
+    <ClInclude Include="HeardRecordTests.h" />
+    <ClInclude Include="CountedAllocations.h" />
     <ClInclude Include="TransposeSourceTests.h" />
     <ClInclude Include="LiveChordsTests.h" />
     <ClInclude Include="KeepPlayedNotesTests.h" />
@@ -318,6 +320,8 @@
     <ClCompile Include="GeneratorTests.cpp" />
     <ClCompile Include="RemoteControlTests.cpp" />
     <ClCompile Include="LiveTransposeTests.cpp" />
+    <ClCompile Include="HeardRecordTests.cpp" />
+    <ClCompile Include="CountedAllocations.cpp" />
     <ClCompile Include="TransposeSourceTests.cpp" />
     <ClCompile Include="LiveChordsTests.cpp" />
     <ClCompile Include="KeepPlayedNotesTests.cpp" />
@@ -501,6 +505,8 @@
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ThirdPartyNotices.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineSceneThen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineFreeze.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineHeard.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\HeardRecord.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineEffects.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveTempo.cpp" />

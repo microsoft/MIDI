@@ -22,6 +22,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "HeardRecord.h"
 #include "LiveControls.h"
 #include "SequenceModel.h"
 
@@ -77,7 +78,12 @@ namespace midisequencer
         bool Empty() const noexcept { return m_frozen.empty(); }
         void Clear() noexcept { m_frozen.clear(); }
 
+        // While pins is set, each frozen clip PassToPlay answers for goes in it, with its pass, so
+        // the engine can write down what one render played (HeardRecord.h). Nothing allocates.
+        void CapturePins(_In_opt_ HeardPins* pins) noexcept { m_pins = pins; }
+
     private:
         std::unordered_map<std::wstring, std::optional<uint64_t>> m_frozen{};
+        HeardPins* m_pins{ nullptr };
     };
 }

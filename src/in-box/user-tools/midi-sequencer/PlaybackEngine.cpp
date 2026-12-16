@@ -151,6 +151,7 @@ namespace midisequencer
             }
 
             m_sequence = std::move(sequence);
+            UpdateHeardBookLocked();
             ++m_editCount;
             RebuildTempoLocked();
 
@@ -186,6 +187,7 @@ namespace midisequencer
         }
 
         m_sequence = std::move(sequence);
+        UpdateHeardBookLocked();
         RebuildTempoLocked();
         PlanSceneThenLocked();
     }
@@ -554,6 +556,10 @@ namespace midisequencer
 
         // A start inside the loop's end plays on; the loop applies only from inside it.
         m_renderedUntil.clear();
+
+        // The previews forget what was heard before: unwrapped ticks start again from here.
+        m_heardRun.fetch_add(1, std::memory_order_release);
+
         m_metronomeUntil = m_segment.StartTick;
         m_clockUntil = m_segment.StartTick;
         m_tempoSent = std::numeric_limits<double>::quiet_NaN();
@@ -766,6 +772,9 @@ namespace midisequencer
         }
 
         m_playing = false;
+
+        // The previews go back to what they show while stopped.
+        m_heardRun.fetch_add(1, std::memory_order_release);
 
         auto const now = m_clock.Now();
         auto const again = now + (static_cast<uint64_t>(m_settings.LookAheadMicroseconds) + 10000) * m_clock.TicksPerSecond / 1000000;
@@ -987,6 +996,7 @@ namespace midisequencer
         }
 
         auto& state = m_launch[track.Id];
+        auto* const heard = HeardRingLocked(track.Id);
 
         RenderOptions options{};
         options.Midi2 = info.SpeaksMidi2;
@@ -1069,7 +1079,14 @@ namespace midisequencer
                     options.NoTransposeKey = m_transposeSettings.NoTransposeKey;
                     options.Fill = effects && FillAt(piece);
                     SetLiveChordOptions(piece, options);
+
+                    // What frozen generators play in this piece goes in the heard record with it.
+                    m_heardPins = HeardPins{};
+                    m_frozen.CapturePins(&m_heardPins);
                     RenderEffect(track, state, piece, pieceEnd, options, messages);
+                    m_frozen.CapturePins(nullptr);
+                    WriteHeardLocked(heard, state, piece, pieceEnd, transposes, options);
+
                     startValues = false;
                     piece = pieceEnd;
 

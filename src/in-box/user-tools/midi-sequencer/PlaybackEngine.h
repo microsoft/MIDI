@@ -48,6 +48,7 @@
 #include "PerformanceRecorder.h"
 #include "SceneThen.h"
 #include "GeneratorControls.h"
+#include "HeardRecord.h"
 #include "PerformanceEffects.h"
 
 #include "ClockFollower.h"
@@ -471,6 +472,13 @@ namespace midisequencer
 
         void ThawAllGenerators();
 
+        // What a track's listener hears at a clock timestamp, or now when it's 0, for the clip
+        // editor's previews while playing (HeardRecord.h, PlaybackEngineHeard.cpp): the clip, the
+        // live transpose, the chord from the keyboard, Fill and the frozen passes it was rendered
+        // with. Only stretches since the last start, jump or stop count. Never waits on playback.
+        // Any thread.
+        HeardLookup HeardAt(_In_ std::wstring const& trackId, _In_ uint64_t timestamp = 0) const noexcept;
+
         // Performance effects (design section 74, PlaybackEngineEffects.cpp): what the effect
         // buttons held now ask for. Repeat starts at the next slice on the grid and plays the last
         // slice each track with Effects on played, again and again; Half time starts at the next beat
@@ -839,6 +847,27 @@ namespace midisequencer
 
         // Generators frozen on a pass, which every render while playing is given.
         FrozenPasses m_frozen{};
+
+        // The heard record (PlaybackEngineHeard.cpp): a ring per track, by track ID, in a book
+        // made on the thread that hands over the song, and only when the tracks change, so the
+        // sweep never makes one. The sweep reads m_heardBook under m_lock. Readers take
+        // m_heardShared under m_heardShareLock, which the sweep never takes, and hold the book,
+        // so a ring can't go away under them. The run goes up at each start, jump and stop.
+        struct HeardBook
+        {
+            std::unordered_map<std::wstring, std::shared_ptr<HeardRing>> Rings{};
+        };
+
+        void UpdateHeardBookLocked() noexcept;
+        HeardRing* HeardRingLocked(_In_ std::wstring const& trackId) const noexcept;
+        void WriteHeardLocked(_In_opt_ HeardRing* ring, _In_ TrackLaunch const& state, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped,
+            _In_ bool transposes, _In_ RenderOptions const& options) noexcept;
+
+        std::shared_ptr<HeardBook const> m_heardBook{};
+        mutable std::mutex m_heardShareLock{};
+        std::shared_ptr<HeardBook const> m_heardShared{};
+        HeardPins m_heardPins{};
+        std::atomic<uint32_t> m_heardRun{ 0 };
 
         // Intensity, in percent.
         int32_t m_intensity{ 100 };
