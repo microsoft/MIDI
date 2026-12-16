@@ -1,6 +1,6 @@
 # Live previews while playing (BL05 and BL06): proposal
 
-**Status:** proposal, not built. Waiting for Pete's decision.
+**Status:** approved by Pete on December 16, 2026. Being built.
 
 ## What's built today
 
@@ -110,8 +110,10 @@ About 80 bytes per stretch, so about 2.5 KB per track for 32 stretches. One writ
 
 The screen could keep working everything out from the song, as it does while stopped. The engine would send it only the live changes (transpose, chords, Fill, Freeze and launches), each stamped with its tick, and the screen would apply each one once the playhead reaches that tick. That needs fewer engine changes. But the screen would have to repeat the engine's rules for hand-overs, loop passes and Freeze, and the two copies of those rules could drift apart. The ring keeps the engine as the only source of truth.
 
-## Decisions for Pete
+## Decisions
 
-1. Build it this way, or keep the previews to the stopped behavior.
-2. The ring size: 32 stretches per track, or work it out from the longest device lead.
-3. While playing, should a listening generator show **Input unavailable**, or its last pass?
+Pete decided these on December 16, 2026:
+
+1. Build it this way.
+2. The ring holds a fixed 32 stretches per track.
+3. While playing, a generator that listens to input or follows held keys shows **Input unavailable**.
