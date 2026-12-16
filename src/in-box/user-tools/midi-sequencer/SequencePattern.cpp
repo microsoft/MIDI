@@ -7,6 +7,7 @@
 
 #include "SequencePattern.h"
 #include "HarmonyFollow.h"
+#include "LivePreview.h"
 #include "SequenceHumanize.h"
 #include "SequencePatternDynamics.h"
 #include "SequencePatternEvents.h"
@@ -838,23 +839,31 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::vector<std::vector<uint8_t>> PlayedPatternSteps(Sequence const& song, Clip const& clip, Placement const& placement, uint64_t pass)
+    std::vector<std::vector<uint8_t>> PlayedPatternSteps(Sequence const& song, Clip const& clip, Placement const& placement, uint64_t pass,
+        LivePlayContext const* live)
     {
-        auto const span = PlacementDrawingPass(clip, placement, pass);
+        auto span = PlacementDrawingPass(clip, placement, pass);
+        if (live != nullptr && live->PassStart.has_value() && clip.Length > 0) { span = DrawingPass{ *live->PassStart, clip.Length }; }
         if (!span || !ClipFollowsKey(clip) || !clip.Pattern || clip.Pattern->Lanes.empty()) { return {}; }
 
+        // While playing, the pass as playback makes it (SequenceRender.cpp) and moves it.
+        LivePlayContext const asWritten{};
+        auto const& context = live != nullptr ? *live : asWritten;
+        auto const rules = LiveRulesFor(song, clip, span->Start, context.Harmony);
+
         std::vector<std::vector<uint8_t>> numbers(LaneStepCount(*clip.Pattern, clip.Pattern->Lanes.front()));
-        std::function<Note(Note const&)> const prepare = [&](Note const& note) { return AsPlayed(song, clip, note, note.Tick); };
+        std::function<Note(Note const&)> const prepare = [&](Note const& note) { return AsPlayed(song, clip, note, note.Tick, rules.Key); };
         HumanizeContext const human{ &song, nullptr, &prepare };
         auto const end = span->Start + span->Length;
         VisitPatternHits(clip, span->Start, end, pass, span->Start, end, true, [&](uint16_t step, Note const& note)
         {
             if (step < numbers.size())
             {
+                auto const number = LiveHeardNumber(song, rules, context, note.Number, note.Tick);
                 auto& pitches = numbers[step];
-                if (std::find(pitches.begin(), pitches.end(), note.Number) == pitches.end()) { pitches.push_back(note.Number); }
+                if (std::find(pitches.begin(), pitches.end(), number) == pitches.end()) { pitches.push_back(number); }
             }
-        }, &human, nullptr, false);
+        }, &human, nullptr, context.Fill);
         return numbers;
     }
 

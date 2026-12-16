@@ -9,6 +9,7 @@
 #include "GeneratorControls.h"
 #include "Harmony.h"
 #include "HarmonyFollow.h"
+#include "LivePreview.h"
 #include "Lyrics.h"
 #include "LyricStreams.h"
 #include "SequenceArpeggiator.h"
@@ -272,37 +273,29 @@ namespace midisequencer
             // Where a tick is in the song, for the Key and chords row (HarmonyFollow.h).
             auto const songTick = [&options](int64_t tick) { return options.SongTick != nullptr ? (*options.SongTick)(tick) : tick; };
 
-            // Whether this clip plays anything differently for the row, so the rest skip the work.
-            auto const follows = ClipFollowsKey(clip) || (generated && clip.Generator->ChordTones);
-
             // Live transpose (design section 66): a generator that reads the row reads it moved by
             // the shift and voices from that, so its notes aren't moved again. Everything else is
             // made as written and moved by the engine. A chord from the keyboard (section 69)
-            // replaces the row's chord for every track, moved or not.
+            // replaces the row's chord for every track, moved or not. The rules are in
+            // LivePreview.h, which the clip editor's previews use too.
             LiveHarmony live{};
+            live.Shift = options.HarmonyShift;
             live.Chord = options.LiveChord;
             live.ChordStart = options.LiveChordStart;
             live.ChordsEndBy = options.ChordsEndBy;
             live.ShiftInScaleSteps = options.HarmonyShiftInScaleSteps;
             live.NoTransposeKey = options.NoTransposeKey;
 
-            // By scale steps (section 70), the key stays where it is, so a generator that reads
-            // only the key makes its notes in it and the engine moves them by steps.
-            auto const readsKey = generated && GeneratorReadsSongKey(sequence, clip, songTick(passStart), live);
-            auto const keyShifted = readsKey && !options.HarmonyShiftInScaleSteps;
-            auto keyLive = live;
-            keyLive.Shift = keyShifted ? options.HarmonyShift : 0;
+            auto const rules = LiveRulesFor(sequence, clip, songTick(passStart), live);
 
-            // The arpeggiator, the Strum and Block chords: keys held are played as they're played,
-            // and chords from the row are read moved. Only another track's notes are moved after.
-            auto chordsLive = live;
-            chordsLive.Shift = generated && clip.Generator->ArpSource != ArpeggiatorSource::Track ? options.HarmonyShift : 0;
-            auto const skipsMove = generated && (clip.Generator->Type == GeneratorType::Arpeggiator || clip.Generator->Type == GeneratorType::Strum ||
-                clip.Generator->Type == GeneratorType::BlockChords) ? clip.Generator->ArpSource != ArpeggiatorSource::Track : keyShifted;
+            // Whether this clip plays anything differently for the row, so the rest skip the work.
+            auto const follows = rules.Follows;
+            auto const& keyLive = rules.Key;
+            auto const& chordsLive = rules.Chords;
+            auto const skipsMove = rules.SkipsMove;
 
             // Notes made from the row's chords end where a new chord from the keyboard starts.
-            auto const readsChords = generated && clip.Generator->ArpSource == ArpeggiatorSource::Chords && (clip.Generator->Type == GeneratorType::Arpeggiator ||
-                clip.Generator->Type == GeneratorType::Strum || clip.Generator->Type == GeneratorType::BlockChords);
+            auto const readsChords = rules.ReadsChords;
 
             auto const markSkips = [&messages, skipsMove, readsChords](size_t first)
             {

@@ -8,6 +8,7 @@
 #include "PlaybackEngine.h"
 
 #include "Intensity.h"
+#include "LivePreview.h"
 #include "MessageTranslation.h"
 #include "MidiClipFile.h"
 #include "SequenceRender.h"
@@ -1544,16 +1545,11 @@ namespace midisequencer
         auto& started = sent->second;
 
         // By scale steps (design section 70), each note counts the steps in the scale where it plays.
-        auto const bySteps = transposes && amount != 0 && m_transposeSettings.Mode == TransposeMode::ScaleSteps && m_sequence != nullptr;
+        // The clip editor's previews move notes the same way (LivePreview.h).
+        auto const bySteps = m_transposeSettings.Mode == TransposeMode::ScaleSteps;
         auto const movedNumber = [&](uint8_t const number, int64_t const tick)
         {
-            if (!bySteps)
-            {
-                return TransposeNoteNumber(number, amount);
-            }
-
-            auto const scale = TransposeScaleAt(*m_sequence, tick);
-            return MoveNoteByScaleSteps(number, scale, TransposeStepsForAmount(scale, m_transposeSettings.NoTransposeKey, amount));
+            return LiveTransposedNumber(m_sequence.get(), number, tick, amount, bySteps, m_transposeSettings.NoTransposeKey);
         };
 
         // A note's end comes out of the same render as its start, so each end goes to the number

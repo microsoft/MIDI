@@ -8,6 +8,7 @@
 #include "HarmonyFollow.h"
 #include "Harmony.h"
 #include "GeneratorListen.h"
+#include "LivePreview.h"
 #include "LiveTranspose.h"
 #include "SequenceGenerator.h"
 #include "SequenceHumanize.h"
@@ -270,7 +271,7 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::vector<uint8_t> PlayedNumbers(Sequence const& sequence, Clip const& clip, int64_t passStart)
+    std::vector<uint8_t> PlayedNumbers(Sequence const& sequence, Clip const& clip, int64_t passStart, LivePlayContext const* live)
     {
         std::vector<uint8_t> numbers{};
 
@@ -281,9 +282,14 @@ namespace midisequencer
 
         numbers.reserve(clip.Notes.size());
 
+        // Playback moves a notes clip into the key as written, then moves it for live transpose.
+        auto const start = live != nullptr && live->PassStart.has_value() ? *live->PassStart : passStart;
+        auto const rules = live != nullptr ? LiveRulesFor(sequence, clip, start, live->Harmony) : ClipLiveRules{};
+
         for (auto const& note : clip.Notes)
         {
-            numbers.push_back(AsPlayed(sequence, clip, note, passStart + note.Tick).Number);
+            auto const number = AsPlayed(sequence, clip, note, start + note.Tick).Number;
+            numbers.push_back(live != nullptr ? LiveHeardNumber(sequence, rules, *live, number, start + note.Tick) : number);
         }
 
         return numbers;
@@ -315,11 +321,17 @@ namespace midisequencer
 
     _Use_decl_annotations_
     std::vector<Note> GeneratorDrawingNotes(Sequence const& song, Clip const& clip, std::optional<Placement> const& placement,
-        uint64_t pass, uint64_t variation)
+        uint64_t pass, uint64_t variation, LivePlayContext const* live)
     {
         if (clip.Kind != ClipKind::Generator || !clip.Generator || clip.Length <= 0) { return {}; }
+        auto const launched = live != nullptr && live->PassStart.has_value();
         DrawingPass span{ 0, clip.Length };
-        if (placement)
+        if (launched)
+        {
+            // A launched clip's pass, where it is in the song while playing.
+            span.Start = *live->PassStart;
+        }
+        else if (placement)
         {
             auto const placed = PlacementDrawingPass(clip, *placement, pass);
             if (!placed) { return {}; }
@@ -332,18 +344,25 @@ namespace midisequencer
             span.Start = static_cast<int64_t>(pass) * clip.Length;
         }
 
-        auto const inKey = placement ? ClipInSongKey(song, clip, span.Start) : std::nullopt;
-        std::function<Note(Note const&)> const prepare = [&](Note const& note) { return AsPlayed(song, clip, note, note.Tick); };
+        // While playing, the pass as playback makes it (SequenceRender.cpp) and moves it.
+        auto const inSong = placement.has_value() || launched;
+        LivePlayContext const asWritten{};
+        auto const& context = live != nullptr ? *live : asWritten;
+        auto const rules = inSong ? LiveRulesFor(song, clip, span.Start, context.Harmony) : ClipLiveRules{};
+
+        auto const inKey = inSong ? ClipInSongKey(song, clip, span.Start, rules.Key) : std::nullopt;
+        std::function<Note(Note const&)> const prepare = [&](Note const& note) { return AsPlayed(song, clip, note, note.Tick, rules.Key); };
         HumanizeContext const human{ &song, nullptr, clip.Generator->ChordTones ? &prepare : nullptr };
         ListenContext const listen{ &song };
         std::vector<Note> notes;
         auto const end = span.Start + span.Length;
         ForEachGeneratorNote(inKey ? *inKey : clip, span.Start, end, variation, span.Start, end, true, [&](Note note)
         {
+            if (inSong) { note.Number = LiveHeardNumber(song, rules, context, note.Number, note.Tick); }
             note.Length = std::min(note.Length, end - note.Tick);
             note.Tick -= span.Start;
             notes.push_back(note);
-        }, &listen, placement ? &human : nullptr);
+        }, &listen, inSong ? &human : nullptr);
         return notes;
     }
 

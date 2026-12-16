@@ -187,6 +187,7 @@
     <ClInclude Include="LiveControls.h" />
     <ClInclude Include="GeneratorControls.h" />
     <ClInclude Include="HeardRecord.h" />
+    <ClInclude Include="LivePreview.h" />
     <ClInclude Include="PerformanceRecorder.h" />
     <ClInclude Include="PerformanceEffects.h" />
     <ClInclude Include="DeviceMasterVolume.h" />
@@ -825,6 +826,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="HeardRecord.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LivePreview.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PerformanceRecorder.cpp">
