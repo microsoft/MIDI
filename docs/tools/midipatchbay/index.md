@@ -47,7 +47,7 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 - **To resize a pane**, drag the bar between it and the patch.
 - **To move a pane**, drag its tab to another side of the window, or onto another pane to share its space.
 - **To tear a pane off**, drag its tab out of the window. It opens in a window of its own, which you can put on another screen. Drag its tab back to dock it again.
-- **To hide or show a pane**, use **View** > **Steps**, **Endpoints**, **Details**, or **Memories and tags**. You can also close a pane with the **X** on its tab. The patch pane can't be closed.
+- **To hide or show a pane**, use **Window** > **Steps**, **Endpoints**, **Details**, or **Memories and tags**. You can also close a pane with the **X** on its tab. The patch pane can't be closed.
 - **To put everything back**, select **Window** > **Reset pane layout**.
 - **To move between panes** with the keyboard, press **F6**. **Ctrl+Tab** lists every pane and window to pick from.
 
@@ -55,11 +55,11 @@ Windows MIDI Patchbay remembers where you put the panes. The next patch window y
 
 ### Menus and the command palette
 
-The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **View**, **Patch**, **Tools**, **Window**, and **Help**. **Patch** also has the items that add an endpoint or a loopback to the patch. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
+The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **Patch**, **Tools**, **Window**, and **Help**. **Patch** also has the items that add an endpoint or a loopback to the patch, and the zoom items. **Window** shows or hides each pane. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
 
 **Help** > **About Windows MIDI Patchbay** says what the app is and shows the notices for the third-party software it uses.
 
-If you'd rather type than hunt through menus, open the **command palette**. Select **View** > **Command palette**, or press **Ctrl+Shift+P**. Type part of a command's name, then pick it from the list. The palette is hidden until you open it.
+If you'd rather type than hunt through menus, open the **command palette**. Select **Window** > **Command palette**, or press **Ctrl+Shift+P**. Type part of a command's name, then pick it from the list. The palette is hidden until you open it.
 
 These keys work in the patch window. They don't work while you're typing in a box, so the box gets them instead. Cut, copy, paste, duplicate, remove and select everything act on the patch only while the patch pane has focus. In another pane, such as the endpoint list, those keys do that pane's usual job.
 

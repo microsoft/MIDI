@@ -6569,9 +6569,6 @@
   <data name="CommandGroupEdit" xml:space="preserve">
     <value>Edit</value>
   </data>
-  <data name="CommandGroupView" xml:space="preserve">
-    <value>View</value>
-  </data>
   <data name="CommandGroupPatch" xml:space="preserve">
     <value>Patch</value>
   </data>
@@ -6596,12 +6593,6 @@
   </data>
   <data name="MenuBarEditAccessKey" xml:space="preserve">
     <value>E</value>
-  </data>
-  <data name="MenuBarView" xml:space="preserve">
-    <value>View</value>
-  </data>
-  <data name="MenuBarViewAccessKey" xml:space="preserve">
-    <value>V</value>
   </data>
   <data name="MenuBarPatch" xml:space="preserve">
     <value>Patch</value>
