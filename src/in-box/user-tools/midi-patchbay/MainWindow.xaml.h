@@ -71,8 +71,6 @@ namespace winrt::midipatchbay::implementation
 
         void OnRootLoaded(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
-        void OnSavePatchClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnPatchMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnRoutingToggleClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnAutoStartToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnAutoStartBarCloseClick(_In_ controls::InfoBar const& sender, _In_ foundation::IInspectable const& args);
@@ -95,7 +93,6 @@ namespace winrt::midipatchbay::implementation
         void OnZoomApplyClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnZoomFlyoutOpening(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
         void OnZoomValueChanged(_In_ controls::NumberBox const& sender, _In_ controls::NumberBoxValueChangedEventArgs const& args);
-        void OnTestClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         // Checked and Unchecked rather than Click: a screen reader toggles the button through UI
         // Automation, which raises no Click.
         void OnLiveRoutingToggleChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -620,6 +617,10 @@ namespace winrt::midipatchbay::implementation
 
         void ShowEndpointPalette(_In_ xaml::FrameworkElement const& anchor) noexcept;
         void ShowTestMenu(_In_ xaml::FrameworkElement const& anchor) noexcept;
+
+        // A submenu for each endpoint on the patch that's connected now, with the tools that test it.
+        void AppendEndpointTestItems(
+            _In_ winrt::Windows::Foundation::Collections::IVector<controls::MenuFlyoutItemBase> const& items) noexcept;
         void ShowNodeMenu(_In_ std::wstring const& nodeId, _In_ foundation::Point const& position, _In_ bool includeEditItems) noexcept;
 
         // Without a point, the node goes in the middle of what is in view.

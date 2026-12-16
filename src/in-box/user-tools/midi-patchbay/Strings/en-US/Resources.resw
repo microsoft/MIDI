@@ -215,12 +215,6 @@
   </data>
 
   <!-- ========================================================== patch header -->
-  <data name="SavePatchButton.Content" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="PatchMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>More patch actions</value>
-  </data>
   <data name="ChipSaved" xml:space="preserve">
     <value>Saved</value>
   </data>
@@ -254,17 +248,8 @@
   <data name="MenuRouteThisPatch" xml:space="preserve">
     <value>Routing</value>
   </data>
-  <data name="MenuRenameAndSave" xml:space="preserve">
-    <value>Rename and save…</value>
-  </data>
   <data name="MenuDeletePatch" xml:space="preserve">
     <value>Delete patch…</value>
-  </data>
-  <data name="MenuWaitForSendComplete" xml:space="preserve">
-    <value>Wait for send complete</value>
-  </data>
-  <data name="MenuWaitForSendCompleteTip" xml:space="preserve">
-    <value>Windows MIDI Patchbay sends the next message only after the device's driver has taken the last one. This helps a slow device, or one with a small buffer, keep up. It applies to every connection in this patch.</value>
   </data>
 
   <!-- ============================================================== toolbar -->
@@ -276,9 +261,6 @@
   </data>
   <data name="AutoArrangeButton.Content" xml:space="preserve">
     <value>Auto arrange</value>
-  </data>
-  <data name="TestButton.Content" xml:space="preserve">
-    <value>Test</value>
   </data>
   <data name="LiveRoutingToggle.Content" xml:space="preserve">
     <value>Show live routing</value>
@@ -2305,9 +2287,6 @@
   </data>
   <data name="PaletteConnectedHeading" xml:space="preserve">
     <value>On this PC</value>
-  </data>
-  <data name="PaletteCreateLoopback" xml:space="preserve">
-    <value>Create loopback…</value>
   </data>
   <data name="PaletteEndpointOnPatchFormat" xml:space="preserve">
     <value>{0}, already on this patch</value>
@@ -6596,9 +6575,6 @@
   <data name="CommandGroupPatch" xml:space="preserve">
     <value>Patch</value>
   </data>
-  <data name="CommandGroupInsert" xml:space="preserve">
-    <value>Insert</value>
-  </data>
   <data name="CommandGroupTools" xml:space="preserve">
     <value>Tools</value>
   </data>
@@ -6633,11 +6609,12 @@
   <data name="MenuBarPatchAccessKey" xml:space="preserve">
     <value>P</value>
   </data>
-  <data name="MenuBarInsert" xml:space="preserve">
-    <value>Insert</value>
+  <data name="MenuTestEndpoint" xml:space="preserve">
+    <value>Test an endpoint</value>
+    <comment>A submenu listing each connected endpoint on the patch, with tools that open pointed at it.</comment>
   </data>
-  <data name="MenuBarInsertAccessKey" xml:space="preserve">
-    <value>I</value>
+  <data name="EndpointsLoopbackButton.Content" xml:space="preserve">
+    <value>Create loopback…</value>
   </data>
   <data name="MenuBarTools" xml:space="preserve">
     <value>Tools</value>

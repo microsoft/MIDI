@@ -44,6 +44,9 @@ namespace winrt::midipatchbay::implementation
         // How far a paste lands from what was copied, so the copy is seen to arrive.
         constexpr double PasteOffset = 32.0;
 
+        // Wide enough for most endpoint names, so a wide Endpoints pane shows several columns.
+        constexpr double ConnectedEndpointTileWidth = 280.0;
+
         // Where a new node goes relative to the point it was dropped on, so it lands under the
         // pointer rather than hanging off it.
         constexpr double BlockHalfWidth = patchbay::PatchCanvas::BlockNodeWidth / 2;
@@ -1578,6 +1581,25 @@ namespace winrt::midipatchbay::implementation
                     return grid;
                 };
 
+            // Connected endpoints flow across the pane in columns of one width, as many as fit.
+            auto const addEndpointGrid = [this, &content, &wire]()
+                {
+                    controls::GridView grid{};
+
+                    auto const dictionary = RootGrid().Resources();
+
+                    grid.ItemsPanel(dictionary.Lookup(winrt::box_value(L"PaletteTilesPanel")).as<controls::ItemsPanelTemplate>());
+                    grid.ItemContainerStyle(dictionary.Lookup(winrt::box_value(L"PaletteTileContainerStyle")).as<xaml::Style>());
+
+                    controls::ScrollViewer::SetVerticalScrollMode(grid, controls::ScrollMode::Disabled);
+                    controls::ScrollViewer::SetVerticalScrollBarVisibility(grid, controls::ScrollBarVisibility::Disabled);
+
+                    wire(grid, true);
+                    content.Children().Append(grid);
+
+                    return grid;
+                };
+
             size_t shown{ 0 };
 
             if (!showEndpoints)
@@ -1641,7 +1663,7 @@ namespace winrt::midipatchbay::implementation
                         return ::CompareStringOrdinal(a.Name.c_str(), -1, b.Name.c_str(), -1, TRUE) == CSTR_LESS_THAN;
                     });
 
-                controls::ListView liveList{ nullptr };
+                controls::GridView liveList{ nullptr };
 
                 for (auto const& endpoint : live)
                 {
@@ -1653,7 +1675,7 @@ namespace winrt::midipatchbay::implementation
                     if (liveList == nullptr)
                     {
                         addHeading(resources::GetString(L"PaletteConnectedHeading"), nullptr);
-                        liveList = addList();
+                        liveList = addEndpointGrid();
                     }
 
                     auto detail = endpoint.ManufacturerName;
@@ -1666,6 +1688,11 @@ namespace winrt::midipatchbay::implementation
                     if (auto const tile = BuildEndpointTile(
                         endpoint.EndpointDeviceId, endpoint.Name, detail, endpoint.ImagePath, IsOnCanvas(endpoint.EndpointDeviceId)))
                     {
+                        if (auto const element = tile.try_as<xaml::FrameworkElement>())
+                        {
+                            element.Width(ConnectedEndpointTileWidth);
+                        }
+
                         liveList.Items().Append(tile);
                         shown++;
                     }
@@ -1738,24 +1765,6 @@ namespace winrt::midipatchbay::implementation
                 content.Children().Append(empty);
             }
 
-            if (showEndpoints)
-            {
-                controls::Button loopback{};
-
-                loopback.Content(winrt::box_value(resources::GetString(L"PaletteCreateLoopback")));
-                loopback.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-                loopback.Margin(xaml::ThicknessHelper::FromLengths(0, 12, 0, 0));
-
-                loopback.Click([weak](auto&&, auto&&)
-                    {
-                        if (auto strong = weak.get())
-                        {
-                            strong->ShowCreateLoopbackDialogAsync();
-                        }
-                    });
-
-                content.Children().Append(loopback);
-            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the palette.")
     }

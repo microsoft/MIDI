@@ -32,13 +32,13 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 
 ![A patch open in a window of its own, with numbered callouts on the Steps and Endpoints panel, a connection, the details panel, the Routing button and Start automatically switch, the toolbar, the zoom controls, and the Test button]({{ site.baseurl }}/assets/images/midipatchbay-editor.png)
 
-1. **Steps and Endpoints.** The panel on the left has everything you can add. Drag a device from **Endpoints** onto the canvas. Each one shows the picture set for it in MIDI Settings, or an empty square when it has none. Drag a step from **Steps** onto a connection to put it in the way, or anywhere on the canvas to connect it yourself. **Steps** groups the steps by what they do. It shows them as large icons, small icons, or a list that says what each step does. Pick one with **Steps pane** in [Settings](#settings), under **Appearance** > **Window**. A wider pane fits more icons in a row.
+1. **Steps and Endpoints.** The panel on the left has everything you can add. Drag a device from **Endpoints** onto the canvas. Connected devices flow across the pane in columns, so a wider pane shows more of them at once. **Create loopback…** at the top of **Endpoints** makes a new loopback. Each device shows the picture set for it in MIDI Settings, or an empty square when it has none. Drag a step from **Steps** onto a connection to put it in the way, or anywhere on the canvas to connect it yourself. **Steps** groups the steps by what they do. It shows them as large icons, small icons, or a list that says what each step does. Pick one with **Steps pane** in [Settings](#settings), under **Appearance** > **Window**. A wider pane fits more icons in a row.
 2. **Draw a connection** by dragging from an **Out** point to an **In** point.
 3. **The details panel** shows whatever you've selected. It opens when you click something on the canvas. Dragging something or right-clicking it selects it without opening the panel, so the panel doesn't pop up over what you're moving. Once the panel is open, it follows what you select. For a step, it has all of the step's settings.
 4. **Routing** turns the patch on and off. **Start automatically** starts it each time Windows MIDI Patchbay starts.
 5. **The toolbar** has **Cut**, **Copy**, **Paste**, and **Remove**, and buttons to add an endpoint, create a loopback, or arrange the canvas for you. **Undo** and **Redo** are in the title bar, after the menus.
 6. **The zoom controls**, at the bottom right of the canvas, change how much of the canvas you see. **Fit** shows all of it. The overview above them shows the whole patch.
-7. **Test** opens a monitor, a keyboard, or MIDI Explorer pointed at the selected endpoint, or traces messages through the patch. See [Testing a route](#testing-a-route).
+7. **Tools** > **Test an endpoint** opens a monitor, a keyboard, or MIDI Explorer pointed at an endpoint on the patch, and **Tools** > **Trace messages…** traces messages through the patch. See [Testing a route](#testing-a-route). To save the patch, select **File** > **Save**, or press **Ctrl+S**.
 
 ### Moving the panes
 
@@ -55,7 +55,7 @@ Windows MIDI Patchbay remembers where you put the panes. The next patch window y
 
 ### Menus and the command palette
 
-The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **View**, **Patch**, **Insert**, **Tools**, **Window**, and **Help**. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
+The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **View**, **Patch**, **Tools**, **Window**, and **Help**. **Patch** also has the items that add an endpoint or a loopback to the patch. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
 
 **Help** > **About Windows MIDI Patchbay** says what the app is and shows the notices for the third-party software it uses.
 
@@ -490,7 +490,7 @@ When the routing changes, such as when you edit a step or a connection, Windows 
 
 When an app sends MIDI, it can ask Windows to wait until the device's driver has taken each message before the app sends the next one. That keeps a fast app from piling messages up in front of a slow device. Older apps that use the Windows multimedia MIDI API (WinMM) always wait like this.
 
-That waiting stops at a loopback, though. An app sending to a loopback only waits for the loopback, and Windows MIDI Patchbay then passes the messages on to the device as fast as they come. To put the waiting back, open the patch's **…** menu and turn on **Wait for send complete**. Windows MIDI Patchbay then waits until the device's driver has taken each message before it sends the next one.
+That waiting stops at a loopback, though. An app sending to a loopback only waits for the loopback, and Windows MIDI Patchbay then passes the messages on to the device as fast as they come. To put the waiting back, select **Patch** > **Wait for send complete**. Windows MIDI Patchbay then waits until the device's driver has taken each message before it sends the next one.
 
 It applies to every connection in the patch, because it changes how Windows MIDI Patchbay connects to each device. Like a throttler, it never holds up the device or app that's sending to Windows MIDI Patchbay. The app holds the messages that are waiting, and **Activity** shows how many there are.
 
@@ -584,7 +584,7 @@ Closing a patch's own window never stops it routing. Closing the main window wit
 
 Because Windows MIDI Patchbay works inside its own process, it can only route *from* a message source *to* a message destination. It can't reach inside another app. A **loopback** is how you bridge that gap: it's a real MIDI endpoint on the PC that any app can open, so your DAW connects to the loopback and Windows MIDI Patchbay feeds the loopback.
 
-**Create loopback** on the toolbar of a patch window, or at the bottom of the **Endpoints** tab, makes one without leaving the canvas, and drops it straight onto the patch. There are two kinds:
+**Create loopback** on the toolbar of a patch window, at the top of the **Endpoints** tab, or in the **Patch** menu, makes one without leaving the canvas, and drops it straight onto the patch. There are two kinds:
 
 - A **MIDI 1.0 basic loopback** is one endpoint. Whatever goes into it comes back out to every app that has it open. It's the simplest choice for most apps.
 - A **MIDI 2.0 loopback pair** is two endpoints, A and B. What goes into one comes out of the other. The patch gets A, so connect your app to B. Use a pair for a [MIDI-CI responder](#midi-ci-steps), so its answers reach the app and nothing comes back.
@@ -694,17 +694,17 @@ Steps can't be connected in a circle at all. Windows MIDI Patchbay won't draw a 
 
 ## Testing a route
 
-Right-click an endpoint, or use **Test** on the toolbar, to open [MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/), the MIDI keyboard or [MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) already pointed at that endpoint. Right-clicking one of its groups opens the same menu without selecting the endpoint, so the details panel stays as it was, and the menu leaves out copy, cut, duplicate and remove. Selecting a connection shows a running count of what it has forwarded, and selecting a step shows how much it let through and kept out. That's how you tell "nothing is arriving" apart from "arriving and going nowhere".
+Right-click an endpoint, or select **Tools** > **Test an endpoint**, to open [MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/), the MIDI keyboard or [MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) already pointed at that endpoint. Right-clicking one of its groups opens the same menu without selecting the endpoint, so the details panel stays as it was, and the menu leaves out copy, cut, duplicate and remove. Selecting a connection shows a running count of what it has forwarded, and selecting a step shows how much it let through and kept out. That's how you tell "nothing is arriving" apart from "arriving and going nowhere".
 
 ### Showing live routing
 
-**Show live routing**, on the toolbar next to **Test**, lights up each connection and step as messages go through it, and then fades it out. Play a few notes on a keyboard and watch where they go. When a MIDI-CI responder answers, its dashed line back to the endpoint lights up too.
+**Show live routing**, on the toolbar or in the **Tools** menu, lights up each connection and step as messages go through it, and then fades it out. Play a few notes on a keyboard and watch where they go. When a MIDI-CI responder answers, its dashed line back to the endpoint lights up too.
 
 It only shows a patch that's routing, and it waits while a trace is on the canvas or the window is minimized. It's off each time you open a patch.
 
 ### Tracing messages
 
-**Trace messages…**, under **Test**, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in. The choices open in a small window of their own, where you last left it. They stay open while you work, so you can change a message and trace again without starting over.
+**Trace messages…**, in the **Tools** menu, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in. The choices open in a small window of their own, where you last left it. They stay open while you work, so you can change a message and trace again without starting over.
 
 1. Pick the endpoint the messages come in from, and the group.
 2. Make a list of messages, in order, such as a note on and its note off. Pick the kind, the channel, and the numbers, then select **Add**. Check **MIDI 2.0** for a MIDI 2.0 device, or type the words in hex for any other message.

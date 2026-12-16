@@ -324,7 +324,10 @@
                     <Button x:Name="NewQuickPatchButton"
                             x:Uid="NewQuickPatchButton"
                             Grid.Column="1"
-                            Style="{StaticResource ToolbarButtonStyle}"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Height="32"
+                            Padding="12,0,12,0"
+                            VerticalAlignment="Center"
                             Click="OnNewQuickPatchClick">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE71B;" FontSize="14" />

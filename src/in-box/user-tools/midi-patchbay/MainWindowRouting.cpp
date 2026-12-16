@@ -41,10 +41,9 @@ namespace winrt::midipatchbay::implementation
                 StateChip().Visibility(xaml::Visibility::Collapsed);
                 RoutingToggle().IsEnabled(false);
                 AutoStartSwitch().IsEnabled(false);
-                SavePatchButton().IsEnabled(false);
-                PatchMenuButton().IsEnabled(false);
                 AddEndpointButton().IsEnabled(false);
                 CreateLoopbackButton().IsEnabled(false);
+                EndpointsLoopbackButton().IsEnabled(false);
                 NotRoutingBar().IsOpen(false);
                 AutoStartBar().IsOpen(false);
                 return;
@@ -93,10 +92,9 @@ namespace winrt::midipatchbay::implementation
                 AutoStartBar().IsOpen(false);
             }
 
-            SavePatchButton().IsEnabled(true);
-            PatchMenuButton().IsEnabled(true);
             AddEndpointButton().IsEnabled(true);
             CreateLoopbackButton().IsEnabled(true);
+            EndpointsLoopbackButton().IsEnabled(true);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the patch header.")
     }

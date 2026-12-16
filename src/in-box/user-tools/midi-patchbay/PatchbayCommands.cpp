@@ -99,7 +99,7 @@ namespace midipatchbay::commands
                     .DescriptionKey = L"CommandDescriptionMemoriesAndTags", .GroupKey = L"CommandGroupView",
                     .Toggle = true },
                 { .Id = L"view.liveRouting", .LineName = L"LiveRouting", .NameKey = L"CommandNameLiveRouting",
-                    .DescriptionKey = L"CommandDescriptionLiveRouting", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionLiveRouting", .GroupKey = L"CommandGroupTools",
                     .Toggle = true },
                 { .Id = L"layout.reset", .LineName = L"ResetLayout", .NameKey = L"CommandNameResetLayout",
                     .DescriptionKey = L"CommandDescriptionResetLayout", .GroupKey = L"CommandGroupView" },
@@ -124,9 +124,9 @@ namespace midipatchbay::commands
 
                 // Insert
                 { .Id = L"insert.endpoint", .LineName = L"AddEndpoint", .NameKey = L"CommandNameAddEndpoint",
-                    .DescriptionKey = L"CommandDescriptionAddEndpoint", .GroupKey = L"CommandGroupInsert" },
+                    .DescriptionKey = L"CommandDescriptionAddEndpoint", .GroupKey = L"CommandGroupPatch" },
                 { .Id = L"insert.loopback", .LineName = L"CreateLoopback", .NameKey = L"CommandNameCreateLoopback",
-                    .DescriptionKey = L"CommandDescriptionCreateLoopback", .GroupKey = L"CommandGroupInsert" },
+                    .DescriptionKey = L"CommandDescriptionCreateLoopback", .GroupKey = L"CommandGroupPatch" },
 
                 // Tools
                 { .Id = L"tools.test", .LineName = L"Test", .NameKey = L"CommandNameTest",
