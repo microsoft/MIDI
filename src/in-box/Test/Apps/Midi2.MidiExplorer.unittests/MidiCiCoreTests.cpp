@@ -706,6 +706,69 @@ void MidiCiCoreTests::ExtraCatalogChecksProfileRequestsAndEndLists()
     VERIFY_IS_FALSE(contoso->Requests[2].DeviceId.has_value());
 }
 
+void MidiCiCoreTests::ExtraCatalogChecksFieldPlots()
+{
+    auto catalog = LoadBuiltIn();
+
+    std::wstring const extra =
+        L"{\n"
+        L"  \"catalogFormat\": 1,\n"
+        L"  \"messages\": [\n"
+        L"    { \"id\": \"ContosoGood\", \"subId2\": \"0x53\", \"category\": \"management\", \"title\": \"Good\", \"fields\": [\n"
+        L"        { \"id\": \"points\", \"type\": \"list\", \"toEnd\": true, \"plot\": \"curve\", \"plotMaximum\": \"0x3FFF\", \"item\": { \"type\": \"uint14\" } } ] },\n"
+        L"    { \"id\": \"ContosoNotAList\", \"subId2\": \"0x54\", \"category\": \"management\", \"title\": \"Not a list\", \"fields\": [\n"
+        L"        { \"id\": \"value\", \"type\": \"uint7\", \"plot\": \"curve\", \"plotMaximum\": 127 } ] },\n"
+        L"    { \"id\": \"ContosoBars\", \"subId2\": \"0x55\", \"category\": \"management\", \"title\": \"Bars\", \"fields\": [\n"
+        L"        { \"id\": \"points\", \"type\": \"list\", \"toEnd\": true, \"plot\": \"bars\", \"plotMaximum\": 127, \"item\": { \"type\": \"uint7\" } } ] },\n"
+        L"    { \"id\": \"ContosoNoTop\", \"subId2\": \"0x56\", \"category\": \"management\", \"title\": \"No top\", \"fields\": [\n"
+        L"        { \"id\": \"points\", \"type\": \"list\", \"toEnd\": true, \"plot\": \"curve\", \"item\": { \"type\": \"uint7\" } } ] },\n"
+        L"    { \"id\": \"ContosoZeroTop\", \"subId2\": \"0x57\", \"category\": \"management\", \"title\": \"Zero top\", \"fields\": [\n"
+        L"        { \"id\": \"points\", \"type\": \"list\", \"toEnd\": true, \"plot\": \"curve\", \"plotMaximum\": 0, \"item\": { \"type\": \"uint7\" } } ] },\n"
+        L"    { \"id\": \"ContosoNegativeTop\", \"subId2\": \"0x58\", \"category\": \"management\", \"title\": \"Negative top\", \"fields\": [\n"
+        L"        { \"id\": \"points\", \"type\": \"list\", \"toEnd\": true, \"plot\": \"curve\", \"plotMaximum\": -1, \"item\": { \"type\": \"uint7\" } } ] },\n"
+        L"    { \"id\": \"ContosoTopOnly\", \"subId2\": \"0x59\", \"category\": \"management\", \"title\": \"Top only\", \"fields\": [\n"
+        L"        { \"id\": \"points\", \"type\": \"list\", \"toEnd\": true, \"plotMaximum\": 127, \"item\": { \"type\": \"uint7\" } } ] },\n"
+        L"    { \"id\": \"ContosoDevices\", \"subId2\": \"0x5A\", \"category\": \"management\", \"title\": \"Devices\", \"fields\": [\n"
+        L"        { \"id\": \"points\", \"type\": \"list\", \"toEnd\": true, \"plot\": \"curve\", \"plotMaximum\": 100, \"item\": { \"type\": \"muid\" } } ] }\n"
+        L"  ]\n"
+        L"}\n";
+
+    VERIFY_IS_TRUE(catalog.Load(extra, L"contoso.midicatalog.json", false));
+    LogProblems(catalog);
+
+    auto const problem = [&](ci::CatalogProblemKind kind, std::wstring_view path, std::wstring_view detail)
+    {
+        return std::any_of(catalog.Problems().begin(), catalog.Problems().end(),
+            [&](auto const& p) { return p.Kind == kind && p.Path == path && p.Detail == detail; });
+    };
+
+    // a graph is a line through a list of numbers, and says where its top is
+    VERIFY_IS_TRUE(problem(ci::CatalogProblemKind::BadValue, L"messages[1].fields[0].plot", L"curve"));
+    VERIFY_IS_TRUE(problem(ci::CatalogProblemKind::BadValue, L"messages[2].fields[0].plot", L"bars"));
+    VERIFY_IS_TRUE(problem(ci::CatalogProblemKind::MissingKey, L"messages[3].fields[0]", L"plotMaximum"));
+    VERIFY_IS_TRUE(problem(ci::CatalogProblemKind::BadValue, L"messages[4].fields[0].plotMaximum", L"plotMaximum"));
+    VERIFY_IS_TRUE(problem(ci::CatalogProblemKind::BadValue, L"messages[5].fields[0].plotMaximum", L"plotMaximum"));
+    VERIFY_IS_TRUE(problem(ci::CatalogProblemKind::BadValue, L"messages[6].fields[0].plotMaximum", L"plotMaximum"));
+    VERIFY_IS_TRUE(problem(ci::CatalogProblemKind::BadValue, L"messages[7].fields[0].plot", L"muid"));
+
+    // one mistake is one problem: a top that can't be read isn't also reported as missing
+    VERIFY_ARE_EQUAL(7u, static_cast<uint32_t>(catalog.Problems().size()));
+
+    // and the lists are still read, just without a graph
+    auto const good = catalog.FindMessage(0x53);
+    VERIFY_IS_NOT_NULL(good);
+    VERIFY_IS_TRUE(good->Fields[0].Plot == ci::FieldPlot::Curve);
+    VERIFY_ARE_EQUAL(0x3FFFu, good->Fields[0].PlotMaximum);
+
+    for (uint8_t subId2 = 0x54; subId2 <= 0x5A; subId2++)
+    {
+        auto const message = catalog.FindMessage(subId2);
+        VERIFY_IS_NOT_NULL(message);
+        VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(message->Fields.size()));
+        VERIFY_IS_TRUE(message->Fields[0].Plot == ci::FieldPlot::None);
+    }
+}
+
 // ------------------------------------------------------------------------------- reading messages
 
 void MidiCiCoreTests::DecodesDiscoveryReplyWithPositions()
@@ -1041,6 +1104,32 @@ void MidiCiCoreTests::DecodesPianoVelocityCurves()
     VerifyText(L"0x1000", ci::DescribeFieldValue(catalog, declared, points.Items[1]).Value);
     VerifyText(L"0xFFFF", ci::DescribeFieldValue(catalog, declared, points.Items[8]).Value);
 
+    // the same numbers as a graph: spread evenly from the left edge to the right, each a fraction of 0xFFFF
+    VERIFY_IS_TRUE(points.Definition->Plot == ci::FieldPlot::Curve);
+    VERIFY_ARE_EQUAL(0xFFFFu, points.Definition->PlotMaximum);
+
+    auto const samples = ci::PlotSamplesOf(points);
+    VERIFY_ARE_EQUAL(9u, static_cast<uint32_t>(samples.size()));
+    VERIFY_ARE_EQUAL(0.0, samples.front().In);
+    VERIFY_ARE_EQUAL(0.0, samples.front().Out);
+    VERIFY_ARE_EQUAL(1.0, samples.back().In);
+    VERIFY_ARE_EQUAL(1.0, samples.back().Out);
+    VERIFY_ARE_EQUAL(3.0 / 8.0, samples[3].In);
+    VERIFY_ARE_EQUAL(static_cast<double>(0x3800) / 65535.0, samples[3].Out);
+
+    // a number past the top stays on the graph, and one point is a dot, not a line
+    auto beyond = points;
+    beyond.Items[3].Number = 0x20000;
+    VERIFY_ARE_EQUAL(1.0, ci::PlotSamplesOf(beyond)[3].Out);
+
+    auto single = points;
+    single.Items.resize(1);
+    VERIFY_IS_TRUE(ci::PlotSamplesOf(single).empty());
+
+    // only a list the catalog says to draw is drawn, and a Get has no points to draw
+    VERIFY_IS_TRUE(ci::PlotSamplesOf(declaredBody->Items[4]).empty());
+    VERIFY_IS_TRUE(ci::PlotSamplesOf(getBody->Items[5]).empty());
+
     // the largest curve there is: 1025 points
     std::vector<uint32_t> many{};
 
@@ -1056,6 +1145,8 @@ void MidiCiCoreTests::DecodesPianoVelocityCurves()
     VERIFY_ARE_EQUAL(1025u, static_cast<uint32_t>(largePoints.Items.size()));
     VERIFY_ARE_EQUAL(0ull, largePoints.Items.front().Number);
     VERIFY_ARE_EQUAL(0xFFFFull, largePoints.Items.back().Number);
+    VERIFY_ARE_EQUAL(1025u, static_cast<uint32_t>(ci::PlotSamplesOf(largePoints).size()));
+    VERIFY_ARE_EQUAL(1.0, ci::PlotSamplesOf(largePoints).back().In);
 
     // bytes that don't make up a whole point are reported
     auto stray = DeclaredCurve(0x01, velocities);

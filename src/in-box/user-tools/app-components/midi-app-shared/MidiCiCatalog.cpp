@@ -53,7 +53,7 @@ namespace midiapp::ci
         std::set<std::wstring_view> const RootKeys{ L"$comment", L"$schema", L"catalogFormat", L"id", L"version", L"title", L"description", L"describes", L"header", L"valueSets", L"messages", L"resources", L"profiles" };
         std::set<std::wstring_view> const ValueSetKeys{ L"$comment", L"flags", L"rangeFormat", L"mapList" };
         std::set<std::wstring_view> const MapEntryKeys{ L"$comment", L"value", L"from", L"to", L"title", L"titleResource", L"description", L"descriptionResource" };
-        std::set<std::wstring_view> const FieldKeys{ L"$comment", L"id", L"title", L"titleResource", L"description", L"descriptionResource", L"type", L"kind", L"display", L"length", L"lengthFrom", L"countFrom", L"lengthOf", L"countOf", L"sinceVersion", L"mapList", L"unit", L"prominent", L"default", L"item", L"first", L"layoutFrom", L"toEnd" };
+        std::set<std::wstring_view> const FieldKeys{ L"$comment", L"id", L"title", L"titleResource", L"description", L"descriptionResource", L"type", L"kind", L"display", L"length", L"lengthFrom", L"countFrom", L"lengthOf", L"countOf", L"sinceVersion", L"mapList", L"unit", L"prominent", L"default", L"item", L"first", L"layoutFrom", L"toEnd", L"plot", L"plotMaximum" };
         std::set<std::wstring_view> const MessageKeys{ L"$comment", L"id", L"subId2", L"category", L"title", L"titleResource", L"description", L"descriptionResource", L"deviceIds", L"mayBroadcast", L"request", L"report", L"changesDevice", L"chunked", L"form", L"icon", L"answers", L"matchBy", L"followUps", L"fields" };
         std::set<std::wstring_view> const ResourceKeys{ L"$comment", L"resource", L"title", L"titleResource", L"view", L"sdkType", L"schema", L"properties", L"columns", L"checks" };
         std::set<std::wstring_view> const ColumnKeys{ L"$comment", L"path", L"title", L"titleResource", L"bytesFrom", L"default", L"optional" };
@@ -79,6 +79,12 @@ namespace midiapp::ci
             default:
                 return false;
             }
+        }
+
+        // The numbers a graph can be drawn from.
+        bool IsPlainNumber(FieldType type) noexcept
+        {
+            return type == FieldType::UInt7 || type == FieldType::UInt14 || type == FieldType::UInt21 || type == FieldType::UInt28;
         }
 
         class Reader
@@ -398,6 +404,35 @@ namespace midiapp::ci
                 field.ToEnd = false;
             }
 
+            // a graph says where its top is, or the numbers have nothing to be a fraction of
+            auto const plotName = reader.String(object, L"plot");
+            auto const plotMaximum = reader.Number(object, L"plotMaximum", path);
+
+            if (!plotName.empty())
+            {
+                if (plotName != L"curve" || field.Type != FieldType::List)
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".plot", plotName);
+                }
+                else if (plotMaximum.has_value() && *plotMaximum != 0)
+                {
+                    field.Plot = FieldPlot::Curve;
+                    field.PlotMaximum = *plotMaximum;
+                }
+                else if (object.TryLookup(L"plotMaximum") == nullptr)
+                {
+                    reader.Problem(CatalogProblemKind::MissingKey, path, L"plotMaximum");
+                }
+                else if (plotMaximum.has_value())
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".plotMaximum", L"plotMaximum");
+                }
+            }
+            else if (plotMaximum.has_value())
+            {
+                reader.Problem(CatalogProblemKind::BadValue, path + L".plotMaximum", L"plotMaximum");
+            }
+
             if (auto const length = reader.Number(object, L"length", path); length.has_value())
             {
                 field.Length = *length;
@@ -477,6 +512,14 @@ namespace midiapp::ci
                 {
                     reader.Problem(CatalogProblemKind::BadValue, path + L".item", FieldTypeName(field.Item->Type));
                     return false;
+                }
+
+                // a graph is drawn from numbers; the list is still read without it
+                if (field.Plot != FieldPlot::None && !IsPlainNumber(field.Item->Type))
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".plot", FieldTypeName(field.Item->Type));
+                    field.Plot = FieldPlot::None;
+                    field.PlotMaximum = 0;
                 }
 
                 // a bitmap's values are numbers its item names, so its item has to be one

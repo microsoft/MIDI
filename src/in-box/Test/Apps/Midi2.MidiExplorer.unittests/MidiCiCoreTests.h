@@ -29,6 +29,7 @@ public:
     TEST_METHOD(ExtraCatalogAddsAMessage);
     TEST_METHOD(ExtraCatalogAddsAListThatRunsToTheEnd);
     TEST_METHOD(ExtraCatalogChecksProfileRequestsAndEndLists);
+    TEST_METHOD(ExtraCatalogChecksFieldPlots);
 
     // ---- reading messages ----
     TEST_METHOD(DecodesDiscoveryReplyWithPositions);

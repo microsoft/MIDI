@@ -569,6 +569,53 @@ namespace midiapp::ci
     }
 
     _Use_decl_annotations_
+    std::vector<PlotSample> PlotSamplesOf(DecodedField const& list) noexcept
+    {
+        std::vector<PlotSample> samples{};
+
+        try
+        {
+            if (list.Definition == nullptr || list.Definition->Plot != FieldPlot::Curve || list.Definition->PlotMaximum == 0 || !list.Present)
+            {
+                return samples;
+            }
+
+            std::vector<uint64_t> numbers{};
+            numbers.reserve(list.Items.size());
+
+            for (auto const& item : list.Items)
+            {
+                if (item.HasNumber)
+                {
+                    numbers.push_back(item.Number);
+                }
+            }
+
+            // one point is a dot, not a line
+            if (numbers.size() < 2)
+            {
+                return samples;
+            }
+
+            auto const maximum = static_cast<double>(list.Definition->PlotMaximum);
+            samples.reserve(numbers.size());
+
+            for (size_t i = 0; i < numbers.size(); i++)
+            {
+                samples.push_back(PlotSample{
+                    static_cast<double>(i) / static_cast<double>(numbers.size() - 1),
+                    (std::min)(static_cast<double>(numbers[i]) / maximum, 1.0) });
+            }
+        }
+        catch (...)
+        {
+            samples.clear();
+        }
+
+        return samples;
+    }
+
+    _Use_decl_annotations_
     FieldValueText DescribeFieldValue(MidiCapabilityInquiryCatalog const& catalog, DecodedMessage const& message, DecodedField const& field) noexcept
     {
         FieldValueText text{};

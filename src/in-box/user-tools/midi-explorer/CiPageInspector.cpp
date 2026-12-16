@@ -1077,6 +1077,13 @@ namespace midiexplorer
                     }
                 });
 
+                // a list the catalog says is a curve is drawn as a graph too, above its rows
+                if (auto const plot = MakeFieldPlot(field, winrt::hstring{ title }); plot != nullptr)
+                {
+                    plot.Margin(xaml::ThicknessHelper::FromLengths((indent + 1) * 16.0, 8, 0, 10));
+                    AddCell(grid, plot, AddRow(grid), 0, 3);
+                }
+
                 // a list can run to a thousand items, a velocity curve for one, and each is a row of controls
                 constexpr size_t MaximumListRows{ 200 };
                 size_t listed{ 0 };

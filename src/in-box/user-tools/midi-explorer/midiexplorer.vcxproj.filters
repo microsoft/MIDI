@@ -83,6 +83,7 @@
     <ClCompile Include="CiPageInspector.cpp" />
     <ClCompile Include="CiPageForm.cpp" />
     <ClCompile Include="CiPageProfile.cpp" />
+    <ClCompile Include="CiPagePlot.cpp" />
     <ClCompile Include="CiPageExport.cpp" />
     <ClCompile Include="MainWindowExplorer.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiCatalog.cpp" />
@@ -96,6 +97,8 @@
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiAppPresence.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MonitorLauncher.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\UmpDescriber.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ResponseCurve.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\CurveGraph.cpp" />
     <ClInclude Include="ExplorerLink.h" />
     <ClInclude Include="CiPage.h" />
     <ClInclude Include="CiPageForm.h" />
@@ -111,5 +114,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiAppPresence.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MonitorLauncher.h" />
     <ClInclude Include="..\app-components\midi-app-shared\UmpDescriber.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ResponseCurve.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\CurveGraph.h" />
   </ItemGroup>
 </Project>

@@ -12,6 +12,11 @@
 
 #include "MidiCiCatalog.h"
 
+namespace midiapp::ci
+{
+    struct DecodedField;
+}
+
 namespace midiexplorer
 {
     // The Tag of the "Custom message" request, which has no catalog entry.
@@ -69,6 +74,11 @@ namespace midiexplorer
 
     // 19819 as "19,819", with the separator the customer's Windows uses
     std::wstring GroupedNumber(_In_ uint64_t number) noexcept;
+
+    // A graph of a list's numbers, for a field the catalog says to draw as a curve, drawn the way
+    // MIDI Patchbay draws a response curve. It is only to look at. Null when the field isn't drawn,
+    // which is most of them. CiPagePlot.cpp.
+    xaml::FrameworkElement MakeFieldPlot(_In_ ::midiapp::ci::DecodedField const& field, _In_ winrt::hstring const& title);
 
     // Lookups that give the fallback when the key is missing or holds another type. The JSON comes
     // from devices and from what people type, so a wrong type is expected, and Windows.Data.Json's

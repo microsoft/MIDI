@@ -168,6 +168,8 @@
     <ClInclude Include="..\app-components\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\app-components\midi-app-shared\LiveRegion.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ResponseCurve.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\CurveGraph.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PreviewBuild.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChoiceList.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChoiceProperty.h" />
@@ -206,6 +208,7 @@
     <ClCompile Include="CiPageInspector.cpp" />
     <ClCompile Include="CiPageForm.cpp" />
     <ClCompile Include="CiPageProfile.cpp" />
+    <ClCompile Include="CiPagePlot.cpp" />
     <ClCompile Include="CiPageExport.cpp" />
     <ClCompile Include="MainWindowExplorer.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiCatalog.cpp">
@@ -248,6 +251,10 @@
     <ClCompile Include="..\app-components\midi-app-shared\MidiEndpointHelpers.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiServiceAvailability.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\AppearanceFlyout.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ResponseCurve.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\CurveGraph.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>

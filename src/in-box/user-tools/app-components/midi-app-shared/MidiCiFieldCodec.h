@@ -141,6 +141,20 @@ namespace midiapp::ci
     // "0x05D21E74"
     std::wstring MuidText(_In_ uint32_t muid) noexcept;
 
+    // One place on a graph, as fractions of its width and height: 0 is the left or the bottom,
+    // 1 is the right or the top.
+    struct PlotSample
+    {
+        double In{ 0.0 };
+        double Out{ 0.0 };
+    };
+
+    // The numbers of a list the catalog says to draw as a curve, in order, with the first at the
+    // left edge, the last at the right edge and the others spread evenly between. A number past
+    // the field's PlotMaximum is drawn at the top. Empty when the field isn't drawn or holds fewer
+    // than two numbers.
+    std::vector<PlotSample> PlotSamplesOf(_In_ DecodedField const& list) noexcept;
+
     // ---------------------------------------------------------------------------------- building
 
     // A value for one field: a number, or bytes (for Bytes, Text, Json, PropertyBody, profile and

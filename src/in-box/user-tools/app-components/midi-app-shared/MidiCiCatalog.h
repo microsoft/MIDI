@@ -75,6 +75,16 @@ namespace midiapp::ci
         DecimalAndMeaning,
     };
 
+    // How a list of numbers is drawn, besides being listed.
+    enum class FieldPlot : uint8_t
+    {
+        None,
+
+        // A line on a graph, from the first number at the left edge to the last at the right
+        // edge, with the numbers spread evenly between. PlotMaximum is the top of the graph.
+        Curve,
+    };
+
     // One named value, or a named range of values. Title text may hold {0}: for a range, the
     // value's place in the range counted from 1, unless the set says to use the value itself.
     struct MapEntry
@@ -139,6 +149,11 @@ namespace midiapp::ci
         // for List: as many items as fit, up to the end of the data the list is in, instead of a
         // count from another field
         bool ToEnd{ false };
+
+        // for List of numbers: draw them as a graph as well as in rows. A number of PlotMaximum
+        // or more is at the top of the graph.
+        FieldPlot Plot{ FieldPlot::None };
+        uint32_t PlotMaximum{ 0 };
 
         // for Bytes: read them with a layout the catalog gives elsewhere. "profileDetails" is the
         // details layout of the profile in this message's profileId field, for the inquiry target

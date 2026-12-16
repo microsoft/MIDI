@@ -3012,6 +3012,8 @@
           "type": "list",
           "kind": "value",
           "toEnd": true,
+          "plot": "curve",
+          "plotMaximum": 65535,
           "description": "The velocity that comes out for each point. The first point is for a velocity coming in of 0x0000, the last is for 0xFFFF, and the rest are evenly spaced between them.",
           "descriptionResource": "CiFieldDescription_PianoCurve_points",
           "item": {

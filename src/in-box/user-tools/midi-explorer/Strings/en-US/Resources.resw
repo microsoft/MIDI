@@ -2175,6 +2175,22 @@
     <value>{0} more items aren't shown here. The JSON tab has all of them.</value>
     <comment>Shown at the end of a long list on the Fields tab. {0} is how many items are left out.</comment>
   </data>
+  <data name="CiPlotNameFormat" xml:space="preserve">
+    <value>{0}, as a graph</value>
+    <comment>The name a screen reader gives a small graph of a list's numbers on the Fields tab. {0} is the name of the list, for example the velocity curve points.</comment>
+  </data>
+  <data name="CiPlotDescriptionFormat" xml:space="preserve">
+    <value>A line through {0} points, spread evenly from left to right. The dashed line is where the points would be if the output matched the input.</value>
+    <comment>Help text for the small graph of a velocity curve on the Fields tab. {0} is how many points the device sent, already formatted with separators.</comment>
+  </data>
+  <data name="CiPlotAxisIn" xml:space="preserve">
+    <value>In</value>
+    <comment>The label under the graph of a velocity curve. The value that goes into the curve, along the bottom. Keep it to a word or two, there isn't much room.</comment>
+  </data>
+  <data name="CiPlotAxisOut" xml:space="preserve">
+    <value>Out</value>
+    <comment>The label beside the graph of a velocity curve. The value that comes out of the curve, up the side. Keep it to a word or two, there isn't much room.</comment>
+  </data>
   <data name="CiMessageCountFormat" xml:space="preserve">
     <value>{0} messages</value>
   </data>
