@@ -13,12 +13,10 @@
 
 #include "AppSettings.h"
 #include "StringResources.h"
-#include "AppearanceFlyout.h"
 #include "DocumentHandoff.h"
 #include "EndpointCatalog.h"
+#include "GlassSettingsCatalog.h"
 #include "LayoutStore.h"
-#include "MiddleCPanel.h"
-#include "HighResolutionValuePanel.h"
 #include "MidiServiceStatus.h"
 #include "MidiServiceAvailability.h"
 #include "PopupBackdrop.h"
@@ -309,110 +307,32 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        try
-        {
-            midiapp::AppearanceStrings strings{};
-
-            strings.Title = resources::GetString(L"AppearanceTitle");
-            strings.ThemeLabel = resources::GetString(L"AppearanceTheme");
-            strings.ThemeSystem = resources::GetString(L"AppearanceThemeSystem");
-            strings.ThemeLight = resources::GetString(L"AppearanceThemeLight");
-            strings.ThemeDark = resources::GetString(L"AppearanceThemeDark");
-            strings.BackdropLabel = resources::GetString(L"AppearanceBackdrop");
-            strings.BackdropSolid = resources::GetString(L"AppearanceBackdropSolid");
-            strings.BackdropMica = resources::GetString(L"AppearanceBackdropMica");
-            strings.BackdropAcrylic = resources::GetString(L"AppearanceBackdropAcrylic");
-            strings.CustomColorCheckBox = resources::GetString(L"AppearanceCustomColor");
-            strings.ColorPickerName = resources::GetString(L"AppearanceColorPicker");
-
-            auto weak = get_weak();
-
-            midiapp::ShowAppearanceFlyout(
-                AppearanceButton(),
-                ::midiglass::AppSettings::Current(),
-                strings,
-                [weak]()
-                {
-                    if (auto strong = weak.get())
-                    {
-                        App::ApplyAppearanceToAllWindows();
-                    }
-                },
-                BuildAppSettingsPanel(),
-                midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
+        // Every setting is in the Settings window now.
+        App::OpenSettingsWindow(m_chrome.WindowHandle());
     }
 
-    xaml::UIElement MainWindow::BuildAppSettingsPanel() noexcept
+    _Use_decl_annotations_
+    void MainWindow::ApplySettingChange(std::wstring const& id) noexcept
     {
         try
         {
-            auto const tertiary = ::midiapp::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush");
+            namespace ids = ::midiglass::settingsids;
 
-            controls::StackPanel panel{};
-            panel.Spacing(10);
-            panel.Margin({ 0, 12, 0, 0 });
-
-            controls::TextBlock heading{};
-            heading.Text(resources::GetString(L"SettingsSectionHeading"));
-            heading.FontSize(12);
-            heading.Foreground(tertiary);
-            panel.Children().Append(heading);
-
-            controls::ToggleSwitch toggle{};
-            toggle.Header(box_value(resources::GetString(L"SettingAssistant")));
-            toggle.IsOn(::midiglass::AppSettings::Current().ShowAssistant());
-            toggle.OnContent(box_value(winrt::hstring{}));
-            toggle.OffContent(box_value(winrt::hstring{}));
-
-            auto weak = get_weak();
-
-            toggle.Toggled([weak](foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
-                {
-                    try
-                    {
-                        if (auto const control = sender.try_as<controls::ToggleSwitch>())
-                        {
-                            ::midiglass::AppSettings::Current().ShowAssistant(control.IsOn());
-                        }
-
-                        if (auto strong = weak.get())
-                        {
-                            strong->ApplyAssistantVisibility();
-                        }
-                    }
-                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the AI assistant setting.")
-                });
-
-            panel.Children().Append(toggle);
-
-            controls::TextBlock hint{};
-            hint.Text(resources::GetString(L"SettingAssistantHint"));
-            hint.FontSize(11);
-            hint.TextWrapping(xaml::TextWrapping::Wrap);
-            hint.Margin({ 0, -6, 0, 0 });
-            hint.Foreground(tertiary);
-            panel.Children().Append(hint);
-
-            panel.Children().Append(::midiapp::MakeHighResolutionValuePanel(
-                [](std::wstring_view key) { return resources::GetString(key); },
-                []()
-                {
-                    App::ApplyValueDisplayToAllWindows();
-                }));
-
-            auto middleC = ::midiapp::MakeMiddleCPanel(
-                [](std::wstring_view key) { return resources::GetString(key); },
-                []() {});
-            middleC.as<xaml::FrameworkElement>().Margin({ 0, 6, 0, 0 });
-            panel.Children().Append(middleC);
-
-            return panel;
+            if (id == ids::ShowAssistant)
+            {
+                ApplyAssistantVisibility();
+            }
+            else if (id == ids::AlwaysOnTop)
+            {
+                m_chrome.ApplyAlwaysOnTop();
+                AlwaysOnTopToggle().IsChecked(::midiglass::AppSettings::Current().AlwaysOnTop());
+            }
+            else if (id == ids::KeepAwakeWhileRunning)
+            {
+                KeepAwakeMenuItem().IsChecked(::midiglass::AppSettings::Current().KeepAwakeWhileRunning());
+            }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to build the app settings panel.")
-
-        return nullptr;
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply a changed setting to the library.")
     }
 
     void MainWindow::ApplyAssistantVisibility() noexcept
@@ -441,6 +361,9 @@ namespace winrt::midiglass::implementation
             ::midiglass::AppSettings::Current().AlwaysOnTop(checked && checked.Value());
 
             m_chrome.ApplyAlwaysOnTop();
+
+            // The Settings window follows the same setting.
+            App::SettingChangedElsewhere(::midiglass::settingsids::AlwaysOnTop);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }

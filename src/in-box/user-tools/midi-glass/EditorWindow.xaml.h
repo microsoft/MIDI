@@ -85,6 +85,13 @@ namespace winrt::midiglass::implementation
         void ApplyAppearance() noexcept;
         void RefreshValueDisplay() noexcept;
 
+        // Middle C changed in Settings: the page and the inspector name notes again.
+        void RefreshNoteNames() noexcept;
+
+        // The keyboard shortcuts changed in Settings. A file that can't be read leaves the keys
+        // as they were.
+        void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
+
         void OnLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnCloseLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnSettingsAddPageClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);

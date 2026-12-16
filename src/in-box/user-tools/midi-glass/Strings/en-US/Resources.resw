@@ -65,19 +65,16 @@
     <value>PREVIEW</value>
   </data>
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Appearance and settings</value>
+    <value>Settings</value>
   </data>
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Appearance and settings</value>
+    <value>Settings</value>
   </data>
   <data name="AlwaysOnTopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Keep this window on top</value>
   </data>
   <data name="AlwaysOnTopToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Keep this window on top</value>
-  </data>
-  <data name="AppearanceTitle" xml:space="preserve">
-    <value>Appearance and settings</value>
   </data>
   <data name="AppearanceTheme" xml:space="preserve">
     <value>Theme</value>
@@ -2621,9 +2618,6 @@
   </data>
   <data name="AssistantPromptRequest" xml:space="preserve">
     <value>Here's what I want the layout to do:</value>
-  </data>
-  <data name="SettingsSectionHeading" xml:space="preserve">
-    <value>Windows MIDI Glass</value>
   </data>
   <data name="SettingAssistant" xml:space="preserve">
     <value>AI assistant</value>
@@ -7572,5 +7566,141 @@ Licensed under the MIT license.</value>
   </data>
   <data name="CommandDescriptionResetPanes" xml:space="preserve">
     <value>Puts every pane back where it was when MIDI Glass was new.</value>
+  </data>
+  <data name="SettingsWindowTitle" xml:space="preserve">
+    <value>Windows MIDI Glass Settings</value>
+    <comment>The Settings window's title, in its title bar and on the taskbar.</comment>
+  </data>
+  <data name="SettingsWindowName" xml:space="preserve">
+    <value>Settings</value>
+    <comment>The Settings window's name, at the top of its tree of areas and tabs.</comment>
+  </data>
+  <data name="SettingsAreaGeneral" xml:space="preserve">
+    <value>General</value>
+    <comment>A Settings area: how the app behaves.</comment>
+  </data>
+  <data name="SettingsAreaAppearance" xml:space="preserve">
+    <value>Appearance</value>
+    <comment>A Settings area: how the windows look.</comment>
+  </data>
+  <data name="SettingsAreaKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>A Settings area: the keyboard shortcuts.</comment>
+  </data>
+  <data name="SettingsTabRunning" xml:space="preserve">
+    <value>Running layouts</value>
+    <comment>A Settings tab under General: settings for a layout while it runs.</comment>
+  </data>
+  <data name="SettingsTabEditing" xml:space="preserve">
+    <value>Editing</value>
+    <comment>A Settings tab under General: settings for the layout editor and the library.</comment>
+  </data>
+  <data name="SettingsTabWindow" xml:space="preserve">
+    <value>Window</value>
+    <comment>A Settings tab under Appearance: theme, backdrop and window color.</comment>
+  </data>
+  <data name="SettingsTabValues" xml:space="preserve">
+    <value>High-resolution values</value>
+    <comment>A Settings tab under Appearance: how values with more than 7 bits are shown.</comment>
+  </data>
+  <data name="SettingsTabMiddleC" xml:space="preserve">
+    <value>Middle C</value>
+    <comment>A Settings tab under Appearance: which octave number middle C has.</comment>
+  </data>
+  <data name="SettingsTabShortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+    <comment>A Settings tab under Keyboard: the keys for every command.</comment>
+  </data>
+  <data name="SettingKeepAwake" xml:space="preserve">
+    <value>Prevent sleep while running</value>
+    <comment>A switch in Settings. Same words as the library's More menu item.</comment>
+  </data>
+  <data name="SettingKeepAwakeHint" xml:space="preserve">
+    <value>Keeps the PC and the display awake while a layout runs, so a performance isn't cut off.</value>
+    <comment>Help text under the Prevent sleep while running switch in Settings.</comment>
+  </data>
+  <data name="SettingShowAllFonts" xml:space="preserve">
+    <value>Show all fonts</value>
+    <comment>A switch in Settings. Same words as the check box in the editor's font dialog.</comment>
+  </data>
+  <data name="SettingShowAllFontsHint" xml:space="preserve">
+    <value>Lists every font on this PC when you pick a font for a control. Off shows a short list of fonts that are easy to read.</value>
+    <comment>Help text under the Show all fonts switch in Settings.</comment>
+  </data>
+  <data name="SettingThemeHint" xml:space="preserve">
+    <value>Light or dark. Use system setting follows the choice you made in Windows.</value>
+    <comment>Help text under the theme choice in Settings.</comment>
+  </data>
+  <data name="SettingBackdropHint" xml:space="preserve">
+    <value>What shows behind the window. Mica and Acrylic let your desktop color show through. Solid is plain and easier on older PCs.</value>
+    <comment>Help text under the backdrop choice in Settings.</comment>
+  </data>
+  <data name="SettingCustomColorHint" xml:space="preserve">
+    <value>Tints the windows with a color you pick, so you can tell Glass apart from other apps at a glance.</value>
+    <comment>Help text under the custom window color switch in Settings.</comment>
+  </data>
+  <data name="SettingWindowColorHint" xml:space="preserve">
+    <value>The color used when Custom window color is on.</value>
+    <comment>Help text under the window color picker in Settings.</comment>
+  </data>
+  <data name="SettingAlwaysOnTop" xml:space="preserve">
+    <value>Keep the library on top</value>
+    <comment>A switch in Settings. The same setting as the pin button in the library's title bar.</comment>
+  </data>
+  <data name="SettingAlwaysOnTopHint" xml:space="preserve">
+    <value>Keeps the library window and this window above other windows.</value>
+    <comment>Help text under the Keep the library on top switch in Settings.</comment>
+  </data>
+  <data name="CommandNameSettings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>A command: opens the Settings window.</comment>
+  </data>
+  <data name="CommandDescriptionSettings" xml:space="preserve">
+    <value>Open the Settings window to change how the app looks and responds to keys.</value>
+    <comment>The description of the Settings command, in the command palette and the shortcuts list.</comment>
+  </data>
+  <data name="CommandGroupSettings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>The group of the commands that change settings, in the shortcuts list.</comment>
+  </data>
+  <data name="CommandNameSetSetting" xml:space="preserve">
+    <value>Change setting</value>
+    <comment>A command that changes one setting.</comment>
+  </data>
+  <data name="CommandDescriptionSetSetting" xml:space="preserve">
+    <value>Change one setting. Give the setting's path and the new value.</value>
+    <comment>The description of the Change setting command.</comment>
+  </data>
+  <data name="CommandNameResetSetting" xml:space="preserve">
+    <value>Reset setting</value>
+    <comment>A command that puts settings back to their defaults.</comment>
+  </data>
+  <data name="CommandDescriptionResetSetting" xml:space="preserve">
+    <value>Put one setting, or every setting on a tab, back to its default.</value>
+    <comment>The description of the Reset setting command.</comment>
+  </data>
+  <data name="SettingsCommandNeedsPathAndValue" xml:space="preserve">
+    <value>Give the path of a setting and the value to set it to.</value>
+    <comment>Error from the Change setting command.</comment>
+  </data>
+  <data name="SettingsCommandNoSuchSetting" xml:space="preserve">
+    <value>There's no setting with that path.</value>
+    <comment>Error from the Change setting and Reset setting commands.</comment>
+  </data>
+  <data name="SettingsCommandNotApplied" xml:space="preserve">
+    <value>The setting couldn't be changed.</value>
+    <comment>Error from the Change setting command when the value didn't stick.</comment>
+  </data>
+  <data name="SettingsCommandNeedsPathOrTab" xml:space="preserve">
+    <value>Give the path of a setting or the name of a tab, but not both.</value>
+    <comment>Error from the Reset setting command.</comment>
+  </data>
+  <data name="SettingsCommandNoSuchTab" xml:space="preserve">
+    <value>There's no settings tab with that name.</value>
+    <comment>Error from the Reset setting command.</comment>
+  </data>
+  <data name="CommandWhyNotEditorOnly" xml:space="preserve">
+    <value>This command works in a layout editor, not in Settings.</value>
+    <comment>Why a command can't run from the Settings window.</comment>
   </data>
 </root>

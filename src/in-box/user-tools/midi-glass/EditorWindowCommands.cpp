@@ -13,6 +13,7 @@
 #include "EditorWindow.xaml.h"
 
 #include "App.xaml.h"
+#include "SettingsWindowHost.h"
 #include "StringResources.h"
 #include "SyncDialogs.h"
 
@@ -26,7 +27,6 @@ namespace winrt::midiglass::implementation
     namespace
     {
         constexpr wchar_t OnlineHelpUri[] = L"https://microsoft.github.io/MIDI/tools/midiglass/";
-        constexpr wchar_t ShortcutsFileName[] = L"Keyboard shortcuts.json";
 
         // The arrange commands and the tags the Arrange flyout has always used for them.
         struct ArrangeTag
@@ -82,12 +82,6 @@ namespace winrt::midiglass::implementation
             { L"devices.remote", L"remote" },
         };
 
-        std::filesystem::path ShortcutsFile()
-        {
-            auto const path = ::midiglass::devicesync::DataFile(ShortcutsFileName);
-            return path.empty() ? std::filesystem::path{} : std::filesystem::path{ path };
-        }
-
         bool IsOneOf(_In_ std::wstring const& id, _In_ std::initializer_list<wchar_t const*> ids) noexcept
         {
             for (auto const* one : ids)
@@ -116,7 +110,7 @@ namespace winrt::midiglass::implementation
             }
 
             // The customer's own keys. A file that can't be read leaves the default keys.
-            if (auto const file = ShortcutsFile(); !file.empty() && std::filesystem::exists(file))
+            if (auto const file = ::midiglass::ShortcutsFile(); !file.empty() && std::filesystem::exists(file))
             {
                 std::wstring error{};
 
@@ -137,6 +131,29 @@ namespace winrt::midiglass::implementation
             RefreshCommandText();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set up the commands.")
+    }
+
+    _Use_decl_annotations_
+    void EditorWindow::ApplyShortcutOverrides(std::wstring const& json) noexcept
+    {
+        try
+        {
+            if (m_closing)
+            {
+                return;
+            }
+
+            std::wstring error{};
+
+            if (!m_commands.LoadOverrides(json, &error))
+            {
+                MIDIAPP_LOG_INFO_WITH_DETAIL(L"Unable to apply the changed keyboard shortcuts.", error.c_str());
+            }
+
+            // The menus and tooltips name the new keys.
+            RefreshCommandText();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the changed keyboard shortcuts.")
     }
 
     void EditorWindow::ShutdownCommands() noexcept
@@ -216,6 +233,23 @@ namespace winrt::midiglass::implementation
         else if (id == L"edit.delete") { action.Run = [this]() { OnDeleteSelectionClick(nullptr, nullptr); }; }
         else if (id == L"edit.rename") { action.Run = [this]() { BeginRename(); }; }
         else if (id == L"edit.selectAll") { action.Run = [this]() { SelectEverything(); }; }
+        else if (id == L"settings.open")
+        {
+            // Queued, so the Settings window doesn't open from inside this window's key handler.
+            action.Run = [this]()
+                {
+                    if (m_dispatcher != nullptr)
+                    {
+                        m_dispatcher.TryEnqueue([weak = get_weak()]()
+                            {
+                                if (auto strong = weak.get(); strong != nullptr && !strong->m_closing)
+                                {
+                                    App::OpenSettingsWindow(strong->m_chrome.WindowHandle());
+                                }
+                            });
+                    }
+                };
+        }
         else if (id == L"arrange.group") { action.Run = [this]() { ApplyGrouping(true); }; }
         else if (id == L"arrange.ungroup") { action.Run = [this]() { ApplyGrouping(false); }; }
         else if (id == L"arrange.lock") { action.Run = [this]() { ToggleLock(); }; }
@@ -253,7 +287,7 @@ namespace winrt::midiglass::implementation
             }
 
             // These work whatever the editor is doing.
-            if (IsOneOf(id, { L"app.commandPalette", L"app.onlineHelp", L"app.about", L"window.library",
+            if (IsOneOf(id, { L"app.commandPalette", L"app.onlineHelp", L"app.about", L"window.library", L"settings.open",
                               L"file.closeWindow", L"file.save", L"file.saveAndRun", L"tools.try",
                               L"view.zoomIn", L"view.zoomOut", L"view.zoomToFit" }))
             {

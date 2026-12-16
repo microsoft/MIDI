@@ -25,10 +25,10 @@ Windows MIDI Glass opens to the **library**, where all your layouts are.
 3. **The status chip** on each card says whether the devices that layout sends to are connected right now.
 4. **Search, sort and view.** Type to find a layout. Sort by last used, by name or by last changed. Switch between cards and a list. The list shows each layout's description under its name.
 5. **Open…** runs a layout from any folder. **Ask an AI assistant…**, next to it, helps an AI assistant build a layout for you. **…** (More options) imports a pack, sets the name and license that go on what you make, opens the backups folder, and can keep the PC awake while a layout runs.
-6. **Appearance and settings** sets the app's light or dark theme and its window background, and turns **AI assistant** on or off.
+6. **Settings** opens the Settings window. It sets the app's light or dark theme and its window background, turns **AI assistant** on or off, and has the high-resolution values, Middle C and keyboard shortcuts.
 7. **The status bar** shows how many layouts you have and where they're saved. The chip on the right says whether the MIDI service is running.
 
-**High-resolution values**, under **Appearance and settings** in the library or editor, offers **0-100%**, **0-127**, and **Raw values**. The default is 0-100% with two decimal places. For 0-100% and 0-127 you can also pick 0 to 4 decimal places. **Raw values** shows the exact whole number that was sent, grouped the way your region groups digits. The choice updates MIDI 2.0 values in the Sending list, including messages already there, and normalized control readouts in open editors and running layouts. Explicitly configured control units and MIDI 1.0 message values stay unchanged, and MIDI 1.0 values are always whole numbers from 0 to 127. It doesn't change sent messages, raw hex, or saved layouts.
+**High-resolution values**, under **Appearance** in Settings, offers **0-100%**, **0-127**, and **Raw values**. The default is 0-100% with two decimal places. For 0-100% and 0-127 you can also pick 0 to 4 decimal places. **Raw values** shows the exact whole number that was sent, grouped the way your region groups digits. The choice updates MIDI 2.0 values in the Sending list, including messages already there, and normalized control readouts in open editors and running layouts. Explicitly configured control units and MIDI 1.0 message values stay unchanged, and MIDI 1.0 values are always whole numbers from 0 to 127. It doesn't change sent messages, raw hex, or saved layouts.
 
 **Default for these MIDI apps** sets the shared choices for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a range and decimal places just for Glass. Changes apply here right away. Other open apps use a new shared default after you restart them.
 
@@ -78,6 +78,12 @@ The menu bar at the top of the editor has every command, and each menu item show
 | **Tools** | **Try** |
 | **Window** | **Command palette**, showing or hiding **Add**, **Outline**, **Inspector** and **Sending**, **Library**, moving between panes, **Reset pane layout** and **Reset window positions and sizes** |
 | **Help** | **Online help** and **About** |
+
+### Settings and keyboard shortcuts
+
+Select **Edit** > **Settings**, press Ctrl+Comma, or select the **Settings** button in the title bar of the library or the editor. Windows MIDI Glass has one Settings window for the whole app, and a change there applies to every window right away.
+
+To change a command's keys, open **Keyboard** > **Keyboard shortcuts** in Settings, pick the command, and add or remove its keys. The menus show the new keys at once.
 
 The **command palette** finds a command by name. Press Ctrl+Shift+P, or select **Window** > **Command palette**, type part of the command's name, and press Enter.
 

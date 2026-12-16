@@ -27,6 +27,7 @@ namespace midiglass::commands
         constexpr uint16_t KeyF2 = 0x71;
         constexpr uint16_t KeyF5 = 0x74;
         constexpr uint16_t KeyOemPlus = 0xBB;
+        constexpr uint16_t KeyOemComma = 0xBC;
         constexpr uint16_t KeyOemMinus = 0xBD;
         constexpr uint16_t KeyOpenBracket = 0xDB;
         constexpr uint16_t KeyCloseBracket = 0xDD;
@@ -64,6 +65,9 @@ namespace midiglass::commands
                 { GLASS_COMMAND(L"edit.delete", L"Delete", L"Edit"), .Defaults = { Key(KeyDelete, None) }, .Scope = SurfaceScope },
                 { GLASS_COMMAND(L"edit.rename", L"Rename", L"Edit"), .Defaults = { Key(KeyF2, None) }, .Scope = SurfaceScope },
                 { GLASS_COMMAND(L"edit.selectAll", L"SelectAll", L"Edit"), .Defaults = { Key('A', Ctrl) }, .Standard = true, .Scope = SurfaceScope },
+
+                // The app's Settings window, with the key Windows MIDI Patchbay uses.
+                { GLASS_COMMAND(L"settings.open", L"Settings", L"Edit"), .Defaults = { Key(KeyOemComma, Ctrl) } },
 
                 // Arrange
                 { GLASS_COMMAND(L"arrange.alignLeft", L"AlignLeft", L"Arrange") },

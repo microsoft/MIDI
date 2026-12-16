@@ -496,62 +496,26 @@ namespace winrt::midiglass::implementation
     _Use_decl_annotations_
     void EditorWindow::OnAppearanceButtonClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
     {
+        UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        // Every setting is in the Settings window now.
+        RunCommand(L"settings.open", commandkit::Source::Button);
+    }
+
+    void EditorWindow::RefreshNoteNames() noexcept
+    {
         try
         {
-            UNREFERENCED_PARAMETER(sender);
+            if (m_closing || !m_loaded)
+            {
+                return;
+            }
 
-            midiapp::AppearanceStrings strings{};
-
-            strings.Title = resources::GetString(L"AppearanceTitle");
-            strings.ThemeLabel = resources::GetString(L"AppearanceTheme");
-            strings.ThemeSystem = resources::GetString(L"AppearanceThemeSystem");
-            strings.ThemeLight = resources::GetString(L"AppearanceThemeLight");
-            strings.ThemeDark = resources::GetString(L"AppearanceThemeDark");
-            strings.BackdropLabel = resources::GetString(L"AppearanceBackdrop");
-            strings.BackdropSolid = resources::GetString(L"AppearanceBackdropSolid");
-            strings.BackdropMica = resources::GetString(L"AppearanceBackdropMica");
-            strings.BackdropAcrylic = resources::GetString(L"AppearanceBackdropAcrylic");
-            strings.CustomColorCheckBox = resources::GetString(L"AppearanceCustomColor");
-            strings.ColorPickerName = resources::GetString(L"AppearanceColorPicker");
-
-            auto weak = get_weak();
-
-            controls::StackPanel settingsPanel{};
-            settingsPanel.Spacing(12);
-            settingsPanel.Children().Append(::midiapp::MakeHighResolutionValuePanel(
-                [](std::wstring_view key) { return resources::GetString(key); },
-                []()
-                {
-                    App::ApplyValueDisplayToAllWindows();
-                }));
-            settingsPanel.Children().Append(::midiapp::MakeMiddleCPanel(
-                [](std::wstring_view key) { return resources::GetString(key); },
-                [weak]()
-                {
-                    if (auto strong = weak.get())
-                    {
-                        strong->BuildPage();
-                        strong->RefreshInspector();
-                    }
-                }));
-
-            midiapp::ShowAppearanceFlyout(
-                AppearanceButton(),
-                ::midiglass::AppSettings::Current(),
-                strings,
-                [weak]()
-                {
-                    if (auto strong = weak.get())
-                    {
-                        App::ApplyAppearanceToAllWindows();
-                    }
-                },
-                settingsPanel,
-                midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
+            BuildPage();
+            RefreshInspector();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the new note names.")
     }
 
     _Use_decl_annotations_

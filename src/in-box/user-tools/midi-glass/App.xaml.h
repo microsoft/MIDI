@@ -9,6 +9,11 @@
 
 #include "App.xaml.g.h"
 
+namespace midiglass
+{
+    class SettingsWindowHost;
+}
+
 namespace winrt::midiglass::implementation
 {
     struct App : AppT<App>
@@ -40,6 +45,31 @@ namespace winrt::midiglass::implementation
         // windows keep the theme they opened with, and build nothing from those brushes.
         static void ApplyAppearanceToAllWindows() noexcept;
         static void ApplyValueDisplayToAllWindows() noexcept;
+
+        // Middle C changed: every editor names notes again.
+        static void ApplyNoteNamesToAllWindows() noexcept;
+
+        // The Settings window: one for the app. Opening it again brings it forward. anchor is the
+        // window it's opened from, to center it over the first time.
+        static void OpenSettingsWindow(_In_opt_ HWND anchor) noexcept;
+        static void CloseSettingsWindow() noexcept;
+
+        // Lets go of the Settings window after it closed. Ignored unless host is the one open.
+        static void ReleaseSettingsWindow(_In_opt_ ::midiglass::SettingsWindowHost const* host) noexcept;
+
+        // A setting changed outside the Settings window (the library's pin button, say): Settings
+        // shows the new value.
+        static void SettingChangedElsewhere(_In_ std::wstring const& id) noexcept;
+
+        // A setting changed in the Settings window: every window that shows it follows.
+        static void ApplySettingChangeEverywhere(_In_ std::wstring const& id) noexcept;
+
+        // The Settings window's pin was clicked: Always on top follows it, the library follows,
+        // and Settings shows the new value. Does nothing when the setting already matches.
+        static void AlwaysOnTopFromPin(_In_ bool pinned) noexcept;
+
+        // The keyboard shortcuts changed in Settings: every editor window takes them.
+        static void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
 
         // A layout file was replaced by one from another PC. A window running it offers to load
         // the new copy rather than swapping the surface in the middle of a performance.

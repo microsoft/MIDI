@@ -11,6 +11,8 @@
 #include "MainWindow.xaml.h"
 #include "RuntimeWindow.xaml.h"
 #include "EditorWindow.xaml.h"
+#include "SettingsWindowHost.h"
+#include "GlassSettingsCatalog.h"
 
 #include "AppSettings.h"
 #include "StringResources.h"
@@ -38,6 +40,10 @@ namespace winrt::midiglass::implementation
         std::vector<midiglass::EditorWindow> g_editorWindows{};
 
         xaml::Window g_libraryWindow{ nullptr };
+
+        // Null while the Settings window isn't open. Never destroyed: if the process ends before the
+        // window is let go of, its XAML must not be released after XAML has shut down.
+        std::shared_ptr<::midiglass::SettingsWindowHost>& g_settingsWindow = *new std::shared_ptr<::midiglass::SettingsWindowHost>{};
 
         bool SamePath(_In_ std::wstring_view left, _In_ std::wstring_view right) noexcept
         {
@@ -95,6 +101,167 @@ namespace winrt::midiglass::implementation
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the value display scale to every window.")
+    }
+
+    void App::ApplyNoteNamesToAllWindows() noexcept
+    {
+        try
+        {
+            // A copy, so a window closing part way through cannot change the list underneath.
+            auto const editors = g_editorWindows;
+
+            for (auto const& editor : editors)
+            {
+                winrt::get_self<EditorWindow>(editor)->RefreshNoteNames();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to name notes again in every window.")
+    }
+
+    _Use_decl_annotations_
+    void App::OpenSettingsWindow(HWND anchor) noexcept
+    {
+        try
+        {
+            if (auto const existing = g_settingsWindow)
+            {
+                // A window that's closing goes on its own; the next open makes a new one.
+                if (!existing->IsClosing())
+                {
+                    existing->BringForward();
+                }
+
+                return;
+            }
+
+            auto settings = std::make_shared<::midiglass::SettingsWindowHost>();
+            g_settingsWindow = settings;
+
+            try
+            {
+                settings->Start(anchor);
+            }
+            catch (...)
+            {
+                if (g_settingsWindow == settings)
+                {
+                    g_settingsWindow.reset();
+                }
+
+                settings->Shutdown();
+                throw;
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Settings window.")
+    }
+
+    void App::CloseSettingsWindow() noexcept
+    {
+        try
+        {
+            if (auto const settings = g_settingsWindow)
+            {
+                settings->Close();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the Settings window.")
+    }
+
+    _Use_decl_annotations_
+    void App::ReleaseSettingsWindow(::midiglass::SettingsWindowHost const* host) noexcept
+    {
+        try
+        {
+            if (host == nullptr || g_settingsWindow.get() != host)
+            {
+                return;
+            }
+
+            // Kept alive until Shutdown is done, then let go.
+            auto const settings = std::exchange(g_settingsWindow, nullptr);
+            settings->Shutdown();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to let go of the Settings window.")
+    }
+
+    _Use_decl_annotations_
+    void App::SettingChangedElsewhere(std::wstring const& id) noexcept
+    {
+        try
+        {
+            if (auto const settings = g_settingsWindow)
+            {
+                settings->SettingChangedElsewhere(id);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a changed setting in Settings.")
+    }
+
+    _Use_decl_annotations_
+    void App::ApplySettingChangeEverywhere(std::wstring const& id) noexcept
+    {
+        try
+        {
+            namespace ids = ::midiglass::settingsids;
+
+            auto const appearance = id == ids::Theme || id == ids::Backdrop || id == ids::UseCustomColor ||
+                id == ids::WindowColor || id == ids::AlwaysOnTop;
+
+            if (auto const library = g_libraryWindow.try_as<midiglass::MainWindow>())
+            {
+                winrt::get_self<MainWindow>(library)->ApplySettingChange(id);
+            }
+
+            if (appearance)
+            {
+                ApplyAppearanceToAllWindows();
+
+                if (auto const settings = g_settingsWindow)
+                {
+                    settings->ApplyAppearance();
+                }
+            }
+
+            // Every other setting is read each time it's used: the font list when the font dialog
+            // opens, and keep awake when a layout starts running.
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply a changed setting.")
+    }
+
+    _Use_decl_annotations_
+    void App::AlwaysOnTopFromPin(bool pinned) noexcept
+    {
+        try
+        {
+            auto& settings = ::midiglass::AppSettings::Current();
+
+            if (settings.AlwaysOnTop() == pinned)
+            {
+                return;
+            }
+
+            settings.AlwaysOnTop(pinned);
+
+            ApplySettingChangeEverywhere(::midiglass::settingsids::AlwaysOnTop);
+            SettingChangedElsewhere(::midiglass::settingsids::AlwaysOnTop);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep the windows on top.")
+    }
+
+    _Use_decl_annotations_
+    void App::ApplyShortcutOverrides(std::wstring const& json) noexcept
+    {
+        try
+        {
+            // A copy, so a window closing part way through cannot change the list underneath.
+            auto const editors = g_editorWindows;
+
+            for (auto const& editor : editors)
+            {
+                winrt::get_self<EditorWindow>(editor)->ApplyShortcutOverrides(json);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the keyboard shortcuts to the layout editors.")
     }
 
     _Use_decl_annotations_

@@ -44,7 +44,7 @@ namespace winrt::midiglass::implementation
                       L"file.renameLayout", L"file.layoutDetails", nullptr, L"file.closeWindow" } },
                 { L"MenuBarEdit", L"MenuBarEditAccessKey",
                     { L"edit.undo", L"edit.redo", nullptr, L"edit.cut", L"edit.copy", L"edit.paste",
-                      L"edit.duplicate", L"edit.delete", nullptr, L"edit.rename", L"edit.selectAll" } },
+                      L"edit.duplicate", L"edit.delete", nullptr, L"edit.rename", L"edit.selectAll", nullptr, L"settings.open" } },
                 { L"MenuBarArrange", L"MenuBarArrangeAccessKey",
                     { L"arrange.alignLeft", L"arrange.alignCenter", L"arrange.alignRight",
                       L"arrange.alignTop", L"arrange.alignMiddle", L"arrange.alignBottom", nullptr,
