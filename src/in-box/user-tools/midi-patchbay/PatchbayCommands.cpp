@@ -75,34 +75,34 @@ namespace midipatchbay::commands
 
                 // View
                 { .Id = L"app.commandPalette", .LineName = L"CommandPalette", .NameKey = L"CommandNameCommandPalette",
-                    .DescriptionKey = L"CommandDescriptionCommandPalette", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionCommandPalette", .GroupKey = L"CommandGroupWindow",
                     .Defaults = { Key('P', Ctrl | Shift) } },
                 { .Id = L"view.zoomIn", .LineName = L"ZoomIn", .NameKey = L"CommandNameZoomIn",
-                    .DescriptionKey = L"CommandDescriptionZoomIn", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionZoomIn", .GroupKey = L"CommandGroupPatch",
                     .Defaults = { Key(KeyOemPlus, Ctrl) } },
                 { .Id = L"view.zoomOut", .LineName = L"ZoomOut", .NameKey = L"CommandNameZoomOut",
-                    .DescriptionKey = L"CommandDescriptionZoomOut", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionZoomOut", .GroupKey = L"CommandGroupPatch",
                     .Defaults = { Key(KeyOemMinus, Ctrl) } },
                 { .Id = L"view.zoomToFit", .LineName = L"ZoomToFit", .NameKey = L"CommandNameZoomToFit",
-                    .DescriptionKey = L"CommandDescriptionZoomToFit", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionZoomToFit", .GroupKey = L"CommandGroupPatch",
                     .Defaults = { Key('0', Ctrl) } },
                 { .Id = L"view.steps", .LineName = L"ShowSteps", .NameKey = L"CommandNameShowSteps",
-                    .DescriptionKey = L"CommandDescriptionShowSteps", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionShowSteps", .GroupKey = L"CommandGroupWindow",
                     .Toggle = true },
                 { .Id = L"view.endpoints", .LineName = L"ShowEndpoints", .NameKey = L"CommandNameShowEndpoints",
-                    .DescriptionKey = L"CommandDescriptionShowEndpoints", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionShowEndpoints", .GroupKey = L"CommandGroupWindow",
                     .Toggle = true },
                 { .Id = L"view.inspector", .LineName = L"ShowDetails", .NameKey = L"CommandNameShowDetails",
-                    .DescriptionKey = L"CommandDescriptionShowDetails", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionShowDetails", .GroupKey = L"CommandGroupWindow",
                     .Toggle = true },
                 { .Id = L"view.memoriesAndTags", .LineName = L"MemoriesAndTags", .NameKey = L"CommandNameMemoriesAndTags",
-                    .DescriptionKey = L"CommandDescriptionMemoriesAndTags", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionMemoriesAndTags", .GroupKey = L"CommandGroupWindow",
                     .Toggle = true },
                 { .Id = L"view.liveRouting", .LineName = L"LiveRouting", .NameKey = L"CommandNameLiveRouting",
-                    .DescriptionKey = L"CommandDescriptionLiveRouting", .GroupKey = L"CommandGroupView",
+                    .DescriptionKey = L"CommandDescriptionLiveRouting", .GroupKey = L"CommandGroupTools",
                     .Toggle = true },
                 { .Id = L"layout.reset", .LineName = L"ResetLayout", .NameKey = L"CommandNameResetLayout",
-                    .DescriptionKey = L"CommandDescriptionResetLayout", .GroupKey = L"CommandGroupView" },
+                    .DescriptionKey = L"CommandDescriptionResetLayout", .GroupKey = L"CommandGroupWindow" },
 
                 // Patch
                 { .Id = L"patch.routing", .LineName = L"RouteThisPatch", .NameKey = L"CommandNameRouting",
@@ -124,9 +124,9 @@ namespace midipatchbay::commands
 
                 // Insert
                 { .Id = L"insert.endpoint", .LineName = L"AddEndpoint", .NameKey = L"CommandNameAddEndpoint",
-                    .DescriptionKey = L"CommandDescriptionAddEndpoint", .GroupKey = L"CommandGroupInsert" },
+                    .DescriptionKey = L"CommandDescriptionAddEndpoint", .GroupKey = L"CommandGroupPatch" },
                 { .Id = L"insert.loopback", .LineName = L"CreateLoopback", .NameKey = L"CommandNameCreateLoopback",
-                    .DescriptionKey = L"CommandDescriptionCreateLoopback", .GroupKey = L"CommandGroupInsert" },
+                    .DescriptionKey = L"CommandDescriptionCreateLoopback", .GroupKey = L"CommandGroupPatch" },
 
                 // Tools
                 { .Id = L"tools.test", .LineName = L"Test", .NameKey = L"CommandNameTest",
@@ -138,7 +138,7 @@ namespace midipatchbay::commands
                 { .Id = L"script.stop", .LineName = L"StopScript", .NameKey = L"CommandNameStopScript",
                     .DescriptionKey = L"CommandDescriptionStopScript", .GroupKey = L"CommandGroupTools" },
                 { .Id = L"settings.open", .LineName = L"Settings", .NameKey = L"CommandNameSettings",
-                    .DescriptionKey = L"CommandDescriptionSettings", .GroupKey = L"CommandGroupTools",
+                    .DescriptionKey = L"CommandDescriptionSettings", .GroupKey = L"CommandGroupEdit",
                     .Defaults = { Key(KeyOemComma, Ctrl) } },
 
                 // Window

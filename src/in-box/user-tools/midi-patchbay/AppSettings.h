@@ -10,12 +10,26 @@
 #include "MidiAppSettings.h"
 #include "MessageTransform.h"
 #include "HighResolutionValueSettings.h"
+#include "PatchbayAutomation.h"
 
 namespace midipatchbay
 {
     using midiapp::AppTheme;
     using midiapp::WindowBackdrop;
     using midiapp::WindowPlacementInfo;
+
+    // How the Steps pane shows the steps that can be added. The numbers are saved, so don't change them.
+    enum class StepsView
+    {
+        SmallIcons = 0,
+        LargeIcons = 1,
+        List = 2,
+    };
+
+    // The Steps pane's tiles, in DIPs. Large icons are square; small icons have one line of name.
+    inline constexpr double LargeStepTileSize = 76;
+    inline constexpr double SmallStepTileWidth = 58;
+    inline constexpr double SmallStepTileHeight = 46;
 
     enum class PatchSortOrder
     {
@@ -43,6 +57,12 @@ namespace midipatchbay
         void McpEnabled(_In_ bool enabled) const;
         std::wstring McpApprovals() const;
         void McpApprovals(_In_ std::wstring const& value) const;
+
+        // Which commands the customer lets scripts and MCP clients run, read from the registry each
+        // time a step is checked. A command the customer hasn't set has its default. Never throws:
+        // a value that can't be read counts as the default.
+        bool CommandPermitted(_In_ automation::Requester who, _In_ std::wstring_view id) const noexcept;
+        void CommandPermitted(_In_ automation::Requester who, _In_ std::wstring_view id, _In_ bool allowed) const;
 
         PatchSortOrder SortOrder() const noexcept { return m_sortOrder; }
         void SortOrder(_In_ PatchSortOrder value) noexcept;
@@ -80,6 +100,9 @@ namespace midipatchbay
             return midiapp::valuedisplay::Format();
         }
 
+        StepsView StepsPaneView() const noexcept { return m_stepsView; }
+        void StepsPaneView(_In_ StepsView value) noexcept;
+
         // Whether the library shows the patches as a list rather than as tiles.
         bool LibraryShowsList() const noexcept { return m_libraryShowsList; }
         void LibraryShowsList(_In_ bool value) noexcept;
@@ -104,6 +127,7 @@ namespace midipatchbay
         bool m_activateSavedPatchesAtStartup{ true };
         bool m_showAssistant{ true };
         bool m_showAllFonts{ false };
+        StepsView m_stepsView{ StepsView::LargeIcons };
         bool m_libraryShowsList{ false };
 
         WindowPlacementInfo m_editorPlacement{};

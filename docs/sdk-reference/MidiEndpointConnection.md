@@ -87,13 +87,21 @@ These functions copy the data into a new buffer first, and then send it in one c
 | `SendMultipleMessagesStructList(timestamp, messages)` | Sends an `IIterable` of `MidiMessageStruct` messages |
 | `SendMultipleMessagesStructArray(timestamp, startIndex, messageCount, messages)` | Sends an array of `MidiMessageStruct` messages, starting at `startIndex` and continuing for `messageCount` messages |
 
-This function sends each packet separately, because each one has its own timestamp. This function is not suitable for sending multi-UMP SysEx7 because other apps can easily interrupt the send with their own SysEx, corrupting the resulting SysEx stream.
+Unlike the functions above, `SendMultipleMessagesPacketList` sends each packet separately because each has its own timestamp. Don't use it for a SysEx7 or Flex Data message that spans several UMPs. Another app could send a message between your packets and interrupt the transfer.
 
 | Function | Description |
 | -------- | ----------- |
 | `SendMultipleMessagesPacketList(messages)` | Sends an `IIterable` of `IMidiUniversalPacket` messages, each with its own timestamp |
 
 > **Tip:** To learn how WinRT collections work, and how they convert to types like `std::vector`, see [Collections with C++/WinRT](https://learn.microsoft.com/windows/uwp/cpp-and-winrt-apis/collections).
+
+### Keeping SysEx7 and Flex Data packets together
+
+To keep a message intact, use one of the functions above that sends all the UMPs at once with the same timestamp. For SysEx7, send the whole message in one call whenever it fits.
+
+A **Flex Data message** can span up to **32 UMPs** (128 MIDI words). Send them all in one call. The UMP specification says you shouldn't send other messages on the same group between the Start and End packets. It makes exceptions for System Real Time and JR Clock messages to keep devices in sync.
+
+For example, if a Flex Data lyric spans three UMPs (Start, Continue, and End), put all 12 words in `words` in that order and call `SendMultipleMessagesWordArray(timestamp, 0, 12, words)` once.
 
 ### Sending more data than fits in one call
 
@@ -104,12 +112,12 @@ Some data is always too big for one call. A System Exclusive 7 packet carries si
 When you split a large buffer:
 
 1. Call `GetSupportedMaxMidiWordsPerTransmission` on the same connection you're sending to. Don't hard-code the value, and don't assume it's the same for every endpoint or every release.
-2. Split only between messages. One UMP must never be spread across two calls.
+2. Split only between whole UMPs. If the next Flex Data message won't fit in the rest of the current chunk, start a new chunk with the entire message.
 3. Stop as soon as a call fails. Sending the rest after a failure only makes it harder for the device to recover.
 4. Decide ahead of time what to do if only part of the data gets through. The chunks that were accepted have already reached the device. For System Exclusive in particular, a message that was only partly delivered usually means you have to give up and start the whole transfer again.
 
 ```cpp
-// Send a large buffer as a series of transmissions, without splitting any UMP.
+// Send a large SysEx7 dump without splitting any UMP.
 const uint32_t maxWords = connection.GetSupportedMaxMidiWordsPerTransmission();
 
 uint32_t offset{ 0 };

@@ -24,6 +24,7 @@ namespace midisequencer
         info.lineName = L"InspectSequence";
         info.insideOther = true;
         info.recordable = false;
+        info.hidden = true;
         return registry.Register(std::move(info),
             [snapshot, text](commandkit::Context& context) -> commandkit::Task
             {

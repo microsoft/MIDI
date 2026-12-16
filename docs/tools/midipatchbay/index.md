@@ -32,22 +32,22 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 
 ![A patch open in a window of its own, with numbered callouts on the Steps and Endpoints panel, a connection, the details panel, the Routing button and Start automatically switch, the toolbar, the zoom controls, and the Test button]({{ site.baseurl }}/assets/images/midipatchbay-editor.png)
 
-1. **Steps and Endpoints.** The panel on the left has everything you can add. Drag a device from **Endpoints** onto the canvas. Each one shows the picture set for it in MIDI Settings, or an empty square when it has none. Drag a step from **Steps** onto a connection to put it in the way, or anywhere on the canvas to connect it yourself.
+1. **Steps and Endpoints.** The panel on the left has everything you can add. Drag a device from **Endpoints** onto the canvas. Connected devices flow across the pane in columns, so a wider pane shows more of them at once. **Create loopback…** at the top of **Endpoints** makes a new loopback. Each device shows the picture set for it in MIDI Settings, or an empty square when it has none. Drag a step from **Steps** onto a connection to put it in the way, or anywhere on the canvas to connect it yourself. **Steps** groups the steps by what they do. It shows them as large icons, small icons, or a list that says what each step does. Pick one with **Steps pane** in [Settings](#settings), under **Appearance** > **Window**. A wider pane fits more icons in a row.
 2. **Draw a connection** by dragging from an **Out** point to an **In** point.
-3. **The details panel** shows whatever you've selected. It opens when you click something on the canvas. Dragging something or right-clicking it selects it without opening the panel, so the panel doesn't pop up over what you're moving. Once the panel is open, it follows what you select. For a step, **Edit settings…** changes what it does.
+3. **The details panel** shows whatever you've selected. It opens when you click something on the canvas. Dragging something or right-clicking it selects it without opening the panel, so the panel doesn't pop up over what you're moving. Once the panel is open, it follows what you select. For a step, it has all of the step's settings.
 4. **Routing** turns the patch on and off. **Start automatically** starts it each time Windows MIDI Patchbay starts.
-5. **The toolbar** has **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, and **Remove**, and buttons to add an endpoint, create a loopback, or arrange the canvas for you.
+5. **The toolbar** has **Cut**, **Copy**, **Paste**, and **Remove**, and buttons to add an endpoint, create a loopback, or arrange the canvas for you. **Undo** and **Redo** are in the title bar, after the menus.
 6. **The zoom controls**, at the bottom right of the canvas, change how much of the canvas you see. **Fit** shows all of it. The overview above them shows the whole patch.
-7. **Test** opens a monitor, a keyboard, or MIDI Explorer pointed at the selected endpoint, or traces messages through the patch. See [Testing a route](#testing-a-route).
+7. **Tools** > **Test an endpoint** opens a monitor, a keyboard, or MIDI Explorer pointed at an endpoint on the patch, and **Tools** > **Trace messages…** traces messages through the patch. See [Testing a route](#testing-a-route). To save the patch, select **File** > **Save**, or press **Ctrl+S**.
 
 ### Moving the panes
 
-**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it. A step's full settings and **Trace messages** open as tabs beside the patch, in the middle of the window. You can tear them off too, so the settings for a step can sit on another screen while you watch the patch.
+**Steps**, **Endpoints**, the patch, **Details**, and **Memories and tags** are each a pane. The patch fills the middle of the window, and the status bar runs along the bottom. Steps and Endpoints share the left side as two tabs. Details is on the right, and Memories and tags opens beside it. **Trace messages** opens in a small window of its own, so the patch stays in view. Drag its tab into the patch window if you'd rather have it docked. You can tear panes off too, so a step's settings in **Details** can sit on another screen while you watch the patch.
 
 - **To resize a pane**, drag the bar between it and the patch.
 - **To move a pane**, drag its tab to another side of the window, or onto another pane to share its space.
 - **To tear a pane off**, drag its tab out of the window. It opens in a window of its own, which you can put on another screen. Drag its tab back to dock it again.
-- **To hide or show a pane**, use **View** > **Steps**, **Endpoints**, **Details**, or **Memories and tags**. You can also close a pane with the **X** on its tab. The patch pane can't be closed.
+- **To hide or show a pane**, use **Window** > **Steps**, **Endpoints**, **Details**, or **Memories and tags**. You can also close a pane with the **X** on its tab. The patch pane can't be closed.
 - **To put everything back**, select **Window** > **Reset pane layout**.
 - **To move between panes** with the keyboard, press **F6**. **Ctrl+Tab** lists every pane and window to pick from.
 
@@ -55,11 +55,11 @@ Windows MIDI Patchbay remembers where you put the panes. The next patch window y
 
 ### Menus and the command palette
 
-The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **View**, **Patch**, **Insert**, **Tools**, **Window**, and **Help**. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
+The menu bar at the top of the patch window has everything the toolbar and the buttons do: **File**, **Edit**, **Patch**, **Tools**, **Window**, and **Help**. **Patch** also has the items that add an endpoint or a loopback to the patch, and the zoom items. **Window** shows or hides each pane. Each menu item shows its keyboard shortcut, if it has one. An item that's dimmed can't run right now. Point at it to see why.
 
 **Help** > **About Windows MIDI Patchbay** says what the app is and shows the notices for the third-party software it uses.
 
-If you'd rather type than hunt through menus, open the **command palette**. Select **View** > **Command palette**, or press **Ctrl+Shift+P**. Type part of a command's name, then pick it from the list. The palette is hidden until you open it.
+If you'd rather type than hunt through menus, open the **command palette**. Select **Window** > **Command palette**, or press **Ctrl+Shift+P**. Type part of a command's name, then pick it from the list. The palette is hidden until you open it.
 
 These keys work in the patch window. They don't work while you're typing in a box, so the box gets them instead. Cut, copy, paste, duplicate, remove and select everything act on the patch only while the patch pane has focus. In another pane, such as the endpoint list, those keys do that pane's usual job.
 
@@ -148,7 +148,7 @@ The zoom controls at the bottom right of the canvas go from 10% to 400%. **Fit**
 
 ## Undo, copy, and paste
 
-Every change to a patch can be undone. **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y) are on the toolbar of the patch window. Each patch window keeps its own list of changes, back to when you opened it.
+Every change to a patch can be undone. **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y) are in the title bar of the patch window, after the menus. Each patch window keeps its own list of changes, back to when you opened it.
 
 To work with more than one endpoint or step at once, hold Ctrl or Shift and click each one, or drag a box around them, starting on an empty part of the canvas. Anything the box touches is selected. Hold Ctrl or Shift as you start the box to add to what's already selected. The connections between the selected endpoints and steps are highlighted too. Then you can move them together, or **Copy** (Ctrl+C), **Cut** (Ctrl+X), and **Paste** (Ctrl+V) them, in the same patch or in another one. The connections between them come along. **Duplicate** (Ctrl+D) copies and pastes in one go, and Ctrl+A selects everything. Pasted steps are new copies, with settings of their own. A pasted endpoint that's already on the patch isn't added twice: the pasted connections use the one that's there.
 
@@ -171,7 +171,7 @@ The **Steps** tab also has **Annotation**, a note on the canvas. It isn't a step
 
 Messages go through the steps in the order the connections lead them, and each step only sees what the steps before it let through. When an **Out** leads to more than one place, each one gets its own copy of every message, so a step on one path never changes what another path carries. When more than one connection leads into the same **In**, their messages are merged.
 
-Select a step to see what it does, in a sentence, under **Behavior**. When a step's settings are short, they're right there in the panel on the right, and a change takes effect as soon as you make it: the channel, group, and velocity filters, transpose, the channel, group, note, control change, and program and bank mappers, the message converter, the message throttler, the clock divider, the note distributor, the logic steps except the gate, the MIDI-CI responder and filter, MIDI clock, MIDI Time Code, and the game controller steps. Double-click one of those, and the panel is ready for you to change it. For the other steps, **Edit settings…**, a double-click, or **Edit** > **Edit step settings…** opens their settings in a tab beside the patch, so a step with a lot of settings has room. Opening the same step again takes you back to its tab. Nothing changes until you select **Apply**. **Revert** puts the settings back the way the step has them now, and **Reset to defaults** fills in the settings a new step of that kind starts with. Those aren't kept until you select **Apply** either. If you close the tab, or open another step, before you apply your changes, Windows MIDI Patchbay asks whether to keep them. If you delete the step, its tab closes. The settings tab isn't kept when you close the patch window, and changes you didn't apply are lost then. Under **Name**, you can give a step a name of its own, such as "Bass side".
+Select a step to see what it does, in a sentence, under **Behavior**. All of the step's settings are right under that, in the details panel, and a change takes effect as soon as you make it. A running patch follows along, so you can hear each change. If you type a number, the change is kept a moment after you stop typing. **Undo** takes back a change, one at a time. **Reset to defaults** puts back the settings a new step of that kind starts with, and **Undo** takes that back too. Double-click a step, or use **Edit** > **Edit step settings**, and the panel is ready for you to change it. Some steps have a lot of settings. To give them more room, make the details panel wider, or tear it off into a window of its own. Under **Name**, you can give a step a name of its own, such as "Bass side".
 
 **Bypass** lets everything through a step unchanged, so you can hear the patch with and without it. A bypassed generator or game controller step sends nothing.
 
@@ -238,14 +238,14 @@ To shape the curve:
 - **Drag a point** to move it. The first and last points can only move up and down, so every possible value has an answer.
 - **Double-click empty graph** to add a point. **Double-click a point** to take it away. A curve can have up to 32 points.
 - **Right-click a point** to pick its kind. A **Corner** is a sharp bend. **Smooth** rounds the line through the point. **Handles** gives the point two handles, one for each side, and you drag each one on its own.
-- **From the keyboard,** Tab moves from point to point, the arrow keys move the point one step, Shift with an arrow moves it ten, Insert adds a point after it, and Delete removes it. You can also type exact numbers in the **In** and **Out** boxes, or in the points table in the full editor.
+- **From the keyboard,** Tab moves from point to point, the arrow keys move the point one step, Shift with an arrow moves it ten, Insert adds a point after it, and Delete removes it. You can also type exact numbers in the **In** and **Out** boxes, or in the points table.
 - **Start from…** replaces the points with a shape to begin from, such as **Heavier touch**, **Lighter touch**, **S curve**, **Invert**, **Narrow range**, **Fixed**, **Trim the ends**, or **Switch at halfway**. The points open as ordinary points you can keep changing.
 
 Points snap to the 128 steps of MIDI 1.0 by default, so a point lands where a MIDI 1.0 device can also send it. Turn off **Snap to MIDI 1.0 steps**, or hold Alt while you drag, to place a point anywhere.
 
 Under the graph, a sentence says what the curve does in words, such as how a note played at one level comes out. Turn on **Show what I play** and the graph listens to whatever feeds the step. It shows faint bars for the last 200 values and a dot where the last message came in. Then you can tune the curve to your own playing. It only listens. It never sends anything on.
 
-**Edit settings…** opens the full editor, where one step can hold up to eight curves. Use **Add a curve** to add one. Each curve says which notes or controllers it is for, under **This curve is for**:
+One step can hold up to eight curves. Use **Add a curve** to add one. Each curve says which notes or controllers it is for, under **This curve is for**:
 
 - For notes: every note, the white keys, the black keys, a range of notes, one note, or a list of notes.
 - For controllers: one controller, a range, or a list. **Learn** listens to what feeds the step and fills the controller in from the one you move.
@@ -458,7 +458,7 @@ Things game controller steps can't do:
 
 An annotation is a note on the canvas about the patch, such as which keyboard is which or what a split is for. Drag **Annotation** from the **Steps** tab onto the canvas, and type the text in the details panel on the right. The canvas shows it as you type. Press Enter to start a new line. Lines break only where you press Enter, so a long line stays on one line. An annotation can hold up to 1,000 characters.
 
-The details panel also sets the font, its size, bold, italic, and underline, and the color. The font list has the fonts every Windows PC has. **Show all fonts** lists every font on your PC, but if you share the patch, a PC without that font shows the annotation in the standard font.
+The details panel also sets the font, its size, bold, italic, and underline, and the color. The font list has the fonts every Windows PC has. To list every font on your PC, turn on **Show all fonts for notes** in [Settings](#settings). If you share the patch, though, a PC without that font shows the annotation in the standard font.
 
 An annotation has no **In** or **Out**, so nothing connects to it, and it doesn't change what routes. It isn't counted with the steps in the status bar, and **Auto arrange** leaves it where you put it. To change the text later, double-click the annotation, or right-click it and choose **Edit text**.
 
@@ -490,7 +490,7 @@ When the routing changes, such as when you edit a step or a connection, Windows 
 
 When an app sends MIDI, it can ask Windows to wait until the device's driver has taken each message before the app sends the next one. That keeps a fast app from piling messages up in front of a slow device. Older apps that use the Windows multimedia MIDI API (WinMM) always wait like this.
 
-That waiting stops at a loopback, though. An app sending to a loopback only waits for the loopback, and Windows MIDI Patchbay then passes the messages on to the device as fast as they come. To put the waiting back, open the patch's **…** menu and turn on **Wait for send complete**. Windows MIDI Patchbay then waits until the device's driver has taken each message before it sends the next one.
+That waiting stops at a loopback, though. An app sending to a loopback only waits for the loopback, and Windows MIDI Patchbay then passes the messages on to the device as fast as they come. To put the waiting back, select **Patch** > **Wait for send complete**. Windows MIDI Patchbay then waits until the device's driver has taken each message before it sends the next one.
 
 It applies to every connection in the patch, because it changes how Windows MIDI Patchbay connects to each device. Like a throttler, it never holds up the device or app that's sending to Windows MIDI Patchbay. The app holds the messages that are waiting, and **Activity** shows how many there are.
 
@@ -501,10 +501,10 @@ You can use both together. The throttler sets the most it sends in a second, and
 All of Windows MIDI Patchbay's settings are in one window. To open it, do any of these:
 
 - Select **Settings** (the gear) at the top of the main Windows MIDI Patchbay window.
-- In a patch window, select **Tools** > **Settings**.
+- In a patch window, select **Edit** > **Settings**.
 - Press **Ctrl+Comma**, or pick **Settings** in the command palette.
 
-Only one Settings window opens at a time. Opening it again brings it to the front. A change takes effect as soon as you make it, in every open window, and stays after you close the app. Use the search box to find a setting by name.
+Only one Settings window opens at a time. Opening it again brings it to the front. It opens where you last left it, at the same size, along with any part of it you dragged into a window of its own. A change takes effect as soon as you make it, in every open window, and stays after you close the app. Use the search box to find a setting by name.
 
 ### General
 
@@ -518,13 +518,13 @@ Only one Settings window opens at a time. Opening it again brings it to the fron
 **Editing** has the rest:
 
 - **Feedback loop warnings** tells you when a patch could send messages back to where they came from. See [Loops](#loops).
-- **Ask before removing from the canvas** asks before a step or an endpoint is removed from a patch.
+- **Ask before removing from the canvas** asks before a step or an endpoint is removed from a patch. This is the only place to turn the question off.
 - **Show all fonts for notes** lists every font on your PC when you style a note on the canvas. See [Annotations](#annotations).
 - **AI assistant** shows the **Ask an AI assistant…** button.
 
 ### Appearance
 
-- **Window** sets the theme (light, dark, or the one Windows uses), the window background, a custom window color, and whether the main window stays on top of other windows. These change every Windows MIDI Patchbay window, including Settings. The pin in a patch window's title bar changes **Always on top** too.
+- **Window** sets the theme (light, dark, or the one Windows uses), the window background, a custom window color, and whether the main window stays on top of other windows. These change every Windows MIDI Patchbay window, including Settings. The pin in a patch window's title bar changes **Always on top** too. **Steps pane** sets how a patch window shows the steps you can add: **Large icons**, **Small icons**, or **List**.
 - **High-resolution values** sets how MIDI 2.0 values are shown. See [How values are shown](#how-values-are-shown).
 - **Middle C** sets which octave number middle C has, so note names match your other apps.
 
@@ -538,16 +538,18 @@ Your keys are saved for your Windows account, and every open patch window picks 
 
 **Assistance** > **MCP clients** lets an AI app on your PC work with your patches, using the Model Context Protocol (MCP). It's off until you turn it on here.
 
-When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs next to Windows MIDI Patchbay. The page shows the command to put in the AI app's settings. The first time an app connects, Windows MIDI Patchbay asks whether to let it in. You can clear one saved approval, or all of them, on the same page. Only apps running as you on this PC can connect.
+When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs next to Windows MIDI Patchbay. The page shows the command to put in the AI app's settings. The first time an app connects, Windows MIDI Patchbay asks whether to let it in. If the app is minimized or in the notification area, its window comes forward so you can see the question. You can clear one saved approval, or all of them, on the same page. Only apps running as you on this PC can connect.
 
 An MCP client can do much less than you can:
 
-- It works on the patch window you used last before it connected, and stays with that window. To work on a different patch, switch to its window and have the AI app reconnect. Closing the patch window disconnects the app.
+- It can make a new, empty patch. A patch it makes doesn't route until you turn routing on.
+- It can list your patches, and open one. Each patch has an id, which the app uses to say which patch a command is for, so one AI app can work on several patches. The ids change each time Windows MIDI Patchbay starts.
+- A patch's commands only run while its window is open. A minimized window counts as open.
 - It can read a summary of the patch: its name, how many endpoints, steps and links it has, and whether it's routing.
 - It can only make changes you can undo: **Undo**, **Redo**, **Duplicate**, **Auto arrange** and **Wait for send complete**.
-- It can't open or delete patches, turn routing on or off, change your settings, or read or write files.
+- **Assistance** > **MCP commands** has a switch for each command an MCP client may run. At first it can read the patch summary and make the changes above, but not move the view. Turn a switch off to stop it running that command, or turn on a view command such as **Zoom to fit** to let it.
+- It can't delete patches, turn routing on or off, change your settings, or read or write files.
 - It can't make a change while you're typing in a box or a dialog box is open in that patch window. It's told why, and it can try again.
-- If no patch window is open when it connects, it can't do anything until you open one and it reconnects.
 
 If the patch is routing, a change it makes, including **Undo**, changes the routes right away, the same as when you make it yourself.
 
@@ -562,6 +564,8 @@ A script can use these:
 - `midi.print(text)` writes a line in the **Script output** box.
 
 A script can change the view and read the patch summary. It can only change the patch if you check **Let this script edit the patch** before you select **Run**, and then only with the same commands an MCP client gets. The box clears after each run, so you have to check it each time.
+
+**Assistance** > **Script commands** has a switch for each command a script may run. They're all on at first. Turning one off stops every script from running it, even with **Let this script edit the patch** checked.
 
 A script stops after 10 seconds, or after 32 commands. To stop it sooner, select **Stop script** in the script pane, or **Tools** > **Stop script**. It also stops if you close the patch window. Changes it already made stay in the patch, and you can undo them.
 
@@ -580,7 +584,7 @@ Closing a patch's own window never stops it routing. Closing the main window wit
 
 Because Windows MIDI Patchbay works inside its own process, it can only route *from* a message source *to* a message destination. It can't reach inside another app. A **loopback** is how you bridge that gap: it's a real MIDI endpoint on the PC that any app can open, so your DAW connects to the loopback and Windows MIDI Patchbay feeds the loopback.
 
-**Create loopback** on the toolbar of a patch window, or at the bottom of the **Endpoints** tab, makes one without leaving the canvas, and drops it straight onto the patch. There are two kinds:
+**Create loopback** on the toolbar of a patch window, at the top of the **Endpoints** tab, or in the **Patch** menu, makes one without leaving the canvas, and drops it straight onto the patch. There are two kinds:
 
 - A **MIDI 1.0 basic loopback** is one endpoint. Whatever goes into it comes back out to every app that has it open. It's the simplest choice for most apps.
 - A **MIDI 2.0 loopback pair** is two endpoints, A and B. What goes into one comes out of the other. The patch gets A, so connect your app to B. Use a pair for a [MIDI-CI responder](#midi-ci-steps), so its answers reach the app and nothing comes back.
@@ -690,21 +694,21 @@ Steps can't be connected in a circle at all. Windows MIDI Patchbay won't draw a 
 
 ## Testing a route
 
-Right-click an endpoint, or use **Test** on the toolbar, to open [MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/), the MIDI keyboard or [MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) already pointed at that endpoint. Right-clicking one of its groups opens the same menu without selecting the endpoint, so the details panel stays as it was, and the menu leaves out copy, cut, duplicate and remove. Selecting a connection shows a running count of what it has forwarded, and selecting a step shows how much it let through and kept out. That's how you tell "nothing is arriving" apart from "arriving and going nowhere".
+Right-click an endpoint, or select **Tools** > **Test an endpoint**, to open [MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/), the MIDI keyboard or [MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) already pointed at that endpoint. Right-clicking one of its groups opens the same menu without selecting the endpoint, so the details panel stays as it was, and the menu leaves out copy, cut, duplicate and remove. Selecting a connection shows a running count of what it has forwarded, and selecting a step shows how much it let through and kept out. That's how you tell "nothing is arriving" apart from "arriving and going nowhere".
 
 ### Showing live routing
 
-**Show live routing**, on the toolbar next to **Test**, lights up each connection and step as messages go through it, and then fades it out. Play a few notes on a keyboard and watch where they go. When a MIDI-CI responder answers, its dashed line back to the endpoint lights up too.
+**Show live routing**, on the toolbar or in the **Tools** menu, lights up each connection and step as messages go through it, and then fades it out. Play a few notes on a keyboard and watch where they go. When a MIDI-CI responder answers, its dashed line back to the endpoint lights up too.
 
 It only shows a patch that's routing, and it waits while a trace is on the canvas or the window is minimized. It's off each time you open a patch.
 
 ### Tracing messages
 
-**Trace messages…**, under **Test**, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in. The choices open in a tab beside the patch. They stay there while you work, so you can change a message and trace again without starting over.
+**Trace messages…**, in the **Tools** menu, shows where messages go in the patch, one step at a time, without sending anything to a device. It works on a patch that isn't routing, and on devices that aren't plugged in. The choices open in a small window of their own, where you last left it. They stay open while you work, so you can change a message and trace again without starting over.
 
 1. Pick the endpoint the messages come in from, and the group.
 2. Make a list of messages, in order, such as a note on and its note off. Pick the kind, the channel, and the numbers, then select **Add**. Check **MIDI 2.0** for a MIDI 2.0 device, or type the words in hex for any other message.
-3. Select **Trace**. The patch comes to the front to show the trace.
+3. Select **Trace**. The patch shows the trace.
 
 The canvas shows where the first message went. The connections and steps it went through are drawn in green, a step that kept it out has a red edge, and everything else fades. The bar at the top says which devices it reached, and what it looked like when it got there. **Next** and **Previous** step through the list, and **Change messages** opens the list again. Close the bar to put the canvas back. Any change to the patch puts the canvas back too.
 

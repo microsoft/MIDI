@@ -5,7 +5,7 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The command palette: type part of a command's name and run it. It's hidden until View >
+// The command palette: type part of a command's name and run it. It's hidden until Window >
 // Command palette or its keys open it, and lists every command in PatchbayCommands.cpp except
 // itself.
 

@@ -60,8 +60,10 @@ namespace midipatchbay
         PatchDocument* Find(_In_ std::wstring const& key) noexcept;
 
         // A new patch is temporary until it is saved, and routes as soon as it exists:
-        // drawing a connection that does nothing would be a puzzle rather than a feature.
-        PatchDocument* Create(_In_ std::wstring const& preferredName = {}) noexcept;
+        // drawing a connection that does nothing would be a puzzle rather than a feature. One an
+        // MCP client makes doesn't route, and doesn't start routing at startup either, until the
+        // customer turns it on.
+        PatchDocument* Create(_In_ std::wstring const& preferredName = {}, _In_ bool routing = true) noexcept;
 
         // Takes in a patch read from somewhere else, or a copy of one already here.
         PatchDocument* Add(_In_ PatchDocument patch, _In_ bool routing) noexcept;

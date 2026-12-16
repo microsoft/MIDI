@@ -65,15 +65,6 @@ namespace winrt::midipatchbay::implementation
     // ------------------------------------------------------------ save a patch
 
     _Use_decl_annotations_
-    void MainWindow::OnSavePatchClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        RunCommand(L"file.save", commandkit::Source::Button);
-    }
-
-    _Use_decl_annotations_
     void MainWindow::OnSavePatchNameChanged(
         foundation::IInspectable const& sender,
         controls::TextChangedEventArgs const& args)
@@ -97,6 +88,9 @@ namespace winrt::midipatchbay::implementation
 
         try
         {
+            // What's saved includes a step's settings still waiting to be kept.
+            FlushStepEdits();
+
             auto* patch = CurrentPatch();
 
             if (patch == nullptr)
@@ -188,70 +182,6 @@ namespace winrt::midipatchbay::implementation
             UpdateTitle();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to save the patch.")
-    }
-
-    // -------------------------------------------------------------- patch menu
-
-    _Use_decl_annotations_
-    void MainWindow::OnPatchMenuClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(args);
-
-        try
-        {
-            auto const anchor = sender.try_as<xaml::FrameworkElement>();
-
-            if (anchor == nullptr)
-            {
-                return;
-            }
-
-            auto* patch = CurrentPatch();
-
-            if (patch == nullptr)
-            {
-                return;
-            }
-
-            auto weak = get_weak();
-
-            controls::MenuFlyout menu{};
-
-            // Each item runs its command, the same one the menu bar and the keys run.
-            auto const commandItem = [&](controls::MenuFlyoutItem const& item, std::wstring const& id, wchar_t const* textKey)
-                {
-                    item.Text(resources::GetString(textKey));
-                    item.KeyboardAcceleratorTextOverride(ShortcutText(id));
-                    item.Click([weak, id](auto&&, auto&&)
-                        {
-                            if (auto strong = weak.get())
-                            {
-                                strong->RunCommand(id, commandkit::Source::Menu);
-                            }
-                        });
-                    menu.Items().Append(item);
-                };
-
-            controls::ToggleMenuFlyoutItem routingItem{};
-            routingItem.IsChecked(patchbay::PatchLibrary::Current().IsRouting(m_patchKey));
-            commandItem(routingItem, L"patch.routing", L"MenuRouteThisPatch");
-
-            // A patch setting rather than a connection setting, because it is how Patchbay
-            // connects to each device
-            controls::ToggleMenuFlyoutItem waitItem{};
-            waitItem.IsChecked(patch->WaitForSendComplete);
-            controls::ToolTipService::SetToolTip(waitItem,
-                winrt::box_value(resources::GetString(L"MenuWaitForSendCompleteTip")));
-            commandItem(waitItem, L"patch.waitForSendComplete", L"MenuWaitForSendComplete");
-
-            menu.Items().Append(controls::MenuFlyoutSeparator{});
-
-            commandItem(controls::MenuFlyoutItem{}, L"file.save", L"MenuRenameAndSave");
-            commandItem(controls::MenuFlyoutItem{}, L"file.deletePatch", L"MenuDeletePatch");
-
-            menu.ShowAt(anchor);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the patch menu.")
     }
 
     winrt::fire_and_forget MainWindow::ShowDeletePatchDialogAsync()
@@ -760,21 +690,13 @@ namespace winrt::midipatchbay::implementation
 
             if (patchbay::AppSettings::Current().ConfirmCanvasRemove())
             {
+                // Turned off in Settings only (Ask before removing).
                 ConfirmRemoveText().Text(what);
-                ConfirmRemoveSkipCheck().IsChecked(false);
                 auto const result = co_await ShowDialogOnAsync(ConfirmRemoveDialog(), AskingRoot());
 
                 if (result != controls::ContentDialogResult::Primary)
                 {
                     co_return;
-                }
-
-                auto const skip = ConfirmRemoveSkipCheck().IsChecked();
-
-                if (skip && skip.Value())
-                {
-                    patchbay::AppSettings::Current().ConfirmCanvasRemove(false);
-                    App::SettingChangedElsewhere(patchbay::settingsids::ConfirmCanvasRemove);
                 }
             }
 
@@ -810,14 +732,6 @@ namespace winrt::midipatchbay::implementation
     }
 
     // ---------------------------------------------------------- test and menus
-
-    _Use_decl_annotations_
-    void MainWindow::OnTestClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(args);
-
-        RunCommand(L"tools.test", commandkit::Source::Button, sender.try_as<xaml::FrameworkElement>());
-    }
 
     _Use_decl_annotations_
     void MainWindow::OnLiveRoutingToggleChanged(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
@@ -869,9 +783,26 @@ namespace winrt::midipatchbay::implementation
             menu.Items().Append(trace);
             menu.Items().Append(controls::MenuFlyoutSeparator{});
 
+            AppendEndpointTestItems(menu.Items());
+
+            menu.ShowAt(anchor);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the test menu.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::AppendEndpointTestItems(
+        winrt::Windows::Foundation::Collections::IVector<controls::MenuFlyoutItemBase> const& items) noexcept
+    {
+        try
+        {
+            auto* patch = CurrentPatch();
+            auto weak = get_weak();
             uint32_t tools{ 0 };
 
-            for (auto const& endpoint : patch->Endpoints)
+            static std::vector<patchbay::PatchEndpoint> const none{};
+
+            for (auto const& endpoint : patch == nullptr ? none : patch->Endpoints)
             {
                 auto const live = patchbay::ResolveEndpoint(endpoint);
 
@@ -905,7 +836,7 @@ namespace winrt::midipatchbay::implementation
                 addTool(resources::GetString(L"TestOpenKeyboard"), KeyboardExeName);
                 addTool(resources::GetString(L"TestOpenScratchPad"), ExplorerExeName);
 
-                menu.Items().Append(submenu);
+                items.Append(submenu);
                 tools++;
             }
 
@@ -914,12 +845,10 @@ namespace winrt::midipatchbay::implementation
                 controls::MenuFlyoutItem empty{};
                 empty.Text(resources::GetString(L"StatusNothingToTest"));
                 empty.IsEnabled(false);
-                menu.Items().Append(empty);
+                items.Append(empty);
             }
-
-            menu.ShowAt(anchor);
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the test menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the endpoints to test.")
     }
 
     _Use_decl_annotations_

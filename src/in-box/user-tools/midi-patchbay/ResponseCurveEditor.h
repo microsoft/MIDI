@@ -29,15 +29,6 @@
 
 namespace midipatchbay
 {
-    enum class CurveEditorLayout
-    {
-        // Just the graph and the few things a person changes most, narrow enough for the inspector.
-        Inspector,
-
-        // Everything, in two columns.
-        Dialog,
-    };
-
     struct CurveEditorHost
     {
         // Something changed. final is false while a point is being dragged, so the window can keep
@@ -54,7 +45,6 @@ namespace midipatchbay
     {
     public:
         static std::shared_ptr<ResponseCurveEditor> Create(
-            _In_ CurveEditorLayout layout,
             _In_ ResponseCurveSettings settings,
             _In_ CurveEditorHost host);
 
@@ -74,8 +64,8 @@ namespace midipatchbay
         ResponseCurveEditor() = default;
 
         void Build();
-        winrt::Microsoft::UI::Xaml::UIElement BuildInspectorLayout();
-        winrt::Microsoft::UI::Xaml::UIElement BuildDialogLayout();
+        // Every card in one column, narrow enough for the details pane.
+        winrt::Microsoft::UI::Xaml::UIElement BuildLayout();
 
         // The pieces. Each builds its own controls and keeps the ones it must update.
         winrt::Microsoft::UI::Xaml::UIElement BuildReshapeCard();
@@ -97,7 +87,6 @@ namespace midipatchbay
         // focus. The curve list and the points table are the exceptions: they are made again when
         // their number of rows changes.
         void RebuildCurveList();
-        void RebuildCurvePicker();
         void RefreshCurveListSelection();
         void RebuildTable();
         void RefreshTable();
@@ -143,9 +132,6 @@ namespace midipatchbay
 
         winrt::Microsoft::UI::Xaml::Media::Brush Themed(_In_ std::wstring_view key) const;
         midiapp::CurveGraphText GraphText() const;
-        bool IsDialog() const noexcept { return m_layout == CurveEditorLayout::Dialog; }
-
-        CurveEditorLayout m_layout{ CurveEditorLayout::Dialog };
         CurveEditorHost m_host{};
         ResponseCurveSettings m_settings{};
         size_t m_curve{ 0 };
@@ -179,19 +165,15 @@ namespace midipatchbay
 
         winrt::Microsoft::UI::Xaml::UIElement m_root{ nullptr };
 
-        winrt::Microsoft::UI::Xaml::Controls::RadioButtons m_reshapeChoices{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ComboBox m_reshapeBox{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_reshapeHint{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_valuesText{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_graphHeading{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_sentenceText{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_listenStatus{ nullptr };
-        winrt::Microsoft::UI::Xaml::Controls::ComboBox m_curvePicker{ nullptr };
-        winrt::Microsoft::UI::Xaml::Controls::StackPanel m_curvePickerHost{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::CheckBox m_listenCheck{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::CheckBox m_snapCheck{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::CheckBox m_othersCheck{ nullptr };
-        std::wstring m_pickerSignature{};
 
         // The axis labels the graph was last given, so they are set again only when they change.
         std::wstring m_axisSignature{};

@@ -27,6 +27,9 @@ namespace winrt::midipatchbay::implementation
 
         constexpr uint16_t KeyF4 = 0x73;
 
+        // Not a command: a submenu that lists the patch's endpoints each time the menu opens.
+        constexpr wchar_t const* TestEndpointSubmenu = L"@testEndpoint";
+
         struct MenuSpec
         {
             wchar_t const* TitleKey{};
@@ -45,20 +48,19 @@ namespace winrt::midipatchbay::implementation
                     { L"file.save", L"file.deletePatch", nullptr, L"file.closeWindow" } },
                 { L"MenuBarEdit", L"MenuBarEditAccessKey",
                     { L"edit.undo", L"edit.redo", nullptr, L"edit.cut", L"edit.copy", L"edit.paste",
-                      L"edit.duplicate", L"edit.delete", nullptr, L"edit.stepSettings", nullptr, L"edit.selectAll" } },
-                { L"MenuBarView", L"MenuBarViewAccessKey",
-                    { L"app.commandPalette", nullptr, L"view.zoomIn", L"view.zoomOut", L"view.zoomToFit", nullptr,
-                      L"view.steps", L"view.endpoints", L"view.inspector", L"view.memoriesAndTags", nullptr,
-                      L"view.liveRouting" } },
+                      L"edit.duplicate", L"edit.delete", nullptr, L"edit.stepSettings", nullptr, L"edit.selectAll", nullptr, L"settings.open" } },
                 { L"MenuBarPatch", L"MenuBarPatchAccessKey",
                     { L"patch.routing", L"patch.startAutomatically", L"patch.waitForSendComplete", nullptr,
-                      L"patch.autoArrange", nullptr, L"patch.watch", L"patch.showLoop" } },
-                { L"MenuBarInsert", L"MenuBarInsertAccessKey",
-                    { L"insert.endpoint", L"insert.loopback" } },
+                      L"insert.endpoint", L"insert.loopback", nullptr,
+                      L"patch.autoArrange", nullptr, L"view.zoomIn", L"view.zoomOut", L"view.zoomToFit", nullptr,
+                      L"patch.watch", L"patch.showLoop" } },
                 { L"MenuBarTools", L"MenuBarToolsAccessKey",
-                    { L"tools.test", L"tools.traceMessages", nullptr, L"script.run", L"script.stop", nullptr, L"settings.open" } },
+                    { L"view.liveRouting", nullptr, TestEndpointSubmenu, L"tools.traceMessages", nullptr,
+                      L"script.run", L"script.stop" } },
                 { L"MenuBarWindow", L"MenuBarWindowAccessKey",
-                    { L"window.library", nullptr, L"window.nextGroup", L"window.switcher", nullptr,
+                    { L"app.commandPalette", nullptr,
+                      L"view.steps", L"view.endpoints", L"view.inspector", L"view.memoriesAndTags", nullptr,
+                      L"window.library", nullptr, L"window.nextGroup", L"window.switcher", nullptr,
                       L"layout.reset", L"window.resetPlacements" } },
                 { L"MenuBarHelp", L"MenuBarHelpAccessKey",
                     { L"app.onlineHelp", nullptr, L"app.about" } },
@@ -84,6 +86,7 @@ namespace winrt::midipatchbay::implementation
         {
             auto const weak = get_weak();
             auto const entries = std::make_shared<std::vector<MenuEntry>>();
+            auto const testSubmenu = std::make_shared<controls::MenuFlyoutSubItem>(nullptr);
 
             controls::MenuBar bar{};
 
@@ -98,6 +101,16 @@ namespace winrt::midipatchbay::implementation
                     if (id == nullptr)
                     {
                         barItem.Items().Append(controls::MenuFlyoutSeparator{});
+                        continue;
+                    }
+
+                    if (std::wstring_view{ id } == TestEndpointSubmenu)
+                    {
+                        controls::MenuFlyoutSubItem submenu{};
+                        submenu.Text(resources::GetString(L"MenuTestEndpoint"));
+                        automation::AutomationProperties::SetAutomationId(submenu, L"tools.testEndpoint@menu.main");
+                        barItem.Items().Append(submenu);
+                        *testSubmenu = submenu;
                         continue;
                     }
 
@@ -160,7 +173,7 @@ namespace winrt::midipatchbay::implementation
                 bar.Items().Append(barItem);
             }
 
-            m_refreshMenuBar = [weak, entries]()
+            m_refreshMenuBar = [weak, entries, testSubmenu]()
                 {
                     auto strong = weak.get();
 
@@ -171,6 +184,12 @@ namespace winrt::midipatchbay::implementation
 
                     try
                     {
+                        if (auto const& submenu = *testSubmenu)
+                        {
+                            submenu.Items().Clear();
+                            strong->AppendEndpointTestItems(submenu.Items());
+                        }
+
                         for (auto const& entry : *entries)
                         {
                             if (entry.Registry)

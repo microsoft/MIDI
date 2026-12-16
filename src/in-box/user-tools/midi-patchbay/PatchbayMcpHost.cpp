@@ -6,9 +6,8 @@
 // ============================================================================
 
 // MCP access for Windows MIDI Patchbay. Follows MIDI Sequencer's MainWindowMcp.cpp, with one
-// difference: Sequencer has one window per process, and Patchbay has one window per patch. So a
-// connection is tied to a patch window when it connects, keeps that window alive while a command
-// may still be running, and is closed when that window closes.
+// difference: Sequencer has one window per process, and Patchbay has one window per patch. So
+// every connection uses the app's own tools, and each patch command names the patch it acts on.
 //
 // Everything here runs on the UI thread. The pipe's own threads only queue work to it.
 
@@ -45,8 +44,6 @@ namespace midipatchbay
     {
         struct Connection
         {
-            // Null when no patch window was open. Kept so the window's commands outlive the session.
-            PatchbayMcpHost::EditorPtr Editor;
             std::shared_ptr<commandkit::mcp::PipePeer> Peer;
             std::shared_ptr<commandkit::mcp::Session> Session;
         };
@@ -59,9 +56,9 @@ namespace midipatchbay
         std::deque<std::pair<uint64_t, commandkit::mcp::ClientIdentity>> Prompts;
         std::vector<std::weak_ptr<settingskit::ui::McpSettingsTab>> Views;
 
-        // What a connection gets while no patch window is open: only patch.inspect, which says
-        // there's no patch. Never destroyed before the host, which the app never destroys.
-        commandkit::CommandRegistry NoPatchCommands;
+        // The tools every connection sees. Never destroyed before the host, which the app never
+        // destroys, so a command still running always finds them.
+        commandkit::CommandRegistry Tools;
 
         winrt::Microsoft::UI::Dispatching::DispatcherQueue Queue{ nullptr };
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer Timer{ nullptr };
@@ -152,10 +149,56 @@ namespace midipatchbay
             state.Queue = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
             THROW_HR_IF_NULL(E_UNEXPECTED, state.Queue);
 
-            THROW_HR_IF(E_UNEXPECTED, !automation::RegisterPatchInspection(state.NoPatchCommands,
-                [] { return automation::PatchInspection{}; }, Text));
-
             auto const weak = weak_from_this();
+
+            automation::McpApp app{};
+            app.List = [weak]
+                {
+                    auto const self = weak.lock();
+                    return self != nullptr && self->m_callbacks.listPatches ? self->m_callbacks.listPatches() : std::vector<automation::PatchListing>{};
+                };
+
+            app.Open = [weak](std::wstring const& patchId)
+                {
+                    auto const self = weak.lock();
+                    return self != nullptr && self->m_callbacks.openPatch && self->m_callbacks.openPatch(patchId);
+                };
+
+            app.Create = [weak](std::wstring const& name) -> std::optional<automation::PatchListing>
+                {
+                    auto const self = weak.lock();
+                    return self != nullptr && self->m_callbacks.createPatch ? self->m_callbacks.createPatch(name) : std::nullopt;
+                };
+
+            app.Find = [weak](std::wstring const& patchId) -> std::optional<automation::McpPatchWindow>
+                {
+                    auto const self = weak.lock();
+                    auto editor = self != nullptr && self->m_callbacks.findEditor ? self->m_callbacks.findEditor(patchId) : nullptr;
+
+                    if (editor == nullptr || editor->IsClosing())
+                    {
+                        return std::nullopt;
+                    }
+
+                    automation::McpPatchWindow window{};
+                    window.Commands = &editor->Commands();
+                    window.Activity = [weakEditor = winrt::make_weak(editor)]
+                        {
+                            auto const strong = weakEditor.get();
+                            return strong != nullptr && !strong->IsClosing() ?
+                                strong->AutomationActivity() : automation::WindowActivity{ .Typing = true, .DialogOpen = true };
+                        };
+
+                    // The window, and so its commands, stays until the command has finished.
+                    window.Keep = std::shared_ptr<void>(nullptr, [editor](void*) {});
+                    return window;
+                };
+
+            app.Permitted = [](std::wstring_view id) { return AppSettings::Current().CommandPermitted(automation::Requester::Mcp, id); };
+            app.Text = Text;
+
+            auto const failed = automation::RegisterMcpTools(state.Tools, std::move(app));
+            THROW_HR_IF(E_UNEXPECTED, !failed.empty());
 
             state.Consent = std::make_shared<commandkit::mcp::ConsentStore>(
                 [weak](uint64_t token, commandkit::mcp::ClientIdentity const& client)
@@ -249,46 +292,19 @@ namespace midipatchbay
 
         try
         {
-            auto editor = m_callbacks.editorForConnection ? m_callbacks.editorForConnection() : nullptr;
-
-            if (editor != nullptr && editor->IsClosing())
-            {
-                editor = nullptr;
-            }
-
-            winrt::weak_ref<EditorImpl> weakEditor{ nullptr };
-
-            if (editor != nullptr)
-            {
-                weakEditor = winrt::make_weak(editor);
-            }
-
-            // Read fresh each time, so a closed window or a lost patch is refused.
-            auto target = [weakEditor]() -> std::wstring
-                {
-                    auto const window = weakEditor ? weakEditor.get() : nullptr;
-                    return window != nullptr ? window->AutomationTarget() : std::wstring{};
-                };
-
             commandkit::mcp::ServerOptions options;
             options.name = ServerName;
             options.version = L"1";
-            options.target = target;
+            options.target = [] { return std::wstring{ automation::McpAppTarget }; };
             options.executions = state.Executions;
-            options.policy = [editor, target]
+            options.policy = []
                 {
-                    // The policy goes with each request, and holds the window, so its commands can
-                    // finish even if the window closes while they run.
-                    return automation::MakeMcpRequestPolicy(target, [editor]
-                        {
-                            return editor != nullptr && !editor->IsClosing() ?
-                                editor->AutomationActivity() : automation::WindowActivity{ .Typing = true, .DialogOpen = true };
-                        }, Text);
+                    return automation::MakeMcpAppPolicy(
+                        [](std::wstring_view id) { return AppSettings::Current().CommandPermitted(automation::Requester::Mcp, id); },
+                        Text);
                 };
 
-            auto& registry = editor != nullptr ? editor->Commands() : state.NoPatchCommands;
-
-            auto session = std::make_shared<commandkit::mcp::Session>(registry, state.Consent, std::move(options), std::move(identity),
+            auto session = std::make_shared<commandkit::mcp::Session>(state.Tools, state.Consent, std::move(options), std::move(identity),
                 [peer](std::wstring message)
                 {
                     if (!peer->Send(message))
@@ -297,7 +313,7 @@ namespace midipatchbay
                     }
                 });
 
-            state.Connections.emplace(peer->Id(), McpHostState::Connection{ std::move(editor), peer, std::move(session) });
+            state.Connections.emplace(peer->Id(), McpHostState::Connection{ peer, std::move(session) });
         }
         catch (...)
         {
@@ -522,7 +538,7 @@ namespace midipatchbay
                         auto const root = self->m_callbacks.promptRoot ? self->m_callbacks.promptRoot() : xaml::XamlRoot{ nullptr };
                         THROW_HR_IF(E_UNEXPECTED, root == nullptr || !self->m_state->Consent->Pending(token));
 
-                        auto dialog = settingskit::ui::MakeMcpConsentDialog(client, Text(L"AppDisplayName"));
+                        auto dialog = settingskit::ui::MakeMcpConsentDialog(client, Text(L"McpConsentIntro"));
                         dialog.XamlRoot(root);
 
                         if (self->m_callbacks.promptTheme)
@@ -608,41 +624,6 @@ namespace midipatchbay
 
             ReportProblem(L"McpPromptFailed");
         }
-    }
-
-    _Use_decl_annotations_
-    void PatchbayMcpHost::EditorClosing(EditorImpl const* editor) noexcept
-    {
-        try
-        {
-            if (editor == nullptr)
-            {
-                return;
-            }
-
-            auto& state = *m_state;
-            std::vector<McpHostState::Connection> closing{};
-
-            for (auto it = state.Connections.begin(); it != state.Connections.end();)
-            {
-                if (it->second.Editor.get() == editor)
-                {
-                    closing.push_back(std::move(it->second));
-                    it = state.Connections.erase(it);
-                }
-                else
-                {
-                    ++it;
-                }
-            }
-
-            for (auto const& connection : closing)
-            {
-                connection.Session->Close();
-                connection.Peer->Close();
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to close the MCP connections for a closing patch window.")
     }
 
     _Use_decl_annotations_

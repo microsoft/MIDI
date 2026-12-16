@@ -34,9 +34,9 @@ More developer articles, including transport plugin development, configuration f
 
 ## Using an AI coding assistant
 
-If you are working with a coding agent, point it at the repository's own guidance rather than letting it work from what it already knows about MIDI on Windows. Most models have read a great deal of code which predates Windows MIDI Services, and a good deal of that code is wrong in ways this documentation exists to correct.
+If you are building a MIDI app, library, plug-in, or device, point your coding agent to the [official MIDI 2.0 skill for agents](https://github.com/midi2-dev/MIDI2.0-Skill/blob/main/SKILL.md). It covers supported MIDI APIs on Windows, macOS, and Linux. Older MIDI examples may not follow current guidance.
 
-Agent guidance is not always discovered automatically, so it is worth naming these files explicitly in your prompt or your workspace configuration:
+If you are contributing to Windows MIDI Services itself, use this repository's own guidance. Agents may not find these files on their own, so name them in your prompt or workspace configuration:
 
 | File | What it covers |
 | ---- | -------------- |

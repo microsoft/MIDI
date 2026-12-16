@@ -230,7 +230,7 @@ namespace settingskit::ui
 
     _Use_decl_annotations_
     controls::ContentDialog MakeMcpConsentDialog(commandkit::mcp::ClientIdentity const& client,
-        std::wstring_view appName)
+        std::wstring_view intro)
     {
         controls::ContentDialog dialog;
         dialog.Title(winrt::box_value(text::Get(L"McpConsentTitle")));
@@ -240,7 +240,7 @@ namespace settingskit::ui
         Identify(dialog, L"McpConsentDialog", text::Get(L"McpConsentTitle"));
         controls::StackPanel panel;
         panel.Spacing(16);
-        panel.Children().Append(Text(text::Format(L"McpConsentIntro", { appName })));
+        panel.Children().Append(Text(std::wstring{ intro }));
         controls::StackPanel details;
         details.Spacing(8);
         ClientDetails(details, client);

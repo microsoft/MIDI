@@ -6,6 +6,7 @@ If someone asks you to make a Windows MIDI Glass layout, a Windows MIDI Glass th
 
 ## Guides for AI agents
 
+- [Official MIDI 2.0 skill for agents](https://github.com/midi2-dev/MIDI2.0-Skill/blob/main/SKILL.md): How to build MIDI apps, libraries, plug-ins, and device firmware using supported APIs on Windows, macOS, and Linux. For changes to Windows MIDI Services itself, use the [repository's agent guidance](https://github.com/microsoft/MIDI/blob/main/AGENTS.md).
 - [Windows MIDI Glass layout files, a guide for AI agents](https://microsoft.github.io/MIDI/kb/midi-glass-layouts-for-agents/): How to design a `.midilayout` file for Windows MIDI Glass. What to ask, the file format, the built-in themes, and how to show the customer a mockup.
 - [Windows MIDI Patchbay patch files, a guide for AI agents](https://microsoft.github.io/MIDI/kb/midi-patchbay-patches-for-agents/): How to plan a `.midipatch` file for Windows MIDI Patchbay. What to ask, the file format, and how to show the customer the plan.
 - [Windows MIDI Sequencer song plans, a guide for AI agents](https://microsoft.github.io/MIDI/kb/midi-sequencer-key-and-chords-for-agents/): How to write the key, the chords, and the sections of a whole song for the Key and chords row in Windows MIDI Sequencer. What to ask, the song plan format, and the checks the app makes.

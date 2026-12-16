@@ -10,6 +10,7 @@
 #include "ProcessingBlock.h"
 #include "RoundedShape.h"
 #include "ThemeBrushes.h"
+#include "WrapPanel.h"
 
 // The pieces the step dialogs are built from, so every dialog looks the same. None of them is
 // noexcept: a failure goes to the try block of whatever is building the dialog.

@@ -20,7 +20,8 @@ namespace midipatchbay
     {
         // The side panes' first widths, in DIPs.
         constexpr int32_t DefaultPaletteWidth = 240;
-        constexpr int32_t DefaultInspectorWidth = 300;
+        // Wide enough for a step's full settings without scrolling sideways.
+        constexpr int32_t DefaultInspectorWidth = 360;
 
         // A typical editor window, and the least the canvas keeps of it.
         constexpr int32_t DefaultWindowWidth = 1360;
@@ -56,13 +57,13 @@ namespace midipatchbay
 
     std::vector<docking::PaneId> PatchbayEditorPaneIds()
     {
-        return { StepEditorPaneId, TracePaneId, ScriptPaneId };
+        return { TracePaneId, ScriptPaneId };
     }
 
     _Use_decl_annotations_
     bool PlacePatchbayEditorPane(docking::Layout& layout, docking::PaneId const& pane)
     {
-        if (pane != StepEditorPaneId && pane != TracePaneId && pane != ScriptPaneId)
+        if (pane != TracePaneId && pane != ScriptPaneId)
         {
             throw std::invalid_argument("A Patchbay editor pane ID is required.");
         }
@@ -77,19 +78,13 @@ namespace midipatchbay
                 OpenAtMainEdge(layout, pane, docking::Side::Right);
         }
 
-        if (IsOpenAndShowing(layout, PatchPaneId))
-        {
-            return layout.OpenBeside(pane, PatchPaneId, docking::Side::Center);
-        }
-
-        return OpenAtMainEdge(layout, pane, docking::Side::Right);
-    }
-
-    _Use_decl_annotations_
-    bool CloseStepEditorPane(docking::Layout& layout)
-    {
-        docking::PaneId const pane{ StepEditorPaneId };
-        return layout.Contains(pane) && layout.Close(pane);
+        // Trace opens in a window of its own, so the patch keeps the whole middle of the window.
+        // It goes back where it was last; the first time, the library centers it over the patch.
+        auto const last = layout.lastFloating.find(pane);
+        auto const placement = last != layout.lastFloating.end() ? last->second : docking::Placement{};
+        auto const window = layout.AddFloatingWindow(docking::Layout::MakeGroup({ pane }), placement);
+        layout.closedHints.erase(pane);
+        return window != docking::NoWindow && layout.Contains(pane);
     }
 
     _Use_decl_annotations_

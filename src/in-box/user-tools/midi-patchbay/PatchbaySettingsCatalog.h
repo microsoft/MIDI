@@ -43,6 +43,8 @@ namespace midipatchbay::settingsids
     inline constexpr wchar_t MiddleCTab[] = L"appearance.middleC";
     inline constexpr wchar_t ShortcutsTab[] = L"keyboard.shortcuts";
     inline constexpr wchar_t McpTab[] = L"assistance.mcp";
+    inline constexpr wchar_t ScriptCommandsTab[] = L"assistance.scriptCommands";
+    inline constexpr wchar_t McpCommandsTab[] = L"assistance.mcpCommands";
 
     // What Tab::custom says for the tabs the app draws itself.
     inline constexpr wchar_t ValuesPage[] = L"values";
@@ -64,6 +66,10 @@ namespace midipatchbay::settingsids
     inline constexpr wchar_t UseCustomColor[] = L"appearance.useCustomColor";
     inline constexpr wchar_t WindowColor[] = L"appearance.windowColor";
     inline constexpr wchar_t AlwaysOnTop[] = L"appearance.alwaysOnTop";
+    inline constexpr wchar_t StepsView[] = L"appearance.stepsView";
+
+    // One switch per command a script or MCP client may run is named by
+    // automation::PermissionSettingId, like "scripts.allow.edit.undo" and "mcp.allow.patch.inspect".
 
     // The commands the Settings window changes settings with.
     inline constexpr wchar_t SetCommand[] = L"settings.set";
@@ -77,6 +83,10 @@ namespace midipatchbay::settings
     std::optional<int32_t> ThemeFromWord(_In_ std::wstring_view word) noexcept;
     std::wstring_view BackdropWord(_In_ int32_t backdrop) noexcept;
     std::optional<int32_t> BackdropFromWord(_In_ std::wstring_view word) noexcept;
+
+    // Steps pane words, in the order of midipatchbay::StepsView.
+    std::wstring_view StepsViewWord(_In_ int32_t view) noexcept;
+    std::optional<int32_t> StepsViewFromWord(_In_ std::wstring_view word) noexcept;
 
     // "#AARRGGBB", as a Color setting keeps it.
     std::wstring ColorText(_In_ uint32_t argb);

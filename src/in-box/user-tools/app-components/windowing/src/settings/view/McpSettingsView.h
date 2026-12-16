@@ -49,7 +49,8 @@ namespace settingskit::ui
     };
 
     // The host chooses the XamlRoot and owns ShowAsync/Hide, timeout and shutdown.
+    // The app supplies the localized intro, because only it knows what its MCP tools can do.
     winrt::Microsoft::UI::Xaml::Controls::ContentDialog MakeMcpConsentDialog(
         _In_ commandkit::mcp::ClientIdentity const& client,
-        _In_ std::wstring_view appName);
+        _In_ std::wstring_view intro);
 }

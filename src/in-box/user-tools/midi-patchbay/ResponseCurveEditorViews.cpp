@@ -20,10 +20,9 @@ namespace midipatchbay
 {
     namespace
     {
-        // The square the curve is drawn in. The inspector is 300 pixels wide, and the graph's labels
-        // take 64 more.
-        constexpr double InspectorPlotSize = 180.0;
-        constexpr double DialogPlotSize = 250.0;
+        // The square the curve is drawn in. It fits a details pane 300 pixels wide: the pane's card
+        // takes about 50 of them, and the graph's labels take 64 more.
+        constexpr double PlotSize = 180.0;
 
         constexpr double ThumbnailSize = 36.0;
         constexpr double TileThumbnailSize = 48.0;
@@ -190,7 +189,7 @@ namespace midipatchbay
         m_updating = true;
         auto const done = wil::scope_exit([this]() { m_updating = false; });
 
-        m_graph = midiapp::CurveGraph::Create(GraphText(), IsDialog() ? DialogPlotSize : InspectorPlotSize);
+        m_graph = midiapp::CurveGraph::Create(GraphText(), PlotSize);
 
         auto weak = weak_from_this();
 
@@ -225,121 +224,27 @@ namespace midipatchbay
 
         m_compiled = midiapp::CompileCurve(CurrentPoints(), true);
 
-        m_root = IsDialog() ? BuildDialogLayout() : BuildInspectorLayout();
+        m_root = BuildLayout();
 
         RefreshAll();
     }
 
-    xaml::UIElement ResponseCurveEditor::BuildInspectorLayout()
+    xaml::UIElement ResponseCurveEditor::BuildLayout()
     {
-        auto body = Column(10);
+        auto page = Column(12);
 
-        body.Children().Append(BuildReshapeChoices());
+        page.Children().Append(BuildReshapeCard());
+        page.Children().Append(BuildValuesCard());
+        page.Children().Append(BuildGraphCard());
 
-        m_curvePicker = controls::ComboBox{};
-        m_curvePicker.Header(winrt::box_value(resources::GetString(L"ResponseCurveWhich")));
-        m_curvePicker.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+        m_curvesCard = BuildCurvesCard();
+        page.Children().Append(m_curvesCard);
 
-        {
-            auto weak = weak_from_this();
+        m_scopeCard = BuildScopeCard();
+        page.Children().Append(m_scopeCard);
 
-            m_curvePicker.SelectionChanged([weak](foundation::IInspectable const& sender, auto&&)
-                {
-                    auto const self = weak.lock();
-                    auto const box = sender.try_as<controls::ComboBox>();
-
-                    if (self && box && !self->m_stopped && !self->m_updating && box.SelectedIndex() >= 0)
-                    {
-                        self->SelectCurve(static_cast<size_t>(box.SelectedIndex()));
-                    }
-                });
-        }
-
-        m_curvePickerHost = Column(0);
-        m_curvePickerHost.Children().Append(m_curvePicker);
-        body.Children().Append(m_curvePickerHost);
-
-        auto const element = m_graph->Element();
-        element.as<xaml::FrameworkElement>().HorizontalAlignment(xaml::HorizontalAlignment::Left);
-        body.Children().Append(element);
-
-        body.Children().Append(parts::Hint(resources::GetString(L"ResponseCurveGraphHint")));
-        body.Children().Append(BuildStartFromButton());
-
-        m_sentenceText = Words(L"", 12, L"TextFillColorSecondaryBrush");
-        body.Children().Append(m_sentenceText);
-
-        body.Children().Append(BuildSnapCheck());
-        body.Children().Append(BuildListenCheck());
-
-        m_listenStatus = parts::Hint(L"");
-        m_listenStatus.Visibility(xaml::Visibility::Collapsed);
-        body.Children().Append(m_listenStatus);
-
-        return body;
-    }
-
-    xaml::UIElement ResponseCurveEditor::BuildDialogLayout()
-    {
-        auto page = Column(16);
-
-        // What it reshapes, and how the numbers read.
-        {
-            controls::Grid top{};
-            top.ColumnSpacing(16);
-
-            for (int i = 0; i < 2; i++)
-            {
-                controls::ColumnDefinition column{};
-                column.Width(Star());
-                top.ColumnDefinitions().Append(column);
-            }
-
-            auto const reshape = BuildReshapeCard();
-            auto const values = BuildValuesCard();
-
-            controls::Grid::SetColumn(values.as<xaml::FrameworkElement>(), 1);
-
-            top.Children().Append(reshape);
-            top.Children().Append(values);
-
-            page.Children().Append(top);
-        }
-
-        // The graph on the left, and what is around it on the right.
-        {
-            controls::Grid main{};
-            main.ColumnSpacing(16);
-
-            controls::ColumnDefinition left{};
-            left.Width(xaml::GridLengthHelper::Auto());
-            main.ColumnDefinitions().Append(left);
-
-            controls::ColumnDefinition right{};
-            right.Width(Star());
-            right.MinWidth(380);
-            main.ColumnDefinitions().Append(right);
-
-            auto const graphCard = BuildGraphCard();
-            graphCard.as<xaml::FrameworkElement>().VerticalAlignment(xaml::VerticalAlignment::Top);
-            main.Children().Append(graphCard);
-
-            auto column = Column(12);
-
-            m_curvesCard = BuildCurvesCard();
-            m_scopeCard = BuildScopeCard();
-
-            column.Children().Append(m_curvesCard);
-            column.Children().Append(m_scopeCard);
-            column.Children().Append(BuildPointCard());
-            column.Children().Append(BuildTableCard());
-
-            controls::Grid::SetColumn(column, 1);
-            main.Children().Append(column);
-
-            page.Children().Append(main);
-        }
-
+        page.Children().Append(BuildPointCard());
+        page.Children().Append(BuildTableCard());
         page.Children().Append(BuildSentenceCard());
 
         return page;
@@ -363,29 +268,9 @@ namespace midipatchbay
                 }
             };
 
-        if (IsDialog())
-        {
-            m_reshapeChoices = controls::RadioButtons{};
-            m_reshapeChoices.MaxColumns(3);
-
-            for (size_t i = 0; i < CurveReshapeCount; i++)
-            {
-                ::midiapp::AppendChoice(m_reshapeChoices.Items(), names(i));
-            }
-
-            m_reshapeChoices.SelectionChanged([choose](foundation::IInspectable const& sender, auto&&)
-                {
-                    if (auto const list = sender.try_as<controls::RadioButtons>())
-                    {
-                        choose(list.SelectedIndex());
-                    }
-                });
-
-            return m_reshapeChoices;
-        }
-
+        // A list rather than buttons, so it fits the details pane. The card's heading names it.
         m_reshapeBox = controls::ComboBox{};
-        m_reshapeBox.Header(winrt::box_value(resources::GetString(L"ResponseCurveWhatItReshapes")));
+        xaml::Automation::AutomationProperties::SetName(m_reshapeBox, resources::GetString(L"ResponseCurveWhatItReshapes"));
         m_reshapeBox.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
 
         for (size_t i = 0; i < CurveReshapeCount; i++)
@@ -557,12 +442,6 @@ namespace midipatchbay
     xaml::UIElement ResponseCurveEditor::BuildGraphCard()
     {
         auto body = Column(10);
-
-        // As wide as the graph and its legend, so the hint wraps under it and the right side keeps the room.
-        if (IsDialog())
-        {
-            body.Width(350.0);
-        }
 
         // The curve's name, and where its starting shapes are.
         {
@@ -906,41 +785,6 @@ namespace midipatchbay
             m_curveItems[i].BorderThickness(xaml::ThicknessHelper::FromUniformLength(selected ? 2.0 : 1.0));
         }
 
-        if (m_curvePicker != nullptr && m_curvePicker.SelectedIndex() != static_cast<int32_t>(m_curve))
-        {
-            m_curvePicker.SelectedIndex(static_cast<int32_t>(m_curve));
-        }
-    }
-
-    // The inspector has no list, only a box that says which curve the graph shows.
-    void ResponseCurveEditor::RebuildCurvePicker()
-    {
-        if (m_curvePicker == nullptr)
-        {
-            return;
-        }
-
-        std::wstring signature{};
-
-        for (size_t i = 0; i < m_settings.Curves.size(); i++)
-        {
-            signature += std::wstring{ DescribeCurveName(m_settings.Curves[i], i) } + L"\n";
-        }
-
-        if (signature != m_pickerSignature)
-        {
-            m_pickerSignature = signature;
-
-            m_curvePicker.Items().Clear();
-
-            for (size_t i = 0; i < m_settings.Curves.size(); i++)
-            {
-                ::midiapp::AppendChoice(m_curvePicker.Items(), std::wstring{ resources::FormatString(L"ResponseCurveListTitleFormat",
-                    static_cast<int>(i) + 1, DescribeCurveName(m_settings.Curves[i], i)) });
-            }
-        }
-
-        m_curvePicker.SelectedIndex(static_cast<int32_t>(m_curve));
     }
 
     // ------------------------------------------------------------------ which notes or controllers
@@ -1027,8 +871,9 @@ namespace midipatchbay
             m_scopeLow = parts::NumberBox(resources::GetString(L"ResponseCurveScopeFrom"), 0, 127, 0, 12);
             m_scopeHigh = parts::NumberBox(resources::GetString(L"ResponseCurveScopeTo"), 0, 127, 127, 12);
 
-            m_scopeLow.MinWidth(120);
-            m_scopeHigh.MinWidth(120);
+            // Both beside the indent in a 300 pixel details pane.
+            m_scopeLow.MinWidth(100);
+            m_scopeHigh.MinWidth(100);
 
             m_scopeLow.ValueChanged([weak](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
                 {
@@ -1671,11 +1516,6 @@ namespace midipatchbay
         auto const& entry = CurrentEntry();
 
         // Which kind is chosen. A change from outside, such as a curve that was cut down, shows here.
-        if (m_reshapeChoices != nullptr && m_reshapeChoices.SelectedIndex() != static_cast<int32_t>(reshape))
-        {
-            m_reshapeChoices.SelectedIndex(static_cast<int32_t>(reshape));
-        }
-
         if (m_reshapeBox != nullptr && m_reshapeBox.SelectedIndex() != static_cast<int32_t>(reshape))
         {
             m_reshapeBox.SelectedIndex(static_cast<int32_t>(reshape));
@@ -1715,17 +1555,12 @@ namespace midipatchbay
             m_graph->SetDescription(sentence);
         }
 
-        // The curves card and the picker.
+        // The curves card.
         auto const pressure = reshape == CurveReshape::Pressure;
 
         if (m_curvesCard != nullptr)
         {
             m_curvesCard.Visibility(pressure ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
-        }
-
-        if (m_curvePickerHost != nullptr)
-        {
-            m_curvePickerHost.Visibility(m_settings.Curves.size() > 1 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
 
         if (m_nameBox != nullptr)

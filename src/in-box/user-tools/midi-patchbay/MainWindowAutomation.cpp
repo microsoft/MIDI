@@ -73,14 +73,13 @@ namespace winrt::midipatchbay::implementation
             }
 
             patchbay::automation::WindowActivity activity{};
-            activity.DialogOpen = m_stepEditorAsking;
 
             // The main window, and each pane torn off into a window of its own.
             std::vector<xaml::XamlRoot> roots{ Content().XamlRoot() };
 
             for (auto const* paneId : { patchbay::StepsPaneId, patchbay::EndpointsPaneId, patchbay::PatchPaneId,
-                patchbay::InspectorPaneId, patchbay::MemoriesPaneId, patchbay::StepEditorPaneId,
-                patchbay::TracePaneId, patchbay::ScriptPaneId })
+                patchbay::InspectorPaneId, patchbay::MemoriesPaneId, patchbay::TracePaneId,
+                patchbay::ScriptPaneId })
             {
                 auto const root = DialogRootFor(paneId);
 
@@ -94,6 +93,13 @@ namespace winrt::midipatchbay::implementation
             {
                 activity.Typing = activity.Typing || IsTypingBox(xaml::Input::FocusManager::GetFocusedElement(root));
                 activity.DialogOpen = activity.DialogOpen || HasOpenDialog(root);
+            }
+
+            // No one types into a minimized window, even if a box in it kept the focus. An open
+            // dialog box still waits for the customer, so it still counts.
+            if (auto const handle = m_chrome.WindowHandle(); handle != nullptr && ::IsIconic(handle))
+            {
+                activity.Typing = false;
             }
 
             return activity;
@@ -144,6 +150,25 @@ namespace winrt::midipatchbay::implementation
             MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to read the patch for a request.");
             return {};
         }
+    }
+
+    void MainWindow::BringForward() noexcept
+    {
+        try
+        {
+            if (m_closing)
+            {
+                return;
+            }
+
+            if (auto const handle = m_chrome.WindowHandle(); handle != nullptr && ::IsIconic(handle))
+            {
+                ::ShowWindow(handle, SW_RESTORE);
+            }
+
+            Activate();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring the patch window forward.")
     }
 
     xaml::XamlRoot MainWindow::AutomationDialogRoot() noexcept

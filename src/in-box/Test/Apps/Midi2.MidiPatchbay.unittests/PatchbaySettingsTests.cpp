@@ -7,6 +7,7 @@
 
 #include "PatchbaySettingsTests.h"
 
+#include "PatchbayAutomation.h"
 #include "PatchbayCommands.h"
 #include "PatchbaySettingsCatalog.h"
 
@@ -107,7 +108,9 @@ void PatchbaySettingsTests::EveryAreaTabAndSettingIsThereInOrder()
         TabRow{ settingsids::ValuesTab, settingsids::AppearanceArea, settingsids::ValuesPage },
         TabRow{ settingsids::MiddleCTab, settingsids::AppearanceArea, settingsids::MiddleCPage },
         TabRow{ settingsids::ShortcutsTab, settingsids::KeyboardArea, settingsids::ShortcutsPage },
-        TabRow{ settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage } })
+        TabRow{ settingsids::ScriptCommandsTab, settingsids::AssistanceArea, L"" },
+        TabRow{ settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage },
+        TabRow{ settingsids::McpCommandsTab, settingsids::AssistanceArea, L"" } })
     {
         auto const* tab = catalog.FindTab(row.Id);
         VERIFY_IS_NOT_NULL(tab);
@@ -125,10 +128,25 @@ void PatchbaySettingsTests::EveryAreaTabAndSettingIsThereInOrder()
         ids.push_back(setting->id);
     }
 
-    VERIFY_IS_TRUE(ids == (std::vector<std::wstring>{
+    std::vector<std::wstring> expected{
         settingsids::StartWithWindows, settingsids::StartMinimized, settingsids::ActivateSavedPatches, settingsids::MinimizeToNotificationArea,
         settingsids::WarnAboutLoops, settingsids::ConfirmCanvasRemove, settingsids::ShowAllFonts, settingsids::ShowAssistant,
-        settingsids::Theme, settingsids::Backdrop, settingsids::UseCustomColor, settingsids::WindowColor, settingsids::AlwaysOnTop }));
+        settingsids::Theme, settingsids::Backdrop, settingsids::UseCustomColor, settingsids::WindowColor, settingsids::AlwaysOnTop, settingsids::StepsView };
+
+    // Then a switch for each command scripts may be let run, and the same for MCP clients.
+    for (auto const who : { automation::Requester::Script, automation::Requester::Mcp })
+    {
+        for (auto const command : automation::PermissionCommands())
+        {
+            expected.push_back(automation::PermissionSettingId(who, command));
+            auto const* row = catalog.Find(expected.back());
+            VERIFY_IS_NOT_NULL(row);
+            VERIFY_ARE_EQUAL(std::wstring{ who == automation::Requester::Script ? settingsids::ScriptCommandsTab : settingsids::McpCommandsTab }, row->tab);
+            VERIFY_IS_TRUE(row->defaultValue == Value(automation::AllowedByDefault(who, command)));
+        }
+    }
+
+    VERIFY_IS_TRUE(ids == expected);
 
     // The custom tabs draw their own controls, so they have no rows.
     VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.SettingsOf(settingsids::ValuesTab).size());
@@ -168,7 +186,12 @@ void PatchbaySettingsTests::ThemeBackdropAndColorWordsRoundTrip()
     {
         VERIFY_ARE_EQUAL(i, settings::ThemeFromWord(settings::ThemeWord(i)).value_or(-1));
         VERIFY_ARE_EQUAL(i, settings::BackdropFromWord(settings::BackdropWord(i)).value_or(-1));
+        VERIFY_ARE_EQUAL(i, settings::StepsViewFromWord(settings::StepsViewWord(i)).value_or(-1));
     }
+
+    // The Steps pane words are saved by number (midipatchbay::StepsView), and large icons is the default.
+    VERIFY_ARE_EQUAL(std::wstring{ L"largeIcons" }, std::wstring{ settings::StepsViewWord(9) });
+    VERIFY_IS_FALSE(settings::StepsViewFromWord(L"tiles").has_value());
 
     // A number out of range reads as the default, and an unknown word is refused.
     VERIFY_ARE_EQUAL(std::wstring{ L"system" }, std::wstring{ settings::ThemeWord(7) });

@@ -3,6 +3,10 @@
 Windows MIDI Services. See [README.md](README.md) for what the project is, and
 [CONTRIBUTING.md](CONTRIBUTING.md) for contribution process.
 
+## MIDI 2.0 guidance for agents
+
+Use the [official MIDI 2.0 skill for agents](https://github.com/midi2-dev/MIDI2.0-Skill/blob/main/SKILL.md) when building MIDI apps, libraries, plug-ins, or device firmware. It covers supported MIDI APIs on Windows, macOS, and Linux, and points to the MIDI specifications. For changes to Windows MIDI Services or reports about it, follow this repository's skills below.
+
 ## This repository is public
 
 You may be given access to non-public source or documents to investigate a problem. Treat them as

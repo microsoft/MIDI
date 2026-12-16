@@ -137,6 +137,11 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
+            // A change still waiting is kept before the controls holding it go.
+            FlushStepEdits();
+            EndStepEditing();
+            DetachStepSections();
+
             InspectorContent().Children().Clear();
 
             m_activityText = nullptr;
@@ -149,7 +154,7 @@ namespace winrt::midipatchbay::implementation
             m_oscCountsText = nullptr;
             m_oscHeardPanel = nullptr;
             StopControllerLearn();
-            StopCurveEditors(false);
+            StopCurveEditor();
             m_annotationTextBox = nullptr;
             m_inspectorSummary = nullptr;
             m_stepSettingsFocus = nullptr;
@@ -1067,25 +1072,14 @@ namespace winrt::midipatchbay::implementation
                 m_inspectorSummary = ValueText(patchbay::DescribeBlock(kind, block.Settings), 12, true);
                 body.Children().Append(m_inspectorSummary);
 
-                // Settings that fit are right here; the rest are behind the dialog.
-                BuildStepSettings(block, body);
-
-                if (!EditsInInspector(kind))
+                // All of the step's settings, right under what they add up to.
+                if (HasFullStepEditor(kind))
                 {
-                    controls::Button editButton{};
-
-                    editButton.Content(winrt::box_value(resources::GetString(L"ActionEditStep")));
-                    editButton.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-
-                    editButton.Click([weak, blockId](auto&&, auto&&)
-                        {
-                            if (auto strong = weak.get())
-                            {
-                                strong->OpenStepSettings(blockId);
-                            }
-                        });
-
-                    body.Children().Append(editButton);
+                    BuildFullStepSettings(block, body);
+                }
+                else
+                {
+                    BuildStepSettings(block, body);
                 }
 
                 section.Children().Append(Card(body));
@@ -1190,6 +1184,21 @@ namespace winrt::midipatchbay::implementation
                 actions.Children().Append(removeButton);
 
                 InspectorContent().Children().Append(actions);
+
+                // On its own line: the three don't fit side by side in a narrow pane.
+                controls::Button resetButton{};
+                resetButton.Content(winrt::box_value(resources::GetString(L"ActionResetStep")));
+                xaml::Automation::AutomationProperties::SetAutomationId(resetButton, L"ResetStepButton");
+
+                resetButton.Click([weak, blockId](auto&&, auto&&)
+                    {
+                        if (auto strong = weak.get())
+                        {
+                            strong->ResetStepToDefaults(blockId);
+                        }
+                    });
+
+                InspectorContent().Children().Append(resetButton);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the step inspector.")
@@ -1365,33 +1374,8 @@ namespace winrt::midipatchbay::implementation
                         change([name](patchbay::AnnotationSettings& settings) { settings.FontFamily = name; });
                     });
 
+                // Which fonts are listed is the Show all fonts setting, in Settings only.
                 section.Children().Append(family);
-
-                controls::CheckBox showAll{};
-                showAll.Content(winrt::box_value(resources::GetString(L"AnnotationShowAllFonts")));
-                showAll.IsChecked(patchbay::AppSettings::Current().ShowAllFonts());
-
-                auto const onShowAll = [weak, blockId, fill](bool all)
-                    {
-                        patchbay::AppSettings::Current().ShowAllFonts(all);
-                        App::SettingChangedElsewhere(patchbay::settingsids::ShowAllFonts);
-
-                        auto strong = weak.get();
-                        auto* current = strong == nullptr ? nullptr : strong->CurrentPatch();
-                        auto const* target = current == nullptr ? nullptr : current->FindBlock(blockId);
-
-                        fill(all, target == nullptr ? std::wstring{} : target->Settings.Annotation.FontFamily);
-                    };
-
-                showAll.Checked([onShowAll](auto&&, auto&&) { onShowAll(true); });
-                showAll.Unchecked([onShowAll](auto&&, auto&&) { onShowAll(false); });
-
-                section.Children().Append(showAll);
-
-                auto showAllHint = ValueText(resources::GetString(L"AnnotationShowAllFontsHint"), 11, true);
-                showAllHint.Margin(xaml::ThicknessHelper::FromLengths(0, -6, 0, 4));
-                showAllHint.Foreground(BrushOrNull(L"TextFillColorTertiaryBrush"));
-                section.Children().Append(showAllHint);
 
                 // ---- size and style, side by side
                 controls::Grid row{};

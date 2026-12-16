@@ -63,6 +63,9 @@
   <data name="AppDisplayName" xml:space="preserve">
     <value>Windows MIDI Patchbay</value>
   </data>
+  <data name="McpConsentIntro" xml:space="preserve">
+    <value>This client wants to list your patches, open them, read them and run the edits you allow in Settings. It can also create new patches, but they won't route until you start them. Approval is saved for this reported identity. You can revoke it in Settings. Commands that open dialogs or don't have verified Undo support are not allowed.</value>
+  </data>
   <data name="RoutingSessionName" xml:space="preserve">
     <value>Windows MIDI Patchbay</value>
     <comment>The name other MIDI tools, such as MIDI Settings, show for the connections this app opens to route patches.</comment>
@@ -212,12 +215,6 @@
   </data>
 
   <!-- ========================================================== patch header -->
-  <data name="SavePatchButton.Content" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="PatchMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>More patch actions</value>
-  </data>
   <data name="ChipSaved" xml:space="preserve">
     <value>Saved</value>
   </data>
@@ -251,17 +248,8 @@
   <data name="MenuRouteThisPatch" xml:space="preserve">
     <value>Routing</value>
   </data>
-  <data name="MenuRenameAndSave" xml:space="preserve">
-    <value>Rename and save…</value>
-  </data>
   <data name="MenuDeletePatch" xml:space="preserve">
     <value>Delete patch…</value>
-  </data>
-  <data name="MenuWaitForSendComplete" xml:space="preserve">
-    <value>Wait for send complete</value>
-  </data>
-  <data name="MenuWaitForSendCompleteTip" xml:space="preserve">
-    <value>Windows MIDI Patchbay sends the next message only after the device's driver has taken the last one. This helps a slow device, or one with a small buffer, keep up. It applies to every connection in this patch.</value>
   </data>
 
   <!-- ============================================================== toolbar -->
@@ -273,9 +261,6 @@
   </data>
   <data name="AutoArrangeButton.Content" xml:space="preserve">
     <value>Auto arrange</value>
-  </data>
-  <data name="TestButton.Content" xml:space="preserve">
-    <value>Test</value>
   </data>
   <data name="LiveRoutingToggle.Content" xml:space="preserve">
     <value>Show live routing</value>
@@ -1114,9 +1099,6 @@
   </data>
   <data name="ConfirmRemoveDialog.CloseButtonText" xml:space="preserve">
     <value>Cancel</value>
-  </data>
-  <data name="ConfirmRemoveSkipCheck.Content" xml:space="preserve">
-    <value>Don't ask again</value>
   </data>
   <data name="RemoveEndpointMessageFormat" xml:space="preserve">
     <value>"{0}" and every connection to it will be taken off this patch. The endpoint itself is not changed.</value>
@@ -2306,9 +2288,6 @@
   <data name="PaletteConnectedHeading" xml:space="preserve">
     <value>On this PC</value>
   </data>
-  <data name="PaletteCreateLoopback" xml:space="preserve">
-    <value>Create loopback…</value>
-  </data>
   <data name="PaletteEndpointOnPatchFormat" xml:space="preserve">
     <value>{0}, already on this patch</value>
   </data>
@@ -2329,9 +2308,6 @@
   <data name="BlockPortAccessibleNameFormat" xml:space="preserve">
     <value>{0}, {1}</value>
     <comment>{0} is In or Out. {1} is the step name.</comment>
-  </data>
-  <data name="BlockDialogSummaryFormat" xml:space="preserve">
-    <value>Behavior: {0}</value>
   </data>
 
   <!-- ============================================================ inspector -->
@@ -2374,7 +2350,7 @@
     <value>Puts a step into this connection. You can also drag one from the panel on the left and drop it on the line.</value>
   </data>
   <data name="ActionEditStep" xml:space="preserve">
-    <value>Edit settings…</value>
+    <value>Edit settings</value>
   </data>
   <data name="ActionDuplicateStep" xml:space="preserve">
     <value>Duplicate</value>
@@ -3151,12 +3127,6 @@
   <data name="AnnotationFontMissingFormat" xml:space="preserve">
     <value>{0} (not on this PC)</value>
     <comment>{0} is the name of a font.</comment>
-  </data>
-  <data name="AnnotationShowAllFonts" xml:space="preserve">
-    <value>Show all fonts</value>
-  </data>
-  <data name="AnnotationShowAllFontsHint" xml:space="preserve">
-    <value>Otherwise the list has only the fonts every Windows PC has. An annotation in a font another PC doesn't have is shown there in the default font.</value>
   </data>
   <data name="AnnotationSizeName" xml:space="preserve">
     <value>Font size</value>
@@ -6599,14 +6569,8 @@
   <data name="CommandGroupEdit" xml:space="preserve">
     <value>Edit</value>
   </data>
-  <data name="CommandGroupView" xml:space="preserve">
-    <value>View</value>
-  </data>
   <data name="CommandGroupPatch" xml:space="preserve">
     <value>Patch</value>
-  </data>
-  <data name="CommandGroupInsert" xml:space="preserve">
-    <value>Insert</value>
   </data>
   <data name="CommandGroupTools" xml:space="preserve">
     <value>Tools</value>
@@ -6630,23 +6594,18 @@
   <data name="MenuBarEditAccessKey" xml:space="preserve">
     <value>E</value>
   </data>
-  <data name="MenuBarView" xml:space="preserve">
-    <value>View</value>
-  </data>
-  <data name="MenuBarViewAccessKey" xml:space="preserve">
-    <value>V</value>
-  </data>
   <data name="MenuBarPatch" xml:space="preserve">
     <value>Patch</value>
   </data>
   <data name="MenuBarPatchAccessKey" xml:space="preserve">
     <value>P</value>
   </data>
-  <data name="MenuBarInsert" xml:space="preserve">
-    <value>Insert</value>
+  <data name="MenuTestEndpoint" xml:space="preserve">
+    <value>Test an endpoint</value>
+    <comment>A submenu listing each connected endpoint on the patch, with tools that open pointed at it.</comment>
   </data>
-  <data name="MenuBarInsertAccessKey" xml:space="preserve">
-    <value>I</value>
+  <data name="EndpointsLoopbackButton.Content" xml:space="preserve">
+    <value>Create loopback…</value>
   </data>
   <data name="MenuBarTools" xml:space="preserve">
     <value>Tools</value>
@@ -6914,48 +6873,16 @@
   <data name="CommandPaletteUnavailable" xml:space="preserve">
     <value>The command palette couldn&apos;t open.</value>
   </data>
-  <data name="StepEditorPaneTitle" xml:space="preserve">
-    <value>Step settings</value>
-    <comment>The title of the pane that shows a step's full settings, beside the patch.</comment>
-  </data>
-  <data name="StepEditorApply" xml:space="preserve">
-    <value>Apply</value>
-    <comment>Button in the step settings pane. Saves the edited settings to the step.</comment>
-  </data>
-  <data name="StepEditorRevert" xml:space="preserve">
-    <value>Revert</value>
-    <comment>Button in the step settings pane. Throws away the edits and shows the step's settings as they are now.</comment>
-  </data>
-  <data name="StepEditorReset" xml:space="preserve">
+  <data name="ActionResetStep" xml:space="preserve">
     <value>Reset to defaults</value>
-    <comment>Button in the step settings pane. Fills in the step kind's default settings. They aren't kept until Apply.</comment>
-  </data>
-  <data name="StepEditorAskTitleFormat" xml:space="preserve">
-    <value>Apply your changes to {0}?</value>
-    <comment>Title of the question asked when the step settings pane closes, or moves to another step, with edits that weren't applied. {0} is the step's name.</comment>
-  </data>
-  <data name="StepEditorAskText" xml:space="preserve">
-    <value>You changed this step's settings but haven't applied them yet.</value>
-    <comment>Text of the question about unapplied step settings.</comment>
-  </data>
-  <data name="StepEditorAskApply" xml:space="preserve">
-    <value>Apply</value>
-    <comment>Button in the question about unapplied step settings. Keeps the edits.</comment>
-  </data>
-  <data name="StepEditorAskDiscard" xml:space="preserve">
-    <value>Don't apply</value>
-    <comment>Button in the question about unapplied step settings. Throws the edits away.</comment>
-  </data>
-  <data name="StepEditorAskCancel" xml:space="preserve">
-    <value>Cancel</value>
-    <comment>Button in the question about unapplied step settings. Goes back to editing.</comment>
+    <comment>Button in the details pane for a step. Puts all of the step's settings back to the ones a new step of its kind starts with. Undo takes it back.</comment>
   </data>
   <data name="CommandNameEditStep" xml:space="preserve">
-    <value>Edit step settings…</value>
-    <comment>Command and Edit menu item. Opens the selected step's full settings.</comment>
+    <value>Edit step settings</value>
+    <comment>Command and Edit menu item. Shows the selected step's settings in the details pane and moves the keyboard focus there.</comment>
   </data>
   <data name="CommandDescriptionEditStep" xml:space="preserve">
-    <value>Opens the selected step's full settings in the editor area, beside the patch.</value>
+    <value>Goes to the selected step's settings in the details pane.</value>
     <comment>Description of the Edit step settings command, shown in the command palette.</comment>
   </data>
   <data name="CommandWhyNotSelectOneStep" xml:space="preserve">
@@ -7075,6 +7002,24 @@
   <data name="SettingsCommandNoSuchTab" xml:space="preserve">
     <value>There&apos;s no settings tab with that name.</value>
   </data>
+  <data name="SettingStepsView" xml:space="preserve">
+    <value>Steps pane</value>
+  </data>
+  <data name="SettingStepsViewHint" xml:space="preserve">
+    <value>How a patch window shows the steps you can add. A list shows what each step does beside its name.</value>
+  </data>
+  <data name="SettingStepsViewSmallIcons" xml:space="preserve">
+    <value>Small icons</value>
+  </data>
+  <data name="SettingStepsViewLargeIcons" xml:space="preserve">
+    <value>Large icons</value>
+  </data>
+  <data name="SettingStepsViewList" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="SettingsStartupNotApplied" xml:space="preserve">
+    <value>Windows didn&apos;t let Windows MIDI Patchbay change whether it starts with Windows. Your organization may manage the apps that start with Windows.</value>
+  </data>
   <data name="SettingsCommandNotApplied" xml:space="preserve">
     <value>The setting couldn&apos;t be changed. Windows may have blocked it.</value>
   </data>
@@ -7163,7 +7108,52 @@
     <comment>A script or another program sent a request that named something other than this window&apos;s patch.</comment>
   </data>
   <data name="McpCommandNotSupported" xml:space="preserve">
-    <value>This command isn&apos;t available through MCP. Only patch inspection and edits that support undo are available.</value>
+    <value>This command isn&apos;t available through MCP. Only patch inspection, view commands and edits that support undo can be turned on.</value>
+  </data>
+  <data name="CommandNameListPatches" xml:space="preserve">
+    <value>List patches</value>
+    <comment>A command for MCP clients: lists every patch, with its id.</comment>
+  </data>
+  <data name="CommandDescriptionListPatches" xml:space="preserve">
+    <value>Lists every patch in the Library, with the id that other commands take, its name, and whether it&apos;s open and routing.</value>
+  </data>
+  <data name="CommandNameOpenPatch" xml:space="preserve">
+    <value>Open patch</value>
+    <comment>A command for MCP clients: opens a patch&apos;s window.</comment>
+  </data>
+  <data name="CommandDescriptionOpenPatch" xml:space="preserve">
+    <value>Opens the patch&apos;s window, or brings it forward if it&apos;s already open. A patch&apos;s commands only run while its window is open.</value>
+  </data>
+  <data name="CommandNameCreatePatch" xml:space="preserve">
+    <value>Create patch</value>
+    <comment>A command for MCP clients: makes a new, empty patch that doesn&apos;t route.</comment>
+  </data>
+  <data name="CommandDescriptionCreatePatch" xml:space="preserve">
+    <value>Makes a new, empty patch and returns its id. It doesn&apos;t route until you turn routing on in Windows MIDI Patchbay. Open it with Open patch to work on it.</value>
+  </data>
+  <data name="McpPatchNamePrompt" xml:space="preserve">
+    <value>What to call the new patch</value>
+  </data>
+  <data name="McpPatchNameTooLong" xml:space="preserve">
+    <value>That name is too long. Use 256 characters or fewer.</value>
+  </data>
+  <data name="McpPatchNotCreated" xml:space="preserve">
+    <value>The patch couldn&apos;t be made. The Library may already have as many patches as it can hold.</value>
+  </data>
+  <data name="McpPatchIdPrompt" xml:space="preserve">
+    <value>Which patch, by the id List patches gives</value>
+  </data>
+  <data name="McpPatchNotFound" xml:space="preserve">
+    <value>There&apos;s no patch with that id. Run List patches to get the ids, which change each time the app starts.</value>
+  </data>
+  <data name="McpPatchNotOpen" xml:space="preserve">
+    <value>That patch isn&apos;t open. Open it first with Open patch.</value>
+  </data>
+  <data name="McpCommandNotPermitted" xml:space="preserve">
+    <value>MCP clients aren&apos;t allowed to run this command. You can turn it on in Settings, under Assistance &gt; MCP commands.</value>
+  </data>
+  <data name="ScriptCommandNotPermitted" xml:space="preserve">
+    <value>Scripts aren&apos;t allowed to run this command. You can turn it on in Settings, under Assistance &gt; Script commands.</value>
   </data>
   <data name="McpTypingHasFocus" xml:space="preserve">
     <value>A typing box has focus. Finish typing and move focus to the patch before running an MCP edit.</value>
@@ -7178,6 +7168,14 @@
   <data name="SettingsTabMcp" xml:space="preserve">
     <value>MCP clients</value>
     <comment>Settings tab. MCP is the Model Context Protocol and isn&apos;t translated.</comment>
+  </data>
+  <data name="SettingsTabMcpCommands" xml:space="preserve">
+    <value>MCP commands</value>
+    <comment>Settings tab: which commands MCP clients may run. MCP is the Model Context Protocol and isn&apos;t translated.</comment>
+  </data>
+  <data name="SettingsTabScriptCommands" xml:space="preserve">
+    <value>Script commands</value>
+    <comment>Settings tab: which commands scripts may run.</comment>
   </data>
   <data name="McpSettingsInvalid" xml:space="preserve">
     <value>MCP access is off because its saved settings couldn&apos;t be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value>

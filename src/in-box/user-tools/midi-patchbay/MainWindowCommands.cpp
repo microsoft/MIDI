@@ -191,7 +191,7 @@ namespace winrt::midipatchbay::implementation
         else if (id == L"patch.showLoop") { action.Run = [this]() { ShowFirstLoop(); }; }
         else if (id == L"insert.endpoint") { action.Run = [this, anchorOr]() { ShowEndpointPalette(anchorOr(AddEndpointButton())); }; }
         else if (id == L"insert.loopback") { action.Run = [this]() { ShowCreateLoopbackDialogAsync(); }; }
-        else if (id == L"tools.test") { action.Run = [this, anchorOr]() { ShowTestMenu(anchorOr(TestButton())); }; }
+        else if (id == L"tools.test") { action.Run = [this, anchorOr]() { ShowTestMenu(anchorOr(CanvasToolbar())); }; }
         else if (id == L"tools.traceMessages") { action.Run = [this]() { ShowTraceChoices(); }; }
         else if (id == L"window.library") { action.Run = []() { App::ActivateLibraryWindow(); }; }
         else if (id == L"app.onlineHelp") { action.Run = [this]() { OpenOnlineHelpAsync(); }; }
@@ -392,6 +392,9 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
+            // Whatever a command does, it sees a step's settings as they're shown.
+            FlushStepEdits();
+
             m_commandAnchor = anchor;
             auto const resetAnchor = wil::scope_exit([this]() { m_commandAnchor = nullptr; });
 

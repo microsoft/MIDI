@@ -5,7 +5,7 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// Sizing the palette's tiles to the palette.
+// Sizing the Steps pane's tiles.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -25,30 +25,21 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
-            auto const content = StepsContent();
-            auto const padding = content.Padding();
-            auto const width = content.ActualWidth() - padding.Left - padding.Right;
+            // A fixed size, rather than a share of the pane, so a tile looks the same however wide
+            // the pane is, and a wider pane fits more to a row. Each slot holds a tile and its
+            // margin (PaletteTileContainerStyle).
+            auto const small = ::midipatchbay::AppSettings::Current().StepsPaneView() == ::midipatchbay::StepsView::SmallIcons;
+            auto const width = (small ? ::midipatchbay::SmallStepTileWidth : ::midipatchbay::LargeStepTileSize) + 4.0;
+            auto const height = (small ? ::midipatchbay::SmallStepTileHeight : ::midipatchbay::LargeStepTileSize) + 4.0;
 
-            if (width <= 0)
-            {
-                return;
-            }
-
-            // Each slot holds a tile and its right margin, and the panel never lets the last
-            // margin hang past the edge, so three whole slots fit inside the grid. Square, so a
-            // row of tiles lines up however long their names are. Two pixels are kept back, or
-            // rounding to whole pixels can push the third tile onto the next row.
             for (auto const& grid : m_paletteGrids)
             {
-                auto const room = grid.ActualWidth() > 0 ? grid.ActualWidth() : width;
-                auto const slot = std::floor((room - 2.0) / 3.0);
-
                 // Setting the same size again still lays every tile out again.
                 if (auto const panel = grid.ItemsPanelRoot().try_as<controls::VariableSizedWrapGrid>();
-                    panel != nullptr && panel.ItemWidth() != slot)
+                    panel != nullptr && (panel.ItemWidth() != width || panel.ItemHeight() != height))
                 {
-                    panel.ItemWidth(slot);
-                    panel.ItemHeight(slot);
+                    panel.ItemWidth(width);
+                    panel.ItemHeight(height);
                 }
             }
         }

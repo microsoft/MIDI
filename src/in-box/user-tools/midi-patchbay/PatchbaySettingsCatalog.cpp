@@ -7,6 +7,9 @@
 
 #include "PatchbaySettingsCatalog.h"
 
+#include "PatchbayAutomation.h"
+#include "PatchbayCommands.h"
+
 #include <array>
 #include <utility>
 
@@ -19,6 +22,7 @@ namespace midipatchbay::settings
 
         constexpr std::array<wchar_t const*, 3> ThemeWords{ L"system", L"light", L"dark" };
         constexpr std::array<wchar_t const*, 3> BackdropWords{ L"solid", L"mica", L"acrylic" };
+        constexpr std::array<wchar_t const*, 3> StepsViewWords{ L"smallIcons", L"largeIcons", L"list" };
 
         struct AreaText
         {
@@ -39,7 +43,7 @@ namespace midipatchbay::settings
             { settingsids::GeneralArea, L"SettingsAreaGeneral", L"\uE713" },
             { settingsids::AppearanceArea, L"SettingsAreaAppearance", L"\uE790" },
             { settingsids::KeyboardArea, L"SettingsAreaKeyboard", L"\uE765" },
-        { settingsids::AssistanceArea, L"SettingsAreaAssistance", L"\uE897" },
+            { settingsids::AssistanceArea, L"SettingsAreaAssistance", L"\uE897" },
         };
 
         constexpr TabText Tabs[]{
@@ -49,7 +53,9 @@ namespace midipatchbay::settings
             { settingsids::ValuesTab, settingsids::AppearanceArea, L"SettingsTabValues", settingsids::ValuesPage },
             { settingsids::MiddleCTab, settingsids::AppearanceArea, L"SettingsTabMiddleC", settingsids::MiddleCPage },
             { settingsids::ShortcutsTab, settingsids::KeyboardArea, L"SettingsTabShortcuts", settingsids::ShortcutsPage },
-        { settingsids::McpTab, settingsids::AssistanceArea, L"SettingsTabMcp", settingsids::McpPage },
+            { settingsids::ScriptCommandsTab, settingsids::AssistanceArea, L"SettingsTabScriptCommands", L"" },
+            { settingsids::McpTab, settingsids::AssistanceArea, L"SettingsTabMcp", settingsids::McpPage },
+            { settingsids::McpCommandsTab, settingsids::AssistanceArea, L"SettingsTabMcpCommands", L"" },
         };
 
         struct SwitchText
@@ -99,6 +105,42 @@ namespace midipatchbay::settings
             return settingskit::Choice{ Value(word), text(labelKey) };
         }
 
+        // A switch for each command the requester may be let run, named as the palette names it.
+        void AddPermissionSwitches(
+            _Inout_ settingskit::Catalog& catalog,
+            _In_ std::function<std::wstring(std::wstring const&)> const& text,
+            _In_ automation::Requester who,
+            _In_ wchar_t const* tab)
+        {
+            for (auto const id : automation::PermissionCommands())
+            {
+                std::wstring nameKey{ L"CommandNameInspectPatch" };
+                std::wstring descriptionKey{ L"CommandDescriptionInspectPatch" };
+
+                if (id != automation::InspectCommandId)
+                {
+                    auto const* spec = commands::FindCommandSpec(id);
+
+                    if (spec == nullptr)
+                    {
+                        continue;
+                    }
+
+                    nameKey = spec->NameKey;
+                    descriptionKey = spec->DescriptionKey;
+                }
+
+                settingskit::Setting setting{};
+                setting.id = automation::PermissionSettingId(who, id);
+                setting.tab = tab;
+                setting.label = text(nameKey);
+                setting.description = text(descriptionKey);
+                setting.kind = Kind::Switch;
+                setting.defaultValue = Value(automation::AllowedByDefault(who, id));
+                catalog.AddSetting(std::move(setting));
+            }
+        }
+
         commandkit::ParamInfo TakesAnything(_In_ wchar_t const* name, _In_ commandkit::ParamKind exactKind)
         {
             commandkit::ParamInfo parameter{};
@@ -142,6 +184,26 @@ namespace midipatchbay::settings
         for (size_t i = 0; i < BackdropWords.size(); i++)
         {
             if (word == BackdropWords[i])
+            {
+                return static_cast<int32_t>(i);
+            }
+        }
+
+        return std::nullopt;
+    }
+
+    _Use_decl_annotations_
+    std::wstring_view StepsViewWord(int32_t view) noexcept
+    {
+        return view >= 0 && static_cast<size_t>(view) < StepsViewWords.size() ? StepsViewWords[view] : StepsViewWords[1];
+    }
+
+    _Use_decl_annotations_
+    std::optional<int32_t> StepsViewFromWord(std::wstring_view word) noexcept
+    {
+        for (size_t i = 0; i < StepsViewWords.size(); i++)
+        {
+            if (word == StepsViewWords[i])
             {
                 return static_cast<int32_t>(i);
             }
@@ -263,6 +325,26 @@ namespace midipatchbay::settings
         }
 
         AddSwitch(catalog, text, { settingsids::AlwaysOnTop, settingsids::WindowTab, L"SettingAlwaysOnTop", L"SettingAlwaysOnTopHint", false });
+
+        {
+            settingskit::Setting view{};
+            view.id = settingsids::StepsView;
+            view.tab = settingsids::WindowTab;
+            view.label = text(L"SettingStepsView");
+            view.description = text(L"SettingStepsViewHint");
+            view.kind = Kind::Choice;
+            view.choices = {
+                MakeChoice(text, StepsViewWords[0], L"SettingStepsViewSmallIcons"),
+                MakeChoice(text, StepsViewWords[1], L"SettingStepsViewLargeIcons"),
+                MakeChoice(text, StepsViewWords[2], L"SettingStepsViewList"),
+            };
+            // AppSettings' default.
+            view.defaultValue = Value(StepsViewWords[1]);
+            catalog.AddSetting(std::move(view));
+        }
+
+        AddPermissionSwitches(catalog, text, automation::Requester::Script, settingsids::ScriptCommandsTab);
+        AddPermissionSwitches(catalog, text, automation::Requester::Mcp, settingsids::McpCommandsTab);
     }
 
     _Use_decl_annotations_
@@ -319,9 +401,11 @@ namespace midipatchbay::settings
                     ? commandkit::SameName(now.AsText(), value.AsText())
                     : now == value;
 
+                // The Settings window shows why under the switch.
                 if (!applied)
                 {
-                    context.Fail(text(L"SettingsCommandNotApplied"));
+                    context.Fail(text(setting->id == settingsids::StartWithWindows ?
+                        L"SettingsStartupNotApplied" : L"SettingsCommandNotApplied"));
                 }
 
                 co_return {};

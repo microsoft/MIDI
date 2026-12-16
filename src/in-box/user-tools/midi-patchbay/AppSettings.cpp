@@ -20,6 +20,7 @@ namespace midipatchbay
         constexpr wchar_t ValueConfirmCanvasRemove[] = L"ConfirmCanvasRemove";
         constexpr wchar_t ValueActivateSavedPatches[] = L"ActivateSavedPatchesAtStartup";
         constexpr wchar_t ValueShowAssistant[] = L"ShowAssistant";
+        constexpr wchar_t ValueStepsView[] = L"StepsView";
         constexpr wchar_t ValueShowAllFonts[] = L"ShowAllFonts";
         constexpr wchar_t ValueLibraryShowsList[] = L"LibraryShowsList";
 
@@ -85,6 +86,13 @@ namespace midipatchbay
         m_confirmCanvasRemove = ReadDword(ValueConfirmCanvasRemove, 1) != 0;
         m_activateSavedPatchesAtStartup = ReadDword(ValueActivateSavedPatches, 1) != 0;
         m_showAssistant = ReadDword(ValueShowAssistant, 1) != 0;
+
+        switch (ReadDword(ValueStepsView, static_cast<DWORD>(StepsView::LargeIcons)))
+        {
+        case static_cast<DWORD>(StepsView::SmallIcons): m_stepsView = StepsView::SmallIcons; break;
+        case static_cast<DWORD>(StepsView::List): m_stepsView = StepsView::List; break;
+        default: m_stepsView = StepsView::LargeIcons; break;
+        }
         m_showAllFonts = ReadDword(ValueShowAllFonts, 0) != 0;
         m_libraryShowsList = ReadDword(ValueLibraryShowsList, 0) != 0;
 
@@ -159,6 +167,13 @@ namespace midipatchbay
     {
         m_showAssistant = value;
         WriteDword(ValueShowAssistant, value ? 1u : 0u);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::StepsPaneView(StepsView value) noexcept
+    {
+        m_stepsView = value;
+        WriteDword(ValueStepsView, static_cast<DWORD>(value));
     }
 
     _Use_decl_annotations_

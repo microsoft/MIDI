@@ -153,7 +153,7 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
-    PatchDocument* PatchLibrary::Create(std::wstring const& preferredName) noexcept
+    PatchDocument* PatchLibrary::Create(std::wstring const& preferredName, bool routing) noexcept
     {
         try
         {
@@ -161,10 +161,10 @@ namespace midipatchbay
 
             patch.Name = UniqueName(preferredName);
             patch.IsTemporary = true;
-            patch.ActivateAtStartup = true;
+            patch.ActivateAtStartup = routing;
             patch.Provenance = NewProvenance();
 
-            return Add(std::move(patch), true);
+            return Add(std::move(patch), routing);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to create a patch.")
 

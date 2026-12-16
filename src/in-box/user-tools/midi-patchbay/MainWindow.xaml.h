@@ -71,8 +71,6 @@ namespace winrt::midipatchbay::implementation
 
         void OnRootLoaded(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
-        void OnSavePatchClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnPatchMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnRoutingToggleClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnAutoStartToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnAutoStartBarCloseClick(_In_ controls::InfoBar const& sender, _In_ foundation::IInspectable const& args);
@@ -95,7 +93,6 @@ namespace winrt::midipatchbay::implementation
         void OnZoomApplyClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnZoomFlyoutOpening(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
         void OnZoomValueChanged(_In_ controls::NumberBox const& sender, _In_ controls::NumberBoxValueChangedEventArgs const& args);
-        void OnTestClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         // Checked and Unchecked rather than Click: a screen reader toggles the button through UI
         // Automation, which raises no Click.
         void OnLiveRoutingToggleChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -157,6 +154,9 @@ namespace winrt::midipatchbay::implementation
         // Where a question from an MCP client shows over this window, and in which theme.
         xaml::XamlRoot AutomationDialogRoot() noexcept;
         xaml::ElementTheme AutomationDialogTheme() noexcept;
+
+        // Restores the window if it's minimized, and activates it, so a question can be seen.
+        void BringForward() noexcept;
 
     private:
         // ---- startup and chrome, in MainWindow.xaml.cpp ----
@@ -267,7 +267,10 @@ namespace winrt::midipatchbay::implementation
         // Both lists: the steps, and the endpoints.
         void RebuildPalette() noexcept;
         void RebuildPaletteList(_In_ bool endpoints) noexcept;
-        xaml::UIElement BuildBlockTile(_In_ ::midipatchbay::BlockKind kind) noexcept;
+        xaml::UIElement BuildBlockTile(_In_ ::midipatchbay::BlockKind kind, _In_ ::midipatchbay::StepsView view) noexcept;
+
+        // A row of the Steps pane's list: a small icon, and the step's name with what it does beside it.
+        xaml::UIElement BuildBlockListRow(_In_ ::midipatchbay::BlockKind kind);
         xaml::UIElement BuildEndpointTile(
             _In_ std::wstring const& endpointDeviceId,
             _In_ std::wstring const& name,
@@ -297,21 +300,20 @@ namespace winrt::midipatchbay::implementation
         docking::ShortcutRoute RouteDockedKey(_In_ docking::ShortcutKeyEvent const& event) noexcept;
         docking::Layout DefaultLayout();
 
-        // ---- the step editor pane, in MainWindowEditorPanes.cpp ----
-        // The step settings, in a pane beside the patch.
-        xaml::UIElement MakeStepEditorPane();
-        winrt::fire_and_forget OpenStepEditorAsync(_In_ std::wstring blockId);
-        bool LoadStepEditor(_In_ std::wstring const& blockId, _In_ bool defaults) noexcept;
-        bool StepEditorDirty() noexcept;
-        void ApplyStepEditor() noexcept;
-        void CloseStepEditor() noexcept;
-        void EndStepEditing() noexcept;
-        void FollowPatchInStepEditor() noexcept;
-        void AskStepEditorMayClose(_In_ std::function<void(bool)> answer) noexcept;
+        // ---- a step's full settings in the details pane, in MainWindowStepEditor.cpp ----
+        // The kinds whose settings take the larger editor rather than a few controls.
+        static bool HasFullStepEditor(_In_ ::midipatchbay::BlockKind kind) noexcept;
+        void BuildFullStepSettings(_In_ ::midipatchbay::PatchBlock const& block, _In_ controls::StackPanel const& body) noexcept;
 
-        // True when it's fine to move on: the edits were applied, there were none, or the customer
-        // chose not to keep them. False for Cancel.
-        winrt::Windows::Foundation::IAsyncOperation<bool> AskToKeepStepEditsAsync();
+        // Changes go to the step a moment after the last one, so typing is one change for Undo.
+        // Anything that needs the step as it is now flushes them first; a change from somewhere
+        // else drops them.
+        void ScheduleStepEdits() noexcept;
+        void FlushStepEdits() noexcept;
+        void DropStepEdits() noexcept;
+        void EndStepEditing() noexcept;
+        void DetachStepSections() noexcept;
+        void ResetStepToDefaults(_In_ std::wstring const& blockId) noexcept;
 
         // Where a dialog asked from a pane shows: over that pane's window, even when it's torn off.
         xaml::XamlRoot DialogRootFor(_In_ std::wstring const& paneId) noexcept;
@@ -357,7 +359,8 @@ namespace winrt::midipatchbay::implementation
         std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
         void ApplyHostAppearance() noexcept;
 
-        // Three square tiles to a row, whatever width the palette has been dragged to.
+        // Gives the Steps pane's tiles the size the Steps pane setting asks for. They keep that
+        // size whatever width the pane is, and wrap to fill it.
         void SizePaletteTiles() noexcept;
 
         // The point is where the middle of the step goes. Returns the new step's id, or empty.
@@ -380,10 +383,10 @@ namespace winrt::midipatchbay::implementation
 
         // ---- step settings, in MainWindowFilters.cpp ----
         void OpenStepSettings(_In_ std::wstring const& blockId) noexcept;
-        void BuildBlockDialog() noexcept;
-        void UpdateBlockSummary() noexcept;
+        void BuildStepSections() noexcept;
+        void StepSectionsChanged() noexcept;
 
-        // What the dialog holds right now, in the shape a step stores.
+        // What the sections hold right now, in the shape a step stores.
         ::midipatchbay::BlockSettings EditedSettings() noexcept;
 
         void BuildMessageTypeSections() noexcept;
@@ -404,7 +407,7 @@ namespace winrt::midipatchbay::implementation
         void PickMaskField(_In_ uint8_t word, _In_ uint8_t highBit, _In_ uint8_t lowBit) noexcept;
         void SetActiveMaskCondition(_In_ size_t position) noexcept;
 
-        // Fills the value set from what a device plays, for as long as the dialog is open.
+        // Fills the value set from what a device plays, for as long as the step stays selected.
         winrt::fire_and_forget StartLearningAsync();
         void StopLearning() noexcept;
         void OnLearnedValue(_In_ uint8_t value) noexcept;
@@ -462,7 +465,6 @@ namespace winrt::midipatchbay::implementation
         void FocusAnnotationText(_In_ std::wstring const& blockId) noexcept;
 
         // ---- settings edited in the inspector, in MainWindowStepSettings.cpp ----
-        static bool EditsInInspector(_In_ ::midipatchbay::BlockKind kind) noexcept;
         void BuildStepSettings(_In_ ::midipatchbay::PatchBlock const& block, _In_ controls::StackPanel const& body) noexcept;
         void FocusStepSettings(_In_ std::wstring const& blockId) noexcept;
 
@@ -510,14 +512,11 @@ namespace winrt::midipatchbay::implementation
         void FillConverterStepSettings(_In_ ::midipatchbay::PatchBlock const& block, _In_ controls::StackPanel const& host) noexcept;
 
         // ---- the response curve step, in MainWindowResponseCurve.cpp ----
-        // The inspector gets the graph and the few settings people change most; the dialog gets all
-        // of it. Both are the same editor, which listens to what feeds the step while it is shown.
+        // The whole editor, in the details pane. It listens to what feeds the step while it is shown.
         void BuildResponseCurveInspector(_In_ ::midipatchbay::PatchBlock const& block, _In_ controls::StackPanel const& body) noexcept;
-        void BuildResponseCurveDialog() noexcept;
 
-        // Stops listening and lets go of the editors. The inspector's goes when it is rebuilt, and
-        // the dialog's when the dialog closes.
-        void StopCurveEditors(_In_ bool dialogToo) noexcept;
+        // Stops listening and lets go of the editor. It goes whenever the details pane is rebuilt.
+        void StopCurveEditor() noexcept;
 
         // Learn: the next control pressed or moved on any controller becomes the step's.
         void StartControllerLearn(_In_ std::wstring const& blockId, _In_ bool forButton) noexcept;
@@ -618,6 +617,10 @@ namespace winrt::midipatchbay::implementation
 
         void ShowEndpointPalette(_In_ xaml::FrameworkElement const& anchor) noexcept;
         void ShowTestMenu(_In_ xaml::FrameworkElement const& anchor) noexcept;
+
+        // A submenu for each endpoint on the patch that's connected now, with the tools that test it.
+        void AppendEndpointTestItems(
+            _In_ winrt::Windows::Foundation::Collections::IVector<controls::MenuFlyoutItemBase> const& items) noexcept;
         void ShowNodeMenu(_In_ std::wstring const& nodeId, _In_ foundation::Point const& position, _In_ bool includeEditItems) noexcept;
 
         // Without a point, the node goes in the middle of what is in view.
@@ -678,21 +681,16 @@ namespace winrt::midipatchbay::implementation
         // focus in its own window.
         std::map<docking::WindowId, winrt::weak_ref<controls::Grid>> m_hostRoots{};
 
-        // The step editor pane's own parts. BlockDialogBody goes into m_stepEditorPane when the
-        // pane is first made, and stays there.
-        controls::Grid m_stepEditorPane{ nullptr };
-        bool m_stepEditorInPane{ false };
+        // The full step settings in the details pane. The base is what the step holds, as the
+        // sections read it back, so building them never counts as a change.
+        std::wstring m_stepSectionsBase{};
 
-        // The edited settings as they were when loaded or last applied, so leaving can ask only
-        // when something changed.
-        std::wstring m_stepEditorBase{};
-
-        // The step's own settings as they were then, so a change from somewhere else (an undo,
-        // the details pane) can be told apart from the editor's own.
-        std::wstring m_stepEditorStepBase{};
-
-        // A question about unapplied edits is showing. Nothing else is asked until it's answered.
-        bool m_stepEditorAsking{ false };
+        // Where the sections are now. Asked once the details pane is cleared, XAML no longer says
+        // what holds them, and the panel can't go anywhere else until that lets go of it.
+        controls::Panel m_stepSectionsHost{ nullptr };
+        bool m_stepEditsPending{ false };
+        bool m_applyingStepEdits{ false };
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_stepEditTimer{ nullptr };
 
         // The trace pane's parts, and the endpoints its choices were made for.
         controls::Grid m_tracePane{ nullptr };
@@ -827,7 +825,7 @@ namespace winrt::midipatchbay::implementation
         // The palette's tile grids, so a new palette width can resize their tiles.
         std::vector<controls::GridView> m_paletteGrids{};
 
-        // ---- the step dialog works on a copy, so Cancel leaves a running patch alone ----
+        // ---- the full step settings: what the sections hold, applied to the step as it changes ----
         std::wstring m_editingBlockId{};
         ::midipatchbay::BlockKind m_editingKind{ ::midipatchbay::BlockKind::MessageTypeFilter };
         ::midipatchbay::BlockSettings m_editingSettings{};
@@ -839,8 +837,8 @@ namespace winrt::midipatchbay::implementation
         controls::NumberBox m_valueLowBox{ nullptr };
         controls::NumberBox m_valueHighBox{ nullptr };
         controls::NumberBox m_valueOneBox{ nullptr };
-        controls::StackPanel m_valueRangePanel{ nullptr };
-        controls::StackPanel m_valueOnePanel{ nullptr };
+        controls::Panel m_valueRangePanel{ nullptr };
+        controls::Panel m_valueOnePanel{ nullptr };
         controls::TextBlock m_valueSetText{ nullptr };
         primitives::ToggleButton m_learnButton{ nullptr };
         controls::TextBlock m_learnStatusText{ nullptr };
@@ -856,9 +854,8 @@ namespace winrt::midipatchbay::implementation
         midi2::MidiSession m_learnSession{ nullptr };
         uint64_t m_learnGeneration{ 0 };
 
-        // The response curve editors, one in the inspector and one in the dialog.
+        // The response curve editor, in the details pane.
         std::shared_ptr<::midipatchbay::ResponseCurveEditor> m_inspectorCurveEditor{};
-        std::shared_ptr<::midipatchbay::ResponseCurveEditor> m_dialogCurveEditor{};
 
         controls::StackPanel m_maskConditionsPanel{ nullptr };
 
@@ -883,7 +880,7 @@ namespace winrt::midipatchbay::implementation
         bool m_applyingValueScale{ false };
 
         // One row per controller whose value is reshaped, collected back into the dense array
-        // on Apply the same way the mapping tables are.
+        // whenever the settings are read, the same way the mapping tables are.
         struct ControlValueRow
         {
             int32_t Controller{ 1 };

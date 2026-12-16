@@ -25,7 +25,8 @@ namespace midipatchbay
         constexpr double ColumnHeaderHeight = 20.0;
         constexpr double PortRowHeight = 32.0;
         constexpr double NodeCornerRadius = 8.0;
-        constexpr double DotDiameter = 14.0;
+        // Endpoints and steps use the same size of port circle.
+        constexpr double DotDiameter = 13.0;
         constexpr double MinimapWidth = 170.0;
         constexpr double MinimapHeight = 116.0;
 
@@ -55,7 +56,7 @@ namespace midipatchbay
         // Blocks are smaller than endpoints, and have one way in and one way out.
         constexpr double BlockCornerRadius = 12.0;
         constexpr double BlockPortColumnWidth = 16.0;
-        constexpr double BlockDotDiameter = 13.0;
+        constexpr double BlockDotDiameter = DotDiameter;
         constexpr double BlockLineHeight = 16.0;
         constexpr double BlockFallbackHeight = 99.0;
         constexpr double EndpointFallbackHeight = 200.0;

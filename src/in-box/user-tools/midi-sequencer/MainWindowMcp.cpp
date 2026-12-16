@@ -355,7 +355,7 @@ namespace winrt::midisequencer::implementation
                     auto const main = window->m_dockManager ? window->m_dockManager->Current().MainWindow() : nullptr;
                     auto const root = main ? window->ShellWindowRoot(main->id) : xaml::XamlRoot{ nullptr };
                     THROW_HR_IF(E_UNEXPECTED, !root || !state->Consent->Pending(token));
-                    auto dialog = settingskit::ui::MakeMcpConsentDialog(client, res::GetString(L"AppDisplayName"));
+                    auto dialog = settingskit::ui::MakeMcpConsentDialog(client, res::GetString(L"McpConsentIntro"));
                     dialog.XamlRoot(root);
                     auto const host = root.Content().as<xaml::FrameworkElement>();
                     dialog.RequestedTheme(host.ActualTheme());

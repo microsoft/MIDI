@@ -642,7 +642,7 @@ namespace winrt::midipatchbay::implementation
             target.HighBit = bit;
             target.LowBit = bit;
 
-            UpdateBlockSummary();
+            StepSectionsChanged();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to pick a bit.")
     }
@@ -674,7 +674,7 @@ namespace winrt::midipatchbay::implementation
             target.HighBit = high;
             target.LowBit = low;
 
-            UpdateBlockSummary();
+            StepSectionsChanged();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to pick bits.")
     }
@@ -693,7 +693,7 @@ namespace winrt::midipatchbay::implementation
         {
             m_maskDragChanges = false;
             RebuildMaskConditions();
-            UpdateBlockSummary();
+            StepSectionsChanged();
         }
     }
 
@@ -717,7 +717,7 @@ namespace winrt::midipatchbay::implementation
             target.LowBit = lowBit;
 
             RebuildMaskConditions();
-            UpdateBlockSummary();
+            StepSectionsChanged();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to pick a field.")
     }

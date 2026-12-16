@@ -13,6 +13,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "AppSettings.h"
 #include "DockManager.h"
 #include "StringResources.h"
 
@@ -284,6 +285,7 @@ namespace winrt::midipatchbay::implementation
                     auto const window = weak.get();
                     return window != nullptr ? window->AutomationTarget() : std::wstring{};
                 },
+                [](std::wstring_view id) { return patchbay::AppSettings::Current().CommandPermitted(patchbay::automation::Requester::Script, id); },
                 [](std::wstring_view key) { return std::wstring{ resources::GetString(key) }; });
 
             m_scriptRun = std::make_unique<script::CommandScript>(m_commands, std::move(policy),

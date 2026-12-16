@@ -20,6 +20,7 @@
 #include <functional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "CommandRegistry.h"
 #include "CommandRequests.h"
@@ -48,9 +49,27 @@ namespace midipatchbay::automation
 
     CommandAccess AccessOf(_In_ std::wstring_view id) noexcept;
 
-    // MCP clients get less than a script the customer runs: reading the patch, and the edits
-    // Undo can take back. Nothing that only moves the view.
-    bool McpMayRun(_In_ std::wstring_view id) noexcept;
+    // Who asks to run a command. The customer chooses, in Settings, which commands each may run.
+    enum class Requester
+    {
+        Script,
+        Mcp,
+    };
+
+    // Every command the customer may let scripts or MCP clients run, in the order Settings lists
+    // them: each one AccessOf allows.
+    std::vector<std::wstring_view> PermissionCommands();
+
+    // What a new install allows. Scripts: every command in PermissionCommands. MCP clients get
+    // less than a script the customer runs: reading the patch, and the edits Undo can take back.
+    // Nothing that only moves the view.
+    bool AllowedByDefault(_In_ Requester who, _In_ std::wstring_view id) noexcept;
+
+    // The Settings id of one permission, like "mcp.allow.edit.undo".
+    std::wstring PermissionSettingId(_In_ Requester who, _In_ std::wstring_view id);
+
+    // Whether the customer lets this requester run a command now. Asked each time a step is checked.
+    using Permission = std::function<bool(std::wstring_view id)>;
 
     // What patch.inspect reports. Target is the patch's session key; it's empty when the window
     // has no patch, or is closing.
@@ -84,6 +103,7 @@ namespace midipatchbay::automation
     commandkit::RequestPolicy MakeRequestPolicy(
         _In_ RequestLevel level,
         _In_ std::function<std::wstring()> currentTarget,
+        _In_ Permission permitted,
         _In_ TextLookup text);
 
     // What the window is doing that an MCP edit mustn't interrupt.
@@ -99,5 +119,6 @@ namespace midipatchbay::automation
     commandkit::RequestPolicy MakeMcpRequestPolicy(
         _In_ std::function<std::wstring()> currentTarget,
         _In_ std::function<WindowActivity()> activity,
+        _In_ Permission permitted,
         _In_ TextLookup text);
 }

@@ -78,10 +78,37 @@ namespace midipatchbay::automation
         return CommandAccess::Never;
     }
 
-    _Use_decl_annotations_
-    bool McpMayRun(std::wstring_view id) noexcept
+    std::vector<std::wstring_view> PermissionCommands()
     {
-        return id == InspectCommandId || Contains(EditCommands, id);
+        std::vector<std::wstring_view> ids{ InspectCommandId };
+
+        for (auto const& id : ViewCommands)
+        {
+            if (id != InspectCommandId)
+            {
+                ids.push_back(id);
+            }
+        }
+
+        ids.insert(ids.end(), EditCommands.begin(), EditCommands.end());
+        return ids;
+    }
+
+    _Use_decl_annotations_
+    bool AllowedByDefault(Requester who, std::wstring_view id) noexcept
+    {
+        if (AccessOf(id) == CommandAccess::Never)
+        {
+            return false;
+        }
+
+        return who == Requester::Script || id == InspectCommandId || Contains(EditCommands, id);
+    }
+
+    _Use_decl_annotations_
+    std::wstring PermissionSettingId(Requester who, std::wstring_view id)
+    {
+        return std::wstring{ who == Requester::Script ? L"scripts.allow." : L"mcp.allow." } + std::wstring{ id };
     }
 
     _Use_decl_annotations_
@@ -103,6 +130,7 @@ namespace midipatchbay::automation
         info.lineName = L"InspectPatch";
         info.insideOther = true;
         info.recordable = false;
+        info.hidden = true;
 
         return registry.Register(std::move(info),
             [snapshot, text](commandkit::Context& context) -> commandkit::Task
@@ -135,16 +163,17 @@ namespace midipatchbay::automation
     commandkit::RequestPolicy MakeRequestPolicy(
         RequestLevel level,
         std::function<std::wstring()> currentTarget,
+        Permission permitted,
         TextLookup text)
     {
-        if (!currentTarget || !text)
+        if (!currentTarget || !permitted || !text)
         {
-            throw std::invalid_argument("A request policy needs the current target and a way to read its text.");
+            throw std::invalid_argument("A request policy needs the current target, the customer's permissions and a way to read its text.");
         }
 
         commandkit::RequestPolicy policy;
         policy.checkTarget = TargetCheck(std::move(currentTarget), text);
-        policy.allow = [level, text](commandkit::CommandInfo const& info)
+        policy.allow = [level, permitted = std::move(permitted), text](commandkit::CommandInfo const& info)
         {
             auto const access = AccessOf(info.id);
 
@@ -152,6 +181,11 @@ namespace midipatchbay::automation
                 (info.id == InspectCommandId && info.changesProject))
             {
                 return text(L"CommandRequestNever");
+            }
+
+            if (!permitted(info.id))
+            {
+                return text(L"ScriptCommandNotPermitted");
             }
 
             if (level == RequestLevel::List)
@@ -174,27 +208,34 @@ namespace midipatchbay::automation
     commandkit::RequestPolicy MakeMcpRequestPolicy(
         std::function<std::wstring()> currentTarget,
         std::function<WindowActivity()> activity,
+        Permission permitted,
         TextLookup text)
     {
-        if (!currentTarget || !activity || !text)
+        if (!currentTarget || !activity || !permitted || !text)
         {
-            throw std::invalid_argument("An MCP request policy needs the current target, the window's activity and a way to read its text.");
+            throw std::invalid_argument("An MCP request policy needs the current target, the window's activity, the customer's permissions and a way to read its text.");
         }
 
         commandkit::RequestPolicy policy;
         policy.checkTarget = TargetCheck(std::move(currentTarget), text);
-        policy.allow = [activity = std::move(activity), text](commandkit::CommandInfo const& info)
+        policy.allow = [activity = std::move(activity), permitted = std::move(permitted), text](commandkit::CommandInfo const& info)
         {
             if (info.hasDialog || (info.id == InspectCommandId && info.changesProject))
             {
                 return text(L"CommandRequestNever");
             }
 
-            if (!McpMayRun(info.id))
+            if (AccessOf(info.id) == CommandAccess::Never)
             {
                 return text(L"McpCommandNotSupported");
             }
 
+            if (!permitted(info.id))
+            {
+                return text(L"McpCommandNotPermitted");
+            }
+
+            // Reading the patch never gets in the way of what the customer is doing.
             if (info.id == InspectCommandId)
             {
                 return std::wstring{};

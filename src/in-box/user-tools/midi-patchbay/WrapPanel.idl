@@ -1,0 +1,16 @@
+﻿// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+namespace midipatchbay
+{
+    // Children left to right, starting a new row when the next one doesn't fit. The step settings
+    // in the details pane use it so a row of boxes folds up in a narrow pane instead of being cut off.
+    [default_interface]
+    runtimeclass WrapPanel : Microsoft.UI.Xaml.Controls.Panel
+    {
+        WrapPanel();
+    }
+}

@@ -629,7 +629,8 @@ namespace commandkit::ui
 
         for (auto info : registry->Commands())
         {
-            if (!Matches(*info))
+            // A command only scripts and other programs use has no keys to set.
+            if (info->hidden || !Matches(*info))
             {
                 continue;
             }

@@ -17,6 +17,8 @@ This code runs inside a Windows service, inside a kernel-mode-adjacent driver st
 
 Read [CONTRIBUTING.md](../../../CONTRIBUTING.md) for process, licensing and the CLA. This skill is about the change itself.
 
+For client apps, libraries, plug-ins, or device firmware, see the [official MIDI 2.0 skill for agents](https://github.com/midi2-dev/MIDI2.0-Skill/blob/main/SKILL.md). Use this repository's skill for changes to Windows MIDI Services itself.
+
 ## Before you write anything
 
 1. **Find out whether the code you are about to touch ships in Windows.** That single fact determines whether you need a servicing gate, and it is the most commonly missed requirement in this repository. See [references/kir-servicing.md](references/kir-servicing.md).

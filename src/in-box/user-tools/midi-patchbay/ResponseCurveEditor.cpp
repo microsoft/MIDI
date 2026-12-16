@@ -101,13 +101,11 @@ namespace midipatchbay
 
     _Use_decl_annotations_
     std::shared_ptr<ResponseCurveEditor> ResponseCurveEditor::Create(
-        CurveEditorLayout layout,
         ResponseCurveSettings settings,
         CurveEditorHost host)
     {
         std::shared_ptr<ResponseCurveEditor> editor{ new ResponseCurveEditor() };
 
-        editor->m_layout = layout;
         editor->m_host = std::move(host);
         editor->m_settings = std::move(settings);
         editor->m_settings.Compiled = nullptr;
@@ -229,7 +227,6 @@ namespace midipatchbay
     {
         RefreshGraph();
         RebuildCurveList();
-        RebuildCurvePicker();
         RefreshScope();
         RefreshPoint();
         RefreshTable();

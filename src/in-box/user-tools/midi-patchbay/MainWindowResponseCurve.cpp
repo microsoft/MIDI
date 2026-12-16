@@ -5,8 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// Puts the response curve editor in the inspector and in the step's dialog. The editor does the work;
-// this only connects it to the step being edited.
+// Puts the response curve editor in the details pane. The editor does the work; this only connects
+// it to the selected step.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -19,8 +19,7 @@ namespace resources = ::midipatchbay::resources;
 
 namespace winrt::midipatchbay::implementation
 {
-    _Use_decl_annotations_
-    void MainWindow::StopCurveEditors(bool dialogToo) noexcept
+    void MainWindow::StopCurveEditor() noexcept
     {
         try
         {
@@ -29,14 +28,8 @@ namespace winrt::midipatchbay::implementation
                 m_inspectorCurveEditor->Stop();
                 m_inspectorCurveEditor = nullptr;
             }
-
-            if (dialogToo && m_dialogCurveEditor != nullptr)
-            {
-                m_dialogCurveEditor->Stop();
-                m_dialogCurveEditor = nullptr;
-            }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the response curve editors.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the response curve editor.")
     }
 
     _Use_decl_annotations_
@@ -44,7 +37,7 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
-            StopCurveEditors(false);
+            StopCurveEditor();
 
             auto weak = get_weak();
             auto const blockId = block.Id;
@@ -76,8 +69,7 @@ namespace winrt::midipatchbay::implementation
                         });
                 };
 
-            m_inspectorCurveEditor = patchbay::ResponseCurveEditor::Create(
-                patchbay::CurveEditorLayout::Inspector, block.Settings.ResponseCurve, std::move(host));
+            m_inspectorCurveEditor = patchbay::ResponseCurveEditor::Create(block.Settings.ResponseCurve, std::move(host));
 
             body.Children().Append(m_inspectorCurveEditor->Element());
 
@@ -85,56 +77,5 @@ namespace winrt::midipatchbay::implementation
             m_stepSettingsFocus = m_inspectorCurveEditor->FocusTarget();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the response curve settings.")
-    }
-
-    void MainWindow::BuildResponseCurveDialog() noexcept
-    {
-        try
-        {
-            // The details pane's curve stays, since both are on screen together.
-            if (m_dialogCurveEditor != nullptr)
-            {
-                m_dialogCurveEditor->Stop();
-                m_dialogCurveEditor = nullptr;
-            }
-
-            auto weak = get_weak();
-            auto const blockId = m_editingBlockId;
-
-            patchbay::CurveEditorHost host{};
-
-            host.Queue = DispatcherQueue();
-
-            host.Sources = [weak, blockId]()
-                {
-                    auto strong = weak.get();
-
-                    return strong == nullptr ? std::vector<std::wstring>{} : strong->SourcesFeeding(blockId);
-                };
-
-            // The dialog works on a copy, so nothing reaches the step until Apply.
-            host.Changed = [weak](patchbay::ResponseCurveSettings const& settings, bool final)
-                {
-                    auto strong = weak.get();
-
-                    if (strong == nullptr)
-                    {
-                        return;
-                    }
-
-                    strong->m_editingSettings.ResponseCurve = settings;
-
-                    if (final)
-                    {
-                        strong->UpdateBlockSummary();
-                    }
-                };
-
-            m_dialogCurveEditor = patchbay::ResponseCurveEditor::Create(
-                patchbay::CurveEditorLayout::Dialog, m_editingSettings.ResponseCurve, std::move(host));
-
-            BlockDialogContent().Children().Append(m_dialogCurveEditor->Element());
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to build the response curve dialog.")
     }
 }

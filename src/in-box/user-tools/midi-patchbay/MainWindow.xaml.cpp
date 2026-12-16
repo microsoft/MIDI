@@ -44,6 +44,9 @@ namespace winrt::midipatchbay::implementation
         // How far a paste lands from what was copied, so the copy is seen to arrive.
         constexpr double PasteOffset = 32.0;
 
+        // Wide enough for most endpoint names, so a wide Endpoints pane shows several columns.
+        constexpr double ConnectedEndpointTileWidth = 280.0;
+
         // Where a new node goes relative to the point it was dropped on, so it lands under the
         // pointer rather than hanging off it.
         constexpr double BlockHalfWidth = patchbay::PatchCanvas::BlockNodeWidth / 2;
@@ -284,14 +287,17 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        // The last change to a step's settings is kept with the patch.
+                        strong->FlushStepEdits();
                         strong->FinishDocking();
                         strong->m_closing = true;
+                        strong->EndStepEditing();
                         strong->StopScript();
                         strong->ShutdownCommands();
                         strong->CloseWatchWindows();
                         strong->StopLearning();
                         strong->StopControllerLearn();
-                        strong->StopCurveEditors(true);
+                        strong->StopCurveEditor();
                         strong->ShowLiveRouting(false);
 
                         patchbay::PatchLibrary::Current().Unsubscribe(strong->m_libraryToken);
@@ -464,6 +470,9 @@ namespace winrt::midipatchbay::implementation
                 // made here is measured from what the patch is now.
                 if (key == m_patchKey && !m_committing)
                 {
+                    // The patch is what it is now. Settings still waiting were for the old one.
+                    DropStepEdits();
+
                     m_committedState = CaptureState();
 
                     ClearTrace();
@@ -472,7 +481,6 @@ namespace winrt::midipatchbay::implementation
                     UpdatePatchHeader();
                     UpdateMessages();
                     UpdateTitle();
-                    FollowPatchInStepEditor();
                     RefreshTracePane(false);
                 }
                 break;
@@ -517,6 +525,9 @@ namespace winrt::midipatchbay::implementation
     _Use_decl_annotations_
     void MainWindow::CommitChange(bool routingAffected, bool redraw) noexcept
     {
+        // A step's settings still waiting go first, as a change of their own.
+        FlushStepEdits();
+
         // A trace is of the patch as it was. Moving a node changes nothing it showed.
         if (routingAffected)
         {
@@ -573,9 +584,7 @@ namespace winrt::midipatchbay::implementation
         UpdateStatusStrip();
         UpdateCommandStates();
 
-        // Open editors follow the patch: a deleted step's editor closes, and the trace's
-        // choices list the endpoints there are now.
-        FollowPatchInStepEditor();
+        // The trace's choices list the endpoints there are now.
         RefreshTracePane(false);
 
         // The endpoints list marks the ones already on the patch.
@@ -652,6 +661,9 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
+            // A step's settings still waiting are a change of their own, so this takes them back.
+            FlushStepEdits();
+
             if (m_undoStates.empty() || CurrentPatch() == nullptr)
             {
                 return;
@@ -681,7 +693,6 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
-        FollowPatchInStepEditor();
         RefreshTracePane(false);
     }
 
@@ -689,6 +700,9 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
+            // A step's settings still waiting are a change of their own, so this takes them back.
+            FlushStepEdits();
+
             if (m_redoStates.empty() || CurrentPatch() == nullptr)
             {
                 return;
@@ -716,7 +730,6 @@ namespace winrt::midipatchbay::implementation
         UpdatePatchHeader();
         UpdateStatusStrip();
         UpdateCommandStates();
-        FollowPatchInStepEditor();
         RefreshTracePane(false);
     }
 
@@ -1568,10 +1581,31 @@ namespace winrt::midipatchbay::implementation
                     return grid;
                 };
 
+            // Connected endpoints flow across the pane in columns of one width, as many as fit.
+            auto const addEndpointGrid = [this, &content, &wire]()
+                {
+                    controls::GridView grid{};
+
+                    auto const dictionary = RootGrid().Resources();
+
+                    grid.ItemsPanel(dictionary.Lookup(winrt::box_value(L"PaletteTilesPanel")).as<controls::ItemsPanelTemplate>());
+                    grid.ItemContainerStyle(dictionary.Lookup(winrt::box_value(L"PaletteTileContainerStyle")).as<xaml::Style>());
+
+                    controls::ScrollViewer::SetVerticalScrollMode(grid, controls::ScrollMode::Disabled);
+                    controls::ScrollViewer::SetVerticalScrollBarVisibility(grid, controls::ScrollBarVisibility::Disabled);
+
+                    wire(grid, true);
+                    content.Children().Append(grid);
+
+                    return grid;
+                };
+
             size_t shown{ 0 };
 
             if (!showEndpoints)
             {
+                auto const view = patchbay::AppSettings::Current().StepsPaneView();
+
                 for (auto const category : { patchbay::BlockCategory::Filter, patchbay::BlockCategory::Transform,
                                              patchbay::BlockCategory::Sending, patchbay::BlockCategory::Distribution,
                                              patchbay::BlockCategory::Logic,
@@ -1580,7 +1614,7 @@ namespace winrt::midipatchbay::implementation
                                              patchbay::BlockCategory::GameController,
                                              patchbay::BlockCategory::Annotation })
                 {
-                    controls::GridView grid{ nullptr };
+                    controls::ListViewBase grid{ nullptr };
 
                     for (auto const kind : patchbay::AllBlockKinds)
                     {
@@ -1598,10 +1632,21 @@ namespace winrt::midipatchbay::implementation
                         if (grid == nullptr)
                         {
                             addHeading(patchbay::BlockCategoryName(category), patchbay::PatchCanvas::CategoryBrush(category));
-                            grid = addTileGrid();
+
+                            if (view == patchbay::StepsView::List)
+                            {
+                                controls::ListView list{};
+                                wire(list, false);
+                                content.Children().Append(list);
+                                grid = list;
+                            }
+                            else
+                            {
+                                grid = addTileGrid();
+                            }
                         }
 
-                        if (auto const tile = BuildBlockTile(kind))
+                        if (auto const tile = BuildBlockTile(kind, view))
                         {
                             grid.Items().Append(tile);
                             shown++;
@@ -1618,7 +1663,7 @@ namespace winrt::midipatchbay::implementation
                         return ::CompareStringOrdinal(a.Name.c_str(), -1, b.Name.c_str(), -1, TRUE) == CSTR_LESS_THAN;
                     });
 
-                controls::ListView liveList{ nullptr };
+                controls::GridView liveList{ nullptr };
 
                 for (auto const& endpoint : live)
                 {
@@ -1630,7 +1675,7 @@ namespace winrt::midipatchbay::implementation
                     if (liveList == nullptr)
                     {
                         addHeading(resources::GetString(L"PaletteConnectedHeading"), nullptr);
-                        liveList = addList();
+                        liveList = addEndpointGrid();
                     }
 
                     auto detail = endpoint.ManufacturerName;
@@ -1643,6 +1688,11 @@ namespace winrt::midipatchbay::implementation
                     if (auto const tile = BuildEndpointTile(
                         endpoint.EndpointDeviceId, endpoint.Name, detail, endpoint.ImagePath, IsOnCanvas(endpoint.EndpointDeviceId)))
                     {
+                        if (auto const element = tile.try_as<xaml::FrameworkElement>())
+                        {
+                            element.Width(ConnectedEndpointTileWidth);
+                        }
+
                         liveList.Items().Append(tile);
                         shown++;
                     }
@@ -1715,30 +1765,12 @@ namespace winrt::midipatchbay::implementation
                 content.Children().Append(empty);
             }
 
-            if (showEndpoints)
-            {
-                controls::Button loopback{};
-
-                loopback.Content(winrt::box_value(resources::GetString(L"PaletteCreateLoopback")));
-                loopback.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-                loopback.Margin(xaml::ThicknessHelper::FromLengths(0, 12, 0, 0));
-
-                loopback.Click([weak](auto&&, auto&&)
-                    {
-                        if (auto strong = weak.get())
-                        {
-                            strong->ShowCreateLoopbackDialogAsync();
-                        }
-                    });
-
-                content.Children().Append(loopback);
-            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the palette.")
     }
 
     _Use_decl_annotations_
-    xaml::UIElement MainWindow::BuildBlockTile(patchbay::BlockKind kind) noexcept
+    xaml::UIElement MainWindow::BuildBlockTile(patchbay::BlockKind kind, patchbay::StepsView view) noexcept
     {
         try
         {
@@ -1749,7 +1781,16 @@ namespace winrt::midipatchbay::implementation
 
             auto const& brushes = patchbay::ThemeBrushes::Current();
 
+            if (view == patchbay::StepsView::List)
+            {
+                return BuildBlockListRow(kind);
+            }
+
+            auto const small = view == patchbay::StepsView::SmallIcons;
+
             controls::Grid tile{};
+            tile.Width(small ? patchbay::SmallStepTileWidth : patchbay::LargeStepTileSize);
+            tile.Height(small ? patchbay::SmallStepTileHeight : patchbay::LargeStepTileSize);
 
             // A quiet square face, the way MIDI Glass draws its palette. A Rectangle rather than a
             // Border: a Border's corners are stepped at fractional scaling.
@@ -1771,11 +1812,11 @@ namespace winrt::midipatchbay::implementation
             stack.VerticalAlignment(xaml::VerticalAlignment::Center);
 
             controls::RowDefinition artRow{};
-            artRow.Height(xaml::GridLengthHelper::FromPixels(24));
+            artRow.Height(xaml::GridLengthHelper::FromPixels(small ? 20 : 24));
             stack.RowDefinitions().Append(artRow);
 
             controls::RowDefinition captionRow{};
-            captionRow.Height(xaml::GridLengthHelper::FromPixels(28));
+            captionRow.Height(xaml::GridLengthHelper::FromPixels(small ? 15 : 28));
             stack.RowDefinitions().Append(captionRow);
 
             // The same badge in the same color as the step on the canvas, so the two are seen to match.
@@ -1794,12 +1835,12 @@ namespace winrt::midipatchbay::implementation
             controls::TextBlock caption{};
 
             caption.Text(patchbay::BlockKindShortName(kind));
-            caption.FontSize(11);
-            caption.LineHeight(13);
+            caption.FontSize(small ? 10 : 11);
+            caption.LineHeight(small ? 12 : 13);
             caption.LineStackingStrategy(xaml::LineStackingStrategy::BlockLineHeight);
-            caption.TextWrapping(xaml::TextWrapping::WrapWholeWords);
+            caption.TextWrapping(small ? xaml::TextWrapping::NoWrap : xaml::TextWrapping::WrapWholeWords);
             caption.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-            caption.MaxLines(2);
+            caption.MaxLines(small ? 1 : 2);
             caption.TextAlignment(xaml::TextAlignment::Center);
             caption.HorizontalAlignment(xaml::HorizontalAlignment::Center);
             caption.VerticalAlignment(xaml::VerticalAlignment::Top);
@@ -1822,6 +1863,83 @@ namespace winrt::midipatchbay::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to build a palette tile.")
 
         return nullptr;
+    }
+
+    _Use_decl_annotations_
+    xaml::UIElement MainWindow::BuildBlockListRow(patchbay::BlockKind kind)
+    {
+        auto const category = patchbay::CategoryOf(kind);
+        auto const name = patchbay::BlockKindName(kind);
+        auto const hint = patchbay::BlockKindHint(kind);
+        auto const badge = patchbay::BlockKindBadge(kind);
+
+        auto const& brushes = patchbay::ThemeBrushes::Current();
+
+        controls::Grid row{};
+        row.ColumnSpacing(10);
+        row.Padding(xaml::ThicknessHelper::FromLengths(0, 4, 0, 4));
+
+        for (auto const width : { xaml::GridLength{ 0, xaml::GridUnitType::Auto },
+                                  xaml::GridLength{ 1, xaml::GridUnitType::Star } })
+        {
+            controls::ColumnDefinition column{};
+            column.Width(width);
+            row.ColumnDefinitions().Append(column);
+        }
+
+        // The small icon: the same face and badge as a tile.
+        controls::Grid icon{};
+        icon.Width(32);
+        icon.Height(32);
+        icon.VerticalAlignment(xaml::VerticalAlignment::Top);
+
+        shapes::Rectangle face{};
+        face.RadiusX(5);
+        face.RadiusY(5);
+        face.StrokeThickness(1);
+        face.UseLayoutRounding(false);
+        face.Fill(brushes.Get(L"SubtleFillColorSecondaryBrush"));
+        face.Stroke(brushes.Get(L"ControlStrokeColorDefaultBrush"));
+        icon.Children().Append(face);
+
+        controls::TextBlock badgeText{};
+        badgeText.Text(badge);
+        badgeText.FontSize(badge.size() >= 3 ? 10 : 12);
+        badgeText.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+        badgeText.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+        badgeText.VerticalAlignment(xaml::VerticalAlignment::Center);
+        badgeText.Foreground(patchbay::PatchCanvas::CategoryBrush(category));
+        icon.Children().Append(badgeText);
+
+        controls::Grid::SetColumn(icon, 0);
+        row.Children().Append(icon);
+
+        controls::StackPanel words{};
+        words.Spacing(1);
+        words.VerticalAlignment(xaml::VerticalAlignment::Center);
+
+        controls::TextBlock title{};
+        title.Text(name);
+        title.FontSize(13);
+        title.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+        title.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+        words.Children().Append(title);
+
+        controls::TextBlock description{};
+        description.Text(hint);
+        description.FontSize(11);
+        description.TextWrapping(xaml::TextWrapping::WrapWholeWords);
+        description.Foreground(brushes.Get(L"TextFillColorSecondaryBrush"));
+        words.Children().Append(description);
+
+        controls::Grid::SetColumn(words, 1);
+        row.Children().Append(words);
+
+        row.Tag(winrt::box_value(winrt::hstring{ patchbay::BlockKindKey(kind) }));
+        xaml::Automation::AutomationProperties::SetName(row, name);
+        xaml::Automation::AutomationProperties::SetHelpText(row, hint);
+
+        return row;
     }
 
     _Use_decl_annotations_

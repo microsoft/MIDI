@@ -22,8 +22,8 @@ namespace winrt::midipatchbay::implementation
 {
     namespace
     {
-        // A white key per natural, black keys drawn over the joins. Narrow enough that all ten
-        // and a half octaves fit the dialog without scrolling.
+        // A white key per natural, black keys drawn over the joins. All ten and a half octaves
+        // scroll sideways in a narrow details pane.
         constexpr double WhiteKeyWidth = 9.0;
         constexpr double WhiteKeyHeight = 62.0;
         constexpr double BlackKeyWidth = 6.0;
@@ -229,9 +229,8 @@ namespace winrt::midipatchbay::implementation
         };
     }
 
-    // Annotations and the simple steps edit in the details pane. The rest open their settings in
-    // a pane beside the patch, which edits a copy: nothing reaches the step until Apply, so a
-    // running patch is left alone.
+    // Every step's settings are in the details pane. This brings them forward and puts the keyboard
+    // in them.
     _Use_decl_annotations_
     void MainWindow::OpenStepSettings(std::wstring const& blockId) noexcept
     {
@@ -252,16 +251,7 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
-            if (EditsInInspector(block->Kind))
-            {
-                FocusStepSettings(blockId);
-                return;
-            }
-
-            if (!m_closing)
-            {
-                OpenStepEditorAsync(blockId);
-            }
+            FocusStepSettings(blockId);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to edit the step.")
     }
@@ -287,28 +277,30 @@ namespace winrt::midipatchbay::implementation
         return settings;
     }
 
-    void MainWindow::UpdateBlockSummary() noexcept
+    void MainWindow::StepSectionsChanged() noexcept
     {
         try
         {
-            auto const settings = EditedSettings();
-
-            BlockSummaryText().Text(resources::FormatString(L"BlockDialogSummaryFormat",
-                patchbay::DescribeBlock(m_editingKind, settings)));
+            if (m_inspectorSummary != nullptr)
+            {
+                m_inspectorSummary.Text(patchbay::DescribeBlock(m_editingKind, EditedSettings()));
+            }
 
             DrawVelocityCurve();
             DrawShapePreviews();
             RefreshMessageTypeSections();
             RefreshMaskBits();
+
+            ScheduleStepEdits();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to summarize the step.")
     }
 
-    void MainWindow::BuildBlockDialog() noexcept
+    void MainWindow::BuildStepSections() noexcept
     {
         try
         {
-            BlockDialogContent().Children().Clear();
+            StepSectionsPanel().Children().Clear();
 
             // Every handle a section kept goes with it.
             m_valueModeButtons = nullptr;
@@ -383,18 +375,14 @@ namespace winrt::midipatchbay::implementation
                 BuildGateSections();
                 break;
 
-            case patchbay::BlockKind::ResponseCurve:
-                BuildResponseCurveDialog();
-                break;
-
             default:
                 BuildTransformSections();
                 break;
             }
 
-            UpdateBlockSummary();
+            StepSectionsChanged();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to build the step dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the step's settings.")
     }
 
     void MainWindow::BuildMessageTypeSections() noexcept
@@ -417,12 +405,12 @@ namespace winrt::midipatchbay::implementation
 
                     check.Checked([weak, flag](auto&&, auto&&)
                         {
-                            if (auto s = weak.get()) { *flag = true; s->UpdateBlockSummary(); }
+                            if (auto s = weak.get()) { *flag = true; s->StepSectionsChanged(); }
                         });
 
                     check.Unchecked([weak, flag](auto&&, auto&&)
                         {
-                            if (auto s = weak.get()) { *flag = false; s->UpdateBlockSummary(); }
+                            if (auto s = weak.get()) { *flag = false; s->StepSectionsChanged(); }
                         });
 
                     parent.Children().Append(check);
@@ -471,7 +459,7 @@ namespace winrt::midipatchbay::implementation
 
                 body.Children().Append(grid);
 
-                BlockDialogContent().Children().Append(Card(body));
+                StepSectionsPanel().Children().Append(Card(body));
             }
 
             // -------------------------------------------- channel voice messages
@@ -503,7 +491,7 @@ namespace winrt::midipatchbay::implementation
                             {
                                 s->m_editingFilter.ChannelVoiceStatuses[0x8] = value;
                                 s->m_editingFilter.ChannelVoiceStatuses[0x9] = value;
-                                s->UpdateBlockSummary();
+                                s->StepSectionsChanged();
                             }
                         };
 
@@ -526,7 +514,7 @@ namespace winrt::midipatchbay::implementation
 
                 body.Children().Append(grid);
 
-                BlockDialogContent().Children().Append(Card(body));
+                StepSectionsPanel().Children().Append(Card(body));
             }
 
             // -------------------------------------------------- system messages
@@ -551,7 +539,7 @@ namespace winrt::midipatchbay::implementation
 
                 body.Children().Append(grid);
 
-                BlockDialogContent().Children().Append(Card(body));
+                StepSectionsPanel().Children().Append(Card(body));
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the message type sections.")
@@ -628,7 +616,7 @@ namespace winrt::midipatchbay::implementation
                         : patchbay::FilterAction::LetThrough;
 
                     s->RefreshValueSetUi();
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             body.Children().Append(action);
@@ -657,7 +645,7 @@ namespace winrt::midipatchbay::implementation
                     s->m_learnedLow = false;
 
                     s->RefreshValueSetUi();
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             body.Children().Append(m_valueModeButtons);
@@ -680,7 +668,7 @@ namespace winrt::midipatchbay::implementation
                             apply(s->m_editingSettings.Values, static_cast<uint8_t>(std::clamp(args.NewValue(), 0.0, 127.0)));
 
                             s->RefreshValueSetUi();
-                            s->UpdateBlockSummary();
+                            s->StepSectionsChanged();
                         });
 
                     parent.Children().Append(box);
@@ -688,9 +676,7 @@ namespace winrt::midipatchbay::implementation
                     return box;
                 };
 
-            m_valueRangePanel = controls::StackPanel{};
-            m_valueRangePanel.Orientation(controls::Orientation::Horizontal);
-            m_valueRangePanel.Spacing(12);
+            m_valueRangePanel = patchbay::parts::WrapRow(12);
 
             m_valueLowBox = addNumber(m_valueRangePanel,
                 resources::GetString(isNotes ? L"FilterLowestNote" : L"FilterLowestController"), values.Lowest,
@@ -710,9 +696,7 @@ namespace winrt::midipatchbay::implementation
 
             body.Children().Append(m_valueRangePanel);
 
-            m_valueOnePanel = controls::StackPanel{};
-            m_valueOnePanel.Orientation(controls::Orientation::Horizontal);
-            m_valueOnePanel.Spacing(12);
+            m_valueOnePanel = patchbay::parts::WrapRow(12);
 
             m_valueOneBox = addNumber(m_valueOnePanel,
                 resources::GetString(isNotes ? L"FilterOneNote" : L"FilterOneController"), values.One,
@@ -727,9 +711,7 @@ namespace winrt::midipatchbay::implementation
 
             // ---- learn from a device
             {
-                controls::StackPanel learnRow{};
-                learnRow.Orientation(controls::Orientation::Horizontal);
-                learnRow.Spacing(12);
+                auto learnRow = patchbay::parts::WrapRow(12);
 
                 m_learnButton = primitives::ToggleButton{};
                 m_learnButton.Content(winrt::box_value(resources::GetString(L"FilterLearn")));
@@ -883,7 +865,7 @@ namespace winrt::midipatchbay::implementation
                 body.Children().Append(HeadingHint(resources::GetString(L"FilterControllerGridHint")));
             }
 
-            BlockDialogContent().Children().Append(Card(body));
+            StepSectionsPanel().Children().Append(Card(body));
 
             RefreshValueSetUi();
         }
@@ -929,7 +911,7 @@ namespace winrt::midipatchbay::implementation
             }
 
             RefreshValueSetUi();
-            UpdateBlockSummary();
+            StepSectionsChanged();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to pick a value.")
     }
@@ -1231,7 +1213,7 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
 
-            // Stopped, or the dialog closed, while the connections were opening. Or nothing could
+            // Stopped, or another step selected, while the connections were opening. Or nothing could
             // be opened, so nothing would ever arrive.
             if (generation != m_learnGeneration || m_closing || listening == 0)
             {
@@ -1336,7 +1318,7 @@ namespace winrt::midipatchbay::implementation
             }
 
             RefreshValueSetUi();
-            UpdateBlockSummary();
+            StepSectionsChanged();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to use a learned value.")
     }
@@ -1394,7 +1376,7 @@ namespace winrt::midipatchbay::implementation
 
                     s->RebuildMaskConditions();
                     s->RebuildMaskBits();
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             body.Children().Append(size);
@@ -1419,7 +1401,7 @@ namespace winrt::midipatchbay::implementation
                         ? patchbay::FilterAction::KeepOut
                         : patchbay::FilterAction::LetThrough;
 
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             body.Children().Append(action);
@@ -1435,7 +1417,7 @@ namespace winrt::midipatchbay::implementation
                     {
                         s->m_editingSettings.Mask.ShowHex = value;
                         s->RebuildMaskConditions();
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     }
                 };
 
@@ -1484,12 +1466,12 @@ namespace winrt::midipatchbay::implementation
                     s->m_maskActiveCondition = target.Conditions.size() - 1;
 
                     s->RebuildMaskConditions();
-                    s->UpdateBlockSummary();
+                    s->StepSectionsChanged();
                 });
 
             body.Children().Append(add);
 
-            BlockDialogContent().Children().Append(Card(body));
+            StepSectionsPanel().Children().Append(Card(body));
 
             RebuildMaskConditions();
         }
@@ -1593,13 +1575,11 @@ namespace winrt::midipatchbay::implementation
                         }
 
                         description.Text(describe(s->m_editingSettings.Mask.Conditions[position]));
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     };
 
                 // ---- where in the message
-                controls::StackPanel where{};
-                where.Orientation(controls::Orientation::Horizontal);
-                where.Spacing(8);
+                auto where = patchbay::parts::WrapRow(8);
 
                 controls::ComboBox word{};
                 word.Header(winrt::box_value(resources::GetString(L"MaskWord")));
@@ -1636,7 +1616,7 @@ namespace winrt::midipatchbay::implementation
                 lowBit.Width(130);
 
                 // The other end follows, so the range never runs backwards. Each box holds the
-                // other weakly, or the two would keep each other alive after the dialog closes.
+                // other weakly, or the two would keep each other alive after the sections are made again.
                 highBit.ValueChanged([weak, position, changed, other = winrt::make_weak(lowBit)](auto&&, controls::NumberBoxValueChangedEventArgs const& args)
                     {
                         auto s = weak.get();
@@ -1736,7 +1716,7 @@ namespace winrt::midipatchbay::implementation
                             s->m_maskActiveCondition = position;
 
                             // The size can have changed too, so the whole section is drawn again.
-                            s->BuildBlockDialog();
+                            s->BuildStepSections();
                         });
 
                     fieldMenu.Items().Append(item);
@@ -1768,7 +1748,7 @@ namespace winrt::midipatchbay::implementation
                         }
 
                         s->RebuildMaskConditions();
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 where.Children().Append(remove);
@@ -1776,9 +1756,7 @@ namespace winrt::midipatchbay::implementation
                 conditionPanel.Children().Append(where);
 
                 // ---- what counts as a match
-                controls::StackPanel match{};
-                match.Orientation(controls::Orientation::Horizontal);
-                match.Spacing(8);
+                auto match = patchbay::parts::WrapRow(8);
 
                 controls::ComboBox matchKind{};
                 matchKind.Header(winrt::box_value(resources::GetString(L"MaskMatch")));
@@ -1810,7 +1788,7 @@ namespace winrt::midipatchbay::implementation
                         target.Match = kind;
 
                         s->RebuildMaskConditions();
-                        s->UpdateBlockSummary();
+                        s->StepSectionsChanged();
                     });
 
                 match.Children().Append(matchKind);
