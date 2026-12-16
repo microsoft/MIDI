@@ -12,6 +12,8 @@ description: >
 
 # Filing a Windows MIDI Services bug report
 
+If a repro depends on how an app or device uses MIDI, consult the [official MIDI 2.0 skill for agents](https://github.com/midi2-dev/MIDI2.0-Skill/blob/main/SKILL.md) for guidance on supported APIs and links to the MIDI specifications. Use the steps below to isolate and report a Windows MIDI Services defect.
+
 ## How the report should read: short, plain, and free of jargon
 
 The two things that make an agent-written report useless are jargon and length. Fix both before you worry about anything else.
