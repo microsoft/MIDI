@@ -309,14 +309,19 @@ namespace winrt::midiglass::implementation
     _Use_decl_annotations_
     void EditorWindow::ShowLayoutSettings(bool show)
     {
-        LayoutSettingsPanel().Visibility(show ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+        // A tab beside the page. Set before the pane opens or closes, so the change to the panes
+        // isn't taken for the customer closing the tab.
+        m_layoutSettingsShowing = show;
 
         if (show)
         {
+            ShowDockedPane(::midiglass::LayoutSettingsPaneId);
             RefreshLayoutSettings();
         }
         else
         {
+            CloseDockedPane(::midiglass::LayoutSettingsPaneId);
+
             // Pages may have been added, removed or reordered while the screen was up, and the
             // tab strip and the canvas are built from that list.
             RebuildPageRail();

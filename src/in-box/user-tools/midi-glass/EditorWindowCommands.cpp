@@ -201,7 +201,7 @@ namespace winrt::midiglass::implementation
                             {
                                 if (auto strong = weak.get(); strong != nullptr && !strong->m_closing)
                                 {
-                                    strong->Close();
+                                    strong->CloseEditor();
                                 }
                             });
                     }
@@ -231,6 +231,11 @@ namespace winrt::midiglass::implementation
         else if (id == L"tools.try") { action.Run = [this]() { SetTryMode(!m_tryMode); }; }
         else if (id == L"app.commandPalette") { action.Run = [this]() { ShowCommandPalette(); }; }
         else if (id == L"window.library") { action.Run = [this]() { GoToLibrary(); }; }
+        else if (id == L"view.add") { action.Run = [this]() { TogglePane(::midiglass::AddPaneId); }; }
+        else if (id == L"view.outline") { action.Run = [this]() { TogglePane(::midiglass::OutlinePaneId); }; }
+        else if (id == L"view.inspector") { action.Run = [this]() { TogglePane(::midiglass::InspectorPaneId); }; }
+        else if (id == L"view.monitor") { action.Run = [this]() { TogglePane(::midiglass::MonitorPaneId); }; }
+        else if (id == L"window.resetPanes") { action.Run = [this]() { ResetLayout(); }; }
         else if (id == L"app.onlineHelp") { action.Run = [this]() { OpenOnlineHelpAsync(); }; }
         else if (id == L"app.about") { action.Run = [this]() { ShowAboutAsync(); }; }
 
@@ -253,6 +258,14 @@ namespace winrt::midiglass::implementation
                               L"view.zoomIn", L"view.zoomOut", L"view.zoomToFit" }))
             {
                 return {};
+            }
+
+            // The panes open, close and move whatever the editor is doing, once they're docked.
+            if (IsOneOf(id, { L"view.add", L"view.outline", L"view.inspector", L"view.monitor", L"window.resetPanes" }))
+            {
+                return m_dockManager != nullptr
+                    ? std::wstring{}
+                    : std::wstring{ resources::GetString(L"CommandWhyNotNotReady") };
             }
 
             // Try mode plays the layout, so nothing in it can be changed until it's turned off.
@@ -328,6 +341,11 @@ namespace winrt::midiglass::implementation
                 return m_tryMode;
             }
 
+            if (id == L"view.add") { return IsDockedPaneOpen(::midiglass::AddPaneId); }
+            if (id == L"view.outline") { return IsDockedPaneOpen(::midiglass::OutlinePaneId); }
+            if (id == L"view.inspector") { return IsDockedPaneOpen(::midiglass::InspectorPaneId); }
+            if (id == L"view.monitor") { return IsDockedPaneOpen(::midiglass::MonitorPaneId); }
+
             if (id == L"arrange.lock")
             {
                 return !m_editor.Selection().empty() && m_editor.SelectionIsLocked();
@@ -359,53 +377,6 @@ namespace winrt::midiglass::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to run a command.")
 
         return false;
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnRootKeyDown(foundation::IInspectable const& sender, xaml::Input::KeyRoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        try
-        {
-            if (m_closing || args == nullptr)
-            {
-                return;
-            }
-
-            auto const vk = static_cast<uint16_t>(args.Key());
-
-            if (commandkit::IsModifierKey(vk))
-            {
-                return;
-            }
-
-            auto const down = [](int key) { return (::GetKeyState(key) & 0x8000) != 0; };
-
-            uint8_t modifiers = commandkit::None;
-
-            if (down(VK_CONTROL)) { modifiers |= commandkit::Ctrl; }
-            if (down(VK_MENU)) { modifiers |= commandkit::Alt; }
-            if (down(VK_SHIFT)) { modifiers |= commandkit::Shift; }
-            if (down(VK_LWIN) || down(VK_RWIN)) { modifiers |= commandkit::Win; }
-
-            // A text box keeps Delete, Ctrl+C and the rest. Keys that aren't about the controls
-            // on the page, like Ctrl+S and F5, still work while typing.
-            std::vector<std::wstring> scopes{};
-
-            if (!IsTextEntryFocused())
-            {
-                scopes.emplace_back(commands::SurfaceScope);
-            }
-
-            auto const result = m_commands.HandleKey(commandkit::KeyChord{ vk, modifiers }, scopes);
-
-            if (result != commandkit::KeyResult::NotHandled)
-            {
-                args.Handled(true);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a key.")
     }
 
     _Use_decl_annotations_

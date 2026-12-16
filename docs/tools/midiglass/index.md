@@ -50,9 +50,17 @@ To play an app on the same PC, such as a DAW, pick **Default App Loopback (A)** 
 2. **The page.** Click a control to select it. Drag it to move it, or drag a corner or an edge to resize it. The arrow keys move it one pixel at a time. Hold Shift to move it one grid square at a time.
 3. **The inspector** changes the selected control. **Look** sets its color, style, size and label. **Sends** sets what it sends. **Listens** sets what it does when a device sends something back. **Behavior** sets how it moves and where it starts.
 4. **Edit and Try.** **Try** plays the page for real without leaving the editor. Ctrl+Enter switches between the two.
-5. **The toolbar** has **Undo** and **Redo**, **Snap** and the grid size, the align and arrange buttons, **Repeat**, **Group** and **Lock**.
+5. **The toolbar** at the top of the page has **Snap** and the grid size, the align and arrange buttons, **Repeat**, **Group** and **Lock**. **Undo** and **Redo** are in the title bar, next to the menus.
 6. **Layout…** has the settings for the whole layout: its theme and colors, its pages and devices, the page size, a background picture or video, its name, and its keyboard order. **Save and run** is here too.
 7. **Under the page** are the page tabs. **+ Page** adds a page. **Sending** lists each message the layout sends while you try it.
+
+### Moving the panes
+
+**Add**, **Outline**, the inspector and **Sending** are panes, and you can put them where you like. Drag a pane's tab to another edge or into another group. Drag it out of the window and it gets a window of its own, which you can put on another screen. Close a pane with the **X** on its tab, and open it again from the **Window** menu. The page itself always stays in the editor.
+
+**Layout settings** opens as a tab next to the page, so you can keep it open while you work. Select **Back to editor** or close its tab when you're done.
+
+The editor remembers where the panes were, and puts them back the next time you open a layout. To go back to the standard arrangement, select **Window** > **Reset pane layout**.
 
 Windows MIDI Glass saves your layout a moment after each change. The chip near the top right says **Saved** once it's done. Press Ctrl+S to save right away.
 
@@ -68,7 +76,7 @@ The menu bar at the top of the editor has every command, and each menu item show
 | **Layout** | **Theme**, **Pages**, **Add page**, **Page size**, **Background**, **Behavior**, **Tab order**, **Accessibility check**, and zooming the page |
 | **Devices** | **Devices**, which picks the MIDI devices the layout sends to, and **MIDI remote control** |
 | **Tools** | **Try** |
-| **Window** | **Command palette** and **Library** |
+| **Window** | **Command palette**, showing or hiding **Add**, **Outline**, **Inspector** and **Sending**, **Library**, moving between panes, **Reset pane layout** and **Reset window positions and sizes** |
 | **Help** | **Online help** and **About** |
 
 The **command palette** finds a command by name. Press Ctrl+Shift+P, or select **Window** > **Command palette**, type part of the command's name, and press Enter.

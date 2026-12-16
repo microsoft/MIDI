@@ -114,7 +114,8 @@ namespace winrt::midiglass::implementation
                     ::midiapp::ThemeBrushes::Current().Refresh();
                 });
 
-            m_chrome.Initialize(elements, ::midiglass::AppSettings::Current());
+            // The docking library draws the title bar (StartDocking); this only colors the window.
+            LOG_IF_FAILED(m_chrome.InitializeAppearance(elements, ::midiglass::AppSettings::Current()));
             m_chrome.SetWindowIconFromResource(IDI_APPICON);
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
@@ -162,6 +163,11 @@ namespace winrt::midiglass::implementation
             InitializeCommands();
             InitializeMenuBar();
 
+            // After the commands, whose registry the docking library adds its own to, and the menu
+            // bar, which it moves up into the title bar. Before the page is built, so the canvas
+            // measures the pane it's in.
+            StartDocking();
+
             m_updatingInspector = false;
 
             // Auto save, the way MIDI Patchbay does it: a short wait after the last edit rather
@@ -207,6 +213,7 @@ namespace winrt::midiglass::implementation
     void EditorWindow::ApplyAppearance() noexcept
     {
         m_chrome.ApplyTheme();
+        ApplyHostAppearance();
     }
 
     _Use_decl_annotations_
@@ -215,6 +222,7 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        FinishDocking();
         m_closing = true;
         ShutdownCommands();
 

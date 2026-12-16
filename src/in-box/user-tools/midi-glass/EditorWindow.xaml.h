@@ -19,10 +19,24 @@
 #include "DeckBrush.h"
 #include "InputRouter.h"
 #include "GlassCommands.h"
+#include "GlassDocking.h"
+
+#include <map>
 
 namespace midiglass::sharing
 {
     struct ProvenanceForm;
+}
+
+namespace docking
+{
+    class LayoutStore;
+
+    namespace ui
+    {
+        class DockManager;
+        struct HostAppearanceTarget;
+    }
 }
 
 namespace winrt::midiglass::implementation
@@ -120,7 +134,6 @@ namespace winrt::midiglass::implementation
         void OnMonitorSelectedOnlyToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnMonitorPauseToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnMonitorClearClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnMonitorExpandClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         // ---- learn (EditorLearn.cpp) ----
 
@@ -136,8 +149,6 @@ namespace winrt::midiglass::implementation
         // Every key, menu item, toolbar button and palette entry runs a command from
         // GlassCommands.cpp through here. False when it couldn't run.
         bool RunCommand(_In_ std::wstring const& id, _In_ commandkit::Source source) noexcept;
-
-        void OnRootKeyDown(_In_ foundation::IInspectable const& sender, _In_ xaml::Input::KeyRoutedEventArgs const& args);
 
         // ---- the clipboard and the canvas menu (EditorClipboard.cpp) ----
 
@@ -213,13 +224,6 @@ namespace winrt::midiglass::implementation
         void OnMessageListResizeDelta(_In_ foundation::IInspectable const& sender, _In_ controls::Primitives::DragDeltaEventArgs const& args);
         void OnMessageListResizeKeyDown(_In_ foundation::IInspectable const& sender, _In_ xaml::Input::KeyRoutedEventArgs const& args);
 
-        void OnSplitterPressed(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
-        void OnSplitterMoved(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
-        void OnSplitterReleased(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
-        void OnSplitterEntered(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);        void OnSplitterExited(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
-        void OnCollapseLeftPaneClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnExpandLeftPaneClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-
         // ---- inspector ----
 
         void OnBoundsChanged(foundation::IInspectable const& sender, controls::TextChangedEventArgs const& args);
@@ -240,8 +244,6 @@ namespace winrt::midiglass::implementation
 
         void OnInspectorTabChecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnInspectorTabUnchecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnLeftTabChecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnLeftTabUnchecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         void OnMessageSelectionChanged(foundation::IInspectable const& sender, controls::SelectionChangedEventArgs const& args);
         void OnAddMessageClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
@@ -598,7 +600,6 @@ namespace winrt::midiglass::implementation
         void RefreshPreview(_In_ glass::Control const& control);
 
         void SelectInspectorTab(_In_ int32_t index);
-        void SelectLeftTab(_In_ int32_t index);
 
         // ---- per-kind properties (EditorControlProperties.cpp, EditorControlEdits.cpp) ----
 
@@ -962,12 +963,50 @@ namespace winrt::midiglass::implementation
         void Redo();
         winrt::fire_and_forget OpenOnlineHelpAsync();
         winrt::fire_and_forget ShowAboutAsync();
+        void CloseEditor() noexcept;
 
         commandkit::CommandRegistry m_commands{};
         int m_commandOverridesToken{ 0 };
         std::function<void()> m_refreshMenuBar{};
         controls::MenuBar m_menuBar{ nullptr };
-        bool m_aboutOpen{ false };
+
+        // ---- docking (EditorWindowDocking.cpp, EditorWindowDockingHosts.cpp) ----
+
+        // Puts every pane in the docking library's windows. The app stops if it can't: without
+        // the panes there's no editor to show.
+        void StartDocking() noexcept;
+        void RegisterDockedPanes();
+        xaml::FrameworkElement TakePaneContent(_In_ std::wstring const& paneId);
+        docking::Layout DefaultLayout() const;
+        void ShowDockedPane(_In_ std::wstring const& paneId) noexcept;
+        void CloseDockedPane(_In_ std::wstring const& paneId) noexcept;
+        bool IsDockedPaneOpen(_In_ std::wstring const& paneId) const noexcept;
+        void TogglePane(_In_ std::wstring const& paneId) noexcept;
+        void ResetLayout() noexcept;
+        void OnLayoutChanged() noexcept;
+        void QueueLayoutSave() noexcept;
+        void SaveLayout(_In_ bool final) noexcept;
+        void FinishDocking() noexcept;
+        docking::ShortcutRoute RouteDockedKey(_In_ docking::ShortcutKeyEvent const& event) noexcept;
+        std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
+        void ApplyHostAppearance() noexcept;
+
+        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
+        std::shared_ptr<docking::LayoutStore> m_layoutStore{};
+        bool m_saveLastLayout{ false };
+        bool m_layoutFinalized{ false };
+        bool m_layoutSaveQueued{ false };
+
+        // Whether the layout settings were showing at the last change to the panes, so closing
+        // their tab puts the page back the way their Done button does.
+        bool m_layoutSettingsShowing{ false };
+
+        // Refreshes each torn-off window's look when the customer changes it.
+        std::vector<std::weak_ptr<std::function<void()>>> m_hostAppearanceRefreshers{};
+
+        // The root of each window the panes are in, so a key can be checked against what has
+        // focus there.
+        std::map<docking::WindowId, winrt::weak_ref<controls::Grid>> m_hostRoots{};
 
         // Set as the window closes, so nothing queued runs against a window that's gone.
         bool m_closing{ false };
@@ -1140,7 +1179,6 @@ namespace winrt::midiglass::implementation
         std::wstring m_messageSelectionControlId{};
 
         int32_t m_inspectorTab{ 0 };
-        int32_t m_leftTab{ 0 };
 
         // Combo index to control id, for the two pickers that offer other controls on the
         // layout: the tempo a clock follows, and the clock a lamp follows.
@@ -1206,19 +1244,6 @@ namespace winrt::midiglass::implementation
 
         // Moves the line on the strip while the selected video plays.
         xaml::DispatcherTimer m_videoPlayheadTimer{ nullptr };
-
-        // ---- pane dividers ----
-
-        bool m_draggingSplitter{ false };
-        std::wstring m_splitterTag{};
-        uint32_t m_splitterPointerId{ 0 };
-        double m_splitterStartX{ 0.0 };
-        double m_splitterStartY{ 0.0 };
-        double m_splitterStartWidth{ 0.0 };
-        double m_splitterStartHeight{ 0.0 };
-
-        // What to go back to when the folded-away left pane is opened again.
-        double m_leftPaneWidth{ 190.0 };
 
         // ---- auto save ----
 
@@ -1287,14 +1312,10 @@ namespace winrt::midiglass::implementation
 
         bool m_monitorPaused{ false };
         bool m_monitorSelectedOnly{ true };
-        bool m_monitorExpanded{ true };
 
         // Playing a control in Try mode does not select it, so there the filter follows the control
         // last pressed. -1 until one is.
         int32_t m_monitorPlayedControl{ -1 };
-
-        // What the rail goes back to when it is opened again. The comp's rail is 104 px.
-        double m_monitorHeight{ 104.0 };
 
         // How many rows the list is showing. Kept here because asking the ListView throws once
         // its ItemsSource is set.

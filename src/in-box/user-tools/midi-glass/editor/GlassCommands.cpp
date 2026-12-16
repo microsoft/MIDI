@@ -111,6 +111,11 @@ namespace midiglass::commands
                 // Window
                 { GLASS_COMMAND(L"app.commandPalette", L"CommandPalette", L"Window"), .Defaults = { Key('P', Ctrl | Shift) } },
                 { GLASS_COMMAND(L"window.library", L"Library", L"Window") },
+                { GLASS_COMMAND(L"view.add", L"ShowAdd", L"Window"), .Toggle = true },
+                { GLASS_COMMAND(L"view.outline", L"ShowOutline", L"Window"), .Toggle = true },
+                { GLASS_COMMAND(L"view.inspector", L"ShowInspector", L"Window"), .Toggle = true },
+                { GLASS_COMMAND(L"view.monitor", L"ShowMonitor", L"Window"), .Toggle = true },
+                { GLASS_COMMAND(L"window.resetPanes", L"ResetPanes", L"Window") },
 
                 // Help
                 { GLASS_COMMAND(L"app.onlineHelp", L"OnlineHelp", L"Help"), .Defaults = { Key(KeyF1, None) }, .Standard = true },

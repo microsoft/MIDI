@@ -1312,7 +1312,7 @@ namespace winrt::midiglass::implementation
         {
             if (ruleIndex >= m_remoteRuleCards.size() || ruleIndex >= m_remoteFlashUntil.size() ||
                 RemoteControlPane().Visibility() != xaml::Visibility::Visible ||
-                LayoutSettingsPanel().Visibility() != xaml::Visibility::Visible)
+                !m_layoutSettingsShowing)
             {
                 return;
             }

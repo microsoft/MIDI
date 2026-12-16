@@ -29,9 +29,10 @@
 
 namespace midiglass::commands
 {
-    // The keys that work on the controls on the page: Delete, Ctrl+C and the rest. The window
-    // leaves this scope out while a text box has focus, so the text box keeps those keys.
-    inline constexpr wchar_t SurfaceScope[] = L"pane:page";
+    // The keys that work on the controls on the page: Delete, Ctrl+C and the rest. They work
+    // while the page pane has focus (GlassDocking.h names it), and not while a text box does, so
+    // the text box keeps those keys.
+    inline constexpr wchar_t SurfaceScope[] = L"pane:pane.page";
 
     struct CommandSpec
     {

@@ -102,7 +102,7 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(ProjectDir)document;$(ProjectDir)sync;$(ProjectDir)thumbnail;$(ProjectDir)binding;$(ProjectDir)runtime;$(ProjectDir)surface;$(ProjectDir)editor;$(CommandKitIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(ProjectDir)document;$(ProjectDir)sync;$(ProjectDir)thumbnail;$(ProjectDir)binding;$(ProjectDir)runtime;$(ProjectDir)surface;$(ProjectDir)editor;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -112,8 +112,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;dwrite.lib;CoreMessaging.lib;dwmapi.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;CommandKit.lib;ShortcutsView.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;dwrite.lib;CoreMessaging.lib;dwmapi.lib;shcore.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -272,6 +272,7 @@
     <ClInclude Include="editor\EditGeometry.h" />
     <ClInclude Include="editor\EditorController.h" />
     <ClInclude Include="editor\GlassCommands.h" />
+    <ClInclude Include="editor\GlassDocking.h" />
     <ClInclude Include="editor\RepeatPlan.h" />
     <ClInclude Include="editor\UndoStack.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
@@ -339,6 +340,8 @@
     <ClCompile Include="EditorWindowCommands.cpp" />
     <ClCompile Include="EditorWindowCommandPalette.cpp" />
     <ClCompile Include="EditorWindowMenu.cpp" />
+    <ClCompile Include="EditorWindowDocking.cpp" />
+    <ClCompile Include="EditorWindowDockingHosts.cpp" />
     <ClCompile Include="EditorStepsPanel.cpp" />
     <ClCompile Include="EditorControlEdits.cpp" />
     <ClCompile Include="EditorInspector.cpp" />
@@ -552,6 +555,9 @@
     <ClCompile Include="editor\GlassCommands.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="editor\GlassDocking.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="editor\EditorControllerEdits.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -662,6 +668,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(DockingModelProject)" />
+    <ProjectReference Include="$(DockingViewProject)" />
     <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>

@@ -2546,65 +2546,6 @@ namespace winrt::midiglass::implementation
         }
     }
 
-    _Use_decl_annotations_
-    void EditorWindow::SelectLeftTab(int32_t index)
-    {
-        try
-        {
-            m_leftTab = index;
-
-            PaletteTab().IsChecked(index == 0);
-            OutlineTab().IsChecked(index == 1);
-
-            auto const show = [](xaml::UIElement const& element, bool visible)
-                {
-                    element.Visibility(visible ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-                };
-
-            show(PaletteTabLine(), index == 0);
-            show(OutlineTabLine(), index == 1);
-
-            show(PalettePane(), index == 0);
-            show(OutlinePane(), index == 1);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to change the left pane tab.")
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnLeftTabChecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(args);
-
-        if (!m_loaded)
-        {
-            return;
-        }
-
-        if (auto const toggle = sender.try_as<controls::Primitives::ToggleButton>())
-        {
-            SelectLeftTab(TagIndex(sender));
-        }
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnLeftTabUnchecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(args);
-
-        if (!m_loaded)
-        {
-            return;
-        }
-
-        if (auto const toggle = sender.try_as<controls::Primitives::ToggleButton>())
-        {
-            if (TagIndex(sender) == m_leftTab)
-            {
-                toggle.IsChecked(true);
-            }
-        }
-    }
-
     // ---------------------------------------------------------------- the header menu
 
     _Use_decl_annotations_

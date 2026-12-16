@@ -725,15 +725,6 @@
   <data name="MonitorClearLabel.Text" xml:space="preserve">
     <value>Clear</value>
   </data>
-  <data name="MonitorExpandButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Hide the message list</value>
-  </data>
-  <data name="MonitorCollapseName" xml:space="preserve">
-    <value>Hide the message list</value>
-  </data>
-  <data name="MonitorExpandName" xml:space="preserve">
-    <value>Show the message list</value>
-  </data>
   <data name="MonitorChannelFormat" xml:space="preserve">
     <value> · ch {0}</value>
   </data>
@@ -799,12 +790,6 @@
   </data>
   <data name="PaletteSearch.PlaceholderText" xml:space="preserve">
     <value>Search controls</value>
-  </data>
-  <data name="PalettePivotItem.Content" xml:space="preserve">
-    <value>Add</value>
-  </data>
-  <data name="OutlinePivotItem.Content" xml:space="preserve">
-    <value>Outline</value>
   </data>
   <data name="OutlineList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Controls on this page, in keyboard order</value>
@@ -1299,15 +1284,6 @@
   <data name="ZoomFitLabel.Text" xml:space="preserve">
     <value>Fit</value>
   </data>
-  <data name="LeftSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the tool pane</value>
-  </data>
-  <data name="InspectorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the inspector</value>
-  </data>
-  <data name="MonitorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the message monitor</value>
-  </data>
   <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Resize the action list</value>
   </data>
@@ -1316,24 +1292,6 @@
   </data>
   <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Resize the action list. Drag up or down, or use the Up and Down arrow keys.</value>
-  </data>
-  <data name="CollapseLeftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Fold the tool pane away</value>
-  </data>
-  <data name="CollapseLeftButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Fold the tool pane away</value>
-  </data>
-  <data name="RailPaletteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Open the controls you can add</value>
-  </data>
-  <data name="RailPaletteButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Add</value>
-  </data>
-  <data name="RailOutlineButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Open the outline</value>
-  </data>
-  <data name="RailOutlineButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Outline</value>
   </data>
   <data name="KeyboardOrderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Set keyboard order from position</value>
@@ -7556,5 +7514,59 @@ Builds control surfaces of buttons, faders, knobs and pads that send MIDI.
 
 Copyright (c) Microsoft Corporation and Contributors.
 Licensed under the MIT license.</value>
+  </data>
+  <data name="PaneAddTitle" xml:space="preserve">
+    <value>Add</value>
+    <comment>The name of the pane that lists the controls to add to the page.</comment>
+  </data>
+  <data name="PaneOutlineTitle" xml:space="preserve">
+    <value>Outline</value>
+    <comment>The name of the pane that lists the controls on the page.</comment>
+  </data>
+  <data name="PanePageTitle" xml:space="preserve">
+    <value>Page</value>
+    <comment>The name of the pane that shows the page being edited.</comment>
+  </data>
+  <data name="PaneInspectorTitle" xml:space="preserve">
+    <value>Inspector</value>
+    <comment>The name of the pane that changes the selected control.</comment>
+  </data>
+  <data name="PaneMonitorTitle" xml:space="preserve">
+    <value>Sending</value>
+    <comment>The name of the pane that lists what the layout sent.</comment>
+  </data>
+  <data name="PaneLayoutSettingsTitle" xml:space="preserve">
+    <value>Layout settings</value>
+    <comment>The name of the pane with the layout's own settings.</comment>
+  </data>
+  <data name="CommandNameShowAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="CommandDescriptionShowAdd" xml:space="preserve">
+    <value>Shows or hides the pane of controls you can add to the page.</value>
+  </data>
+  <data name="CommandNameShowOutline" xml:space="preserve">
+    <value>Outline</value>
+  </data>
+  <data name="CommandDescriptionShowOutline" xml:space="preserve">
+    <value>Shows or hides the list of the controls on the page.</value>
+  </data>
+  <data name="CommandNameShowInspector" xml:space="preserve">
+    <value>Inspector</value>
+  </data>
+  <data name="CommandDescriptionShowInspector" xml:space="preserve">
+    <value>Shows or hides the pane that changes the selected control.</value>
+  </data>
+  <data name="CommandNameShowMonitor" xml:space="preserve">
+    <value>Sending</value>
+  </data>
+  <data name="CommandDescriptionShowMonitor" xml:space="preserve">
+    <value>Shows or hides the list of what the layout sent while you try it.</value>
+  </data>
+  <data name="CommandNameResetPanes" xml:space="preserve">
+    <value>Reset pane layout</value>
+  </data>
+  <data name="CommandDescriptionResetPanes" xml:space="preserve">
+    <value>Puts every pane back where it was when MIDI Glass was new.</value>
   </data>
 </root>

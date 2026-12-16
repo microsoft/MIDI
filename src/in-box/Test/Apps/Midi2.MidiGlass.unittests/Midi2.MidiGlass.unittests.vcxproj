@@ -56,6 +56,7 @@
     <Import Project="..\..\..\user-tools\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
   <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\tests\$(Platform)\$(Configuration)\</OutDir>
@@ -71,14 +72,14 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-glass\document;$(ProjectDir)..\..\..\user-tools\midi-glass\thumbnail;$(ProjectDir)..\..\..\user-tools\midi-glass\binding;$(ProjectDir)..\..\..\user-tools\midi-glass\runtime;$(ProjectDir)..\..\..\user-tools\midi-glass\surface;$(ProjectDir)..\..\..\user-tools\midi-glass\editor;$(ProjectDir)..\..\..\user-tools\midi-glass\sync;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-glass\document;$(ProjectDir)..\..\..\user-tools\midi-glass\thumbnail;$(ProjectDir)..\..\..\user-tools\midi-glass\binding;$(ProjectDir)..\..\..\user-tools\midi-glass\runtime;$(ProjectDir)..\..\..\user-tools\midi-glass\surface;$(ProjectDir)..\..\..\user-tools\midi-glass\editor;$(ProjectDir)..\..\..\user-tools\midi-glass\sync;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir);$(DockingModelIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shell32.lib;ole32.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;$(CoreLibraryDependencies);CommandKit.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(CommandKitLibDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shell32.lib;ole32.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;$(CoreLibraryDependencies);CommandKit.lib;DockingModel.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -108,6 +109,7 @@
     <ClInclude Include="MonitorFormatTests.h" />
     <ClInclude Include="ValueThrottleTests.h" />
     <ClInclude Include="GlassCommandTests.h" />
+    <ClInclude Include="GlassDockingTests.h" />
     <ClInclude Include="NewControlTests.h" />
     <ClInclude Include="PadGridTests.h" />
     <ClInclude Include="KeyPickerTests.h" />
@@ -189,6 +191,7 @@
     <ClCompile Include="MonitorFormatTests.cpp" />
     <ClCompile Include="ValueThrottleTests.cpp" />
     <ClCompile Include="GlassCommandTests.cpp" />
+    <ClCompile Include="GlassDockingTests.cpp" />
     <ClCompile Include="NewControlTests.cpp" />
     <ClCompile Include="PadGridTests.cpp" />
     <ClCompile Include="KeyPickerTests.cpp" />
@@ -247,6 +250,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\ControlFactory.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\EditGeometry.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassCommands.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassDocking.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\EditorController.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\EditorControllerEdits.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\EditorControllerPickers.cpp" />
@@ -282,6 +286,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(DockingModelProject)" />
     <ProjectReference Include="..\..\..\Client\WinRT\core\Windows.Devices.Midi2.vcxproj">
       <Project>{9eaa3af3-7328-4f67-a011-e2dd8fbaa4c4}</Project>
       <Private>true</Private>

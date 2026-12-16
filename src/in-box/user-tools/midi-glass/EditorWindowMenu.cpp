@@ -61,7 +61,10 @@ namespace winrt::midiglass::implementation
                 { L"MenuBarTools", L"MenuBarToolsAccessKey",
                     { L"tools.try" } },
                 { L"MenuBarWindow", L"MenuBarWindowAccessKey",
-                    { L"app.commandPalette", nullptr, L"window.library" } },
+                    { L"app.commandPalette", nullptr,
+                      L"view.add", L"view.outline", L"view.inspector", L"view.monitor", nullptr,
+                      L"window.library", nullptr, L"window.nextGroup", L"window.switcher", nullptr,
+                      L"window.resetPanes", L"window.resetPlacements" } },
                 { L"MenuBarHelp", L"MenuBarHelpAccessKey",
                     { L"app.onlineHelp", nullptr, L"app.about" } },
             };
@@ -74,6 +77,9 @@ namespace winrt::midiglass::implementation
             controls::MenuFlyoutItem Item{ nullptr };
             std::wstring Id{};
             bool Toggle{ false };
+
+            // One of the docking library's commands rather than one of the app's.
+            bool Registry{ false };
         };
     }
 
@@ -105,7 +111,21 @@ namespace winrt::midiglass::implementation
 
                     if (spec == nullptr)
                     {
-                        MIDIAPP_LOG_INFO_WITH_DETAIL(L"A menu names a command that isn't in the table.", id);
+                        // The docking library's command: named once it's registered.
+                        controls::MenuFlyoutItem item{};
+                        item.Visibility(xaml::Visibility::Collapsed);
+                        automation::AutomationProperties::SetAutomationId(item, winrt::hstring{ std::wstring{ id } + L"@menu.main" });
+
+                        item.Click([weak, commandId = std::wstring{ id }](auto&&, auto&&)
+                            {
+                                if (auto strong = weak.get())
+                                {
+                                    strong->RunCommand(commandId, commandkit::Source::Menu);
+                                }
+                            });
+
+                        barItem.Items().Append(item);
+                        entries->push_back(MenuEntry{ item, id, false, true });
                         continue;
                     }
 
@@ -159,6 +179,27 @@ namespace winrt::midiglass::implementation
                     {
                         for (auto const& entry : *entries)
                         {
+                            if (entry.Registry)
+                            {
+                                auto const* info = strong->m_closing ? nullptr : strong->m_commands.Find(entry.Id);
+
+                                entry.Item.Visibility(info != nullptr ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+                                if (info != nullptr)
+                                {
+                                    auto const whyNot = strong->m_commands.WhyNot(entry.Id);
+
+                                    entry.Item.Text(winrt::hstring{ info->name });
+                                    entry.Item.KeyboardAcceleratorTextOverride(strong->ShortcutText(entry.Id));
+                                    entry.Item.IsEnabled(whyNot.empty());
+                                    controls::ToolTipService::SetToolTip(entry.Item,
+                                        whyNot.empty() ? nullptr : winrt::box_value(winrt::hstring{ whyNot }));
+                                    automation::AutomationProperties::SetHelpText(entry.Item, winrt::hstring{ whyNot });
+                                }
+
+                                continue;
+                            }
+
                             auto keys = strong->ShortcutText(entry.Id);
 
                             // Closing a window has no key of its own; Windows closes it with Alt+F4.
