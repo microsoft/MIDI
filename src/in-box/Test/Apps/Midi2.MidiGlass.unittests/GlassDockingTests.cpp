@@ -119,6 +119,8 @@ void GlassDockingTests::EachPaneOpensWhereItBelongs()
     // Layout settings open as a tab beside the page.
     VERIFY_IS_TRUE(PlaceGlassPane(layout, LayoutSettingsPaneId));
     VERIFY_ARE_EQUAL(layout.Find(LayoutSettingsPaneId)->group, layout.Find(PagePaneId)->group);
+    VERIFY_IS_TRUE(PlaceGlassPane(layout, SequencePaneId));
+    VERIFY_ARE_EQUAL(layout.Find(SequencePaneId)->group, layout.Find(PagePaneId)->group);
 
     // Outline closed and opened again with nowhere remembered goes back beside Add.
     layout.Close(OutlinePaneId);

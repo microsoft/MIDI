@@ -193,6 +193,7 @@ public:
 
     TEST_METHOD(ThePictureItsFitAndItsOpacityAreOneStep);
     TEST_METHOD(DeletingASequenceLeavesTheRowsThatPlayedIt);
+    TEST_METHOD(EverySequenceStepSettingIsAnEdit);
 
     // ---- locking ----
 

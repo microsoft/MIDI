@@ -646,7 +646,7 @@ namespace winrt::midiglass::implementation
             panel.Children().Append(deleteThem);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(L"RemovePageTitle")));
             dialog.PrimaryButtonText(resources::GetString(L"RemovePageAccept"));
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
@@ -707,7 +707,7 @@ namespace winrt::midiglass::implementation
             nameBox.SelectAll();
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(L"RenamePageDialogTitle")));
             dialog.PrimaryButtonText(resources::GetString(L"DialogSave"));
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
@@ -1213,7 +1213,7 @@ namespace winrt::midiglass::implementation
             }
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(
                 existingName.empty() ? L"DevicePickerAddTitle" : L"DevicePickerRepointTitle")));
             dialog.PrimaryButtonText(resources::GetString(
@@ -1334,7 +1334,7 @@ namespace winrt::midiglass::implementation
                     std::to_wstring(users)));
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(RootGrid().XamlRoot());
+                ShowOnAskingRoot(dialog);
                 dialog.Title(box_value(resources::GetString(L"RemoveDeviceTitle")));
                 dialog.PrimaryButtonText(resources::GetString(L"RemoveDeviceAccept"));
                 dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
@@ -1390,7 +1390,7 @@ namespace winrt::midiglass::implementation
                 resources::GetString(L"DeviceRenameNote"), 11.0, L"TextFillColorTertiaryBrush"));
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(L"DeviceRenameTitle")));
             dialog.PrimaryButtonText(resources::GetString(L"DialogSave"));
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));

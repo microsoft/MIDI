@@ -970,6 +970,8 @@ namespace winrt::midiglass::implementation
     {
         try
         {
+            SyncSequencePane();
+
             auto const previous = m_updatingInspector;
             m_updatingInspector = true;
 
@@ -3599,7 +3601,7 @@ namespace winrt::midiglass::implementation
             RefreshSequenceChoices(name);
             MarkChanged();
 
-            ShowSequenceDialog(name);
+            ShowSequenceEditor(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add a sequence.")
     }
@@ -3623,7 +3625,7 @@ namespace winrt::midiglass::implementation
 
         if (!name.empty())
         {
-            ShowSequenceDialog(name);
+            ShowSequenceEditor(name);
         }
     }
 
@@ -3674,7 +3676,7 @@ namespace winrt::midiglass::implementation
                     L"DeleteSequenceInUseFormat", sequenceName, std::to_wstring(users)));
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(RootGrid().XamlRoot());
+                ShowOnAskingRoot(dialog);
                 dialog.Title(box_value(resources::GetString(L"DeleteSequenceTitle")));
                 dialog.PrimaryButtonText(resources::GetString(L"DeleteSequenceAccept"));
                 dialog.CloseButtonText(resources::GetString(L"DialogCancel"));

@@ -7539,6 +7539,10 @@ Licensed under the MIT license.</value>
     <value>Layout settings</value>
     <comment>The name of the pane with the layout's own settings.</comment>
   </data>
+  <data name="PaneSequenceTitle" xml:space="preserve">
+    <value>Sequence</value>
+    <comment>The name of the pane that edits the steps of one sequence.</comment>
+  </data>
   <data name="CommandNameShowAdd" xml:space="preserve">
     <value>Add</value>
   </data>

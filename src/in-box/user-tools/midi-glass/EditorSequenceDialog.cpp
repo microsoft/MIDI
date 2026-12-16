@@ -5,7 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The sequence editor, screen 7 of the design.
+// The sequence editor, screen 7 of the design. It's a pane beside the page, and each change is
+// written to the layout as it's made, as one Undo step.
 //
 // A button that does more than one thing. Steps run in order, a wait is a first-class step, and
 // a block can repeat. This is deliberately a list rather than a scripting language: a layout is
@@ -21,6 +22,7 @@
 #include "MidiAppFileIo.h"
 #include "SpinButtons.h"
 #include "DeviceChoices.h"
+#include "DockManager.h"
 
 #include <shobjidl.h>
 
@@ -197,32 +199,36 @@ namespace winrt::midiglass::implementation
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget EditorWindow::ShowSequenceDialog(std::wstring sequenceName)
+    void EditorWindow::ShowSequenceEditor(std::wstring const& sequenceName, int32_t selectedStep) noexcept
     {
-        auto lifetime = get_strong();
-
         try
         {
             auto const* const existing = m_editor.Document().FindSequence(sequenceName);
 
-            if (existing == nullptr)
+            if (m_closing || existing == nullptr)
             {
-                co_return;
+                return;
             }
 
-            // Everything is edited on a copy. A canceled dialog has to leave nothing behind,
-            // and half a sequence written into the document is exactly what that would be.
+            // A test of the sequence that was showing stops before another one is shown.
+            StopSequenceTest();
+
+            // The pane edits a copy and writes each change back as it's made, so the copy is
+            // what the layout has, plus the change being made.
             auto working = std::make_shared<glass::Sequence>(*existing);
+            m_sequenceWorking = working;
+            m_sequencePaneName = sequenceName;
+            m_sequencePaneSignature = SequencePaneSignature();
 
             auto const document = m_editor.Document();
 
-            controls::ContentDialog dialog{};
-
-            dialog.XamlRoot(RootGrid().XamlRoot());
-            dialog.Title(box_value(resources::FormatString(L"SequenceDialogTitleFormat", sequenceName)));
-            dialog.PrimaryButtonText(resources::GetString(L"DialogDone"));
-            dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
-            dialog.DefaultButton(controls::ContentDialogButton::Primary);
+            auto const commit = [weak = get_weak(), working]()
+                {
+                    if (auto const strong = weak.get(); strong != nullptr && strong->m_sequenceWorking == working)
+                    {
+                        strong->CommitSequenceEdit();
+                    }
+                };
 
             controls::StackPanel root{};
             root.Spacing(10);
@@ -563,12 +569,12 @@ namespace winrt::midiglass::implementation
             root.Children().Append(fields);
             root.Children().Append(modeRow);
 
-            dialog.Content(root);
-
             // ---- keeping the list and the fields in step ----
 
             auto updating = std::make_shared<bool>(false);
-            auto selected = std::make_shared<int32_t>(-1);
+            auto selected = std::make_shared<int32_t>(
+                selectedStep >= 0 && selectedStep < static_cast<int32_t>(working->Steps.size()) ? selectedStep : -1);
+            m_sequencePaneSelectedStep = [selected]() { return *selected; };
 
             auto const show = [](xaml::UIElement const& element, bool visible)
                 {
@@ -672,7 +678,7 @@ namespace winrt::midiglass::implementation
                     *updating = previous;
                 };
 
-            auto refreshList = [=]()
+            auto showList = [=]()
                 {
                     auto const previous = *updating;
                     *updating = true;
@@ -746,6 +752,12 @@ namespace winrt::midiglass::implementation
                     *updating = previous;
 
                     refreshFields();
+                };
+
+            auto refreshList = [=]()
+                {
+                    showList();
+                    commit();
                 };
 
             list.SelectionChanged([=](auto&&, auto&&)
@@ -1071,12 +1083,13 @@ namespace winrt::midiglass::implementation
                     if (index >= 0 && index <= 2)
                     {
                         working->Mode = static_cast<glass::SequenceRunMode>(index);
+                        commit();
                     }
                 });
 
             // Test it plays the copy on screen, not the one in the document, so what runs is the
             // edit being judged. It borrows the editor's player and hands output back when the
-            // dialog closes, so leaving the dialog cannot leave the gate open.
+            // pane closes or shows another sequence, so the gate can't be left open.
             auto const monitoredIndex = [this]() -> uint32_t
                 {
                     if (auto const* const control = SingleSelectedControl())
@@ -1121,30 +1134,203 @@ namespace winrt::midiglass::implementation
                     }
                 });
 
-            refreshList();
+            showList();
 
-            auto const result = co_await dialog.ShowAsync();
+            // Nothing is left running when the pane closes or shows another sequence, and the
+            // output gate goes back to whatever the mode says it should be.
+            m_sequenceStopTest = [weak = get_weak(), testing, monitoredIndex]()
+                {
+                    auto const strong = weak.get();
+                    *testing = false;
 
-            // Whatever the dialog is closed with, nothing is left running and the output gate
-            // goes back to whatever the mode says it should be.
-            if (m_player != nullptr)
+                    if (strong != nullptr && strong->m_player != nullptr)
+                    {
+                        strong->m_player->StopSequenceNow(monitoredIndex);
+                        strong->m_player->SetOutputEnabled(strong->m_tryMode);
+                    }
+                };
+
+            PresentSequencePane(sequenceName, root);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to edit the sequence.")
+    }
+
+    _Use_decl_annotations_
+    void EditorWindow::PresentSequencePane(std::wstring const& sequenceName, xaml::UIElement const& editor)
+    {
+        SequencePaneContent();
+
+        m_sequencePaneHeading.Text(resources::FormatString(L"SequenceDialogTitleFormat", sequenceName));
+        m_sequencePaneScroller.Content(editor);
+
+        std::wstring const paneId{ ::midiglass::SequencePaneId };
+        ShowDockedPane(paneId);
+
+        if (m_dockManager != nullptr && !m_closing)
+        {
+            m_dockManager->FocusPane(paneId);
+        }
+    }
+
+    xaml::FrameworkElement EditorWindow::SequencePaneContent()
+    {
+        if (m_sequencePane != nullptr)
+        {
+            return m_sequencePane;
+        }
+
+        controls::Grid pane{};
+        pane.Padding(xaml::ThicknessHelper::FromLengths(16, 12, 16, 12));
+        pane.RowSpacing(10);
+
+        controls::RowDefinition headingRow{};
+        headingRow.Height(xaml::GridLengthHelper::Auto());
+        pane.RowDefinitions().Append(headingRow);
+
+        controls::RowDefinition editorRow{};
+        editorRow.Height(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
+        pane.RowDefinitions().Append(editorRow);
+
+        controls::TextBlock heading{};
+        heading.Style(xaml::Application::Current().Resources().Lookup(box_value(L"SubtitleTextBlockStyle")).as<xaml::Style>());
+        heading.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+        pane.Children().Append(heading);
+
+        controls::ScrollViewer scroller{};
+        scroller.HorizontalScrollMode(controls::ScrollMode::Auto);
+        scroller.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+        scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+        controls::Grid::SetRow(scroller, 1);
+        pane.Children().Append(scroller);
+
+        m_sequencePane = pane;
+        m_sequencePaneHeading = heading;
+        m_sequencePaneScroller = scroller;
+
+        return pane;
+    }
+
+    void EditorWindow::CommitSequenceEdit() noexcept
+    {
+        try
+        {
+            if (m_closing || m_sequenceWorking == nullptr || m_sequencePaneName.empty())
             {
-                m_player->StopSequenceNow(monitoredIndex);
-                m_player->SetOutputEnabled(m_tryMode);
+                return;
             }
 
-            if (result != controls::ContentDialogResult::Primary)
-            {
-                co_return;
-            }
+            auto const previous = m_sequenceCommitting;
+            m_sequenceCommitting = true;
+            auto reset = wil::scope_exit([this, previous]() noexcept { m_sequenceCommitting = previous; });
 
-            if (m_editor.SetSequence(sequenceName, *working))
+            if (m_editor.SetSequence(m_sequencePaneName, *m_sequenceWorking))
             {
                 RefreshInspector();
                 MarkChanged();
             }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to edit the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the sequence.")
+    }
+
+    std::wstring EditorWindow::SequencePaneSignature() const
+    {
+        // What the pane's lists of devices, pages and controls are made from. When one of them
+        // changes, the pane is made again so it doesn't offer something that's gone.
+        auto const& document = m_editor.Document();
+        std::wstring signature{};
+
+        for (auto const& device : document.Devices)
+        {
+            signature += device.Name;
+            signature += L'\n';
+        }
+
+        signature += L'\f';
+
+        for (auto const& page : document.Pages)
+        {
+            signature += page.Id;
+            signature += L'\t';
+            signature += page.Name;
+            signature += L'\n';
+
+            for (auto const& control : page.Controls)
+            {
+                signature += control.Id;
+                signature += L'\t';
+                signature += control.Label;
+                signature += L'\n';
+            }
+        }
+
+        return signature;
+    }
+
+    void EditorWindow::SyncSequencePane() noexcept
+    {
+        try
+        {
+            if (m_closing || m_sequenceCommitting || m_sequenceWorking == nullptr || m_sequencePaneName.empty())
+            {
+                return;
+            }
+
+            if (!IsDockedPaneOpen(::midiglass::SequencePaneId))
+            {
+                StopSequenceTest();
+                m_sequenceWorking = nullptr;
+                m_sequencePaneName.clear();
+                return;
+            }
+
+            auto const* const existing = m_editor.Document().FindSequence(m_sequencePaneName);
+
+            // Deleted, or undone back to before it was added: there's nothing left to edit.
+            if (existing == nullptr)
+            {
+                StopSequenceTest();
+                m_sequenceWorking = nullptr;
+                m_sequencePaneName.clear();
+                CloseDockedPane(::midiglass::SequencePaneId);
+                return;
+            }
+
+            // Undo, Redo or another edit changed it underneath the pane: the pane shows what the
+            // layout has now.
+            glass::Sequence probe = *existing;
+            auto const sequenceChanged = !::glass::SequencesMatch(probe, *m_sequenceWorking);
+
+            if (sequenceChanged || SequencePaneSignature() != m_sequencePaneSignature)
+            {
+                auto const name = m_sequencePaneName;
+                auto const step = m_sequencePaneSelectedStep ? m_sequencePaneSelectedStep() : -1;
+
+                if (m_dispatcher != nullptr)
+                {
+                    // Not from inside the refresh that noticed it.
+                    m_dispatcher.TryEnqueue([weak = get_weak(), name, step]()
+                        {
+                            if (auto const window = weak.get(); window != nullptr && !window->m_closing && window->m_sequencePaneName == name)
+                            {
+                                window->ShowSequenceEditor(name, step);
+                            }
+                        });
+                }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the sequence's changes.")
+    }
+
+    void EditorWindow::StopSequenceTest() noexcept
+    {
+        try
+        {
+            if (auto const stop = std::exchange(m_sequenceStopTest, nullptr))
+            {
+                stop();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop testing the sequence.")
     }
 
     // The Win32 common item dialog, not Windows.Storage.Pickers: this is a desktop app and the

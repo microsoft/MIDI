@@ -959,7 +959,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(Content().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(L"SaveThemeTitle")));
             dialog.Content(scroller);
             dialog.PrimaryButtonText(resources::GetString(L"SaveThemeConfirm"));
@@ -1097,7 +1097,7 @@ namespace winrt::midiglass::implementation
                 auto weak = get_weak();
 
                 ::midiglass::sharing::ImportPackAsync(
-                    Content().XamlRoot(),
+                    AskingRoot(),
                     source,
                     [weak](::midiglass::sharing::ImportOutcome outcome, std::wstring const& path)
                     {
@@ -1202,7 +1202,7 @@ namespace winrt::midiglass::implementation
             // The layout is open here, so a change to who made it goes through the editor and
             // its save rather than being written underneath it.
             ::midiglass::sharing::ShareLayoutAsync(
-                Content().XamlRoot(),
+                AskingRoot(),
                 m_chrome.WindowHandle(),
                 m_filePath,
                 [weak](midiapp::ContentProvenance const& provenance)
@@ -1252,7 +1252,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(Content().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(title));
             dialog.Content(text);
             dialog.CloseButtonText(resources::GetString(L"DialogClose"));

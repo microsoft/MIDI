@@ -306,6 +306,10 @@
 
                         <Grid Grid.Row="1">
                             <Grid x:Name="PalettePane" Margin="9,6,9,0" RowSpacing="6">
+                                <!-- The same Esc as the window's, for when this pane is in a window of its own. -->
+                                <Grid.KeyboardAccelerators>
+                                    <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
+                                </Grid.KeyboardAccelerators>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
@@ -400,6 +404,10 @@
 
             <!-- page: the toolbar over the canvas, its info bars and the page tabs -->
             <Grid x:Name="PagePanePanel" Grid.Column="2">
+                <!-- The same Esc as the window's, for when this pane is in a window of its own. -->
+                <Grid.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
+                </Grid.KeyboardAccelerators>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />

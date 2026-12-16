@@ -11,6 +11,10 @@
 // next editor in the app's own folder.
 
 #include "pch.h"
+
+#include <winrt/Microsoft.UI.Content.h>
+#include <winrt/Microsoft.UI.Interop.h>
+
 #include "EditorWindow.xaml.h"
 
 #include "AppSettings.h"
@@ -116,6 +120,7 @@ namespace winrt::midiglass::implementation
             else if (paneId == ::midiglass::InspectorPaneId) { key = L"PaneInspectorTitle"; }
             else if (paneId == ::midiglass::MonitorPaneId) { key = L"PaneMonitorTitle"; }
             else if (paneId == ::midiglass::LayoutSettingsPaneId) { key = L"PaneLayoutSettingsTitle"; }
+            else if (paneId == ::midiglass::SequencePaneId) { key = L"PaneSequenceTitle"; }
 
             return std::wstring{ resources::GetString(key) };
         }
@@ -377,6 +382,12 @@ namespace winrt::midiglass::implementation
                 MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the saved pane layout. Using the standard one.");
                 m_dockManager->Start(fallback);
             }
+
+            // A sequence pane kept from last time has nothing to show until a sequence is picked.
+            if (IsDockedPaneOpen(::midiglass::SequencePaneId))
+            {
+                CloseDockedPane(::midiglass::SequencePaneId);
+            }
         }
         catch (...)
         {
@@ -435,6 +446,7 @@ namespace winrt::midiglass::implementation
         else if (paneId == ::midiglass::InspectorPaneId) { content = InspectorPanePanel(); }
         else if (paneId == ::midiglass::MonitorPaneId) { content = MonitorPanePanel(); }
         else if (paneId == ::midiglass::LayoutSettingsPaneId) { content = LayoutSettingsPanel(); }
+        else if (paneId == ::midiglass::SequencePaneId) { content = SequencePaneContent(); }
 
         THROW_HR_IF_NULL(E_INVALIDARG, content);
 
@@ -605,6 +617,14 @@ namespace winrt::midiglass::implementation
                     });
             }
 
+            // The sequence pane closed: any test of it stops, and its edits are already in.
+            if (m_sequenceWorking != nullptr && !IsDockedPaneOpen(::midiglass::SequencePaneId))
+            {
+                StopSequenceTest();
+                m_sequenceWorking = nullptr;
+                m_sequencePaneName.clear();
+            }
+
             if (m_refreshMenuBar)
             {
                 m_refreshMenuBar();
@@ -728,6 +748,58 @@ namespace winrt::midiglass::implementation
             Close();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to close the editor.")
+    }
+
+    xaml::XamlRoot EditorWindow::AskingRoot() noexcept
+    {
+        try
+        {
+            auto const main = Content().XamlRoot();
+            auto const foreground = ::GetForegroundWindow();
+
+            if (m_closing || foreground == nullptr)
+            {
+                return main;
+            }
+
+            for (auto const& [id, weak] : m_hostRoots)
+            {
+                auto const root = weak.get();
+
+                if (root == nullptr || root.XamlRoot() == nullptr || root.XamlRoot() == main)
+                {
+                    continue;
+                }
+
+                auto const xamlRoot = root.XamlRoot();
+
+                if (winrt::Microsoft::UI::GetWindowFromWindowId(xamlRoot.ContentIslandEnvironment().AppWindowId()) == foreground)
+                {
+                    return xamlRoot;
+                }
+            }
+
+            return main;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find where to show a dialog.")
+
+        return Content().XamlRoot();
+    }
+
+    _Use_decl_annotations_
+    void EditorWindow::ShowOnAskingRoot(controls::ContentDialog const& dialog)
+    {
+        auto const root = AskingRoot();
+        dialog.XamlRoot(root);
+
+        // A torn-off window has its own theme, which the dialog takes instead of the editor's.
+        if (root != nullptr && root != Content().XamlRoot())
+        {
+            if (auto const content = root.Content().try_as<xaml::FrameworkElement>())
+            {
+                dialog.RequestedTheme(content.ActualTheme());
+            }
+        }
     }
 
     _Use_decl_annotations_

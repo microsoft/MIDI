@@ -39,6 +39,9 @@ namespace midiglass
     // page when asked for.
     inline constexpr wchar_t LayoutSettingsPaneId[] = L"pane.layoutsettings";
 
+    // The steps of one sequence. Opens as a tab beside the page when a sequence is edited.
+    inline constexpr wchar_t SequencePaneId[] = L"pane.sequence";
+
     // Every pane the editor has, in the order F6 and the menus list them. Not the editors.
     std::vector<docking::PaneId> GlassPaneIds();
 

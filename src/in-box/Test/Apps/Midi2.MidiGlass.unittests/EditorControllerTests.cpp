@@ -2662,6 +2662,30 @@ void EditorControllerTests::DeletingASequenceLeavesTheRowsThatPlayedIt()
     VERIFY_IS_NOT_NULL(controller.Document().FindSequence(name));
 }
 
+void EditorControllerTests::EverySequenceStepSettingIsAnEdit()
+{
+    // A change to only one of these used to be taken for no change at all, and was lost.
+    auto controller = LoadedController();
+    auto const name = controller.AddSequence(L"Intro");
+
+    glass::Sequence sequence = *controller.Document().FindSequence(name);
+    sequence.Steps.push_back(glass::SequenceStep{});
+    VERIFY_IS_TRUE(controller.SetSequence(name, sequence));
+    VERIFY_IS_FALSE(controller.SetSequence(name, sequence));
+
+    sequence.Steps[0].DurationMilliseconds += 100;
+    VERIFY_IS_TRUE(controller.SetSequence(name, sequence));
+
+    sequence.Steps[0].TargetValue = 0.5;
+    VERIFY_IS_TRUE(controller.SetSequence(name, sequence));
+
+    sequence.Steps[0].Message.TargetPageId = L"page-2";
+    VERIFY_IS_TRUE(controller.SetSequence(name, sequence));
+
+    VERIFY_IS_TRUE(controller.Undo());
+    VERIFY_IS_TRUE(controller.Document().FindSequence(name)->Steps[0].Message.TargetPageId.empty());
+}
+
 // ---- locking ----
 
 void EditorControllerTests::ALockedControlCannotBePickedOnThePage()

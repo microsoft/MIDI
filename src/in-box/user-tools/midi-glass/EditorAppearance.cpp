@@ -646,7 +646,7 @@ namespace winrt::midiglass::implementation
 
         try
         {
-            co_await ::midiglass::sharing::ShareThemeAsync(Content().XamlRoot(), m_chrome.WindowHandle(), themeFilePath);
+            co_await ::midiglass::sharing::ShareThemeAsync(AskingRoot(), m_chrome.WindowHandle(), themeFilePath);
 
             // Packing can write what the theme says about who made it.
             RebuildThemeGallery();

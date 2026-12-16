@@ -24,6 +24,9 @@
 
 namespace glass
 {
+    // Whether two sequences have the same steps and run the same way. Their names aren't compared.
+    bool SequencesMatch(_In_ Sequence const& left, _In_ Sequence const& right);
+
     // What to call an edit in the Edit menu. Resource keys, because this layer never opens a
     // resource file; the window looks them up.
     namespace EditNames

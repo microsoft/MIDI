@@ -729,7 +729,17 @@ namespace winrt::midiglass::implementation
 
         // ---- the sequence editor (EditorSequenceDialog.cpp) ----
 
-        winrt::fire_and_forget ShowSequenceDialog(_In_ std::wstring sequenceName);
+        // The sequence editor, in its pane. Each change is written to the layout as it's made.
+        void ShowSequenceEditor(_In_ std::wstring const& sequenceName, _In_ int32_t selectedStep = -1) noexcept;
+        void PresentSequencePane(_In_ std::wstring const& sequenceName, _In_ xaml::UIElement const& editor);
+        xaml::FrameworkElement SequencePaneContent();
+        void CommitSequenceEdit() noexcept;
+        std::wstring SequencePaneSignature() const;
+
+        // Shows what the layout has now when Undo, Redo or another edit changed the sequence, and
+        // closes the pane when the sequence is gone.
+        void SyncSequencePane() noexcept;
+        void StopSequenceTest() noexcept;
 
         // Asks first only when other controls play it too. Undo brings it back either way.
         winrt::fire_and_forget DeleteSequenceWithConfirmation(_In_ std::wstring sequenceName);
@@ -988,6 +998,11 @@ namespace winrt::midiglass::implementation
         void SaveLayout(_In_ bool final) noexcept;
         void FinishDocking() noexcept;
         docking::ShortcutRoute RouteDockedKey(_In_ docking::ShortcutKeyEvent const& event) noexcept;
+
+        // Where a dialog opens: the editor's own window that's in front, which is a torn-off pane's
+        // window when the customer is working there, or else the editor.
+        xaml::XamlRoot AskingRoot() noexcept;
+        void ShowOnAskingRoot(_In_ controls::ContentDialog const& dialog);
         std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
         void ApplyHostAppearance() noexcept;
 
@@ -1000,6 +1015,16 @@ namespace winrt::midiglass::implementation
         // Whether the layout settings were showing at the last change to the panes, so closing
         // their tab puts the page back the way their Done button does.
         bool m_layoutSettingsShowing{ false };
+
+        controls::Grid m_sequencePane{ nullptr };
+        controls::TextBlock m_sequencePaneHeading{ nullptr };
+        controls::ScrollViewer m_sequencePaneScroller{ nullptr };
+        std::wstring m_sequencePaneName{};
+        std::wstring m_sequencePaneSignature{};
+        std::shared_ptr<glass::Sequence> m_sequenceWorking{};
+        std::function<void()> m_sequenceStopTest{};
+        std::function<int32_t()> m_sequencePaneSelectedStep{};
+        bool m_sequenceCommitting{ false };
 
         // Refreshes each torn-off window's look when the customer changes it.
         std::vector<std::weak_ptr<std::function<void()>>> m_hostAppearanceRefreshers{};

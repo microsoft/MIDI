@@ -32,7 +32,7 @@ namespace winrt::midiglass::implementation
 
     bool EditorWindow::IsTextEntryFocused()
     {
-        auto const focused = xaml::Input::FocusManager::GetFocusedElement(RootGrid().XamlRoot());
+        auto const focused = xaml::Input::FocusManager::GetFocusedElement(AskingRoot());
 
         return focused != nullptr &&
             (focused.try_as<controls::TextBox>() != nullptr ||

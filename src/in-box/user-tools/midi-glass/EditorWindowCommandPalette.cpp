@@ -113,7 +113,7 @@ namespace winrt::midiglass::implementation
             xaml::Automation::AutomationProperties::SetAutomationId(text, L"AboutText");
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(L"AboutTitle")));
             dialog.Content(text);
             dialog.CloseButtonText(resources::GetString(L"DialogClose"));

@@ -2740,6 +2740,39 @@ namespace glass
     }
 
     _Use_decl_annotations_
+    bool SequencesMatch(Sequence const& left, Sequence const& right)
+    {
+        if (left.Steps.size() != right.Steps.size() || left.Mode != right.Mode)
+        {
+            return false;
+        }
+
+        for (size_t index = 0; index < left.Steps.size(); ++index)
+        {
+            auto const& a = left.Steps[index];
+            auto const& b = right.Steps[index];
+
+            if (a.Kind != b.Kind ||
+                a.WaitMilliseconds != b.WaitMilliseconds ||
+                a.RepeatCount != b.RepeatCount ||
+                a.DurationMilliseconds != b.DurationMilliseconds ||
+                a.TargetControlId != b.TargetControlId ||
+                a.TargetValue != b.TargetValue ||
+                a.Message.Kind != b.Message.Kind ||
+                a.Message.Number != b.Message.Number ||
+                a.Message.DeviceName != b.Message.DeviceName ||
+                a.Message.ChannelIndex != b.Message.ChannelIndex ||
+                a.Message.TargetPageId != b.Message.TargetPageId ||
+                a.Message.SystemExclusive != b.Message.SystemExclusive)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    _Use_decl_annotations_
     bool EditorController::SetSequence(std::wstring const& name, Sequence const& sequence)
     {
         auto const found = std::find_if(
@@ -2752,36 +2785,11 @@ namespace glass
             return false;
         }
 
-        if (found->Steps.size() == sequence.Steps.size() && found->Mode == sequence.Mode)
+        // Writing back what is already there would put an entry on the undo stack for an edit
+        // nobody made.
+        if (SequencesMatch(*found, sequence))
         {
-            // Writing back what is already there would put an entry on the undo stack for an
-            // edit nobody made.
-            auto same = true;
-
-            for (size_t index = 0; index < sequence.Steps.size(); ++index)
-            {
-                auto const& left = found->Steps[index];
-                auto const& right = sequence.Steps[index];
-
-                if (left.Kind != right.Kind ||
-                    left.WaitMilliseconds != right.WaitMilliseconds ||
-                    left.RepeatCount != right.RepeatCount ||
-                    left.TargetControlId != right.TargetControlId ||
-                    left.Message.Kind != right.Message.Kind ||
-                    left.Message.Number != right.Message.Number ||
-                    left.Message.DeviceName != right.Message.DeviceName ||
-                    left.Message.ChannelIndex != right.Message.ChannelIndex ||
-                    left.Message.SystemExclusive != right.Message.SystemExclusive)
-                {
-                    same = false;
-                    break;
-                }
-            }
-
-            if (same)
-            {
-                return false;
-            }
+            return false;
         }
 
         auto const unknown = found->Unknown;

@@ -77,7 +77,7 @@ namespace winrt::midiglass::implementation
 
             SyncToDeviceButton().IsEnabled(false);
 
-            co_await ::midiglass::devicesync::SendLayoutAsync(Content().XamlRoot(), m_filePath, true);
+            co_await ::midiglass::devicesync::SendLayoutAsync(AskingRoot(), m_filePath, true);
 
             SyncToDeviceButton().IsEnabled(true);
             UpdateSyncToDeviceLabel();
