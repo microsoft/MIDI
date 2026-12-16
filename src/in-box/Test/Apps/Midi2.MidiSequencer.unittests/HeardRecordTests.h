@@ -12,7 +12,8 @@
 // The heard record (BL05 and BL06): what each track's listener hears now, which can be behind
 // what playback is rendering. A launch handed over early, the loop going round, live transpose,
 // Fill, Freeze, a jump, Stop and a song handed over while playing, a ring too small, a reader
-// racing the writer, and the writer never allocating.
+// racing the writer, and the writer never allocating. The launcher shows a launch once it's
+// heard, too.
 class HeardRecordTests : public WEX::TestClass<HeardRecordTests>
 {
 public:
@@ -22,6 +23,8 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(ALaunchIsHeardWhenItPlaysNotWhenItsRendered);
+    TEST_METHOD(TheLauncherShowsALaunchOnceItsHeard);
+    TEST_METHOD(ALaunchedClipsProgressAndPassFollowWhatsHeard);
     TEST_METHOD(GoingRoundTheLoopKeepsCountingALaunchedClipsPasses);
     TEST_METHOD(ATransposeStartsANewStretchWhereItsFirstHeard);
     TEST_METHOD(FillStartsOnItsGrid);

@@ -436,7 +436,7 @@ namespace winrt::midisequencer::implementation
                 for (size_t scene = 0; scene < scenes && scene < track->Slots.size(); ++scene)
                 {
                     auto const& clipId = track->Slots[scene];
-                    auto const playing = view != m_launchViews.end() && view->second.Plays(clipId, scene);
+                    auto const playing = view != m_launchViews.end() && view->second.Rendered.Plays(clipId, scene);
                     auto const recording = m_slotTake.has_value() && m_slotTake->TrackId == id && m_slotTake->Scene == scene;
                     slots[scene] = playing || recording;
                 }

@@ -826,6 +826,9 @@
     <ClCompile Include="PlaybackEngineHeard.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="PlaybackEngineLaunchHeard.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="HeardRecord.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

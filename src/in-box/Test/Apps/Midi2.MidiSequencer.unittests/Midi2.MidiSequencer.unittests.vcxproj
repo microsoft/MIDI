@@ -508,6 +508,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineSceneThen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineFreeze.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineHeard.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineLaunchHeard.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HeardRecord.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LivePreview.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineEffects.cpp" />

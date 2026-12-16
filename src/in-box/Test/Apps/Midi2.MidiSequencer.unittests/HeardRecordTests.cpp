@@ -203,6 +203,73 @@ void HeardRecordTests::ALaunchIsHeardWhenItPlaysNotWhenItsRendered()
     VERIFY_IS_TRUE(Near(At(Bar), launched.From));
 }
 
+void HeardRecordTests::TheLauncherShowsALaunchOnceItsHeard()
+{
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(TwoClips()));
+    f.Engine.Play(0);
+    RunUntil(f, At(Beat * 2));
+    f.Engine.LaunchClip(L"t-1", L"c-b", Bar, 1);
+
+    // Playback has rendered past the bar and switched to c-b, but the bar isn't heard yet: the
+    // launcher still shows the timeline, with c-b waiting.
+    RunUntil(f, At(Bar) - 10000);
+    auto views = f.Engine.LaunchState();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, views.size());
+    VERIFY_IS_TRUE(views[0].Mode == TrackPlayMode::Timeline);
+    VERIFY_IS_TRUE(views[0].Queues(L"c-b", 1));
+    VERIFY_IS_FALSE(views[0].Plays(L"c-b", 1));
+    VERIFY_ARE_EQUAL(Bar, views[0].PendingTick);
+
+    // What's rendered has switched already.
+    VERIFY_IS_TRUE(views[0].Rendered.Plays(L"c-b", 1));
+    VERIFY_IS_FALSE(views[0].Rendered.Pending);
+
+    RunUntil(f, At(Bar) + 10000);
+    views = f.Engine.LaunchState();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, views.size());
+    VERIFY_IS_TRUE(views[0].Plays(L"c-b", 1));
+    VERIFY_IS_FALSE(views[0].Pending);
+    VERIFY_IS_TRUE(views[0].Rendered.Plays(L"c-b", 1));
+}
+
+void HeardRecordTests::ALaunchedClipsProgressAndPassFollowWhatsHeard()
+{
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(TwoClips()));
+    f.Engine.Play(0);
+    RunUntil(f, At(Beat * 2));
+    f.Engine.LaunchClip(L"t-1", L"c-b", Bar);
+
+    // c-b is a bar long, launched at bar 1: a beat into its second time round.
+    RunUntil(f, At(Bar * 2 + Beat));
+    auto views = f.Engine.LaunchState();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, views.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"c-b" }, views[0].ClipId);
+    VERIFY_ARE_EQUAL(uint64_t{ 1 }, views[0].Pass);
+    VERIFY_IS_TRUE(std::abs(views[0].Progress - 0.25) < 0.01);
+
+    // c-a takes over at bar 3. Rendered, not heard: c-b is still near the end of that pass.
+    f.Engine.LaunchClip(L"t-1", L"c-a", Bar);
+    RunUntil(f, At(Bar * 3) - 10000);
+    views = f.Engine.LaunchState();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, views.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"c-b" }, views[0].ClipId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"c-a" }, views[0].PendingClipId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"c-a" }, views[0].Rendered.ClipId);
+    VERIFY_ARE_EQUAL(uint64_t{ 1 }, views[0].Pass);
+    VERIFY_IS_TRUE(views[0].Progress > 0.99);
+
+    // Heard, c-a starts its first pass.
+    RunUntil(f, At(Bar * 3 + Beat));
+    views = f.Engine.LaunchState();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, views.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"c-a" }, views[0].ClipId);
+    VERIFY_IS_FALSE(views[0].Pending);
+    VERIFY_ARE_EQUAL(uint64_t{ 0 }, views[0].Pass);
+    VERIFY_IS_TRUE(std::abs(views[0].Progress - 0.25) < 0.01);
+}
+
 void HeardRecordTests::GoingRoundTheLoopKeepsCountingALaunchedClipsPasses()
 {
     auto sequence = TwoClips();

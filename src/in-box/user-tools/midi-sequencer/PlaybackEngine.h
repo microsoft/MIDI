@@ -204,7 +204,24 @@ namespace midisequencer
     // value is that many bars (so -1 is the next bar line, whatever the meter).
     using LaunchQuantize = int64_t;
 
-    // One track's launcher state, for drawing. Ticks are on the timeline.
+    // What a track has been rendered to play. That runs ahead of what's heard, by up to the
+    // look-ahead plus the device lead, so it's what launching, Freeze and stopping at the end of
+    // the song follow, not what's drawn.
+    struct TrackLaunchPlay
+    {
+        TrackPlayMode Mode{ TrackPlayMode::Timeline };
+        std::wstring ClipId{};
+        int32_t Slot{ -1 };
+        bool Pending{ false };
+
+        bool Plays(_In_ std::wstring const& clipId, _In_ size_t slot) const noexcept
+        {
+            return Mode == TrackPlayMode::Clip && !clipId.empty() && ClipId == clipId && (Slot < 0 || static_cast<size_t>(Slot) == slot);
+        }
+    };
+
+    // One track's launcher state, for drawing: what's heard now. A launch already rendered but
+    // not heard yet still shows as pending. Ticks are on the timeline.
     struct TrackLaunchView
     {
         std::wstring TrackId{};
@@ -237,6 +254,8 @@ namespace midisequencer
         {
             return Pending && PendingMode == TrackPlayMode::Clip && !clipId.empty() && PendingClipId == clipId && (PendingSlot < 0 || static_cast<size_t>(PendingSlot) == slot);
         }
+
+        TrackLaunchPlay Rendered{};
     };
 
     // A note an arpeggiator played from the keys held, as it was handed over: what recording and
@@ -580,6 +599,15 @@ namespace midisequencer
             std::wstring PendingClipId{};
             int32_t PendingSlot{ -1 };
             int64_t PendingAtUnwrapped{ 0 };
+
+            // What played before the last switch the render made, for the screen until the
+            // switch is heard (PlaybackEngineLaunchHeard.cpp).
+            bool Replaced{ false };
+            int64_t ReplacedAtUnwrapped{ 0 };
+            TrackPlayMode HeardMode{ TrackPlayMode::Timeline };
+            std::wstring HeardClipId{};
+            int32_t HeardSlot{ -1 };
+            int64_t HeardClipStartUnwrapped{ 0 };
         };
 
         uint64_t TimestampAtTick(_In_ int64_t tick) const noexcept;
@@ -597,6 +625,7 @@ namespace midisequencer
         int64_t FurthestRendered() const noexcept;
         void QueueLaunch(_In_ std::wstring const& trackId, _In_ TrackPlayMode mode, _In_ std::wstring const& clipId, _In_ LaunchQuantize quantize, _In_ int32_t slot);
         void QueueLaunchAt(_In_ std::wstring const& trackId, _In_ TrackPlayMode mode, _In_ std::wstring const& clipId, _In_ int64_t unwrappedTick, _In_ int32_t slot);
+        void KeepHeardLaunchLocked(_Inout_ TrackLaunch& state, _In_ int64_t switchUnwrapped, _In_ uint64_t now) noexcept;
 
         DestinationInfo LookupDestination(_In_ TrackDestination const& destination) const;
         DestinationInfo LookupDestination(_In_ EndpointRef const& endpoint, _In_ uint8_t group) const;

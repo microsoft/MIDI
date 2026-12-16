@@ -572,6 +572,7 @@ namespace midisequencer
         for (auto& [id, state] : m_launch)
         {
             state.Pending = false;
+            state.Replaced = false;
 
             if (state.Mode == TrackPlayMode::Clip)
             {
@@ -859,6 +860,7 @@ namespace midisequencer
         for (auto& [id, state] : m_launch)
         {
             state.Pending = false;
+            state.Replaced = false;
         }
 
         // A scene's Then waits for the next Play, and starts counting again there.
@@ -1162,6 +1164,7 @@ namespace midisequencer
                     m_played.push_back(ArpeggiatedNote{ track.Id, TimestampAtTick(Wrap(stretchEnd)), {}, 0 });
                 }
 
+                KeepHeardLaunchLocked(state, stretchEnd, now);
                 state.Mode = state.PendingMode;
                 state.ClipId = state.PendingClipId;
                 state.Slot = state.PendingSlot;
@@ -2561,6 +2564,7 @@ namespace midisequencer
             state.Slot = slot;
             state.ClipStartUnwrapped = m_segment.StartTick;
             state.Pending = false;
+            state.Replaced = false;
             return;
         }
 
@@ -3143,54 +3147,6 @@ namespace midisequencer
         }
 
         return std::min(horizon, m_followLastPulse + 2 * FollowedPulseInterval(m_segment.StartTick));
-    }
-
-    std::vector<TrackLaunchView> PlaybackEngine::LaunchState() const
-    {
-        std::scoped_lock guard{ m_lock };
-
-        std::vector<TrackLaunchView> views{};
-
-        auto const nowUnwrapped = m_playing && m_clock.Now ? Unwrap(TickAtTimestamp(m_clock.Now())) : m_segment.UnwrappedStart;
-
-        for (auto const& [id, state] : m_launch)
-        {
-            if (state.Mode == TrackPlayMode::Timeline && !state.Pending)
-            {
-                continue;
-            }
-
-            TrackLaunchView view{};
-            view.TrackId = id;
-            view.Mode = state.Mode;
-            view.ClipId = state.ClipId;
-            view.Slot = state.Slot;
-            view.Pending = state.Pending;
-            view.PendingMode = state.PendingMode;
-            view.PendingClipId = state.PendingClipId;
-            view.PendingSlot = state.PendingSlot;
-            view.PendingTick = Wrap(state.PendingAtUnwrapped);
-
-            if (state.Mode == TrackPlayMode::Clip && m_sequence != nullptr && m_playing)
-            {
-                if (auto const clip = FindClip(*m_sequence, state.ClipId); clip != nullptr && clip->Length > 0)
-                {
-                    auto const into = nowUnwrapped - state.ClipStartUnwrapped;
-
-                    if (into >= 0)
-                    {
-                        view.Progress = clip->Loop || into < clip->Length
-                            ? static_cast<double>(into % clip->Length) / static_cast<double>(clip->Length)
-                            : 1.0;
-                        view.Pass = static_cast<uint64_t>(into / clip->Length);
-                    }
-                }
-            }
-
-            views.push_back(std::move(view));
-        }
-
-        return views;
     }
 
     void PlaybackEngine::StartThread()
