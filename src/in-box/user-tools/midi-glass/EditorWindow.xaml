@@ -10,7 +10,7 @@
 
     <!-- Hidden, because the accelerators below belong to this grid and the grid is the whole
          window: without it, hovering anywhere that has no tool tip of its own pops "Ctrl+Z". -->
-    <Grid x:Name="RootGrid" Loaded="OnRootLoaded" KeyboardAcceleratorPlacementMode="Hidden">
+    <Grid x:Name="RootGrid" Loaded="OnRootLoaded" KeyDown="OnRootKeyDown" KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.Resources>
 
             <!-- Every brush comes from the theme, so the customer's choice of light, dark or
@@ -119,28 +119,15 @@
             </DataTemplate>
         </Grid.Resources>
 
+        <!-- The editor's keys are commands (EditorWindowCommands.cpp), so they show in the menus
+             and can be changed. Esc stays here: it only puts the palette tool away. -->
         <Grid.KeyboardAccelerators>
-            <KeyboardAccelerator Key="Z" Modifiers="Control" Invoked="OnUndoAccelerator" />
-            <KeyboardAccelerator Key="Y" Modifiers="Control" Invoked="OnRedoAccelerator" />
-            <KeyboardAccelerator Key="S" Modifiers="Control" Invoked="OnSaveAccelerator" />
-            <KeyboardAccelerator Key="D" Modifiers="Control" Invoked="OnDuplicateAccelerator" />
-            <KeyboardAccelerator Key="X" Modifiers="Control" Invoked="OnCutAccelerator" />
-            <KeyboardAccelerator Key="C" Modifiers="Control" Invoked="OnCopyAccelerator" />
-            <KeyboardAccelerator Key="V" Modifiers="Control" Invoked="OnPasteAccelerator" />
-            <KeyboardAccelerator Key="G" Modifiers="Control" Invoked="OnGroupAccelerator" />
-            <KeyboardAccelerator Key="G" Modifiers="Control,Shift" Invoked="OnUngroupAccelerator" />
-            <KeyboardAccelerator Key="F2" Invoked="OnRenameAccelerator" />
-            <KeyboardAccelerator Key="A" Modifiers="Control" Invoked="OnSelectAllAccelerator" />
-            <KeyboardAccelerator Key="Delete" Invoked="OnDeleteAccelerator" />
-
             <!-- Puts the palette tool away, the way Esc does in a drawing app. -->
             <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
-
-            <!-- Edit and Try, one keystroke apart. -->
-            <KeyboardAccelerator Key="Enter" Modifiers="Control" Invoked="OnTryAccelerator" />
         </Grid.KeyboardAccelerators>
 
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -184,10 +171,10 @@
 
         <Border x:Name="WindowFill"
                 Grid.Row="0"
-                Grid.RowSpan="4"
+                Grid.RowSpan="5"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
 
-        <Border x:Name="WindowTint" Grid.Row="0" Grid.RowSpan="4" Visibility="Collapsed" />
+        <Border x:Name="WindowTint" Grid.Row="0" Grid.RowSpan="5" Visibility="Collapsed" />
 
         <!-- title bar -->
         <Grid x:Name="AppTitleBar" Grid.Row="0" Height="40" Background="Transparent">
@@ -251,8 +238,11 @@
             </Button>
         </Grid>
 
+        <!-- Menu bar. EditorWindowMenu.cpp fills it from the commands. -->
+        <Border x:Name="MenuBarHost" Grid.Row="1" />
+
         <!-- toolbar -->
-        <Border Grid.Row="1"
+        <Border Grid.Row="2"
                 Height="44"
                 Padding="12,0,12,0"
                 BorderThickness="0,0,0,1"
@@ -520,7 +510,7 @@
         </Border>
 
         <!-- body -->
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="LeftColumn" Width="190" MinWidth="40" />
                 <ColumnDefinition Width="Auto" />
@@ -3661,7 +3651,7 @@
         </Grid>
 
         <!-- status bar -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 Height="30"
                 Padding="12,0,12,0"
                 BorderThickness="0,1,0,0"
@@ -3691,7 +3681,7 @@
              place, which is what makes a layout portable. It covers the editor rather than
              opening a window, because it is a place in the app, not a question to answer. -->
         <Grid x:Name="LayoutSettingsPanel"
-              Grid.Row="1"
+              Grid.Row="2"
               Grid.RowSpan="3"
               Visibility="Collapsed"
               Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">

@@ -78,7 +78,13 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <PropertyGroup>
+    <SharedComponentsCopyLooseStrings>false</SharedComponentsCopyLooseStrings>
+  </PropertyGroup>
+  <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
@@ -96,7 +102,7 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(ProjectDir)document;$(ProjectDir)sync;$(ProjectDir)thumbnail;$(ProjectDir)binding;$(ProjectDir)runtime;$(ProjectDir)surface;$(ProjectDir)editor</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(ProjectDir)document;$(ProjectDir)sync;$(ProjectDir)thumbnail;$(ProjectDir)binding;$(ProjectDir)runtime;$(ProjectDir)surface;$(ProjectDir)editor;$(CommandKitIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -106,7 +112,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;dwrite.lib;CoreMessaging.lib;dwmapi.lib;crypt32.lib;bcrypt.lib;ncrypt.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;dwrite.lib;CoreMessaging.lib;dwmapi.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;CommandKit.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -264,6 +271,7 @@
     <ClInclude Include="editor\ControlFactory.h" />
     <ClInclude Include="editor\EditGeometry.h" />
     <ClInclude Include="editor\EditorController.h" />
+    <ClInclude Include="editor\GlassCommands.h" />
     <ClInclude Include="editor\RepeatPlan.h" />
     <ClInclude Include="editor\UndoStack.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
@@ -328,6 +336,9 @@
     <ClCompile Include="EditorPicturePanel.cpp" />
     <ClCompile Include="EditorPictureVideo.cpp" />
     <ClCompile Include="EditorClipboard.cpp" />
+    <ClCompile Include="EditorWindowCommands.cpp" />
+    <ClCompile Include="EditorWindowCommandPalette.cpp" />
+    <ClCompile Include="EditorWindowMenu.cpp" />
     <ClCompile Include="EditorStepsPanel.cpp" />
     <ClCompile Include="EditorControlEdits.cpp" />
     <ClCompile Include="EditorInspector.cpp" />
@@ -538,6 +549,9 @@
     <ClCompile Include="editor\EditorController.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="editor\GlassCommands.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="editor\EditorControllerEdits.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -647,6 +661,8 @@
     <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.3.2" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>
     </ProjectReference>

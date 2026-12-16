@@ -56,6 +56,23 @@ To play an app on the same PC, such as a DAW, pick **Default App Loopback (A)** 
 
 Windows MIDI Glass saves your layout a moment after each change. The chip near the top right says **Saved** once it's done. Press Ctrl+S to save right away.
 
+### Menus and the command palette
+
+The menu bar at the top of the editor has every command, and each menu item shows its keys. A command that can't run right now is dimmed. Hover over it to see why, such as "Select two or more controls first."
+
+| Menu | What's in it |
+| --- | --- |
+| **File** | **Save**, **Save and run**, **Sync to device**, **Rename layout**, **Layout details** and **Close window** |
+| **Edit** | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Rename** and **Select all** |
+| **Arrange** | Lining up and spacing out the selected controls, the drawing order, **Group**, **Ungroup**, **Lock**, **Repeat** and **Snap to grid** |
+| **Layout** | **Theme**, **Pages**, **Add page**, **Page size**, **Background**, **Behavior**, **Tab order**, **Accessibility check**, and zooming the page |
+| **Devices** | **Devices**, which picks the MIDI devices the layout sends to, and **MIDI remote control** |
+| **Tools** | **Try** |
+| **Window** | **Command palette** and **Library** |
+| **Help** | **Online help** and **About** |
+
+The **command palette** finds a command by name. Press Ctrl+Shift+P, or select **Window** > **Command palette**, type part of the command's name, and press Enter.
+
 ## Starting a new layout
 
 **New layout** asks for three things:
@@ -148,6 +165,15 @@ Type in **Search controls** to narrow the list. To add a control without the mou
 | Esc | Put away the control you picked in **Add** |
 | Ctrl+Enter | Switch between **Edit** and **Try** |
 | Ctrl+S | Save now |
+| F5 | Save, and run the layout in its own window |
+| Ctrl+G, Ctrl+Shift+G | Group, ungroup |
+| Ctrl+], Ctrl+[ | Bring forward, send backward |
+| Ctrl+Shift+], Ctrl+Shift+[ | Bring to front, send to back |
+| Ctrl+=, Ctrl+-, Ctrl+0 | Zoom in, zoom out, zoom to fit |
+| Ctrl+Shift+P | Open the command palette |
+| F1 | Open this page |
+
+While you're typing in a box, Delete, Ctrl+C and the other editing keys work on the text, not on the controls on the page.
 
 ## What a control sends
 

@@ -7121,4 +7121,440 @@
   <data name="HighResolutionSaveFailed" xml:space="preserve">
     <value>The choice couldn't be saved. Your previous choice is still in use.</value>
   </data>
+  <!-- Commands: the menu bar, the keys and the command palette (GlassCommands.cpp). -->
+  <data name="CommandNameSaveLayout" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="CommandDescriptionSaveLayout" xml:space="preserve">
+    <value>Saves the layout now, without waiting for the automatic save.</value>
+  </data>
+  <data name="CommandNameSaveAndRun" xml:space="preserve">
+    <value>Save and run</value>
+  </data>
+  <data name="CommandDescriptionSaveAndRun" xml:space="preserve">
+    <value>Saves the layout and opens it in a window you can play.</value>
+  </data>
+  <data name="CommandNameSyncToDevice" xml:space="preserve">
+    <value>Sync to device</value>
+  </data>
+  <data name="CommandDescriptionSyncToDevice" xml:space="preserve">
+    <value>Sends the layout to another PC running Windows MIDI Glass.</value>
+  </data>
+  <data name="CommandNameRenameLayout" xml:space="preserve">
+    <value>Rename layout</value>
+  </data>
+  <data name="CommandDescriptionRenameLayout" xml:space="preserve">
+    <value>Changes the layout's name and description.</value>
+  </data>
+  <data name="CommandNameLayoutDetails" xml:space="preserve">
+    <value>Layout details</value>
+  </data>
+  <data name="CommandDescriptionLayoutDetails" xml:space="preserve">
+    <value>Opens the layout settings at its name, author and other details.</value>
+  </data>
+  <data name="CommandNameCloseWindow" xml:space="preserve">
+    <value>Close window</value>
+  </data>
+  <data name="CommandDescriptionCloseWindow" xml:space="preserve">
+    <value>Closes this editor window. The layout is saved first.</value>
+  </data>
+  <data name="CommandNameUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="CommandDescriptionUndo" xml:space="preserve">
+    <value>Takes back the last change.</value>
+  </data>
+  <data name="CommandNameRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="CommandDescriptionRedo" xml:space="preserve">
+    <value>Puts back the change you last took back.</value>
+  </data>
+  <data name="CommandNameCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="CommandDescriptionCut" xml:space="preserve">
+    <value>Copies the selected controls and removes them from the page.</value>
+  </data>
+  <data name="CommandNameCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CommandDescriptionCopy" xml:space="preserve">
+    <value>Copies the selected controls.</value>
+  </data>
+  <data name="CommandNamePaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="CommandDescriptionPaste" xml:space="preserve">
+    <value>Adds the copied controls to the page.</value>
+  </data>
+  <data name="CommandNameDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="CommandDescriptionDuplicate" xml:space="preserve">
+    <value>Makes a copy of the selected controls on the same page.</value>
+  </data>
+  <data name="CommandNameDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="CommandDescriptionDelete" xml:space="preserve">
+    <value>Removes the selected controls from the page.</value>
+  </data>
+  <data name="CommandNameRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="CommandDescriptionRename" xml:space="preserve">
+    <value>Puts the cursor in the selected control's or group's name.</value>
+  </data>
+  <data name="CommandNameSelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="CommandDescriptionSelectAll" xml:space="preserve">
+    <value>Selects every control on the page.</value>
+  </data>
+  <data name="CommandNameAlignLeft" xml:space="preserve">
+    <value>Align left edges</value>
+  </data>
+  <data name="CommandDescriptionAlignLeft" xml:space="preserve">
+    <value>Lines up the selected controls on their left edges.</value>
+  </data>
+  <data name="CommandNameAlignCenter" xml:space="preserve">
+    <value>Align centers</value>
+  </data>
+  <data name="CommandDescriptionAlignCenter" xml:space="preserve">
+    <value>Lines up the selected controls on their centers, left to right.</value>
+  </data>
+  <data name="CommandNameAlignRight" xml:space="preserve">
+    <value>Align right edges</value>
+  </data>
+  <data name="CommandDescriptionAlignRight" xml:space="preserve">
+    <value>Lines up the selected controls on their right edges.</value>
+  </data>
+  <data name="CommandNameAlignTop" xml:space="preserve">
+    <value>Align top edges</value>
+  </data>
+  <data name="CommandDescriptionAlignTop" xml:space="preserve">
+    <value>Lines up the selected controls on their top edges.</value>
+  </data>
+  <data name="CommandNameAlignMiddle" xml:space="preserve">
+    <value>Align middles</value>
+  </data>
+  <data name="CommandDescriptionAlignMiddle" xml:space="preserve">
+    <value>Lines up the selected controls on their middles, top to bottom.</value>
+  </data>
+  <data name="CommandNameAlignBottom" xml:space="preserve">
+    <value>Align bottom edges</value>
+  </data>
+  <data name="CommandDescriptionAlignBottom" xml:space="preserve">
+    <value>Lines up the selected controls on their bottom edges.</value>
+  </data>
+  <data name="CommandNameDistributeHorizontally" xml:space="preserve">
+    <value>Space evenly across</value>
+  </data>
+  <data name="CommandDescriptionDistributeHorizontally" xml:space="preserve">
+    <value>Puts the same space between the selected controls, left to right.</value>
+  </data>
+  <data name="CommandNameDistributeVertically" xml:space="preserve">
+    <value>Space evenly down</value>
+  </data>
+  <data name="CommandDescriptionDistributeVertically" xml:space="preserve">
+    <value>Puts the same space between the selected controls, top to bottom.</value>
+  </data>
+  <data name="CommandNameBringToFront" xml:space="preserve">
+    <value>Bring to front</value>
+  </data>
+  <data name="CommandDescriptionBringToFront" xml:space="preserve">
+    <value>Draws the selected controls on top of every other control.</value>
+  </data>
+  <data name="CommandNameBringForward" xml:space="preserve">
+    <value>Bring forward</value>
+  </data>
+  <data name="CommandDescriptionBringForward" xml:space="preserve">
+    <value>Draws the selected controls one step closer to the top.</value>
+  </data>
+  <data name="CommandNameSendBackward" xml:space="preserve">
+    <value>Send backward</value>
+  </data>
+  <data name="CommandDescriptionSendBackward" xml:space="preserve">
+    <value>Draws the selected controls one step further back.</value>
+  </data>
+  <data name="CommandNameSendToBack" xml:space="preserve">
+    <value>Send to back</value>
+  </data>
+  <data name="CommandDescriptionSendToBack" xml:space="preserve">
+    <value>Draws the selected controls behind every other control.</value>
+  </data>
+  <data name="CommandNameGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="CommandDescriptionGroup" xml:space="preserve">
+    <value>Joins the selected controls so they move and select together.</value>
+  </data>
+  <data name="CommandNameUngroup" xml:space="preserve">
+    <value>Ungroup</value>
+  </data>
+  <data name="CommandDescriptionUngroup" xml:space="preserve">
+    <value>Splits the selected group back into separate controls.</value>
+  </data>
+  <data name="CommandNameLock" xml:space="preserve">
+    <value>Lock</value>
+  </data>
+  <data name="CommandDescriptionLock" xml:space="preserve">
+    <value>Stops the selected controls from being moved or resized by mistake.</value>
+  </data>
+  <data name="CommandNameRepeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="CommandDescriptionRepeat" xml:space="preserve">
+    <value>Makes rows and columns of copies of the selected controls.</value>
+  </data>
+  <data name="CommandNameSnapToGrid" xml:space="preserve">
+    <value>Snap to grid</value>
+  </data>
+  <data name="CommandDescriptionSnapToGrid" xml:space="preserve">
+    <value>Lines controls up with the grid as you move and resize them.</value>
+  </data>
+  <data name="CommandNameTheme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="CommandDescriptionTheme" xml:space="preserve">
+    <value>Picks the layout's theme and how its controls look.</value>
+  </data>
+  <data name="CommandNamePages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="CommandDescriptionPages" xml:space="preserve">
+    <value>Adds, removes and orders the layout's pages.</value>
+  </data>
+  <data name="CommandNameAddPage" xml:space="preserve">
+    <value>Add page</value>
+  </data>
+  <data name="CommandDescriptionAddPage" xml:space="preserve">
+    <value>Adds a new page to the layout.</value>
+  </data>
+  <data name="CommandNamePageSize" xml:space="preserve">
+    <value>Page size</value>
+  </data>
+  <data name="CommandDescriptionPageSize" xml:space="preserve">
+    <value>Changes the size and shape of the pages.</value>
+  </data>
+  <data name="CommandNameBackground" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="CommandDescriptionBackground" xml:space="preserve">
+    <value>Picks a color or picture for behind the controls.</value>
+  </data>
+  <data name="CommandNameBehavior" xml:space="preserve">
+    <value>Behavior</value>
+  </data>
+  <data name="CommandDescriptionBehavior" xml:space="preserve">
+    <value>Changes how the layout acts when it's played.</value>
+  </data>
+  <data name="CommandNameTabOrder" xml:space="preserve">
+    <value>Tab order</value>
+  </data>
+  <data name="CommandDescriptionTabOrder" xml:space="preserve">
+    <value>Sets the order the Tab key moves through the controls.</value>
+  </data>
+  <data name="CommandNameAccessibilityCheck" xml:space="preserve">
+    <value>Accessibility check</value>
+  </data>
+  <data name="CommandDescriptionAccessibilityCheck" xml:space="preserve">
+    <value>Finds controls that are hard to use with a keyboard or a screen reader.</value>
+  </data>
+  <data name="CommandNameZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="CommandDescriptionZoomIn" xml:space="preserve">
+    <value>Makes the page bigger on screen.</value>
+  </data>
+  <data name="CommandNameZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="CommandDescriptionZoomOut" xml:space="preserve">
+    <value>Makes the page smaller on screen.</value>
+  </data>
+  <data name="CommandNameZoomToFit" xml:space="preserve">
+    <value>Zoom to fit</value>
+  </data>
+  <data name="CommandDescriptionZoomToFit" xml:space="preserve">
+    <value>Fits the whole page in the window.</value>
+  </data>
+  <data name="CommandNameDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="CommandDescriptionDevices" xml:space="preserve">
+    <value>Picks the MIDI devices the layout's controls send to.</value>
+  </data>
+  <data name="CommandNameRemoteControl" xml:space="preserve">
+    <value>MIDI remote control</value>
+  </data>
+  <data name="CommandDescriptionRemoteControl" xml:space="preserve">
+    <value>Sets up MIDI messages that change pages or controls from another device.</value>
+  </data>
+  <data name="CommandNameTry" xml:space="preserve">
+    <value>Try</value>
+  </data>
+  <data name="CommandDescriptionTry" xml:space="preserve">
+    <value>Plays the layout right here in the editor, so you can try your changes.</value>
+  </data>
+  <data name="CommandNameCommandPalette" xml:space="preserve">
+    <value>Command palette</value>
+  </data>
+  <data name="CommandDescriptionCommandPalette" xml:space="preserve">
+    <value>Finds a command by typing part of its name.</value>
+  </data>
+  <data name="CommandNameLibrary" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="CommandDescriptionLibrary" xml:space="preserve">
+    <value>Goes to the library of layouts.</value>
+  </data>
+  <data name="CommandNameOnlineHelp" xml:space="preserve">
+    <value>Online help</value>
+  </data>
+  <data name="CommandDescriptionOnlineHelp" xml:space="preserve">
+    <value>Opens the Windows MIDI Glass help on the web.</value>
+  </data>
+  <data name="CommandNameAbout" xml:space="preserve">
+    <value>About Windows MIDI Glass</value>
+  </data>
+  <data name="CommandDescriptionAbout" xml:space="preserve">
+    <value>Shows the version of the app and who made it.</value>
+  </data>
+  <data name="CommandGroupFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MenuBarFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MenuBarFileAccessKey" xml:space="preserve">
+    <value>F</value>
+    <comment>The access key for the File menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="MenuBarEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="MenuBarEditAccessKey" xml:space="preserve">
+    <value>E</value>
+    <comment>The access key for the Edit menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupArrange" xml:space="preserve">
+    <value>Arrange</value>
+  </data>
+  <data name="MenuBarArrange" xml:space="preserve">
+    <value>Arrange</value>
+  </data>
+  <data name="MenuBarArrangeAccessKey" xml:space="preserve">
+    <value>A</value>
+    <comment>The access key for the Arrange menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupLayout" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="MenuBarLayout" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="MenuBarLayoutAccessKey" xml:space="preserve">
+    <value>L</value>
+    <comment>The access key for the Layout menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="MenuBarDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="MenuBarDevicesAccessKey" xml:space="preserve">
+    <value>D</value>
+    <comment>The access key for the Devices menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="MenuBarTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="MenuBarToolsAccessKey" xml:space="preserve">
+    <value>T</value>
+    <comment>The access key for the Tools menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="MenuBarWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="MenuBarWindowAccessKey" xml:space="preserve">
+    <value>W</value>
+    <comment>The access key for the Window menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuBarHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuBarHelpAccessKey" xml:space="preserve">
+    <value>H</value>
+    <comment>The access key for the Help menu. One letter.</comment>
+  </data>
+  <data name="ShortcutAlternatives" xml:space="preserve">
+    <value>{0} or {1}</value>
+    <comment>Two keys that run the same command. {0} and {1} are keys such as Ctrl+Y.</comment>
+  </data>
+  <data name="CommandTipFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A button's tooltip. {0} is the command's name, {1} its keys.</comment>
+  </data>
+  <data name="CommandWhyNotNotReady" xml:space="preserve">
+    <value>The editor isn't ready yet.</value>
+  </data>
+  <data name="CommandWhyNotTryMode" xml:space="preserve">
+    <value>Turn off Try to change the layout.</value>
+  </data>
+  <data name="CommandWhyNotKeyboardOrder" xml:space="preserve">
+    <value>Finish setting the tab order first.</value>
+  </data>
+  <data name="CommandWhyNotNothingToUndo" xml:space="preserve">
+    <value>There's nothing to undo.</value>
+  </data>
+  <data name="CommandWhyNotNothingToRedo" xml:space="preserve">
+    <value>There's nothing to redo.</value>
+  </data>
+  <data name="CommandWhyNotNothingSelected" xml:space="preserve">
+    <value>Select a control on the page first.</value>
+  </data>
+  <data name="CommandWhyNotRenameOne" xml:space="preserve">
+    <value>Select one control or one group first.</value>
+  </data>
+  <data name="CommandWhyNotSelectTwo" xml:space="preserve">
+    <value>Select two or more controls first.</value>
+  </data>
+  <data name="CommandWhyNotSelectThree" xml:space="preserve">
+    <value>Select three or more controls first.</value>
+  </data>
+  <data name="CommandWhyNotNoGroup" xml:space="preserve">
+    <value>Select a group first.</value>
+  </data>
+  <data name="CommandPaletteTitle" xml:space="preserve">
+    <value>Command palette</value>
+  </data>
+  <data name="CommandPaletteUnavailable" xml:space="preserve">
+    <value>The command palette couldn't open.</value>
+  </data>
+  <data name="AboutTitle" xml:space="preserve">
+    <value>About Windows MIDI Glass</value>
+  </data>
+  <data name="AboutBody" xml:space="preserve">
+    <value>Part of Windows MIDI Services.
+
+Builds control surfaces of buttons, faders, knobs and pads that send MIDI.
+
+Copyright (c) Microsoft Corporation and Contributors.
+Licensed under the MIT license.</value>
+  </data>
 </root>

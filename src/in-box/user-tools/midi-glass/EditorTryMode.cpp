@@ -704,18 +704,6 @@ namespace winrt::midiglass::implementation
         }
     }
 
-    _Use_decl_annotations_
-    void EditorWindow::OnTryAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        args.Handled(true);
-
-        SetTryMode(!m_tryMode);
-    }
-
     // ---------------------------------------------------------------- sending
 
     _Use_decl_annotations_

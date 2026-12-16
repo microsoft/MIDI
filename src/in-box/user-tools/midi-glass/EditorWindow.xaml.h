@@ -18,6 +18,7 @@
 #include "SurfaceRenderer.h"
 #include "DeckBrush.h"
 #include "InputRouter.h"
+#include "GlassCommands.h"
 
 namespace midiglass::sharing
 {
@@ -128,22 +129,18 @@ namespace winrt::midiglass::implementation
 
         // ---- accelerators ----
 
-        void OnUndoAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnRedoAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnSaveAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnDuplicateAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnSelectAllAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnDeleteAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
         void OnEscapeAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnTryAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
 
-        void OnZOrderAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
+        // ---- commands (EditorWindowCommands.cpp, EditorWindowMenu.cpp, EditorWindowCommandPalette.cpp) ----
+
+        // Every key, menu item, toolbar button and palette entry runs a command from
+        // GlassCommands.cpp through here. False when it couldn't run.
+        bool RunCommand(_In_ std::wstring const& id, _In_ commandkit::Source source) noexcept;
+
+        void OnRootKeyDown(_In_ foundation::IInspectable const& sender, _In_ xaml::Input::KeyRoutedEventArgs const& args);
 
         // ---- the clipboard and the canvas menu (EditorClipboard.cpp) ----
 
-        void OnCutAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnCopyAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnPasteAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
         void OnCutClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnCopyClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnPasteClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -160,8 +157,6 @@ namespace winrt::midiglass::implementation
         void OnLockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGroupMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnUngroupMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnGroupAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnUngroupAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
         void ApplyGrouping(_In_ bool group);
 
         // A control or a whole group is renamed in the inspector heading. F2 and Rename in either
@@ -169,7 +164,6 @@ namespace winrt::midiglass::implementation
         bool CanRename();
         void BeginRename();
         void OnRenameMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnRenameAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
 
         // ---- palette and outline ----
 
@@ -447,7 +441,6 @@ namespace winrt::midiglass::implementation
 
         // Bracket and square bracket have no name in the virtual key enum, so they cannot be
         // written in markup and are attached here instead.
-        void AddZOrderAccelerators();
         void RebuildGrid();
         void UpdateOverlay();
 
@@ -944,6 +937,40 @@ namespace winrt::midiglass::implementation
         void UpdateMonitorEmptyText();
 
         midiapp::WindowChrome m_chrome{};
+
+        // ---- commands ----
+
+        void InitializeCommands() noexcept;
+        void ShutdownCommands() noexcept;
+        void InitializeMenuBar() noexcept;
+        ::midiglass::commands::CommandAction CommandActionFor(_In_ std::wstring const& id);
+        std::wstring CommandWhyNot(_In_ std::wstring const& id) noexcept;
+        bool CommandChecked(_In_ std::wstring const& id) noexcept;
+        winrt::hstring ShortcutText(_In_ std::wstring const& id) noexcept;
+        void RefreshCommandText() noexcept;
+        void ShowCommandPalette() noexcept;
+        void OpenLayoutSettingsAt(_In_ std::wstring const& pane);
+        std::wstring ArrangeCommandFor(_In_ std::wstring const& tag) const;
+        void ArrangeSelection(_In_ std::wstring const& tag);
+        void ToggleLock();
+        void ToggleSnap();
+        void SelectEverything();
+        void ZoomToFit();
+        void GoToLibrary();
+        void SaveAndRun();
+        void Undo();
+        void Redo();
+        winrt::fire_and_forget OpenOnlineHelpAsync();
+        winrt::fire_and_forget ShowAboutAsync();
+
+        commandkit::CommandRegistry m_commands{};
+        int m_commandOverridesToken{ 0 };
+        std::function<void()> m_refreshMenuBar{};
+        controls::MenuBar m_menuBar{ nullptr };
+        bool m_aboutOpen{ false };
+
+        // Set as the window closes, so nothing queued runs against a window that's gone.
+        bool m_closing{ false };
 
         std::wstring m_filePath{};
         glass::Theme m_theme{};

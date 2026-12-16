@@ -452,7 +452,7 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        StepZoom(1.25);
+        RunCommand(L"view.zoomIn", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -461,7 +461,7 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        StepZoom(0.8);
+        RunCommand(L"view.zoomOut", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -470,10 +470,7 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        m_zoomIsFit = true;
-
-        ApplyCanvasScale();
-        RebuildGrid();
+        RunCommand(L"view.zoomToFit", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_

@@ -18,6 +18,7 @@
 #include "LayoutStore.h"
 #include "OutputRouter.h"
 #include "ThemeStore.h"
+#include <AppResources.h>
 
 using namespace winrt::Microsoft::UI::Xaml;
 
@@ -274,6 +275,9 @@ namespace winrt::midiglass::implementation
 
         try
         {
+            // CommandKit and the command palette read their text from this app's resources.
+            commandkit::strings::UseAppResources();
+
             ::midiglass::AppSettings::Current().Load();
 
             // Files from the first builds end in ".json", which Explorer will not open with this
