@@ -27,4 +27,5 @@ public:
     TEST_METHOD(InspectionReadsTheOpenPatch);
     TEST_METHOD(McpToolsNameThePatchTheyActOn);
     TEST_METHOD(McpToolsListAndOpenPatches);
+    TEST_METHOD(McpToolsCreateAPatchThatDoesNotRoute);
 };

@@ -542,12 +542,13 @@ When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs n
 
 An MCP client can do much less than you can:
 
+- It can make a new, empty patch. A patch it makes doesn't route until you turn routing on.
 - It can list your patches, and open one. Each patch has an id, which the app uses to say which patch a command is for, so one AI app can work on several patches. The ids change each time Windows MIDI Patchbay starts.
 - A patch's commands only run while its window is open. A minimized window counts as open.
 - It can read a summary of the patch: its name, how many endpoints, steps and links it has, and whether it's routing.
 - It can only make changes you can undo: **Undo**, **Redo**, **Duplicate**, **Auto arrange** and **Wait for send complete**.
 - **Assistance** > **MCP commands** has a switch for each command an MCP client may run. At first it can read the patch summary and make the changes above, but not move the view. Turn a switch off to stop it running that command, or turn on a view command such as **Zoom to fit** to let it.
-- It can't create or delete patches, turn routing on or off, change your settings, or read or write files.
+- It can't delete patches, turn routing on or off, change your settings, or read or write files.
 - It can't make a change while you're typing in a box or a dialog box is open in that patch window. It's told why, and it can try again.
 
 If the patch is routing, a change it makes, including **Undo**, changes the routes right away, the same as when you make it yourself.

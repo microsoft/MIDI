@@ -290,6 +290,15 @@ namespace
                 open = open || id == L"patch-1";
                 return true;
             };
+        app.Create = [](std::wstring const& name) -> std::optional<PatchListing>
+            {
+                if (name == L"Full")
+                {
+                    return std::nullopt;
+                }
+
+                return PatchListing{ L"patch-3", name.empty() ? L"New patch" : name, false, false };
+            };
         app.Find = [&window, &open](std::wstring const& id) -> std::optional<McpPatchWindow>
             {
                 if (id != L"patch-1" || !open)
@@ -401,4 +410,30 @@ void PatchbayAutomationTests::McpToolsListAndOpenPatches()
     run = Request(tools, OpenPatchCommandId, { { PatchIdParam, L"patch-9" } });
     VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
     VERIFY_ARE_EQUAL(std::wstring{ L"McpPatchNotFound" }, run->Error().message);
+}
+
+void PatchbayAutomationTests::McpToolsCreateAPatchThatDoesNotRoute()
+{
+    FakeWindow window;
+    std::vector<std::wstring> opened;
+    bool open{ false };
+    commandkit::CommandRegistry tools;
+    VERIFY_IS_TRUE(RegisterMcpTools(tools, MakeApp(window, opened, open)).empty());
+
+    auto run = Request(tools, CreatePatchCommandId, { { PatchNameParam, L"Drum split" } });
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    auto const& made = run->Steps().front().result;
+    VERIFY_ARE_EQUAL(std::wstring{ L"patch-3" }, made.Field(L"patchId").AsText());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Drum split" }, made.Field(L"name").AsText());
+    VERIFY_IS_FALSE(made.Field(L"routing").AsBool());
+
+    // The name is optional.
+    run = Request(tools, CreatePatchCommandId, {});
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_ARE_EQUAL(std::wstring{ L"New patch" }, run->Steps().front().result.Field(L"name").AsText());
+
+    run = Request(tools, CreatePatchCommandId, { { PatchNameParam, std::wstring(MaximumMcpPatchName + 1, L'x') } });
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpPatchNameTooLong" }, run->Error().message);
+    run = Request(tools, CreatePatchCommandId, { { PatchNameParam, L"Full" } });
+    VERIFY_ARE_EQUAL(std::wstring{ L"McpPatchNotCreated" }, run->Error().message);
 }

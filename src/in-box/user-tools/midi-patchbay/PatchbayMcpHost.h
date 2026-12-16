@@ -47,6 +47,9 @@ namespace midipatchbay
             // Opens a patch's window, or brings it forward. False when there's no such patch.
             std::function<bool(std::wstring const& patchId)> openPatch;
 
+            // Makes a new patch that doesn't route, for patches.create.
+            std::function<std::optional<automation::PatchListing>(std::wstring const& name)> createPatch;
+
             // The open window on a patch, or null when none is open or it's closing.
             std::function<EditorPtr(std::wstring const& patchId)> findEditor;
 

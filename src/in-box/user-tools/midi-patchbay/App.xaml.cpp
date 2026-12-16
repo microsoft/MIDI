@@ -119,6 +119,18 @@ namespace winrt::midipatchbay::implementation
                     return EditorForPatch(patchKey) != nullptr;
                 };
 
+            callbacks.createPatch = [](std::wstring const& name) -> std::optional<::midipatchbay::automation::PatchListing>
+                {
+                    auto const* patch = ::midipatchbay::PatchLibrary::Current().Create(name, false);
+
+                    if (patch == nullptr)
+                    {
+                        return std::nullopt;
+                    }
+
+                    return ::midipatchbay::automation::PatchListing{ patch->SessionKey, patch->Name, false, false };
+                };
+
             callbacks.findEditor = [](std::wstring const& patchKey) { return EditorForPatch(patchKey); };
 
             // Over the patch window used last, or the library when no patch is open. Either is

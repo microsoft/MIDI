@@ -7153,6 +7153,22 @@
   <data name="CommandDescriptionOpenPatch" xml:space="preserve">
     <value>Opens the patch&apos;s window, or brings it forward if it&apos;s already open. A patch&apos;s commands only run while its window is open.</value>
   </data>
+  <data name="CommandNameCreatePatch" xml:space="preserve">
+    <value>Create patch</value>
+    <comment>A command for MCP clients: makes a new, empty patch that doesn&apos;t route.</comment>
+  </data>
+  <data name="CommandDescriptionCreatePatch" xml:space="preserve">
+    <value>Makes a new, empty patch and returns its id. It doesn&apos;t route until you turn routing on in Windows MIDI Patchbay. Open it with Open patch to work on it.</value>
+  </data>
+  <data name="McpPatchNamePrompt" xml:space="preserve">
+    <value>What to call the new patch</value>
+  </data>
+  <data name="McpPatchNameTooLong" xml:space="preserve">
+    <value>That name is too long. Use 256 characters or fewer.</value>
+  </data>
+  <data name="McpPatchNotCreated" xml:space="preserve">
+    <value>The patch couldn&apos;t be made. The Library may already have as many patches as it can hold.</value>
+  </data>
   <data name="McpPatchIdPrompt" xml:space="preserve">
     <value>Which patch, by the id List patches gives</value>
   </data>

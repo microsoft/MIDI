@@ -31,6 +31,11 @@ namespace midipatchbay::automation
 {
     inline constexpr wchar_t ListPatchesCommandId[]{ L"patches.list" };
     inline constexpr wchar_t OpenPatchCommandId[]{ L"patches.open" };
+    inline constexpr wchar_t CreatePatchCommandId[]{ L"patches.create" };
+
+    // patches.create's optional name. The longest one it takes.
+    inline constexpr wchar_t PatchNameParam[]{ L"Name" };
+    inline constexpr size_t MaximumMcpPatchName = 256;
 
     // The argument every patch command takes, and patches.open too.
     inline constexpr wchar_t PatchIdParam[]{ L"PatchId" };
@@ -69,6 +74,10 @@ namespace midipatchbay::automation
         // Opens the patch's window, or brings it forward. False when there's no such patch.
         std::function<bool(std::wstring const& id)> Open{};
 
+        // Makes a new, empty patch that doesn't route, named as close to name as is free. Empty
+        // name: the usual new patch name. Nothing when the Library can't take another patch.
+        std::function<std::optional<PatchListing>(std::wstring const& name)> Create{};
+
         // The patch's window, when one is open and isn't closing.
         std::function<std::optional<McpPatchWindow>(std::wstring const& id)> Find{};
 
@@ -76,8 +85,9 @@ namespace midipatchbay::automation
         TextLookup Text{};
     };
 
-    // Registers patches.list, patches.open, and one patch command for each command in
-    // PermissionCommands. Returns the ids that couldn't be registered.
+    // Registers patches.list, patches.open, patches.create, and one patch command for each command
+    // in PermissionCommands. Making a patch that doesn't route is harmless, so it comes with
+    // letting the client in; it has no switch in Settings. Returns the ids that couldn't be registered.
     std::vector<std::wstring> RegisterMcpTools(
         _Inout_ commandkit::CommandRegistry& registry,
         _In_ McpApp app);

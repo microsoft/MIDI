@@ -164,6 +164,12 @@ namespace midipatchbay
                     return self != nullptr && self->m_callbacks.openPatch && self->m_callbacks.openPatch(patchId);
                 };
 
+            app.Create = [weak](std::wstring const& name) -> std::optional<automation::PatchListing>
+                {
+                    auto const self = weak.lock();
+                    return self != nullptr && self->m_callbacks.createPatch ? self->m_callbacks.createPatch(name) : std::nullopt;
+                };
+
             app.Find = [weak](std::wstring const& patchId) -> std::optional<automation::McpPatchWindow>
                 {
                     auto const self = weak.lock();

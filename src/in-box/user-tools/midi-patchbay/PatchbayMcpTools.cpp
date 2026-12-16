@@ -130,12 +130,35 @@ namespace midipatchbay::automation
 
             co_return commandkit::Record{ { L"patchId", patchId } };
         }
+
+        commandkit::Task CreatePatch(_Inout_ commandkit::Context& context, McpApp app)
+        {
+            auto const name = context.Given(PatchNameParam) ? context.Arg(PatchNameParam).AsText() : std::wstring{};
+
+            if (name.size() > MaximumMcpPatchName)
+            {
+                context.Fail(app.Text(L"McpPatchNameTooLong"));
+            }
+
+            auto const patch = app.Create(name);
+
+            if (!patch.has_value())
+            {
+                context.Fail(app.Text(L"McpPatchNotCreated"));
+            }
+
+            co_return commandkit::Record{
+                { L"patchId", patch->Id },
+                { L"name", patch->Name },
+                { L"open", patch->Open },
+                { L"routing", patch->Routing } };
+        }
     }
 
     _Use_decl_annotations_
     std::vector<std::wstring> RegisterMcpTools(commandkit::CommandRegistry& registry, McpApp app)
     {
-        if (!app.List || !app.Open || !app.Find || !app.Permitted || !app.Text)
+        if (!app.List || !app.Open || !app.Create || !app.Find || !app.Permitted || !app.Text)
         {
             throw std::invalid_argument("The MCP tools need every app callback.");
         }
@@ -171,6 +194,28 @@ namespace midipatchbay::automation
             if (!registry.Register(std::move(info), [app](commandkit::Context& context) { return OpenPatch(context, app); }))
             {
                 failed.push_back(OpenPatchCommandId);
+            }
+        }
+
+        {
+            commandkit::ParamInfo name{};
+            name.name = PatchNameParam;
+            name.prompt = text(L"McpPatchNamePrompt");
+            name.kind = commandkit::ParamKind::Text;
+            name.optional = true;
+
+            commandkit::CommandInfo info{};
+            info.id = CreatePatchCommandId;
+            info.name = text(L"CommandNameCreatePatch");
+            info.group = text(L"CommandGroupPatch");
+            info.description = text(L"CommandDescriptionCreatePatch");
+            info.lineName = L"CreatePatch";
+            info.params.push_back(std::move(name));
+            info.recordable = false;
+
+            if (!registry.Register(std::move(info), [app](commandkit::Context& context) { return CreatePatch(context, app); }))
+            {
+                failed.push_back(CreatePatchCommandId);
             }
         }
 
@@ -234,7 +279,7 @@ namespace midipatchbay::automation
                     return text(L"CommandRequestNever");
                 }
 
-                if (info.id == ListPatchesCommandId || info.id == OpenPatchCommandId)
+                if (info.id == ListPatchesCommandId || info.id == OpenPatchCommandId || info.id == CreatePatchCommandId)
                 {
                     return std::wstring{};
                 }
