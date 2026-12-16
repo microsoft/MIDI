@@ -27,6 +27,8 @@ public:
     TEST_METHOD(ExtraCatalogStopsAtAListInsideAListItem);
     TEST_METHOD(ExtraCatalogCannotReplaceBuiltInEntries);
     TEST_METHOD(ExtraCatalogAddsAMessage);
+    TEST_METHOD(ExtraCatalogAddsAListThatRunsToTheEnd);
+    TEST_METHOD(ExtraCatalogChecksProfileRequestsAndEndLists);
 
     // ---- reading messages ----
     TEST_METHOD(DecodesDiscoveryReplyWithPositions);
@@ -34,6 +36,8 @@ public:
     TEST_METHOD(DecodesPropertyExchangeReply);
     TEST_METHOD(DecodesProfileInquiryReplyLists);
     TEST_METHOD(DecodesDrumNoteMapProfileDetails);
+    TEST_METHOD(DecodesPianoProfileDetails);
+    TEST_METHOD(DecodesPianoVelocityCurves);
     TEST_METHOD(DescribesNakStatusAndRange);
     TEST_METHOD(ReportsLengthThatRunsPastTheEnd);
     TEST_METHOD(UnknownMessageKeepsItsBytes);
@@ -44,6 +48,7 @@ public:
     TEST_METHOD(EveryRequestRoundTripsWithDefaults);
     TEST_METHOD(EncoderFillsInLengthsAndCounts);
     TEST_METHOD(EncoderReportsBadValues);
+    TEST_METHOD(PianoRequestsBuildTheBytesTheSpecShows);
 
     // ---- SysEx7 packets ----
     TEST_METHOD(AssemblerJoinsPackets);
@@ -58,6 +63,7 @@ public:
     TEST_METHOD(ConversationCollectsBroadcastReplies);
     TEST_METHOD(ConversationTimesOutUnansweredRequests);
     TEST_METHOD(ConversationGuessesForOldNak);
+    TEST_METHOD(ConversationPairsProfileSpecificDataWithItself);
 
     // ---- Property Exchange bodies ----
     TEST_METHOD(Mcoded7RoundTrips);

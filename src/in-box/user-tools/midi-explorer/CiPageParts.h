@@ -17,6 +17,10 @@ namespace midiexplorer
     // The Tag of the "Custom message" request, which has no catalog entry.
     inline constexpr wchar_t CustomMessageId[] = L"*custom";
 
+    // The Tag of a request a profile's specification gives starts with this, then the profile's
+    // bank and number in hex and the request's id: "profile:20:00:details".
+    inline constexpr wchar_t ProfileRequestKeyPrefix[] = L"profile:";
+
     std::wstring LoadResourceText(_In_ uint16_t resourceId) noexcept;
     std::wstring Utf8ToWide(_In_ std::string_view text);
     std::string WideToUtf8(_In_ std::wstring_view text);

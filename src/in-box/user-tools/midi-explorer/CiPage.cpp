@@ -143,7 +143,14 @@ namespace midiexplorer
                         m_controls.ConversationList.SelectedIndex(-1);
                         m_suppressSelection = false;
 
-                        ShowForm(id == CustomMessageId ? nullptr : m_catalog.FindMessage(std::wstring_view{ id }));
+                        if (std::wstring_view{ id }.starts_with(ProfileRequestKeyPrefix))
+                        {
+                            ShowProfileRequest(std::wstring_view{ id });
+                        }
+                        else
+                        {
+                            ShowForm(id == CustomMessageId ? nullptr : m_catalog.FindMessage(std::wstring_view{ id }));
+                        }
                     }
                 }
             });
@@ -434,6 +441,7 @@ namespace midiexplorer
                     device.ModelName = existing->ModelName;
                     device.HasResources = existing->HasResources;
                     device.Resources = existing->Resources;
+                    device.Profiles = existing->Profiles;
                     *existing = std::move(device);
                 }
                 else
@@ -442,6 +450,12 @@ namespace midiexplorer
                 }
 
                 RefreshDevices();
+                return;
+            }
+
+            if (id == L"ProfileInquiryReply" || id == L"ProfileAddedReport" || id == L"ProfileRemovedReport" || id == L"ProfileEnabledReport" || id == L"ProfileDisabledReport")
+            {
+                LearnProfiles(decoded);
                 return;
             }
 
@@ -690,6 +704,12 @@ namespace midiexplorer
                     }
 
                     items.Append(item);
+                }
+
+                // what a profile's specification asks for, such as the Piano Profile's details
+                if (section.Category == ci::MessageCategory::Profiles && expanded)
+                {
+                    AddProfileRequestItems(items, previousId, offered, selected);
                 }
             }
 

@@ -688,6 +688,388 @@
           "titleResource": "CiValue_DrumNote_88"
         }
       ]
+    },
+    "pianoRoles": {
+      "$comment": "M2-126-UM table 23, byte 1.",
+      "flags": true,
+      "mapList": [
+        {
+          "value": "0x01",
+          "title": "Sender",
+          "titleResource": "CiValue_PianoRole_Sender"
+        },
+        {
+          "value": "0x02",
+          "title": "Tone generator",
+          "titleResource": "CiValue_PianoRole_ToneGenerator"
+        },
+        {
+          "value": "0x04",
+          "title": "Reproducing unit",
+          "titleResource": "CiValue_PianoRole_ReproducingUnit"
+        }
+      ]
+    },
+    "pianoSizeMm": {
+      "mapList": [
+        {
+          "value": "0",
+          "title": "Not fixed",
+          "titleResource": "CiValue_PianoSize_NotFixed"
+        }
+      ]
+    },
+    "pianoDamperNote": {
+      "mapList": [
+        {
+          "value": "0",
+          "title": "Can be changed",
+          "titleResource": "CiValue_PianoDamperNote_Changeable"
+        }
+      ]
+    },
+    "pianoDelayMs": {
+      "mapList": [
+        {
+          "value": "0",
+          "title": "As fast as possible",
+          "titleResource": "CiValue_PianoDelay_AsFastAsPossible"
+        }
+      ]
+    },
+    "pianoCurveCommand": {
+      "$comment": "M2-126-UM section 9.2.1, Command Value.",
+      "mapList": [
+        {
+          "value": "0x00",
+          "title": "Set the velocity curve",
+          "titleResource": "CiValue_PianoCurveCommand_Set"
+        },
+        {
+          "value": "0x01",
+          "title": "Get the velocity curve",
+          "titleResource": "CiValue_PianoCurveCommand_Get"
+        },
+        {
+          "value": "0x02",
+          "title": "Velocity curve (declared, or the reply to a Get)",
+          "titleResource": "CiValue_PianoCurveCommand_Declare"
+        }
+      ]
+    },
+    "pianoCurvePoints": {
+      "$comment": "M2-126-UM table 20. 0x00 only means something in a Get. In a Get the number is the one the asker would like.",
+      "mapList": [
+        {
+          "value": "0x00",
+          "title": "No preferred number",
+          "titleResource": "CiValue_PianoCurvePoints_Any"
+        },
+        {
+          "value": "0x01",
+          "title": "9 points",
+          "titleResource": "CiValue_PianoCurvePoints_9"
+        },
+        {
+          "value": "0x02",
+          "title": "129 points",
+          "titleResource": "CiValue_PianoCurvePoints_129"
+        },
+        {
+          "value": "0x03",
+          "title": "1025 points",
+          "titleResource": "CiValue_PianoCurvePoints_1025"
+        }
+      ]
+    },
+    "pianoCurvePreset": {
+      "rangeFormat": "value",
+      "mapList": [
+        {
+          "value": "0",
+          "title": "The curve in use now",
+          "titleResource": "CiValue_PianoCurvePreset_Current"
+        },
+        {
+          "from": "1",
+          "to": "127",
+          "title": "Stored curve {0}",
+          "titleResource": "CiValue_PianoCurvePreset_Stored"
+        }
+      ]
+    },
+    "pianoFeatures": {
+      "$comment": "M2-126-UM table 23. A feature's number is its byte, counted from 0 at the start of the list, times 7, plus its bit. The same list names the features a device sends (bytes 2 to 10) and receives (bytes 14 to 22).",
+      "mapList": [
+        {
+          "value": "0",
+          "title": "Key velocity attribute on Note On",
+          "titleResource": "CiValue_PianoFeature_0"
+        },
+        {
+          "value": "1",
+          "title": "Note Off velocity",
+          "titleResource": "CiValue_PianoFeature_1"
+        },
+        {
+          "value": "2",
+          "title": "Sustain pedal with half pedal range (CC 64)",
+          "titleResource": "CiValue_PianoFeature_2"
+        },
+        {
+          "value": "3",
+          "title": "Sostenuto pedal (CC 66)",
+          "titleResource": "CiValue_PianoFeature_3"
+        },
+        {
+          "value": "4",
+          "title": "Una corda pedal (CC 67)",
+          "titleResource": "CiValue_PianoFeature_4"
+        },
+        {
+          "value": "5",
+          "title": "Una corda pedal is continuous (CC 67)",
+          "titleResource": "CiValue_PianoFeature_5"
+        },
+        {
+          "value": "6",
+          "title": "Volume (CC 7)",
+          "titleResource": "CiValue_PianoFeature_6"
+        },
+        {
+          "value": "7",
+          "title": "Expression (CC 11)",
+          "titleResource": "CiValue_PianoFeature_7"
+        },
+        {
+          "value": "8",
+          "title": "Release time (CC 72)",
+          "titleResource": "CiValue_PianoFeature_8"
+        },
+        {
+          "value": "9",
+          "title": "Brightness (CC 74)",
+          "titleResource": "CiValue_PianoFeature_9"
+        },
+        {
+          "value": "10",
+          "title": "All sound off (CC 120)",
+          "titleResource": "CiValue_PianoFeature_10"
+        },
+        {
+          "value": "11",
+          "title": "Reset all controllers (CC 121)",
+          "titleResource": "CiValue_PianoFeature_11"
+        },
+        {
+          "value": "12",
+          "title": "All notes off (CC 123)",
+          "titleResource": "CiValue_PianoFeature_12"
+        },
+        {
+          "value": "13",
+          "title": "Reserved",
+          "titleResource": "CiValue_PianoFeature_Reserved"
+        },
+        {
+          "value": "14",
+          "title": "Piano size (RC 0x41 0x00)",
+          "titleResource": "CiValue_PianoFeature_14"
+        },
+        {
+          "value": "15",
+          "title": "Piano type (RC 0x41 0x01)",
+          "titleResource": "CiValue_PianoFeature_15"
+        },
+        {
+          "value": "16",
+          "title": "Scale tuning (RC 0x41 0x02)",
+          "titleResource": "CiValue_PianoFeature_16"
+        },
+        {
+          "value": "17",
+          "title": "Scale tonic (RC 0x41 0x03)",
+          "titleResource": "CiValue_PianoFeature_17"
+        },
+        {
+          "value": "18",
+          "title": "Minimum velocity to render (RC 0x41 0x04)",
+          "titleResource": "CiValue_PianoFeature_18"
+        },
+        {
+          "value": "19",
+          "title": "Dynamic range (RC 0x41 0x05)",
+          "titleResource": "CiValue_PianoFeature_19"
+        },
+        {
+          "value": "20",
+          "title": "Reverb type (RC 0x41 0x06)",
+          "titleResource": "CiValue_PianoFeature_20"
+        },
+        {
+          "value": "21",
+          "title": "Lid position (RC 0x41 0x07)",
+          "titleResource": "CiValue_PianoFeature_21"
+        },
+        {
+          "value": "22",
+          "title": "Rendering delay (RC 0x41 0x08)",
+          "titleResource": "CiValue_PianoFeature_22"
+        },
+        {
+          "value": "23",
+          "title": "Sound generator selector (RC 0x41 0x09)",
+          "titleResource": "CiValue_PianoFeature_23"
+        },
+        {
+          "value": "24",
+          "title": "Highest note with a damper (RC 0x41 0x0A)",
+          "titleResource": "CiValue_PianoFeature_24"
+        },
+        {
+          "from": "25",
+          "to": "27",
+          "title": "Reserved",
+          "titleResource": "CiValue_PianoFeature_Reserved"
+        },
+        {
+          "value": "28",
+          "title": "Sordino or mute (RC 0x41 0x20)",
+          "titleResource": "CiValue_PianoFeature_28"
+        },
+        {
+          "value": "29",
+          "title": "Stretch tuning (RC 0x41 0x21)",
+          "titleResource": "CiValue_PianoFeature_29"
+        },
+        {
+          "value": "30",
+          "title": "Unison width (RC 0x41 0x22)",
+          "titleResource": "CiValue_PianoFeature_30"
+        },
+        {
+          "value": "31",
+          "title": "Sustain pedal noise (RC 0x41 0x23)",
+          "titleResource": "CiValue_PianoFeature_31"
+        },
+        {
+          "value": "32",
+          "title": "Damper noise (RC 0x41 0x24)",
+          "titleResource": "CiValue_PianoFeature_32"
+        },
+        {
+          "value": "33",
+          "title": "Hammer thump (RC 0x41 0x25)",
+          "titleResource": "CiValue_PianoFeature_33"
+        },
+        {
+          "value": "34",
+          "title": "Key release action noise (RC 0x41 0x26)",
+          "titleResource": "CiValue_PianoFeature_34"
+        },
+        {
+          "value": "35",
+          "title": "Key down action noise (RC 0x41 0x27)",
+          "titleResource": "CiValue_PianoFeature_35"
+        },
+        {
+          "value": "36",
+          "title": "Hammer hardness (RC 0x41 0x28)",
+          "titleResource": "CiValue_PianoFeature_36"
+        },
+        {
+          "value": "37",
+          "title": "Soundboard resonance (RC 0x41 0x29)",
+          "titleResource": "CiValue_PianoFeature_37"
+        },
+        {
+          "value": "38",
+          "title": "Sympathetic string resonance (RC 0x41 0x2A)",
+          "titleResource": "CiValue_PianoFeature_38"
+        },
+        {
+          "value": "39",
+          "title": "Velocity curve offset select (RC 0x41 0x2B)",
+          "titleResource": "CiValue_PianoFeature_39"
+        },
+        {
+          "value": "40",
+          "title": "Fixed velocity (RC 0x41 0x2C)",
+          "titleResource": "CiValue_PianoFeature_40"
+        },
+        {
+          "value": "41",
+          "title": "Reverb send level (RC 0x41 0x2D)",
+          "titleResource": "CiValue_PianoFeature_41"
+        },
+        {
+          "value": "42",
+          "title": "Per-note key position (RPNC 0x0D)",
+          "titleResource": "CiValue_PianoFeature_42"
+        },
+        {
+          "value": "43",
+          "title": "Per-note hammer position (RPNC 0x0E)",
+          "titleResource": "CiValue_PianoFeature_43"
+        },
+        {
+          "value": "44",
+          "title": "Per-note damper position (RPNC 0x0F)",
+          "titleResource": "CiValue_PianoFeature_44"
+        },
+        {
+          "from": "45",
+          "to": "48",
+          "title": "Reserved",
+          "titleResource": "CiValue_PianoFeature_Reserved"
+        },
+        {
+          "value": "49",
+          "title": "Piano description text (Flex Data 0x01 0x0D)",
+          "titleResource": "CiValue_PianoFeature_49"
+        },
+        {
+          "from": "50",
+          "to": "55",
+          "title": "Reserved",
+          "titleResource": "CiValue_PianoFeature_Reserved"
+        },
+        {
+          "value": "56",
+          "title": "Get the velocity curve, any number of points",
+          "titleResource": "CiValue_PianoFeature_56"
+        },
+        {
+          "value": "57",
+          "title": "Get the velocity curve with 9 points",
+          "titleResource": "CiValue_PianoFeature_57"
+        },
+        {
+          "value": "58",
+          "title": "Get the velocity curve with 129 points",
+          "titleResource": "CiValue_PianoFeature_58"
+        },
+        {
+          "value": "59",
+          "title": "Get the velocity curve with 1025 points",
+          "titleResource": "CiValue_PianoFeature_59"
+        },
+        {
+          "value": "60",
+          "title": "Set the velocity curve with 9 points",
+          "titleResource": "CiValue_PianoFeature_60"
+        },
+        {
+          "value": "61",
+          "title": "Set the velocity curve with 129 points",
+          "titleResource": "CiValue_PianoFeature_61"
+        },
+        {
+          "value": "62",
+          "title": "Set the velocity curve with 1025 points",
+          "titleResource": "CiValue_PianoFeature_62"
+        }
+      ]
     }
   },
   "messages": [
@@ -1065,6 +1447,10 @@
       ],
       "mayBroadcast": true,
       "request": true,
+      "answers": [
+        "ProfileSpecificData"
+      ],
+      "matchBy": "muidMessageAndDeviceId",
       "icon": "E8EC",
       "fields": [
         {
@@ -1090,7 +1476,8 @@
           "type": "bytes",
           "kind": "body",
           "lengthFrom": "dataLength",
-          "display": "hex"
+          "display": "hex",
+          "layoutFrom": "profileSpecificData"
         }
       ]
     },
@@ -2432,6 +2819,240 @@
       "title": "General MIDI 2",
       "titleResource": "CiProfile_Gm2",
       "spec": "M2-118-UM"
+    },
+    {
+      "bank": "0x20",
+      "number": "0x00",
+      "title": "Piano",
+      "titleResource": "CiProfile_Piano",
+      "spec": "M2-126-UM",
+      "details": [
+        {
+          "$comment": "M2-126-UM tables 21 to 23. The reply holds 31 bytes: byte 1 is what the device has, bytes 2 to 13 are what it sends, and bytes 14 to 31 are what it receives.",
+          "target": "0x40",
+          "fields": [
+            {
+              "id": "roles",
+              "title": "Parts it has",
+              "titleResource": "CiField_PianoRoles",
+              "type": "flags7",
+              "kind": "value",
+              "mapList": "pianoRoles",
+              "description": "Which parts of the Piano Profile this device has. A sender plays notes, a tone generator makes the piano sound, and a reproducing unit plays a real piano.",
+              "descriptionResource": "CiFieldDescription_Piano_roles"
+            },
+            {
+              "id": "senderFeatures",
+              "title": "Optional features it sends",
+              "titleResource": "CiField_PianoSenderFeatures",
+              "type": "bitmap",
+              "kind": "value",
+              "length": 9,
+              "description": "The optional Piano Profile messages this device can send. Only the ones it supports are listed.",
+              "descriptionResource": "CiFieldDescription_Piano_senderFeatures",
+              "item": {
+                "title": "Feature",
+                "titleResource": "CiField_PianoFeature",
+                "type": "uint7",
+                "kind": "value",
+                "mapList": "pianoFeatures"
+              }
+            },
+            {
+              "id": "senderSize",
+              "title": "Sender piano size",
+              "titleResource": "CiField_PianoSenderSize",
+              "type": "uint14",
+              "kind": "value",
+              "unit": "mm",
+              "mapList": "pianoSizeMm",
+              "description": "The size of the piano, in millimeters.",
+              "descriptionResource": "CiFieldDescription_Piano_size"
+            },
+            {
+              "id": "senderDamperNote",
+              "title": "Sender highest damper note",
+              "titleResource": "CiField_PianoSenderDamperNote",
+              "type": "uint7",
+              "kind": "value",
+              "mapList": "pianoDamperNote",
+              "description": "The highest note number that has a damper. A real piano has a fixed number. A device that can change it says so.",
+              "descriptionResource": "CiFieldDescription_Piano_damperNote"
+            },
+            {
+              "id": "receiverFeatures",
+              "title": "Optional features it receives",
+              "titleResource": "CiField_PianoReceiverFeatures",
+              "type": "bitmap",
+              "kind": "value",
+              "length": 9,
+              "description": "The optional Piano Profile messages this device can receive. Only the ones it supports are listed.",
+              "descriptionResource": "CiFieldDescription_Piano_receiverFeatures",
+              "item": {
+                "title": "Feature",
+                "titleResource": "CiField_PianoFeature",
+                "type": "uint7",
+                "kind": "value",
+                "mapList": "pianoFeatures"
+              }
+            },
+            {
+              "id": "receiverSize",
+              "title": "Receiver piano size",
+              "titleResource": "CiField_PianoReceiverSize",
+              "type": "uint14",
+              "kind": "value",
+              "unit": "mm",
+              "mapList": "pianoSizeMm",
+              "description": "The size of the piano, in millimeters.",
+              "descriptionResource": "CiFieldDescription_Piano_size"
+            },
+            {
+              "id": "receiverDamperNote",
+              "title": "Receiver highest damper note",
+              "titleResource": "CiField_PianoReceiverDamperNote",
+              "type": "uint7",
+              "kind": "value",
+              "mapList": "pianoDamperNote",
+              "description": "The highest note number that has a damper. A real piano has a fixed number. A device that can change it says so.",
+              "descriptionResource": "CiFieldDescription_Piano_damperNote"
+            },
+            {
+              "id": "lowestNote",
+              "title": "Lowest note it plays",
+              "titleResource": "CiField_PianoLowestNote",
+              "type": "uint7",
+              "kind": "value",
+              "description": "The lowest note number the device can play. An 88-key piano runs from note 21 to note 108.",
+              "descriptionResource": "CiFieldDescription_Piano_lowestNote"
+            },
+            {
+              "id": "highestNote",
+              "title": "Highest note it plays",
+              "titleResource": "CiField_PianoHighestNote",
+              "type": "uint7",
+              "kind": "value",
+              "description": "The highest note number the device can play. An 88-key piano runs from note 21 to note 108.",
+              "descriptionResource": "CiFieldDescription_Piano_highestNote"
+            },
+            {
+              "id": "minimumDelay",
+              "title": "Shortest rendering delay",
+              "titleResource": "CiField_PianoMinimumDelay",
+              "type": "uint14",
+              "kind": "value",
+              "unit": "ms",
+              "mapList": "pianoDelayMs",
+              "description": "The shortest time the device can take between getting a note and playing it.",
+              "descriptionResource": "CiFieldDescription_Piano_minimumDelay"
+            },
+            {
+              "id": "currentDelay",
+              "title": "Rendering delay now",
+              "titleResource": "CiField_PianoCurrentDelay",
+              "type": "uint14",
+              "kind": "value",
+              "unit": "ms",
+              "mapList": "pianoDelayMs",
+              "description": "The time the device takes now between getting a note and playing it.",
+              "descriptionResource": "CiFieldDescription_Piano_currentDelay"
+            }
+          ]
+        }
+      ],
+      "specificData": [
+        {
+          "id": "command",
+          "title": "Command",
+          "titleResource": "CiField_PianoCurveCommand",
+          "type": "uint7",
+          "kind": "value",
+          "mapList": "pianoCurveCommand",
+          "description": "What the message asks for, or what it says.",
+          "descriptionResource": "CiFieldDescription_PianoCurve_command"
+        },
+        {
+          "id": "pointCount",
+          "title": "Number of points",
+          "titleResource": "CiField_PianoCurvePointCount",
+          "type": "uint7",
+          "kind": "value",
+          "mapList": "pianoCurvePoints",
+          "description": "In a Get, the number of points the asker would like. Otherwise, the number of points in the curve.",
+          "descriptionResource": "CiFieldDescription_PianoCurve_pointCount"
+        },
+        {
+          "id": "preset",
+          "title": "Curve memory",
+          "titleResource": "CiField_PianoCurvePreset",
+          "type": "uint7",
+          "kind": "value",
+          "mapList": "pianoCurvePreset",
+          "description": "0 is the curve in use now. 1 to 127 are curves the device stores.",
+          "descriptionResource": "CiFieldDescription_PianoCurve_preset"
+        },
+        {
+          "id": "lowestNote",
+          "title": "Lowest note the curve covers",
+          "titleResource": "CiField_PianoCurveLowestNote",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "highestNote",
+          "title": "Highest note the curve covers",
+          "titleResource": "CiField_PianoCurveHighestNote",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "points",
+          "title": "Velocity curve points",
+          "titleResource": "CiField_PianoCurvePoints",
+          "type": "list",
+          "kind": "value",
+          "toEnd": true,
+          "description": "The velocity that comes out for each point. The first point is for a velocity coming in of 0x0000, the last is for 0xFFFF, and the rest are evenly spaced between them.",
+          "descriptionResource": "CiFieldDescription_PianoCurve_points",
+          "item": {
+            "title": "Point",
+            "titleResource": "CiField_PianoCurvePoint",
+            "type": "uint21",
+            "kind": "value",
+            "display": "hex"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "id": "details",
+          "message": "ProfileDetailsInquiry",
+          "title": "Piano profile details",
+          "titleResource": "CiProfileRequest_PianoDetails",
+          "description": "Asks which optional features of the Piano Profile the device has, along with its piano size, playable notes and rendering delay.",
+          "descriptionResource": "CiProfileRequestDescription_PianoDetails",
+          "icon": "E8FD",
+          "deviceId": 0,
+          "values": {
+            "profileId": "7E 20 00 01 01",
+            "target": "0x40"
+          }
+        },
+        {
+          "id": "velocityCurve",
+          "message": "ProfileSpecificData",
+          "title": "Piano velocity curve",
+          "titleResource": "CiProfileRequest_PianoVelocityCurve",
+          "description": "Asks the device for the velocity curve it uses now, for every note, with any number of points.",
+          "descriptionResource": "CiProfileRequestDescription_PianoVelocityCurve",
+          "icon": "E8EC",
+          "deviceId": 0,
+          "values": {
+            "profileId": "7E 20 00 01 01",
+            "data": "01 00 00 00 7F"
+          }
+        }
+      ]
     },
     {
       "bank": "0x20",

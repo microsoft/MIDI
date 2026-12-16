@@ -50,6 +50,7 @@ namespace midiapp::ci
         MessageRef,         // one byte naming a MIDI-CI message by its Sub-ID #2
         List,               // a count from another field, of one building block
         Bitmap,             // a fixed length, seven bits a byte, one bit per value from First up
+        UInt21,             // three bytes, seven bits each, lowest first
     };
 
     // What a field is about, which is how the app colors it.
@@ -135,9 +136,14 @@ namespace midiapp::ci
         // for Bitmap: the value bit 0 of the first byte stands for
         uint32_t First{ 0 };
 
+        // for List: as many items as fit, up to the end of the data the list is in, instead of a
+        // count from another field
+        bool ToEnd{ false };
+
         // for Bytes: read them with a layout the catalog gives elsewhere. "profileDetails" is the
-        // only one: the details layout of the profile in this message's profileId field, for the
-        // inquiry target in its target field.
+        // details layout of the profile in this message's profileId field, for the inquiry target
+        // in its target field. "profileSpecificData" is the layout that profile gives to its
+        // Profile Specific Data.
         std::wstring LayoutFrom{};
     };
 
@@ -240,6 +246,31 @@ namespace midiapp::ci
         std::vector<FieldDefinition> Fields{};
     };
 
+    // A request worth offering for one profile, already filled in: one of the catalog's messages,
+    // with the values the profile's specification gives it.
+    struct ProfileRequest
+    {
+        std::wstring Id{};
+
+        // the id of the message this sends
+        std::wstring Message{};
+
+        std::wstring Title{};
+        std::wstring TitleResource{};
+        std::wstring Description{};
+        std::wstring DescriptionResource{};
+
+        // a Segoe Fluent Icons code point in hex, such as "E8FD"
+        std::wstring Icon{};
+
+        // the Device ID to send to, such as 0 for channel 1; unset leaves it to the form
+        std::optional<uint8_t> DeviceId{};
+
+        // the text of each value by field id, in the forms a field's default may take, plus a
+        // byte list such as "7E 20 00 01 01" for a profile id
+        std::map<std::wstring, std::wstring> Values{};
+    };
+
     struct ProfileDefinition
     {
         uint8_t Bank{ 0 };
@@ -248,6 +279,11 @@ namespace midiapp::ci
         std::wstring TitleResource{};
         std::wstring Spec{};
         std::vector<ProfileDetailLayout> Details{};
+
+        // what the profile puts in the data of a Profile Specific Data message
+        std::vector<FieldDefinition> SpecificData{};
+
+        std::vector<ProfileRequest> Requests{};
         bool BuiltIn{ false };
 
         ProfileDetailLayout const* FindDetails(_In_ uint8_t target) const noexcept

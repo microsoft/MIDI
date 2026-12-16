@@ -144,6 +144,7 @@
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
     <ClInclude Include="ExplorerLink.h" />
     <ClInclude Include="CiPage.h" />
+    <ClInclude Include="CiPageForm.h" />
     <ClInclude Include="CiPageParts.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\app-components\midi-app-shared\SingleInstance.h" />
@@ -204,6 +205,7 @@
     <ClCompile Include="CiPageParts.cpp" />
     <ClCompile Include="CiPageInspector.cpp" />
     <ClCompile Include="CiPageForm.cpp" />
+    <ClCompile Include="CiPageProfile.cpp" />
     <ClCompile Include="CiPageExport.cpp" />
     <ClCompile Include="MainWindowExplorer.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiCatalog.cpp">

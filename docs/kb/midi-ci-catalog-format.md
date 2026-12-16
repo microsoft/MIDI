@@ -82,6 +82,7 @@ A field is one part of a message, in the order it's sent.
 | `length` | The number of bytes, for `bytes`, `text` and `bitmap`. |
 | `lengthFrom` | The `id` of an earlier field that holds the number of bytes. |
 | `countFrom` | The `id` of an earlier field that holds the number of items, for `list`. |
+| `toEnd` | For `list`: `true` if the items run to the end of the message, with no count. The item has to be a fixed size, such as 3 bytes. If the bytes left over are too few for a whole item, the app reports the extra bytes. Use `toEnd` or `countFrom`, not both. |
 | `lengthOf`, `countOf` | When the app builds a message, it fills this field with the length or count of the field named here. |
 | `sinceVersion` | The message format version that added this field. Older formats don't have it. |
 | `mapList` | What the values mean: the name of a value set, or a list right here. See [Value sets](#value-sets). |
@@ -90,7 +91,7 @@ A field is one part of a message, in the order it's sent.
 | `default` | The value a request form starts with. It can also be `"$app.muid"`, `"$device.muid"` or `"$session.nextRequestId"`, which the app fills in. |
 | `item` | For `list`: the field each item is. For `bitmap`: the number each set bit stands for, a `uint7`, `uint14` or `uint28` with its own `title` and `mapList`. |
 | `first` | For `bitmap`: the number that bit 0 of the first byte stands for. The default is 0. |
-| `layoutFrom` | For `bytes`: read the bytes with a layout from somewhere else in the catalog. Today the only one is `profileDetails`. See [Profiles](#profiles). |
+| `layoutFrom` | For `bytes`: read the bytes with a layout from somewhere else in the catalog. There are two: `profileDetails`, for the reply to a Profile Details Inquiry, and `profileSpecificData`, for Profile Specific Data. See [Profiles](#profiles). |
 
 A `bytes` or `text` field with no `length` and no `lengthFrom` takes the rest of the message.
 
@@ -98,6 +99,7 @@ A `bytes` or `text` field with no `length` and no `lengthFrom` takes the rest of
 |---|---|---|
 | `uint7` | 1 | A number from 0 to 127. |
 | `uint14` | 2 | Seven bits in each byte, lowest first. |
+| `uint21` | 3 | Seven bits in each byte, lowest first. |
 | `uint28` | 4 | Seven bits in each byte, lowest first. |
 | `muid` | 4 | A MUID, the number a MIDI-CI device uses in a conversation. |
 | `manufacturerId` | 3 | A SysEx manufacturer ID. The app shows the maker's name. |
@@ -147,7 +149,7 @@ Add `"flags": true` to a set for a `flags7` field. Each entry's `value` is then 
 | `chunked` | `true` if it can be split into chunks, like Property Exchange messages. |
 | `form` | `propertyExchange` to use the Property Exchange request form. Leave it out for a form built from the fields. |
 | `icon` | The icon shown beside a request in the list: a code from the Segoe Fluent Icons font, in hex, such as `"E721"`. Leave it out for the icon of the message's category. |
-| `answers` | The `id`s of the requests this message answers, or `"*"` for any. |
+| `answers` | The `id`s of the requests this message answers, or `"*"` for any. A message can name itself. Profile Specific Data does, because it goes both ways: when you send one it's a request, and the first one that comes back is the answer. One that arrives with nothing to answer shows as **Not asked for**. |
 | `matchBy` | How a reply is paired with its request: `muidAndMessage`, `muidAndRequestId`, `muidMessageAndDeviceId` or `muidAndOriginalMessage`. |
 | `followUps` | The `id`s of requests worth offering from this reply, already filled in. |
 | `fields` | Required. The fields after the header. |
@@ -219,6 +221,54 @@ This is how the built-in catalog reads the Default Drum Note Map profile (M2-125
 ```
 
 A manufacturer's own profile starts with the manufacturer's SysEx ID instead. The catalog can't name those yet, so the app shows its bytes.
+
+### Profile Specific Data and requests of its own
+
+A profile can say how to read its Profile Specific Data in the same way. Add `specificData`, a list of fields, and the app reads the `data` of that profile's Profile Specific Data messages with them. Every message of that kind for the profile is read with the same fields, so the list has to cover whatever the profile sends. The Piano Profile (M2-126-UM) uses it for its velocity curve: a command, the number of points, the memory the curve lives in, the lowest and highest note, then a list of points that runs to the end of the message. Each point is a `uint21`, three bytes with seven bits in each:
+
+```json
+{
+  "bank": "0x20",
+  "number": "0x00",
+  "title": "Piano",
+  "spec": "M2-126-UM",
+  "specificData": [
+    { "id": "command", "title": "Command", "type": "uint7", "mapList": "pianoCurveCommand" },
+    { "id": "pointCount", "title": "Number of points", "type": "uint7", "mapList": "pianoCurvePoints" },
+    { "id": "preset", "title": "Curve memory", "type": "uint7", "mapList": "pianoCurvePreset" },
+    { "id": "lowestNote", "title": "Lowest note the curve covers", "type": "uint7" },
+    { "id": "highestNote", "title": "Highest note the curve covers", "type": "uint7" },
+    { "id": "points", "title": "Velocity curve points", "type": "list", "toEnd": true,
+      "item": { "title": "Point", "type": "uint21", "display": "hex" } }
+  ]
+}
+```
+
+A profile can also add requests of its own to the **Send a request** list, under **Profiles**. Each entry in `requests` picks a message and fills it in, so one select sends the question the profile's specification asks:
+
+| Key | What it's for |
+|---|---|
+| `id` | Required. A name for the request. No other request in the same profile can use it. |
+| `message` | Required. The `id` of the message it sends. |
+| `title`, `description` | What the app shows in the list and above the form. |
+| `icon` | The icon beside the request, as for a message. |
+| `deviceId` | The Device ID the form starts with: `0` to `15` for channel 1 to 16, `126` for the group or `127` for the function block. |
+| `values` | The value each field starts with, by the field's `id`. Bytes are written in hex, such as `"7E 20 00 01 01"`. A key that isn't a field of the message is reported as a problem. |
+
+If the device already said it has the profile, in a reply to a Profile Inquiry or in a report, the form uses the profile ID and the Device ID the device gave, and prefers where the profile is turned on. Otherwise it starts with what the request says. This request asks a Piano Profile device for the velocity curve now in use, for every note, with any number of points:
+
+```json
+"requests": [
+  {
+    "id": "velocityCurve",
+    "message": "ProfileSpecificData",
+    "title": "Piano velocity curve",
+    "description": "Asks the device for the velocity curve it uses now, for every note, with any number of points.",
+    "deviceId": 0,
+    "values": { "profileId": "7E 20 00 01 01", "data": "01 00 00 00 7F" }
+  }
+]
+```
 
 ## Titles in other languages
 

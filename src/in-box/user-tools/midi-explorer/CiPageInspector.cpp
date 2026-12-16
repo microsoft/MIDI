@@ -496,7 +496,7 @@ namespace midiexplorer
     }
 
     _Use_decl_annotations_
-    controls::ListViewItem CiPage::MakeRequestItem(ci::MessageDefinition const& message, bool offered)
+    controls::ListViewItem CiPage::MakeRequestItem(ci::MessageDefinition const& message, bool offered, ci::ProfileRequest const* request, std::wstring_view key)
     {
         controls::Grid grid{};
         grid.ColumnSpacing(10);
@@ -511,13 +511,15 @@ namespace midiexplorer
         controls::FontIcon icon{};
         icon.FontSize(13);
         icon.Foreground(Brush(offered ? L"TextFillColorSecondaryBrush" : L"TextFillColorDisabledBrush"));
-        // the catalog names an icon; a message without one gets its category's
+        // the catalog names an icon; a message without one gets its category's. A profile's request
+        // can name its own.
+        auto const& iconText = request != nullptr && !request->Icon.empty() ? request->Icon : message.Icon;
         wchar_t glyph{ message.Category == ci::MessageCategory::PropertyExchange ? L'\uE8A5'
             : message.Category == ci::MessageCategory::Profiles ? L'\uE8F1'
             : message.Category == ci::MessageCategory::ProcessInquiry ? L'\uE9D9'
             : L'\uE946' };
 
-        if (uint32_t code{ 0 }; !message.Icon.empty() && ::swscanf_s(message.Icon.c_str(), L"%x", &code) == 1 && code >= 0xE000 && code <= 0xF8FF)
+        if (uint32_t code{ 0 }; !iconText.empty() && ::swscanf_s(iconText.c_str(), L"%x", &code) == 1 && code >= 0xE000 && code <= 0xF8FF)
         {
             glyph = static_cast<wchar_t>(code);
         }
@@ -525,7 +527,13 @@ namespace midiexplorer
         icon.Glyph(winrt::hstring{ &glyph, 1 });
         grid.Children().Append(icon);
 
-        auto const title = m_catalog.Title(message.Title, message.TitleResource);
+        auto title = request != nullptr ? m_catalog.Title(request->Title, request->TitleResource) : std::wstring{};
+
+        if (title.empty())
+        {
+            title = m_catalog.Title(message.Title, message.TitleResource);
+        }
+
         auto titleBlock = MakeLabel(winrt::hstring{ title }, 13, offered ? nullptr : L"TextFillColorTertiaryBrush");
         controls::Grid::SetColumn(titleBlock, 1);
         grid.Children().Append(titleBlock);
@@ -536,14 +544,21 @@ namespace midiexplorer
         grid.Children().Append(id);
 
         controls::ListViewItem item{};
-        item.Tag(winrt::box_value(winrt::hstring{ message.Id }));
+        item.Tag(winrt::box_value(winrt::hstring{ request != nullptr ? key : std::wstring_view{ message.Id } }));
         item.Content(grid);
         item.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
         item.Padding(xaml::ThicknessHelper::FromLengths(20, 0, 8, 0));
         item.MinHeight(30);
         xaml::Automation::AutomationProperties::SetName(item, winrt::hstring{ title });
 
-        if (auto const description = m_catalog.Title(message.Description, message.DescriptionResource); !description.empty())
+        auto description = request != nullptr ? m_catalog.Title(request->Description, request->DescriptionResource) : std::wstring{};
+
+        if (description.empty())
+        {
+            description = m_catalog.Title(message.Description, message.DescriptionResource);
+        }
+
+        if (!description.empty())
         {
             controls::ToolTipService::SetToolTip(item, winrt::box_value(winrt::hstring{ description }));
         }
@@ -1062,8 +1077,21 @@ namespace midiexplorer
                     }
                 });
 
+                // a list can run to a thousand items, a velocity curve for one, and each is a row of controls
+                constexpr size_t MaximumListRows{ 200 };
+                size_t listed{ 0 };
+
                 for (auto const& item : field.Items)
                 {
+                    if (listed++ == MaximumListRows)
+                    {
+                        auto const more = AddRow(grid);
+                        auto note = MakeLabel(res::FormatString(L"CiListMoreNotShownFormat", GroupedNumber(field.Items.size() - MaximumListRows)), 12, L"TextFillColorTertiaryBrush");
+                        note.Margin(xaml::ThicknessHelper::FromLengths((indent + 1) * 16.0, 4, 0, 4));
+                        AddCell(grid, note, more, 0, 3);
+                        break;
+                    }
+
                     addField(item, indent + 1);
                 }
             };

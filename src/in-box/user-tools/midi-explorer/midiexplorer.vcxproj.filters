@@ -82,6 +82,7 @@
     <ClCompile Include="CiPageParts.cpp" />
     <ClCompile Include="CiPageInspector.cpp" />
     <ClCompile Include="CiPageForm.cpp" />
+    <ClCompile Include="CiPageProfile.cpp" />
     <ClCompile Include="CiPageExport.cpp" />
     <ClCompile Include="MainWindowExplorer.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiCatalog.cpp" />
@@ -97,6 +98,7 @@
     <ClCompile Include="..\app-components\midi-app-shared\UmpDescriber.cpp" />
     <ClInclude Include="ExplorerLink.h" />
     <ClInclude Include="CiPage.h" />
+    <ClInclude Include="CiPageForm.h" />
     <ClInclude Include="CiPageParts.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiCatalog.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiFieldCodec.h" />

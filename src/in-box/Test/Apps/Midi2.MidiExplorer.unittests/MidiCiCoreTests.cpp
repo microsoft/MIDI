@@ -282,6 +282,47 @@ namespace
 
     uint8_t constexpr Mpe[5]{ 0x7E, 0x31, 0x00, 0x01, 0x01 };
     uint8_t constexpr Gm2SingleChannel[5]{ 0x7E, 0x20, 0x02, 0x01, 0x01 };
+    uint8_t constexpr PianoProfile[5]{ 0x7E, 0x20, 0x00, 0x01, 0x01 };
+
+    // A profile message the way a device would build it with the native library, for channel 1.
+    std::vector<uint8_t> ProfileData(native::MessageType type, uint8_t const (&profileId)[5], std::vector<uint8_t> const& data, uint8_t target = 0)
+    {
+        native::ProfileMessageFields fields{};
+        fields.Type = type;
+        fields.DeviceId = 0x00;
+        fields.SourceMuid = SoundModule;
+        fields.DestinationMuid = ThisApp;
+        std::copy(std::begin(profileId), std::end(profileId), fields.ProfileId);
+        fields.InquiryTarget = target;
+        fields.Data = data.data();
+        fields.DataByteCount = static_cast<uint32_t>(data.size());
+
+        std::vector<uint8_t> buffer(data.size() + 64);
+        buffer.resize(native::BuildProfileMessage(fields, buffer.data(), buffer.size()));
+        VERIFY_IS_FALSE(buffer.empty());
+        return buffer;
+    }
+
+    // M2-126-UM figure 12: a velocity curve point is 16 bits, sent in three bytes as 7, 7 and 2 bits, lowest first.
+    void AddCurvePoint(std::vector<uint8_t>& data, uint32_t velocity)
+    {
+        data.push_back(static_cast<uint8_t>(velocity & 0x7F));
+        data.push_back(static_cast<uint8_t>((velocity >> 7) & 0x7F));
+        data.push_back(static_cast<uint8_t>((velocity >> 14) & 0x03));
+    }
+
+    // A curve the device declares for notes 21 to 108, in the memory that holds the curve in use now.
+    std::vector<uint8_t> DeclaredCurve(uint8_t pointsCode, std::vector<uint32_t> const& velocities)
+    {
+        std::vector<uint8_t> data{ 0x02, pointsCode, 0x00, 21, 108 };
+
+        for (auto const velocity : velocities)
+        {
+            AddCurvePoint(data, velocity);
+        }
+
+        return data;
+    }
 }
 
 bool MidiCiCoreTests::ClassSetup()
@@ -393,6 +434,22 @@ void MidiCiCoreTests::BuiltInCatalogTitlesAllHaveResources()
         for (auto const& column : resource.Columns) check(column.Title, column.TitleResource);
     }
 
+    auto checkProfileFields = [&](std::vector<ci::FieldDefinition> const& fields)
+    {
+        checkFields(fields);
+
+        for (auto const& field : fields)
+        {
+            checkValues(catalog.ValuesFor(field));
+
+            if (field.Item)
+            {
+                check(field.Item->Title, field.Item->TitleResource);
+                checkValues(catalog.ValuesFor(*field.Item));
+            }
+        }
+    };
+
     for (auto const& profile : catalog.Profiles())
     {
         check(profile.Title, profile.TitleResource);
@@ -400,18 +457,15 @@ void MidiCiCoreTests::BuiltInCatalogTitlesAllHaveResources()
         for (auto const& details : profile.Details)
         {
             check(details.Title, details.TitleResource);
-            checkFields(details.Fields);
+            checkProfileFields(details.Fields);
+        }
 
-            for (auto const& field : details.Fields)
-            {
-                checkValues(catalog.ValuesFor(field));
+        checkProfileFields(profile.SpecificData);
 
-                if (field.Item)
-                {
-                    check(field.Item->Title, field.Item->TitleResource);
-                    checkValues(catalog.ValuesFor(*field.Item));
-                }
-            }
+        for (auto const& request : profile.Requests)
+        {
+            check(request.Title, request.TitleResource);
+            check(request.Description, request.DescriptionResource);
         }
     }
 
@@ -524,6 +578,132 @@ void MidiCiCoreTests::ExtraCatalogAddsAMessage()
     VerifyNoProblems(decoded);
     VerifyText(L"Hello", decoded.Find(L"text")->Text);
     VERIFY_ARE_EQUAL(15u, decoded.Find(L"text")->Offset);
+}
+
+void MidiCiCoreTests::ExtraCatalogAddsAListThatRunsToTheEnd()
+{
+    auto catalog = LoadBuiltIn();
+
+    std::wstring const extra =
+        L"{ \"catalogFormat\": 1, \"messages\": [ { \"id\": \"ContosoCurve\", \"subId2\": \"0x52\", \"category\": \"management\", \"title\": \"Curve\","
+        L"  \"fields\": [ { \"id\": \"base\", \"type\": \"uint21\" }, { \"id\": \"points\", \"type\": \"list\", \"toEnd\": true, \"item\": { \"type\": \"uint21\" } } ] } ] }";
+
+    VERIFY_IS_TRUE(catalog.Load(extra, L"contoso.midicatalog.json", false));
+    LogProblems(catalog);
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(catalog.Problems().size()));
+
+    ci::FieldValues values{};
+    values[L"base"] = Number(0x1FFFFF);
+
+    ci::FieldValue points{};
+    points.IsList = true;
+    points.Items.push_back(Number(1));
+    points.Items.push_back(Number(0x12345));
+    values[L"points"] = points;
+
+    // three bytes a number, the lowest seven bits first
+    auto const payload = Encode(catalog, L"ContosoCurve", values, ThisApp, SoundModule);
+    VERIFY_IS_TRUE(std::vector<uint8_t>(payload.begin() + ci::CommonHeaderByteCount, payload.end()) == Hex(L"7F 7F 7F 01 00 00 45 46 04"));
+
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+    VerifyNoProblems(decoded);
+    VERIFY_ARE_EQUAL(0x1FFFFFull, decoded.Number(L"base").value());
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(decoded.Find(L"points")->Items.size()));
+    VERIFY_ARE_EQUAL(0x12345ull, decoded.Find(L"points")->Items[1].Number);
+
+    // whole numbers only: a stray byte after the last one is reported, not made into a number
+    auto stray = payload;
+    stray.push_back(0x05);
+
+    auto const strayDecoded = ci::DecodeCapabilityInquiryMessage(catalog, stray);
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(strayDecoded.Find(L"points")->Items.size()));
+    VERIFY_IS_TRUE(HasProblem(strayDecoded, ci::DecodeProblemKind::ExtraBytes));
+    VERIFY_ARE_EQUAL(1u, strayDecoded.UndescribedLength);
+
+    // 21 bits is the most a number can hold
+    values[L"base"] = Number(0x200000);
+
+    ci::EncodeHeader header{};
+    header.SourceMuid = ThisApp;
+    header.DestinationMuid = SoundModule;
+
+    std::vector<uint8_t> tooBig{};
+    std::vector<ci::EncodeProblem> problems{};
+    VERIFY_IS_FALSE(ci::EncodeCapabilityInquiryMessage(catalog, *catalog.FindMessage(L"ContosoCurve"), header, values, tooBig, problems));
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(problems.size()));
+    VERIFY_IS_TRUE(problems[0].Kind == ci::EncodeProblemKind::ValueTooLarge);
+    VerifyText(L"base", problems[0].FieldId);
+}
+
+void MidiCiCoreTests::ExtraCatalogChecksProfileRequestsAndEndLists()
+{
+    auto catalog = LoadBuiltIn();
+
+    std::wstring const extra =
+        L"{\n"
+        L"  \"catalogFormat\": 1,\n"
+        L"  \"messages\": [\n"
+        L"    { \"id\": \"ContosoBoth\", \"subId2\": \"0x53\", \"category\": \"management\", \"title\": \"Both\", \"fields\": [\n"
+        L"        { \"id\": \"count\", \"type\": \"uint7\", \"countOf\": \"items\" },\n"
+        L"        { \"id\": \"items\", \"type\": \"list\", \"countFrom\": \"count\", \"toEnd\": true, \"item\": { \"type\": \"uint7\" } } ] },\n"
+        L"    { \"id\": \"ContosoNeither\", \"subId2\": \"0x54\", \"category\": \"management\", \"title\": \"Neither\", \"fields\": [\n"
+        L"        { \"id\": \"items\", \"type\": \"list\", \"item\": { \"type\": \"uint7\" } } ] },\n"
+        L"    { \"id\": \"ContosoNotAList\", \"subId2\": \"0x55\", \"category\": \"management\", \"title\": \"Not a list\", \"fields\": [\n"
+        L"        { \"id\": \"value\", \"type\": \"uint7\", \"toEnd\": true } ] },\n"
+        L"    { \"id\": \"ContosoTextItems\", \"subId2\": \"0x56\", \"category\": \"management\", \"title\": \"Text items\", \"fields\": [\n"
+        L"        { \"id\": \"items\", \"type\": \"list\", \"toEnd\": true, \"item\": { \"type\": \"text\" } } ] }\n"
+        L"  ],\n"
+        L"  \"profiles\": [\n"
+        L"    { \"bank\": \"0x50\", \"number\": \"0x01\", \"title\": \"Contoso\", \"requests\": [\n"
+        L"        { \"id\": \"ask\", \"message\": \"ProfileDetailsInquiry\", \"values\": { \"profileId\": \"7E 50 01 01 01\", \"target\": 64, \"nothing\": 1 } },\n"
+        L"        { \"id\": \"ask\", \"message\": \"ProfileDetailsInquiry\" },\n"
+        L"        { \"id\": \"lost\", \"message\": \"NoSuchMessage\" },\n"
+        L"        { \"id\": \"far\", \"message\": \"ProfileDetailsInquiry\", \"deviceId\": 200 },\n"
+        L"        { \"id\": \"odd\", \"message\": \"ProfileDetailsInquiry\", \"values\": { \"target\": -1 } },\n"
+        L"        { \"message\": \"ProfileDetailsInquiry\" }\n"
+        L"    ] }\n"
+        L"  ]\n"
+        L"}\n";
+
+    VERIFY_IS_TRUE(catalog.Load(extra, L"contoso.midicatalog.json", false));
+    LogProblems(catalog);
+
+    auto const problem = [&](ci::CatalogProblemKind kind, std::wstring_view path, std::wstring_view detail) -> ci::CatalogProblem const*
+    {
+        auto const found = std::find_if(catalog.Problems().begin(), catalog.Problems().end(),
+            [&](auto const& p) { return p.Kind == kind && p.Path == path && p.Detail == detail; });
+
+        return found == catalog.Problems().end() ? nullptr : &*found;
+    };
+
+    // a list says how many items it has one way: a count that came before it, or "to the end"
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::BadValue, L"messages[0].fields[1]", L"toEnd"));
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::MissingKey, L"messages[1].fields[0]", L"countFrom"));
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::BadValue, L"messages[2].fields[0].toEnd", L"toEnd"));
+
+    // and its items are all one size, so each one's end is known
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::BadValue, L"messages[3].fields[0].item", L"text"));
+
+    // requests
+    auto const unknownValue = problem(ci::CatalogProblemKind::UnknownFieldReference, L"profiles[0].requests.ask.values", L"nothing");
+    VERIFY_IS_NOT_NULL(unknownValue);
+    VERIFY_ARE_EQUAL(16u, unknownValue->Line);
+
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::BadValue, L"profiles[0].requests[1].id", L"ask"));
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::BadValue, L"profiles[0].requests.lost.message", L"NoSuchMessage"));
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::BadValue, L"profiles[0].requests[3].deviceId", L"deviceId"));
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::BadValue, L"profiles[0].requests[4].values.target", L"target"));
+    VERIFY_IS_NOT_NULL(problem(ci::CatalogProblemKind::MissingKey, L"profiles[0].requests[5]", L"id"));
+
+    // nothing else was said, and what was good in the file still counts
+    VERIFY_ARE_EQUAL(10u, static_cast<uint32_t>(catalog.Problems().size()));
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(catalog.FindMessage(0x53)->Fields.size()));
+    VERIFY_IS_FALSE(catalog.FindMessage(0x55)->Fields[0].ToEnd);
+
+    auto const contoso = catalog.FindProfile(0x50, 0x01);
+    VERIFY_IS_NOT_NULL(contoso);
+    VERIFY_ARE_EQUAL(4u, static_cast<uint32_t>(contoso->Requests.size()));
+    VERIFY_IS_FALSE(contoso->Requests[2].DeviceId.has_value());
 }
 
 // ------------------------------------------------------------------------------- reading messages
@@ -697,6 +877,197 @@ void MidiCiCoreTests::DecodesDrumNoteMapProfileDetails()
     auto const otherSize = native::BuildProfileMessage(fields, buffer, sizeof(buffer));
     auto const other = ci::DecodeCapabilityInquiryMessage(catalog, std::span<uint8_t const>{ buffer, otherSize });
 
+    VerifyNoProblems(other);
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(other.Find(L"data")->Items.size()));
+}
+
+void MidiCiCoreTests::DecodesPianoProfileDetails()
+{
+    auto const catalog = LoadBuiltIn();
+
+    // M2-126-UM tables 21 to 23: 31 bytes. Byte 1 says which parts the device has. Bytes 2 to 13 are what it
+    // sends: nine bytes of features, seven a byte with the lowest in bit 0, the piano size, then the highest note
+    // with a damper. Bytes 14 to 25 are the same for what it receives. Then come the lowest and highest notes it
+    // plays, and the shortest and current rendering delays.
+    std::vector<uint8_t> const data
+    {
+        0x03,
+        0x47, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11,
+        0x68, 0x07,
+        0x00,
+        0x7F, 0x7F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x26,
+        0x00, 0x00,
+        102,
+        21, 108,
+        0x05, 0x00,
+        0x14, 0x00,
+    };
+
+    auto const payload = ProfileData(native::MessageType::ProfileDetailsInquiryReply, PianoProfile, data, 0x40);
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+
+    VerifyNoProblems(decoded);
+    VerifyText(L"Piano", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"profileId")).Meaning);
+
+    auto const body = decoded.Find(L"data");
+    VERIFY_IS_NOT_NULL(body);
+    VERIFY_ARE_EQUAL(11u, static_cast<uint32_t>(body->Items.size()));
+
+    auto const describe = [&](ci::DecodedField const& field) { return ci::DescribeFieldValue(catalog, decoded, field); };
+
+    auto const item = [&](std::wstring_view id) -> ci::DecodedField const&
+    {
+        auto const found = std::find_if(body->Items.begin(), body->Items.end(), [&](auto const& i) { return i.Id() == id; });
+        VERIFY_IS_TRUE(found != body->Items.end());
+        return *found;
+    };
+
+    auto const features = [&](ci::DecodedField const& field, std::vector<std::pair<uint64_t, std::wstring>> const& expected)
+    {
+        VERIFY_ARE_EQUAL(static_cast<uint32_t>(expected.size()), static_cast<uint32_t>(field.Items.size()));
+
+        for (size_t i = 0; i < expected.size(); i++)
+        {
+            VERIFY_ARE_EQUAL(expected[i].first, field.Items[i].Number);
+            VerifyText(expected[i].second, describe(field.Items[i]).Meaning);
+
+            // each feature points at the byte its bit is in
+            VERIFY_ARE_EQUAL(field.Offset + static_cast<uint32_t>(expected[i].first / 7), field.Items[i].Offset);
+        }
+    };
+
+    VerifyText(L"Sender, Tone generator", describe(item(L"roles")).Meaning);
+
+    features(item(L"senderFeatures"),
+        {
+            { 0, L"Key velocity attribute on Note On" }, { 1, L"Note Off velocity" }, { 2, L"Sustain pedal with half pedal range (CC 64)" },
+            { 6, L"Volume (CC 7)" }, { 7, L"Expression (CC 11)" }, { 14, L"Piano size (RC 0x41 0x00)" },
+            { 56, L"Get the velocity curve, any number of points" }, { 60, L"Set the velocity curve with 9 points" },
+        });
+
+    // the features a device receives start 12 bytes after the ones it sends
+    VERIFY_ARE_EQUAL(body->Offset + 13, item(L"receiverFeatures").Offset);
+
+    auto const& received = item(L"receiverFeatures");
+    VERIFY_ARE_EQUAL(17u, static_cast<uint32_t>(received.Items.size()));
+    VerifyText(L"Reserved", describe(received.Items[13]).Meaning);
+    VERIFY_ARE_EQUAL(57ull, received.Items[14].Number);
+    VERIFY_ARE_EQUAL(58ull, received.Items[15].Number);
+    VERIFY_ARE_EQUAL(61ull, received.Items[16].Number);
+    VerifyText(L"Get the velocity curve with 129 points", describe(received.Items[15]).Meaning);
+
+    VERIFY_ARE_EQUAL(1000ull, item(L"senderSize").Number);
+    VerifyText(L"1000", describe(item(L"senderSize")).Value);
+    VerifyText(L"", describe(item(L"senderSize")).Meaning);
+    VerifyText(L"Can be changed", describe(item(L"senderDamperNote")).Meaning);
+
+    VerifyText(L"Not fixed", describe(item(L"receiverSize")).Meaning);
+    VerifyText(L"102", describe(item(L"receiverDamperNote")).Value);
+    VerifyText(L"21", describe(item(L"lowestNote")).Value);
+    VerifyText(L"108", describe(item(L"highestNote")).Value);
+    VerifyText(L"5", describe(item(L"minimumDelay")).Value);
+    VerifyText(L"20", describe(item(L"currentDelay")).Value);
+
+    VERIFY_ARE_EQUAL(body->Offset + 25, item(L"lowestNote").Offset);
+    VERIFY_ARE_EQUAL(body->Offset + 29, item(L"currentDelay").Offset);
+    VERIFY_ARE_EQUAL(2u, item(L"currentDelay").Length);
+
+    // a delay of 0 means as fast as it can
+    auto fast = data;
+    fast[27] = 0x00;
+    auto const fastDecoded = ci::DecodeCapabilityInquiryMessage(catalog, ProfileData(native::MessageType::ProfileDetailsInquiryReply, PianoProfile, fast, 0x40));
+    VerifyText(L"As fast as possible", ci::DescribeFieldValue(catalog, fastDecoded, fastDecoded.Find(L"data")->Items[9]).Meaning);
+
+    // a device that sends less than the specification says is reported, not guessed at
+    auto const shortDecoded = ci::DecodeCapabilityInquiryMessage(catalog,
+        ProfileData(native::MessageType::ProfileDetailsInquiryReply, PianoProfile, std::vector<uint8_t>(data.begin(), data.begin() + 20), 0x40));
+    VERIFY_IS_TRUE(HasProblem(shortDecoded, ci::DecodeProblemKind::FieldPastEnd, L"receiverFeatures"));
+
+    // and one that sends more
+    auto longer = data;
+    longer.push_back(0x00);
+
+    auto const longDecoded = ci::DecodeCapabilityInquiryMessage(catalog, ProfileData(native::MessageType::ProfileDetailsInquiryReply, PianoProfile, longer, 0x40));
+    VERIFY_IS_TRUE(HasProblem(longDecoded, ci::DecodeProblemKind::ExtraBytes, L"data"));
+
+    // another target is not laid out
+    auto const otherDecoded = ci::DecodeCapabilityInquiryMessage(catalog, ProfileData(native::MessageType::ProfileDetailsInquiryReply, PianoProfile, data, 0x41));
+    VerifyNoProblems(otherDecoded);
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(otherDecoded.Find(L"data")->Items.size()));
+}
+
+void MidiCiCoreTests::DecodesPianoVelocityCurves()
+{
+    auto const catalog = LoadBuiltIn();
+
+    auto decode = [&](std::vector<uint8_t> const& data, uint8_t const (&profileId)[5] = PianoProfile)
+    {
+        return ci::DecodeCapabilityInquiryMessage(catalog, ProfileData(native::MessageType::ProfileSpecificData, profileId, data));
+    };
+
+    // M2-126-UM section 9: a Get asks for the curve in use now, for notes 0 to 127, with any number of points
+    auto const get = decode({ 0x01, 0x00, 0x00, 0x00, 0x7F });
+    VerifyNoProblems(get);
+
+    auto const getBody = get.Find(L"data");
+    VERIFY_ARE_EQUAL(6u, static_cast<uint32_t>(getBody->Items.size()));
+    VerifyText(L"Get the velocity curve", ci::DescribeFieldValue(catalog, get, getBody->Items[0]).Meaning);
+    VerifyText(L"No preferred number", ci::DescribeFieldValue(catalog, get, getBody->Items[1]).Meaning);
+    VerifyText(L"The curve in use now", ci::DescribeFieldValue(catalog, get, getBody->Items[2]).Meaning);
+    VERIFY_ARE_EQUAL(127ull, getBody->Items[4].Number);
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(getBody->Items[5].Items.size()));
+
+    // a curve of nine points
+    std::vector<uint32_t> const velocities{ 0x0000, 0x1000, 0x2400, 0x3800, 0x5000, 0x6800, 0x8800, 0xB000, 0xFFFF };
+    auto const declared = decode(DeclaredCurve(0x01, velocities));
+    VerifyNoProblems(declared);
+
+    auto const declaredBody = declared.Find(L"data");
+    VerifyText(L"Velocity curve (declared, or the reply to a Get)", ci::DescribeFieldValue(catalog, declared, declaredBody->Items[0]).Meaning);
+    VerifyText(L"9 points", ci::DescribeFieldValue(catalog, declared, declaredBody->Items[1]).Meaning);
+    VERIFY_ARE_EQUAL(21ull, declaredBody->Items[3].Number);
+    VERIFY_ARE_EQUAL(108ull, declaredBody->Items[4].Number);
+
+    auto const& points = declaredBody->Items[5];
+    VERIFY_ARE_EQUAL(static_cast<uint32_t>(velocities.size()), static_cast<uint32_t>(points.Items.size()));
+
+    for (size_t i = 0; i < velocities.size(); i++)
+    {
+        VERIFY_ARE_EQUAL(static_cast<uint64_t>(velocities[i]), points.Items[i].Number);
+        VERIFY_ARE_EQUAL(3u, points.Items[i].Length);
+        VERIFY_ARE_EQUAL(declaredBody->Offset + 5 + static_cast<uint32_t>(i) * 3, points.Items[i].Offset);
+    }
+
+    VerifyText(L"0x1000", ci::DescribeFieldValue(catalog, declared, points.Items[1]).Value);
+    VerifyText(L"0xFFFF", ci::DescribeFieldValue(catalog, declared, points.Items[8]).Value);
+
+    // the largest curve there is: 1025 points
+    std::vector<uint32_t> many{};
+
+    for (uint32_t i = 0; i <= 1024; i++)
+    {
+        many.push_back(i * 0xFFFF / 1024);
+    }
+
+    auto const large = decode(DeclaredCurve(0x03, many));
+    VerifyNoProblems(large);
+
+    auto const& largePoints = large.Find(L"data")->Items[5];
+    VERIFY_ARE_EQUAL(1025u, static_cast<uint32_t>(largePoints.Items.size()));
+    VERIFY_ARE_EQUAL(0ull, largePoints.Items.front().Number);
+    VERIFY_ARE_EQUAL(0xFFFFull, largePoints.Items.back().Number);
+
+    // bytes that don't make up a whole point are reported
+    auto stray = DeclaredCurve(0x01, velocities);
+    stray.push_back(0x00);
+    stray.push_back(0x00);
+
+    auto const strayDecoded = decode(stray);
+    VERIFY_IS_TRUE(HasProblem(strayDecoded, ci::DecodeProblemKind::ExtraBytes, L"data"));
+    VERIFY_ARE_EQUAL(9u, static_cast<uint32_t>(strayDecoded.Find(L"data")->Items[5].Items.size()));
+
+    // a profile with no layout for its data keeps it as bytes
+    auto const other = decode(DeclaredCurve(0x01, velocities), Mpe);
     VerifyNoProblems(other);
     VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(other.Find(L"data")->Items.size()));
 }
@@ -958,6 +1329,71 @@ void MidiCiCoreTests::EncoderReportsBadValues()
     auto eightBit = PropertyValues(1, R"({"resource":"DeviceInfo"})");
     eightBit[L"body"] = Bytes({ 0x80 });
     VERIFY_IS_TRUE(problemsFor(L"PropertySetDataInquiry", eightBit, 0x7F)[0].Kind == ci::EncodeProblemKind::NotSevenBit);
+}
+
+void MidiCiCoreTests::PianoRequestsBuildTheBytesTheSpecShows()
+{
+    auto const catalog = LoadBuiltIn();
+
+    auto const piano = catalog.FindProfile(0x20, 0x00);
+    VERIFY_IS_NOT_NULL(piano);
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(piano->Requests.size()));
+
+    // What follows the 13 byte header. Both ask channel 1 about the profile at level 1: the first for its details
+    // (inquiry target 0x40), the second for the velocity curve in use now, with any number of points.
+    std::map<std::wstring, std::vector<uint8_t>> const expected
+    {
+        { L"details", Hex(L"7E 20 00 01 01 40") },
+        { L"velocityCurve", Hex(L"7E 20 00 01 01 05 00 00 00 01 00 00 00 7F") },
+    };
+
+    for (auto const& request : piano->Requests)
+    {
+        Log::Comment(request.Id.c_str());
+
+        auto const message = catalog.FindMessage(request.Message);
+        VERIFY_IS_NOT_NULL(message);
+
+        // the way the form fills itself in from a request
+        ci::FieldValues values{};
+
+        for (auto const& field : message->Fields)
+        {
+            auto const given = request.Values.find(field.Id);
+
+            if (given == request.Values.end())
+            {
+                continue;
+            }
+
+            uint32_t number{ 0 };
+
+            if (field.Type == ci::FieldType::ProfileId || field.Type == ci::FieldType::Bytes)
+            {
+                values[field.Id] = Bytes(Hex(given->second));
+            }
+            else
+            {
+                VERIFY_IS_TRUE(ci::ParseCatalogNumber(given->second, number));
+                values[field.Id] = Number(number);
+            }
+        }
+
+        VERIFY_IS_TRUE(request.DeviceId.has_value());
+        VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(*request.DeviceId));
+
+        auto const payload = Encode(catalog, request.Message, values, ThisApp, SoundModule, *request.DeviceId);
+        VERIFY_IS_GREATER_THAN(payload.size(), ci::CommonHeaderByteCount);
+
+        auto const found = expected.find(request.Id);
+        VERIFY_IS_TRUE(found != expected.end());
+        VERIFY_IS_TRUE(std::vector<uint8_t>(payload.begin() + ci::CommonHeaderByteCount, payload.end()) == found->second);
+
+        auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+        VerifyNoProblems(decoded);
+        VERIFY_IS_TRUE(decoded.Definition == message);
+        VerifyText(L"Piano", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"profileId")).Meaning);
+    }
 }
 
 // ---------------------------------------------------------------------------------- SysEx7 packets
@@ -1246,6 +1682,65 @@ void MidiCiCoreTests::ConversationGuessesForOldNak()
     auto const matched = conversation.Add(ci::MessageDirection::Received, 0, 22, SysEx(Encode(catalog, L"Nak", wrong, SoundModule, ThisApp)), changed);
     VERIFY_ARE_EQUAL(request2, conversation.Row(matched)->Answers);
     VERIFY_IS_FALSE(conversation.Row(matched)->Guessed);
+}
+
+void MidiCiCoreTests::ConversationPairsProfileSpecificDataWithItself()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+
+    // Profile Specific Data is one message for both directions. A Piano Get goes out, and the curve comes back in it.
+    ci::FieldValues get{};
+    get[L"profileId"] = Bytes(std::vector<uint8_t>(std::begin(PianoProfile), std::end(PianoProfile)));
+    get[L"data"] = Bytes({ 0x01, 0x00, 0x00, 0x00, 0x7F });
+
+    auto ask = [&](uint64_t timestamp)
+    {
+        return conversation.Add(ci::MessageDirection::Sent, 0, timestamp, SysEx(Encode(catalog, L"ProfileSpecificData", get, ThisApp, SoundModule, 0x00)), changed);
+    };
+
+    auto answer = [&](uint64_t timestamp)
+    {
+        return conversation.Add(ci::MessageDirection::Received, 0, timestamp,
+            SysEx(ProfileData(native::MessageType::ProfileSpecificData, PianoProfile, DeclaredCurve(0x01, { 0x0000, 0xFFFF }))), changed);
+    };
+
+    // data from the device before anything was asked isn't a request this app could answer
+    auto const unprompted = answer(10);
+    VERIFY_IS_TRUE(conversation.Row(unprompted)->Kind == ci::RowKind::Unasked);
+    VERIFY_IS_TRUE(conversation.Row(unprompted)->State == ci::RowState::Done);
+
+    // what this app sends is a request, and it isn't an answer to that
+    auto const request = ask(20);
+    VERIFY_IS_TRUE(conversation.Row(request)->Kind == ci::RowKind::Request);
+    VERIFY_IS_TRUE(conversation.Row(request)->State == ci::RowState::Waiting);
+    VERIFY_ARE_EQUAL(0u, conversation.Row(request)->Answers);
+
+    // another device's data isn't ours to pair
+    auto const stranger = conversation.Add(ci::MessageDirection::Received, 0, 21,
+        SysEx(Encode(catalog, L"ProfileSpecificData", get, 0x01F4A2C9, ThisApp, 0x00)), changed);
+    VERIFY_IS_TRUE(conversation.Row(stranger)->Kind == ci::RowKind::Unasked);
+
+    // the device's data that follows is the answer, the first time
+    auto const reply = answer(22);
+    VERIFY_IS_TRUE(conversation.Row(reply)->Kind == ci::RowKind::Reply);
+    VERIFY_ARE_EQUAL(request, conversation.Row(reply)->Answers);
+    VERIFY_IS_TRUE(conversation.Row(reply)->State == ci::RowState::Done);
+    VERIFY_IS_TRUE(conversation.Row(request)->State == ci::RowState::Answered);
+
+    // a second one is something nobody asked for
+    auto const extra = answer(23);
+    VERIFY_IS_TRUE(conversation.Row(extra)->Kind == ci::RowKind::Unasked);
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(conversation.Row(request)->Replies.size()));
+
+    // and a Get nobody answers still runs out of time
+    auto const silent = ask(30);
+    changed.clear();
+    conversation.Expire(1000, 100, changed);
+    VERIFY_IS_TRUE(conversation.Row(silent)->State == ci::RowState::NoReply);
+    VERIFY_IS_TRUE(conversation.Row(request)->State == ci::RowState::Done);
+    VERIFY_IS_TRUE(conversation.Row(unprompted)->State == ci::RowState::Done);
 }
 
 // --------------------------------------------------------------------------- Property Exchange bodies

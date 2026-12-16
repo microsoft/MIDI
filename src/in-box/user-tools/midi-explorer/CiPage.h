@@ -15,6 +15,8 @@
 //   CiPage.cpp           loading, receiving, the conversation and device lists, sending
 //   CiPageInspector.cpp  the Fields, JSON, SysEx and UMP tabs
 //   CiPageForm.cpp       the request forms
+//   CiPageProfile.cpp    the requests a profile's specification gives, such as the Piano Profile's
+//                        details, and what a device says about its profiles
 //   CiPageExport.cpp     Save conversation, Save for MIDI Patchbay, Settings
 
 #include "AppSettings.h"
@@ -139,6 +141,15 @@ namespace midiexplorer
             std::wstring CanSet{};
         };
 
+        // a profile a device said it has, from its Profile Inquiry replies and profile reports
+        struct ProfileHeld
+        {
+            // the address it was said for: a channel from 0 to 15, 0x7E for a group, 0x7F for the function block
+            uint8_t DeviceId{ 0 };
+            std::array<uint8_t, 5> Id{};
+            bool Enabled{ false };
+        };
+
         struct Device
         {
             uint32_t Muid{ 0 };
@@ -157,6 +168,9 @@ namespace midiexplorer
             bool AskedForResources{ false };
             bool HasResources{ false };
             std::vector<ResourceInfo> Resources{};
+
+            // from Profile Inquiry replies and profile reports, once they've arrived
+            std::vector<ProfileHeld> Profiles{};
         };
 
         // ---------------------------------------------------------------- CiPage.cpp
@@ -191,7 +205,7 @@ namespace midiexplorer
         uint64_t TicksPerMillisecond() const noexcept;
         xaml::UIElement MakeConversationRowContent(_In_ ci::ConversationRow const& row);
         xaml::UIElement MakeDeviceContent(_In_ uint32_t muid);
-        controls::ListViewItem MakeRequestItem(_In_ ci::MessageDefinition const& message, _In_ bool offered);
+        controls::ListViewItem MakeRequestItem(_In_ ci::MessageDefinition const& message, _In_ bool offered, _In_opt_ ci::ProfileRequest const* request = nullptr, _In_ std::wstring_view key = {});
 
         // ---------------------------------------------------------------- CiPageInspector.cpp
         void ShowRow(_In_ uint32_t rowNumber) noexcept;
@@ -227,6 +241,15 @@ namespace midiexplorer
         void BuildBodyFields() noexcept;
         void WriteBodyFromFields() noexcept;
         std::wstring LastGetReplyBody(_In_ uint32_t muid, _In_ std::wstring const& resource, _In_ std::wstring const& resId, _Out_ uint32_t& rowNumber) const;
+
+        // ---------------------------------------------------------------- CiPageProfile.cpp
+        // the requests a profile's specification gives go in the list after the plain ones
+        void AddProfileRequestItems(_In_ controls::ItemCollection const& items, _In_ winrt::hstring const& previousId, _In_ bool offered, _Inout_ int32_t& selected);
+        // opens the form for the message the request sends, filled in as the profile asks
+        void ShowProfileRequest(_In_ std::wstring_view key) noexcept;
+        void ApplyProfileRequest(_In_ ci::ProfileDefinition const& profile, _In_ ci::ProfileRequest const& request) noexcept;
+        // what a device says about its profiles, kept to fill in where and at what level to ask
+        void LearnProfiles(_In_ ci::DecodedMessage const& decoded) noexcept;
 
         // ---------------------------------------------------------------- CiPageExport.cpp
         void CopySelected() noexcept;
