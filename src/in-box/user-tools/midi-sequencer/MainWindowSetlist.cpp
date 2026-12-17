@@ -1188,7 +1188,7 @@ namespace winrt::midisequencer::implementation
 
             auto const launched = std::any_of(m_launchViews.begin(), m_launchViews.end(), [](auto const& entry)
             {
-                return entry.second.Mode != seq::TrackPlayMode::Timeline;
+                return entry.second.Rendered.Mode != seq::TrackPlayMode::Timeline;
             });
 
             auto const end = seq::SequenceEndTick(m_doc);

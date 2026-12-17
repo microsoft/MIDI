@@ -16,7 +16,7 @@ Each design is called a **layout**. A layout can have several pages and send to 
 
 ## Quick start
 
-![The Windows MIDI Glass library, with numbered callouts on the New layout button, a layout card, a card's device status, the search and sort controls, the Ask an AI assistant, Open a file and More options buttons, the Appearance and settings button, and the status bar]({{ site.baseurl }}/assets/images/midiglass-quick-start.png)
+![The Windows MIDI Glass library, with numbered callouts on the New layout button, a layout card, a card's device status, the search and sort controls, the Ask an AI assistant, Open a file and More options buttons, the Settings button, and the status bar]({{ site.baseurl }}/assets/images/midiglass-quick-start.png)
 
 Windows MIDI Glass opens to the **library**, where all your layouts are.
 
@@ -25,10 +25,10 @@ Windows MIDI Glass opens to the **library**, where all your layouts are.
 3. **The status chip** on each card says whether the devices that layout sends to are connected right now.
 4. **Search, sort and view.** Type to find a layout. Sort by last used, by name or by last changed. Switch between cards and a list. The list shows each layout's description under its name.
 5. **Open…** runs a layout from any folder. **Ask an AI assistant…**, next to it, helps an AI assistant build a layout for you. **…** (More options) imports a pack, sets the name and license that go on what you make, opens the backups folder, and can keep the PC awake while a layout runs.
-6. **Appearance and settings** sets the app's light or dark theme and its window background, and turns **AI assistant** on or off.
+6. **Settings** opens the Settings window. It sets the app's light or dark theme and its window background, turns **AI assistant** on or off, and has the high-resolution values, Middle C and keyboard shortcuts.
 7. **The status bar** shows how many layouts you have and where they're saved. The chip on the right says whether the MIDI service is running.
 
-**High-resolution values**, under **Appearance and settings** in the library or editor, offers **0-100%**, **0-127**, and **Raw values**. The default is 0-100% with two decimal places. For 0-100% and 0-127 you can also pick 0 to 4 decimal places. **Raw values** shows the exact whole number that was sent, grouped the way your region groups digits. The choice updates MIDI 2.0 values in the Sending list, including messages already there, and normalized control readouts in open editors and running layouts. Explicitly configured control units and MIDI 1.0 message values stay unchanged, and MIDI 1.0 values are always whole numbers from 0 to 127. It doesn't change sent messages, raw hex, or saved layouts.
+**High-resolution values**, under **Appearance** in Settings, offers **0-100%**, **0-127**, and **Raw values**. The default is 0-100% with two decimal places. For 0-100% and 0-127 you can also pick 0 to 4 decimal places. **Raw values** shows the exact whole number that was sent, grouped the way your region groups digits. The choice updates MIDI 2.0 values in the Sending list, including messages already there, and normalized control readouts in open editors and running layouts. Explicitly configured control units and MIDI 1.0 message values stay unchanged, and MIDI 1.0 values are always whole numbers from 0 to 127. It doesn't change sent messages, raw hex, or saved layouts.
 
 **Default for these MIDI apps** sets the shared choices for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a range and decimal places just for Glass. Changes apply here right away. Other open apps use a new shared default after you restart them.
 
@@ -44,17 +44,50 @@ To play an app on the same PC, such as a DAW, pick **Default App Loopback (A)** 
 
 ## The editor
 
-![The Windows MIDI Glass editor, with numbered callouts on the Add pane, a selected fader on the page, the inspector tabs, the Edit and Try switch, the toolbar, the Layout button, and the page tabs and Sending list under the page]({{ site.baseurl }}/assets/images/midiglass-editor.png)
+![The Windows MIDI Glass editor, with numbered callouts on the Add and Outline pane, a selected fader on the page, the inspector tabs, the Edit and Try switch, the toolbar, the menus and Undo and Redo in the title bar, and the page tabs and Sending list under the page]({{ site.baseurl }}/assets/images/midiglass-editor.png)
 
 1. **Add** lists every kind of control. Click one, then click the page where you want it. You can also drag one onto the page, or double-click one to drop it in the first open spot. **Outline**, next to **Add**, lists every control on the page.
 2. **The page.** Click a control to select it. Drag it to move it, or drag a corner or an edge to resize it. The arrow keys move it one pixel at a time. Hold Shift to move it one grid square at a time.
 3. **The inspector** changes the selected control. **Look** sets its color, style, size and label. **Sends** sets what it sends. **Listens** sets what it does when a device sends something back. **Behavior** sets how it moves and where it starts.
 4. **Edit and Try.** **Try** plays the page for real without leaving the editor. Ctrl+Enter switches between the two.
-5. **The toolbar** has **Undo** and **Redo**, **Snap** and the grid size, the align and arrange buttons, **Repeat**, **Group** and **Lock**.
-6. **Layout…** has the settings for the whole layout: its theme and colors, its pages and devices, the page size, a background picture or video, its name, and its keyboard order. **Save and run** is here too.
+5. **The toolbar** at the top of the page has **Snap** and the grid size, the align and arrange buttons, **Repeat**, **Group** and **Lock**.
+6. **The menus** are in the title bar, with **Undo** and **Redo** next to them. **Layout** has the settings for the whole layout: its theme and colors, its pages, the page size, a background picture or video, and its keyboard order. **File** has **Save and run**, **Sync to device** and **Rename**. **Devices** picks the devices the layout works with.
 7. **Under the page** are the page tabs. **+ Page** adds a page. **Sending** lists each message the layout sends while you try it.
 
+### Moving the panes
+
+**Add**, **Outline**, the inspector and **Sending** are panes, and you can put them where you like. Drag a pane's tab to another edge or into another group. Drag it out of the window and it gets a window of its own, which you can put on another screen. Close a pane with the **X** on its tab, and open it again from the **Window** menu. The page itself always stays in the editor.
+
+**Layout settings** opens as a tab next to the page, so you can keep it open while you work. Select **Back to editor** or close its tab when you're done.
+
+The editor remembers where the panes were, and puts them back the next time you open a layout. To go back to the standard arrangement, select **Window** > **Reset pane layout**.
+
 Windows MIDI Glass saves your layout a moment after each change. The chip near the top right says **Saved** once it's done. Press Ctrl+S to save right away.
+
+### Menus and the command palette
+
+The menu bar at the top of the editor has every command, and each menu item shows its keys. A command that can't run right now is dimmed. Hover over it to see why, such as "Select two or more controls first."
+
+| Menu | What's in it |
+| --- | --- |
+| **File** | **Save**, **Save and run**, **Sync to device**, **Rename layout**, **Layout details** and **Close window** |
+| **Edit** | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Rename** and **Select all** |
+| **Arrange** | Lining up and spacing out the selected controls, the drawing order, **Group**, **Ungroup**, **Lock**, **Repeat** and **Snap to grid** |
+| **Layout** | **Theme**, **Pages**, **Add page**, **Page size**, **Background**, **Behavior**, **Tab order**, **Accessibility check**, and zooming the page |
+| **Devices** | **Devices**, which picks the MIDI devices the layout sends to, and **MIDI remote control** |
+| **Tools** | **Try**, **Run script…** and **Stop script** |
+| **Window** | **Command palette**, showing or hiding **Add**, **Outline**, **Inspector** and **Sending**, **Library**, moving between panes, **Reset pane layout** and **Reset window positions and sizes** |
+| **Help** | **Online help** and **About** |
+
+### Settings and keyboard shortcuts
+
+Select **Edit** > **Settings**, press Ctrl+Comma, or select the **Settings** button in the title bar of the library or the editor. Windows MIDI Glass has one Settings window for the whole app, and a change there applies to every window right away.
+
+To change a command's keys, open **Keyboard** > **Keyboard shortcuts** in Settings, pick the command, and add or remove its keys. The menus show the new keys at once.
+
+The **command palette** finds a command by name. Press Ctrl+Shift+P, or select **Window** > **Command palette**, type part of the command's name, and press Enter.
+
+**Assistance** in Settings decides what an AI app and a script may do. See [MCP clients](#mcp-clients) and [Scripts](#scripts).
 
 ## Starting a new layout
 
@@ -148,6 +181,15 @@ Type in **Search controls** to narrow the list. To add a control without the mou
 | Esc | Put away the control you picked in **Add** |
 | Ctrl+Enter | Switch between **Edit** and **Try** |
 | Ctrl+S | Save now |
+| F5 | Save, and run the layout in its own window |
+| Ctrl+G, Ctrl+Shift+G | Group, ungroup |
+| Ctrl+], Ctrl+[ | Bring forward, send backward |
+| Ctrl+Shift+], Ctrl+Shift+[ | Bring to front, send to back |
+| Ctrl+=, Ctrl+-, Ctrl+0 | Zoom in, zoom out, zoom to fit |
+| Ctrl+Shift+P | Open the command palette |
+| F1 | Open this page |
+
+While you're typing in a box, Delete, Ctrl+C and the other editing keys work on the text, not on the controls on the page.
 
 ## What a control sends
 
@@ -180,6 +222,7 @@ To change several rows at once, hold Ctrl or Shift while you click them. The set
 A few types need more than a number:
 
 - **A per-note controller** changes one note that's playing, not the whole channel. **Note** is the note, and **Controller** is which controller. **Per-note controller (registered)** has a list of the controllers MIDI 2.0 names, such as **Volume** and **Pan**. **Per-note controller (assignable)** is for the ones your instrument defines itself, so take the numbers from its manual.
+- **A sequence** plays a list of steps: notes, messages, system exclusive, waits, repeats, setting another control and going to a page. Pick the sequence, or select **New**, then **Edit steps…**. The steps open in the **Sequence** pane, next to the page. Each change is part of the layout as soon as you make it, and **Undo** takes it back. **Test** plays the steps on the layout's devices. Close the pane's tab when you're done.
 - **A note sent as MIDI 2.0** has an **Attribute** row. Type the attribute type, then its data, in hexadecimal, from the instrument's manual or the profile's specification. It goes out with the note on or the note off that row sends, so a button that sends both needs it on both rows. A keyboard or a pad grid puts it on every note it plays.
 
 ![The Sends tab for a knob that sends a registered per-note controller, with Note 60 and Controller 7, which the list names Volume]({{ site.baseurl }}/assets/images/midiglass-per-note-controller.png) ![The Sends tab for a pad's note on row, with the attribute type 02 and the attribute data 0001]({{ site.baseurl }}/assets/images/midiglass-note-attribute.png)
@@ -349,6 +392,39 @@ Good to know:
 - **Paired PCs.** To see or remove the PCs this one is paired with, select **…** (More options) > **Paired devices…**. Each PC shows a short key, so you can check you have the right one. Removing a PC means it has to pair again.
 - **Windows Firewall.** The Receive window checks Windows Firewall first, and starts listening only once Windows Firewall lets Windows MIDI Glass in. If it doesn't yet, select **Allow on private networks**. That needs an administrator, and it lets in other PCs on your local network only. If your network is set to **Public**, Windows keeps other PCs out. Change it to **Private** in Windows Settings, under **Network & internet**, if it's a network you trust. The window notices the change within a few seconds.
 - **No network?** You can still use **Pack for sharing…** and copy the pack with a USB stick or OneDrive.
+
+## MCP clients
+
+**Assistance** > **MCP clients** in Settings lets an AI app on your PC work on your layouts, using the Model Context Protocol (MCP). It's off until you turn it on there.
+
+When it's on, an app connects through **MidiAppMcpBridge.exe**, which installs next to Windows MIDI Glass. The page shows the command to put in the AI app's settings. The first time an app connects, Windows MIDI Glass asks whether to let it in. If the app is minimized, its window comes forward so you can see the question. You can clear one saved approval, or all of them, on the same page. Only apps running as you on this PC can connect.
+
+A layout sends MIDI, and some layouts send SysEx, which can change the settings on a device or even damage it. So an MCP client can do much less than you can:
+
+- It can make a new, empty layout with one page and no devices. It can't send anything until you pick its devices yourself.
+- It can list your layouts, and open one in an editor. Each layout has an id, which the app uses to say which layout a command is for, so one AI app can work on several layouts. The ids change each time Windows MIDI Glass starts.
+- A layout's commands only run while its editor is open. A minimized editor counts as open.
+- It can read a summary of the layout: its name, how many pages and controls it has, its devices, and whether it's running.
+- It can only make changes you can undo: **Undo**, **Redo**, **Duplicate**, lining up and spacing out controls, the drawing order, **Group**, **Ungroup** and **Lock**.
+- **Assistance** > **MCP commands** has a switch for each command an MCP client may run. At first it can read the layout summary and make the changes above, but not zoom or change the selection. Turn a switch off to stop it running that command, or turn on a view command such as **Zoom to fit** to let it.
+- It can never run a layout, use **Try**, send MIDI, use **Sync to device**, import packs or themes, delete layouts or controls, change your settings, or read or write files.
+- It can't make a change while you're typing in a box or a dialog box is open in that editor. It's told why, and it can try again.
+
+## Scripts
+
+A script is a short piece of JavaScript that runs commands in a layout editor for you. To run one, open the layout, select **Tools** > **Run script…**, paste the script into the box, and select **Run**. Only run scripts you trust.
+
+A script can use these:
+
+- `midi.list()` lists the commands it can run.
+- `yield midi.run(id, args)` runs a command and gives back its result, such as `yield midi.run('view.zoomToFit')`. Put `yield` in front of each `midi.run`, or the script stops with an error.
+- `midi.print(text)` writes a line in the **Script output** box.
+
+A script can zoom, select every control, and read the layout summary. It can only change the layout if you check **Let this script edit the layout** before you select **Run**, and then only with the same commands an MCP client gets. The box clears after each run, so you have to check it each time. Like an MCP client, a script can never run the layout, try it, or send MIDI.
+
+**Assistance** > **Script commands** has a switch for each command a script may run. They're all on at first. Turning one off stops every script from running it, even with **Let this script edit the layout** checked.
+
+A script stops after 10 seconds, or after 32 commands. To stop it sooner, select **Stop script** in the script pane, or **Tools** > **Stop script**. It also stops if you close the editor. Changes it already made stay in the layout, and you can undo them.
 
 ## Keyboard and screen readers
 

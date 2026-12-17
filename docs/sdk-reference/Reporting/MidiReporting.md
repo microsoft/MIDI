@@ -13,13 +13,15 @@ description: Provides information about the service configuration
 | Static Method | Description |
 | --------------- | ----------- |
 | `GetInstalledTransportPlugins()` | Returns a `MidiServiceTransportPluginInfo` for every transport installed in the service |
-| `GetActiveSessions()` | Returns a `MidiServiceSessionInfo` for every Windows MIDI Services session open on this PC |
-| `FindAllSessionsWithMatchingOpenUmpEndpoint(endpointDeviceId, includeRelatedMidi1Ports)` | Returns a `MidiServiceSessionInfo` for every session that has this UMP endpoint open right now. When `includeRelatedMidi1Ports` is true, it also includes sessions that have only the endpoint's MIDI 1.0 ports open |
-| `FindAllSessionsWithMatchingOpenUmpEndpointOrMidi1Ports(endpointsAndPorts)` | Returns a `MidiServiceSessionInfo` for every session that has any of these endpoint or MIDI 1.0 port ids open |
+| `GetActiveSessions()` | Returns a `MidiServiceSessionInfo` for every Windows MIDI Services session open on this PC, including sessions with no connections |
+| `FindAllSessionsWithMatchingOpenUmpEndpoint(endpointDeviceId, includeRelatedMidi1Ports)` | Returns sessions that have this UMP endpoint open. When `includeRelatedMidi1Ports` is true, it also includes sessions that have only the endpoint's MIDI 1.0 ports open. An invalid endpoint id gives an empty list |
+| `FindAllSessionsWithMatchingOpenUmpEndpointOrMidi1Ports(endpointsAndPorts)` | Returns sessions that have any of these endpoint or MIDI 1.0 port ids open. A null or empty list means no filter and returns all active sessions |
 
 ## Remarks
 
 The two `FindAllSessions...` methods answer the question "who is using this device?" You need that answer to warn people that changing or removing an endpoint will affect an application that's running.
+
+The filter selects sessions, not individual connections. A matching session still lists all its connections. If the service can't be reached, these methods can return an empty list, so an empty list alone doesn't prove a device is free.
 
 ## Samples
 

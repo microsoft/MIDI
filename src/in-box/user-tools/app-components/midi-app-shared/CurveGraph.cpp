@@ -31,6 +31,9 @@ namespace midiapp
         // 129 samples draw a curve smoothly at any size this graph is drawn.
         constexpr int32_t SampleCount = 129;
 
+        // A curve that is only shown has a mark on each point when it has this many points or fewer.
+        constexpr size_t MaximumMarkedSamples = 33;
+
         constexpr double OneStep = 1.0 / 127.0;
 
         winrt::Windows::UI::Color const LiveColor{ 255, 255, 122, 92 };
@@ -502,6 +505,12 @@ namespace midiapp
     {
         m_curveLayer.Children().Clear();
 
+        if (!m_samples.empty())
+        {
+            BuildSamples();
+            return;
+        }
+
         auto const accent = BrushFor(L"AccentFillColorDefaultBrush");
         auto const own = m_color ? Solid(*m_color) : accent;
 
@@ -572,6 +581,47 @@ namespace midiapp
             PlaceCentered(shape, X(point.In), Y(point.Out));
 
             m_curveLayer.Children().Append(shape);
+        }
+    }
+
+    void CurveGraph::BuildSamples()
+    {
+        auto const own = m_color ? Solid(*m_color) : BrushFor(L"AccentFillColorDefaultBrush");
+
+        // Any number of points, joined by straight lines. The same sizes and look as the edited curve.
+        media::PointCollection collection{};
+
+        for (auto const& sample : m_samples)
+        {
+            collection.Append(foundation::Point{
+                static_cast<float>(X(std::clamp(sample.In, 0.0, 1.0))),
+                static_cast<float>(Y(std::clamp(sample.Out, 0.0, 1.0))) });
+        }
+
+        shapes::Polyline line{};
+
+        line.Points(collection);
+        line.Stroke(own);
+        line.StrokeThickness(2.5);
+        line.StrokeLineJoin(media::PenLineJoin::Round);
+        line.IsHitTestVisible(false);
+
+        m_curveLayer.Children().Append(line);
+
+        // On a long curve the marks would run together into a thick line, so only a short one has them.
+        if (m_samples.size() > MaximumMarkedSamples)
+        {
+            return;
+        }
+
+        auto const hollow = BrushFor(L"SolidBackgroundFillColorSecondaryBrush");
+
+        for (auto const& sample : m_samples)
+        {
+            auto const mark = MakePointShape(CurveLine::Corner, 9.0, hollow, own);
+            PlaceCentered(mark, X(std::clamp(sample.In, 0.0, 1.0)), Y(std::clamp(sample.Out, 0.0, 1.0)));
+
+            m_curveLayer.Children().Append(mark);
         }
     }
 
@@ -713,6 +763,21 @@ namespace midiapp
     void CurveGraph::SetOthers(std::vector<CurveGraphOther> others)
     {
         m_others = std::move(others);
+
+        BuildCurve();
+    }
+
+    _Use_decl_annotations_
+    void CurveGraph::ShowSamples(std::vector<CurveSample> samples)
+    {
+        m_samples = std::move(samples);
+
+        // A curve that is only shown takes no part in what the person does with the keyboard or mouse.
+        bool const editable = m_samples.empty();
+
+        m_control.IsHitTestVisible(editable);
+        m_control.IsTabStop(editable);
+        m_control.UseSystemFocusVisuals(editable);
 
         BuildCurve();
     }

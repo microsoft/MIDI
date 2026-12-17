@@ -20,15 +20,15 @@ The defaults are big enough for real music, so you only need this type when you 
 
 | Property | Description |
 | -------- | ----------- |
-| `MaximumFileBytes` | The largest file that will be read at all. A larger file is refused before any reading starts |
-| `MaximumTrackCount` | The most tracks that will be read |
-| `MaximumEventCount` | The most events that will be read |
-| `MaximumTextEventCount` | The most text and lyric events that will be read |
-| `MaximumSingleMessageBytes` | The largest single message. In practice, that means the largest System Exclusive message |
-| `FailOnUnreadableData` | When true, a file that stops making sense partway through is refused completely, instead of being read up to that point and reported as truncated |
+| `MaximumFileBytes` | The largest file the reader accepts. Defaults to 67,108,864 bytes (64 MiB). A larger file returns `TooLarge` before the reader loads it |
+| `MaximumTrackCount` | The most tracks to read. Defaults to 4,096. Compare `ReadTrackCount` with `DeclaredTrackCount` to check for missing tracks |
+| `MaximumEventCount` | The most playable events to keep. Defaults to 2,000,000. If another event would exceed the limit, the reader sets `Truncated` |
+| `MaximumTextEventCount` | The most text events to keep, including lyrics. Defaults to 200,000. The reader skips further text events |
+| `MaximumSingleMessageBytes` | The largest System Exclusive or escape event data length to read. Defaults to 1,048,576 bytes (1 MiB). The reader skips longer blocks |
+| `FailOnUnreadableData` | When true, a read that would have succeeded with `Truncated` set returns `CorruptData` and no sequence instead. False by default |
 
 ## Remarks
 
-Going over a limit doesn't crash and doesn't throw an exception. The read stops, and [`MidiFileReadResult`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileReadResult/) reports it, with `Status` set to `TooLarge` when the file was refused before reading.
+`FailOnUnreadableData` doesn't turn every limit into an error. The reader can skip tracks, text, or long System Exclusive blocks without setting `Truncated` on the [`MidiFileReadResult`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileReadResult/).
 
-`FailOnUnreadableData` is false by default. A file with a damaged end is usually still worth hearing, so by default the reader keeps what it read and sets `Truncated` on the result.
+The reader also limits the total data for playable events to 48 MiB. If the next event would exceed that limit, the reader sets `Truncated` even if the file is smaller than `MaximumFileBytes`.

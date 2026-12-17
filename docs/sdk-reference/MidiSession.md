@@ -16,7 +16,7 @@ An application can have as many sessions open as it needs. For example, it might
 | Property | Description |
 | -------- | ----------- |
 | `SessionId`  | A GUID that identifies the session. The API creates it for you |
-| `Name` | The session's name. To change it later, call `UpdateName()`, which also tells the service |
+| `Name` | The session's name. The API shortens names longer than 96 UTF-16 code units. Read this property to see the name in use |
 | `IsOpen` | True if this session is open and ready to use |
 | `Connections` | A map of every connection created through this session. The key is each connection's `ConnectionId`. Calling `DisconnectEndpointConnection` removes the connection from the map |
 
@@ -24,19 +24,21 @@ An application can have as many sessions open as it needs. For example, it might
 
 | Static Method | Description |
 | ------------- | ----------- |
-| `Create(sessionName)` | Creates and returns a new session with this name. Tools that list sessions show the name, so pick one that tells people which application it belongs to |
+| `Create(sessionName)` | Returns a new session, or null if the session couldn't start. Tools that list sessions show the name, so pick one that tells people which application it belongs to |
 
 ## Methods
 
 | Method | Description |
 | ------ | ----------- |
-| `CreateEndpointConnection(endpointDeviceId)` | Creates a connection to the endpoint with this id. The connection isn't open yet: attach your event handlers, and then call `Open()` |
-| `CreateEndpointConnection(endpointDeviceId, settings)` | The same, using the [`MidiEndpointConnectionSettings`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnectionSettings/) you pass in |
-| `DisconnectEndpointConnection(endpointConnectionId)` | Closes a connection and removes it from `Connections` |
-| `UpdateName(newName)` | Changes the session's name, both here and in the MIDI service |
+| `CreateEndpointConnection(endpointDeviceId)` | Creates a connection with the default settings. The connection isn't open yet. Attach your event handlers, then call `Open()` and check its result |
+| `CreateEndpointConnection(endpointDeviceId, settings)` | The same, using the [`MidiEndpointConnectionSettings`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnectionSettings/) you pass in. Null selects the defaults |
+| `DisconnectEndpointConnection(endpointConnectionId)` | Closes the connection, removes it from `Connections`, and stops watching it for automatic reconnection. Does nothing if the id isn't in the map |
+| `UpdateName(newName)` | Removes leading and trailing spaces and asks the MIDI service to change the session's name. Returns true if the name changed successfully, or false if the update failed |
 | `Close()` | (From `IClosable`) Closes the session and every connection opened through it |
 
-> **Note:** If you close a `MidiEndpointConnection` yourself through `IClosable` (or `IDisposable` in C#), the session doesn't know, and the connection stays in its `Connections` map. Call the session's `DisconnectEndpointConnection` instead so the two stay in step. That's also why we don't recommend putting `CreateEndpointConnection` calls in a `using` statement.
+Both `CreateEndpointConnection` overloads return null if the connection can't be created, for example if the endpoint id is invalid or the endpoint is no longer present.
+
+To close one connection, pass its `ConnectionId` to `DisconnectEndpointConnection`, not its `ConnectedEndpointDeviceId`. The session implements `IClosable` (`IDisposable` in C#), but `MidiEndpointConnection` doesn't. In C#, use a `using` statement for the session.
 
 ### Samples
 
@@ -48,7 +50,10 @@ using (var session = MidiSession.Create("API Sample Session"))
 }
 ```
 
-C++
+C++/WinRT
+
+Pass the session name as a wide string, such as `L"API Sample Session"`. Check the result for null before using the session.
+
 ```cpp
 // Initialize the WinRT apartment and the WinRT API runtime first.
 // The samples show how.

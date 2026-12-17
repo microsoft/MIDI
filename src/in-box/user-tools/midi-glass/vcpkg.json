@@ -1,0 +1,5 @@
+{
+  "dependencies": [
+    { "name": "quickjs-ng", "version>=": "0.18.0", "default-features": false }
+  ]
+}

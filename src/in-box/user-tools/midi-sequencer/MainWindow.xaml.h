@@ -248,6 +248,9 @@ namespace winrt::midisequencer::implementation
         HRESULT InitializeWindowChrome() noexcept;
         void InitializeKeyboard() noexcept;
         void ApplyPalette() noexcept;
+        // After the window's theme changes, on a turn of its own (see InitializeWindowChrome).
+        void ApplyThemeChange() noexcept;
+        bool m_themeChangeQueued{ false };
         void UpdateTitle() noexcept;
 
         // ---- the style: the theme the window takes its look from (MainWindowStyle.cpp) ----
@@ -676,6 +679,7 @@ namespace winrt::midisequencer::implementation
         void OnLanePressed(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args);
         void OnLaneMoved(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args);
         void OnLaneReleased(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args);
+        void OnLaneCaptureLost(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args);
         void OnLaneWheel(_In_ input::PointerRoutedEventArgs const& args);
         void OnLauncherWheel(_In_ input::PointerRoutedEventArgs const& args, _In_ bool sceneNames);
 

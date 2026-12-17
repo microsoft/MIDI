@@ -18,7 +18,7 @@ If you write a new transport, these values come from your plugin, through its `I
 | `Name` | The transport's name |
 | `TransportCode` | A short code for the transport, such as "KSA" |
 | `Description` | The transport's description |
-| `ImageFileName` | An image for the transport. It isn't used yet, but future versions of MIDI Settings will use it |
+| `ImageFileName` | The file name of the transport's image, or an empty string if the transport didn't supply one |
 | `Author` | Who made the transport |
 | `Version` | The version of the transport. It's for display only |
 | `IsRuntimeCreatableByApps` | True if applications can create endpoints for this transport |

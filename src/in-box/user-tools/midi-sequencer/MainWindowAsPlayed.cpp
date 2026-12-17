@@ -80,9 +80,27 @@ namespace winrt::midisequencer::implementation
                 pass = seq::ShownPlacementPass(*clip, where->Tick, length, App().m_position);
             }
 
-            auto key = !where.has_value() ? std::wstring{} :
-                std::to_wstring(App().m_version) + L"|" + ClipId() + L"|" + TrackId() + L"|" + std::to_wstring(where->Tick) + L"|" +
-                std::to_wstring(length) + L"|" + std::to_wstring(pass);
+            // While playing, the pass heard, as it's heard (MainWindowLivePreview.cpp). A launched
+            // clip shows its own pass, placed or not.
+            auto const heard = follows && on && m_heard.has_value() ? &*m_heard : nullptr;
+            auto shown = where;
+
+            if (heard != nullptr && heard->Launched && !shown.has_value())
+            {
+                shown.emplace();
+                shown->ClipId = clip->Id;
+            }
+
+            if (heard != nullptr && shown.has_value())
+            {
+                pass = heard->Pass;
+            }
+
+            auto const live = heard != nullptr && shown.has_value() ? &heard->Context : nullptr;
+
+            auto key = !shown.has_value() ? std::wstring{} :
+                std::to_wstring(App().m_version) + L"|" + ClipId() + L"|" + TrackId() + L"|" + std::to_wstring(shown->Tick) + L"|" +
+                std::to_wstring(length) + L"|" + std::to_wstring(pass) + (live != nullptr ? L"|heard " + std::to_wstring(m_heardStamp) : std::wstring{});
 
             if (key == m_playedKey)
             {
@@ -97,9 +115,9 @@ namespace winrt::midisequencer::implementation
             m_roll.SetPlayedLabel(std::nullopt, {});
 
             std::vector<std::wstring> labels;
-            if (where && clip->Kind == seq::ClipKind::Pattern && !clip->Pattern->Lanes.empty())
+            if (shown && clip->Kind == seq::ClipKind::Pattern && !clip->Pattern->Lanes.empty())
             {
-                auto const pitches = seq::PlayedPatternSteps(App().m_doc, *clip, *where, pass);
+                auto const pitches = seq::PlayedPatternSteps(App().m_doc, *clip, *shown, pass, live);
                 for (auto const& step : clip->Pattern->Lanes.front().Steps)
                 {
                     if (step.Index >= pitches.size()) { continue; }
@@ -114,10 +132,11 @@ namespace winrt::midisequencer::implementation
                     }
                 }
             }
-            else if (where && clip->Kind == seq::ClipKind::Notes)
+            else if (shown && clip->Kind == seq::ClipKind::Notes)
             {
-                m_playedPassStart = where->Tick + static_cast<int64_t>(pass) * clip->Length;
-                auto const numbers = seq::PlayedNumbers(App().m_doc, *clip, m_playedPassStart);
+                m_playedPassStart = live != nullptr && live->PassStart.has_value() ? *live->PassStart :
+                    shown->Tick + static_cast<int64_t>(pass) * clip->Length;
+                auto const numbers = seq::PlayedNumbers(App().m_doc, *clip, m_playedPassStart, live);
 
                 for (size_t i = 0; i < numbers.size() && i < clip->Notes.size(); ++i)
                 {
@@ -180,25 +199,41 @@ namespace winrt::midisequencer::implementation
     {
         if (App().m_engine && App().m_engine->IsPlaying())
         {
+            // The pass heard plays what a frozen generator played then, from the heard record,
+            // unless more were frozen than the record keeps.
+            if (HeardContext(clip, pass) != nullptr && !m_heardFrozenMore)
+            {
+                return m_heardFrozen.value_or(pass);
+            }
+
             return App().m_engine->FrozenPass(clip.Id).value_or(pass);
         }
         return pass;
     }
 
     _Use_decl_annotations_
-    std::vector<seq::Note> const& ClipEditorController::GeneratorPassNotes(seq::Clip const& clip, uint64_t pass, uint64_t variation)
+    std::vector<seq::Note> const& ClipEditorController::GeneratorPassNotes(seq::Clip const& clip, uint64_t pass, uint64_t variation,
+        seq::LivePlayContext const* like)
     {
+        if (GeneratorInputUnavailable(clip))
+        {
+            static std::vector<seq::Note> const none{};
+            return none;
+        }
+
         auto const where = EditorPlacement();
         auto const id = where ? where->RuntimeId : seq::NoPlacementId;
+        auto const live = like != nullptr ? like : HeardContext(clip, pass);
+        auto const heard = live != nullptr ? std::optional<seq::LivePlayContext>{ *live } : std::nullopt;
         for (auto const& drawn : m_drawnPasses)
         {
             if (drawn.Document == App().m_document.Id() && drawn.Version == App().m_version && drawn.ClipId == clip.Id && drawn.Placement == id &&
-                drawn.Pass == pass && drawn.Variation == variation) { return drawn.Notes; }
+                drawn.Pass == pass && drawn.Variation == variation && drawn.Heard == heard) { return drawn.Notes; }
         }
-        auto notes = seq::GeneratorDrawingNotes(App().m_doc, clip, where, pass, variation);
+        auto notes = seq::GeneratorDrawingNotes(App().m_doc, clip, where, pass, variation, live);
         // The four visible chance-melody passes and their predecessor.
         if (m_drawnPasses.size() >= 5) { m_drawnPasses.pop_front(); }
-        m_drawnPasses.push_back({ clip.Id, id, App().m_document.Id(), App().m_version, pass, variation, std::move(notes) });
+        m_drawnPasses.push_back({ clip.Id, id, App().m_document.Id(), App().m_version, pass, variation, heard, std::move(notes) });
         return m_drawnPasses.back().Notes;
     }
 
@@ -208,7 +243,7 @@ namespace winrt::midisequencer::implementation
     {
         auto const color = ClipColor(clip);
         auto roll = MakeGeneratorCanvas([weak = WeakEditor(), clipId = clip.Id, color, caption, changes, row,
-            key = std::optional<std::tuple<uint64_t, seq::PlacementId, uint64_t, uint64_t, uint64_t>>{}, notes = std::vector<seq::RollNote>{},
+            key = std::optional<std::tuple<uint64_t, seq::PlacementId, uint64_t, uint64_t, uint64_t, uint64_t, bool>>{}, notes = std::vector<seq::RollNote>{},
             low = uint8_t{}, high = uint8_t{}](canvas::CanvasDrawingSession const& ds, float width, float height) mutable
         {
             auto s = weak.get();
@@ -220,13 +255,22 @@ namespace winrt::midisequencer::implementation
             auto const span = where ? seq::PlacementDrawingPass(*found, *where, pass) : std::nullopt;
             auto const variation = s->GeneratorDrawingVariation(*found, pass);
             auto const previousVariation = row && pass ? s->GeneratorDrawingVariation(*found, pass - 1) : 0;
-            auto const next = std::tuple{ s->App().m_version, where ? where->RuntimeId : seq::NoPlacementId, pass, variation, previousVariation };
+            auto const unavailable = s->GeneratorInputUnavailable(*found);
+
+            // The pass heard is drawn as it's heard, and the one before it with the same live
+            // transpose and chord, so New notes counts only what the generator changed.
+            auto const live = s->HeardContext(*found, pass);
+            auto before = live != nullptr ? std::optional<seq::LivePlayContext>{ *live } : std::nullopt;
+            if (before && before->PassStart) { *before->PassStart -= found->Length; }
+
+            auto const next = std::tuple{ s->App().m_version, where ? where->RuntimeId : seq::NoPlacementId, pass, variation, previousVariation,
+                live != nullptr ? s->m_heardStamp : 0, unavailable };
             if (key != next)
             {
                 std::vector<std::pair<int64_t, uint8_t>> previous;
                 if (row && pass && (!where || span))
                 {
-                    for (auto const& n : s->GeneratorPassNotes(*found, pass - 1, previousVariation))
+                    for (auto const& n : s->GeneratorPassNotes(*found, pass - 1, previousVariation, before ? &*before : nullptr))
                     {
                         previous.emplace_back(n.Tick, n.Number);
                     }
@@ -246,11 +290,12 @@ namespace winrt::midisequencer::implementation
                 }
                 low = static_cast<uint8_t>(std::max(0, low - 1));
                 high = static_cast<uint8_t>(std::min(127, high + 1));
-                caption.Text(span ? res::FormatString(L"GeneratorPlacedPassFormat", pass + 1, PlayedBar(s->App().m_doc, span->Start)) :
+                caption.Text(unavailable ? res::GetString(L"GeneratorInputUnavailable") :
+                    span ? res::FormatString(L"GeneratorPlacedPassFormat", pass + 1, PlayedBar(s->App().m_doc, span->Start)) :
                     res::FormatString(where ? L"GeneratorMissingPassFormat" : L"GeneratorUnplacedPassFormat", pass + 1));
                 if (changes)
                 {
-                    changes.Text(!row || (where && !span) || !pass ? winrt::hstring{} :
+                    changes.Text(unavailable || !row || (where && !span) || !pass ? winrt::hstring{} :
                         res::FormatString(fresh == 1 ? L"GeneratorNewNoteOne" : L"GeneratorNewNotesFormat", fresh));
                 }
                 key = next;

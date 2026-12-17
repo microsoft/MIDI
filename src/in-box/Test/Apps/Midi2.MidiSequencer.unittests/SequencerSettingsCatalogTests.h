@@ -24,4 +24,5 @@ public:
     TEST_METHOD(StoreReadsAndWritesThroughTheAdapter);
     TEST_METHOD(WindowRowUsesSharedGateWithoutHistory);
     TEST_METHOD(SetKeepsTheAdapterThroughAReentrantClose);
+    TEST_METHOD(SearchFindsBackgroundByItsKeywords);
 };

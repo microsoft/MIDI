@@ -385,7 +385,7 @@ namespace winrt::midisequencer::implementation
             context.StopAtEnd = seq::AppSettings::Current().StopAtSongEnd();
             context.ClipsLaunched = std::any_of(m_launchViews.begin(), m_launchViews.end(), [](auto const& entry)
             {
-                return entry.second.Mode != seq::TrackPlayMode::Timeline;
+                return entry.second.Rendered.Mode != seq::TrackPlayMode::Timeline;
             });
             context.LoopOn = LoopToggle().IsChecked().GetBoolean();
             context.LoopStart = m_loopStart;
@@ -425,7 +425,7 @@ namespace winrt::midisequencer::implementation
             // A clip playing from the launcher plays on, on its own clock.
             auto const launched = std::any_of(m_launchViews.begin(), m_launchViews.end(), [](auto const& entry)
             {
-                return entry.second.Mode != seq::TrackPlayMode::Timeline;
+                return entry.second.Rendered.Mode != seq::TrackPlayMode::Timeline;
             });
 
             auto const end = seq::SequenceEndTick(m_doc);

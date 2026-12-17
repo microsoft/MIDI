@@ -45,6 +45,7 @@ namespace midiapp::ci
             { FieldType::MessageRef, L"messageRef" },
             { FieldType::List, L"list" },
             { FieldType::Bitmap, L"bitmap" },
+            { FieldType::UInt21, L"uint21" },
         };
 
         // Keys each kind of object may hold. Anything else is reported, because a misspelled key
@@ -52,12 +53,39 @@ namespace midiapp::ci
         std::set<std::wstring_view> const RootKeys{ L"$comment", L"$schema", L"catalogFormat", L"id", L"version", L"title", L"description", L"describes", L"header", L"valueSets", L"messages", L"resources", L"profiles" };
         std::set<std::wstring_view> const ValueSetKeys{ L"$comment", L"flags", L"rangeFormat", L"mapList" };
         std::set<std::wstring_view> const MapEntryKeys{ L"$comment", L"value", L"from", L"to", L"title", L"titleResource", L"description", L"descriptionResource" };
-        std::set<std::wstring_view> const FieldKeys{ L"$comment", L"id", L"title", L"titleResource", L"description", L"descriptionResource", L"type", L"kind", L"display", L"length", L"lengthFrom", L"countFrom", L"lengthOf", L"countOf", L"sinceVersion", L"mapList", L"unit", L"prominent", L"default", L"item", L"first", L"layoutFrom" };
+        std::set<std::wstring_view> const FieldKeys{ L"$comment", L"id", L"title", L"titleResource", L"description", L"descriptionResource", L"type", L"kind", L"display", L"length", L"lengthFrom", L"countFrom", L"lengthOf", L"countOf", L"sinceVersion", L"mapList", L"unit", L"prominent", L"default", L"item", L"first", L"layoutFrom", L"toEnd", L"plot", L"plotMaximum" };
         std::set<std::wstring_view> const MessageKeys{ L"$comment", L"id", L"subId2", L"category", L"title", L"titleResource", L"description", L"descriptionResource", L"deviceIds", L"mayBroadcast", L"request", L"report", L"changesDevice", L"chunked", L"form", L"icon", L"answers", L"matchBy", L"followUps", L"fields" };
         std::set<std::wstring_view> const ResourceKeys{ L"$comment", L"resource", L"title", L"titleResource", L"view", L"sdkType", L"schema", L"properties", L"columns", L"checks" };
         std::set<std::wstring_view> const ColumnKeys{ L"$comment", L"path", L"title", L"titleResource", L"bytesFrom", L"default", L"optional" };
-        std::set<std::wstring_view> const ProfileKeys{ L"$comment", L"bank", L"number", L"title", L"titleResource", L"spec", L"details" };
+        std::set<std::wstring_view> const ProfileKeys{ L"$comment", L"bank", L"number", L"title", L"titleResource", L"spec", L"details", L"specificData", L"requests" };
         std::set<std::wstring_view> const ProfileDetailKeys{ L"$comment", L"target", L"title", L"titleResource", L"fields" };
+        std::set<std::wstring_view> const ProfileRequestKeys{ L"$comment", L"id", L"message", L"title", L"titleResource", L"description", L"descriptionResource", L"icon", L"deviceId", L"values" };
+
+        // The building blocks that are always the same number of bytes.
+        bool HasFixedSize(FieldType type) noexcept
+        {
+            switch (type)
+            {
+            case FieldType::UInt7:
+            case FieldType::UInt14:
+            case FieldType::UInt21:
+            case FieldType::UInt28:
+            case FieldType::Muid:
+            case FieldType::ManufacturerId:
+            case FieldType::ProfileId:
+            case FieldType::Flags7:
+            case FieldType::MessageRef:
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        // The numbers a graph can be drawn from.
+        bool IsPlainNumber(FieldType type) noexcept
+        {
+            return type == FieldType::UInt7 || type == FieldType::UInt14 || type == FieldType::UInt21 || type == FieldType::UInt28;
+        }
 
         class Reader
         {
@@ -362,10 +390,47 @@ namespace midiapp::ci
 
             field.LayoutFrom = reader.String(object, L"layoutFrom");
 
-            if (!field.LayoutFrom.empty() && (field.LayoutFrom != L"profileDetails" || field.Type != FieldType::Bytes))
+            if (!field.LayoutFrom.empty() && ((field.LayoutFrom != L"profileDetails" && field.LayoutFrom != L"profileSpecificData") || field.Type != FieldType::Bytes))
             {
                 reader.Problem(CatalogProblemKind::BadValue, path + L".layoutFrom", field.LayoutFrom);
                 field.LayoutFrom.clear();
+            }
+
+            field.ToEnd = reader.Bool(object, L"toEnd", false, path);
+
+            if (field.ToEnd && field.Type != FieldType::List)
+            {
+                reader.Problem(CatalogProblemKind::BadValue, path + L".toEnd", L"toEnd");
+                field.ToEnd = false;
+            }
+
+            // a graph says where its top is, or the numbers have nothing to be a fraction of
+            auto const plotName = reader.String(object, L"plot");
+            auto const plotMaximum = reader.Number(object, L"plotMaximum", path);
+
+            if (!plotName.empty())
+            {
+                if (plotName != L"curve" || field.Type != FieldType::List)
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".plot", plotName);
+                }
+                else if (plotMaximum.has_value() && *plotMaximum != 0)
+                {
+                    field.Plot = FieldPlot::Curve;
+                    field.PlotMaximum = *plotMaximum;
+                }
+                else if (object.TryLookup(L"plotMaximum") == nullptr)
+                {
+                    reader.Problem(CatalogProblemKind::MissingKey, path, L"plotMaximum");
+                }
+                else if (plotMaximum.has_value())
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".plotMaximum", L"plotMaximum");
+                }
+            }
+            else if (plotMaximum.has_value())
+            {
+                reader.Problem(CatalogProblemKind::BadValue, path + L".plotMaximum", L"plotMaximum");
             }
 
             if (auto const length = reader.Number(object, L"length", path); length.has_value())
@@ -435,10 +500,26 @@ namespace midiapp::ci
 
                 field.Item = std::move(itemField);
 
-                if (field.Type == FieldType::List && field.CountFrom.empty())
+                // exactly one of these says how many items there are
+                if (field.Type == FieldType::List && field.ToEnd == !field.CountFrom.empty())
                 {
-                    reader.Problem(CatalogProblemKind::MissingKey, path, L"countFrom");
+                    reader.Problem(field.ToEnd ? CatalogProblemKind::BadValue : CatalogProblemKind::MissingKey, path, field.ToEnd ? L"toEnd" : L"countFrom");
                     return false;
+                }
+
+                // a list that runs to the end needs items of one size, to know where each one ends
+                if (field.ToEnd && !HasFixedSize(field.Item->Type))
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".item", FieldTypeName(field.Item->Type));
+                    return false;
+                }
+
+                // a graph is drawn from numbers; the list is still read without it
+                if (field.Plot != FieldPlot::None && !IsPlainNumber(field.Item->Type))
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".plot", FieldTypeName(field.Item->Type));
+                    field.Plot = FieldPlot::None;
+                    field.PlotMaximum = 0;
                 }
 
                 // a bitmap's values are numbers its item names, so its item has to be one
@@ -499,6 +580,100 @@ namespace midiapp::ci
             }
 
             return fields;
+        }
+
+        std::vector<ProfileRequest> ReadProfileRequests(Reader& reader, json::IJsonValue const& value, std::wstring const& path)
+        {
+            std::vector<ProfileRequest> requests{};
+
+            if (value.ValueType() != json::JsonValueType::Array)
+            {
+                reader.Problem(CatalogProblemKind::BadValue, path, L"requests");
+                return requests;
+            }
+
+            uint32_t index{ 0 };
+
+            for (auto const& item : value.GetArray())
+            {
+                auto const requestPath = path + L"[" + std::to_wstring(index++) + L"]";
+
+                if (item.ValueType() != json::JsonValueType::Object)
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, requestPath, L"");
+                    continue;
+                }
+
+                auto const object = item.GetObject();
+                reader.CheckKeys(object, ProfileRequestKeys, requestPath);
+
+                ProfileRequest request{};
+                request.Id = reader.String(object, L"id");
+                request.Message = reader.String(object, L"message");
+                request.Title = reader.String(object, L"title");
+                request.TitleResource = reader.String(object, L"titleResource");
+                request.Description = reader.String(object, L"description");
+                request.DescriptionResource = reader.String(object, L"descriptionResource");
+                request.Icon = reader.String(object, L"icon");
+
+                if (request.Id.empty() || request.Message.empty())
+                {
+                    reader.Problem(CatalogProblemKind::MissingKey, requestPath, request.Id.empty() ? L"id" : L"message");
+                    continue;
+                }
+
+                if (std::any_of(requests.begin(), requests.end(), [&](ProfileRequest const& earlier) { return earlier.Id == request.Id; }))
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, requestPath + L".id", request.Id);
+                    continue;
+                }
+
+                if (auto const deviceId = reader.Number(object, L"deviceId", requestPath); deviceId.has_value())
+                {
+                    if (*deviceId <= 0x7F)
+                    {
+                        request.DeviceId = static_cast<uint8_t>(*deviceId);
+                    }
+                    else
+                    {
+                        reader.Problem(CatalogProblemKind::BadValue, requestPath + L".deviceId", L"deviceId");
+                    }
+                }
+
+                if (auto const values = object.TryLookup(L"values"); values != nullptr)
+                {
+                    if (values.ValueType() != json::JsonValueType::Object)
+                    {
+                        reader.Problem(CatalogProblemKind::BadValue, requestPath + L".values", L"values");
+                    }
+                    else
+                    {
+                        for (auto const& pair : values.GetObject())
+                        {
+                            auto const valueType = pair.Value().ValueType();
+                            std::wstring const key{ pair.Key() };
+
+                            if (valueType == json::JsonValueType::String)
+                            {
+                                request.Values[key] = std::wstring{ pair.Value().GetString() };
+                            }
+                            else if (valueType == json::JsonValueType::Number && pair.Value().GetNumber() >= 0 && pair.Value().GetNumber() <= 0xFFFFFFFF
+                                && pair.Value().GetNumber() == static_cast<double>(static_cast<uint32_t>(pair.Value().GetNumber())))
+                            {
+                                request.Values[key] = std::to_wstring(static_cast<uint32_t>(pair.Value().GetNumber()));
+                            }
+                            else
+                            {
+                                reader.Problem(CatalogProblemKind::BadValue, requestPath + L".values." + key, key);
+                            }
+                        }
+                    }
+                }
+
+                requests.push_back(std::move(request));
+            }
+
+            return requests;
         }
     }
 
@@ -876,6 +1051,37 @@ namespace midiapp::ci
                         }
                     }
 
+                    if (auto const specific = object.TryLookup(L"specificData"); specific != nullptr)
+                    {
+                        profile.SpecificData = ReadFields(reader, specific, path + L".specificData");
+                    }
+
+                    if (auto const requests = object.TryLookup(L"requests"); requests != nullptr)
+                    {
+                        profile.Requests = ReadProfileRequests(reader, requests, path + L".requests");
+
+                        // a request has to name a message this catalog has, and values for fields it has
+                        for (auto const& request : profile.Requests)
+                        {
+                            auto const requestPath = path + L".requests." + request.Id;
+                            auto const message = FindMessage(request.Message);
+
+                            if (message == nullptr)
+                            {
+                                reader.Problem(CatalogProblemKind::BadValue, requestPath + L".message", request.Message);
+                                continue;
+                            }
+
+                            for (auto const& value : request.Values)
+                            {
+                                if (std::none_of(message->Fields.begin(), message->Fields.end(), [&](FieldDefinition const& field) { return field.Id == value.first; }))
+                                {
+                                    reader.Problem(CatalogProblemKind::UnknownFieldReference, requestPath + L".values", value.first);
+                                }
+                            }
+                        }
+                    }
+
                     if (FindProfile(profile.Bank, profile.Number) != nullptr)
                     {
                         reader.Problem(CatalogProblemKind::DuplicateOfBuiltIn, path, profile.Title);
@@ -915,6 +1121,8 @@ namespace midiapp::ci
                 {
                     checkSets(details.Fields, profile.Title);
                 }
+
+                checkSets(profile.SpecificData, profile.Title);
             }
 
             return true;

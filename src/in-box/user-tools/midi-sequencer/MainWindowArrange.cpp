@@ -482,7 +482,7 @@ namespace winrt::midisequencer::implementation
 
             canvas.PointerCaptureLost([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
             {
-                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
+                if (auto strong = weak.get()) { strong->OnLaneCaptureLost(pinned, args); }
             });
 
             canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
@@ -2742,12 +2742,14 @@ namespace winrt::midisequencer::implementation
             auto const top = static_cast<float>(row->Top - (pinned ? 0.0 : m_scrollY));
 
             // A track playing a launched clip, or stopped from the launcher, has its lane covered,
-            // with a button to go back. Both draw the button (ArrangeRenderer), so both take it.
+            // with a button to go back. Both draw the button (ArrangeRenderer), so both take it. A
+            // track the render has already taken back has nothing more to go back from.
             if (auto view = m_launchViews.find(row->TrackId); view != m_launchViews.end() && view->second.Mode != seq::TrackPlayMode::Timeline)
             {
                 auto const bounds = m_renderer.BackToTimelineButtonBounds(top, static_cast<float>(row->Height));
 
-                if (point.X >= bounds.X && point.X <= bounds.X + bounds.Width && point.Y >= bounds.Y && point.Y <= bounds.Y + bounds.Height)
+                if (view->second.Rendered.Mode != seq::TrackPlayMode::Timeline &&
+                    point.X >= bounds.X && point.X <= bounds.X + bounds.Width && point.Y >= bounds.Y && point.Y <= bounds.Y + bounds.Height)
                 {
                     hit.OnBackButton = true;
                 }
@@ -3151,6 +3153,22 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to drag a clip.")
+    }
+
+    // The pointer was taken away mid-gesture, by Settings or a dialog opening, say. A clip being
+    // dragged goes back where it was, as one dragged from a launcher slot does, rather than
+    // dropping wherever the pointer happened to be.
+    _Use_decl_annotations_
+    void MainWindow::OnLaneCaptureLost(bool pinned, input::PointerRoutedEventArgs const& args)
+    {
+        if (m_clipDrag.Pressed && m_pointDrag.What == PointDrag::Kind::None && !m_tagDrag.Active &&
+            m_harmonyDrag.Kind == HarmonyDragKind::None && !m_meterDrag.Active && !m_clipBox.Pressed)
+        {
+            FinishClipDrag(false);
+            return;
+        }
+
+        OnLaneReleased(pinned, args);
     }
 
     _Use_decl_annotations_
@@ -4440,10 +4458,11 @@ namespace winrt::midisequencer::implementation
             else
             {
                 // A second click on the playing clip stops it. While playback is stopped, a click
-                // plays it, even on the clip a track was left playing.
+                // plays it, even on the clip a track was left playing. What's rendered counts here,
+                // so a click goes with the launch the engine already made.
                 auto view = m_launchViews.find(trackId);
 
-                if (m_engine->IsPlaying() && view != m_launchViews.end() && view->second.Plays(clipId, scene) && !view->second.Pending)
+                if (m_engine->IsPlaying() && view != m_launchViews.end() && view->second.Rendered.Plays(clipId, scene) && !view->second.Rendered.Pending)
                 {
                     m_engine->StopTrack(trackId, quantize);
                 }

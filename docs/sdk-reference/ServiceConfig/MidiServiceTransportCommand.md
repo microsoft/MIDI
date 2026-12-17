@@ -23,6 +23,6 @@ A command to send to a transport with `MidiServiceTransportPluginConfigManager.S
 | Property | Description |
 | -------- | ----------- |
 | `Verb` | The command's verb, such as one from `MidiServiceTransportCommonCommands` |
-| `Arguments` | The command's arguments, as pairs of text keys and values |
+| `Arguments` | The command's arguments, as an `IMap<String, String>` with a text key and value for each argument |
 | `TransportId` | The GUID of the transport the command is for. From `IMidiServiceTransportPluginConfig` |
 | `ConfigJson` | The command, as JSON. From `IMidiServiceTransportPluginConfig` |

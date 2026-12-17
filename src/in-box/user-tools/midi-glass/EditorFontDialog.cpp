@@ -16,8 +16,10 @@
 #include "ThemeBrushes.h"
 #include "EditorWindow.xaml.h"
 
+#include "App.xaml.h"
 #include "AppSettings.h"
 #include "FontCatalog.h"
+#include "GlassSettingsCatalog.h"
 #include "StringResources.h"
 #include "ThemeStore.h"
 
@@ -67,7 +69,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(L"FontDialogTitle")));
             dialog.PrimaryButtonText(resources::GetString(L"DialogDone"));
             dialog.SecondaryButtonText(resources::GetString(L"FontDialogReset"));
@@ -335,6 +337,7 @@ namespace winrt::midiglass::implementation
             auto const showAll = [=](bool all)
                 {
                     ::midiglass::AppSettings::Current().ShowAllFonts(all);
+                    App::SettingChangedElsewhere(::midiglass::settingsids::ShowAllFonts);
 
                     auto const keep = working->FontFamily;
 

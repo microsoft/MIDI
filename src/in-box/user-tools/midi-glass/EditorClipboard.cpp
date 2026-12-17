@@ -32,7 +32,7 @@ namespace winrt::midiglass::implementation
 
     bool EditorWindow::IsTextEntryFocused()
     {
-        auto const focused = xaml::Input::FocusManager::GetFocusedElement(RootGrid().XamlRoot());
+        auto const focused = xaml::Input::FocusManager::GetFocusedElement(AskingRoot());
 
         return focused != nullptr &&
             (focused.try_as<controls::TextBox>() != nullptr ||
@@ -201,54 +201,6 @@ namespace winrt::midiglass::implementation
     }
 
     _Use_decl_annotations_
-    void EditorWindow::OnCutAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        if (IsTextEntryFocused())
-        {
-            return;
-        }
-
-        args.Handled(true);
-        CopySelectionToClipboardAsync(true);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnCopyAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        if (IsTextEntryFocused())
-        {
-            return;
-        }
-
-        args.Handled(true);
-        CopySelectionToClipboardAsync(false);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnPasteAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        if (IsTextEntryFocused())
-        {
-            return;
-        }
-
-        args.Handled(true);
-        PasteFromClipboardAsync(false);
-    }
-
-    _Use_decl_annotations_
     void EditorWindow::OnCutClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
     {
         UNREFERENCED_PARAMETER(sender);
@@ -363,19 +315,7 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        try
-        {
-            // Unlock only once everything picked is locked, so a mixed selection locks the rest.
-            if (!m_tryMode && m_editor.SetSelectionLocked(!m_editor.SelectionIsLocked()))
-            {
-                UpdateOverlay();
-                RebuildOutline();
-                RefreshInspector();
-                UpdateStatusBar();
-                MarkChanged();
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to lock or unlock the selection.")
+        RunCommand(L"arrange.lock", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -393,38 +333,6 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ApplyGrouping(false);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnGroupAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        if (IsTextEntryFocused())
-        {
-            return;
-        }
-
-        args.Handled(true);
-        ApplyGrouping(true);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnUngroupAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        if (IsTextEntryFocused())
-        {
-            return;
-        }
-
-        args.Handled(true);
         ApplyGrouping(false);
     }
 
@@ -462,19 +370,4 @@ namespace winrt::midiglass::implementation
         BeginRename();
     }
 
-    _Use_decl_annotations_
-    void EditorWindow::OnRenameAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        if (IsTextEntryFocused() || !CanRename())
-        {
-            return;
-        }
-
-        args.Handled(true);
-        BeginRename();
-    }
 }

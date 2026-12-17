@@ -114,7 +114,8 @@ namespace winrt::midiglass::implementation
                     ::midiapp::ThemeBrushes::Current().Refresh();
                 });
 
-            m_chrome.Initialize(elements, ::midiglass::AppSettings::Current());
+            // The docking library draws the title bar (StartDocking); this only colors the window.
+            LOG_IF_FAILED(m_chrome.InitializeAppearance(elements, ::midiglass::AppSettings::Current()));
             m_chrome.SetWindowIconFromResource(IDI_APPICON);
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
@@ -134,11 +135,7 @@ namespace winrt::midiglass::implementation
             UseNoteNames(PadStartNoteBox(), true);
             UseNoteNames(LowestNoteBox(), true);
 
-            auto const title = resources::FormatString(
-                L"EditorWindowTitleFormat", m_editor.Document().Name);
-
-            Title(title);
-            AppTitleTextBlock().Text(title);
+            UpdateTitle();
 
             if (auto const icon = midiapp::WindowChrome::LoadIconImageSource(IDI_APPICON, 32))
             {
@@ -159,7 +156,13 @@ namespace winrt::midiglass::implementation
             BuildPalette();
             InitializeSplitters();
             RestoreEditorPanes();
-            AddZOrderAccelerators();
+            InitializeCommands();
+            InitializeMenuBar();
+
+            // After the commands, whose registry the docking library adds its own to, and the menu
+            // bar, which it moves up into the title bar. Before the page is built, so the canvas
+            // measures the pane it's in.
+            StartDocking();
 
             m_updatingInspector = false;
 
@@ -206,6 +209,7 @@ namespace winrt::midiglass::implementation
     void EditorWindow::ApplyAppearance() noexcept
     {
         m_chrome.ApplyTheme();
+        ApplyHostAppearance();
     }
 
     _Use_decl_annotations_
@@ -213,6 +217,12 @@ namespace winrt::midiglass::implementation
     {
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
+
+        // A running script stops on its next turn, before it can reach a closed editor.
+        StopScript();
+        FinishDocking();
+        m_closing = true;
+        ShutdownCommands();
 
         try
         {
@@ -484,62 +494,26 @@ namespace winrt::midiglass::implementation
     _Use_decl_annotations_
     void EditorWindow::OnAppearanceButtonClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
     {
+        UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        // Every setting is in the Settings window now.
+        RunCommand(L"settings.open", commandkit::Source::Button);
+    }
+
+    void EditorWindow::RefreshNoteNames() noexcept
+    {
         try
         {
-            UNREFERENCED_PARAMETER(sender);
+            if (m_closing || !m_loaded)
+            {
+                return;
+            }
 
-            midiapp::AppearanceStrings strings{};
-
-            strings.Title = resources::GetString(L"AppearanceTitle");
-            strings.ThemeLabel = resources::GetString(L"AppearanceTheme");
-            strings.ThemeSystem = resources::GetString(L"AppearanceThemeSystem");
-            strings.ThemeLight = resources::GetString(L"AppearanceThemeLight");
-            strings.ThemeDark = resources::GetString(L"AppearanceThemeDark");
-            strings.BackdropLabel = resources::GetString(L"AppearanceBackdrop");
-            strings.BackdropSolid = resources::GetString(L"AppearanceBackdropSolid");
-            strings.BackdropMica = resources::GetString(L"AppearanceBackdropMica");
-            strings.BackdropAcrylic = resources::GetString(L"AppearanceBackdropAcrylic");
-            strings.CustomColorCheckBox = resources::GetString(L"AppearanceCustomColor");
-            strings.ColorPickerName = resources::GetString(L"AppearanceColorPicker");
-
-            auto weak = get_weak();
-
-            controls::StackPanel settingsPanel{};
-            settingsPanel.Spacing(12);
-            settingsPanel.Children().Append(::midiapp::MakeHighResolutionValuePanel(
-                [](std::wstring_view key) { return resources::GetString(key); },
-                []()
-                {
-                    App::ApplyValueDisplayToAllWindows();
-                }));
-            settingsPanel.Children().Append(::midiapp::MakeMiddleCPanel(
-                [](std::wstring_view key) { return resources::GetString(key); },
-                [weak]()
-                {
-                    if (auto strong = weak.get())
-                    {
-                        strong->BuildPage();
-                        strong->RefreshInspector();
-                    }
-                }));
-
-            midiapp::ShowAppearanceFlyout(
-                AppearanceButton(),
-                ::midiglass::AppSettings::Current(),
-                strings,
-                [weak]()
-                {
-                    if (auto strong = weak.get())
-                    {
-                        App::ApplyAppearanceToAllWindows();
-                    }
-                },
-                settingsPanel,
-                midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
+            BuildPage();
+            RefreshInspector();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the new note names.")
     }
 
     _Use_decl_annotations_
@@ -548,6 +522,11 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        RunCommand(L"window.library", commandkit::Source::Button);
+    }
+
+    void EditorWindow::GoToLibrary()
+    {
         try
         {
             if (m_editor.IsDirty())
@@ -566,6 +545,11 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        RunCommand(L"edit.undo", commandkit::Source::Button);
+    }
+
+    void EditorWindow::Undo()
+    {
         if (m_editor.Undo())
         {
             BuildPage();
@@ -581,6 +565,11 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        RunCommand(L"edit.redo", commandkit::Source::Button);
+    }
+
+    void EditorWindow::Redo()
+    {
         if (m_editor.Redo())
         {
             BuildPage();
@@ -637,82 +626,6 @@ namespace winrt::midiglass::implementation
         }
     }
 
-    // The square bracket keys have no name in the virtual key enum, so an accelerator for them
-    // cannot be written in markup at all: a number where the enum is expected fails to parse at
-    // run time, and the whole window fails to open with it.
-    void EditorWindow::AddZOrderAccelerators()
-    {
-        try
-        {
-            constexpr auto OpenBracket = static_cast<winrt::Windows::System::VirtualKey>(0xDB);
-            constexpr auto CloseBracket = static_cast<winrt::Windows::System::VirtualKey>(0xDD);
-
-            struct Shortcut
-            {
-                winrt::Windows::System::VirtualKey Key{};
-                winrt::Windows::System::VirtualKeyModifiers Modifiers{};
-            };
-
-            Shortcut const shortcuts[]
-            {
-                { CloseBracket, winrt::Windows::System::VirtualKeyModifiers::Control },
-                { OpenBracket, winrt::Windows::System::VirtualKeyModifiers::Control },
-                { CloseBracket,
-                  winrt::Windows::System::VirtualKeyModifiers::Control | winrt::Windows::System::VirtualKeyModifiers::Shift },
-                { OpenBracket,
-                  winrt::Windows::System::VirtualKeyModifiers::Control | winrt::Windows::System::VirtualKeyModifiers::Shift },
-            };
-
-            for (auto const& shortcut : shortcuts)
-            {
-                xaml::Input::KeyboardAccelerator accelerator{};
-
-                accelerator.Key(shortcut.Key);
-                accelerator.Modifiers(shortcut.Modifiers);
-
-                accelerator.Invoked({ this, &EditorWindow::OnZOrderAccelerator });
-
-                RootGrid().KeyboardAccelerators().Append(accelerator);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to add the z-order shortcuts.")
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnZOrderAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        args.Handled(true);
-
-        try
-        {
-            if (sender == nullptr)
-            {
-                return;
-            }
-
-            auto const shifted =
-                (sender.Modifiers() & winrt::Windows::System::VirtualKeyModifiers::Shift) ==
-                winrt::Windows::System::VirtualKeyModifiers::Shift;
-
-            auto const forward = sender.Key() == static_cast<winrt::Windows::System::VirtualKey>(0xDD);
-
-            auto const move =
-                shifted ? (forward ? glass::ZOrderMove::ToFront : glass::ZOrderMove::ToBack)
-                        : (forward ? glass::ZOrderMove::Forward : glass::ZOrderMove::Backward);
-
-            if (m_editor.ChangeZOrder(move))
-            {
-                RebuildSurface();
-                RebuildOutline();
-                RefreshInspector();
-                MarkChanged();
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to change the drawing order.")
-    }
-
     _Use_decl_annotations_
     void EditorWindow::OnArrangeClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
     {
@@ -729,8 +642,21 @@ namespace winrt::midiglass::implementation
                 return;
             }
 
-            auto const tag = winrt::unbox_value_or<hstring>(element.Tag(), L"");
+            auto const id = ArrangeCommandFor(std::wstring{ winrt::unbox_value_or<hstring>(element.Tag(), L"") });
 
+            if (!id.empty())
+            {
+                RunCommand(id, commandkit::Source::Button);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the selection.")
+    }
+
+    _Use_decl_annotations_
+    void EditorWindow::ArrangeSelection(std::wstring const& tag)
+    {
+        try
+        {
             auto changed = false;
 
             if (tag == L"alignleft") { changed = m_editor.AlignSelection(glass::AlignEdge::Left); }
@@ -763,7 +689,7 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ShowRepeatDialog();
+        RunCommand(L"arrange.repeat", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -772,7 +698,7 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ShowPageSizeDialog();
+        RunCommand(L"layout.pageSize", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -781,7 +707,7 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
-        ShowRenameDialog();
+        RunCommand(L"file.renameLayout", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -790,6 +716,11 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(sender);
         UNREFERENCED_PARAMETER(args);
 
+        RunCommand(L"file.saveAndRun", commandkit::Source::Button);
+    }
+
+    void EditorWindow::SaveAndRun()
+    {
         try
         {
             // What is running has to be what is on disk, or somebody would be feeling a surface
@@ -799,87 +730,6 @@ namespace winrt::midiglass::implementation
             App::OpenRuntimeWindow(m_filePath);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to run the layout.")
-    }
-
-    // ---------------------------------------------------------------- accelerators
-
-    _Use_decl_annotations_
-    void EditorWindow::OnUndoAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        args.Handled(true);
-        OnUndoClick(nullptr, nullptr);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnRedoAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        args.Handled(true);
-        OnRedoClick(nullptr, nullptr);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnSaveAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        args.Handled(true);
-
-        if (m_saveTimer != nullptr)
-        {
-            m_saveTimer.Stop();
-        }
-
-        SaveNow();
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnDuplicateAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        args.Handled(true);
-
-        if (m_editor.DuplicateSelection())
-        {
-            RebuildSurface();
-            RebuildOutline();
-            RefreshInspector();
-            MarkChanged();
-        }
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnSelectAllAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        // Ctrl+A in a text box selects its text, not every control on the page.
-        if (IsTextEntryFocused())
-        {
-            return;
-        }
-
-        args.Handled(true);
-
-        m_editor.SelectAll();
-
-        UpdateOverlay();
-        RefreshInspector();
-        UpdateStatusBar();
     }
 
     _Use_decl_annotations_
@@ -902,33 +752,4 @@ namespace winrt::midiglass::implementation
         UpdateStatusBar();
     }
 
-    _Use_decl_annotations_
-    void EditorWindow::OnDeleteAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        // A text box in the inspector needs Delete for itself, so the canvas only takes it when
-        // nothing in the inspector has focus.
-        if (auto const focused = xaml::Input::FocusManager::GetFocusedElement(RootGrid().XamlRoot()))
-        {
-            if (focused.try_as<controls::TextBox>() != nullptr ||
-                focused.try_as<controls::NumberBox>() != nullptr ||
-                focused.try_as<controls::AutoSuggestBox>() != nullptr)
-            {
-                return;
-            }
-        }
-
-        args.Handled(true);
-
-        if (m_editor.DeleteSelection())
-        {
-            RebuildSurface();
-            RebuildOutline();
-            RefreshInspector();
-            MarkChanged();
-        }
-    }
 }

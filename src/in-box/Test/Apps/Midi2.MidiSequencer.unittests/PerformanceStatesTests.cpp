@@ -223,7 +223,7 @@ namespace
 
         SceneStateWatcher::Step Frame(Fixture& f)
         {
-            auto step = Watcher.Watch(Document, f.Engine.SceneThenState());
+            auto step = Watcher.Watch(Document, f.Engine.RenderedSceneThenState());
 
             if (step.CancelThen)
             {

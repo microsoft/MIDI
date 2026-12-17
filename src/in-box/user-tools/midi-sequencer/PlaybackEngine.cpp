@@ -8,6 +8,7 @@
 #include "PlaybackEngine.h"
 
 #include "Intensity.h"
+#include "LivePreview.h"
 #include "MessageTranslation.h"
 #include "MidiClipFile.h"
 #include "SequenceRender.h"
@@ -151,6 +152,7 @@ namespace midisequencer
             }
 
             m_sequence = std::move(sequence);
+            UpdateHeardBookLocked();
             ++m_editCount;
             RebuildTempoLocked();
 
@@ -186,6 +188,7 @@ namespace midisequencer
         }
 
         m_sequence = std::move(sequence);
+        UpdateHeardBookLocked();
         RebuildTempoLocked();
         PlanSceneThenLocked();
     }
@@ -554,6 +557,10 @@ namespace midisequencer
 
         // A start inside the loop's end plays on; the loop applies only from inside it.
         m_renderedUntil.clear();
+
+        // The previews forget what was heard before: unwrapped ticks start again from here.
+        m_heardRun.fetch_add(1, std::memory_order_release);
+
         m_metronomeUntil = m_segment.StartTick;
         m_clockUntil = m_segment.StartTick;
         m_tempoSent = std::numeric_limits<double>::quiet_NaN();
@@ -565,6 +572,7 @@ namespace midisequencer
         for (auto& [id, state] : m_launch)
         {
             state.Pending = false;
+            state.Replaced = false;
 
             if (state.Mode == TrackPlayMode::Clip)
             {
@@ -573,6 +581,7 @@ namespace midisequencer
         }
 
         // So does the count for the last scene's Then.
+        m_sceneHeard.Replaced = false;
         RestartSceneThenLocked();
 
         auto const startTick = m_segment.StartTick;
@@ -767,6 +776,9 @@ namespace midisequencer
 
         m_playing = false;
 
+        // The previews go back to what they show while stopped.
+        m_heardRun.fetch_add(1, std::memory_order_release);
+
         auto const now = m_clock.Now();
         auto const again = now + (static_cast<uint64_t>(m_settings.LookAheadMicroseconds) + 10000) * m_clock.TicksPerSecond / 1000000;
 
@@ -849,11 +861,13 @@ namespace midisequencer
         for (auto& [id, state] : m_launch)
         {
             state.Pending = false;
+            state.Replaced = false;
         }
 
         // A scene's Then waits for the next Play, and starts counting again there.
         m_sceneFollow.Started = false;
         m_sceneFollow.Counting = false;
+        m_sceneHeard.Replaced = false;
     }
 
     _Use_decl_annotations_
@@ -987,6 +1001,7 @@ namespace midisequencer
         }
 
         auto& state = m_launch[track.Id];
+        auto* const heard = HeardRingLocked(track.Id);
 
         RenderOptions options{};
         options.Midi2 = info.SpeaksMidi2;
@@ -1069,7 +1084,14 @@ namespace midisequencer
                     options.NoTransposeKey = m_transposeSettings.NoTransposeKey;
                     options.Fill = effects && FillAt(piece);
                     SetLiveChordOptions(piece, options);
+
+                    // What frozen generators play in this piece goes in the heard record with it.
+                    m_heardPins = HeardPins{};
+                    m_frozen.CapturePins(&m_heardPins);
                     RenderEffect(track, state, piece, pieceEnd, options, messages);
+                    m_frozen.CapturePins(nullptr);
+                    WriteHeardLocked(heard, state, piece, pieceEnd, transposes, options);
+
                     startValues = false;
                     piece = pieceEnd;
 
@@ -1144,6 +1166,7 @@ namespace midisequencer
                     m_played.push_back(ArpeggiatedNote{ track.Id, TimestampAtTick(Wrap(stretchEnd)), {}, 0 });
                 }
 
+                KeepHeardLaunchLocked(state, stretchEnd, now);
                 state.Mode = state.PendingMode;
                 state.ClipId = state.PendingClipId;
                 state.Slot = state.PendingSlot;
@@ -1527,16 +1550,11 @@ namespace midisequencer
         auto& started = sent->second;
 
         // By scale steps (design section 70), each note counts the steps in the scale where it plays.
-        auto const bySteps = transposes && amount != 0 && m_transposeSettings.Mode == TransposeMode::ScaleSteps && m_sequence != nullptr;
+        // The clip editor's previews move notes the same way (LivePreview.h).
+        auto const bySteps = m_transposeSettings.Mode == TransposeMode::ScaleSteps;
         auto const movedNumber = [&](uint8_t const number, int64_t const tick)
         {
-            if (!bySteps)
-            {
-                return TransposeNoteNumber(number, amount);
-            }
-
-            auto const scale = TransposeScaleAt(*m_sequence, tick);
-            return MoveNoteByScaleSteps(number, scale, TransposeStepsForAmount(scale, m_transposeSettings.NoTransposeKey, amount));
+            return LiveTransposedNumber(m_sequence.get(), number, tick, amount, bySteps, m_transposeSettings.NoTransposeKey);
         };
 
         // A note's end comes out of the same render as its start, so each end goes to the number
@@ -2548,6 +2566,7 @@ namespace midisequencer
             state.Slot = slot;
             state.ClipStartUnwrapped = m_segment.StartTick;
             state.Pending = false;
+            state.Replaced = false;
             return;
         }
 
@@ -2631,7 +2650,8 @@ namespace midisequencer
             }
 
             // Its Then takes over from the last scene's, counting from where it takes over, or
-            // from Play.
+            // from Play. The screen shows it at once.
+            m_sceneHeard.Replaced = false;
             FollowSceneLocked(slot, m_playing, m_playing ? QuantizePoint(quantize) : 0);
         }
 
@@ -2665,6 +2685,7 @@ namespace midisequencer
 
         // Every track back to the timeline: no scene plays, so no Then is waiting.
         m_sceneFollow = SceneFollow{};
+        m_sceneHeard.Replaced = false;
 
         std::vector<std::wstring> ids{};
 
@@ -3130,54 +3151,6 @@ namespace midisequencer
         }
 
         return std::min(horizon, m_followLastPulse + 2 * FollowedPulseInterval(m_segment.StartTick));
-    }
-
-    std::vector<TrackLaunchView> PlaybackEngine::LaunchState() const
-    {
-        std::scoped_lock guard{ m_lock };
-
-        std::vector<TrackLaunchView> views{};
-
-        auto const nowUnwrapped = m_playing && m_clock.Now ? Unwrap(TickAtTimestamp(m_clock.Now())) : m_segment.UnwrappedStart;
-
-        for (auto const& [id, state] : m_launch)
-        {
-            if (state.Mode == TrackPlayMode::Timeline && !state.Pending)
-            {
-                continue;
-            }
-
-            TrackLaunchView view{};
-            view.TrackId = id;
-            view.Mode = state.Mode;
-            view.ClipId = state.ClipId;
-            view.Slot = state.Slot;
-            view.Pending = state.Pending;
-            view.PendingMode = state.PendingMode;
-            view.PendingClipId = state.PendingClipId;
-            view.PendingSlot = state.PendingSlot;
-            view.PendingTick = Wrap(state.PendingAtUnwrapped);
-
-            if (state.Mode == TrackPlayMode::Clip && m_sequence != nullptr && m_playing)
-            {
-                if (auto const clip = FindClip(*m_sequence, state.ClipId); clip != nullptr && clip->Length > 0)
-                {
-                    auto const into = nowUnwrapped - state.ClipStartUnwrapped;
-
-                    if (into >= 0)
-                    {
-                        view.Progress = clip->Loop || into < clip->Length
-                            ? static_cast<double>(into % clip->Length) / static_cast<double>(clip->Length)
-                            : 1.0;
-                        view.Pass = static_cast<uint64_t>(into / clip->Length);
-                    }
-                }
-            }
-
-            views.push_back(std::move(view));
-        }
-
-        return views;
     }
 
     void PlaybackEngine::StartThread()

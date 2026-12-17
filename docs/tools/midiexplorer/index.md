@@ -184,6 +184,17 @@ Both edit the same body, so you can switch back and forth. Names in the **Fields
 
 **Subscribe to a property** asks a device to tell you whenever a property changes. Once you're subscribed, the device sends a **Subscribe** message for each change, or when it ends the subscription, and it expects an answer to each. MIDI Explorer answers for you, so the device keeps sending. The answers show in the **Conversation** like anything else the app sends. To see what a device does when nobody answers, turn off **Answer subscription updates** in **Settings**.
 
+### Asking about the Piano Profile
+
+The Piano Profile (MIDI Association specification M2-126-UM) is for pianos and piano sounds. A device that has it can tell you which piano features it sends or plays, how big its piano is, which notes it plays, and how long it takes to turn a note into sound. Under **Profiles** in **Send a request**, two requests are filled in for it:
+
+- **Piano profile details** asks for those details. The form already has the Piano Profile's ID, `7E 20 00 01 01`, and the **Inquiry target** the Piano Profile uses, `0x40`. The reply's **Fields** tab names every optional feature the device sends or receives, such as the sustain pedal or the note-off velocity, and shows the piano size in millimeters, the highest damper note, the lowest and highest notes it plays, and its rendering delay in milliseconds.
+- **Piano velocity curve** asks for the curve the device uses to turn how hard a key was hit into how loud the note is. The reply lists every point in the curve, from the softest hit to the hardest, and draws the curve as a graph above the list, the way MIDI Patchbay draws a response curve. The value that goes in runs along the bottom, from `0x0000` to `0xFFFF`, and the value that comes out runs up the side. The dashed line is a curve that changes nothing, where what comes out is what went in. The graph is only for looking at. You can't change the curve from it. A device can answer with 9, 129 or 1025 points. The curve points are three bytes each, and MIDI Explorer reads them as 7 bits, 7 bits and 2 bits, lowest first. That's the way the specification's figure draws them, but its text is unclear about it, so check a real device's points before you rely on them.
+
+To find out where a device has the Piano Profile, select **What's turned on** first, and send it to a channel. The reply lists the profiles on that channel, and MIDI Explorer remembers them. After that, the two Piano requests use the channel where the device has the profile turned on. If the device only listed the profile, they use that channel instead. If the device hasn't said, they start at **Channel 1**. You can pick another **Device ID** before you send.
+
+The Piano Profile works on one channel, so send its requests to a channel. A device that doesn't have the profile, or can't answer a request, may reply with a **NAK** that says why, or may not reply at all.
+
 ### Reading a reply
 
 The **Conversation** list shows each request with its replies under it. Each row says whether it was **Answered**, got a **NAK**, is still **Waiting**, or got **No reply** in time. A message the device sent on its own, such as a report that it turned a profile on, shows as **Report**. A message that doesn't answer anything you sent shows as **Not asked for**.

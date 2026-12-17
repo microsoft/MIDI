@@ -762,7 +762,9 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const playing = m_engine->IsPlaying();
-            auto const step = m_sceneStates.Watch(m_doc, m_engine->SceneThenState());
+
+            // What the render has done, not what's heard yet: recalls are planned ahead of time.
+            auto const step = m_sceneStates.Watch(m_doc, m_engine->RenderedSceneThenState());
             auto changed = false;
 
             if (step.CancelThen)

@@ -560,3 +560,30 @@ void SequencerSettingsCatalogTests::SetKeepsTheAdapterThroughAReentrantClose()
     // Nothing is kept between calls, so the closed window's settings can't be read.
     VERIFY_THROWS(store.Get(L"settings.theme"), std::logic_error);
 }
+
+void SequencerSettingsCatalogTests::SearchFindsBackgroundByItsKeywords()
+{
+    settingskit::Catalog catalog{};
+    auto const localize = [](std::wstring_view key)
+    {
+        return key == L"AppearanceBackdropKeywords" ? std::wstring{ L" backdrop ;; Translucent;" } : std::wstring{ key };
+    };
+    VERIFY_IS_TRUE(AddSequencerSettings(catalog, localize));
+
+    auto const backdrop = catalog.Find(L"settings.windowBackdrop");
+    VERIFY_IS_TRUE(backdrop->keywords == (std::vector<std::wstring>{ L"backdrop", L"Translucent" }));
+
+    auto const results = catalog.Search(L"TRANSLUCENT");
+    VERIFY_ARE_EQUAL(size_t{ 1 }, results.size());
+    VERIFY_IS_TRUE(results[0].setting == backdrop);
+    VERIFY_IS_TRUE(results[0].match == settingskit::SearchResult::Match::Keyword);
+
+    // A missing keyword resource adds no keywords and still adds the row.
+    settingskit::Catalog bare{};
+    VERIFY_IS_TRUE(AddSequencerSettings(bare, [](std::wstring_view key)
+    {
+        return key == L"AppearanceBackdropKeywords" ? std::wstring{} : std::wstring{ key };
+    }));
+    VERIFY_IS_TRUE(bare.Find(L"settings.windowBackdrop")->keywords.empty());
+    VERIFY_IS_TRUE(bare.Search(L"translucent").empty());
+}

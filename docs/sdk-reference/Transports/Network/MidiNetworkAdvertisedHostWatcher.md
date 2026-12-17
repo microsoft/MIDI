@@ -12,7 +12,7 @@ A device watcher made just for Network MIDI 2.0 hosts advertised over mDNS.
 
 | Static Method | Description |
 | -------- | ----------- |
-| `Create()` | Creates a watcher. Add your event handlers before you call `Start()` |
+| `Create()` | Creates a watcher, or returns null on failure. Add your event handlers before you call `Start()` |
 
 ## Properties
 
@@ -25,19 +25,19 @@ A device watcher made just for Network MIDI 2.0 hosts advertised over mDNS.
 
 | Method | Description |
 | -------- | ----------- |
-| `Start()` | Starts watching |
-| `Stop()` | Stops watching |
+| `Start()` | Clears `EnumeratedHosts` and starts looking for hosts. Check `IsStarted` to see whether the watcher started |
+| `Stop()` | Stops watching without clearing `EnumeratedHosts`. Does nothing if the watcher isn't running |
 
 ## Events
 
 | Event | Description |
 | -------- | ----------- |
-| `Added` | A host was found. The args are `MidiNetworkAdvertisedHostAddedEventArgs` |
-| `Removed` | A host went away. The args are `MidiNetworkAdvertisedHostRemovedEventArgs` |
-| `Updated` | An advertised host's properties changed. The args are `MidiNetworkAdvertisedHostUpdatedEventArgs` |
-| `EnumerationCompleted` | The first search finished. Hosts may still be added after this |
-| `Stopped` | The watcher stopped |
+| `Added(source, args)` | A host was found. The args are `MidiNetworkAdvertisedHostAddedEventArgs` |
+| `Removed(source, args)` | A host went away. The args are `MidiNetworkAdvertisedHostRemovedEventArgs` |
+| `Updated(source, args)` | An advertised host's properties changed. The args are `MidiNetworkAdvertisedHostUpdatedEventArgs` |
+| `EnumerationCompleted(source, args)` | The initial wait for replies ended. `args` is null |
+| `Stopped(source, args)` | The watcher stopped. `args` is null |
 
 ## Remarks
 
-`EnumerationCompleted` means the first search is done, not that discovery is finished. Devices can show up at any time, so keep the watcher running, instead of treating that event as the final list. mDNS discovery can take a while to find everything.
+`EnumerationCompleted` is raised after about two seconds, not when every host has replied. Hosts can appear later. If you stop the watcher during that wait, the event can still arrive after `Stopped`.

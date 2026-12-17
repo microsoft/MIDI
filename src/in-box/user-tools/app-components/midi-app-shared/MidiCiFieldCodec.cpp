@@ -34,6 +34,8 @@ namespace midiapp::ci
                 return 1;
             case FieldType::UInt14:
                 return 2;
+            case FieldType::UInt21:
+                return 3;
             case FieldType::UInt28:
             case FieldType::Muid:
                 return 4;
@@ -52,6 +54,7 @@ namespace midiapp::ci
             {
             case FieldType::UInt7:
             case FieldType::UInt14:
+            case FieldType::UInt21:
             case FieldType::UInt28:
             case FieldType::Muid:
             case FieldType::Flags7:
@@ -68,6 +71,8 @@ namespace midiapp::ci
             {
             case FieldType::UInt14:
                 return 0x3FFF;
+            case FieldType::UInt21:
+                return 0x1FFFFF;
             case FieldType::UInt28:
             case FieldType::Muid:
                 return 0x0FFFFFFF;
@@ -131,19 +136,23 @@ namespace midiapp::ci
 
             if (definition.Type == FieldType::List)
             {
-                uint64_t count{ 0 };
-
-                if (auto const found = numbers.find(definition.CountFrom); found != numbers.end())
-                {
-                    count = found->second;
-                }
-
                 if (!definition.Item)
                 {
                     return field;
                 }
 
                 auto const itemSize = FixedSize(definition.Item->Type);
+                uint64_t count{ 0 };
+
+                if (definition.ToEnd)
+                {
+                    // whole items only; what is left after the last one stays undescribed
+                    count = itemSize == 0 ? 0 : available / itemSize;
+                }
+                else if (auto const found = numbers.find(definition.CountFrom); found != numbers.end())
+                {
+                    count = found->second;
+                }
 
                 for (uint64_t i = 0; i < count; i++)
                 {
@@ -301,7 +310,7 @@ namespace midiapp::ci
             switch (definition.Display)
             {
             case FieldDisplay::Hex:
-                return definition.Type == FieldType::UInt14 ? std::format(L"0x{:04X}", value) : std::format(L"0x{:02X}", value);
+                return definition.Type == FieldType::UInt14 || definition.Type == FieldType::UInt21 ? std::format(L"0x{:04X}", value) : std::format(L"0x{:02X}", value);
             case FieldDisplay::OneBased:
                 return std::to_wstring(value + 1);
             default:
@@ -440,19 +449,18 @@ namespace midiapp::ci
 
             DecodeList(message, message.Definition->Fields, message.Fields, offset, message.Version, true, payloadEnd);
 
-            // Bytes whose layout depends on what else the message says, such as the reply to a
-            // profile details inquiry, which its profile's specification lays out
+            // Bytes whose layout depends on what else the message says: the reply to a profile
+            // details inquiry and profile specific data, which the profile's specification lays out
             for (auto& field : message.Fields)
             {
-                if (field.Definition == nullptr || field.Definition->LayoutFrom != L"profileDetails" || !field.Present || field.Truncated)
+                if (field.Definition == nullptr || field.Definition->LayoutFrom.empty() || !field.Present || field.Truncated)
                 {
                     continue;
                 }
 
                 auto const* profileField = message.Find(L"profileId");
-                auto const target = message.Number(L"target");
 
-                if (profileField == nullptr || !target.has_value())
+                if (profileField == nullptr)
                 {
                     continue;
                 }
@@ -465,15 +473,32 @@ namespace midiapp::ci
                 }
 
                 auto const* profile = catalog.FindProfile(id[1], id[2]);
-                auto const* layout = profile == nullptr ? nullptr : profile->FindDetails(static_cast<uint8_t>(*target));
+                std::vector<FieldDefinition> const* layout{ nullptr };
+
+                if (profile != nullptr && field.Definition->LayoutFrom == L"profileDetails")
+                {
+                    auto const target = message.Number(L"target");
+                    auto const* details = target.has_value() ? profile->FindDetails(static_cast<uint8_t>(*target)) : nullptr;
+                    layout = details == nullptr ? nullptr : &details->Fields;
+                }
+                else if (profile != nullptr && field.Definition->LayoutFrom == L"profileSpecificData" && !profile->SpecificData.empty())
+                {
+                    layout = &profile->SpecificData;
+                }
 
                 if (layout == nullptr)
                 {
                     continue;
                 }
 
+                auto const innerEnd = field.Offset + field.Length;
                 uint32_t inner{ field.Offset };
-                DecodeList(message, layout->Fields, field.Items, inner, message.Version, true, field.Offset + field.Length);
+                DecodeList(message, *layout, field.Items, inner, message.Version, true, innerEnd);
+
+                if (inner < innerEnd)
+                {
+                    Problem(message, DecodeProblemKind::ExtraBytes, field.Id(), inner, 0, innerEnd - inner);
+                }
             }
 
             uint8_t newest{ 0 };
@@ -541,6 +566,53 @@ namespace midiapp::ci
         }
 
         return {};
+    }
+
+    _Use_decl_annotations_
+    std::vector<PlotSample> PlotSamplesOf(DecodedField const& list) noexcept
+    {
+        std::vector<PlotSample> samples{};
+
+        try
+        {
+            if (list.Definition == nullptr || list.Definition->Plot != FieldPlot::Curve || list.Definition->PlotMaximum == 0 || !list.Present)
+            {
+                return samples;
+            }
+
+            std::vector<uint64_t> numbers{};
+            numbers.reserve(list.Items.size());
+
+            for (auto const& item : list.Items)
+            {
+                if (item.HasNumber)
+                {
+                    numbers.push_back(item.Number);
+                }
+            }
+
+            // one point is a dot, not a line
+            if (numbers.size() < 2)
+            {
+                return samples;
+            }
+
+            auto const maximum = static_cast<double>(list.Definition->PlotMaximum);
+            samples.reserve(numbers.size());
+
+            for (size_t i = 0; i < numbers.size(); i++)
+            {
+                samples.push_back(PlotSample{
+                    static_cast<double>(i) / static_cast<double>(numbers.size() - 1),
+                    (std::min)(static_cast<double>(numbers[i]) / maximum, 1.0) });
+            }
+        }
+        catch (...)
+        {
+            samples.clear();
+        }
+
+        return samples;
     }
 
     _Use_decl_annotations_

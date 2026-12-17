@@ -22,6 +22,9 @@
 
 namespace midisequencer
 {
+    // What a pass is heard with while playing (LivePreview.h).
+    struct LivePlayContext;
+
     // A note moved by scale steps from one key to another: its place in the first key's scale
     // keeps its place in the second's, so E in C major is F♯ in D major and E♭ in C minor. A
     // note between two scale notes keeps its distance from the one below. The root moves by the
@@ -82,8 +85,11 @@ namespace midisequencer
     // The note numbers a clip's notes play at on one pass of a placement on the timeline, in the
     // clip's note order: each from AsPlayed at its place in the song, passStart plus its tick, as
     // playback does (SequenceRender.cpp). The clip editor outlines the ones that differ from the
-    // written note. Empty when the clip doesn't follow the key.
-    std::vector<uint8_t> PlayedNumbers(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ int64_t passStart);
+    // written note. Empty when the clip doesn't follow the key. While playing, live says what the
+    // pass is heard with (LivePreview.h): its numbers are moved for live transpose, and a launched
+    // clip's pass starts at its PassStart instead.
+    std::vector<uint8_t> PlayedNumbers(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ int64_t passStart,
+        _In_opt_ LivePlayContext const* live = nullptr);
 
     // The pass of a placement the clip editor shows as played: the one the playhead is in when
     // it's inside the placement, otherwise the first.
@@ -100,9 +106,11 @@ namespace midisequencer
 
     // Notes relative to the start of the displayed pass. A frozen variation still reads the key
     // and chords at the placement's actual pass. Without a placement, preview the generator's
-    // own settings rather than guessing where in the song it will be launched.
+    // own settings rather than guessing where in the song it will be launched. While playing,
+    // live says what the pass is heard with (LivePreview.h): the shift, the chord from the
+    // keyboard, and, for a launched clip, where in the song its pass starts.
     std::vector<Note> GeneratorDrawingNotes(_In_ Sequence const& song, _In_ Clip const& clip, _In_ std::optional<Placement> const& placement,
-        _In_ uint64_t pass, _In_ uint64_t variation);
+        _In_ uint64_t pass, _In_ uint64_t variation, _In_opt_ LivePlayContext const* live = nullptr);
 
     // A new clip in a sequence with a key (Pete's decision 2 of November 1 2026): a generator that
     // plays from a key uses Song key, and a melodic pattern follows the key, written in the song's

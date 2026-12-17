@@ -560,7 +560,7 @@ A script is a short piece of JavaScript that runs commands in a patch window for
 A script can use these:
 
 - `midi.list()` lists the commands it can run.
-- `midi.run(id, args)` runs a command, such as `midi.run('view.zoomToFit')`.
+- `yield midi.run(id, args)` runs a command and gives back its result, such as `yield midi.run('view.zoomToFit')`. Put `yield` in front of each `midi.run`, or the script stops with an error.
 - `midi.print(text)` writes a line in the **Script output** box.
 
 A script can change the view and read the patch summary. It can only change the patch if you check **Let this script edit the patch** before you select **Run**, and then only with the same commands an MCP client gets. The box clears after each run, so you have to check it each time.

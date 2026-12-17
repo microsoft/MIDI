@@ -42,9 +42,7 @@ void MidiUMPToBSTransformTests::InternalTestMessages(
 
     VERIFY_SUCCEEDED(transform->Initialize(deviceId.c_str(), &creationParams, &mmcssTaskId, this, 0, nullptr));
 
-    uint16_t receivedMessageCount{ 0 };
-    uint16_t expectedBytesIndex{ 0 };
-    uint16_t countBytesCreated{ 0 };
+    size_t countBytesCreated{ 0 };
 
     // set the callback 
 
@@ -72,6 +70,7 @@ void MidiUMPToBSTransformTests::InternalTestMessages(
                     {
                         std::cout << "More group indexes reported than expected" << std::endl;
                         VERIFY_FAIL();
+                        return;
                     }
 
                     lastGroupIndex = expectedGroups[currentGroupArrayIndex];
@@ -83,31 +82,25 @@ void MidiUMPToBSTransformTests::InternalTestMessages(
 
             for (uint32_t i = 0; i < payloadSize; i++)
             {
-                countBytesCreated++;
-
-                if (countBytesCreated > expectedBytes.size())
+                if (countBytesCreated >= expectedBytes.size())
                 {
                     std::cout << "More bytes created than expected" << std::endl;
                     VERIFY_FAIL();
+                    return;
                 }
-                else
-                {
-                    std::cout
-                        << "rec: 0x"
-                        << std::setfill('0') << std::setw(2) << std::hex << (uint16_t)receivedBytes[i]
-                        << " (exp: 0x" << std::setfill('0') << std::setw(2) << std::hex << (uint16_t)(expectedBytes[expectedBytesIndex]) << ") ";
 
+                std::cout
+                    << "rec: 0x"
+                    << std::setfill('0') << std::setw(2) << std::hex << (uint16_t)receivedBytes[i]
+                    << " (exp: 0x" << std::setfill('0') << std::setw(2) << std::hex << (uint16_t)(expectedBytes[countBytesCreated]) << ") ";
 
-                    VERIFY_ARE_EQUAL(expectedBytes[expectedBytesIndex], receivedBytes[i]);
-
-                    expectedBytesIndex++;
-                }
+                VERIFY_ARE_EQUAL(expectedBytes[countBytesCreated], receivedBytes[i]);
+                countBytesCreated++;
             }
 
 
             std::cout << std::endl;
 
-            receivedMessageCount++;
         };
 
     //std::cout << "bytes sent: ";
@@ -119,12 +112,33 @@ void MidiUMPToBSTransformTests::InternalTestMessages(
 
     VERIFY_SUCCEEDED(transform->SendMidiMessage(MessageOptionFlags_None, (PVOID)words.data(), (UINT)(words.size() * sizeof(uint32_t)), 0));
 
-    // wait (TODO: This should be an event, not a sleep)
-    Sleep(1000);
-
     m_MidiInCallback = nullptr;
 
     transform->Shutdown();
+
+    // SendMidiMessage calls back synchronously. Missing output must fail too.
+    VERIFY_ARE_EQUAL(expectedBytes.size(), countBytesCreated);
+    VERIFY_ARE_EQUAL(expectedGroups.size(), static_cast<size_t>(currentGroupArrayIndex + 1));
+}
+
+
+void MidiUMPToBSTransformTests::TestNoteOnTerminatesSysEx7AfterContinue()
+{
+    InternalTestMessages(
+        {
+            0x30121122, 0x00000000,     // Start
+            0x30223344, 0x00000000,     // Continue
+            0x20903C7F,                 // Note On terminates the SysEx
+            0x30224455, 0x00000000,     // Ignore late Continue and End
+            0x30325566, 0x00000000,
+            0x30017700, 0x00000000      // New complete SysEx
+        },
+        {
+            0xF0, 0x11, 0x22, 0x33, 0x44, 0xF7,
+            0x90, 0x3C, 0x7F,
+            0xF0, 0x77, 0xF7
+        },
+        { 0 });
 }
 
 

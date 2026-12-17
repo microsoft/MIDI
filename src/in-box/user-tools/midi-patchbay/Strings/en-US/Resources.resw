@@ -7204,4 +7204,7 @@
   <data name="McpPromptFailed" xml:space="preserve">
     <value>The MCP permission prompt couldn&apos;t open. Access wasn&apos;t granted. Close any open dialog and reconnect your client.</value>
   </data>
+  <data name="ScriptNeedsYield" xml:space="preserve">
+    <value>Put yield in front of each midi.run, like this: yield midi.run('view.zoomToFit')</value>
+  </data>
 </root>

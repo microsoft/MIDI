@@ -242,6 +242,11 @@ namespace midisequencer
             found->second = pass;
         }
 
+        if (m_pins != nullptr)
+        {
+            m_pins->Add(HeardClipHash(clipId), *found->second);
+        }
+
         return *found->second;
     }
 

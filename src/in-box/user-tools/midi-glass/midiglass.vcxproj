@@ -78,8 +78,26 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <PropertyGroup>
+    <SharedComponentsCopyLooseStrings>false</SharedComponentsCopyLooseStrings>
+  </PropertyGroup>
+  <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
+  <Import Project="..\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
+  <!-- QuickJS-ng runs the command scripts. The overlay pins it to the version CommandScript is tested with. -->
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+    <VcpkgAdditionalInstallOptions>$(VcpkgAdditionalInstallOptions) --overlay-ports="$(MSBuildThisFileDirectory)..\..\Libs\QuickJsNg\overlay-ports"</VcpkgAdditionalInstallOptions>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='x64'">
+    <VcpkgTriplet>x64-windows</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='ARM64'">
+    <VcpkgTriplet>arm64-windows</VcpkgTriplet>
+  </PropertyGroup>
   <PropertyGroup>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
@@ -96,7 +114,7 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(ProjectDir)document;$(ProjectDir)sync;$(ProjectDir)thumbnail;$(ProjectDir)binding;$(ProjectDir)runtime;$(ProjectDir)surface;$(ProjectDir)editor</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(ProjectDir)document;$(ProjectDir)sync;$(ProjectDir)thumbnail;$(ProjectDir)binding;$(ProjectDir)runtime;$(ProjectDir)surface;$(ProjectDir)editor;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(SettingsModelIncludeDir);$(SettingsViewIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -106,7 +124,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;dwrite.lib;CoreMessaging.lib;dwmapi.lib;crypt32.lib;bcrypt.lib;ncrypt.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;dwrite.lib;CoreMessaging.lib;dwmapi.lib;shcore.lib;crypt32.lib;bcrypt.lib;ncrypt.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)SettingsModel\;$(WindowingLibDir)SettingsView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -264,6 +283,14 @@
     <ClInclude Include="editor\ControlFactory.h" />
     <ClInclude Include="editor\EditGeometry.h" />
     <ClInclude Include="editor\EditorController.h" />
+    <ClInclude Include="editor\GlassCommands.h" />
+    <ClInclude Include="editor\GlassDocking.h" />
+    <ClInclude Include="editor\GlassSettingsCatalog.h" />
+    <ClInclude Include="editor\GlassAutomation.h" />
+    <ClInclude Include="editor\GlassMcpTools.h" />
+    <ClInclude Include="GlassMcpHost.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ThirdPartyNotices.h" />
+    <ClInclude Include="SettingsWindowHost.h" />
     <ClInclude Include="editor\RepeatPlan.h" />
     <ClInclude Include="editor\UndoStack.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
@@ -328,6 +355,12 @@
     <ClCompile Include="EditorPicturePanel.cpp" />
     <ClCompile Include="EditorPictureVideo.cpp" />
     <ClCompile Include="EditorClipboard.cpp" />
+    <ClCompile Include="EditorWindowCommands.cpp" />
+    <ClCompile Include="EditorWindowCommandPalette.cpp" />
+    <ClCompile Include="EditorWindowAbout.cpp" />
+    <ClCompile Include="EditorWindowMenu.cpp" />
+    <ClCompile Include="EditorWindowDocking.cpp" />
+    <ClCompile Include="EditorWindowDockingHosts.cpp" />
     <ClCompile Include="EditorStepsPanel.cpp" />
     <ClCompile Include="EditorControlEdits.cpp" />
     <ClCompile Include="EditorInspector.cpp" />
@@ -538,6 +571,29 @@
     <ClCompile Include="editor\EditorController.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="editor\GlassCommands.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="editor\GlassDocking.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="editor\GlassSettingsCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="editor\GlassAutomation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="editor\GlassMcpTools.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ThirdPartyNotices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GlassMcpHost.cpp" />
+    <ClCompile Include="AppMcpSettings.cpp" />
+    <ClCompile Include="EditorWindowScript.cpp" />
+    <ClCompile Include="EditorWindowAutomation.cpp" />
+    <ClCompile Include="SettingsWindowHost.cpp" />
     <ClCompile Include="editor\EditorControllerEdits.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -647,6 +703,50 @@
     <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.3.2" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="vcpkg.json" />
+    <None Include="vcpkg-configuration.json" />
+    <!-- Notices\ThirdPartyNotices.txt is generated from the rest by New-ThirdPartyNotices.ps1, and
+         built into the executable by Resources.rc. -->
+    <None Include="Notices\ThirdPartyNotices.txt" />
+    <None Include="Notices\notices.json" />
+    <None Include="Notices\New-ThirdPartyNotices.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Licenses for Microsoft libraries in the app. Help > About doesn't list them, so they're
+         installed as files instead, in the Tools folder's Licenses folder. notices.json lists them
+         under redistributed, and New-ThirdPartyNotices.ps1 -Check fails if this list differs. -->
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.CppWinRT.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Windows.ImplementationLibrary.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Notices\redistributed\Microsoft.Web.WebView2.LICENSE.txt">
+      <DestinationFolders>$(OutDir)Licenses</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The stdio bridge an MCP client starts. It looks for this app's pipe, and ships next to the exe. -->
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj">
+      <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="$(DockingModelProject)" />
+    <ProjectReference Include="$(DockingViewProject)" />
+    <ProjectReference Include="$(SettingsModelProject)" />
+    <ProjectReference Include="$(SettingsViewProject)" />
+    <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>
     </ProjectReference>

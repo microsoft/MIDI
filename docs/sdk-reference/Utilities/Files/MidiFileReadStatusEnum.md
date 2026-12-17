@@ -12,14 +12,14 @@ description: Describes the outcome of reading a MIDI file
 
 | Value | Numeric Value | Description |
 | ----- | ------------- | ----------- |
-| `Success` | `0` | The file produced a usable sequence. Check `Truncated` on the result to find out whether all of it was read |
+| `Success` | `0` | The file produced a usable sequence. Check `Truncated` and the track counts on the result |
 | `NotAMidiFile` | `1` | The header isn't one this reader recognizes |
-| `UnsupportedFormat` | `2` | It's a MIDI file, but a kind this reader doesn't handle |
-| `CorruptData` | `3` | The file couldn't be read far enough to get anything playable |
-| `NoPlayableData` | `4` | The file read cleanly, but there's nothing in it to send |
-| `TooLarge` | `5` | Refused before reading, because of the limits in [`MidiFileReadOptions`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileReadOptions/) |
+| `UnsupportedFormat` | `2` | The format isn't supported. The current reader doesn't return this value. It treats format numbers above 2 as format 1 |
+| `CorruptData` | `3` | The header was damaged, or the reader found playable data but the read was truncated and `FailOnUnreadableData` was true |
+| `NoPlayableData` | `4` | The reader found no playable events |
+| `TooLarge` | `5` | The file exceeds `MaximumFileBytes` in [`MidiFileReadOptions`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileReadOptions/), or the reader couldn't allocate enough memory |
 | `ReadError` | `6` | The stream or file couldn't be read |
 
 ## Remarks
 
-`Success` doesn't mean the whole file was read. A file that stops making sense partway through still reports `Success`, with `Truncated` set to true on the result, because what was read is usually still worth hearing.
+`Success` doesn't mean the whole file was read. With the default options, the reader can return playable events from a damaged file with `Truncated` set to true.

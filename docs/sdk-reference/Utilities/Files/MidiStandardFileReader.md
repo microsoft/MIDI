@@ -6,7 +6,7 @@ type: runtimeclass
 description: Reads a Standard MIDI File into a sequence you can play or draw
 ---
 
-`MidiStandardFileReader` reads a Standard MIDI File in any of its three formats, including files wrapped in the RIFF format some files use. What you get back is a [`MidiSequence`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequence/): music on a timeline, no longer tied to the file format it came in.
+`MidiStandardFileReader` reads all three Standard MIDI File formats, including files wrapped in RIFF. A successful read gives you a [`MidiSequence`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequence/) in the result's `Sequence` property.
 
 This is a static class. There's nothing to create.
 
@@ -21,13 +21,15 @@ Reading is asynchronous because a file may come from anywhere, and because a lar
 | `ReadFromFileAsync(file)` | Reads from a `StorageFile` with the default limits |
 | `ReadFromFileAsync(file, options)` | Reads from a `StorageFile` with these [`MidiFileReadOptions`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileReadOptions/) |
 
-All four return a [`MidiFileReadResult`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileReadResult/). Check `Succeeded` before using `Sequence`.
+All four return an `IAsyncOperation<MidiFileReadResult>`. Await the operation and check `Succeeded` on the [`MidiFileReadResult`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileReadResult/) before using `Sequence`.
 
 ## Remarks
 
-A file that stops making sense partway through is read up to that point and reported as truncated, instead of being rejected, because a file with a damaged end is usually still worth hearing. Set `FailOnUnreadableData` on the options if you'd rather refuse it completely.
+`ReadAsync` reads the stream from byte zero, not from its current position. Null options select the defaults. A null file or stream gives `ReadError`.
 
-A MIDI file doesn't say how its text is encoded, so the reader works it out for each file. Text such as the title, the copyright, track names and lyrics comes back as UTF-8 in every case. The reader tries UTF-8 first. Then it tries the encodings older files used for East Asian languages: Shift-JIS for Japanese, GBK for Simplified Chinese, Big5 for Traditional Chinese, and code page 949 for Korean. If none fits, it uses Latin-1, which many older Western files use. It picks one of the East Asian encodings only when every piece of text in the file reads cleanly that way and some of it clearly looks like real text in that language, so Western text with accented letters stays as it was. The same bytes can often be read in more than one of them, and then the reader picks the one that looks most like real text.
+By default, the reader can return playable events from a damaged file and set `Truncated` to true. Set `FailOnUnreadableData` to reject those reads. Some limits can leave out data without setting `Truncated`. See [`MidiFileReadOptions`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileReadOptions/).
+
+Many MIDI files don't say how their text is encoded. The reader gives you the title, copyright, track names and lyrics as WinRT strings, not encoded bytes. It tries UTF-8 first. Then it tries the encodings older files used for East Asian languages: Shift-JIS for Japanese, GBK for Simplified Chinese, Big5 for Traditional Chinese, and code page 949 for Korean. If none fits, it uses Latin-1, which many older Western files use. It picks one of the East Asian encodings only when every piece of text in the file reads cleanly that way and some of it clearly looks like real text in that language, so Western text with accented letters stays as it was. The same bytes can often be read in more than one of them, and then the reader picks the one that looks most like real text.
 
 Some files do say how their text is encoded, using the tags from the MIDI Association's RP-026, and those tags win over the guess:
 

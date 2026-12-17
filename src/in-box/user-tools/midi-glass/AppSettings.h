@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include "GlassAutomation.h"
 
 namespace midiglass
 {
@@ -103,6 +104,20 @@ namespace midiglass
             _In_ int32_t inspectorWidth,
             _In_ int32_t monitorHeight,
             _In_ int32_t zoomPercent) noexcept;
+
+        // Whether MCP clients may connect, and which ones the customer approved. Off until they
+        // say so. Read and written straight from the registry each time, checked, and never part of
+        // undo. In AppMcpSettings.cpp.
+        bool McpEnabled() const;
+        void McpEnabled(_In_ bool enabled) const;
+        std::wstring McpApprovals() const;
+        void McpApprovals(_In_ std::wstring const& value) const;
+
+        // Which commands the customer lets scripts and MCP clients run, read from the registry each
+        // time a step is checked. A command the customer hasn't set has its default. Never throws:
+        // a value that can't be read counts as the default.
+        bool CommandPermitted(_In_ assist::Requester who, _In_ std::wstring_view id) const noexcept;
+        void CommandPermitted(_In_ assist::Requester who, _In_ std::wstring_view id, _In_ bool allowed) const;
 
     private:
         AppSettings() noexcept;

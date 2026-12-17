@@ -120,7 +120,7 @@ The endpoint your virtual device shows to other applications has no such limit. 
 
 ### Sending more data than fits in one call
 
-`SendMidiMessagesRaw` doesn't check the buffer for you. If `wordCount` is more than `GetSupportedMaxMidiWordsPerTransmission`, the call returns a failure `HRESULT` and **nothing is sent**. Because nothing reached the device, it's safe to try again with a smaller buffer.
+`SendMidiMessagesRaw` doesn't check that the buffer contains whole messages. On an open connection, if `wordCount` exceeds `GetSupportedMaxMidiWordsPerTransmission()`, the call returns `E_INVALIDARG` and **nothing is sent**. It's safe to try again with a smaller buffer.
 
 This comes up most often with System Exclusive. A System Exclusive 7 UMP carries six data bytes, so a 64 KB bulk dump is about 10,900 UMPs, or about 21,800 MIDI words. That will never fit in one call, so your code has to split it up.
 
@@ -129,7 +129,7 @@ When you split a large buffer:
 1. Call `GetSupportedMaxMidiWordsPerTransmission` once for each connection, and keep the value with the rest of that connection's state. Don't hard-code it, and don't assume it's the same for every endpoint or every release.
 2. Split only between messages. One UMP must never be spread across two calls. The message type in the top four bits of each UMP's first word sets that message's length, and `ValidateBufferHasOnlyCompleteUmps` confirms that the range you're about to send holds only whole messages.
 3. Stop as soon as a call returns a failure `HRESULT`. Sending the rest after a failure only makes it harder for the device to recover.
-4. Decide ahead of time what to do if only part of the data gets through. The chunks that were accepted have already reached the device. For System Exclusive in particular, a message that was only partly delivered usually means you have to give up and start the whole transfer again.
+4. Decide ahead of time what to do if only part of the data gets through. A later failure doesn't cancel earlier sends. For System Exclusive in particular, a message that was only partly delivered usually means you have to give up and start the whole transfer again.
 
 ```cpp
 UINT32 maxWords = connectionRaw->GetSupportedMaxMidiWordsPerTransmission();
@@ -162,7 +162,7 @@ while (offset < totalWords)
     if (FAILED(connectionRaw->SendMidiMessagesRaw(
         MidiClock::TimestampConstantSendImmediately(), chunkWords, words + offset)))
     {
-        // Any earlier chunks have already reached the device. Do not send the rest.
+        // Earlier chunks may still be on their way. Do not send the rest.
         break;
     }
 

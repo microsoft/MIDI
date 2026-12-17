@@ -1052,10 +1052,11 @@ namespace winrt::midisequencer::implementation
             }
         };
 
-        // What the track plays now: a clip launched on it, or the generators on its timeline.
-        if (auto const view = m_launchViews.find(trackId); view != m_launchViews.end() && view->second.Mode == seq::TrackPlayMode::Clip)
+        // What the track plays now: a clip launched on it, or the generators on its timeline. As
+        // rendered, since that's what a Freeze pins.
+        if (auto const view = m_launchViews.find(trackId); view != m_launchViews.end() && view->second.Rendered.Mode == seq::TrackPlayMode::Clip)
         {
-            add(view->second.ClipId);
+            add(view->second.Rendered.ClipId);
             return clips;
         }
 

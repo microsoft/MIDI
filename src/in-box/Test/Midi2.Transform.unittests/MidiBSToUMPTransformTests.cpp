@@ -46,8 +46,7 @@ void MidiBSToUMPTransformTests::InternalTestBytes(
 
     VERIFY_SUCCEEDED(transform->Initialize(deviceId.c_str(), &creationParams, &mmcssTaskId, this, 0, nullptr));
 
-    uint16_t expectedWordsIndex{ 0 };
-    uint16_t countWordsCreated{ 0 };
+    size_t countWordsCreated{ 0 };
 
     // set the callback 
 
@@ -61,34 +60,22 @@ void MidiBSToUMPTransformTests::InternalTestBytes(
 
             for (uint32_t i = 0; i < payloadSize / sizeof(uint32_t); i++)
             {
-                countWordsCreated++;
-
                 std::cout
-                    << std::dec << std::setw(3) << countWordsCreated
+                    << std::dec << std::setw(3) << countWordsCreated + 1
                     << ", Received: " << std::setfill('0') << std::setw(8) << std::hex << receivedWords[i];
 
-                if (expectedWordsIndex < expectedWords.size())
+                if (countWordsCreated < expectedWords.size())
                 {
-
-                    std::cout 
-                        << ", Expected: " << std::setfill('0') << std::setw(8) << std::hex << expectedWords[expectedWordsIndex];
+                    std::cout << ", Expected: " << std::setfill('0') << std::setw(8) << std::hex << expectedWords[countWordsCreated] << std::endl;
+                    VERIFY_ARE_EQUAL(expectedWords[countWordsCreated], receivedWords[i]);
                 }
                 else
                 {
-                    std::cout << ", Expected: <none>";
+                    std::cout << ", Expected: <none>" << std::endl;
                 }
 
-                std::cout << std::endl;
-
-                VERIFY_ARE_EQUAL(expectedWords[expectedWordsIndex], receivedWords[i]);
-
-                expectedWordsIndex++;
+                countWordsCreated++;
             }
-
-            VERIFY_ARE_EQUAL(expectedWords.size(), countWordsCreated);
-
-            std::cout << std::endl;
-
         };
 
     std::cout << "bytes sent: ";
@@ -101,14 +88,11 @@ void MidiBSToUMPTransformTests::InternalTestBytes(
     // MessageOptionFlags_None means no running status
     VERIFY_SUCCEEDED(transform->SendMidiMessage(MessageOptionFlags_None, (void*)bytes, byteCount, 0));
 
-    // wait
-    Sleep(1000);
-
     m_MidiInCallback = nullptr;
-
     transform->Shutdown();
 
-    //VERIFY_ARE_EQUAL(expectedMessageCount, receivedMessageCount);
+    // SendMidiMessage calls back synchronously. Check here so no callback also fails.
+    VERIFY_ARE_EQUAL(expectedWords.size(), countWordsCreated);
 }
 
 
@@ -562,7 +546,7 @@ void MidiBSToUMPTransformTests::TestBasicMalformedSysex()
     {
         0xF0, 0x01, 0x02, 0x03, 0x04, 0x05,                     // Scenario 1: 5 data bytes no f7
         0xF0, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18,   // Scenario 2: 8 data bytes no f7
-        0xF0, 0x21, 0x22, 0x23, 0x24, 0x25, 0xF7, 0xF7,         // Scenario 3: 3 data bytes, two f7, expectation is extra F7 is ignored
+        0xF0, 0x21, 0x22, 0x23, 0x24, 0x25, 0xF7, 0xF7,         // Scenario 3: 5 data bytes, two f7, expectation is extra F7 is ignored
         0xF0, 0xF0, 0x31, 0x32, 0x33, 0x34, 0xF7,               // Scenario 4: 4 data bytes, two f0, expectation is extra F0 is ignored.
     };
 
@@ -587,8 +571,9 @@ void MidiBSToUMPTransformTests::TestBasicMalformedSysex()
 
 
 // A Channel Voice status byte arriving inside an open SysEx must terminate that SysEx.
-// M2-104-UM 7.7.1: only System Real-Time may be embedded in a SysEx, everything else ends it.
-// Reported against libMIDI2 in https://github.com/midi2-dev/AM_MIDI2.0Lib/issues/39
+// M2-104-UM 7.7 requires Complete or Start through End. The receiver's recovery
+// rule in 7.7.1 doesn't let a sender leave a Start or Continue before a Note On.
+// https://github.com/midi2-dev/AM_MIDI2.0Lib/issues/48
 void MidiBSToUMPTransformTests::TestStatusByteTerminatesOpenSysEx7()
 {
     uint8_t groupIndex{ 0 };
@@ -611,7 +596,32 @@ void MidiBSToUMPTransformTests::TestStatusByteTerminatesOpenSysEx7()
 }
 
 
-// Same as above, but a SysEx end byte turns up later. Once the status byte has closed the
+// The input from AM_MIDI2.0Lib PR #40. A Start has already gone out, so the last
+// two bytes need an End, not a Continue, before the Note On.
+void MidiBSToUMPTransformTests::TestStatusByteTerminatesMultiPacketSysEx7()
+{
+    const uint8_t bytes[] =
+    {
+        0xF0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+        0x90, 0x3C, 0x7F
+    };
+
+    InternalTestBytes(0, bytes, _countof(bytes),
+        { 0x30160102, 0x03040506, 0x30320708, 0x00000000, 0x20903C7F });
+}
+
+
+void MidiBSToUMPTransformTests::TestTuneRequestTerminatesOpenSysEx7()
+{
+    // Tune Request is System Common, not Real-Time. The 22 and F7 are now stray bytes.
+    const uint8_t bytes[] = { 0xF0, 0x11, 0xF6, 0x22, 0xF7 };
+
+    InternalTestBytes(0, bytes, _countof(bytes),
+        { 0x30011100, 0x00000000, 0x10F60000 });
+}
+
+
+// A SysEx end byte turns up later. Once the status byte has closed the
 // SysEx the stray 0xF7 has nothing to end and must be ignored, and the note bytes must not
 // have leaked into the SysEx payload.
 void MidiBSToUMPTransformTests::TestStatusByteTerminatesOpenSysEx7WithLateEndByte()

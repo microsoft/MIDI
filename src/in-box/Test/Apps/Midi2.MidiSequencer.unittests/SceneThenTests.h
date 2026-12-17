@@ -26,5 +26,7 @@ public:
     TEST_METHOD(TheNextSceneStartsExactlyOnTheBar);
     TEST_METHOD(ALaunchByHandReplacesTheWaitingThen);
     TEST_METHOD(StopEndsEveryTrackAndTheCount);
+    TEST_METHOD(TheScreenShowsAThenOnceItsHeard);
+    TEST_METHOD(AThenThatStopsShowsOnceItsHeard);
     TEST_METHOD(ThenIsSavedAndReadBack);
 };

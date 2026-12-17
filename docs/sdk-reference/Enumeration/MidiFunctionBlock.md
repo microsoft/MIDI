@@ -9,8 +9,8 @@ description: Represents a MIDI 2.0 Function Block per the specification
 
 The first MIDI 2.0 USB specification introduced group terminal blocks. After it was approved, it turned out that group terminal blocks weren't enough, for two main reasons:
 
-1. Group terminal blocks exist only for USB, so other transports, such as network and virtual devices, don't have them.
-2. Group terminal blocks are fixed in the USB descriptors, so they can't change while the device is running.
+1. USB descriptors are specific to USB. Windows MIDI Services can also supply group terminal blocks for other transports, but not every endpoint has them.
+2. The blocks in USB descriptors are fixed, so they can't describe changes the device makes while it's running.
 
 Group terminal blocks are still available, but function blocks are the better way to describe what a device can do. When a device has both, use the function blocks.
 

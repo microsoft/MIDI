@@ -22,8 +22,8 @@ Along with everything in `IMidiEndpointMessageProcessingPlugin`, and the `Messag
 | Property | Description |
 | ---- | ---- |
 | `IncludedGroup` | The one `MidiGroup` this listener listens to. If you don't set it, every group is included, and only the channel is checked |
-| `IncludedChannels` | The channels this listener listens to on the group |
-| `IncludeSystemCommonAndRealTimeMessages` | True if this listener should also raise `MessageReceived` for system common and real-time messages, such as Timing Clock, which have no channel. False by default |
+| `IncludedChannels` | The channels this listener listens to. The list starts empty, so add at least one `MidiChannel` to receive channel messages |
+| `IncludeSystemCommonAndRealTimeMessages` | True to also receive system common and real-time messages, such as Timing Clock. These still have to match `IncludedGroup`, but don't need a match in `IncludedChannels`. False by default |
 | `PreventFiringMainMessageReceivedEvent` | True to stop the connection's own `MessageReceived` event from firing for the messages this listener handles |
 | `PreventCallingFurtherListeners` | True to keep plugins after this one from getting the messages this listener handles |
 
@@ -46,6 +46,8 @@ If you need to do slow work with incoming messages, copy them to your own queue 
 | `MessageReceived(source, args)` | From `IMidiMessageReceivedEventSource`. Raised for each incoming message this listener is set to pass on |
 
 ## Examples
+
+In C++/WinRT, the listener is in `Windows.Devices.Midi2.ClientPlugins`. If `midi2` is an alias for `winrt::Windows::Devices::Midi2`, use `midi2::ClientPlugins::MidiChannelEndpointListener` for the listener type.
 
 ```cpp
 // set up your message receive handler and create your connection

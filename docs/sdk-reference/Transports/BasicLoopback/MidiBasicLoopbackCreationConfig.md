@@ -7,7 +7,7 @@ implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfi
 description: Config sent to the service to create a basic MIDI 1.0-style loopback endpoint
 ---
 
-The configuration your app sends to the service to create a temporary basic loopback endpoint.
+Pass this configuration to `MidiBasicLoopbackManager.CreateTransientLoopback` to create a basic loopback now. Pass it to `MidiServiceTransportPluginConfigManager.SaveUpdate` to have the service create the endpoint when it starts.
 
 ## Constructors
 

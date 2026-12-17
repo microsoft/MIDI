@@ -18,6 +18,7 @@
 
 #include "StringResources.h"
 #include "AppSettings.h"
+#include "GlassSettingsCatalog.h"
 #include "LayoutStore.h"
 #include "LayoutPackage.h"
 #include "LayoutPack.h"
@@ -606,6 +607,8 @@ namespace winrt::midiglass::implementation
             // from under something that is on stage is not an improvement.
             ::midiglass::AppSettings::Current().KeepAwakeWhileRunning(
                 KeepAwakeMenuItem().IsChecked());
+
+            App::SettingChangedElsewhere(::midiglass::settingsids::KeepAwakeWhileRunning);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the keep awake setting.")
     }

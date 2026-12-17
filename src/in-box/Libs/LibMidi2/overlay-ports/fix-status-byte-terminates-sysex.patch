@@ -1,86 +1,254 @@
-End an open SysEx when a status byte interrupts it.
+Close interrupted SysEx7 messages in both converters.
 
-Only System Real-Time may appear inside a SysEx (M2-104-UM 7.7.1). Any other status
-byte ends it. bytestreamParse() only acted on SYSEX_START and SYSEX_STOP, so
-sysex7State stayed set and every following data byte was appended to the SysEx
-accumulator instead of being parsed:
+Finish the UMP sequence before the interrupting status, including Tune Request.
+When translating back to bytes, close SysEx with F7 and ignore late Continue
+and End packets so their data cannot become notes under running status.
 
-    F0 11 22 90 3C 7F 90 3E 7F
-    was: 30161122 3C7F3E7F   - one SysEx that swallowed both notes
-    now: 30021122 00000000, 20903C7F, 20903E7F
-
-When a late F7 does arrive the note data has already leaked into the payload, and a
-device that never sends one silences all subsequent traffic. This is the same
-malformed-input family as the inMusic case in issue #39.
-
-The second F0 case is the same defect seen from the other side. SYSEX_START called
-dumpSysex7State(true), which emits the abandoned fragment with its current state, so a
-fragment was labelled Start and the following message Complete. A receiver reassembling
-that pair produces one merged payload:
-
-    F0 11 12 F0 31 32 33 34 F7
-    was: 30121112 00000000, 30043132 33340000   - Start with no End, then Complete
-    now: 30021112 00000000, 30043132 33340000   - two independent complete messages
-
-endSysex7State() emits nothing when no data has accumulated, so an immediately repeated
-F0 is still ignored, and dumpSysex7State() is left alone because callers rely on it to
-flush a partial SysEx while deliberately staying in the SysEx state.
-
-Upstream: https://github.com/midi2-dev/AM_MIDI2.0Lib/issues/39#issuecomment-5258615978
+Converter headers from https://github.com/midi2-dev/AM_MIDI2.0Lib/pull/49
+Issue: https://github.com/midi2-dev/AM_MIDI2.0Lib/issues/48
 
 diff --git a/include/bytestreamToUMP.h b/include/bytestreamToUMP.h
+index c1dc096..b163238 100644
 --- a/include/bytestreamToUMP.h
 +++ b/include/bytestreamToUMP.h
-@@ -116,6 +116,30 @@
- 			return mess;
+@@ -75,6 +75,18 @@ class bytestreamToUMP{
+ 			}
  		}
  
-+		// Close a SysEx that a status byte has interrupted, per M2-104-UM 7.7.1. Nothing is
-+		// emitted when no data has accumulated, so a repeated F0 is simply ignored.
-+		void endSysex7State() {
-+			if (sysex7State == 0) {
-+				return;
-+			}
-+
-+			if (sysex7State == 1 && sysex7Pos == 0) {
-+				sysex7State = 0;
-+				return;
-+			}
-+
-+			umpMess[writeIndex] = ((UMP_SYSEX7 << 4) + defaultGroup + 0L) << 24;
-+			umpMess[writeIndex] +=  ((sysex7State == 1?0:3) + 0L) << 20;
-+			umpMess[writeIndex] +=  ((sysex7Pos + 0L) << 16);
-+			umpMess[writeIndex] += (sysex[0] << 8) + sysex[1];
++		void writeSysex7(uint8_t status) {
++			umpMess[writeIndex] = (uint32_t(UMP_SYSEX7) << 28) | (uint32_t(defaultGroup) << 24)
++				| (uint32_t(status) << 20) | (uint32_t(sysex7Pos) << 16)
++				| (uint32_t(sysex[0]) << 8) | sysex[1];
 +			increaseWrite();
-+			umpMess[writeIndex] = ((sysex[2] + 0L) << 24) + ((sysex[3] + 0L)<< 16) + (sysex[4] << 8) + sysex[5];
++			umpMess[writeIndex] = (uint32_t(sysex[2]) << 24) | (uint32_t(sysex[3]) << 16)
++				| (uint32_t(sysex[4]) << 8) | sysex[5];
 +			increaseWrite();
-+			sysex7State = 0;
 +			sysex7Pos = 0;
 +			M2Utils::clear(sysex, 0, sizeof(sysex));
 +		}
 +
+ 	public:
+ 		uint8_t defaultGroup = 0;
+ 		bool enableRunningStatus = true;
+@@ -120,73 +132,41 @@ class bytestreamToUMP{
+ 
  		void dumpSysex7State(bool reset) {
  			if (sysex7State > 0 && sysex7Pos > 0) {
- 				//Then dump current bytes
-@@ -151,7 +175,9 @@
+-				//Then dump current bytes
+-				umpMess[writeIndex] = ((UMP_SYSEX7 << 4) + defaultGroup + 0L) << 24;
+-				umpMess[writeIndex] +=  (sysex7State + 0L) << 20;
+-				umpMess[writeIndex] +=  ((sysex7Pos + 0L) << 16);
+-				umpMess[writeIndex] += (sysex[0] << 8) + sysex[1];
+-				increaseWrite();
+-				umpMess[writeIndex] = ((sysex[2] + 0L) << 24) + ((sysex[3] + 0L)<< 16) + (sysex[4] << 8) + sysex[5] + 0L;
+-				increaseWrite();
+-				M2Utils::clear(sysex, 0, sizeof(sysex));
+-				if (sysex7State==1)sysex7State=2;
++				writeSysex7(sysex7State);
++				sysex7State = 2;
+ 			}
+ 
+ 			if (reset)sysex7State = 1;
+-			sysex7Pos = 0;
+ 		}
+ 		
+ 		void bytestreamParse(uint8_t midi1Byte){
+-			if (midi1Byte == TUNEREQUEST
+-                || midi1Byte ==  TIMINGCLOCK
+-                || midi1Byte ==  SEQSTART
+-                || midi1Byte ==  SEQCONT
+-                || midi1Byte ==  SEQSTOP
+-                || midi1Byte ==  ACTIVESENSE
+-                || midi1Byte ==  SYSTEMRESET
+-                ) {
+-				bsToUMP(midi1Byte,0,0);
++			if (midi1Byte >= TIMINGCLOCK) {
++				// Undefined Real-Time bytes are ignored without changing parser state.
++				if (midi1Byte != 0xF9 && midi1Byte != 0xFD) {
++					bsToUMP(midi1Byte,0,0);
++				}
+ 				return;
+ 			}
+ 
+ 			if (midi1Byte & NOTE_OFF) { // Status byte received
+-				if (sysex7State>=1 && midi1Byte != SYSEX_STOP){
+-					dumpSysex7State(true);
+-					sysex7State = 0;
++				// M2-104-UM 7.7: close the previous message before the new status.
++				// Ignore a repeated empty F0, but preserve F0 F7 and an empty End
++				// if a buffer flush has already sent Start.
++				if (sysex7State == 2) {
++					writeSysex7(3);
++				} else if (sysex7State == 1 && (sysex7Pos || midi1Byte == SYSEX_STOP)) {
++					writeSysex7(0);
+ 				}
++				sysex7State = midi1Byte == SYSEX_START ? 1 : 0;
  				d0 = midi1Byte;
  				d1 = 255;
- 				if (midi1Byte == SYSEX_START){
+-				if (midi1Byte == SYSEX_START){
 -					dumpSysex7State(true);
-+					endSysex7State();
-+					sysex7State = 1;
-+					sysex7Pos = 0;
++				if (midi1Byte == TUNEREQUEST) {
++					bsToUMP(midi1Byte,0,0);
++					d0 = 0;
  				}
-                 else if (midi1Byte == SYSEX_STOP){
-                     if (sysex7State == 0) {
-@@ -169,6 +195,10 @@
-                     sysex7Pos = 0;
-                     M2Utils::clear(sysex, 0, sizeof(sysex));
-                 }
-+                else if (midi1Byte < TIMINGCLOCK) {
-+                    //Any status byte other than System Real-Time ends an open SysEx
-+                    endSysex7State();
-+                }
+-                else if (midi1Byte == SYSEX_STOP){
+-                	if (sysex7State == 0) {
+-                		//This is a bad Sysex End Byte - received before a 0xF0
+-                		return;
+-                	}
+-                    umpMess[writeIndex] = ((UMP_SYSEX7 << 4) + defaultGroup + 0L) << 24;
+-                    umpMess[writeIndex] +=  ((sysex7State == 1?0:3) + 0L) << 20;
+-                    umpMess[writeIndex] +=  ((sysex7Pos + 0L) << 16) ;
+-                    umpMess[writeIndex] += (sysex[0] << 8) + sysex[1];
+-                    increaseWrite();
+-                    umpMess[writeIndex] = ((sysex[2] + 0L) << 24) + ((sysex[3] + 0L)<< 16) + (sysex[4] << 8) + sysex[5];
+-                    increaseWrite();
+-                    sysex7State = 0;
+-                	sysex7Pos = 0;
+-                    M2Utils::clear(sysex, 0, sizeof(sysex));
+-                }
  			} else if(sysex7State >= 1){
- 				if(sysex7Pos%6 == 0 && sysex7Pos !=0){
-                     umpMess[writeIndex] = ((UMP_SYSEX7 << 4) + defaultGroup + 0L) << 24;
+-				if(sysex7Pos%6 == 0 && sysex7Pos !=0){
+-                    umpMess[writeIndex] = ((UMP_SYSEX7 << 4) + defaultGroup + 0L) << 24;
+-					umpMess[writeIndex] +=  (sysex7State + 0L) << 20;
+-					umpMess[writeIndex] +=  6L << 16;
+-					umpMess[writeIndex] += (sysex[0] << 8) + sysex[1];
+-					increaseWrite();
+-					umpMess[writeIndex] = ((sysex[2] + 0L) << 24) + ((sysex[3] + 0L)<< 16) + (sysex[4] << 8) + sysex[5] + 0L;
+-					increaseWrite();
+-					M2Utils::clear(sysex, 0, sizeof(sysex));
+-					sysex7State=2;
+-					sysex7Pos=0;
++				if (sysex7Pos == sizeof(sysex)) {
++					dumpSysex7State(false);
+ 				}
+                 sysex[sysex7Pos++] = midi1Byte;
+ 			}
+@@ -208,7 +188,7 @@ class bytestreamToUMP{
+                 	if (!(enableRunningStatus && d0 < SYSEX_START)){
+                 		d0 = 0;
+                 	}
+-                } else if (d0 == 0xF4 || d0 == 0xF5 || d0 == 0xFD || d0==0xF9) {
++                } else if (d0 == 0xF4 || d0 == 0xF5) {
+                     resetBuffer();
+                 } else if (d0 < SYSEX_START || d0 == SPP) { // First data byte
+                     d1=midi1Byte;
+diff --git a/include/umpToBytestream.h b/include/umpToBytestream.h
+index dd199cd..b21d52f 100644
+--- a/include/umpToBytestream.h
++++ b/include/umpToBytestream.h
+@@ -25,12 +25,14 @@
+ #include <cstdint>
+ #include "utils.h"
+ 
+-#define UMPTOBS_BUFFER 12
++// One EOX followed by up to four three-byte CCs for an RPN or NRPN.
++#define UMPTOBS_BUFFER 13
+ 
+ class umpToBytestream{
+ 
+ 	private:
+         uint8_t mType;
++        uint8_t messageGroup;
+         uint32_t ump64word1;
+ 
+         uint8_t UMPPos=0;
+@@ -40,6 +42,8 @@ class umpToBytestream{
+ 		int bufferLength = 0;
+ 
+         uint8_t lastRunningStatus = 255;
++        enum class Sysex7State : uint8_t { Idle, Open, Interrupted };
++        Sysex7State sysex7[16];
+         uint8_t lastRPN_MSB[16];
+         uint8_t lastRPN_LSB[16];
+         uint8_t lastNRPN_MSB[16];
+@@ -53,6 +57,15 @@ class umpToBytestream{
+ 			}
+ 		}
+ 
++        void interruptSysex7() {
++            if (sysex7[group] == Sysex7State::Open) {
++                bsOut[writeIndex] = SYSEX_STOP;
++                increaseWrite();
++                lastRunningStatus = 255;
++                sysex7[group] = Sysex7State::Interrupted;
++            }
++        }
++
+         void checkRunningStatusAndAddByte(uint8_t stsCh)
+ 		{
+ 		    if(!enableRunningStatus || lastRunningStatus != stsCh)
+@@ -87,6 +100,7 @@ class umpToBytestream{
+             writeIndex = 0;
+             bufferLength = 0;
+             lastRunningStatus = 255;
++            for (auto &state : sysex7) state = Sysex7State::Idle;
+             for (int ch = 0; ch < 16; ch++) {
+                 lastRPN_MSB[ch] = 255;
+                 lastRPN_LSB[ch] = 255;
+@@ -110,11 +124,13 @@ class umpToBytestream{
+ 		}
+ 
+         void UMPStreamParse(uint32_t UMP) {
++            // Keep the first word's Group even if the caller changes the public output field.
++            if (UMPPos == 0) messageGroup = (UMP >> 24) & 0xF;
++            group = messageGroup;
+             switch(UMPPos){
+                 case 0: { //First UMP Packet
+                     //First part of a UMP Message
+                     mType = UMP >> 28;
+-                    group = UMP >> 24 & 0xF;
+                     switch (mType) {
+                         case UMP_UTILITY: //32 bits Utility Messages
+                         case 0x6: //32 Reserved
+@@ -134,6 +150,7 @@ class umpToBytestream{
+                                 return;
+                             }
+ 
++                            if (sysByte < TIMINGCLOCK) interruptSysex7();
+                             bsOut[writeIndex] = sysByte;
+                             increaseWrite();
+                             if (sysByte== 0xF1 ||sysByte == 0xF2 || sysByte == 0xF3) {
+@@ -153,6 +170,7 @@ class umpToBytestream{
+                             if(filterByGroup<16 && group != filterByGroup){
+                                 return;
+                             }
++                            interruptSysex7();
+                             uint8_t stsCh = UMP >> 16 & 0xFF;
+ 
+                             checkRunningStatusAndAddByte(stsCh);
+@@ -195,9 +213,14 @@ class umpToBytestream{
+ 
+ 
+                             if (status <= 1) {
++                                interruptSysex7();
+                                 bsOut[writeIndex] = SYSEX_START;
+                                 increaseWrite();
++                            } else if (sysex7[group] == Sysex7State::Interrupted) {
++                                // A late tail would be data for the new running status.
++                                return;
+                             }
++                            sysex7[group] = (status == 1 || status == 2) ? Sysex7State::Open : Sysex7State::Idle;
+                             if (numSysexbytes > 0) {
+                                 bsOut[writeIndex] = ump64word1 >> 8 & 0x7F;
+                                 increaseWrite();
+@@ -235,6 +258,7 @@ class umpToBytestream{
+                             if(filterByGroup<16 && group != filterByGroup){
+                                 return;
+                             }
++                            interruptSysex7();
+                             uint8_t status = ump64word1 >> 16 & 0xF0;
+                             uint8_t channel = ump64word1 >> 16 & 0xF;
+                             uint8_t val1 = ump64word1 >> 8 & 0x7F;
+@@ -374,6 +398,11 @@ class umpToBytestream{
+                 }
+                 case 3:{
+                     UMPPos = 0;
++                    // Grouped data and Flex Data interrupt even without a byte translation.
++                    if ((mType == UMP_DATA || mType == UMP_FLEX_DATA)
++                        && (filterByGroup >= 16 || group == filterByGroup)) {
++                        interruptSysex7();
++                    }
+                     break;
+                 }
+             }

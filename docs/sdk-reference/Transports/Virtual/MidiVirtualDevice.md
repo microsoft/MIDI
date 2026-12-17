@@ -3,7 +3,7 @@ layout: sdk_reference_page
 title: MidiVirtualDevice
 namespace: Windows.Devices.Midi2.Transports.Virtual
 type: runtimeclass
-implements: IMidiEndpointMessageProcessingPlugin
+implements: Windows.Devices.Midi2.IMidiEndpointMessageProcessingPlugin
 description: Represents a virtual device in app-to-app MIDI
 ---
 

@@ -27,6 +27,9 @@ namespace midisequencer
     // Where humanized notes play (SequenceHumanize.h).
     struct HumanizeContext;
 
+    // What a pass is heard with while playing (LivePreview.h).
+    struct LivePlayContext;
+
     inline constexpr uint16_t MaximumPatternSteps = 64;
     inline constexpr size_t MaximumPatternLanes = 64;
     inline constexpr uint8_t MaximumRatchet = 8;
@@ -119,8 +122,11 @@ namespace midisequencer
 
     // The distinct pitches each written melodic step plays on this pass, indexed by step. A
     // ratchet can cross a key change. A rest, skipped step or step past the placement is empty.
+    // While playing, live says what the pass is heard with (LivePreview.h): the pitches are moved
+    // for live transpose and the chord from the keyboard, Fill's steps play, and a launched clip's
+    // pass starts at its PassStart instead.
     std::vector<std::vector<uint8_t>> PlayedPatternSteps(_In_ Sequence const& song, _In_ Clip const& clip,
-        _In_ Placement const& placement, _In_ uint64_t pass);
+        _In_ Placement const& placement, _In_ uint64_t pass, _In_opt_ LivePlayContext const* live = nullptr);
 
     // After a pattern changes: its length, and the notes it draws (the first pass).
     void RefreshPatternPreview(_Inout_ Clip& clip);

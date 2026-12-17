@@ -25,6 +25,12 @@ namespace winrt::midiglass::implementation
         // The tool's Appearance settings, applied again after they change in any window.
         void ApplyAppearance() noexcept;
 
+        // A setting changed in the Settings window: the library shows it.
+        void ApplySettingChange(_In_ std::wstring const& id) noexcept;
+
+        // Reads the layouts folder again, after a layout was made somewhere other than here.
+        void RefreshLibraryNow() noexcept;
+
         void OnRootLoaded(
             foundation::IInspectable const& sender,
             xaml::RoutedEventArgs const& args);
@@ -171,7 +177,6 @@ namespace winrt::midiglass::implementation
         void ApplyItemWidths();
         void UpdateStatusBar();
 
-        xaml::UIElement BuildAppSettingsPanel() noexcept;
         void ApplyAssistantVisibility() noexcept;
 
         // A card that is older than its layout, and what is needed to draw it again.

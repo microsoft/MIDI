@@ -18,10 +18,27 @@
 #include "SurfaceRenderer.h"
 #include "DeckBrush.h"
 #include "InputRouter.h"
+#include "GlassAutomation.h"
+#include "GlassCommands.h"
+#include "GlassDocking.h"
+#include "CommandScript.h"
+
+#include <map>
 
 namespace midiglass::sharing
 {
     struct ProvenanceForm;
+}
+
+namespace docking
+{
+    class LayoutStore;
+
+    namespace ui
+    {
+        class DockManager;
+        struct HostAppearanceTarget;
+    }
 }
 
 namespace winrt::midiglass::implementation
@@ -69,6 +86,31 @@ namespace winrt::midiglass::implementation
         // The tool's Appearance settings, applied again after they change in any window.
         void ApplyAppearance() noexcept;
         void RefreshValueDisplay() noexcept;
+
+        // Middle C changed in Settings: the page and the inspector name notes again.
+        void RefreshNoteNames() noexcept;
+
+        // The keyboard shortcuts changed in Settings. A file that can't be read leaves the keys
+        // as they were.
+        void ApplyShortcutOverrides(_In_ std::wstring const& json) noexcept;
+
+        // ---- for scripts and MCP clients, in EditorWindowAutomation.cpp ----
+
+        commandkit::CommandRegistry& Commands() noexcept { return m_commands; }
+        bool IsClosing() const noexcept { return m_closing; }
+
+        // The layout's id while the app runs, as layouts.list gives it. Empty while the editor
+        // isn't ready or is closing. Never a file path.
+        std::wstring AutomationTarget() noexcept;
+        ::midiglass::assist::WindowActivity AutomationActivity() noexcept;
+        ::midiglass::assist::LayoutInspection InspectLayout() noexcept;
+
+        // Where to ask the customer about a new MCP client, and in which theme.
+        xaml::XamlRoot AutomationDialogRoot() noexcept;
+        xaml::ElementTheme AutomationDialogTheme() noexcept;
+
+        // Shows the editor, restoring it when it's minimized.
+        void BringForward() noexcept;
 
         void OnLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnCloseLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
@@ -119,7 +161,6 @@ namespace winrt::midiglass::implementation
         void OnMonitorSelectedOnlyToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnMonitorPauseToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnMonitorClearClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnMonitorExpandClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         // ---- learn (EditorLearn.cpp) ----
 
@@ -128,22 +169,16 @@ namespace winrt::midiglass::implementation
 
         // ---- accelerators ----
 
-        void OnUndoAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnRedoAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnSaveAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnDuplicateAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnSelectAllAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnDeleteAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
         void OnEscapeAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnTryAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
 
-        void OnZOrderAccelerator(xaml::Input::KeyboardAccelerator const& sender, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
+        // ---- commands (EditorWindowCommands.cpp, EditorWindowMenu.cpp, EditorWindowCommandPalette.cpp) ----
+
+        // Every key, menu item, toolbar button and palette entry runs a command from
+        // GlassCommands.cpp through here. False when it couldn't run.
+        bool RunCommand(_In_ std::wstring const& id, _In_ commandkit::Source source) noexcept;
 
         // ---- the clipboard and the canvas menu (EditorClipboard.cpp) ----
 
-        void OnCutAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnCopyAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnPasteAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
         void OnCutClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnCopyClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnPasteClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -160,8 +195,6 @@ namespace winrt::midiglass::implementation
         void OnLockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGroupMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnUngroupMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnGroupAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
-        void OnUngroupAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
         void ApplyGrouping(_In_ bool group);
 
         // A control or a whole group is renamed in the inspector heading. F2 and Rename in either
@@ -169,7 +202,6 @@ namespace winrt::midiglass::implementation
         bool CanRename();
         void BeginRename();
         void OnRenameMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnRenameAccelerator(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
 
         // ---- palette and outline ----
 
@@ -219,13 +251,6 @@ namespace winrt::midiglass::implementation
         void OnMessageListResizeDelta(_In_ foundation::IInspectable const& sender, _In_ controls::Primitives::DragDeltaEventArgs const& args);
         void OnMessageListResizeKeyDown(_In_ foundation::IInspectable const& sender, _In_ xaml::Input::KeyRoutedEventArgs const& args);
 
-        void OnSplitterPressed(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
-        void OnSplitterMoved(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
-        void OnSplitterReleased(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
-        void OnSplitterEntered(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);        void OnSplitterExited(foundation::IInspectable const& sender, xaml::Input::PointerRoutedEventArgs const& args);
-        void OnCollapseLeftPaneClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnExpandLeftPaneClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-
         // ---- inspector ----
 
         void OnBoundsChanged(foundation::IInspectable const& sender, controls::TextChangedEventArgs const& args);
@@ -246,8 +271,6 @@ namespace winrt::midiglass::implementation
 
         void OnInspectorTabChecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnInspectorTabUnchecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnLeftTabChecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnLeftTabUnchecked(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         void OnMessageSelectionChanged(foundation::IInspectable const& sender, controls::SelectionChangedEventArgs const& args);
         void OnAddMessageClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
@@ -447,7 +470,6 @@ namespace winrt::midiglass::implementation
 
         // Bracket and square bracket have no name in the virtual key enum, so they cannot be
         // written in markup and are attached here instead.
-        void AddZOrderAccelerators();
         void RebuildGrid();
         void UpdateOverlay();
 
@@ -605,7 +627,6 @@ namespace winrt::midiglass::implementation
         void RefreshPreview(_In_ glass::Control const& control);
 
         void SelectInspectorTab(_In_ int32_t index);
-        void SelectLeftTab(_In_ int32_t index);
 
         // ---- per-kind properties (EditorControlProperties.cpp, EditorControlEdits.cpp) ----
 
@@ -735,7 +756,17 @@ namespace winrt::midiglass::implementation
 
         // ---- the sequence editor (EditorSequenceDialog.cpp) ----
 
-        winrt::fire_and_forget ShowSequenceDialog(_In_ std::wstring sequenceName);
+        // The sequence editor, in its pane. Each change is written to the layout as it's made.
+        void ShowSequenceEditor(_In_ std::wstring const& sequenceName, _In_ int32_t selectedStep = -1) noexcept;
+        void PresentSequencePane(_In_ std::wstring const& sequenceName, _In_ xaml::UIElement const& editor);
+        xaml::FrameworkElement SequencePaneContent();
+        void CommitSequenceEdit() noexcept;
+        std::wstring SequencePaneSignature() const;
+
+        // Shows what the layout has now when Undo, Redo or another edit changed the sequence, and
+        // closes the pane when the sequence is gone.
+        void SyncSequencePane() noexcept;
+        void StopSequenceTest() noexcept;
 
         // Asks first only when other controls play it too. Undo brings it back either way.
         winrt::fire_and_forget DeleteSequenceWithConfirmation(_In_ std::wstring sequenceName);
@@ -945,6 +976,117 @@ namespace winrt::midiglass::implementation
 
         midiapp::WindowChrome m_chrome{};
 
+        // ---- commands ----
+
+        void InitializeCommands() noexcept;
+        void ShutdownCommands() noexcept;
+        void InitializeMenuBar() noexcept;
+        ::midiglass::commands::CommandAction CommandActionFor(_In_ std::wstring const& id);
+        std::wstring CommandWhyNot(_In_ std::wstring const& id) noexcept;
+        bool CommandChecked(_In_ std::wstring const& id) noexcept;
+        winrt::hstring ShortcutText(_In_ std::wstring const& id) noexcept;
+        void RefreshCommandText() noexcept;
+
+        // The layout's name in the title bar, the taskbar and Alt+Tab.
+        void UpdateTitle() noexcept;
+        void ShowCommandPalette() noexcept;
+        void OpenLayoutSettingsAt(_In_ std::wstring const& pane);
+        std::wstring ArrangeCommandFor(_In_ std::wstring const& tag) const;
+        void ArrangeSelection(_In_ std::wstring const& tag);
+        void ToggleLock();
+        void ToggleSnap();
+        void SelectEverything();
+        void ZoomToFit();
+        void GoToLibrary();
+        void SaveAndRun();
+        void Undo();
+        void Redo();
+        winrt::fire_and_forget OpenOnlineHelpAsync();
+        winrt::fire_and_forget ShowAboutAsync();
+        void CloseEditor() noexcept;
+
+        commandkit::CommandRegistry m_commands{};
+        int m_commandOverridesToken{ 0 };
+        std::function<void()> m_refreshMenuBar{};
+        controls::MenuBar m_menuBar{ nullptr };
+
+        // ---- the script pane, in EditorWindowScript.cpp ----
+
+        xaml::FrameworkElement MakeScriptPane();
+        void OpenScriptPane() noexcept;
+        winrt::fire_and_forget RunScript();
+        void StopScript() noexcept;
+        void RefreshScriptPane() noexcept;
+
+        // The script pane's parts. Made once and kept, so what was typed stays when the pane is
+        // closed and opened again.
+        controls::Grid m_scriptPane{ nullptr };
+        controls::TextBox m_scriptSourceBox{ nullptr };
+        controls::TextBox m_scriptOutputBox{ nullptr };
+        controls::CheckBox m_scriptEditChoice{ nullptr };
+        controls::Button m_scriptStartButton{ nullptr };
+        controls::Button m_scriptStopButton{ nullptr };
+
+        // The script that's running, if any. After m_commands, so it goes first: it runs them.
+        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
+        std::wstring m_scriptTranscript{};
+
+        // ---- docking (EditorWindowDocking.cpp, EditorWindowDockingHosts.cpp) ----
+
+        // Puts every pane in the docking library's windows. The app stops if it can't: without
+        // the panes there's no editor to show.
+        void StartDocking() noexcept;
+        void RegisterDockedPanes();
+        xaml::FrameworkElement TakePaneContent(_In_ std::wstring const& paneId);
+        docking::Layout DefaultLayout() const;
+        void ShowDockedPane(_In_ std::wstring const& paneId) noexcept;
+        void CloseDockedPane(_In_ std::wstring const& paneId) noexcept;
+        bool IsDockedPaneOpen(_In_ std::wstring const& paneId) const noexcept;
+        void TogglePane(_In_ std::wstring const& paneId) noexcept;
+        void ResetLayout() noexcept;
+        void OnLayoutChanged() noexcept;
+        void QueueLayoutSave() noexcept;
+        void SaveLayout(_In_ bool final) noexcept;
+        void FinishDocking() noexcept;
+        docking::ShortcutRoute RouteDockedKey(_In_ docking::ShortcutKeyEvent const& event) noexcept;
+
+        // Where a dialog opens: the editor's own window that's in front, which is a torn-off pane's
+        // window when the customer is working there, or else the editor.
+        xaml::XamlRoot AskingRoot() noexcept;
+        void ShowOnAskingRoot(_In_ controls::ContentDialog const& dialog);
+        std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
+        void ApplyHostAppearance() noexcept;
+
+        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
+        std::shared_ptr<docking::LayoutStore> m_layoutStore{};
+        bool m_saveLastLayout{ false };
+        bool m_layoutFinalized{ false };
+        bool m_layoutSaveQueued{ false };
+
+        // Whether the layout settings were showing at the last change to the panes, so closing
+        // their tab puts the page back the way their Done button does.
+        bool m_layoutSettingsShowing{ false };
+
+        controls::Grid m_sequencePane{ nullptr };
+        controls::TextBlock m_sequencePaneHeading{ nullptr };
+        controls::ScrollViewer m_sequencePaneScroller{ nullptr };
+        std::wstring m_sequencePaneName{};
+        std::wstring m_sequencePaneSignature{};
+        std::shared_ptr<glass::Sequence> m_sequenceWorking{};
+        std::function<void()> m_sequenceStopTest{};
+        std::function<int32_t()> m_sequencePaneSelectedStep{};
+        bool m_sequenceCommitting{ false };
+
+        // Refreshes each torn-off window's look when the customer changes it.
+        std::vector<std::weak_ptr<std::function<void()>>> m_hostAppearanceRefreshers{};
+
+        // The root of each window the panes are in, so a key can be checked against what has
+        // focus there.
+        std::map<docking::WindowId, winrt::weak_ref<controls::Grid>> m_hostRoots{};
+
+        // Set as the window closes, so nothing queued runs against a window that's gone.
+        bool m_closing{ false };
+
         std::wstring m_filePath{};
         glass::Theme m_theme{};
         glass::EditorController m_editor{};
@@ -1113,7 +1255,6 @@ namespace winrt::midiglass::implementation
         std::wstring m_messageSelectionControlId{};
 
         int32_t m_inspectorTab{ 0 };
-        int32_t m_leftTab{ 0 };
 
         // Combo index to control id, for the two pickers that offer other controls on the
         // layout: the tempo a clock follows, and the clock a lamp follows.
@@ -1179,19 +1320,6 @@ namespace winrt::midiglass::implementation
 
         // Moves the line on the strip while the selected video plays.
         xaml::DispatcherTimer m_videoPlayheadTimer{ nullptr };
-
-        // ---- pane dividers ----
-
-        bool m_draggingSplitter{ false };
-        std::wstring m_splitterTag{};
-        uint32_t m_splitterPointerId{ 0 };
-        double m_splitterStartX{ 0.0 };
-        double m_splitterStartY{ 0.0 };
-        double m_splitterStartWidth{ 0.0 };
-        double m_splitterStartHeight{ 0.0 };
-
-        // What to go back to when the folded-away left pane is opened again.
-        double m_leftPaneWidth{ 190.0 };
 
         // ---- auto save ----
 
@@ -1260,14 +1388,10 @@ namespace winrt::midiglass::implementation
 
         bool m_monitorPaused{ false };
         bool m_monitorSelectedOnly{ true };
-        bool m_monitorExpanded{ true };
 
         // Playing a control in Try mode does not select it, so there the filter follows the control
         // last pressed. -1 until one is.
         int32_t m_monitorPlayedControl{ -1 };
-
-        // What the rail goes back to when it is opened again. The comp's rail is 104 px.
-        double m_monitorHeight{ 104.0 };
 
         // How many rows the list is showing. Kept here because asking the ListView throws once
         // its ItemsSource is set.

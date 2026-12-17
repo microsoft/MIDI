@@ -360,8 +360,11 @@ namespace midiapp::ci
                 row.Answers = requestNumber;
                 row.Guessed = guessed;
             }
-            else if (definition != nullptr && definition->IsRequest)
+            else if (definition != nullptr && definition->IsRequest && !(direction == MessageDirection::Received && Contains(definition->Answers, definition->Id)))
             {
+                // A message that answers itself, like Profile Specific Data, is a request only when this
+                // app sent it. One that arrives with nothing to answer is data nobody asked for, and this
+                // app has no answer to give it.
                 row.Kind = RowKind::Request;
             }
             else if (definition != nullptr && definition->IsReport)

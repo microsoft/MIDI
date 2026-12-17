@@ -35,7 +35,7 @@ Creates, removes, mutes, and lists basic loopback endpoints.
 
 If your app creates endpoints so it can talk to other apps, it should usually use the virtual device support in the API. But sometimes an app needs a simpler loopback endpoint, without the protocol negotiation, MIDI 2.0 discovery, and lifetime management that virtual devices have. That's what basic loopbacks are for.
 
-Loopback endpoints that people create in the MIDI tools are saved in the configuration, so they stay after the service restarts or the PC reboots. Loopback endpoints created with this API are temporary, and go away when the service restarts. Either way, the basic loopback transport must be installed and turned on.
+`CreateTransientLoopback` creates the endpoint in the running service without saving it. If you also save its creation configuration, the service creates the endpoint again the next time it starts. The basic loopback transport must be installed and turned on.
 
 ## Saved and running loopbacks
 

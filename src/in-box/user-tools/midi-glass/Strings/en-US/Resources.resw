@@ -65,19 +65,16 @@
     <value>PREVIEW</value>
   </data>
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Appearance and settings</value>
+    <value>Settings</value>
   </data>
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Appearance and settings</value>
+    <value>Settings</value>
   </data>
   <data name="AlwaysOnTopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Keep this window on top</value>
   </data>
   <data name="AlwaysOnTopToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Keep this window on top</value>
-  </data>
-  <data name="AppearanceTitle" xml:space="preserve">
-    <value>Appearance and settings</value>
   </data>
   <data name="AppearanceTheme" xml:space="preserve">
     <value>Theme</value>
@@ -725,15 +722,6 @@
   <data name="MonitorClearLabel.Text" xml:space="preserve">
     <value>Clear</value>
   </data>
-  <data name="MonitorExpandButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Hide the message list</value>
-  </data>
-  <data name="MonitorCollapseName" xml:space="preserve">
-    <value>Hide the message list</value>
-  </data>
-  <data name="MonitorExpandName" xml:space="preserve">
-    <value>Show the message list</value>
-  </data>
   <data name="MonitorChannelFormat" xml:space="preserve">
     <value> · ch {0}</value>
   </data>
@@ -799,12 +787,6 @@
   </data>
   <data name="PaletteSearch.PlaceholderText" xml:space="preserve">
     <value>Search controls</value>
-  </data>
-  <data name="PalettePivotItem.Content" xml:space="preserve">
-    <value>Add</value>
-  </data>
-  <data name="OutlinePivotItem.Content" xml:space="preserve">
-    <value>Outline</value>
   </data>
   <data name="OutlineList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Controls on this page, in keyboard order</value>
@@ -1299,15 +1281,6 @@
   <data name="ZoomFitLabel.Text" xml:space="preserve">
     <value>Fit</value>
   </data>
-  <data name="LeftSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the tool pane</value>
-  </data>
-  <data name="InspectorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the inspector</value>
-  </data>
-  <data name="MonitorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Resize the message monitor</value>
-  </data>
   <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Resize the action list</value>
   </data>
@@ -1316,24 +1289,6 @@
   </data>
   <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Resize the action list. Drag up or down, or use the Up and Down arrow keys.</value>
-  </data>
-  <data name="CollapseLeftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Fold the tool pane away</value>
-  </data>
-  <data name="CollapseLeftButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Fold the tool pane away</value>
-  </data>
-  <data name="RailPaletteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Open the controls you can add</value>
-  </data>
-  <data name="RailPaletteButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Add</value>
-  </data>
-  <data name="RailOutlineButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Open the outline</value>
-  </data>
-  <data name="RailOutlineButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Outline</value>
   </data>
   <data name="KeyboardOrderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Set keyboard order from position</value>
@@ -2663,9 +2618,6 @@
   </data>
   <data name="AssistantPromptRequest" xml:space="preserve">
     <value>Here's what I want the layout to do:</value>
-  </data>
-  <data name="SettingsSectionHeading" xml:space="preserve">
-    <value>Windows MIDI Glass</value>
   </data>
   <data name="SettingAssistant" xml:space="preserve">
     <value>AI assistant</value>
@@ -7120,5 +7072,812 @@
   </data>
   <data name="HighResolutionSaveFailed" xml:space="preserve">
     <value>The choice couldn't be saved. Your previous choice is still in use.</value>
+  </data>
+  <!-- Commands: the menu bar, the keys and the command palette (GlassCommands.cpp). -->
+  <data name="CommandNameSaveLayout" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="CommandDescriptionSaveLayout" xml:space="preserve">
+    <value>Saves the layout now, without waiting for the automatic save.</value>
+  </data>
+  <data name="CommandNameSaveAndRun" xml:space="preserve">
+    <value>Save and run</value>
+  </data>
+  <data name="CommandDescriptionSaveAndRun" xml:space="preserve">
+    <value>Saves the layout and opens it in a window you can play.</value>
+  </data>
+  <data name="CommandNameSyncToDevice" xml:space="preserve">
+    <value>Sync to device</value>
+  </data>
+  <data name="CommandDescriptionSyncToDevice" xml:space="preserve">
+    <value>Sends the layout to another PC running Windows MIDI Glass.</value>
+  </data>
+  <data name="CommandNameRenameLayout" xml:space="preserve">
+    <value>Rename layout</value>
+  </data>
+  <data name="CommandDescriptionRenameLayout" xml:space="preserve">
+    <value>Changes the layout's name and description.</value>
+  </data>
+  <data name="CommandNameLayoutDetails" xml:space="preserve">
+    <value>Layout details</value>
+  </data>
+  <data name="CommandDescriptionLayoutDetails" xml:space="preserve">
+    <value>Opens the layout settings at its name, author and other details.</value>
+  </data>
+  <data name="CommandNameCloseWindow" xml:space="preserve">
+    <value>Close window</value>
+  </data>
+  <data name="CommandDescriptionCloseWindow" xml:space="preserve">
+    <value>Closes this editor window. The layout is saved first.</value>
+  </data>
+  <data name="CommandNameUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="CommandDescriptionUndo" xml:space="preserve">
+    <value>Takes back the last change.</value>
+  </data>
+  <data name="CommandNameRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="CommandDescriptionRedo" xml:space="preserve">
+    <value>Puts back the change you last took back.</value>
+  </data>
+  <data name="CommandNameCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="CommandDescriptionCut" xml:space="preserve">
+    <value>Copies the selected controls and removes them from the page.</value>
+  </data>
+  <data name="CommandNameCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CommandDescriptionCopy" xml:space="preserve">
+    <value>Copies the selected controls.</value>
+  </data>
+  <data name="CommandNamePaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="CommandDescriptionPaste" xml:space="preserve">
+    <value>Adds the copied controls to the page.</value>
+  </data>
+  <data name="CommandNameDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="CommandDescriptionDuplicate" xml:space="preserve">
+    <value>Makes a copy of the selected controls on the same page.</value>
+  </data>
+  <data name="CommandNameDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="CommandDescriptionDelete" xml:space="preserve">
+    <value>Removes the selected controls from the page.</value>
+  </data>
+  <data name="CommandNameRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="CommandDescriptionRename" xml:space="preserve">
+    <value>Puts the cursor in the selected control's or group's name.</value>
+  </data>
+  <data name="CommandNameSelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="CommandDescriptionSelectAll" xml:space="preserve">
+    <value>Selects every control on the page.</value>
+  </data>
+  <data name="CommandNameAlignLeft" xml:space="preserve">
+    <value>Align left edges</value>
+  </data>
+  <data name="CommandDescriptionAlignLeft" xml:space="preserve">
+    <value>Lines up the selected controls on their left edges.</value>
+  </data>
+  <data name="CommandNameAlignCenter" xml:space="preserve">
+    <value>Align centers</value>
+  </data>
+  <data name="CommandDescriptionAlignCenter" xml:space="preserve">
+    <value>Lines up the selected controls on their centers, left to right.</value>
+  </data>
+  <data name="CommandNameAlignRight" xml:space="preserve">
+    <value>Align right edges</value>
+  </data>
+  <data name="CommandDescriptionAlignRight" xml:space="preserve">
+    <value>Lines up the selected controls on their right edges.</value>
+  </data>
+  <data name="CommandNameAlignTop" xml:space="preserve">
+    <value>Align top edges</value>
+  </data>
+  <data name="CommandDescriptionAlignTop" xml:space="preserve">
+    <value>Lines up the selected controls on their top edges.</value>
+  </data>
+  <data name="CommandNameAlignMiddle" xml:space="preserve">
+    <value>Align middles</value>
+  </data>
+  <data name="CommandDescriptionAlignMiddle" xml:space="preserve">
+    <value>Lines up the selected controls on their middles, top to bottom.</value>
+  </data>
+  <data name="CommandNameAlignBottom" xml:space="preserve">
+    <value>Align bottom edges</value>
+  </data>
+  <data name="CommandDescriptionAlignBottom" xml:space="preserve">
+    <value>Lines up the selected controls on their bottom edges.</value>
+  </data>
+  <data name="CommandNameDistributeHorizontally" xml:space="preserve">
+    <value>Space evenly across</value>
+  </data>
+  <data name="CommandDescriptionDistributeHorizontally" xml:space="preserve">
+    <value>Puts the same space between the selected controls, left to right.</value>
+  </data>
+  <data name="CommandNameDistributeVertically" xml:space="preserve">
+    <value>Space evenly down</value>
+  </data>
+  <data name="CommandDescriptionDistributeVertically" xml:space="preserve">
+    <value>Puts the same space between the selected controls, top to bottom.</value>
+  </data>
+  <data name="CommandNameBringToFront" xml:space="preserve">
+    <value>Bring to front</value>
+  </data>
+  <data name="CommandDescriptionBringToFront" xml:space="preserve">
+    <value>Draws the selected controls on top of every other control.</value>
+  </data>
+  <data name="CommandNameBringForward" xml:space="preserve">
+    <value>Bring forward</value>
+  </data>
+  <data name="CommandDescriptionBringForward" xml:space="preserve">
+    <value>Draws the selected controls one step closer to the top.</value>
+  </data>
+  <data name="CommandNameSendBackward" xml:space="preserve">
+    <value>Send backward</value>
+  </data>
+  <data name="CommandDescriptionSendBackward" xml:space="preserve">
+    <value>Draws the selected controls one step further back.</value>
+  </data>
+  <data name="CommandNameSendToBack" xml:space="preserve">
+    <value>Send to back</value>
+  </data>
+  <data name="CommandDescriptionSendToBack" xml:space="preserve">
+    <value>Draws the selected controls behind every other control.</value>
+  </data>
+  <data name="CommandNameGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="CommandDescriptionGroup" xml:space="preserve">
+    <value>Joins the selected controls so they move and select together.</value>
+  </data>
+  <data name="CommandNameUngroup" xml:space="preserve">
+    <value>Ungroup</value>
+  </data>
+  <data name="CommandDescriptionUngroup" xml:space="preserve">
+    <value>Splits the selected group back into separate controls.</value>
+  </data>
+  <data name="CommandNameLock" xml:space="preserve">
+    <value>Lock</value>
+  </data>
+  <data name="CommandDescriptionLock" xml:space="preserve">
+    <value>Stops the selected controls from being moved or resized by mistake.</value>
+  </data>
+  <data name="CommandNameRepeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="CommandDescriptionRepeat" xml:space="preserve">
+    <value>Makes rows and columns of copies of the selected controls.</value>
+  </data>
+  <data name="CommandNameSnapToGrid" xml:space="preserve">
+    <value>Snap to grid</value>
+  </data>
+  <data name="CommandDescriptionSnapToGrid" xml:space="preserve">
+    <value>Lines controls up with the grid as you move and resize them.</value>
+  </data>
+  <data name="CommandNameTheme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="CommandDescriptionTheme" xml:space="preserve">
+    <value>Picks the layout's theme and how its controls look.</value>
+  </data>
+  <data name="CommandNamePages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="CommandDescriptionPages" xml:space="preserve">
+    <value>Adds, removes and orders the layout's pages.</value>
+  </data>
+  <data name="CommandNameAddPage" xml:space="preserve">
+    <value>Add page</value>
+  </data>
+  <data name="CommandDescriptionAddPage" xml:space="preserve">
+    <value>Adds a new page to the layout.</value>
+  </data>
+  <data name="CommandNamePageSize" xml:space="preserve">
+    <value>Page size</value>
+  </data>
+  <data name="CommandDescriptionPageSize" xml:space="preserve">
+    <value>Changes the size and shape of the pages.</value>
+  </data>
+  <data name="CommandNameBackground" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="CommandDescriptionBackground" xml:space="preserve">
+    <value>Picks a color or picture for behind the controls.</value>
+  </data>
+  <data name="CommandNameBehavior" xml:space="preserve">
+    <value>Behavior</value>
+  </data>
+  <data name="CommandDescriptionBehavior" xml:space="preserve">
+    <value>Changes how the layout acts when it's played.</value>
+  </data>
+  <data name="CommandNameTabOrder" xml:space="preserve">
+    <value>Tab order</value>
+  </data>
+  <data name="CommandDescriptionTabOrder" xml:space="preserve">
+    <value>Sets the order the Tab key moves through the controls.</value>
+  </data>
+  <data name="CommandNameAccessibilityCheck" xml:space="preserve">
+    <value>Accessibility check</value>
+  </data>
+  <data name="CommandDescriptionAccessibilityCheck" xml:space="preserve">
+    <value>Finds controls that are hard to use with a keyboard or a screen reader.</value>
+  </data>
+  <data name="CommandNameZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="CommandDescriptionZoomIn" xml:space="preserve">
+    <value>Makes the page bigger on screen.</value>
+  </data>
+  <data name="CommandNameZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="CommandDescriptionZoomOut" xml:space="preserve">
+    <value>Makes the page smaller on screen.</value>
+  </data>
+  <data name="CommandNameZoomToFit" xml:space="preserve">
+    <value>Zoom to fit</value>
+  </data>
+  <data name="CommandDescriptionZoomToFit" xml:space="preserve">
+    <value>Fits the whole page in the window.</value>
+  </data>
+  <data name="CommandNameDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="CommandDescriptionDevices" xml:space="preserve">
+    <value>Picks the MIDI devices the layout's controls send to.</value>
+  </data>
+  <data name="CommandNameRemoteControl" xml:space="preserve">
+    <value>MIDI remote control</value>
+  </data>
+  <data name="CommandDescriptionRemoteControl" xml:space="preserve">
+    <value>Sets up MIDI messages that change pages or controls from another device.</value>
+  </data>
+  <data name="CommandNameTry" xml:space="preserve">
+    <value>Try</value>
+  </data>
+  <data name="CommandDescriptionTry" xml:space="preserve">
+    <value>Plays the layout right here in the editor, so you can try your changes.</value>
+  </data>
+  <data name="CommandNameCommandPalette" xml:space="preserve">
+    <value>Command palette</value>
+  </data>
+  <data name="CommandDescriptionCommandPalette" xml:space="preserve">
+    <value>Finds a command by typing part of its name.</value>
+  </data>
+  <data name="CommandNameLibrary" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="CommandDescriptionLibrary" xml:space="preserve">
+    <value>Goes to the library of layouts.</value>
+  </data>
+  <data name="CommandNameOnlineHelp" xml:space="preserve">
+    <value>Online help</value>
+  </data>
+  <data name="CommandDescriptionOnlineHelp" xml:space="preserve">
+    <value>Opens the Windows MIDI Glass help on the web.</value>
+  </data>
+  <data name="CommandNameAbout" xml:space="preserve">
+    <value>About Windows MIDI Glass</value>
+  </data>
+  <data name="CommandDescriptionAbout" xml:space="preserve">
+    <value>Shows the version of the app and who made it.</value>
+  </data>
+  <data name="CommandGroupFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MenuBarFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MenuBarFileAccessKey" xml:space="preserve">
+    <value>F</value>
+    <comment>The access key for the File menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="MenuBarEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="MenuBarEditAccessKey" xml:space="preserve">
+    <value>E</value>
+    <comment>The access key for the Edit menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupArrange" xml:space="preserve">
+    <value>Arrange</value>
+  </data>
+  <data name="MenuBarArrange" xml:space="preserve">
+    <value>Arrange</value>
+  </data>
+  <data name="MenuBarArrangeAccessKey" xml:space="preserve">
+    <value>A</value>
+    <comment>The access key for the Arrange menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupLayout" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="MenuBarLayout" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="MenuBarLayoutAccessKey" xml:space="preserve">
+    <value>L</value>
+    <comment>The access key for the Layout menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="MenuBarDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="MenuBarDevicesAccessKey" xml:space="preserve">
+    <value>D</value>
+    <comment>The access key for the Devices menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="MenuBarTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="MenuBarToolsAccessKey" xml:space="preserve">
+    <value>T</value>
+    <comment>The access key for the Tools menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="MenuBarWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="MenuBarWindowAccessKey" xml:space="preserve">
+    <value>W</value>
+    <comment>The access key for the Window menu. One letter.</comment>
+  </data>
+  <data name="CommandGroupHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuBarHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuBarHelpAccessKey" xml:space="preserve">
+    <value>H</value>
+    <comment>The access key for the Help menu. One letter.</comment>
+  </data>
+  <data name="ShortcutAlternatives" xml:space="preserve">
+    <value>{0} or {1}</value>
+    <comment>Two keys that run the same command. {0} and {1} are keys such as Ctrl+Y.</comment>
+  </data>
+  <data name="CommandTipFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A button's tooltip. {0} is the command's name, {1} its keys.</comment>
+  </data>
+  <data name="CommandWhyNotNotReady" xml:space="preserve">
+    <value>The editor isn't ready yet.</value>
+  </data>
+  <data name="CommandWhyNotTryMode" xml:space="preserve">
+    <value>Turn off Try to change the layout.</value>
+  </data>
+  <data name="CommandWhyNotKeyboardOrder" xml:space="preserve">
+    <value>Finish setting the tab order first.</value>
+  </data>
+  <data name="CommandWhyNotNothingToUndo" xml:space="preserve">
+    <value>There's nothing to undo.</value>
+  </data>
+  <data name="CommandWhyNotNothingToRedo" xml:space="preserve">
+    <value>There's nothing to redo.</value>
+  </data>
+  <data name="CommandWhyNotNothingSelected" xml:space="preserve">
+    <value>Select a control on the page first.</value>
+  </data>
+  <data name="CommandWhyNotRenameOne" xml:space="preserve">
+    <value>Select one control or one group first.</value>
+  </data>
+  <data name="CommandWhyNotSelectTwo" xml:space="preserve">
+    <value>Select two or more controls first.</value>
+  </data>
+  <data name="CommandWhyNotSelectThree" xml:space="preserve">
+    <value>Select three or more controls first.</value>
+  </data>
+  <data name="CommandWhyNotNoGroup" xml:space="preserve">
+    <value>Select a group first.</value>
+  </data>
+  <data name="CommandPaletteTitle" xml:space="preserve">
+    <value>Command palette</value>
+  </data>
+  <data name="CommandPaletteUnavailable" xml:space="preserve">
+    <value>The command palette couldn't open.</value>
+  </data>
+  <data name="AboutTitle" xml:space="preserve">
+    <value>About Windows MIDI Glass</value>
+  </data>
+  <data name="AboutBody" xml:space="preserve">
+    <value>Part of Windows MIDI Services.
+
+Builds control surfaces of buttons, faders, knobs and pads that send MIDI.
+
+Copyright (c) Microsoft Corporation and Contributors.
+Licensed under the MIT license.</value>
+  </data>
+  <data name="PaneAddTitle" xml:space="preserve">
+    <value>Add</value>
+    <comment>The name of the pane that lists the controls to add to the page.</comment>
+  </data>
+  <data name="PaneOutlineTitle" xml:space="preserve">
+    <value>Outline</value>
+    <comment>The name of the pane that lists the controls on the page.</comment>
+  </data>
+  <data name="PanePageTitle" xml:space="preserve">
+    <value>Page</value>
+    <comment>The name of the pane that shows the page being edited.</comment>
+  </data>
+  <data name="PaneInspectorTitle" xml:space="preserve">
+    <value>Inspector</value>
+    <comment>The name of the pane that changes the selected control.</comment>
+  </data>
+  <data name="PaneMonitorTitle" xml:space="preserve">
+    <value>Sending</value>
+    <comment>The name of the pane that lists what the layout sent.</comment>
+  </data>
+  <data name="PaneLayoutSettingsTitle" xml:space="preserve">
+    <value>Layout settings</value>
+    <comment>The name of the pane with the layout's own settings.</comment>
+  </data>
+  <data name="PaneSequenceTitle" xml:space="preserve">
+    <value>Sequence</value>
+    <comment>The name of the pane that edits the steps of one sequence.</comment>
+  </data>
+  <data name="CommandNameShowAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="CommandDescriptionShowAdd" xml:space="preserve">
+    <value>Shows or hides the pane of controls you can add to the page.</value>
+  </data>
+  <data name="CommandNameShowOutline" xml:space="preserve">
+    <value>Outline</value>
+  </data>
+  <data name="CommandDescriptionShowOutline" xml:space="preserve">
+    <value>Shows or hides the list of the controls on the page.</value>
+  </data>
+  <data name="CommandNameShowInspector" xml:space="preserve">
+    <value>Inspector</value>
+  </data>
+  <data name="CommandDescriptionShowInspector" xml:space="preserve">
+    <value>Shows or hides the pane that changes the selected control.</value>
+  </data>
+  <data name="CommandNameShowMonitor" xml:space="preserve">
+    <value>Sending</value>
+  </data>
+  <data name="CommandDescriptionShowMonitor" xml:space="preserve">
+    <value>Shows or hides the list of what the layout sent while you try it.</value>
+  </data>
+  <data name="CommandNameResetPanes" xml:space="preserve">
+    <value>Reset pane layout</value>
+  </data>
+  <data name="CommandDescriptionResetPanes" xml:space="preserve">
+    <value>Puts every pane back where it was when MIDI Glass was new.</value>
+  </data>
+  <data name="SettingsWindowTitle" xml:space="preserve">
+    <value>Windows MIDI Glass Settings</value>
+    <comment>The Settings window's title, in its title bar and on the taskbar.</comment>
+  </data>
+  <data name="SettingsWindowName" xml:space="preserve">
+    <value>Settings</value>
+    <comment>The Settings window's name, at the top of its tree of areas and tabs.</comment>
+  </data>
+  <data name="SettingsAreaGeneral" xml:space="preserve">
+    <value>General</value>
+    <comment>A Settings area: how the app behaves.</comment>
+  </data>
+  <data name="SettingsAreaAppearance" xml:space="preserve">
+    <value>Appearance</value>
+    <comment>A Settings area: how the windows look.</comment>
+  </data>
+  <data name="SettingsAreaKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>A Settings area: the keyboard shortcuts.</comment>
+  </data>
+  <data name="SettingsTabRunning" xml:space="preserve">
+    <value>Running layouts</value>
+    <comment>A Settings tab under General: settings for a layout while it runs.</comment>
+  </data>
+  <data name="SettingsTabEditing" xml:space="preserve">
+    <value>Editing</value>
+    <comment>A Settings tab under General: settings for the layout editor and the library.</comment>
+  </data>
+  <data name="SettingsTabWindow" xml:space="preserve">
+    <value>Window</value>
+    <comment>A Settings tab under Appearance: theme, backdrop and window color.</comment>
+  </data>
+  <data name="SettingsTabValues" xml:space="preserve">
+    <value>High-resolution values</value>
+    <comment>A Settings tab under Appearance: how values with more than 7 bits are shown.</comment>
+  </data>
+  <data name="SettingsTabMiddleC" xml:space="preserve">
+    <value>Middle C</value>
+    <comment>A Settings tab under Appearance: which octave number middle C has.</comment>
+  </data>
+  <data name="SettingsTabShortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+    <comment>A Settings tab under Keyboard: the keys for every command.</comment>
+  </data>
+  <data name="SettingKeepAwake" xml:space="preserve">
+    <value>Prevent sleep while running</value>
+    <comment>A switch in Settings. Same words as the library's More menu item.</comment>
+  </data>
+  <data name="SettingKeepAwakeHint" xml:space="preserve">
+    <value>Keeps the PC and the display awake while a layout runs, so a performance isn't cut off.</value>
+    <comment>Help text under the Prevent sleep while running switch in Settings.</comment>
+  </data>
+  <data name="SettingShowAllFonts" xml:space="preserve">
+    <value>Show all fonts</value>
+    <comment>A switch in Settings. Same words as the check box in the editor's font dialog.</comment>
+  </data>
+  <data name="SettingShowAllFontsHint" xml:space="preserve">
+    <value>Lists every font on this PC when you pick a font for a control. Off shows a short list of fonts that are easy to read.</value>
+    <comment>Help text under the Show all fonts switch in Settings.</comment>
+  </data>
+  <data name="SettingThemeHint" xml:space="preserve">
+    <value>Light or dark. Use system setting follows the choice you made in Windows.</value>
+    <comment>Help text under the theme choice in Settings.</comment>
+  </data>
+  <data name="SettingBackdropHint" xml:space="preserve">
+    <value>What shows behind the window. Mica and Acrylic let your desktop color show through. Solid is plain and easier on older PCs.</value>
+    <comment>Help text under the backdrop choice in Settings.</comment>
+  </data>
+  <data name="SettingCustomColorHint" xml:space="preserve">
+    <value>Tints the windows with a color you pick, so you can tell Glass apart from other apps at a glance.</value>
+    <comment>Help text under the custom window color switch in Settings.</comment>
+  </data>
+  <data name="SettingWindowColorHint" xml:space="preserve">
+    <value>The color used when Custom window color is on.</value>
+    <comment>Help text under the window color picker in Settings.</comment>
+  </data>
+  <data name="SettingAlwaysOnTop" xml:space="preserve">
+    <value>Keep the library on top</value>
+    <comment>A switch in Settings. The same setting as the pin button in the library's title bar.</comment>
+  </data>
+  <data name="SettingAlwaysOnTopHint" xml:space="preserve">
+    <value>Keeps the library window and this window above other windows.</value>
+    <comment>Help text under the Keep the library on top switch in Settings.</comment>
+  </data>
+  <data name="CommandNameSettings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>A command: opens the Settings window.</comment>
+  </data>
+  <data name="CommandDescriptionSettings" xml:space="preserve">
+    <value>Open the Settings window to change how the app looks and responds to keys.</value>
+    <comment>The description of the Settings command, in the command palette and the shortcuts list.</comment>
+  </data>
+  <data name="CommandGroupSettings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>The group of the commands that change settings, in the shortcuts list.</comment>
+  </data>
+  <data name="CommandNameSetSetting" xml:space="preserve">
+    <value>Change setting</value>
+    <comment>A command that changes one setting.</comment>
+  </data>
+  <data name="CommandDescriptionSetSetting" xml:space="preserve">
+    <value>Change one setting. Give the setting's path and the new value.</value>
+    <comment>The description of the Change setting command.</comment>
+  </data>
+  <data name="CommandNameResetSetting" xml:space="preserve">
+    <value>Reset setting</value>
+    <comment>A command that puts settings back to their defaults.</comment>
+  </data>
+  <data name="CommandDescriptionResetSetting" xml:space="preserve">
+    <value>Put one setting, or every setting on a tab, back to its default.</value>
+    <comment>The description of the Reset setting command.</comment>
+  </data>
+  <data name="SettingsCommandNeedsPathAndValue" xml:space="preserve">
+    <value>Give the path of a setting and the value to set it to.</value>
+    <comment>Error from the Change setting command.</comment>
+  </data>
+  <data name="SettingsCommandNoSuchSetting" xml:space="preserve">
+    <value>There's no setting with that path.</value>
+    <comment>Error from the Change setting and Reset setting commands.</comment>
+  </data>
+  <data name="SettingsCommandNotApplied" xml:space="preserve">
+    <value>The setting couldn't be changed.</value>
+    <comment>Error from the Change setting command when the value didn't stick.</comment>
+  </data>
+  <data name="SettingsCommandNeedsPathOrTab" xml:space="preserve">
+    <value>Give the path of a setting or the name of a tab, but not both.</value>
+    <comment>Error from the Reset setting command.</comment>
+  </data>
+  <data name="SettingsCommandNoSuchTab" xml:space="preserve">
+    <value>There's no settings tab with that name.</value>
+    <comment>Error from the Reset setting command.</comment>
+  </data>
+  <data name="CommandWhyNotEditorOnly" xml:space="preserve">
+    <value>This command works in a layout editor, not in Settings.</value>
+    <comment>Why a command can't run from the Settings window.</comment>
+  </data>
+  <data name="CommandNameRunScript" xml:space="preserve">
+    <value>Run script…</value>
+  </data>
+  <data name="CommandDescriptionRunScript" xml:space="preserve">
+    <value>Opens the script pane, where a pasted script can run commands in this layout editor.</value>
+  </data>
+  <data name="CommandNameStopScript" xml:space="preserve">
+    <value>Stop script</value>
+  </data>
+  <data name="CommandDescriptionStopScript" xml:space="preserve">
+    <value>Stops the script that's running in this layout editor. Changes it already made stay in the layout.</value>
+  </data>
+  <data name="CommandNameInspectLayout" xml:space="preserve">
+    <value>Inspect layout</value>
+  </data>
+  <data name="CommandDescriptionInspectLayout" xml:space="preserve">
+    <value>Returns the layout name, how many pages and controls it has, its devices, and whether it's running. It doesn't change anything.</value>
+  </data>
+  <data name="CommandWhyNotNoLayout" xml:space="preserve">
+    <value>There's no layout open in this editor.</value>
+  </data>
+  <data name="CommandRequestTarget" xml:space="preserve">
+    <value>This request is for a different editor or layout.</value>
+  </data>
+  <data name="CommandRequestNever" xml:space="preserve">
+    <value>A script or another program can't run this command. It could send MIDI, run or try the layout, open a dialog box, delete something, or reach outside this editor, such as to files, the clipboard or your settings.</value>
+  </data>
+  <data name="CommandRequestListOnly" xml:space="preserve">
+    <value>This request can list commands but not run them.</value>
+  </data>
+  <data name="CommandRequestEdits" xml:space="preserve">
+    <value>This command changes the layout, and this request isn't allowed to change it.</value>
+  </data>
+  <data name="ScriptCommandNotPermitted" xml:space="preserve">
+    <value>Scripts aren't allowed to run this command. You can turn it on in Settings, under Assistance &gt; Script commands.</value>
+  </data>
+  <data name="McpCommandNotSupported" xml:space="preserve">
+    <value>This command isn't available through MCP. Only layout inspection, view commands and edits that support undo can be turned on.</value>
+  </data>
+  <data name="McpCommandNotPermitted" xml:space="preserve">
+    <value>MCP clients aren't allowed to run this command. You can turn it on in Settings, under Assistance &gt; MCP commands.</value>
+  </data>
+  <data name="McpTypingHasFocus" xml:space="preserve">
+    <value>A typing box has focus. Finish typing and move focus to the layout before running an MCP edit.</value>
+  </data>
+  <data name="McpDialogOpen" xml:space="preserve">
+    <value>A dialog box is open in this layout editor. Close it before running an MCP edit.</value>
+  </data>
+  <data name="McpLayoutIdPrompt" xml:space="preserve">
+    <value>Which layout, by the id List layouts gives</value>
+  </data>
+  <data name="McpLayoutNamePrompt" xml:space="preserve">
+    <value>What to call the new layout</value>
+  </data>
+  <data name="McpLayoutNotOpen" xml:space="preserve">
+    <value>That layout isn't open in an editor. Open it first with Open layout.</value>
+  </data>
+  <data name="McpLayoutNotFound" xml:space="preserve">
+    <value>There's no layout with that id. Run List layouts to get the ids, which change each time the app starts.</value>
+  </data>
+  <data name="McpLayoutNameTooLong" xml:space="preserve">
+    <value>That name is too long. Use 256 characters or fewer.</value>
+  </data>
+  <data name="McpLayoutNotCreated" xml:space="preserve">
+    <value>The layout couldn't be made. The layouts folder may be missing or full.</value>
+  </data>
+  <data name="CommandNameListLayouts" xml:space="preserve">
+    <value>List layouts</value>
+  </data>
+  <data name="CommandDescriptionListLayouts" xml:space="preserve">
+    <value>Lists every layout in the library, with the id that other commands take, its name, and whether it's open in an editor and running.</value>
+  </data>
+  <data name="CommandNameOpenLayout" xml:space="preserve">
+    <value>Open layout</value>
+  </data>
+  <data name="CommandDescriptionOpenLayout" xml:space="preserve">
+    <value>Opens the layout in an editor, or brings its editor forward if it's already open. It never runs the layout. A layout's commands only run while its editor is open.</value>
+  </data>
+  <data name="CommandNameCreateLayout" xml:space="preserve">
+    <value>Create layout</value>
+  </data>
+  <data name="CommandDescriptionCreateLayout" xml:space="preserve">
+    <value>Makes a new, empty layout with one page and no devices, and returns its id. It can't send anything until you give it a device in Windows MIDI Glass. Open it with Open layout to work on it.</value>
+  </data>
+  <data name="PaneScriptTitle" xml:space="preserve">
+    <value>Script</value>
+  </data>
+  <data name="ScriptInstructions" xml:space="preserve">
+    <value>Paste a script you trust. It can change the view and read the layout. It can never run the layout or send MIDI. Choose Tools &gt; Stop script to stop it. Changes already made stay in the layout.</value>
+  </data>
+  <data name="ScriptSource" xml:space="preserve">
+    <value>JavaScript</value>
+  </data>
+  <data name="ScriptAllowEdits" xml:space="preserve">
+    <value>Let this script edit the layout</value>
+  </data>
+  <data name="ScriptRun" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="ScriptOutput" xml:space="preserve">
+    <value>Script output</value>
+  </data>
+  <data name="ScriptRunning" xml:space="preserve">
+    <value>Script running</value>
+  </data>
+  <data name="ScriptNotRunning" xml:space="preserve">
+    <value>No script is running.</value>
+  </data>
+  <data name="ScriptDone" xml:space="preserve">
+    <value>Script finished</value>
+  </data>
+  <data name="ScriptFailed" xml:space="preserve">
+    <value>Script failed</value>
+  </data>
+  <data name="ScriptCanceled" xml:space="preserve">
+    <value>Script stopped</value>
+  </data>
+  <data name="ScriptTimedOut" xml:space="preserve">
+    <value>The script ran out of time.</value>
+  </data>
+  <data name="ScriptTooLarge" xml:space="preserve">
+    <value>The script exceeded its size, output, or command limit.</value>
+  </data>
+  <data name="SettingsAreaAssistance" xml:space="preserve">
+    <value>Assistance</value>
+  </data>
+  <data name="SettingsTabMcp" xml:space="preserve">
+    <value>MCP clients</value>
+  </data>
+  <data name="SettingsTabMcpCommands" xml:space="preserve">
+    <value>MCP commands</value>
+  </data>
+  <data name="SettingsTabScriptCommands" xml:space="preserve">
+    <value>Script commands</value>
+  </data>
+  <data name="McpConsentIntro" xml:space="preserve">
+    <value>This client wants to list your layouts, open them in an editor, read them and run the edits you allow in Settings. It can also create new, empty layouts. It can never run a layout, try it, or send MIDI. Approval is saved for this reported identity. You can revoke it in Settings. Commands that open dialogs or don't have verified Undo support are not allowed.</value>
+  </data>
+  <data name="McpSettingsInvalid" xml:space="preserve">
+    <value>MCP access is off because its saved settings couldn't be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value>
+  </data>
+  <data name="McpControlUnavailable" xml:space="preserve">
+    <value>Another copy of Windows MIDI Glass controls MCP access and saved approvals, even when access is off. This page is read-only. To use it here, close the other copies, then close and reopen this one.</value>
+  </data>
+  <data name="McpControlFailed" xml:space="preserve">
+    <value>Windows couldn't reserve the MCP controls for this copy of Windows MIDI Glass. Access is off here and no saved settings were changed. Close the other copies, then close and reopen this one.</value>
+  </data>
+  <data name="McpApprovalSaveFailed" xml:space="preserve">
+    <value>Couldn't save the client approval. Access wasn't granted. Try again in Settings &gt; Assistance &gt; MCP clients.</value>
+  </data>
+  <data name="McpRevokeSaveFailed" xml:space="preserve">
+    <value>MCP access is off in this app session, but changed approvals couldn't be saved. Saved approvals may return next time you open the app. Select Clear all saved approvals to try again.</value>
+  </data>
+  <data name="McpEnableFailed" xml:space="preserve">
+    <value>MCP access couldn't be turned on. Another copy of Windows MIDI Glass may already be accepting connections. Close that copy or try again.</value>
+  </data>
+  <data name="McpDisableSaveFailed" xml:space="preserve">
+    <value>MCP access is off now, but that change couldn't be saved. It may turn on the next time you open the app. Select Clear all saved approvals to save access as off before closing.</value>
+  </data>
+  <data name="McpConnectionFailed" xml:space="preserve">
+    <value>An MCP connection couldn't be handled. Turn MCP access off and on, then reconnect your client.</value>
+  </data>
+  <data name="McpPromptFailed" xml:space="preserve">
+    <value>The MCP permission prompt couldn't open. Access wasn't granted. Close any open dialog and reconnect your client.</value>
+  </data>
+  <data name="AboutNoticesHeading" xml:space="preserve">
+    <value>Third-party notices</value>
+  </data>
+  <data name="AboutNoticesUnavailable" xml:space="preserve">
+    <value>The third-party notices couldn't be read from the app. Error code: {0}</value>
+  </data>
+  <data name="AboutCloseButton" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ScriptNeedsYield" xml:space="preserve">
+    <value>Put yield in front of each midi.run, like this: yield midi.run('view.zoomToFit')</value>
   </data>
 </root>

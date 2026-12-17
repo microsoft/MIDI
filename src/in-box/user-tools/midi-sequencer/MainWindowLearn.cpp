@@ -86,12 +86,15 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // Moves through the learned scale, before Chord tones. The roll shows the result.
+            // Moves through the learned scale, before Chord tones. The roll shows the result. While
+            // playing, one that listens lights no walk: what it plays depends on what it hears,
+            // and the caption under the circle says so.
             auto const variation = s->GeneratorDrawingVariation(*found, s->GeneratorTimelinePass(*found));
             auto const settings = s->ShownPassSettings(*found, variation);
             auto const steps = seq::GeneratorStepCount(*found);
-            auto const pass = seq::GeneratedPass(settings, found->Seed, steps, variation);
-            auto const playingStep = s->PlayingGeneratorStep(*found);
+            auto const unavailable = s->GeneratorInputUnavailable(*found);
+            auto const pass = unavailable ? std::vector<seq::StepNote>{} : seq::GeneratedPass(settings, found->Seed, steps, variation);
+            auto const playingStep = unavailable ? -1 : s->PlayingGeneratorStep(*found);
 
             std::vector<int32_t> walk{};
             int32_t playing{ -1 };

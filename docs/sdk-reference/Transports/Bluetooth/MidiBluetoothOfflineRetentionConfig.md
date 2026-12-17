@@ -3,10 +3,9 @@ layout: sdk_reference_page
 title: MidiBluetoothOfflineRetentionConfig
 namespace: Windows.Devices.Midi2.Transports.Bluetooth
 type: runtimeclass
+implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfig
 description: Sets how long a MIDI endpoint outlives its Bluetooth device going offline
 ---
-
-Implements `IMidiServiceTransportPluginConfig`.
 
 Sets how long a MIDI endpoint stays after its device goes offline, for one device or for the whole transport. `MidiBluetoothOfflineRetention` explains what the values mean and why the choice matters.
 

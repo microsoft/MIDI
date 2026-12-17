@@ -3,10 +3,9 @@ layout: sdk_reference_page
 title: MidiBluetoothDeviceConnectConfig
 namespace: Windows.Devices.Midi2.Transports.Bluetooth
 type: runtimeclass
+implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfig
 description: Identifies a Bluetooth MIDI device to connect to, and can be saved to make the connection persist
 ---
-
-Implements `IMidiServiceTransportPluginConfig`.
 
 ## Constructors
 
@@ -23,4 +22,4 @@ Implements `IMidiServiceTransportPluginConfig`.
 | `TransportId` | The Bluetooth transport's GUID |
 | `ConfigJson` | This connection, as JSON |
 
-Pass this to `MidiBluetoothTransportManager.ConnectDeviceAsync` to connect now. Pass it to `MidiServiceTransportPluginConfigManager.SaveUpdate` to have the device connect again after the service restarts. They're separate steps, so a connection the service rejects is never saved.
+Pass this to `MidiBluetoothTransportManager.ConnectDeviceAsync` to request a connection now. Check the response before calling `MidiServiceTransportPluginConfigManager.SaveUpdate` to keep the request after the service restarts. Saving is a separate step and doesn't check whether the connection succeeded.

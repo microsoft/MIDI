@@ -606,6 +606,9 @@ namespace winrt::midisequencer::implementation
             m_roll.SetPlayhead(playhead);
             FollowRollPlayhead(playhead);
 
+            // What the pass under the playhead is heard with, for the previews drawn below.
+            UpdateHeardPass();
+
             // The pattern editor marks the playing step only while it plays.
             if (EditorShowsPattern() || EditorShowsGenerator()) { UpdatePlayedNotes(); }
             m_pattern.SetPlayhead(App().m_engine != nullptr && App().m_engine->IsPlaying() ? playhead : -1, pass);

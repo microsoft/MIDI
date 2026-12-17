@@ -12,7 +12,7 @@ When you list devices, it helps to be able to pick which kinds of endpoints to i
 
 | Property | Value | Description |
 | --------------- | ---------- | ----------- |
-| `StandardNativeUniversalMidiPacketFormat` | `0x00000001` | Include endpoints that natively use UMP. These are usually thought of as MIDI 2.0 devices, even if they only send MIDI 1.0 messages in UMP. |
+| `StandardNativeUniversalMidiPacketFormat` | `0x00000001` | Include standard endpoints that natively use UMP, even if they send only MIDI 1.0 messages in UMP. Also includes standard endpoints that don't report a native format. |
 | `StandardNativeMidi1ByteFormat` | `0x00000002` | Include endpoints that natively use the MIDI 1.0 byte format. Windows MIDI Services converts their messages to and from UMP. |
 | `VirtualDeviceResponder` | `0x00000100` | Include the device side of virtual devices, not the side other applications use. You usually won't need this. |
 | `DiagnosticLoopback` | `0x00010000` | Include the diagnostic loopback endpoints. Use this only in development, test, or diagnostic tools. |

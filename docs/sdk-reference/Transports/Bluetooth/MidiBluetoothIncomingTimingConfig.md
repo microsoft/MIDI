@@ -3,10 +3,9 @@ layout: sdk_reference_page
 title: MidiBluetoothIncomingTimingConfig
 namespace: Windows.Devices.Midi2.Transports.Bluetooth
 type: runtimeclass
+implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfig
 description: Sets when incoming messages from a Bluetooth MIDI device are handed to apps
 ---
-
-Implements `IMidiServiceTransportPluginConfig`.
 
 Sets when incoming messages are handed to apps, for one device or for the whole transport. `MidiBluetoothIncomingTiming` explains what the values mean and why the choice matters.
 

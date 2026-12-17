@@ -6,7 +6,7 @@ type: enum
 description: Return value when adding a message processing plugin to a connection
 ---
 
-`MidiEndpointConnection.AddMessageProcessingPlugin` returns this value. Always check it. A plugin that wasn't added is never called. Listeners and virtual devices get their messages through message processing plugins, so a plugin that was turned away looks exactly like an endpoint that isn't sending anything.
+`MidiEndpointConnection.AddMessageProcessingPlugin` returns this value. Always check it. Listeners and virtual devices get their messages through message processing plugins, so a plugin that was turned away looks exactly like an endpoint that isn't sending anything.
 
 ## Properties
 
@@ -17,8 +17,8 @@ These values aren't flags. Exactly one is returned.
 | `Succeeded` | `0` | The plugin was added and initialized. |
 | `FailedPluginIsNull` | `1` | The plugin you passed was null. |
 | `FailedRawCallbackRegistered` | `2` | The connection has a COM extensions messages-received callback registered. That callback skips every message processing plugin, so this plugin would never be called. See below. |
-| `FailedPluginAlreadyAdded` | `3` | A plugin with the same `PluginId` was already added to this connection. Each plugin object has its own id, so this means the same object was added twice, not that another plugin of the same type is there. |
-| `FailedPluginInitializationError` | `4` | The plugin threw an exception while it was being initialized. **The plugin is still in the connection's `MessageProcessingPlugins` collection**, but it may not work. If that matters to your application, remove it with `RemoveMessageProcessingPlugin`. |
+| `FailedPluginAlreadyAdded` | `3` | A plugin with the same `PluginId` is already on this connection. Each plugin object needs its own id. |
+| `FailedPluginInitializationError` | `4` | `Initialize` or `OnEndpointConnectionOpened` threw an exception. **The plugin is still in the connection's `MessageProcessingPlugins` collection** and can still receive messages. Remove it with `RemoveMessageProcessingPlugin` before trying to add it again. |
 
 ## Message processing plugins or a COM callback, not both
 
@@ -27,9 +27,9 @@ A connection can use message processing plugins or a COM extensions messages-rec
 The API checks this both ways, so one can't quietly switch off the other:
 
 - `AddMessageProcessingPlugin` returns `FailedRawCallbackRegistered` if a callback is already registered on the connection.
-- [`SetMessagesReceivedCallback`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnection_COM-Extensions) returns `E_ILLEGAL_STATE_CHANGE` if any plugins are already attached to the connection.
+- [`SetMessagesReceivedCallback`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnection_COM-Extensions/) returns `E_ILLEGAL_METHOD_CALL` if the connection is open, or `E_ILLEGAL_STATE_CHANGE` if the connection isn't open but has plugins attached.
 
-Whichever you set up first wins. To switch on a connection you already have, first call `RemoveMessagesReceivedCallback` or `RemoveMessageProcessingPlugin`.
+To switch to plugins, call `RemoveMessagesReceivedCallback` first. To switch to a callback, remove all plugins and register the callback **before** calling `Open()`. If the connection is already open, use a new connection for the callback.
 
 This matters most for virtual devices. `MidiVirtualDevice` is itself a message processing plugin. Without this check, a virtual device application that also registered a COM callback would send fine but never receive anything, and no error would say why.
 
@@ -42,7 +42,7 @@ listener.MessageReceived(MyMessageReceivedHandler);
 
 if (connection.AddMessageProcessingPlugin(listener) != midi2::MidiMessageProcessingPluginAddResult::Succeeded)
 {
-    // the listener will never be called, so don't open and wait for messages that can't arrive
+    // handle the failure before opening the connection
     return false;
 }
 

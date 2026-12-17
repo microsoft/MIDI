@@ -186,6 +186,8 @@
     <ClInclude Include="..\app-components\midi-app-shared\ThirdPartyNotices.h" />
     <ClInclude Include="LiveControls.h" />
     <ClInclude Include="GeneratorControls.h" />
+    <ClInclude Include="HeardRecord.h" />
+    <ClInclude Include="LivePreview.h" />
     <ClInclude Include="PerformanceRecorder.h" />
     <ClInclude Include="PerformanceEffects.h" />
     <ClInclude Include="DeviceMasterVolume.h" />
@@ -451,6 +453,7 @@
     <ClCompile Include="MainWindowClipEdits.cpp" />
     <ClCompile Include="MainWindowGhostNotes.cpp" />
     <ClCompile Include="MainWindowAsPlayed.cpp" />
+    <ClCompile Include="MainWindowLivePreview.cpp" />
     <ClCompile Include="MainWindowPlaybackOffset.cpp" />
     <ClCompile Include="MainWindowMixerOffset.cpp" />
     <ClCompile Include="MainWindowPatternTools.cpp" />
@@ -818,6 +821,18 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineFreeze.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineHeard.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineLaunchHeard.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="HeardRecord.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LivePreview.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PerformanceRecorder.cpp">

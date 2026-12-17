@@ -381,7 +381,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(L"PictureLargeTitle")));
             dialog.Content(text);
             dialog.PrimaryButtonText(resources::GetString(L"PictureLargeAction"));

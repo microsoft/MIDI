@@ -17,6 +17,7 @@
 #define IDR_THEME_OFFWORLD_STAINS       202
 #define IDR_THEME_NIGHT_DRIVE_SKY       203
 #define IDR_THEME_VISOR_DOTS            204
+#define IDR_THIRD_PARTY_NOTICES         301
 
 // Next default values for new objects
 // 

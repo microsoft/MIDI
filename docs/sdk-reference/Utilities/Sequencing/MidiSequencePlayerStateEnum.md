@@ -12,11 +12,11 @@ description: What a sequence player is currently doing
 
 | Value | Numeric Value | Description |
 | ----- | ------------- | ----------- |
-| `NoSequence` | `0` | No sequence has been loaded yet, so there's nothing to play |
-| `Stopped` | `1` | A sequence is loaded, and the position is at the start |
+| `NoSequence` | `0` | No sequence is loaded |
+| `Stopped` | `1` | A sequence is loaded but isn't playing. Stopping returns to the start, but you can seek to a different position before playing |
 | `Playing` | `2` | Messages are being scheduled and sent |
 | `Paused` | `3` | Playback is paused, and the current position is kept |
 
 ## Remarks
 
-Handle the player's `StateChanged` event to keep your transport buttons up to date, instead of assuming the state after each call. When playback reaches the end of a sequence, the player leaves `Playing` on its own, and also raises `PlaybackEnded`.
+Read `State` after `SetSequenceAsync` or `SilenceAllNotes`, since neither raises `StateChanged`. When playback reaches the end of a sequence, the player returns to `Stopped` and raises `PlaybackEnded`, then `StateChanged`.

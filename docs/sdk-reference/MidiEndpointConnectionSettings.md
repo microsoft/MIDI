@@ -6,19 +6,19 @@ type: runtimeclass
 description: Settings used when creating a connection to a MIDI endpoint
 ---
 
-Pass a `MidiEndpointConnectionSettings` to `MidiSession.CreateEndpointConnection` to choose how the connection behaves. You only need one if you want something other than the defaults. Otherwise, call the version of `CreateEndpointConnection` that takes no settings.
+Pass a `MidiEndpointConnectionSettings` to `MidiSession.CreateEndpointConnection` to choose how the connection behaves. Both properties are read-only. If you omit the settings, both are false.
 
 ## Constructors
 
 | Constructor | Description |
 | ----------- | ----------- |
-| `MidiEndpointConnectionSettings()` | Creates settings with the default values: `WaitForEndpointReceiptOnSend` is false and `AutoReconnect` is true |
-| `MidiEndpointConnectionSettings(waitForEndpointReceiptOnSend)` | Creates settings with the `WaitForEndpointReceiptOnSend` value you choose, and the default `AutoReconnect` |
+| `MidiEndpointConnectionSettings()` | Sets both properties to false |
+| `MidiEndpointConnectionSettings(waitForEndpointReceiptOnSend)` | Sets `WaitForEndpointReceiptOnSend` to the value you choose and leaves `AutoReconnect` false |
 | `MidiEndpointConnectionSettings(waitForEndpointReceiptOnSend, autoReconnect)` | Creates settings with both values you choose |
 
 ## Properties
 
 | Property | Description |
 | -------- | ----------- |
-| `WaitForEndpointReceiptOnSend` | When true, each send call waits for the service to confirm it got the message before returning. Sending gets slower, but in some cases it's more reliable |
-| `AutoReconnect` | When true, if the endpoint device disconnects and then comes back while the connection is still open, the connection reconnects to it automatically |
+| `WaitForEndpointReceiptOnSend` | When true, a send waits for the service to read the data. This can slow down the call. It doesn't confirm that a device received or played the message |
+| `AutoReconnect` | When true, the session watches for the endpoint to go away and tries to reopen the connection if the same endpoint id returns. This also enables the `EndpointDeviceDisconnected` and `EndpointDeviceReconnected` events |

@@ -1,2 +1,3 @@
 # Patch context must match the upstream sources, which are LF.
-*.patch text eol=lf
+# A context line starts with a space even when the source line is blank or starts with a tab.
+*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab

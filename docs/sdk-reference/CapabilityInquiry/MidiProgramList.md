@@ -10,9 +10,7 @@ A workstation keyboard can have thousands of programs, so a device may send its 
 
 A device that sends its whole list at once doesn't report a total. In that case, `TotalCount` is the number of entries and `Offset` is zero.
 
-Paging only moves forward through the list, never back.
-
-`MidiCapabilityInquirySession.GetProgramListAsync` asks for pages until the device says there are no more. So it returns the whole list, and `HasMoreEntries` is false.
+`MidiCapabilityInquirySession.GetProgramListAsync` requests 100 entries at a time, up to 2,000 pages. It returns null if it can't get the first page. If a later request fails or returns an empty page, the method returns the entries it collected so far. Check `HasMoreEntries` before treating the list as complete. Use `GetProgramListPageAsync` to request a page yourself.
 
 ## Constructors
 
@@ -26,9 +24,9 @@ Paging only moves forward through the list, never back.
 | -------- | ----------- |
 | `Entries` | The programs in this list, or in this page of it |
 | `Offset` | Where this page starts |
-| `TotalCount` | How many entries the device says it has in all |
-| `HasMoreEntries` | True when the device has more entries after this page. It tells you to ask again, so you don't have to guess from the count |
-| `NextOffset` | The offset to ask for next. Zero when there's nothing more |
+| `TotalCount` | How many entries the device says it has in all. If no total was supplied, this is `Offset` plus the number of entries in this list |
+| `HasMoreEntries` | True when `NextOffset` is greater than zero |
+| `NextOffset` | The offset to ask for next. Zero if this page is empty or the entries reach the reported total |
 
 ## Methods
 

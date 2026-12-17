@@ -220,7 +220,7 @@ namespace winrt::midiglass::implementation
 
         try
         {
-            co_await sharing::EditAuthorProfileAsync(Content().XamlRoot());
+            co_await sharing::EditAuthorProfileAsync(AskingRoot());
 
             if (m_aboutFillButton != nullptr)
             {
@@ -286,7 +286,7 @@ namespace winrt::midiglass::implementation
                 co_return;
             }
 
-            if (!co_await sharing::ShowThemeDetailsAsync(Content().XamlRoot(), theme))
+            if (!co_await sharing::ShowThemeDetailsAsync(AskingRoot(), theme))
             {
                 co_return;
             }

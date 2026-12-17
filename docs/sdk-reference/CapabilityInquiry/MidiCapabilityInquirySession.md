@@ -13,7 +13,7 @@ The session doesn't take over the connection, and it doesn't close it. Several s
 
 The identifier is picked at random when the session is created. The specification says an identifier must not be kept after a restart, or be based on anything fixed about the PC. So don't store it or expect to see it again later. Closing the session withdraws it.
 
-Every request returns an `IAsyncOperation`. Each piece that arrives gives the transfer more time, instead of the whole transfer sharing one deadline, because a long list from a busy device is slow, not missing.
+Methods ending in `Async` return an `IAsyncOperation`. When a reply comes in pieces, each piece gives the transfer more time. The `Send` methods return a Boolean without waiting for a reply.
 
 ## Properties
 
@@ -25,7 +25,7 @@ Every request returns an `IAsyncOperation`. Each piece that arrives gives the tr
 | `Identity` | What this session says about itself when it announces itself with Discovery |
 | `SupportedCategories` | Which capability inquiry categories this session says it supports, also sent with Discovery. The default is property exchange and profile configuration, which is right for an application that only asks questions. If your application answers questions too, list only what it really answers |
 | `ReceivableMaximumSystemExclusiveSize` | The largest System Exclusive message, in bytes, this session says it can receive, also sent with Discovery. The default is `MidiCapabilityInquiryMessageBuilder.MinimumReceivableSystemExclusiveSize` (512), the smallest the specification allows. A smaller value is raised to that minimum |
-| `IsOpen` | False once the session has been closed |
+| `IsOpen` | True while this inquiry session is open. This doesn't tell you whether the underlying endpoint connection is open |
 
 ## Methods
 
@@ -33,39 +33,41 @@ Every request returns an `IAsyncOperation`. Each piece that arrives gives the tr
 | ------ | ----------- |
 | `GetResponders()` | Every responder found so far, including any that announced themselves without being asked |
 | `GetResponder(muid)` | One responder by identifier, or null |
-| `DiscoverAsync()` | Sends Discovery to every device and collects each reply that arrives before the timeout. Unlike the other requests, this always waits for the whole timeout, because there's no way to know how many devices are out there until they've all had a chance to answer |
-| `SendInvalidateMuid()` | Withdraws this session's identifier. Closing the session does this for you, so you only need it to give up the identifier sooner |
-| `RequestPropertyExchangeCapabilitiesAsync(destinationMuid)` | Asks the responder how many requests it will take at once, and saves the answer on the responder. The session does this on its own before its first property request to a responder, so you only need it to ask again |
-| `GetPropertyDataAsync(destinationMuid, header)` | The general-purpose request. The header names the resource and holds any options. The reply comes back with all its pieces already put together |
-| `SetPropertyDataAsync(destinationMuid, header, body)` | Sends a resource to the device, split into pieces that fit what the device said it can receive |
-| `GetResourceListAsync(destinationMuid)` | Asks for `ResourceList` and returns it as a [`MidiResourceList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiResourceList) |
-| `GetDeviceInfoAsync(destinationMuid)` | Asks for `DeviceInfo` and returns it as a [`MidiDeviceInfo`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiDeviceInfo) |
-| `GetChannelListAsync(destinationMuid)` | Asks for `ChannelList` and returns it as a [`MidiChannelList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiChannelList) |
-| `GetProgramListAsync(destinationMuid, resourceId)` | Asks for pages of a program list until the device says there are no more, so what comes back is the whole list. Pass an empty resource id for a device with only one list |
-| `GetProgramListPageAsync(destinationMuid, resourceId, offset, limit)` | One page of the same list, for an application which would rather page itself |
-| `SubscribeAsync(destinationMuid, resource, resourceId)` | Asks to be told when a resource changes, so you don't have to keep asking. Only try it on a resource whose entry in the device's resource list says `CanSubscribe`. Returns a [`MidiPropertySubscription`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySubscription) |
-| `UnsubscribeAsync(subscription)` | Ends a subscription. Closing the session ends any that are still active |
-| `GetSubscriptions()` | Every subscription this session holds that the device hasn't ended |
-| `GetProfilesAsync(destinationMuid, deviceId)` | Asks what profiles exist at an address. `deviceId` is `0x00` to `0x0F` for a channel, `0x7E` for a group, or `0x7F` for the whole function block |
-| `SendSetProfileOn(destinationMuid, deviceId, profileId, channelCount)` | Asks a device to turn on a profile. The device answers with a report sent to everyone, not a direct reply, and it may refuse. So this returns as soon as the message is sent. Watch `ProfileStateChanged` to see what the device did |
-| `SendSetProfileOff(destinationMuid, deviceId, profileId)` | Asks a device to turn off a profile |
-| `Close` | (From `IClosable`) Withdraws the identifier, stops listening, and ends any requests that are still waiting |
+| `DiscoverAsync()` | Sends Discovery and waits for the timeout or for the session to close. Returns the list of known responders, including any found before this call |
+| `SendInvalidateMuid()` | Sends a message to withdraw this session's identifier. Returns true if the send succeeded. This doesn't close the session or pick a new identifier. Closing the session sends the message for you |
+| `RequestPropertyExchangeCapabilitiesAsync(destinationMuid)` | Asks the responder how many requests it will take at once and saves the answer on the responder. Returns a `MidiCapabilityInquiryStatus`. The session does this on its own before its first property request to a responder |
+| `GetPropertyDataAsync(destinationMuid, header)` | The header names the resource and holds any options. Returns a `MidiPropertyExchangeResponse` with the pieces of the reply put together |
+| `SetPropertyDataAsync(destinationMuid, header, body)` | Sends a resource in pieces that fit what the device said it can receive. Returns a `MidiPropertyExchangeResponse` |
+| `GetResourceListAsync(destinationMuid)` | Returns a [`MidiResourceList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiResourceList/), or null if the request fails or the reply can't be read |
+| `GetDeviceInfoAsync(destinationMuid)` | Returns a [`MidiDeviceInfo`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiDeviceInfo/), or null if the request fails or the reply can't be read |
+| `GetChannelListAsync(destinationMuid)` | Returns a [`MidiChannelList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiChannelList/), or null if the request fails or the reply can't be read |
+| `GetProgramListAsync(destinationMuid, resourceId)` | Combines pages into a [`MidiProgramList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProgramList/). The result can be null or incomplete. Pass an empty resource id for a device with only one list |
+| `GetProgramListPageAsync(destinationMuid, resourceId, offset, limit)` | Returns one page as a `MidiProgramList`, or null if the request fails. Use this to control paging yourself |
+| `SubscribeAsync(destinationMuid, resource, resourceId)` | Asks to be told when a resource changes. Check `CanSubscribe` on the resource first. The result is a [`MidiPropertySubscription`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySubscription/) even if the request fails. Check `IsActive` and `Status` |
+| `UnsubscribeAsync(subscription)` | Removes the subscription and marks it inactive locally before asking the device to end it. Returns true if the request succeeds. A failed request doesn't reactivate the subscription |
+| `GetSubscriptions()` | A read-only snapshot of the subscriptions this session holds |
+| `GetProfilesAsync(destinationMuid, deviceId)` | Returns a `MidiProfileInquiryResponse` for an address. `deviceId` is `0x00` to `0x0F` for a channel, `0x7E` for a group, or `0x7F` for the whole function block |
+| `SendSetProfileOn(destinationMuid, deviceId, profileId, channelCount)` | Asks a device to turn on a profile. True means the send succeeded, not that the device agreed. Watch `ProfileStateChanged` to see what the device did |
+| `SendSetProfileOff(destinationMuid, deviceId, profileId)` | Asks a device to turn off a profile. Returns true if the send succeeded |
+| `Close()` | (From `IClosable`) Marks subscriptions inactive and asks the devices to end them without waiting for replies. Withdraws the identifier, stops listening, and ends any requests that are still waiting |
 
 ## Events
 
 | Event | Description |
 | ----- | ----------- |
-| `ProfileStateChanged` | Raised when a device reports that a profile was added, removed, turned on, or turned off. These reports go to everyone, so they arrive whether or not this session asked for anything |
-| `ResponderFound` | Raised when a responder answers Discovery, including outside a `DiscoverAsync` call |
-| `PropertySubscriptionUpdated` | Raised when a device reports that a subscribed resource changed, and when it ends a subscription. The reply the specification requires is sent before this is raised |
-| `MessageReceived` | Raised for every capability inquiry message that doesn't match a waiting request. A subscription update, a device's own Discovery, and anything this API has no special type for all arrive here, with all their data |
+| `ProfileStateChanged(source, args)` | Raised when a device reports that a profile was added, removed, turned on, or turned off. `MessageReceived` follows with the same `MidiCapabilityInquiryMessageReceivedEventArgs` |
+| `ResponderFound(source, responder)` | Raised when Discovery or a Discovery Reply adds a new `MidiCapabilityInquiryResponder`. Another announcement with the same identifier updates the list without raising this event again |
+| `PropertySubscriptionUpdated(source, args)` | Raised with `MidiPropertySubscriptionUpdatedEventArgs` when a device updates or ends a subscription, or withdraws its identifier while you have a subscription |
+| `MessageReceived(source, args)` | Raised with `MidiCapabilityInquiryMessageReceivedEventArgs` for messages such as a device's own Discovery. Replies matched to waiting requests and subscription updates don't come through this event |
 
 ## Static Methods
 
 | Static Method | Description |
 | ------------- | ----------- |
-| `Create(connection)` | Creates a session on a connection that's already open, with a new random identifier |
+| `Create(connection)` | Creates a session with a new random identifier and listens for `MessageReceived` on the connection |
 | `Create(connection, identity)` | The same, for an application that is also a device and already has an identity to announce |
+
+Open the connection before calling `Create`. Both overloads return null if the connection is null or setup fails. The session needs the connection's `MessageReceived` event to receive replies, so don't use a raw COM receive callback or a plugin that hides those replies.
 
 ## Examples
 

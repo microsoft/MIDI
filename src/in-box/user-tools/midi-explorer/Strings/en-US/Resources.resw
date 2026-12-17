@@ -1430,6 +1430,414 @@
     <value>Note</value>
     <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
   </data>
+  <data name="CiProfile_Piano" xml:space="preserve">
+    <value>Piano</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoRoles" xml:space="preserve">
+    <value>Parts it has</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_roles" xml:space="preserve">
+    <value>Which parts of the Piano Profile this device has. A sender plays notes, a tone generator makes the piano sound, and a reproducing unit plays a real piano.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoSenderFeatures" xml:space="preserve">
+    <value>Optional features it sends</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_senderFeatures" xml:space="preserve">
+    <value>The optional Piano Profile messages this device can send. Only the ones it supports are listed.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoSenderSize" xml:space="preserve">
+    <value>Sender piano size</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_size" xml:space="preserve">
+    <value>The size of the piano, in millimeters.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoSenderDamperNote" xml:space="preserve">
+    <value>Sender highest damper note</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_damperNote" xml:space="preserve">
+    <value>The highest note number that has a damper. A real piano has a fixed number. A device that can change it says so.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoReceiverFeatures" xml:space="preserve">
+    <value>Optional features it receives</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_receiverFeatures" xml:space="preserve">
+    <value>The optional Piano Profile messages this device can receive. Only the ones it supports are listed.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoReceiverSize" xml:space="preserve">
+    <value>Receiver piano size</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoReceiverDamperNote" xml:space="preserve">
+    <value>Receiver highest damper note</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoLowestNote" xml:space="preserve">
+    <value>Lowest note it plays</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_lowestNote" xml:space="preserve">
+    <value>The lowest note number the device can play. An 88-key piano runs from note 21 to note 108.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoHighestNote" xml:space="preserve">
+    <value>Highest note it plays</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_highestNote" xml:space="preserve">
+    <value>The highest note number the device can play. An 88-key piano runs from note 21 to note 108.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoMinimumDelay" xml:space="preserve">
+    <value>Shortest rendering delay</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_minimumDelay" xml:space="preserve">
+    <value>The shortest time the device can take between getting a note and playing it.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoCurrentDelay" xml:space="preserve">
+    <value>Rendering delay now</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_Piano_currentDelay" xml:space="preserve">
+    <value>The time the device takes now between getting a note and playing it.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoFeature" xml:space="preserve">
+    <value>Feature</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoCurveCommand" xml:space="preserve">
+    <value>Command</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_PianoCurve_command" xml:space="preserve">
+    <value>What the message asks for, or what it says.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoCurvePointCount" xml:space="preserve">
+    <value>Number of points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_PianoCurve_pointCount" xml:space="preserve">
+    <value>In a Get, the number of points the asker would like. Otherwise, the number of points in the curve.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoCurvePreset" xml:space="preserve">
+    <value>Curve memory</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_PianoCurve_preset" xml:space="preserve">
+    <value>0 is the curve in use now. 1 to 127 are curves the device stores.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoCurveLowestNote" xml:space="preserve">
+    <value>Lowest note the curve covers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoCurveHighestNote" xml:space="preserve">
+    <value>Highest note the curve covers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoCurvePoints" xml:space="preserve">
+    <value>Velocity curve points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_PianoCurve_points" xml:space="preserve">
+    <value>The velocity that comes out for each point. The first point is for a velocity coming in of 0x0000, the last is for 0xFFFF, and the rest are evenly spaced between them.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_PianoCurvePoint" xml:space="preserve">
+    <value>Point</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoRole_Sender" xml:space="preserve">
+    <value>Sender</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoRole_ToneGenerator" xml:space="preserve">
+    <value>Tone generator</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoRole_ReproducingUnit" xml:space="preserve">
+    <value>Reproducing unit</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoSize_NotFixed" xml:space="preserve">
+    <value>Not fixed</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoDamperNote_Changeable" xml:space="preserve">
+    <value>Can be changed</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoDelay_AsFastAsPossible" xml:space="preserve">
+    <value>As fast as possible</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurveCommand_Set" xml:space="preserve">
+    <value>Set the velocity curve</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurveCommand_Get" xml:space="preserve">
+    <value>Get the velocity curve</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurveCommand_Declare" xml:space="preserve">
+    <value>Velocity curve (declared, or the reply to a Get)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurvePoints_Any" xml:space="preserve">
+    <value>No preferred number</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurvePoints_9" xml:space="preserve">
+    <value>9 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurvePoints_129" xml:space="preserve">
+    <value>129 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurvePoints_1025" xml:space="preserve">
+    <value>1025 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurvePreset_Current" xml:space="preserve">
+    <value>The curve in use now</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoCurvePreset_Stored" xml:space="preserve">
+    <value>Stored curve {0}</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json. {0} is the number of the stored curve.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_Reserved" xml:space="preserve">
+    <value>Reserved</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_0" xml:space="preserve">
+    <value>Key velocity attribute on Note On</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_1" xml:space="preserve">
+    <value>Note Off velocity</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_2" xml:space="preserve">
+    <value>Sustain pedal with half pedal range (CC 64)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_3" xml:space="preserve">
+    <value>Sostenuto pedal (CC 66)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_4" xml:space="preserve">
+    <value>Una corda pedal (CC 67)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_5" xml:space="preserve">
+    <value>Una corda pedal is continuous (CC 67)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_6" xml:space="preserve">
+    <value>Volume (CC 7)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_7" xml:space="preserve">
+    <value>Expression (CC 11)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_8" xml:space="preserve">
+    <value>Release time (CC 72)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_9" xml:space="preserve">
+    <value>Brightness (CC 74)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_10" xml:space="preserve">
+    <value>All sound off (CC 120)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_11" xml:space="preserve">
+    <value>Reset all controllers (CC 121)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_12" xml:space="preserve">
+    <value>All notes off (CC 123)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_14" xml:space="preserve">
+    <value>Piano size (RC 0x41 0x00)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_15" xml:space="preserve">
+    <value>Piano type (RC 0x41 0x01)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_16" xml:space="preserve">
+    <value>Scale tuning (RC 0x41 0x02)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_17" xml:space="preserve">
+    <value>Scale tonic (RC 0x41 0x03)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_18" xml:space="preserve">
+    <value>Minimum velocity to render (RC 0x41 0x04)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_19" xml:space="preserve">
+    <value>Dynamic range (RC 0x41 0x05)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_20" xml:space="preserve">
+    <value>Reverb type (RC 0x41 0x06)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_21" xml:space="preserve">
+    <value>Lid position (RC 0x41 0x07)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_22" xml:space="preserve">
+    <value>Rendering delay (RC 0x41 0x08)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_23" xml:space="preserve">
+    <value>Sound generator selector (RC 0x41 0x09)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_24" xml:space="preserve">
+    <value>Highest note with a damper (RC 0x41 0x0A)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_28" xml:space="preserve">
+    <value>Sordino or mute (RC 0x41 0x20)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_29" xml:space="preserve">
+    <value>Stretch tuning (RC 0x41 0x21)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_30" xml:space="preserve">
+    <value>Unison width (RC 0x41 0x22)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_31" xml:space="preserve">
+    <value>Sustain pedal noise (RC 0x41 0x23)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_32" xml:space="preserve">
+    <value>Damper noise (RC 0x41 0x24)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_33" xml:space="preserve">
+    <value>Hammer thump (RC 0x41 0x25)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_34" xml:space="preserve">
+    <value>Key release action noise (RC 0x41 0x26)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_35" xml:space="preserve">
+    <value>Key down action noise (RC 0x41 0x27)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_36" xml:space="preserve">
+    <value>Hammer hardness (RC 0x41 0x28)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_37" xml:space="preserve">
+    <value>Soundboard resonance (RC 0x41 0x29)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_38" xml:space="preserve">
+    <value>Sympathetic string resonance (RC 0x41 0x2A)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_39" xml:space="preserve">
+    <value>Velocity curve offset select (RC 0x41 0x2B)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_40" xml:space="preserve">
+    <value>Fixed velocity (RC 0x41 0x2C)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_41" xml:space="preserve">
+    <value>Reverb send level (RC 0x41 0x2D)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_42" xml:space="preserve">
+    <value>Per-note key position (RPNC 0x0D)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_43" xml:space="preserve">
+    <value>Per-note hammer position (RPNC 0x0E)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_44" xml:space="preserve">
+    <value>Per-note damper position (RPNC 0x0F)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_49" xml:space="preserve">
+    <value>Piano description text (Flex Data 0x01 0x0D)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_56" xml:space="preserve">
+    <value>Get the velocity curve, any number of points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_57" xml:space="preserve">
+    <value>Get the velocity curve with 9 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_58" xml:space="preserve">
+    <value>Get the velocity curve with 129 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_59" xml:space="preserve">
+    <value>Get the velocity curve with 1025 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_60" xml:space="preserve">
+    <value>Set the velocity curve with 9 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_61" xml:space="preserve">
+    <value>Set the velocity curve with 129 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_PianoFeature_62" xml:space="preserve">
+    <value>Set the velocity curve with 1025 points</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfileRequest_PianoDetails" xml:space="preserve">
+    <value>Piano profile details</value>
+    <comment>A request in the Profiles group, filled in as the Piano Profile specification says. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfileRequestDescription_PianoDetails" xml:space="preserve">
+    <value>Asks which optional features of the Piano Profile the device has, along with its piano size, playable notes and rendering delay.</value>
+    <comment>The key matches descriptionResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfileRequest_PianoVelocityCurve" xml:space="preserve">
+    <value>Piano velocity curve</value>
+    <comment>A request in the Profiles group, filled in as the Piano Profile specification says. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfileRequestDescription_PianoVelocityCurve" xml:space="preserve">
+    <value>Asks the device for the velocity curve it uses now, for every note, with any number of points.</value>
+    <comment>The key matches descriptionResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
   <data name="CiApiCouldNotRead" xml:space="preserve">
     <value>The Windows MIDI Services API couldn&apos;t read this message, but the catalog could. That usually means the device sent something it shouldn&apos;t.</value>
   </data>
@@ -1763,6 +2171,26 @@
   <data name="CiListItem" xml:space="preserve">
     <value>Item</value>
   </data>
+  <data name="CiListMoreNotShownFormat" xml:space="preserve">
+    <value>{0} more items aren't shown here. The JSON tab has all of them.</value>
+    <comment>Shown at the end of a long list on the Fields tab. {0} is how many items are left out.</comment>
+  </data>
+  <data name="CiPlotNameFormat" xml:space="preserve">
+    <value>{0}, as a graph</value>
+    <comment>The name a screen reader gives a small graph of a list's numbers on the Fields tab. {0} is the name of the list, for example the velocity curve points.</comment>
+  </data>
+  <data name="CiPlotDescriptionFormat" xml:space="preserve">
+    <value>A line through {0} points, spread evenly from left to right. The dashed line is where the points would be if the output matched the input.</value>
+    <comment>Help text for the small graph of a velocity curve on the Fields tab. {0} is how many points the device sent, already formatted with separators.</comment>
+  </data>
+  <data name="CiPlotAxisIn" xml:space="preserve">
+    <value>In</value>
+    <comment>The label under the graph of a velocity curve. The value that goes into the curve, along the bottom. Keep it to a word or two, there isn't much room.</comment>
+  </data>
+  <data name="CiPlotAxisOut" xml:space="preserve">
+    <value>Out</value>
+    <comment>The label beside the graph of a velocity curve. The value that comes out of the curve, up the side. Keep it to a word or two, there isn't much room.</comment>
+  </data>
   <data name="CiMessageCountFormat" xml:space="preserve">
     <value>{0} messages</value>
   </data>
@@ -2035,6 +2463,14 @@
   </data>
   <data name="CiUnit_bytes" xml:space="preserve">
     <value>bytes</value>
+  </data>
+  <data name="CiUnit_mm" xml:space="preserve">
+    <value>mm</value>
+    <comment>Short for millimeters. Shown after a length in a MIDI-CI message.</comment>
+  </data>
+  <data name="CiUnit_ms" xml:space="preserve">
+    <value>ms</value>
+    <comment>Short for milliseconds. Shown after a time in a MIDI-CI message.</comment>
   </data>
   <data name="CiUnknownMessageFormat" xml:space="preserve">
     <value>MIDI-CI message {0}</value>

@@ -29,4 +29,4 @@ One endpoint can have several of these. A responder is a function block, not a w
 
 | Method | Description |
 | ------ | ----------- |
-| `ToString` | (From `IStringable`) The identifier and the categories |
+| `ToString()` | (From `IStringable`) The identifier and the supported categories |

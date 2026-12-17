@@ -3,10 +3,9 @@ layout: sdk_reference_page
 title: MidiBluetoothPeripheralClientListConfig
 namespace: Windows.Devices.Midi2.Transports.Bluetooth
 type: runtimeclass
+implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfig
 description: Saves the remembered allow and deny lists to the configuration file
 ---
-
-Implements `IMidiServiceTransportPluginConfig`.
 
 Saves the remembered allow and deny lists to the configuration, so decisions made with `MidiBluetoothApprovalScope.Always` are kept after the service restarts. The service applies those decisions right away, but never saves them itself. That's why this is a separate step.
 

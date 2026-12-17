@@ -7,7 +7,7 @@ implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfi
 description: Config sent to the service to create a loopback endpoint pair
 ---
 
-The configuration your app sends to the service to create a temporary loopback endpoint pair.
+Pass this configuration to `MidiLoopbackManager.CreateTransientLoopback` to create a loopback pair now. Pass it to `MidiServiceTransportPluginConfigManager.SaveUpdate` to have the service create the pair when it starts.
 
 ## Constructors
 

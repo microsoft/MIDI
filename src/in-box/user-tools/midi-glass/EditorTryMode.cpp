@@ -704,18 +704,6 @@ namespace winrt::midiglass::implementation
         }
     }
 
-    _Use_decl_annotations_
-    void EditorWindow::OnTryAccelerator(
-        xaml::Input::KeyboardAccelerator const& sender,
-        xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-
-        args.Handled(true);
-
-        SetTryMode(!m_tryMode);
-    }
-
     // ---------------------------------------------------------------- sending
 
     _Use_decl_annotations_
@@ -1055,39 +1043,5 @@ namespace winrt::midiglass::implementation
         m_monitorHasOrigin = false;
 
         RebuildMonitorList();
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnMonitorExpandClick(
-        foundation::IInspectable const& sender,
-        xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        try
-        {
-            m_monitorExpanded = !m_monitorExpanded;
-
-            MonitorList().Visibility(
-                m_monitorExpanded ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-
-            // The row carries the height, so folding the rail away gives the canvas the room
-            // back rather than leaving an empty panel behind.
-            MonitorRow().Height(xaml::GridLengthHelper::FromPixels(m_monitorExpanded ? m_monitorHeight : 27.0));
-
-            MonitorSplitter().Visibility(
-                m_monitorExpanded ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-
-            ApplyCanvasScale();
-            RebuildGrid();
-
-            MonitorExpandGlyph().Glyph(m_monitorExpanded ? L"\uE70D" : L"\uE70E");
-
-            xaml::Automation::AutomationProperties::SetName(
-                MonitorExpandButton(),
-                resources::GetString(m_monitorExpanded ? L"MonitorCollapseName" : L"MonitorExpandName"));
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to change the size of the monitor.")
     }
 }

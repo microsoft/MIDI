@@ -3506,6 +3506,10 @@
   <data name="GeneratorUnplacedPassFormat" xml:space="preserve">
     <value>Pass {0} · no placement</value>
   </data>
+  <data name="GeneratorInputUnavailable" xml:space="preserve">
+    <value>Input unavailable</value>
+    <comment>Shown in place of a generator's drawing while playing, when the notes it plays depend on what's played in or held on the keyboard.</comment>
+  </data>
   <data name="GeneratorEveryPass" xml:space="preserve">
     <value>Every pass</value>
   </data>
@@ -10132,7 +10136,8 @@ Other events it plays: {2}</value>
     <value>Leave full screen or hide the stage view (Esc)</value>
   </data>
   <data name="StagePlayName" xml:space="preserve">
-    <value>Play (Space)</value>
+    <value>Play</value>
+    <comment>The stage view's Play button, read by screen readers. Its tooltip adds the key now assigned to Play (TransportTipPlayFormat).</comment>
   </data>
   <data name="StageStopName" xml:space="preserve">
     <value>Stop</value>
@@ -11329,6 +11334,10 @@ Other events it plays: {2}</value>
   </data>
   <data name="AppearanceBackdropHelp" xml:space="preserve">
     <value>What shows behind the window. Mica and Acrylic let a little of your desktop's color through. A solid style doesn't use this.</value>
+  </data>
+  <data name="AppearanceBackdropKeywords" xml:space="preserve">
+    <value>backdrop;transparency;translucent;material;see-through</value>
+    <comment>Other words people search Settings with to find the Background setting. Separate them with semicolons.</comment>
   </data>
   <data name="AppearanceCustomColorHelp" xml:space="preserve">
     <value>Tints the window with a color you pick.</value>

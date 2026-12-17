@@ -33,7 +33,7 @@ The watcher passes this to your `Updated` handler when an endpoint's properties 
 
 ## Reacting to updates
 
-Every property the watcher asks for belongs to at least one group above, so at least one flag is always true. Don't write code that treats "no flag set" as something that can happen.
+The flags cover the properties the watcher asks for. If an update doesn't match any group, the watcher still raises `Updated`. You can read `UpdatedDevice` even when no flag is set.
 
 The groups overlap on purpose, because one property can matter to more than one group. For example, a custom endpoint name sets both `IsNameUpdated` and `IsUserMetadataUpdated`.
 

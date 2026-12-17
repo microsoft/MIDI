@@ -36,6 +36,13 @@ namespace winrt::midiglass::implementation
             controls::ContentDialog dialog{};
 
             dialog.XamlRoot(root);
+
+            // A torn-off window has its own theme, which the dialog takes instead of the editor's.
+            if (auto const content = root != nullptr ? root.Content().try_as<xaml::FrameworkElement>() : nullptr)
+            {
+                dialog.RequestedTheme(content.ActualTheme());
+            }
+
             dialog.Title(box_value(title));
             dialog.PrimaryButtonText(primary);
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
@@ -347,7 +354,7 @@ namespace winrt::midiglass::implementation
             panel.Children().Append(explanation);
 
             auto dialog = MakeDialog(
-                RootGrid().XamlRoot(),
+                AskingRoot(),
                 resources::GetString(L"RepeatDialogTitle"),
                 resources::GetString(L"RepeatDialogAccept"));
 
@@ -633,7 +640,7 @@ namespace winrt::midiglass::implementation
             panel.Children().Append(shrinkPanel);
 
             auto dialog = MakeDialog(
-                RootGrid().XamlRoot(),
+                AskingRoot(),
                 resources::GetString(L"PageSizeDialogTitle"),
                 resources::GetString(L"PageSizeDialogAccept"));
 
@@ -700,7 +707,7 @@ namespace winrt::midiglass::implementation
             panel.Children().Append(descriptionBox);
 
             auto dialog = MakeDialog(
-                RootGrid().XamlRoot(),
+                AskingRoot(),
                 resources::GetString(L"RenameLayoutDialogTitle"),
                 resources::GetString(L"DialogSave"));
 
@@ -724,11 +731,7 @@ namespace winrt::midiglass::implementation
                 // The file keeps the name it was created with. Renaming the file as well would
                 // break a shortcut, a snippet reference or anything else pointing at it, and the
                 // library shows the name from inside the file anyway.
-                auto const title = resources::FormatString(
-                    L"EditorWindowTitleFormat", m_editor.Document().Name);
-
-                Title(title);
-                AppTitleTextBlock().Text(title);
+                UpdateTitle();
 
                 RefreshInspector();
                 MarkChanged();

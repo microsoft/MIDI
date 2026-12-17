@@ -81,6 +81,7 @@ namespace winrt::midisequencer::implementation
     // Each transport button's tip names what it does and the first key now assigned to its command,
     // which changes when a person changes the keyboard shortcuts. The four buttons that only have
     // a name put it in a shared format; Play, Stop, Record and Loop have a sentence of their own.
+    // The stage view's Play button gets the same tip as the transport's.
     void MainWindow::RefreshTransportShortcutTips() noexcept
     {
         try
@@ -113,6 +114,12 @@ namespace winrt::midisequencer::implementation
             sentence(StopButton(), L"transport.stop", L"TransportTipStopFormat", L"TransportTipStopNoKey");
             sentence(RecordButton(), L"record.record", L"TransportTipRecordFormat", L"TransportTipRecordNoKey");
             sentence(LoopToggle(), L"tempo.loop", L"TransportTipLoopFormat", L"TransportTipLoopNoKey");
+
+            // The stage view is built the first time it opens, and its Play button shows the same key.
+            if (m_stagePlay)
+            {
+                sentence(m_stagePlay, L"transport.playStop", L"TransportTipPlayFormat", L"TransportTipPlayNoKey");
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the transport buttons' keys.")
     }

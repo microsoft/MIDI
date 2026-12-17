@@ -35,7 +35,7 @@ The specification calls the least significant byte `Byte1` and the most signific
 
 | Method | Description |
 | ------ | ----------- |
-| `ToString` | (From `IStringable`) The MUID as text, for display |
+| `ToString()` | (From `IStringable`) The long label followed by the combined 28-bit value in decimal |
 
 ## Static Properties
 

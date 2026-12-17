@@ -364,7 +364,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ShowOnAskingRoot(dialog);
             dialog.Title(box_value(resources::GetString(L"BackgroundDialogTitle")));
             dialog.PrimaryButtonText(resources::GetString(L"DialogSave"));
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));

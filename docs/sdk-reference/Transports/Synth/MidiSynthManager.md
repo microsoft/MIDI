@@ -12,9 +12,9 @@ Start here for anything to do with the built-in General MIDI synthesizer. All me
 
 | Static Property | Description |
 | --------------- | ----------- |
-| `IsTransportAvailable` | True if the synthesizer transport is installed and loaded in the service. False doesn't mean the synthesizer is turned off. It means there's no synthesizer on this PC at all |
+| `IsTransportAvailable` | True when the service lists the synthesizer transport. False can also mean the service didn't answer. To check whether the synthesizer is turned on, read `IsEnabled` on the result of `GetStatus()` if it isn't null |
 | `TransportId` | The GUID of this transport |
-| `EndpointDeviceId` | The synthesizer's one endpoint. Pass it to `MidiSession.CreateEndpointConnection`. Empty when the transport isn't installed, or when the synthesizer is turned off, because then the endpoint doesn't exist |
+| `EndpointDeviceId` | The synthesizer's endpoint id. Pass it to `MidiSession.CreateEndpointConnection`. Empty when the synthesizer is off or the API couldn't get its status |
 
 ## Static Methods
 
@@ -29,7 +29,7 @@ Start here for anything to do with the built-in General MIDI synthesizer. All me
 
 **`EndpointDeviceId` is the same as `GetStatus().EndpointDeviceId`.** It's here so connecting takes one call instead of two. Both ask the service, so if you need other properties too, read the status once and use that.
 
-**Nothing here throws an exception.** Instead, a failure returns null, empty, or false, so there's no exception to catch and no error code to look up. A null status and an empty endpoint device id both mean "nothing to use right now." That might be because the transport is missing, the service isn't running, or the synthesizer is turned off.
+**Check for a null status before reading its properties.** A null status means the API couldn't get an answer. A status with `IsEnabled` set to false means the synthesizer is turned off.
 
 **`SetDrumChannel` isn't saved, on purpose.** The music decides which channels are drum channels. A file can set this itself with the usual System Exclusive message, and a System Reset in a file makes channel 10 the only drum channel again. This method lets an app that isn't playing a file do the same thing. Settings that should be kept belong in [MidiSynthConfig]({{ site.baseurl }}/sdk-reference/Transports/Synth/MidiSynthConfig/).
 

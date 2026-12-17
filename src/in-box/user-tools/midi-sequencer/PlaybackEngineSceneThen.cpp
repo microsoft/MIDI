@@ -150,6 +150,9 @@ namespace midisequencer
             auto const launches = target.Launches && target.Scene < scenes.size();
             auto const slot = launches ? static_cast<int32_t>(target.Scene) : -1;
 
+            // The screen shows the scene before it until this is heard.
+            KeepHeardSceneLocked(at, now);
+
             // Every track takes part, as in a launch by hand: an empty slot stops its track, and
             // Stop stops them all.
             ForEachTrack(*m_sequence, [this, &target, launches, slot, at](Track const& track, size_t)
@@ -190,15 +193,19 @@ namespace midisequencer
         }
     }
 
-    SceneThenView PlaybackEngine::SceneThenState() const
+    SceneThenView PlaybackEngine::RenderedSceneThenState() const
+    {
+        std::scoped_lock guard{ m_lock };
+        return SceneThenViewLocked(m_sceneFollow, m_sceneLaunches, m_sceneLaunchByThen);
+    }
+
+    _Use_decl_annotations_
+    SceneThenView PlaybackEngine::SceneThenViewLocked(SceneFollow const& follow, uint64_t launches, bool byThen) const
     {
         SceneThenView view{};
-        std::scoped_lock guard{ m_lock };
-
-        auto const& follow = m_sceneFollow;
         view.Scene = follow.Slot;
-        view.Launches = m_sceneLaunches;
-        view.ByThen = m_sceneLaunchByThen;
+        view.Launches = launches;
+        view.ByThen = byThen;
         view.Started = follow.Slot >= 0 && follow.Started && m_playing;
         view.StartsAt = follow.StartUnwrapped;
 

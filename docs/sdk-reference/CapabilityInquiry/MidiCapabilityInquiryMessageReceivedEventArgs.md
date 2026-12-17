@@ -3,10 +3,10 @@ layout: sdk_reference_page
 title: MidiCapabilityInquiryMessageReceivedEventArgs
 namespace: Windows.Devices.Midi2.CapabilityInquiry
 type: runtimeclass
-description: A capability inquiry message that arrived without being asked for
+description: A capability inquiry message, its group, and its timestamp
 ---
 
-Profile reports, subscription updates, and a device's own Discovery all arrive this way. So does anything that couldn't be matched to a request that's waiting for an answer.
+The `MessageReceived` events on `MidiCapabilityInquirySession` and `MidiCapabilityInquiryDeviceResponder` use these arguments. The session also uses them for `ProfileStateChanged`. Subscription updates come through `PropertySubscriptionUpdated` instead, with [`MidiPropertySubscriptionUpdatedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySubscriptionUpdatedEventArgs/).
 
 ## Properties
 

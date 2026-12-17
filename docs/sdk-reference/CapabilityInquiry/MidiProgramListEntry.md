@@ -33,7 +33,7 @@ The bank and program values are sent to the device exactly as they appear here. 
 | Method | Description |
 | ------ | ----------- |
 | `GetJson()` | The entry as it appears inside a ProgramList resource |
-| `ToString` | (From `IStringable`) A readable summary of the entry |
+| `ToString()` | (From `IStringable`) The title followed by the bank MSB, bank LSB, and program change number in parentheses |
 
 ## Static Methods
 

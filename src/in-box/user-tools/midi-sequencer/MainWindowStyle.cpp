@@ -335,8 +335,23 @@ namespace winrt::midisequencer::implementation
                 }
 
                 seq::AppSettings::Current().StyleId(strong->m_styles[static_cast<size_t>(index)]->Id);
-                strong->RefreshStyle();
-                updateNote();
+
+                // The restyle reaches this picker too, so it's applied after its own event.
+                if (!strong->DispatcherQueue().TryEnqueue([weak, updateNote]()
+                {
+                    try
+                    {
+                        if (auto window = weak.get(); window && !window->m_closing)
+                        {
+                            window->RefreshStyle();
+                            updateNote();
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the style.")
+                }))
+                {
+                    MIDIAPP_LOG_WARNING(L"The dispatcher refused a style change.");
+                }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to change the style.")
         });
