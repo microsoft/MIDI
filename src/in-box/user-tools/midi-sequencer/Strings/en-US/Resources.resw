@@ -11334,6 +11334,10 @@ Other events it plays: {2}</value>
   <data name="AppearanceBackdropHelp" xml:space="preserve">
     <value>What shows behind the window. Mica and Acrylic let a little of your desktop's color through. A solid style doesn't use this.</value>
   </data>
+  <data name="AppearanceBackdropKeywords" xml:space="preserve">
+    <value>backdrop;transparency;translucent;material;see-through</value>
+    <comment>Other words people search Settings with to find the Background setting. Separate them with semicolons.</comment>
+  </data>
   <data name="AppearanceCustomColorHelp" xml:space="preserve">
     <value>Tints the window with a color you pick.</value>
   </data>

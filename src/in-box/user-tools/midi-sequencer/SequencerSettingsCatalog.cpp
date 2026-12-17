@@ -100,6 +100,36 @@ namespace midisequencer
             { AppearanceSetting::ShowAssistant, settingsids::AssistantTab, L"AssistantSettingHelp", nullptr, L"1" },
         };
 
+        // Other words people search with for a row, when its name and description don't use them.
+        // Each resource holds a list separated by semicolons; a missing one adds no keywords.
+        struct KeywordText
+        {
+            AppearanceSetting Setting;
+            wchar_t const* KeywordsKey;
+        };
+
+        constexpr KeywordText Keywords[]{
+            { AppearanceSetting::Backdrop, L"AppearanceBackdropKeywords" },
+        };
+
+        std::vector<std::wstring> SplitKeywords(_In_ std::wstring_view text)
+        {
+            constexpr std::wstring_view Space{ L" \t\r\n" };
+            std::vector<std::wstring> words{};
+            while (!text.empty())
+            {
+                auto const end = text.find(L';');
+                auto word = text.substr(0, end);
+                if (auto const first = word.find_first_not_of(Space); first != std::wstring_view::npos)
+                {
+                    word = word.substr(first, word.find_last_not_of(Space) - first + 1);
+                    words.emplace_back(word);
+                }
+                text = end == std::wstring_view::npos ? std::wstring_view{} : text.substr(end + 1);
+            }
+            return words;
+        }
+
         AppearanceSettingDefinition const* DefinitionFor(_In_ AppearanceSetting setting) noexcept
         {
             for (auto const& definition : AppearanceSettingsCatalog())
@@ -395,6 +425,13 @@ namespace midisequencer
             setting.label = localize(definition->NameResourceKey);
             setting.description = localize(row.DescriptionKey);
             setting.kind = SequencerSettingKind(row.Setting);
+            for (auto const& keywords : Keywords)
+            {
+                if (keywords.Setting == row.Setting)
+                {
+                    setting.keywords = SplitKeywords(localize(keywords.KeywordsKey));
+                }
+            }
             if (setting.label.empty())
             {
                 return false;
