@@ -357,23 +357,45 @@ namespace winrt::midisequencer::implementation
 
             RootGrid().ActualThemeChanged([weak = get_weak()](auto&&, auto&&)
             {
-                if (auto strong = weak.get())
+                // XAML is still passing the new theme down the window. The work below sets the
+                // strips' themes and rebuilds the headers and the mixer, which changes the tree it's
+                // walking, so it runs once, just after.
+                try
                 {
-                    strong->ApplyPalette();
-                    strong->ColorDialogs();
-                    strong->RebuildHeaders();
-                    strong->RebuildSceneHeaders();
-                    strong->InvalidateArrange();
-                    strong->InvalidateEditor();
-
-                    // The strips take their colors from the theme when they're built.
-                    strong->RebuildMixer();
-                    strong->m_chrome.ApplyBackdrop();
+                    auto strong = weak.get();
+                    if (!strong || strong->m_closing || strong->m_themeChangeQueued) { return; }
+                    if (!strong->DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak]()
+                    {
+                        auto window = weak.get();
+                        if (!window) { return; }
+                        window->m_themeChangeQueued = false;
+                        if (!window->m_closing) { window->ApplyThemeChange(); }
+                    }))
+                    {
+                        MIDIAPP_LOG_WARNING(L"The dispatcher refused a theme change.");
+                        return;
+                    }
+                    strong->m_themeChangeQueued = true;
                 }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to queue the theme change.")
             });
             return S_OK;
         }
         CATCH_RETURN();
+    }
+
+    void MainWindow::ApplyThemeChange() noexcept
+    {
+        ApplyPalette();
+        ColorDialogs();
+        RebuildHeaders();
+        RebuildSceneHeaders();
+        InvalidateArrange();
+        InvalidateEditor();
+
+        // The strips take their colors from the theme when they're built.
+        RebuildMixer();
+        m_chrome.ApplyBackdrop();
     }
 
     void MainWindow::ApplyPalette() noexcept
@@ -546,10 +568,20 @@ namespace winrt::midisequencer::implementation
                 strings,
                 [weak = get_weak()]() noexcept
                 {
-                    if (auto strong = weak.get())
+                    // Called from inside the flyout's own control events, which the restyle
+                    // reaches, so it's applied just after.
+                    try
                     {
-                        strong->RefreshStyle();
+                        auto strong = weak.get();
+                        if (strong && !strong->DispatcherQueue().TryEnqueue([weak]()
+                        {
+                            if (auto window = weak.get(); window && !window->m_closing) { window->RefreshStyle(); }
+                        }))
+                        {
+                            MIDIAPP_LOG_WARNING(L"The dispatcher refused a style change.");
+                        }
                     }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to queue the style change.")
                 },
                 nullptr,
                 MakeStylePicker());

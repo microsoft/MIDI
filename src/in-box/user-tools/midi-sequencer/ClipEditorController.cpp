@@ -229,7 +229,30 @@ namespace winrt::midisequencer::implementation
         ApplyEditorPlates();
         Root().ActualThemeChanged([weak](auto&&, auto&&)
         {
-            try { if (auto view = weak.get()) { view->ApplyEditorPlates(); } }
+            // XAML is still passing the new theme down the pane. Restyling the header now changes
+            // the tree it's walking, so the plates are applied once, just after.
+            try
+            {
+                auto view = weak.get();
+                if (!view || view->m_editorPlatesQueued) { return; }
+                if (!view->EditorQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak]()
+                {
+                    try
+                    {
+                        if (auto pane = weak.get())
+                        {
+                            pane->m_editorPlatesQueued = false;
+                            pane->ApplyEditorPlates();
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change a clip editor's style.")
+                }))
+                {
+                    MIDIAPP_LOG_WARNING(L"The dispatcher refused a clip editor style change.");
+                    return;
+                }
+                view->m_editorPlatesQueued = true;
+            }
             MIDIAPP_CATCH_AND_LOG(L"Unable to change a clip editor's style.")
         });
         m_appearanceChanged = seq::AppSettings::Current().AppearanceApplied.add([weak](bool keysChanged)

@@ -248,6 +248,9 @@ namespace winrt::midisequencer::implementation
         HRESULT InitializeWindowChrome() noexcept;
         void InitializeKeyboard() noexcept;
         void ApplyPalette() noexcept;
+        // After the window's theme changes, on a turn of its own (see InitializeWindowChrome).
+        void ApplyThemeChange() noexcept;
+        bool m_themeChangeQueued{ false };
         void UpdateTitle() noexcept;
 
         // ---- the style: the theme the window takes its look from (MainWindowStyle.cpp) ----

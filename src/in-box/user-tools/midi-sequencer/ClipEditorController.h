@@ -137,6 +137,7 @@ namespace winrt::midisequencer::implementation
         seq::FocusedPart Focus() const;
         void SetUpEditorPlates();
         void ApplyEditorPlates();
+        bool m_editorPlatesQueued{};
         themeengine::PlateLayer m_noteToolPlates{};
         uint64_t m_ownedListenToken{};
         bool QueueEditorEdit(_In_ std::function<void()> edit);
