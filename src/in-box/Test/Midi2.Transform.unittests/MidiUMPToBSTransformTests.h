@@ -19,7 +19,7 @@ public:
 
     BEGIN_TEST_CLASS(MidiUMPToBSTransformTests)
         TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
-        TEST_CLASS_PROPERTY(L"BinaryUnderTest", L"Midi2.BS2UMPTransform.dll")
+        TEST_CLASS_PROPERTY(L"BinaryUnderTest", L"Midi2.UMP2BSTransform.dll")
     END_TEST_CLASS()
 
     TEST_CLASS_SETUP(ClassSetup);
@@ -30,6 +30,7 @@ public:
 
     TEST_METHOD(TestChannelVoiceMessages);
     TEST_METHOD(TestMixedGroupMessages);
+    TEST_METHOD(TestNoteOnTerminatesSysEx7AfterContinue);
     TEST_METHOD(ValidateGithubIssue822);
     TEST_METHOD(ValidateMidiTimecodeIssue);
 

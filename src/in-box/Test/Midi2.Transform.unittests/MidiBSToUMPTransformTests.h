@@ -46,6 +46,8 @@ public:
     TEST_METHOD(TestIssueGithub1040SysEx7SurvivesUsbSizedChunkedDelivery);
     TEST_METHOD(TestBasicMalformedSysex);
     TEST_METHOD(TestStatusByteTerminatesOpenSysEx7);
+    TEST_METHOD(TestStatusByteTerminatesMultiPacketSysEx7);
+    TEST_METHOD(TestTuneRequestTerminatesOpenSysEx7);
     TEST_METHOD(TestStatusByteTerminatesOpenSysEx7WithLateEndByte);
     TEST_METHOD(TestSysEx7StartWithPendingDataStartsNewMessage);
     TEST_METHOD(TestSysEx7AbandonedMidMessageIsTerminated);

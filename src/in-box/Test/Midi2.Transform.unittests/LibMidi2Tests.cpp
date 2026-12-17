@@ -410,15 +410,14 @@ void LibMidi2Tests::TestTranslateToBytesWithCanceledSysEx7()
         0x30320607, 0x00000000
     };
 
-    // verifying this behavior stays consistent. LibMidi2 will pick up the rest
-    // of the sysex, and will just embed the note on/off messages inside it
+    // The Note On closes the SysEx (M2-104-UM 7.7.1). Forwarding the late End
+    // payload would turn 06 07 into another Note Off under running status.
     std::vector<uint8_t> expectedOutput =
     {
         0xF0, 0x01, 0xF7,
-        0xF0, 0x08, 0x01, 0x02, 0x03, 0x04, 0x05,
-        0x90, 0x50, 0x50,   // note off
-        0x80, 0x60, 0x60,   // note on
-        0x06, 0x07, 0xF7    // rest of sysex, including F7
+        0xF0, 0x08, 0x01, 0x02, 0x03, 0x04, 0x05, 0xF7,
+        0x90, 0x50, 0x50,   // Note On
+        0x80, 0x60, 0x60    // Note Off
     };
 
     InternalTranslateUmpWordsToMidi1Bytes(input, expectedOutput);

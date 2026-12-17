@@ -10,14 +10,13 @@
     <PreferredToolArchitecture>x64</PreferredToolArchitecture>
   </PropertyGroup>
 
-  <!-- Points every vcpkg manifest project under src/api at the patched libmidi2 port.
-       The overlay lives under src/api because the internal Windows build repo is rooted
-       there and cannot see anything above it, and mirrors that repo's own layout at
-       src/in-box/Libs/LibMidi2/overlay-ports.
-       Remove the overlay and this property once the upstream fix for the uninitialized
-       bytestreamToUMP running status bytes reaches the vcpkg registry. -->
+  <!-- Use the same libmidi2 port for the transforms, SDK, transports, tools and tests.
+       MSBuild otherwise checks only the project's own manifests for changes. -->
   <PropertyGroup>
     <VcpkgAdditionalInstallOptions>$(VcpkgAdditionalInstallOptions) --overlay-ports="$(MSBuildThisFileDirectory)Libs\LibMidi2\overlay-ports"</VcpkgAdditionalInstallOptions>
   </PropertyGroup>
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\vcpkg.json')">
+    <_ZVcpkgInstallManifestDependenciesInputs Include="$(MSBuildThisFileDirectory)Libs\LibMidi2\overlay-ports\*" />
+  </ItemGroup>
 
 </Project>
