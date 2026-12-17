@@ -25,9 +25,9 @@ A name the customer typed wins over a name the device gave, and a name the devic
 
 ## Groups and channels
 
-[`MidiFunctionBlock`]({{ site.baseurl }}/sdk-reference/Enumeration/MidiFunctionBlock/) is how a MIDI 2.0 device says which of its sixteen groups do what, which way they send, and what to call them. [`MidiGroupTerminalBlock`]({{ site.baseurl }}/sdk-reference/Enumeration/MidiGroupTerminalBlock/) is the same idea from the USB descriptors, for a USB device that has no function blocks.
+[`MidiFunctionBlock`]({{ site.baseurl }}/sdk-reference/Enumeration/MidiFunctionBlock/) is how a MIDI 2.0 device says which of its sixteen groups do what, which way they send, and what to call them. [`MidiGroupTerminalBlock`]({{ site.baseurl }}/sdk-reference/Enumeration/MidiGroupTerminalBlock/) describes a range of groups using information from USB descriptors or from the transport.
 
-**Use function blocks when a device has both.** A function block is what the device is saying now, and it can change while the device is connected. A group terminal block comes from the USB descriptors, which are read once when the device is connected and don't change.
+**Use function blocks when a device has both.** A function block is what the device is saying now, and it can change while the device is connected. The blocks in USB descriptors don't change.
 
 ## Timing
 

@@ -3,10 +3,9 @@ layout: sdk_reference_page
 title: MidiBluetoothPeripheralConfig
 namespace: Windows.Devices.Midi2.Transports.Bluetooth
 type: runtimeclass
+implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfig
 description: Configures publishing this PC as a Bluetooth MIDI peripheral
 ---
-
-Implements `IMidiServiceTransportPluginConfig`.
 
 ## Constructors
 

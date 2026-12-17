@@ -56,7 +56,7 @@ It's a useful hint, not a promise. It stays false if discovery was stopped partw
 | `GetDeclaredDeviceIdentity()` | Returns the saved device identity from discovery, as a `MidiDeclaredDeviceIdentity` |
 | `GetDeclaredStreamConfiguration()` | Returns the saved stream configuration, as a `MidiDeclaredStreamConfiguration` |
 | `GetDeclaredFunctionBlocks()` | Returns a copy of the saved function blocks |
-| `GetGroupTerminalBlocks()` | Returns the saved group terminal blocks. Only USB devices have these |
+| `GetGroupTerminalBlocks()` | Returns the endpoint's group terminal blocks. These can come from USB descriptors or from a transport such as loopback or Network MIDI 2.0 |
 | `GetUserSuppliedInfo()` | Returns the saved information the user supplied, as a `MidiEndpointUserSuppliedInfo` |
 | `GetTransportSuppliedInfo()` | Returns the saved information the transport supplied, as a `MidiEndpointTransportSuppliedInfo` |
 | `GetParentDeviceInformation()` | Returns the parent device, as a `MidiParentDeviceInformation` |
@@ -73,9 +73,9 @@ It's a useful hint, not a promise. It stays false if discovery was stopped partw
 
 | Static Function | Description |
 | --------------- | ----------- |
-| `CreateFromEndpointDeviceId(endpointDeviceId)` | Creates a new `MidiEndpointDeviceInformation` for the endpoint with this id |
-| `FindAll()` | Finds all endpoint devices and returns them in the default sort order |
-| `FindAll(sortOrder)` | Finds all endpoint devices and returns them in the sort order you choose |
+| `CreateFromEndpointDeviceId(endpointDeviceId)` | Returns a `MidiEndpointDeviceInformation` for this endpoint, or null if the id is invalid or Windows can't find the endpoint |
+| `FindAll()` | Returns `AllStandardEndpoints` sorted by `Name`. This excludes diagnostic endpoints and the responder side of virtual devices |
+| `FindAll(sortOrder)` | Returns the same standard endpoints in the sort order you choose |
 | `FindAll(sortOrder, endpointTypesToInclude)` | Finds all endpoint devices that match the filter, and returns them in the sort order you choose |
 | `FindAllForContainer(containerId)` | Returns all endpoint devices in this device container |
 | `DeviceMatchesFilter(deviceInformation, endpointTypesToInclude)` | Returns true if the device matches the filter |

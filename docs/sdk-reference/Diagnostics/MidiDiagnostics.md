@@ -6,7 +6,7 @@ type: runtimeclass
 description: Utility class for testing Windows MIDI Services
 ---
 
-`MidiDiagnostics` has static functions for checking on the service without opening a session. Most applications don't need them.
+`MidiDiagnostics` has static functions for checking on the service. `PingService` opens its own session, so you don't need to create one.
 
 ## Static Properties
 
@@ -21,8 +21,10 @@ For more about these loopbacks, see [About the Diagnostics Endpoints Transport](
 
 | Static Method | Description |
 | --------------- | ----------- |
-| `PingService(pingCount)` | Sends `pingCount` ping messages to the ping endpoint, and reports whether they came back and how long they took. Gives up if the answers don't arrive within a timeout the API works out. Returns a `MidiServicePingResponseSummary` |
-| `PingService(pingCount, timeoutMilliseconds)` | The same, but gives up if the answers don't arrive within `timeoutMilliseconds` |
+| `PingService(pingCount)` | Sends `pingCount` messages and waits for all the replies. The default timeout is 1,000 milliseconds plus 20 milliseconds per ping |
+| `PingService(pingCount, timeoutMilliseconds)` | The same, but waits up to `timeoutMilliseconds` for the replies after sending the last ping |
+
+Both calls wait before returning a [`MidiServicePingResponseSummary`]({{ site.baseurl }}/sdk-reference/Diagnostics/MidiServicePingResponseSummary/). A zero count or zero timeout gives a failed result, not an unlimited wait. If the API can't create a summary, it returns null.
 
 A ping is sent the same way as any other UMP message. The message itself is one Microsoft defined, because when this was built, MIDI 2.0 had no standard ping message. It goes to the diagnostics endpoint in the service, which works like any other transport. So how fast the pings come back, and whether they succeed, is a good sign of whether the service, the message queues between processes, and the client API are working.
 

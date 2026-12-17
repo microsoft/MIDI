@@ -40,7 +40,7 @@ The version and level are part of the identifier. A device that offers two versi
 | Method | Description |
 | ------ | ----------- |
 | `IsSameProfileAs(other)` | True when all five bytes match. Returns false if `other` is null |
-| `ToString` | (From `IStringable`) The five bytes, in the order they're sent |
+| `ToString()` | (From `IStringable`) The five bytes as pairs of hex digits separated by spaces, in the order they're sent |
 
 ## Static Properties
 

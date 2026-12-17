@@ -39,7 +39,7 @@ A device can leave a property out of its list. When it does, the value comes fro
 | Method | Description |
 | ------ | ----------- |
 | `GetJson()` | The entry as it appears inside a ResourceList resource |
-| `ToString` | (From `IStringable`) A readable summary |
+| `ToString()` | (From `IStringable`) The resource name |
 
 ## Static Properties
 

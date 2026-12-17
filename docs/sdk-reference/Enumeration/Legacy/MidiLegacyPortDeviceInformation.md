@@ -3,6 +3,7 @@ layout: sdk_reference_page
 title: MidiLegacyPortDeviceInformation
 namespace: Windows.Devices.Midi2.Enumeration.Legacy
 type: runtimeclass
+implements: Windows.Foundation.IStringable
 description: Information about a legacy MIDI 1.0 port device
 ---
 

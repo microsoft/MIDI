@@ -13,7 +13,7 @@ description: Describes the outcome of writing a Standard MIDI File
 | Value | Numeric Value | Description |
 | ----- | ------------- | ----------- |
 | `Success` | `0` | The file was written |
-| `NothingToWrite` | `1` | The sequence is empty, so there'd be no file worth keeping |
+| `NothingToWrite` | `1` | The sequence has no tracks, playable events, or text events. An empty track by itself is enough to write a file |
 | `TooLarge` | `2` | The file would be larger than `MaximumFileBytes` in [`MidiFileWriteOptions`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileWriteOptions/). Nothing was written |
 | `AccessDenied` | `3` | The file couldn't be opened for writing |
 | `WriteError` | `4` | The stream or file couldn't be written |

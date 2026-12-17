@@ -34,7 +34,7 @@ The identity uses the same type an endpoint uses to describe itself elsewhere, o
 | Method | Description |
 | ------ | ----------- |
 | `GetJson()` | The DeviceInfo resource as a JSON object |
-| `ToString` | (From `IStringable`) A readable summary |
+| `ToString()` | (From `IStringable`) The manufacturer, family, and model names, with empty names left out |
 
 ## Static Methods
 

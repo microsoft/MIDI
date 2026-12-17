@@ -8,7 +8,7 @@ description: Static class for sending System Exclusive data to an endpoint
 
 This static class sends MIDI 1.0 System Exclusive (SysEx 7) data to an open endpoint connection. It reads the source data from a stream, turns it into SysEx 7 UMP messages, sends those messages to the destination endpoint and group, and reports progress along the way.
 
-Sending a large SysEx dump as fast as possible can overwhelm the receiving device. So the send method lets you slow the transfer down, by pausing for a while after every *n* messages.
+Sending a large SysEx dump as fast as possible can overwhelm the receiving device. The sender sends one SysEx 7 packet at a time and can pause after a set number of packets. A single SysEx message can span many packets.
 
 The method returns an `IAsyncOperationWithProgress` that reports progress with `MidiSystemExclusiveSendProgress`, and finishes with `true` when the whole transfer works. You can cancel the operation.
 
@@ -25,15 +25,15 @@ The method returns an `IAsyncOperationWithProgress` that reports progress with `
 | `destinationConnection` | The `MidiEndpointConnection` to send the data to. It must already be open |
 | `destinationGroup` | The `MidiGroup` to send the messages to |
 | `dataSource` | An `IInputStream` with the raw MIDI 1.0 bytestream SysEx data, including the `0xF0` start and `0xF7` end bytes. This is usually a stream opened on a `.syx` file |
-| `preferredSingleTransferMessageCount` | How many messages to send before pausing for `transferSpacingMilliseconds`. Set this, or `transferSpacingMilliseconds`, to zero to send without pausing |
-| `transferSpacingMilliseconds` | How long to pause after each batch of `preferredSingleTransferMessageCount` messages. Use it to give the receiving device time to handle the data |
+| `preferredSingleTransferMessageCount` | How many 64-bit UMPs to send before pausing. Set this or `transferSpacingMilliseconds` to zero to send without pausing |
+| `transferSpacingMilliseconds` | How long to pause after each set of packets. Use it to give the receiving device time to handle the data |
 | `converterState` | A `MidiBytestreamToUmpMessageConverterState` that holds the conversion state for this transfer |
 
 ## Notes
 
-The data in `dataSource` must be MIDI 1.0 bytestream System Exclusive data, not UMP data. Everything in the stream must convert into SysEx 7 (64-bit data) messages. If the data holds any other kind of message, the operation fails.
+The data in `dataSource` must be MIDI 1.0 bytestream System Exclusive data, not UMP data. If the converter produces a packet other than a 64-bit data message, the operation fails with `E_FAIL`. Packets already sent aren't recalled.
 
-All the arguments are required. The operation fails if any of them is null, or if `destinationConnection` isn't open.
+The operation fails with `E_INVALIDARG` if the connection, group, stream, or converter state is null, or if `destinationConnection` isn't open. Handle errors when you await the operation, not just by checking the Boolean result.
 
 When the outgoing buffer to the service is full, the transfer waits and tries again instead of failing. That happens when the destination takes data more slowly than the file is read, like a network connection with a sending speed limit. A message that can't be sent for 30 seconds fails the transfer.
 

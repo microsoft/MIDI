@@ -8,7 +8,7 @@ description: Used for all timestamps in Windows MIDI Services.
 
 Every timestamp in Windows MIDI Services comes from `MidiClock`. It reads the same counter as `QueryPerformanceCounter`, but we recommend using `MidiClock` instead of calling `QueryPerformanceCounter` yourself, so your timestamps always match the API's.
 
-`QueryPerformanceCounter` returns a signed 64-bit number, but Windows MIDI Services timestamps are unsigned 64-bit numbers. That difference doesn't matter in practice. Each tick is currently 100 nanoseconds, and even a signed 64-bit counter would take tens of thousands of years to run out.
+`QueryPerformanceCounter` returns a signed 64-bit number, but Windows MIDI Services timestamps are unsigned 64-bit numbers. Use `TimestampFrequency` to find the length of a tick on this PC. For example, at 10,000,000 ticks per second, a tick is 100 nanoseconds.
 
 > **Note:** The MIDI clock has nothing to do with the time of day. It's a count that goes up by one every `1/TimestampFrequency` seconds, and it starts over when the PC restarts. To turn a timestamp into a time of day, read `MidiClock.Now` at a known time of day, and measure from there until the PC restarts.
 
@@ -21,7 +21,9 @@ To learn more about high-resolution timestamps in Windows, see [https://aka.ms/m
 | `Now` | Returns the current timestamp |
 | `TimestampFrequency` | The number of timestamp ticks in one second. It's worked out on the first call and then remembered |
 | `TimestampConstantSendImmediately` | The timestamp that means "send this right away, don't schedule it." Use this constant whenever you want a message sent right away |
-| `TimestampConstantMessageQueueMaximumFutureTicks` | How far ahead you can schedule a message, in ticks. It's currently five minutes. A message scheduled further ahead than this fails to send |
+| `TimestampConstantMessageQueueMaximumFutureTicks` | The service queue's scheduling limit, in ticks. It's currently five minutes. The WinRT send methods have a shorter limit |
+
+The WinRT send methods on [`MidiEndpointConnection`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnection/) reject timestamps more than **20 seconds** ahead of `Now`. The result includes `Failed` and `TimestampOutOfRange`. For longer sequences, keep later messages in your app until they're within that window.
 
 ## Static Functions for Conversion
 
@@ -53,7 +55,7 @@ Windows can run its system timer faster, which makes waits and timeouts more pre
 
 | Static Function | Description |
 | --------------- | ----------- |
-| `GetCurrentSystemTimerInfo()` | Returns a `MidiSystemTimerSettings` with the timer's current period, and the shortest and longest periods it supports |
+| `GetCurrentSystemTimerInfo()` | Returns a [`MidiSystemTimerSettings`]({{ site.baseurl }}/sdk-reference/MidiSystemTimerSettings/) with the timer's current, shortest, and longest periods in MIDI clock ticks. All three fields are zero if the query fails |
 | `BeginLowLatencySystemTimerPeriod()` | Asks for a low-latency timer period for **this process**. It calls `timeBeginPeriod` |
 | `EndLowLatencySystemTimerPeriod()` | Ends the low-latency timer period. If you called Begin, call this before your application closes. It calls `timeEndPeriod` |
 
@@ -63,7 +65,7 @@ Windows counts `timeBeginPeriod` and `timeEndPeriod` calls, so separate parts of
 
 This matters because the WinRT API is often loaded into a host application that also loads plugins. If the host asks for a low-latency period and a plugin asks too, both get `true`, and the period ends only after both have called End. If you get `true`, you're in a low-latency period, whether or not your call is the one that started it.
 
-`BeginLowLatencySystemTimerPeriod` returns `false` only when the request failed. `EndLowLatencySystemTimerPeriod` returns `false` when there was nothing left to end, which usually means End was called more times than Begin.
+`BeginLowLatencySystemTimerPeriod` returns `false` if the request fails. Call `EndLowLatencySystemTimerPeriod` once for each successful call to `BeginLowLatencySystemTimerPeriod`. It returns `false` if there's no request left to end or if Windows can't end the timer period.
 
 ### The benefit stays in your process, but the cost doesn't
 

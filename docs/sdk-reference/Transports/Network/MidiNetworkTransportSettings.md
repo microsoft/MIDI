@@ -3,12 +3,13 @@ layout: sdk_reference_page
 title: MidiNetworkTransportSettings
 namespace: Windows.Devices.Midi2.Transports.Network
 type: runtimeclass
+implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfig
 description: The settings which apply to the Network MIDI 2.0 transport as a whole, rather than to any one host or client
 ---
 
 Read the current values with [MidiNetworkTransportManager]({{ site.baseurl }}/sdk-reference/Transports/Network/MidiNetworkTransportManager/).`GetTransportSettings()`, change what you need, and then send the object back to apply it.
 
-This class implements [IMidiServiceTransportPluginConfig]({{ site.baseurl }}/sdk-reference/ServiceConfig/IMidiServiceTransportPluginConfig/). Pass the same object to `MidiServiceTransportPluginConfigManager.SendUpdate` to apply it now, or to `SaveUpdate` to also keep it after the service restarts.
+Pass the settings to `MidiServiceTransportPluginConfigManager.SendUpdate` to apply them now. Call `SaveUpdate` separately to keep them after the service restarts.
 
 ## Constructors
 
@@ -42,11 +43,11 @@ Every property above has a matching pair of static properties with its supported
 
 ## Remarks
 
-**Values out of range are adjusted, not refused.** A value outside the supported range is changed to the nearest limit, and a missing value or one of the wrong type becomes the default. So a setting always ends up with a value that works. Read the object afterward to see what was really used.
+**The service adjusts values, not the property setters.** The service changes a value outside the supported range to the nearest limit. A missing value or one of the wrong type becomes the default. Call `GetTransportSettings()` again after sending an update to see what the service used. Reading the object you sent just gives you the values you set.
 
 **Sending only some of the settings resets the rest.** Each time, the service starts from the defaults and reads this section, instead of merging it with what's already there. Always read the current settings with `GetTransportSettings()`, change the properties you care about, and send the whole object back. If you create a new `MidiNetworkTransportSettings` and set one property, everything else goes back to its default.
 
-**What you read is what's really running.** `GetTransportSettings()` reports the values the transport is really using, after any corrections. If the configuration has a value that's out of range, this is how you see what it became.
+**The defaults can also mean the query failed.** `GetTransportSettings()` returns an object with default values if the service can't be reached or doesn't support the request. The object doesn't tell you whether the service reported those defaults.
 
 Lowering `MaxHostConnections` doesn't disconnect clients that are already connected. It only affects invitations that arrive later.
 

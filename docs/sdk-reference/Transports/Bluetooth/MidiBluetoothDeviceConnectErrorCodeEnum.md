@@ -16,11 +16,11 @@ The values are grouped by the step where a connection fails, which is why they s
 
 | Value | Numeric Value | Description |
 | ----- | ------------- | ----------- |
-| `Success` | `0x00000000` | The device connected, or the request was saved for when it shows up |
+| `Success` | `0x00000000` | The service accepted the request. The connection may still be pending |
 | `UnrecognizedCommand` | `0x00000001` | The transport didn't recognize the command it was sent |
 | `InvalidJson` | `0x00000011` | The configuration sent to the transport wasn't valid JSON |
 | `MissingBluetoothDeviceId` | `0x00000031` | No Bluetooth device id was supplied |
-| `InvalidBluetoothDeviceId` | `0x00000032` | The Bluetooth device id wasn't in the right format |
+| `InvalidBluetoothDeviceId` | `0x00000032` | The Bluetooth device id wasn't in the right format. `ConnectDeviceAsync` also returns this for a null configuration or a blank id |
 | `TransportNotAvailable` | `0x00000041` | The Bluetooth MIDI transport isn't running |
 | `DeviceNotDiscovered` | `0x00000101` | The device has never been seen advertising, so there's nothing to connect to yet |
 | `DeviceNotAvailable` | `0x00000102` | The device was found, but Windows couldn't open it |

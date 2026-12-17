@@ -8,7 +8,7 @@ description: Argument supplied when an incoming MIDI message is received
 
 Every incoming message reaches you as one of these, whether it comes from a connection or from a message processing plugin.
 
-> **Note:** Don't hold on to a `MidiMessageReceivedEventArgs` after your event handler returns. The data it points to exists only while the handler runs. If you need the message later, copy it out first, for example with `GetMessagePacket()` or `FillMessageStruct()`.
+The event args hold a copy of the message. To get a separate packet with the same timestamp, call `GetMessagePacket()`. To reuse storage you already have, use one of the `Fill` methods and read `Timestamp` separately.
 
 ## Properties
 
@@ -16,7 +16,7 @@ Every incoming message reaches you as one of these, whether it comes from a conn
 | -------- | ----------- |
 | `Timestamp` | The `MidiClock` timestamp the service gave the message when it arrived |
 | `PacketType` | The size of the packet. Its number value is the count of valid words. Use it to pick which `FillMessage` function to call. For example, if it's `MidiPacketType.UniversalMidiPacket64`, call `FillMessage64` |
-| `MessageType` | The message type, from the first 4 bits of the message |
+| `MessageType` | The message type, from the top 4 bits of the first word |
 
 ## Functions
 
@@ -34,3 +34,7 @@ Every incoming message reaches you as one of these, whether it comes from a conn
 | `FillByteArray(startIndex, bytes)`| Copies the message's bytes into the array, starting at the zero-based `startIndex`, and returns how many bytes were written. Some languages copy the whole array to make this call, so it may not be the fastest choice |
 | `FillBuffer(byteOffset, buffer)`| Copies the message's bytes into the buffer, starting at `byteOffset`, and returns how many bytes were written |
 | `AppendWordsToList(wordList)`| Adds the message's words to the end of the list, and returns how many were added |
+
+`FillMessage32`, `FillMessage64`, `FillMessage96`, and `FillMessage128` copy the message words but don't change the timestamp on the destination packet.
+
+`FillWordArray`, `FillByteArray`, and `FillBuffer` return zero if there isn't room for the whole message at the offset you give. The byte array and buffer hold the words in order, with the least significant byte of each 32-bit word first.

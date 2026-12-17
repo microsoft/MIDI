@@ -6,13 +6,13 @@ type: runtimeclass
 description: A standing request to be told when a resource on a device changes
 ---
 
-Asking a device for a resource over and over takes a full round trip every time, and it still misses changes between requests. A subscription works the other way around: the device tells you when the resource changes, and sends you the new value along with the news.
+With a subscription, the device tells you when a resource changes. It can send the new value, send only the changes, or tell you to ask for the value again. Check `Command` on the [`MidiPropertySubscriptionUpdatedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySubscriptionUpdatedEventArgs/).
 
 Not every resource can be subscribed to, and the device decides which ones can. Read its [`MidiResourceList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiResourceList) first, and check `CanSubscribe` on the entry you care about. If you ask for one the device doesn't offer, the device says no instead of ignoring you, so it's safe to try. But reading the list first saves a round trip.
 
 `ChannelList` is the resource most worth subscribing to. It says what's selected on each channel right now, which is exactly what changes while someone is playing.
 
-A subscription belongs to the session that created it. Closing the session ends every subscription it holds.
+A subscription belongs to the session that created it. Closing the session marks its subscriptions inactive and asks each device to end them without waiting for a reply.
 
 ## Properties
 
@@ -24,7 +24,7 @@ A subscription belongs to the session that created it. Closing the session ends 
 | `Resource` | What was subscribed to |
 | `ResourceId` | Which copy of the resource, or empty for a resource the device publishes only once |
 | `SubscribeId` | The identifier the device gave the subscription. Every update the device sends includes it, and that's how an update is matched to its subscription |
-| `IsActive` | False once the subscription has ended, whether your application ended it or the device did. You can't restart a subscription that has ended. Ask for a new one |
+| `IsActive` | True when the device accepted the request, supplied a subscription id, and the subscription is still active. False if the request failed or the subscription ended. Ask for a new subscription to start again |
 
 ## Examples
 

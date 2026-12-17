@@ -35,7 +35,7 @@ Also, the channel number starts at 1, but the bank and program numbers start at 
 | Method | Description |
 | ------ | ----------- |
 | `GetJson()` | The entry as it appears inside a ChannelList resource |
-| `ToString` | (From `IStringable`) A readable summary of the entry |
+| `ToString()` | (From `IStringable`) The channel number followed by a colon and the title |
 
 ## Static Methods
 

@@ -18,7 +18,9 @@ A player can borrow a connection your app already has open, or open one of its o
 | Constructor or method | Description |
 | --------------------- | ----------- |
 | `MidiSequencePlayer(connection, group)` | Borrows a [`MidiEndpointConnection`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnection/) your app opened. Closing the player leaves it open |
-| `CreateForEndpointAsync(session, endpointDeviceId, group)` | Opens a connection on your [`MidiSession`]({{ site.baseurl }}/sdk-reference/MidiSession/), and owns it. Closing the player closes the connection. The session is still yours |
+| `CreateForEndpointAsync(session, endpointDeviceId, group)` | Opens a connection on your [`MidiSession`]({{ site.baseurl }}/sdk-reference/MidiSession/). Returns null if the connection can't be opened. Closing the player closes its connection, not your session |
+
+In both cases, passing null for `group` selects group index 0 (group 1).
 
 ## Properties
 
@@ -30,7 +32,7 @@ A player can borrow a connection your app already has open, or open one of its o
 | `State` | The current [`MidiSequencePlayerState`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequencePlayerStateEnum/) |
 | `Position` | A [`MidiSequencePlayerPosition`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequencePlayerPosition/) taken at the moment you read it. Read it from time to time to update a display. There's no position event, on purpose |
 | `SoloTrackIndex` | The track to solo, or a negative number for none. Soloing silences the other tracks without changing whether each one is muted |
-| `PlaybackRate` | How fast the sequence plays, as a multiple of the speed it was written at. `1.0` is as written, `0.5` is half speed and `2.0` is double. You can change it while the sequence plays. A value outside the minimum and maximum is clamped, and a value that isn't a number throws `E_INVALIDARG`. Added in version 2 of `MidiSequencingUtilityApiContract` |
+| `PlaybackRate` | How fast the sequence plays. `1.0` is the original speed, `0.5` is half speed and `2.0` is double. You can change it while the sequence plays. The player clamps finite values to the supported range. NaN and infinity cause `E_INVALIDARG`. Added in version 2 of `MidiSequencingUtilityApiContract` |
 | `MinimumPlaybackRate` | The slowest `PlaybackRate` the player supports, which is `0.1`, or `0.25` on earlier Windows releases. Read it rather than assuming a value. Added in version 2 of `MidiSequencingUtilityApiContract` |
 | `MaximumPlaybackRate` | The fastest `PlaybackRate` the player supports, which is `4.0`, or `2.0` on earlier Windows releases. Read it rather than assuming a value. Added in version 2 of `MidiSequencingUtilityApiContract` |
 | `ChaseOptions` | What `Play` and a seek send before the music when they start partway into the sequence, as [`MidiSequenceChaseOptions`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequenceChaseOptionsEnum/) flags. `ChannelSettings` by default. Add `HeldNotes` to restart the notes that should already be sounding. Bits the player doesn't know are ignored, and reading the property back shows what it will do. It stays set when you load another sequence. Added in version 2 of `MidiSequencingUtilityApiContract` |
@@ -42,24 +44,27 @@ A player can borrow a connection your app already has open, or open one of its o
 
 | Method | Description |
 | ------ | ----------- |
-| `SetSequenceAsync(sequence)` | Loads a sequence. It's converted once while loading, so this is the slow call, and `Play` is fast |
+| `SetSequenceAsync(sequence)` | Loads and prepares a sequence, or unloads the current sequence if you pass null. Await the `IAsyncAction` before calling `Play()`. It doesn't return a success flag. Read `Sequence` to see what's loaded |
 | `Play()` | Starts or resumes playback |
 | `Pause()` | Stops sending, and keeps the current position |
 | `Stop()` | Stops sending, and goes back to the start |
-| `SeekToMicroseconds(microseconds)` | Moves to a point in time |
+| `SeekToMicroseconds(microseconds)` | Moves to a point in the sequence. A time past the end moves to the end |
 | `SeekToTick(tick)` | Moves to a tick |
-| `GetTrackRouting(trackIndex)` | The [`MidiSequenceTrackRouting`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequenceTrackRouting/) for a track |
-| `SetTrackRouting(trackIndex, routing)` | Sets where a track's messages go |
+| `GetTrackRouting(trackIndex)` | Returns the [`MidiSequenceTrackRouting`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequenceTrackRouting/) you set, or a new one with the current mute setting if you haven't set a route |
+| `SetTrackRouting(trackIndex, routing)` | Applies the route and its mute setting. Pass null to clear the route and unmute the track |
 | `SetTrackMuted(trackIndex, muted)` | Mutes or unmutes a track |
 | `IsTrackMuted(trackIndex)` | Whether a track is muted |
-| `SilenceAllNotes()` | Silences every note this player has started |
+| `SilenceAllNotes()` | Stops playback and returns to the start of the sequence. Sends messages to silence the notes only if the player was playing. Unlike `Stop()`, it doesn't raise `StateChanged` |
+| `Close()` | From `IClosable`. Stops playback, releases the sequence and track routes, and closes the connection only if the player owns it |
 
 ## Events
 
 | Event | Description |
 | ----- | ----------- |
-| `PlaybackEnded` | Raised when the sequence reaches its end |
-| `StateChanged` | Raised when `State` changes |
+| `PlaybackEnded(source, args)` | Raised when the sequence reaches its end, not when you call `Stop()` |
+| `StateChanged(source, args)` | Raised after `Play()`, `Pause()`, and `Stop()`, even if the state didn't change. Also raised after `PlaybackEnded`. Read `State` after loading or unloading a sequence, since that doesn't raise this event |
+
+Both events pass the player as the sender and null as the second argument. At the end of playback they run on the player's worker thread. Post work to another thread before calling back into the player or updating your user interface.
 
 ## Remarks
 
@@ -71,7 +76,7 @@ A player can borrow a connection your app already has open, or open one of its o
 
 **Muting and soloing only hold back new notes.** Everything else is still sent. Otherwise, a track would come back with the wrong sound, and with a chord still sounding.
 
-**`SilenceAllNotes` is called for you.** It runs when you stop, pause, or seek, and at the end of a sequence. It sends note offs for what's sounding, and then sustain off, all notes off, all sound off, and pitch bend center on each channel the sequence uses. Only call it yourself if you have some other reason to.
+**Use `Pause()` to silence the player without losing your place.** The player silences notes when you stop, pause, or seek during playback, and when the sequence ends. Calling `SilenceAllNotes()` yourself resets the position, even if the player is paused.
 
 **Read `Position` on a timer, instead of waiting for an event.** A transport display updates tens of times a second, and an event for every frame would cost more than the drawing does.
 
@@ -81,7 +86,7 @@ A player can borrow a connection your app already has open, or open one of its o
 
 **A key change while playing never leaves a note hanging.** It's heard within about a quarter of a second. A note that's already sounding keeps its pitch until it ends, the way a keyboard's transpose button works, and its note off still reaches it. If a key is struck again before its first note ends, and the key changed in between, the player ends the first note before it starts the new one. The transposition stays set when you load another sequence.
 
-**You can't set how far ahead messages are given to the service**, on purpose. The right amount depends on how often the player checks for messages to send, and on how late a high-resolution timer wakes up. Your app can't know either one. And the service refuses anything scheduled more than five minutes ahead anyway.
+**The player schedules messages about a quarter of a second ahead.** Your app can't change this interval.
 
 ## Example
 

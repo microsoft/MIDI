@@ -23,15 +23,17 @@ Create a `MidiEndpointDeviceWatcher` on a background thread, and treat its list 
 
 | Function | Description |
 | --------------- | ----------- |
-| `Start()` | Starts finding devices. Attach your event handlers before you call this |
-| `Stop()` | Stops finding devices |
+| `Start()` | Clears the previous list and starts finding devices. Attach your event handlers before you call this |
+| `Stop()` | Asks the watcher to stop. Wait for `Stopped` before starting it again |
 
 ## Static Functions
 
 | Static Function | Description |
 | --------------- | ----------- |
 | `Create(endpointFilters)` | Creates a watcher that finds the kinds of endpoints in the filter |
-| `Create()` | Creates a watcher that uses the default filter, which is right for most applications |
+| `Create()` | Creates a watcher with the `AllStandardEndpoints` filter. This excludes diagnostic endpoints and the responder side of virtual devices |
+
+Both overloads return null if the watcher can't be created.
 
 ## Events
 
@@ -46,8 +48,8 @@ The underlying `DeviceWatcher` raises these events and waits for your handlers, 
 | `Added(source, deviceInformationAddedEventArgs)` | Raised when an endpoint is added |
 | `Removed(source, deviceInformationRemovedEventArgs)` | Raised when an endpoint is removed |
 | `Updated(source, deviceInformationUpdatedEventArgs)` | Raised when an endpoint's properties change. This happens much more often than with the older MIDI 1.0 APIs, because devices describe themselves in the protocol, and users can change settings |
-| `EnumerationCompleted(source)` | Raised when the first pass of finding devices is done. Devices can still be added or removed after this, but use it to decide when you have enough to show a first list |
-| `Stopped(source)` | Raised when the watcher stops |
+| `EnumerationCompleted(source, args)` | Raised when the first pass of finding devices is done. Devices can still be added or removed after this, but use it to decide when you have enough to show a first list |
+| `Stopped(source, args)` | Raised when the watcher stops |
 
 ## Detecting connects and disconnects
 
@@ -69,7 +71,7 @@ When the application that hosts a virtual device closes its device-side connecti
 
 ### Loopback (app to app) MIDI
 
-Loopback endpoints, other than the two built-in diagnostic loopbacks, are either created through the API or saved in the MIDI configuration. Saved ones never go away, so they never raise `Removed`. Ones created through the API can be created and removed at any time, and they raise the matching events.
+Creating or removing a running loopback raises `Added` or `Removed` for its endpoints. Saving the loopback tells the service to create it again when it starts. It doesn't keep the endpoints alive while the service is stopped.
 
 ### Network MIDI 2.0
 
@@ -87,7 +89,7 @@ A host on this PC can keep the endpoint of a device that connects to it, when th
 
 When an endpoint disconnects because its device went away, every application's connection to it is closed, and so is the service's connection to the device. The message queues between processes are shut down. Any messages still waiting in them, in the scheduler, or anywhere else in the service are lost.
 
-If you turned on `AutoReconnect` when you created the connection, the API watches for the endpoint in the background, and reconnects when the endpoint comes back, as long as its id hasn't changed.
+If you turned on `AutoReconnect` when you created the connection, the API watches for the endpoint in the background and tries to reopen the connection when the same endpoint id returns. `AutoReconnect` is off by default. The watcher's `Added` and `Removed` events work either way.
 
 ## Samples
 

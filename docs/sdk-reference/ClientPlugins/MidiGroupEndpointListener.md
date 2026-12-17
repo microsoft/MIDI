@@ -17,7 +17,7 @@ Along with everything in `IMidiEndpointMessageProcessingPlugin`, and the `Messag
 
 | Property | Description |
 | ---- | ---- |
-| `IncludedGroups` | The groups (`MidiGroup`) this listener listens to |
+| `IncludedGroups` | The list starts empty. Add a `MidiGroup` for each group you want. Messages without a group field never match |
 | `PreventFiringMainMessageReceivedEvent` | True to stop the connection's own `MessageReceived` event from firing for the messages this listener handles |
 | `PreventCallingFurtherListeners` | True to keep plugins after this one from getting the messages this listener handles |
 
@@ -40,6 +40,8 @@ If you need to do slow work with incoming messages, copy them to your own queue 
 | `MessageReceived(source, args)` | From `IMidiMessageReceivedEventSource`. Raised for each incoming message this listener is set to pass on |
 
 ## Example
+
+In C++/WinRT, the listener is in `Windows.Devices.Midi2.ClientPlugins`. If `midi2` is an alias for `winrt::Windows::Devices::Midi2`, use `midi2::ClientPlugins::MidiGroupEndpointListener` for the listener type.
 
 ```cpp
 // set up your message receive handler and create your connection

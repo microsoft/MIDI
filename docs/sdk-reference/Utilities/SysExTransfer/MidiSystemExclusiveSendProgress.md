@@ -8,14 +8,14 @@ description: Progress information reported during a System Exclusive data transf
 
 The progress reported while `MidiSystemExclusiveSender` sends data. You get one in the progress callback of the `IAsyncOperationWithProgress` that the send method returns.
 
-The sender creates and updates these. Your app doesn't create them.
+The sender updates the same progress object throughout the transfer. If you need a record of each update, copy the two counts in your progress handler.
 
 ## Properties
 
 | Property | Description |
 | --------------- | ----------- |
 | `CountBytesRead` | How many bytes have been read from the source data so far |
-| `CountMessagesSent` | How many UMP messages have been sent to the destination endpoint so far |
+| `CountMessagesSent` | How many 64-bit SysEx 7 packets the connection has accepted so far, not the number of complete SysEx messages |
 
 ## Notes
 

@@ -20,32 +20,33 @@ The session gives you the connection before it's open. That way you can attach y
 | -------- | ----------- |
 | `ConnectionId` | A GUID that identifies this connection. Pass it to `MidiSession.DisconnectEndpointConnection` to close the connection |
 | `ConnectedEndpointDeviceId` | The id of the endpoint this connection is for. It's the same id that enumeration returns |
-| `LogMessageDataValidationErrorDetails` | When true, details about messages that fail validation are also written to Event Tracing for Windows (ETW), along with other errors. Useful while debugging |
+| `LogMessageDataValidationErrorDetails` | When true, details about messages that fail validation are also written to Event Tracing for Windows (ETW), along with other errors. False by default |
 | `Tag` | Holds any extra information you want to keep with the connection |
 | `IsOpen` | True when the connection is open. A new connection stays closed until you call `Open()` |
-| `Settings` | The settings used to create this connection. Treat this as read-only |
-| `MessageProcessingPlugins` | The message processing plugins attached to this connection. Each one gets a chance to handle incoming messages |
+| `Settings` | Read-only. This can be null even if you supplied settings. Keep the settings you passed to `CreateEndpointConnection` if you need them later |
+| `MessageProcessingPlugins` | The plugins attached to this connection. Enabled plugins handle incoming messages in order unless an earlier plugin asks to skip the rest |
 
 ## Static Member Functions
 
 | Static Function | Description |
 | -------- | ----------- |
 | `GetDeviceSelector()` | Returns the selector string for finding endpoints that work with this API, for when you enumerate devices with `Windows.Devices.Enumeration` yourself |
-| `SendMessageSucceeded(sendResult)` | Returns true if the result from a send function means the message was sent |
-| `SendMessageFailed(sendResult)` | Returns true if the result from a send function means the send failed |
+| `SendMessageSucceeded(sendResult)` | Returns true if the result includes the `Succeeded` flag |
+| `SendMessageFailed(sendResult)` | Returns true if the result includes the `Failed` flag |
 
 ## Other Functions
 
 | Function | Description |
 | -------- | ----------- |
-| `Open()` | Opens the connection and starts receiving messages. Returns true if the connection opened. Attach your `MessageReceived` handler before you call this |
-| `AddMessageProcessingPlugin(plugin)` | Attaches a message processing plugin to this connection. Returns a [`MidiMessageProcessingPluginAddResult`]({{ site.baseurl }}/sdk-reference/MidiMessageProcessingPluginAddResultEnum/) that says whether it was added. Check it, because a plugin that wasn't added never sees any messages |
-| `RemoveMessageProcessingPlugin(id)` | Removes the message processing plugin with this id |
+| `Open()` | Opens the connection and starts receiving messages. Returns true if the connection opened or was already open. Attach your `MessageReceived` handler before you call this |
+| `GetEndpointConnectionSource()` | From `IMidiMessageReceivedEventSource`. Returns this connection as an [`IMidiEndpointConnectionSource`]({{ site.baseurl }}/sdk-reference/IMidiEndpointConnectionSource/) |
+| `AddMessageProcessingPlugin(plugin)` | Attaches and initializes a plugin. Check the [`MidiMessageProcessingPluginAddResult`]({{ site.baseurl }}/sdk-reference/MidiMessageProcessingPluginAddResultEnum/). With `FailedPluginInitializationError`, the plugin is still attached |
+| `RemoveMessageProcessingPlugin(id)` | Calls `Cleanup()` and removes the plugin with this `PluginId`. Does nothing if there's no match |
 | `GetSupportedMaxMidiWordsPerTransmission()` | Returns the most MIDI words you can send in one call. See [Sending more data than fits in one call](#sending-more-data-than-fits-in-one-call) |
 
 ## Sending and receiving messages
 
-There are several ways to send messages. Each one suits different languages and different ways of storing message data.
+Each WinRT send method returns [`MidiSendMessageResults`]({{ site.baseurl }}/sdk-reference/MidiSendMessageResultsEnum/). Check it with `SendMessageSucceeded` or `SendMessageFailed`. Success means the send was accepted, not that the device has received the message.
 
 C++ developers, and developers using other languages that can work with COM and pointers, can also use the [COM extensions]({{ site.baseurl }}/sdk-reference/MidiEndpointConnection_COM-Extensions) to send and receive messages on an open connection.
 
@@ -55,20 +56,22 @@ Each of these functions sends one message. The message must be one complete, val
 
 | Function | Description |
 | -------- | ----------- |
-| `SendSingleMessagePacket(message)` | Sends any type that implements `IMidiUniversalPacket`, such as `MidiMessage64` or a strongly typed message class |
+| `SendSingleMessagePacket(message)` | Sends a `MidiMessage32`, `MidiMessage64`, `MidiMessage96`, or `MidiMessage128` through `IMidiUniversalPacket`, using the packet's timestamp |
 | `SendSingleMessageStruct(timestamp, wordCount, message)` | Sends a fixed-size `MidiMessageStruct` that holds `wordCount` valid words. Any other words are ignored |
 | `SendSingleMessageWordArray(timestamp, startIndex, wordCount, words)` | Sends one message from an array of words. Some languages copy the whole array when they call this, so it may not be the fastest choice for yours |
 | `SendSingleMessageWords(timestamp, word0)` | Sends one 32-bit UMP, given as one 32-bit word. This is often the fastest way to send a message of this size |
 | `SendSingleMessageWords(timestamp, word0, word1)` | Sends one 64-bit UMP, given as two 32-bit words. This is often the fastest way to send a message of this size |
 | `SendSingleMessageWords(timestamp, word0, word1, word2)` | Sends one 96-bit UMP, given as three 32-bit words. This is often the fastest way to send a message of this size |
 | `SendSingleMessageWords(timestamp, word0, word1, word2, word3)` | Sends one 128-bit UMP, given as four 32-bit words. This is often the fastest way to send a message of this size |
-| `SendSingleMessageBuffer(timestamp, byteOffset, byteCount, buffer)` | Sends one UMP from a buffer of bytes, starting at `byteOffset`. `byteCount` must match the size that the message type in the first 4 bits calls for. The bytes must be in order, starting with the most significant byte of the first word, which is the byte that holds the message type. `IMemoryBuffer` is how WinRT lets you work with a block of memory, so it's the closest you can get to passing a pointer |
+| `SendSingleMessageBuffer(timestamp, byteOffset, byteCount, buffer)` | Sends one UMP from an `IMemoryBuffer`, starting at `byteOffset`. Pass the size of the whole packet in bytes: 4, 8, 12, or 16 |
 
-> **Tip:** In every function that takes a timestamp, **pass `MidiClock::TimestampConstantSendImmediately` to skip the scheduler and send the message right away**. Any other timestamp is the exact time the service should send the message. The service's scheduler slows down when it holds thousands of messages, so don't schedule too many at once, or too far ahead.
+Both buffer methods expect 32-bit words in packet order. Within each word, put the least significant byte first. For example, the word `0x20903C7F` occupies the four bytes `7F 3C 90 20` in memory.
+
+> **Tip:** Pass `MidiClock.TimestampConstantSendImmediately` to skip the scheduler and send right away. To schedule a message, use a timestamp based on `MidiClock.Now`. These WinRT methods return `Failed` with `TimestampOutOfRange` for a timestamp more than 20 seconds ahead, even though the service queue's limit is longer.
 
 ### Sending several messages in one call
 
-When you send several messages in one call, every message must be complete. Never split one UMP across two calls. If a call holds anything other than whole, valid UMPs, it fails.
+When you send several messages in one call, every message must be complete. Never split one UMP across two calls. The API doesn't check every field, so make sure each message is valid before you send it.
 
 Before you build the buffer or list, call `GetSupportedMaxMidiWordsPerTransmission` to find the most 32-bit MIDI words one call can carry. The number can change, so don't hard-code it.
 
@@ -76,7 +79,7 @@ These functions send everything at once, without making an extra copy. Every mes
 
 | Function | Description |
 | -------- | ----------- |
-| `SendMultipleMessagesBuffer(timestamp, byteOffset, byteCount, buffer)` | Sends the messages in an `IMemoryBuffer`, starting at `byteOffset` and continuing for `byteCount` bytes |
+| `SendMultipleMessagesBuffer(timestamp, byteOffset, byteCount, buffer)` | Sends the messages in an `IMemoryBuffer`, starting at `byteOffset` and continuing for `byteCount` bytes. The count must be a positive multiple of 4 |
 | `SendMultipleMessagesWordArray(timestamp, startIndex, wordCount, words)` | Sends the messages in an array, starting at the zero-based `startIndex` and continuing for `wordCount` words. Every message in that range must be whole and valid |
 
 These functions copy the data into a new buffer first, and then send it in one call. Every message gets the same timestamp.
@@ -91,7 +94,7 @@ Unlike the functions above, `SendMultipleMessagesPacketList` sends each packet s
 
 | Function | Description |
 | -------- | ----------- |
-| `SendMultipleMessagesPacketList(messages)` | Sends an `IIterable` of `IMidiUniversalPacket` messages, each with its own timestamp |
+| `SendMultipleMessagesPacketList(messages)` | Sends an `IIterable` of the same packet classes as `SendSingleMessagePacket`. Stops at the first failure and returns that result. Earlier packets may already be on their way, so don't retry the whole list |
 
 > **Tip:** To learn how WinRT collections work, and how they convert to types like `std::vector`, see [Collections with C++/WinRT](https://learn.microsoft.com/windows/uwp/cpp-and-winrt-apis/collections).
 
@@ -105,7 +108,9 @@ For example, if a Flex Data lyric spans three UMPs (Start, Continue, and End), p
 
 ### Sending more data than fits in one call
 
-If a call holds more words than `GetSupportedMaxMidiWordsPerTransmission` allows, the whole call is rejected and **nothing is sent**. The result is `MidiSendMessageResults.Failed` combined with `MidiSendMessageResults.TransmissionWordCountExceeded`. Because nothing reached the device, it's safe to try again with a smaller buffer.
+`SendMultipleMessagesBuffer`, `SendMultipleMessagesWordArray`, and `SendMultipleMessagesWordList` check the word count before sending. If it exceeds `GetSupportedMaxMidiWordsPerTransmission()`, they return `Failed` with `TransmissionWordCountExceeded` and **nothing is sent**. It's safe to try again with a smaller batch.
+
+For `SendMultipleMessagesStructArray` and `SendMultipleMessagesStructList`, count the words used by each message, not the number of structs. Keep the total within the same limit. These methods don't report `TransmissionWordCountExceeded` for you. For `SendMultipleMessagesPacketList`, the limit applies to each packet, not the whole list.
 
 Some data is always too big for one call. A System Exclusive 7 packet carries six data bytes in each 64-bit UMP, so a 64 KB bulk dump becomes about 10,900 UMPs, or about 21,800 MIDI words. That will never fit in one call, so your code has to split it up.
 
@@ -114,7 +119,7 @@ When you split a large buffer:
 1. Call `GetSupportedMaxMidiWordsPerTransmission` on the same connection you're sending to. Don't hard-code the value, and don't assume it's the same for every endpoint or every release.
 2. Split only between whole UMPs. If the next Flex Data message won't fit in the rest of the current chunk, start a new chunk with the entire message.
 3. Stop as soon as a call fails. Sending the rest after a failure only makes it harder for the device to recover.
-4. Decide ahead of time what to do if only part of the data gets through. The chunks that were accepted have already reached the device. For System Exclusive in particular, a message that was only partly delivered usually means you have to give up and start the whole transfer again.
+4. Decide ahead of time what to do if only part of the data gets through. A later failure doesn't cancel earlier sends. For System Exclusive in particular, a message that was only partly delivered usually means you have to give up and start the whole transfer again.
 
 ```cpp
 // Send a large SysEx7 dump without splitting any UMP.
@@ -148,7 +153,7 @@ while (offset < totalWords)
 
     if (MidiEndpointConnection::SendMessageFailed(sendResult))
     {
-        // Any earlier chunks have already reached the device. Do not send the rest.
+        // Earlier chunks may still be on their way. Do not send the rest.
         break;
     }
 
@@ -170,8 +175,10 @@ If you need to do slow work with incoming messages, copy them to your own queue 
 | Event | Description |
 | -------- | ----------- |
 | `MessageReceived(source, args)` | From `IMidiMessageReceivedEventSource`. This is how you receive MIDI messages, one at a time |
-| `EndpointDeviceDisconnected(source, args)` | From `IMidiEndpointConnectionSource`. Raised when the endpoint device disconnects |
-| `EndpointDeviceReconnected(source, args)` | From `IMidiEndpointConnectionSource`. Raised when the endpoint device reconnects, if `AutoReconnect` is turned on in the connection's [settings]({{ site.baseurl }}/sdk-reference/MidiEndpointConnectionSettings) |
+| `EndpointDeviceDisconnected(source, args)` | From `IMidiEndpointConnectionSource`. Raised when the endpoint goes away if `AutoReconnect` is on |
+| `EndpointDeviceReconnected(source, args)` | From `IMidiEndpointConnectionSource`. Raised when automatic reconnection succeeds |
+
+`AutoReconnect` is off by default. To get both connection events, turn it on when you create the [settings]({{ site.baseurl }}/sdk-reference/MidiEndpointConnectionSettings/). To watch for endpoints independently of an open connection, use [`MidiEndpointDeviceWatcher`]({{ site.baseurl }}/sdk-reference/Enumeration/MidiEndpointDeviceWatcher/).
 
 > **Note:** Attach your event handlers and add any message processing plugins before you call `Open()`.
 

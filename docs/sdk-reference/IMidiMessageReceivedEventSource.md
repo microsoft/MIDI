@@ -3,10 +3,10 @@ layout: sdk_reference_page
 title: IMidiMessageReceivedEventSource
 namespace: Windows.Devices.Midi2
 type: interface
-description: Interface for any class that raises the MessageReceived event
+description: Common interface for receiving MIDI packets from an endpoint connection or listener
 ---
 
-Any class that raises the `MessageReceived` event implements this interface. Because message processing plugins and `MidiEndpointConnection` share it, one event handler can work with either.
+`MidiEndpointConnection` and the channel, group, and message type listeners in [`ClientPlugins`]({{ site.baseurl }}/sdk-reference/ClientPlugins/) share this interface. You can use the same event handler with any of them. The `MessageReceived` events in `CapabilityInquiry` use different event args.
 
 ## Events
 
@@ -18,11 +18,11 @@ If you need to do slow work with incoming messages, copy them to your own queue 
 
 | Event | Description |
 | -------- | ----------- |
-| `MessageReceived(source, args)` | Raised for each incoming message. `args` is a `MidiMessageReceivedEventArgs` |
+| `MessageReceived(source, args)` | Raised for each message the source passes on. `source` is the connection or listener that raised the event. `args` is a `MidiMessageReceivedEventArgs` |
 
 ## Methods
 
 | Method | Description |
 | -------- | ----------- |
-| `GetEndpointConnectionSource()` | Returns the [`IMidiEndpointConnectionSource`]({{ site.baseurl }}/sdk-reference/IMidiEndpointConnectionSource/) that owns this message source. |
+| `GetEndpointConnectionSource()` | Returns the connection as an [`IMidiEndpointConnectionSource`]({{ site.baseurl }}/sdk-reference/IMidiEndpointConnectionSource/). A listener returns null until a connection initializes it |
 

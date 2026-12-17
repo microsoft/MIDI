@@ -3,6 +3,7 @@ layout: sdk_reference_page
 title: MidiServiceEndpointCustomizationRemovalConfig
 namespace: Windows.Devices.Midi2.ServiceConfig
 type: runtimeclass
+implements: Windows.Devices.Midi2.ServiceConfig.IMidiServiceTransportPluginConfig
 description: Deletes a stored endpoint customization from the configuration file
 ---
 

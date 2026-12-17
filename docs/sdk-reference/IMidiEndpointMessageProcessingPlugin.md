@@ -6,7 +6,7 @@ type: interface
 description: Interface implemented by any type which can be an endpoint processing plugin in the client WinRT API
 ---
 
-Any type that implements this interface can be a message processing plugin. A plugin gets each incoming message from an endpoint connection and can act on it, change it, or stop it from going any further.
+Any type that implements this interface can be a message processing plugin. An enabled plugin can inspect an incoming message and decide whether later plugins and the connection's `MessageReceived` handlers see it. The plugin can't replace the message they receive.
 
 The API includes several plugins: `MidiVirtualDevice`, `MidiChannelEndpointListener`, `MidiGroupEndpointListener`, and `MidiMessageTypeEndpointListener`. They all implement this interface and work the same way. You can write your own, too.
 
@@ -31,10 +31,10 @@ If you need to do slow work with incoming messages, copy them to your own queue 
 
 | Function | Description |
 | ---- | ---- |
-| `Initialize(endpointConnection)` | The connection calls this when the plugin is added. Do any setup that needs the connection here |
+| `Initialize(endpointConnection)` | Called when the plugin is added and again when the connection opens. Make sure repeated calls don't duplicate your setup |
 | `OnEndpointConnectionOpened()` | Called when the connection opens. If the plugin is added after the connection is already open, it's called right away |
 | `ProcessIncomingMessage(args, skipFurtherListeners, skipMainMessageReceivedEvent)` | Called for each incoming message. Set `skipFurtherListeners` to true to keep the message from reaching any plugin after this one. Set `skipMainMessageReceivedEvent` to true to keep the connection from raising its own `MessageReceived` event for this message |
-| `Cleanup()` | Called when the connection is shutting down |
+| `Cleanup()` | Called when the plugin is removed or the connection shuts down |
 
 ## The two skip flags
 

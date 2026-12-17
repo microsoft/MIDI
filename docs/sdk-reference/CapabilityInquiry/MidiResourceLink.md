@@ -29,7 +29,7 @@ This is how a device says which ProgramList a channel uses. For a device with se
 | Method | Description |
 | ------ | ----------- |
 | `GetJson()` | The link as it appears inside a `links` array |
-| `ToString` | (From `IStringable`) A readable summary of the link |
+| `ToString()` | (From `IStringable`) The resource name, followed by a colon and the resource id if one was supplied |
 
 ## Static Methods
 

@@ -21,7 +21,7 @@ Finds and connects Bluetooth MIDI devices, and publishes this PC as a Bluetooth 
 | -------- | ----------- |
 | `GetAvailableDevices()` | Returns a `MidiBluetoothDeviceInformation` for every Bluetooth MIDI device this PC has found, either by hearing it advertise or because it's paired, whether or not it's connected. A device the service is still trying to connect stays in the list while it's switched off, so it can be disconnected. A device asked for by an address this PC has never found isn't listed until it's found |
 | `GetDevice(bluetoothDeviceId)` | Returns the `MidiBluetoothDeviceInformation` for one device, or null if no device with that address has been found |
-| `ConnectDeviceAsync(connectConfig)` | Connects to a device and creates a MIDI endpoint for it. Returns a `MidiBluetoothDeviceConnectResponse` |
+| `ConnectDeviceAsync(connectConfig)` | Asks the service to connect to a device. Await the operation for a [`MidiBluetoothDeviceConnectResponse`]({{ site.baseurl }}/sdk-reference/Transports/Bluetooth/MidiBluetoothDeviceConnectResponse/). Success means the request was accepted, not that the endpoint is ready |
 | `DisconnectDeviceAsync(disconnectConfig)` | Disconnects a device and removes its MIDI endpoint. Returns a `MidiBluetoothDeviceDisconnectResponse` |
 | `StartPeripheralAsync(peripheralConfig)` | Publishes this PC so other devices can connect to it. Returns a `MidiBluetoothPeripheralResponse` |
 | `StopPeripheralAsync()` | Stops publishing this PC. Returns a `MidiBluetoothPeripheralResponse` |
@@ -37,7 +37,7 @@ Finds and connects Bluetooth MIDI devices, and publishes this PC as a Bluetooth 
 
 One manager covers both Bluetooth Low Energy MIDI 1.0 and 2.0. The transport picks which protocol to use with each device, and prefers MIDI 2.0 whenever a device offers it.
 
-Connecting and disconnecting are asynchronous because the radio has to find the device, open its GATT service, and subscribe to a characteristic. That takes a few seconds, and longer for a device that's asleep.
+After `ConnectDeviceAsync` finishes, the radio may still need to find the device, open its GATT service, and subscribe to a characteristic. Call `GetDevice` again to check `ConnectionState` and `IsConnected`. A request for an address the service hasn't seen yet can succeed before `GetDevice` has anything to return.
 
 ## Approving a remote device
 
@@ -47,7 +47,7 @@ The address you pass to `ApprovePeripheralClientAsync` and `DenyPeripheralClient
 
 ## Connecting and remembering are separate steps
 
-Passing a `MidiBluetoothDeviceConnectConfig` to `ConnectDeviceAsync` connects the device now, until the service restarts. Passing the same object to `MidiServiceTransportPluginConfigManager.SaveUpdate` saves it to the configuration, so it connects again after the service restarts.
+Passing a `MidiBluetoothDeviceConnectConfig` to `ConnectDeviceAsync` asks the running service to connect. Passing the same object to `MidiServiceTransportPluginConfigManager.SaveUpdate` saves the request so the service tries again after a restart.
 
 ```cpp
 auto config = MidiBluetoothDeviceConnectConfig(L"48B6201A719D");
@@ -63,8 +63,8 @@ if (response.Success())
 
 It works the other way too. Saving a `MidiBluetoothDeviceDisconnectConfig` stops the device from connecting on its own. If you create it with `removeFromConfiguration` set to true, saving removes the entry completely.
 
-`GetSavedDevices` shows what's saved. Use it to show devices that will connect when the service starts, including ones this PC hasn't found yet.
+`GetSavedDevices` includes devices this PC hasn't found yet. Check `IsEnabled` on each entry to see whether the service will try to connect when it starts.
 
 ## Devices that aren't present
 
-A connection request is saved and carried out when it can be. So a request for a device that's turned off succeeds, and the device connects later, when it shows up. `MidiBluetoothDeviceConnectResponse.IsKnown` and `MidiBluetoothDeviceInformation.IsPresent` tell "connecting now" apart from "waiting for it to show up," which otherwise look the same.
+The running service can accept a request for a device that's turned off and try to connect when it shows up. `MidiBluetoothDeviceConnectResponse.IsKnown` tells you whether the service already knew about the device. `MidiBluetoothDeviceInformation.IsPresent` tells you whether it's advertising. Neither means it's connected.

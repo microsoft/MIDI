@@ -18,10 +18,10 @@ description: Choices about how a sequence is written out as a Standard MIDI File
 
 | Property | Description |
 | -------- | ----------- |
-| `WriteSingleTrack` | Merges every track into one and writes a format 0 file. You lose which track each message came from. A sequence with one track is written as format 0 either way |
+| `WriteSingleTrack` | When true, merges every track into one and writes a format 0 file. False by default. A sequence with one track is written as format 0 either way |
 | `UseRunningStatus` | Leaves the status byte off a message that has the same status as the one before it |
 | `AbsoluteTimingTicksPerQuarterNote` | The ticks per quarter note to use when the sequence has absolute timing. Ignored for a sequence with musical timing, which keeps its own ticks per quarter note |
-| `MaximumFileBytes` | The largest file this is allowed to make |
+| `MaximumFileBytes` | The largest file the writer can make. Defaults to 268,435,456 bytes (256 MiB) |
 
 ## Remarks
 
@@ -29,6 +29,6 @@ description: Choices about how a sequence is written out as a Standard MIDI File
 
 **`WriteSingleTrack` is what you want for a recording.** A recording of what one device sent has no useful tracks, and a single track is easier to drop into a sequencer.
 
-**`AbsoluteTimingTicksPerQuarterNote` only matters for a sequence you built yourself.** A Standard MIDI File has no way to say "a tick is a microsecond," so a sequence with absolute timing is laid out at 120 beats per minute with this many ticks per quarter note. At the default of 960, one tick is a little over half a millisecond. Raise it if you need finer timing and the app reading the file can handle it. The format allows up to 32767.
+**`AbsoluteTimingTicksPerQuarterNote` applies only to sequences with absolute timing.** The writer uses 120 beats per minute and rounds each time to the nearest tick. At the default of 960 ticks per quarter note, one tick is a little over half a millisecond. Use a value from 1 through 32,767. If you supply zero or a larger value than the format allows, the writer uses 480.
 
 **Going over `MaximumFileBytes` doesn't crash and doesn't throw an exception.** Nothing is written, and [`MidiFileWriteResult`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileWriteResult/) reports `TooLarge`.

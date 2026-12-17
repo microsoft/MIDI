@@ -6,7 +6,7 @@ type: runtimeclass
 description: Writes a sequence out as a Standard MIDI File
 ---
 
-`MidiStandardFileWriter` writes a [`MidiSequence`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequence/) out as a Standard MIDI File. It's the other half of [`MidiStandardFileReader`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiStandardFileReader/). Read a file, write it back, and reading the result again gives you the same sequence.
+`MidiStandardFileWriter` writes a [`MidiSequence`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequence/) as a Standard MIDI File. The file format can't represent every message or timing choice in a sequence. Check `SkippedEventCount` even if the write succeeds.
 
 The sequence can come from anywhere. A file you read, a sequence you built with [`MidiSequenceBuilder`]({{ site.baseurl }}/sdk-reference/Utilities/Sequencing/MidiSequenceBuilder/), or a recording from a device are all the same to the writer.
 
@@ -23,13 +23,13 @@ Writing is asynchronous, and the whole file is built in memory before any of it 
 | `WriteToFileAsync(file, sequence)` | Writes to a `StorageFile` with the default options |
 | `WriteToFileAsync(file, sequence, options)` | Writes to a `StorageFile` with these [`MidiFileWriteOptions`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileWriteOptions/) |
 
-All four return a [`MidiFileWriteResult`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileWriteResult/). Check `Succeeded` before telling anyone the file was saved.
+All four return an `IAsyncOperation<MidiFileWriteResult>`. Await the operation and check `Succeeded` on the [`MidiFileWriteResult`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiFileWriteResult/) before telling anyone the file was saved.
 
-## What "the same sequence" means
+The writer starts at byte zero and sets the stream length to the new file size. It doesn't append to the stream. Null options select the defaults.
 
-The same events at the same ticks, with the same tempo and meter maps, the same track names, and the same text. It doesn't mean the same bytes.
+## Reading and writing the same file
 
-There's more than one way to write the same music in a MIDI file. The reader fixes some things as it reads: it adds a tempo event when a file has none, it keeps only the last of two tempo events at the same tick, and it converts older text to UTF-8. Those fixes stay fixed. Write a file, read it back, and write it again, and you get the same bytes the second time. So nothing slowly changes as a file is opened and saved over and over.
+Reading a file with [`MidiStandardFileReader`]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiStandardFileReader/) and writing it back doesn't guarantee identical bytes. For example, the reader supplies a tempo when a file has none and keeps only the last of two tempo changes at the same tick. The writer uses the resulting tempo map.
 
 ## What MIDI 1.0 cannot hold
 
@@ -46,13 +46,15 @@ A Standard MIDI File is a MIDI 1.0 format. A sequence built from Universal MIDI 
 | 7-bit system exclusive | Reassembled into one complete dump, however many packets it arrived in |
 | System real time and system common | Stored in the track with the escape the file format provides |
 
-Everything else is counted in `SkippedEventCount` and left out: per-note controllers, per-note pitch bend, per-note management, the relative controllers, 8-bit System Exclusive, flex data, stream messages, and the utility messages. None of them has a MIDI 1.0 form, so there's nothing to write.
+The writer skips packets it can't translate, including per-note controllers, per-note pitch bend, per-note management, relative controllers, 8-bit System Exclusive, flex data, stream messages, and utility messages.
+
+**Pass one complete packet per `MidiSequenceBuilder.AddMessages` call.** The writer reads only the first packet in each event. It doesn't include extra packets in `SkippedEventCount`.
 
 ## Two more things to know
 
-**Format 2 is written as format 1.** The reader puts the tracks of a format 2 file one after another on a single timeline. So by the time a sequence exists, the tracks aren't separate anymore, and there's no format 2 structure left to write back.
+**The writer doesn't produce format 2.** The reader puts the tracks of a format 2 file one after another on a single timeline. The writer uses format 1 for multiple output tracks and format 0 for a single output track.
 
-**A sequence with absolute timing is laid out on a musical timeline.** A Standard MIDI File has no way to say "a tick is a microsecond," so the writer puts the sequence at 120 beats per minute, using `AbsoluteTimingTicksPerQuarterNote` from the options. The real-time position of each event is kept. The tick numbers aren't.
+**A sequence with absolute timing is laid out on a musical timeline.** The writer uses 120 beats per minute and `AbsoluteTimingTicksPerQuarterNote` from the options. It rounds each time to the nearest tick, so two events close together can end up on the same tick.
 
 ## Example
 

@@ -15,19 +15,26 @@ This works like `MidiEndpointDeviceWatcher`, but for the MIDI 1.0 ports Windows 
 | `Create()` | Creates a watcher for every MIDI 1.0 port |
 | `CreateForFlow(flow)` | Creates a watcher for the MIDI 1.0 ports that go in this `Midi1PortFlow` direction |
 
+Both methods return null if the watcher can't be created.
+
 ## Methods
 
 | Method | Description |
 | ------ | ----------- |
-| `Start()` | Starts finding ports. Attach your event handlers before you call this. |
-| `Stop()` | Stops finding ports. |
+| `Start()` | Clears the previous list and starts finding ports. Attach your event handlers before you call this. |
+| `Stop()` | Asks the watcher to stop. Wait for `Stopped` before starting it again. |
 | `GetEnumeratedPortsForFlow(flow)` | The ports found so far that go in one direction. |
 | `GetEnumeratedPortForNumber(portNumber, flow)` | The port with this WinMM port number and direction, or null. |
-| `GetEnumeratedPortsForParent(parentDeviceInstanceId)` | The ports that belong to one parent device. Another version also takes a `flow`. |
-| `GetEnumeratedPortsForAssociatedEndpoint(endpointDeviceId)` | The ports that belong to one UMP endpoint. Another version also takes a `flow`. |
-| `GetEnumeratedPortsForAssociatedEndpointAndGroup(endpointDeviceId, group)` | The ports for one group of one UMP endpoint. Another version also takes a `flow`. |
-| `GetEnumeratedPortsForName(portName)` | The ports with this name. Names aren't unique, so this returns a collection. Another version also takes a `flow`. |
-| `GetEnumeratedPortsForDriverDeviceInterfaceId(driverDeviceInterfaceId)` | The ports that come from one driver device interface. Another version also takes a `flow`. |
+| `GetEnumeratedPortsForParent(parentDeviceInstanceId)` | The ports that belong to one parent device. |
+| `GetEnumeratedPortsForParent(parentDeviceInstanceId, flow)` | The ports on that parent device in the given direction. |
+| `GetEnumeratedPortsForAssociatedEndpoint(endpointDeviceId)` | The ports that belong to one UMP endpoint. |
+| `GetEnumeratedPortsForAssociatedEndpoint(endpointDeviceId, flow)` | The ports on that endpoint in the given direction. |
+| `GetEnumeratedPortsForAssociatedEndpointAndGroup(endpointDeviceId, group)` | The ports for one group of one UMP endpoint. |
+| `GetEnumeratedPortsForAssociatedEndpointAndGroup(endpointDeviceId, group, flow)` | The ports for that endpoint and group in the given direction. |
+| `GetEnumeratedPortsForName(portName)` | The ports with this name. Names aren't unique, so this returns a collection. |
+| `GetEnumeratedPortsForName(portName, flow)` | The ports with this name in the given direction. |
+| `GetEnumeratedPortsForDriverDeviceInterfaceId(driverDeviceInterfaceId)` | The ports that come from one driver device interface. |
+| `GetEnumeratedPortsForDriverDeviceInterfaceId(driverDeviceInterfaceId, flow)` | The ports from that driver device interface in the given direction. |
 
 These all work on the ports the watcher has already found, as they are right now. None of them asks Windows again, so a port that appeared since the last event won't be in the result.
 
@@ -53,5 +60,5 @@ The underlying `DeviceWatcher` raises these events and waits for your handlers, 
 | `Added(source, args)` | Raised when a MIDI 1.0 port is added |
 | `Removed(source, args)` | Raised when a MIDI 1.0 port is removed |
 | `Updated(source, args)` | Raised when a MIDI 1.0 port's properties change |
-| `EnumerationCompleted(source)` | Raised when the first pass of finding ports is done |
-| `Stopped(source)` | Raised when the watcher stops |
+| `EnumerationCompleted(source, args)` | Raised when the first pass of finding ports is done |
+| `Stopped(source, args)` | Raised when the watcher stops |

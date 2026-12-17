@@ -15,7 +15,7 @@ Along with everything in `IMidiEndpointMessageProcessingPlugin`, and the `Messag
 
 | Property | Description |
 | ---- | ---- |
-| `IncludedMessageTypes` | The message types (`MidiMessageType`) this listener listens to |
+| `IncludedMessageTypes` | The list starts empty. Add a `MidiMessageType` for each type of message you want |
 | `PreventFiringMainMessageReceivedEvent` | True to stop the connection's own `MessageReceived` event from firing for the messages this listener handles |
 | `PreventCallingFurtherListeners` | True to keep plugins after this one from getting the messages this listener handles |
 

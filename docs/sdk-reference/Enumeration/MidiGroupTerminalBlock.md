@@ -7,16 +7,16 @@ implements: Windows.Foundation.IStringable
 description: An optional and static definition of the use of groups for an endpoint
 ---
 
-A group terminal block describes the groups on a USB device. It exists only for USB. When a device has function blocks, use them instead to find its active groups, names, and more, and you can usually ignore its group terminal blocks. To learn more, see [MidiFunctionBlock]({{ site.baseurl }}/sdk-reference/Enumeration/MidiFunctionBlock/).
+A group terminal block describes a range of groups on an endpoint. USB devices can supply these blocks in their descriptors. Windows MIDI Services also reports them for some other endpoints, including loopbacks and Network MIDI 2.0 endpoints. When a device has function blocks, use those instead to find its active groups and their names. See [MidiFunctionBlock]({{ site.baseurl }}/sdk-reference/Enumeration/MidiFunctionBlock/).
 
-> **Note:** Windows MIDI Services turns each "port" on a MIDI 1.0 device into its own group terminal block. Each virtual cable number, which used to become a separate input or output port, now becomes a group number. For example, a MIDI 1.0 device with 5 ports shows up as one endpoint with 5 group terminal blocks, each covering one group.
+> **Note:** On a USB MIDI 1.0 device, virtual cables can appear as separate groups on one endpoint. Check each block's `Direction`, `FirstGroup`, and `GroupCount` rather than assuming there's one block per group.
 
 ## Properties
 
 | Property | Description |
 | --------------- | ----------- |
 | `Number` | The block number |
-| `Name` | The name from the USB descriptors. For a MIDI 1.0 device, this is the `iJack` string, if the device has one |
+| `Name` | The block name from the device or transport. For a USB MIDI 1.0 device, this can be the `iJack` string |
 | `Direction` | Which way messages go, from the block's point of view |
 | `Protocol` | Which protocol the block uses. Ignore the jitter reduction values here. Jitter reduction timestamps are agreed on during protocol negotiation, and the service handles them completely |
 | `FirstGroup` | The first group this block covers |
@@ -31,7 +31,7 @@ A group terminal block describes the groups on a USB device. It exists only for 
 | Function | Description |
 | --------------- | ----------- |
 | `IncludesGroup(group)` | Returns true if this block covers the group |
-| `AsEquivalentFunctionBlock()` | Returns a `MidiFunctionBlock` that's roughly the same as this block, so your application only has to deal with one kind of block when it shows this information |
+| `AsEquivalentFunctionBlock()` | Returns a read-only `MidiFunctionBlock` with the same name, direction and group range. It estimates information the block doesn't provide, such as the number of SysEx 8 streams. Don't treat those estimates as capabilities the device reported |
 
 ## Static Properties
 

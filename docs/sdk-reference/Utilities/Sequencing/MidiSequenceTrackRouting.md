@@ -21,11 +21,13 @@ Use it with `GetTrackRouting` and `SetTrackRouting` on [`MidiSequencePlayer`]({{
 | Property | Description |
 | -------- | ----------- |
 | `Connection` | The [`MidiEndpointConnection`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnection/) this track goes to. Null to use the connection the player was created with |
-| `Group` | The [`MidiGroup`]({{ site.baseurl }}/sdk-reference/MidiGroup/) to send on |
+| `Group` | The [`MidiGroup`]({{ site.baseurl }}/sdk-reference/MidiGroup/) to send on. Null uses the player's group |
 | `ChannelOverride` | Set this to move a track to a different [`MidiChannel`]({{ site.baseurl }}/sdk-reference/MidiChannel/) than the file wrote it for. Null leaves the file's channel alone |
-| `IsMuted` | Whether this track is silenced |
+| `IsMuted` | The mute setting to apply when you call `SetTrackRouting`. Use the player's `IsTrackMuted` to check the current setting after a call to `SetTrackMuted` |
 
 ## Remarks
+
+After editing a routing object, call `SetTrackRouting` again to apply the changes. Passing null instead of a routing object restores the player's defaults and unmutes the track.
 
 Tracks can go to different endpoints at the same time and still stay in time with each other, because every message is scheduled against the same clock for the whole PC. That's what makes it practical to play a rack of hardware from one file.
 
