@@ -12,6 +12,9 @@
 //
 // When a second switch is rendered before the first is heard, the screen goes straight from the
 // first clip to the third. The one between plays for less than the look-ahead and isn't shown.
+//
+// A scene's Then works the same way: it's queued a little ahead of the look-ahead, so the scene
+// headers and the stage view keep showing the scene before it, counting down, until it's heard.
 
 #include "PlaybackEngine.h"
 
@@ -105,5 +108,42 @@ namespace midisequencer
         }
 
         return views;
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::KeepHeardSceneLocked(int64_t switchUnwrapped, uint64_t now)
+    {
+        auto& heard = m_sceneHeard;
+
+        if (!heard.Replaced || heard.AtUnwrapped <= Unwrap(TickAtTimestamp(now)))
+        {
+            heard.Follow = m_sceneFollow;
+            heard.Follow.AtUnwrapped = switchUnwrapped;
+            heard.Launches = m_sceneLaunches;
+            heard.ByThen = m_sceneLaunchByThen;
+        }
+
+        heard.Replaced = true;
+        heard.AtUnwrapped = switchUnwrapped;
+    }
+
+    SceneThenView PlaybackEngine::SceneThenState() const
+    {
+        std::scoped_lock guard{ m_lock };
+
+        auto const& heard = m_sceneHeard;
+
+        if (heard.Replaced && m_playing && m_clock.Now)
+        {
+            auto const now = m_clock.Now();
+            auto const nowUnwrapped = now >= m_segment.StartTimestamp ? Unwrap(TickAtTimestamp(now)) : m_segment.UnwrappedStart;
+
+            if (nowUnwrapped < heard.AtUnwrapped)
+            {
+                return SceneThenViewLocked(heard.Follow, heard.Launches, heard.ByThen);
+            }
+        }
+
+        return SceneThenViewLocked(m_sceneFollow, m_sceneLaunches, m_sceneLaunchByThen);
     }
 }

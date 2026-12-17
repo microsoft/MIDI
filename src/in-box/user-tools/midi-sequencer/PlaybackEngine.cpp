@@ -581,6 +581,7 @@ namespace midisequencer
         }
 
         // So does the count for the last scene's Then.
+        m_sceneHeard.Replaced = false;
         RestartSceneThenLocked();
 
         auto const startTick = m_segment.StartTick;
@@ -866,6 +867,7 @@ namespace midisequencer
         // A scene's Then waits for the next Play, and starts counting again there.
         m_sceneFollow.Started = false;
         m_sceneFollow.Counting = false;
+        m_sceneHeard.Replaced = false;
     }
 
     _Use_decl_annotations_
@@ -2648,7 +2650,8 @@ namespace midisequencer
             }
 
             // Its Then takes over from the last scene's, counting from where it takes over, or
-            // from Play.
+            // from Play. The screen shows it at once.
+            m_sceneHeard.Replaced = false;
             FollowSceneLocked(slot, m_playing, m_playing ? QuantizePoint(quantize) : 0);
         }
 
@@ -2682,6 +2685,7 @@ namespace midisequencer
 
         // Every track back to the timeline: no scene plays, so no Then is waiting.
         m_sceneFollow = SceneFollow{};
+        m_sceneHeard.Replaced = false;
 
         std::vector<std::wstring> ids{};
 

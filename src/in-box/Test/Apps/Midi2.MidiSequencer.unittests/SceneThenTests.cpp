@@ -424,6 +424,83 @@ void SceneThenTests::StopEndsEveryTrackAndTheCount()
     VerifyEveryNoteEnded(f.Output.All());
 }
 
+void SceneThenTests::TheScreenShowsAThenOnceItsHeard()
+{
+    auto sequence = ThreeScenes();
+    sequence.Scenes[0].Then.Action = SceneThenAction::Next;
+    sequence.Scenes[0].Then.Bars = 2;
+
+    Fixture f{};
+    f.Engine.SetSequence(std::make_shared<Sequence const>(sequence));
+    f.Engine.LaunchScene(LaunchesFor(sequence, 0), -1, 0);
+    auto const launched = f.Engine.SceneThenState().Launches;
+
+    // 10 ms before bar 3 the chorus is handed over already, which performance states plan from.
+    RunUntil(f, At(Bar * 2) - 10000);
+
+    auto const rendered = f.Engine.RenderedSceneThenState();
+    VERIFY_ARE_EQUAL(int32_t{ 1 }, rendered.Scene);
+    VERIFY_IS_TRUE(rendered.ByThen);
+    VERIFY_ARE_EQUAL(launched + 1, rendered.Launches);
+    VERIFY_ARE_EQUAL(Bar * 2, rendered.StartsAt);
+
+    // But the verse is still heard, in its last bar, with the chorus next.
+    auto view = f.Engine.SceneThenState();
+    VERIFY_ARE_EQUAL(int32_t{ 0 }, view.Scene);
+    VERIFY_IS_TRUE(view.Counting);
+    VERIFY_IS_FALSE(view.Stops);
+    VERIFY_ARE_EQUAL(int32_t{ 1 }, view.NextScene);
+    VERIFY_ARE_EQUAL(Bar * 2, view.NextAt);
+    VERIFY_ARE_EQUAL(int64_t{ 1 }, view.BarsLeft);
+    VERIFY_IS_TRUE(view.Progress > 0.99 && view.Progress < 1.0);
+    VERIFY_ARE_EQUAL(launched, view.Launches);
+    VERIFY_IS_FALSE(view.ByThen);
+
+    // The launcher agrees: the verse plays, and the chorus waits.
+    auto const launch = f.Engine.LaunchState();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, launch.size());
+    VERIFY_IS_TRUE(launch[0].Plays(L"c-verse", 0));
+    VERIFY_IS_TRUE(launch[0].Pending);
+    VERIFY_ARE_EQUAL(int32_t{ 1 }, launch[0].PendingSlot);
+
+    // Once it's heard, the chorus, which does nothing after.
+    f.Now = At(Bar * 2) + 1000;
+    view = f.Engine.SceneThenState();
+    VERIFY_ARE_EQUAL(int32_t{ 1 }, view.Scene);
+    VERIFY_IS_TRUE(view.ByThen);
+    VERIFY_ARE_EQUAL(launched + 1, view.Launches);
+    VERIFY_IS_FALSE(view.Counting);
+
+    f.Engine.Stop();
+}
+
+void SceneThenTests::AThenThatStopsShowsOnceItsHeard()
+{
+    auto sequence = ThreeScenes();
+    sequence.Scenes[0].Then.Action = SceneThenAction::Stop;
+    sequence.Scenes[0].Then.Bars = 1;
+
+    Fixture f{};
+    f.Engine.SetSequence(std::make_shared<Sequence const>(sequence));
+    f.Engine.LaunchScene(LaunchesFor(sequence, 0), -1, 0);
+    RunUntil(f, At(Bar) - 10000);
+
+    VERIFY_ARE_EQUAL(int32_t{ -1 }, f.Engine.RenderedSceneThenState().Scene);
+
+    auto view = f.Engine.SceneThenState();
+    VERIFY_ARE_EQUAL(int32_t{ 0 }, view.Scene);
+    VERIFY_IS_TRUE(view.Counting);
+    VERIFY_IS_TRUE(view.Stops);
+    VERIFY_ARE_EQUAL(int64_t{ 1 }, view.BarsLeft);
+
+    f.Now = At(Bar) + 1000;
+    view = f.Engine.SceneThenState();
+    VERIFY_ARE_EQUAL(int32_t{ -1 }, view.Scene);
+    VERIFY_IS_FALSE(view.Counting);
+
+    f.Engine.Stop();
+}
+
 void SceneThenTests::ThenIsSavedAndReadBack()
 {
     auto sequence = ThreeScenes();

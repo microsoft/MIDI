@@ -355,7 +355,13 @@ namespace midisequencer
         // quantized to that point would, and the new scene's Then takes over from there. Back to
         // timeline for every track ends it; Stop pauses it, and Play or a jump starts it again
         // with the launched clips. Any thread.
+        //
+        // SceneThenState is what's heard, for the screen: a Then takes over in the render a
+        // little before anyone hears it, so until it's heard this is still the scene before it,
+        // counting down to where the Then takes over. RenderedSceneThenState is what the render
+        // has done already, for planning ahead (performance states). PlaybackEngineLaunchHeard.cpp.
         SceneThenView SceneThenState() const;
+        SceneThenView RenderedSceneThenState() const;
 
         // Performance states (design section 80, PlaybackEngineSceneThen.cpp). Where the playhead
         // is as an unwrapped tick (where Play starts, while stopped); how many ticks ahead of it a
@@ -702,6 +708,22 @@ namespace midisequencer
         void FireSceneThenIfDue(_In_ uint64_t now);
         SceneLoop PlaybackLoop() const noexcept;
 
+        // What the screen shows of a scene's Then (PlaybackEngineLaunchHeard.cpp): the scene
+        // followed before the last Then the render made, counting to where that Then takes over,
+        // until it's heard. A launch by hand, Back to timeline, Play, a jump and Stop show at
+        // once, as before.
+        struct SceneFollowHeard
+        {
+            bool Replaced{ false };
+            int64_t AtUnwrapped{ 0 };
+            SceneFollow Follow{};
+            uint64_t Launches{ 0 };
+            bool ByThen{ false };
+        };
+
+        void KeepHeardSceneLocked(_In_ int64_t switchUnwrapped, _In_ uint64_t now);
+        SceneThenView SceneThenViewLocked(_In_ SceneFollow const& follow, _In_ uint64_t launches, _In_ bool byThen) const;
+
         // Performance states: the place, wrapped, a change made now is heard from at the earliest.
         int64_t StateRecallHorizonLocked() const;
 
@@ -872,6 +894,7 @@ namespace midisequencer
         // Every scene launch counted, and whether the last was a Then's (SceneThenView).
         uint64_t m_sceneLaunches{ 0 };
         bool m_sceneLaunchByThen{ false };
+        SceneFollowHeard m_sceneHeard{};
         std::minstd_rand m_sceneRandom{ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count()) };
 
         // Generators frozen on a pass, which every render while playing is given.
