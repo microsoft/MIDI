@@ -119,12 +119,15 @@ Each view also says what's been rendered (`Rendered`). Some things act on what p
 
 What playback does at a launch is unchanged.
 
+A scene's **Then** works the same way. It's queued a little ahead of the look-ahead, so before, the scene headers and the stage view switched to the next scene early. Now the scene Then state (`SceneThenState`) keeps showing the scene before it, counting down to where the Then takes over, with the next scene waiting, until that place is heard. A scene launched by hand, Back to timeline, Play, a jump and Stop still show at once. Performance states plan their recalls ahead of time, so they read what's been rendered (`RenderedSceneThenState`) and behave exactly as before. A control surface's slot lights stay on what's been rendered too.
+
 ## Tests
 
 The heard record tests (`HeardRecordTests`) use a fake clock and the engine's test output:
 
 - A hands over to B inside the look-ahead. The ring still says A under the playhead until the playhead reaches B.
 - The launcher shows A, with B pending, until B is heard, and then B. A launched clip's Progress and Pass follow the clip that's heard.
+- A scene's Then, to the next scene or to Stop, shows the scene before it, counting down, until it's heard, and then the new one (`SceneThenTests`). What performance states read switches as soon as it's rendered, as before.
 - A launched clip goes round the loop, and its pass number keeps counting on both sides.
 - A transpose from MIDI input while playing starts a new stretch where it's first heard.
 - Fill's stretch starts on its quantized tick.
@@ -147,7 +150,7 @@ About 200 bytes per stretch, so about 7 KB per track for 32 stretches. One write
 ## Known limits
 
 - **Repeat** and **Half time** aren't in the record, so the previews don't show them.
-- When a second launch is rendered before the first one is heard, the launcher goes straight from the first clip to the third. The clip between them plays for less than the look-ahead and isn't shown.
+- When a second launch is rendered before the first one is heard, the launcher goes straight from the first clip to the third. The clip between them plays for less than the look-ahead and isn't shown. A scene's Then is the same: when a second Then is queued before the first is heard, the scene between them isn't shown, and the first scene's count sits at the end until the third scene is heard.
 - A clip that doesn't follow the key has no **As played** row or played outlines, even on a track that moves with live transpose.
 - While Sequencer follows an outside clock, the times in the record are close, not exact.
 
@@ -167,3 +170,8 @@ He then asked for two more, built the same day:
 
 4. The launcher and the editor's playhead switch to a newly launched clip when it's heard, not when it's rendered.
 5. A listening generator's velocity and Learn views say **Input unavailable** while playing, instead of going blank.
+
+And then, also the same day:
+
+6. A control surface's slot lights stay on what's been rendered, as they are today.
+7. The scene headers and the stage view switch to the next scene of a **Then** when it's heard, not when it's rendered.
