@@ -340,6 +340,7 @@ namespace winrt::midisequencer::implementation
         m_stagePlay = primitives::ToggleButton{};
         m_stagePlay.Content(Glyph(L"\uE768", 24));
         SizeStageButton(m_stagePlay, L"StagePlayName");
+        RefreshTransportShortcutTips();
         m_stagePlay.Click([weak](auto&&, auto&&)
         {
             try

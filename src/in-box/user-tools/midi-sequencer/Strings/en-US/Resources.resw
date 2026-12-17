@@ -10136,7 +10136,8 @@ Other events it plays: {2}</value>
     <value>Leave full screen or hide the stage view (Esc)</value>
   </data>
   <data name="StagePlayName" xml:space="preserve">
-    <value>Play (Space)</value>
+    <value>Play</value>
+    <comment>The stage view's Play button, read by screen readers. Its tooltip adds the key now assigned to Play (TransportTipPlayFormat).</comment>
   </data>
   <data name="StageStopName" xml:space="preserve">
     <value>Stop</value>
