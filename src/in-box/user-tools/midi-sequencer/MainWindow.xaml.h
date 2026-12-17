@@ -679,6 +679,7 @@ namespace winrt::midisequencer::implementation
         void OnLanePressed(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args);
         void OnLaneMoved(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args);
         void OnLaneReleased(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args);
+        void OnLaneCaptureLost(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args);
         void OnLaneWheel(_In_ input::PointerRoutedEventArgs const& args);
         void OnLauncherWheel(_In_ input::PointerRoutedEventArgs const& args, _In_ bool sceneNames);
 

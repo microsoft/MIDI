@@ -482,7 +482,7 @@ namespace winrt::midisequencer::implementation
 
             canvas.PointerCaptureLost([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
             {
-                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
+                if (auto strong = weak.get()) { strong->OnLaneCaptureLost(pinned, args); }
             });
 
             canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
@@ -3153,6 +3153,22 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to drag a clip.")
+    }
+
+    // The pointer was taken away mid-gesture, by Settings or a dialog opening, say. A clip being
+    // dragged goes back where it was, as one dragged from a launcher slot does, rather than
+    // dropping wherever the pointer happened to be.
+    _Use_decl_annotations_
+    void MainWindow::OnLaneCaptureLost(bool pinned, input::PointerRoutedEventArgs const& args)
+    {
+        if (m_clipDrag.Pressed && m_pointDrag.What == PointDrag::Kind::None && !m_tagDrag.Active &&
+            m_harmonyDrag.Kind == HarmonyDragKind::None && !m_meterDrag.Active && !m_clipBox.Pressed)
+        {
+            FinishClipDrag(false);
+            return;
+        }
+
+        OnLaneReleased(pinned, args);
     }
 
     _Use_decl_annotations_
