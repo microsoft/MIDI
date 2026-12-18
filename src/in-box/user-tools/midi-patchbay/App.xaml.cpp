@@ -16,7 +16,7 @@
 #include "PatchLibrary.h"
 #include "PatchbaySettingsCatalog.h"
 #include "SettingsWindowHost.h"
-#include "Appearance.h"
+#include "ToolTextDefaults.h"
 #include <AppResources.h>
 
 using namespace winrt::Microsoft::UI::Xaml;
@@ -482,9 +482,7 @@ namespace winrt::midipatchbay::implementation
             // CommandKit and the shortcuts view read their text from this app's resources.
             commandkit::strings::UseAppResources();
 
-            // Pane text, and the inputs in panes, one size under the library's 14, so help
-            // text and values fit compact fields. A size picked in Settings still wins.
-            docking::SetAppFontDefault(docking::FontPlace::PaneText, { L"", 13 });
+            ::midiapp::UseToolTextDefaults();
 
             s_startupOptions = ::midipatchbay::CommandLineOptions::ParseProcessCommandLine();
 

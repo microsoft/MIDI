@@ -137,6 +137,71 @@ namespace docking::ui
                 }
             }
         }
+        // A brush WinUI defines per theme, as that theme has it.
+        foundation::IInspectable FindInTheme(_In_ xaml::ResourceDictionary const& d, _In_ foundation::IInspectable const& key, _In_ foundation::IInspectable const& theme)
+        {
+            if (d.ThemeDictionaries().HasKey(theme))
+            {
+                if (auto dictionary = d.ThemeDictionaries().Lookup(theme).try_as<xaml::ResourceDictionary>(); dictionary && dictionary.HasKey(key))
+                {
+                    return dictionary.Lookup(key);
+                }
+            }
+
+            auto merged = d.MergedDictionaries();
+
+            for (int32_t i = static_cast<int32_t>(merged.Size()) - 1; i >= 0; i--)
+            {
+                if (auto found = FindInTheme(merged.GetAt(static_cast<uint32_t>(i)), key, theme))
+                {
+                    return found;
+                }
+            }
+
+            return nullptr;
+        }
+
+        // The label over a box (a TextBox's or ComboBox's Header) in the secondary text color, so it
+        // reads as a label rather than content. Each theme's own brush is used, so Light and Dark
+        // both look right and High Contrast keeps the system's colors.
+        xaml::ResourceDictionary FieldHeaderBrushes()
+        {
+            xaml::ResourceDictionary out;
+            auto app = xaml::Application::Current();
+
+            if (!app)
+            {
+                return out;
+            }
+
+            constexpr wchar_t const* HeaderKeys[] = {
+                L"TextControlHeaderForeground", L"ComboBoxHeaderForeground", L"RadioButtonsHeaderForeground",
+                L"SliderHeaderForeground", L"ToggleSwitchHeaderForeground" };
+
+            for (auto name : { L"Default", L"Light" })
+            {
+                auto theme = winrt::box_value(name);
+                auto secondary = FindInTheme(app.Resources(), winrt::box_value(L"TextFillColorSecondaryBrush"), theme);
+
+                if (!secondary)
+                {
+                    ReportResourceError(std::format(L"The {} theme has no TextFillColorSecondaryBrush; field labels keep WinUI's color.", name));
+                    continue;
+                }
+
+                xaml::ResourceDictionary themed;
+
+                for (auto key : HeaderKeys)
+                {
+                    themed.Insert(winrt::box_value(key), secondary);
+                }
+
+                out.ThemeDictionaries().Insert(theme, themed);
+            }
+
+            return out;
+        }
+
         void BaseImplicitStyles(_In_ xaml::ResourceDictionary const& d)
         {
             std::vector<foundation::IInspectable> unbased;
@@ -154,6 +219,20 @@ namespace docking::ui
                 auto dot = name.find_last_of(L'.');
                 std::wstring shortName = dot == std::wstring::npos ? name : name.substr(dot + 1);
                 auto basedOn = FindAppResource((L"Default" + shortName + L"Style").c_str()).try_as<xaml::Style>();
+
+                // Some of WinUI's own styles (NumberBox's) have no "Default...Style" key, only their type.
+                if (!basedOn)
+                {
+                    if (auto app = xaml::Application::Current())
+                    {
+                        basedOn = Find(app.Resources(), winrt::box_value(style.TargetType())).try_as<xaml::Style>();
+
+                        if (!basedOn)
+                        {
+                            basedOn = Find(app.Resources(), winrt::box_value(winrt::hstring{ name })).try_as<xaml::Style>();
+                        }
+                    }
+                }
 
                 if (basedOn)
                 {
@@ -214,6 +293,16 @@ namespace docking::ui
 
             AppDictionary() = fresh;
             xaml::Application::Current().Resources().MergedDictionaries().Append(fresh);
+
+            try
+            {
+                xaml::Application::Current().Resources().MergedDictionaries().Append(FieldHeaderBrushes());
+            }
+            catch (winrt::hresult_error const& e)
+            {
+                ReportResourceError(std::format(L"The field label colors couldn't be set (0x{:08X}).", static_cast<uint32_t>(e.code())));
+            }
+
             return;
         }
 

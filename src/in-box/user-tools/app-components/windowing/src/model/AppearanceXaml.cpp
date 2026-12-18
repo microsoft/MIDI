@@ -44,8 +44,36 @@ namespace docking
             return std::format(L"{},{},{},{}", e.left, e.top, e.right, e.bottom);
         }
 
-        // The menu styles read only keys this same dictionary defines.
+        // A field's label never gets smaller than this, however small the pane text is.
+        constexpr double MinimumFieldHeaderSize{ 9 };
+
+        // The menu and field styles read only keys this same dictionary defines. A field's label is
+        // one size under the pane text; its color comes from the header brushes DockAppearance points
+        // at the secondary text color. Slider isn't here: an app can give a slider a header that
+        // isn't text, which a text template would show as a type name. AutoSuggestBox has no HeaderTemplate,
+        // and a setter for a property a type doesn't have stops the whole dictionary loading.
         constexpr wchar_t MenuStyles[] = LR"(
+    <DataTemplate x:Key="AppFieldHeaderTemplate">
+        <TextBlock Text="{Binding}" FontSize="{ThemeResource AppFieldHeaderFontSize}" TextWrapping="Wrap" />
+    </DataTemplate>
+    <Style TargetType="TextBox">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="PasswordBox">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="ComboBox">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="ToggleSwitch">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="NumberBox">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="RadioButtons">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
     <Style TargetType="MenuFlyoutItem">
         <Setter Property="FontSize" Value="{ThemeResource AppMenuFontSize}" />
         <Setter Property="FontFamily" Value="{ThemeResource AppMenuFontFamily}" />
@@ -167,6 +195,7 @@ namespace docking
 
         // WinUI's own controls (the Windows App SDK's control styles read these).
         double paneText = pane ? pane->text.size : a.Resolve(FontPlace::PaneText).size;
+        num(keys::FieldHeaderFontSize, (std::max)(MinimumFieldHeaderSize, paneText - 1));
         num(L"ControlContentThemeFontSize", paneText);
         num(L"ContentControlFontSize", paneText);
         num(L"ToolTipContentThemeFontSize", a.Resolve(FontPlace::Tooltips).size);

@@ -23,7 +23,7 @@
 #include "LayoutTemplates.h"
 #include "OutputRouter.h"
 #include "ThemeStore.h"
-#include "Appearance.h"
+#include "ToolTextDefaults.h"
 #include <AppResources.h>
 
 #include <filesystem>
@@ -723,9 +723,7 @@ namespace winrt::midiglass::implementation
             // CommandKit and the command palette read their text from this app's resources.
             commandkit::strings::UseAppResources();
 
-            // Pane text, and the inputs in panes, one size under the library's 14, so help
-            // text and values fit compact fields. A size picked in Settings still wins.
-            docking::SetAppFontDefault(docking::FontPlace::PaneText, { L"", 13 });
+            ::midiapp::UseToolTextDefaults();
 
             ::midiglass::AppSettings::Current().Load();
 

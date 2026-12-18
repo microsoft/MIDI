@@ -31,6 +31,7 @@ namespace docking::keys
     inline constexpr wchar_t ToolbarFontSize[] = L"AppToolbarFontSize";
     inline constexpr wchar_t PaneTextFontFamily[] = L"AppPaneTextFontFamily";
     inline constexpr wchar_t PaneTextFontSize[] = L"AppPaneTextFontSize";
+    inline constexpr wchar_t FieldHeaderFontSize[] = L"AppFieldHeaderFontSize";   // the label over a box: one size under pane text
     inline constexpr wchar_t StatusBarFontFamily[] = L"AppStatusBarFontFamily";
     inline constexpr wchar_t StatusBarFontSize[] = L"AppStatusBarFontSize";
     inline constexpr wchar_t TooltipFontFamily[] = L"AppTooltipFontFamily";

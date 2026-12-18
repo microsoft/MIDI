@@ -11,6 +11,7 @@
 #include "MainWindow.xaml.h"
 
 #include "AppSettings.h"
+#include "ToolTextDefaults.h"
 #include <AppResources.h>
 
 namespace winrt::midisequencer::implementation
@@ -57,6 +58,9 @@ namespace winrt::midisequencer::implementation
         try
         {
             commandkit::strings::UseAppResources();
+
+            // The same text sizes as MIDI Glass and MIDI Patchbay.
+            ::midiapp::UseToolTextDefaults();
 
             s_startupOptions = ::midisequencer::CommandLineOptions::ParseProcessCommandLine();
 
