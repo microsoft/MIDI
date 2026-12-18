@@ -85,6 +85,9 @@ namespace winrt::midiglass::implementation
         void ApplyAppearance() noexcept;
         void RefreshValueDisplay() noexcept;
 
+        // The Add pane again, after its view changes in Settings.
+        void RefreshPaletteView() noexcept;
+
         // Middle C changed in Settings: the page and the inspector name notes again.
         void RefreshNoteNames() noexcept;
 

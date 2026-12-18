@@ -7850,4 +7850,100 @@ Licensed under the MIT license.</value>
   <data name="ScriptNeedsYield" xml:space="preserve">
     <value>Put yield in front of each midi.run, like this: yield midi.run('view.zoomToFit')</value>
   </data>
+  <data name="SettingAddPaneView" xml:space="preserve">
+    <value>Add pane</value>
+  </data>
+  <data name="SettingAddPaneViewHint" xml:space="preserve">
+    <value>How an editor window shows the controls you can add. A list shows what each control does beside its name.</value>
+  </data>
+  <data name="SettingAddPaneViewSmallIcons" xml:space="preserve">
+    <value>Small icons</value>
+  </data>
+  <data name="SettingAddPaneViewLargeIcons" xml:space="preserve">
+    <value>Large icons</value>
+  </data>
+  <data name="SettingAddPaneViewList" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="PaletteButtonHint" xml:space="preserve">
+    <value>On while you hold it, and off when you let go.</value>
+  </data>
+  <data name="PaletteToggleHint" xml:space="preserve">
+    <value>Turns on with one press and off with the next.</value>
+  </data>
+  <data name="PalettePadHint" xml:space="preserve">
+    <value>Works like a button, and can play harder the harder you press.</value>
+  </data>
+  <data name="PalettePageTabHint" xml:space="preserve">
+    <value>Switches to another page of the layout.</value>
+  </data>
+  <data name="PaletteSwitchHint" xml:space="preserve">
+    <value>Two to sixteen named positions. Each position sends its own message.</value>
+  </data>
+  <data name="PaletteKnobHint" xml:space="preserve">
+    <value>Turn it to send a value.</value>
+  </data>
+  <data name="PaletteTurntableHint" xml:space="preserve">
+    <value>A platter you spin to send a value, like a jog wheel.</value>
+  </data>
+  <data name="PaletteFaderHint" xml:space="preserve">
+    <value>Slide it to send a value.</value>
+  </data>
+  <data name="PaletteWheelHint" xml:space="preserve">
+    <value>A wheel like a keyboard's pitch bend or modulation wheel.</value>
+  </data>
+  <data name="PaletteRibbonHint" xml:space="preserve">
+    <value>A strip you slide a finger along. It sends one value, like a fader.</value>
+  </data>
+  <data name="PaletteXYPadHint" xml:space="preserve">
+    <value>Sends two values at once: one for across and one for up and down.</value>
+  </data>
+  <data name="PaletteJoystickHint" xml:space="preserve">
+    <value>A stick that sends two values at once: one for across and one for up and down.</value>
+  </data>
+  <data name="PaletteBeatClockHint" xml:space="preserve">
+    <value>Sends MIDI clock at the tempo you set.</value>
+  </data>
+  <data name="PaletteLfoHint" xml:space="preserve">
+    <value>Sweeps a value up and down by itself.</value>
+  </data>
+  <data name="PaletteStepsHint" xml:space="preserve">
+    <value>Plays a short pattern of notes, one step at a time.</value>
+  </data>
+  <data name="PaletteKeyboardHint" xml:space="preserve">
+    <value>Plays one key at a time, and you can slide along it.</value>
+  </data>
+  <data name="PaletteNotePadsHint" xml:space="preserve">
+    <value>A grid of pads. Put a finger on each pad to play a chord.</value>
+  </data>
+  <data name="PaletteHexPadsHint" xml:space="preserve">
+    <value>Six-sided pads in rows. Put a finger on each pad to play a chord.</value>
+  </data>
+  <data name="PaletteFretboardHint" xml:space="preserve">
+    <value>A guitar neck you play with your fingers, one note per string.</value>
+  </data>
+  <data name="PaletteMeterHint" xml:space="preserve">
+    <value>Shows a level that arrives from a device.</value>
+  </data>
+  <data name="PaletteLampHint" xml:space="preserve">
+    <value>Lights up for a message that arrives from a device.</value>
+  </data>
+  <data name="PaletteReadoutHint" xml:space="preserve">
+    <value>Shows a value that arrives from a device.</value>
+  </data>
+  <data name="PaletteTimeDisplayHint" xml:space="preserve">
+    <value>Counts up from when the layout starts. Tap it to start again from zero.</value>
+  </data>
+  <data name="PaletteLabelHint" xml:space="preserve">
+    <value>Words you type, such as a heading or a reminder.</value>
+  </data>
+  <data name="PaletteImageHint" xml:space="preserve">
+    <value>A picture on the page.</value>
+  </data>
+  <data name="PalettePanelHint" xml:space="preserve">
+    <value>Draws a frame around controls that belong together.</value>
+  </data>
+  <data name="PaletteLineHint" xml:space="preserve">
+    <value>Divides one part of a page from another.</value>
+  </data>
 </root>

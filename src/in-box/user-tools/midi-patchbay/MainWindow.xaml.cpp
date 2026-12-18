@@ -14,6 +14,7 @@
 #include "App.xaml.h"
 #include "BackgroundWork.h"
 #include "DialogColors.h"
+#include "PaletteTiles.h"
 #include "DockManager.h"
 #include "OscText.h"
 #include "PatchLayout.h"
@@ -1769,88 +1770,48 @@ namespace winrt::midipatchbay::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the palette.")
     }
 
+    namespace
+    {
+        ::midiapp::palette::TileBrushes PaletteBrushes()
+        {
+            auto const& brushes = patchbay::ThemeBrushes::Current();
+
+            return {
+                brushes.Get(L"SubtleFillColorSecondaryBrush"),
+                brushes.Get(L"ControlStrokeColorDefaultBrush"),
+                brushes.Get(L"TextFillColorSecondaryBrush") };
+        }
+
+        // A step's art: the same badge in the same color as the step on the canvas, so the two are
+        // seen to match.
+        controls::TextBlock StepBadge(_In_ patchbay::BlockKind kind, _In_ bool forList)
+        {
+            auto const badge = patchbay::BlockKindBadge(kind);
+
+            controls::TextBlock text{};
+            text.Text(badge);
+            text.FontSize(forList ? (badge.size() >= 3 ? 10 : 12) : (badge.size() >= 3 ? 12 : 14));
+            text.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+            text.Foreground(patchbay::PatchCanvas::CategoryBrush(patchbay::CategoryOf(kind)));
+
+            return text;
+        }
+    }
+
     _Use_decl_annotations_
     xaml::UIElement MainWindow::BuildBlockTile(patchbay::BlockKind kind, patchbay::StepsView view) noexcept
     {
         try
         {
-            auto const category = patchbay::CategoryOf(kind);
-            auto const name = patchbay::BlockKindName(kind);
-            auto const hint = patchbay::BlockKindHint(kind);
-            auto const badge = patchbay::BlockKindBadge(kind);
-
-            auto const& brushes = patchbay::ThemeBrushes::Current();
-
             if (view == patchbay::StepsView::List)
             {
                 return BuildBlockListRow(kind);
             }
 
-            auto const small = view == patchbay::StepsView::SmallIcons;
+            auto const name = patchbay::BlockKindName(kind);
+            auto const hint = patchbay::BlockKindHint(kind);
 
-            controls::Grid tile{};
-            tile.Width(small ? patchbay::SmallStepTileWidth : patchbay::LargeStepTileSize);
-            tile.Height(small ? patchbay::SmallStepTileHeight : patchbay::LargeStepTileSize);
-
-            // A quiet square face, the way MIDI Glass draws its palette. A Rectangle rather than a
-            // Border: a Border's corners are stepped at fractional scaling.
-            shapes::Rectangle face{};
-
-            face.RadiusX(6);
-            face.RadiusY(6);
-            face.StrokeThickness(1);
-            face.UseLayoutRounding(false);
-            face.Fill(brushes.Get(L"SubtleFillColorSecondaryBrush"));
-            face.Stroke(brushes.Get(L"ControlStrokeColorDefaultBrush"));
-
-            tile.Children().Append(face);
-
-            // Two rows of fixed height rather than a stack, as in MIDI Glass: every name in a row
-            // starts on the same line, whether it takes one line or two.
-            controls::Grid stack{};
-
-            stack.VerticalAlignment(xaml::VerticalAlignment::Center);
-
-            controls::RowDefinition artRow{};
-            artRow.Height(xaml::GridLengthHelper::FromPixels(small ? 20 : 24));
-            stack.RowDefinitions().Append(artRow);
-
-            controls::RowDefinition captionRow{};
-            captionRow.Height(xaml::GridLengthHelper::FromPixels(small ? 15 : 28));
-            stack.RowDefinitions().Append(captionRow);
-
-            // The same badge in the same color as the step on the canvas, so the two are seen to match.
-            controls::TextBlock badgeText{};
-
-            badgeText.Text(badge);
-            badgeText.FontSize(badge.size() >= 3 ? 12 : 14);
-            badgeText.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-            badgeText.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-            badgeText.VerticalAlignment(xaml::VerticalAlignment::Center);
-            badgeText.Foreground(patchbay::PatchCanvas::CategoryBrush(category));
-
-            controls::Grid::SetRow(badgeText, 0);
-            stack.Children().Append(badgeText);
-
-            controls::TextBlock caption{};
-
-            caption.Text(patchbay::BlockKindShortName(kind));
-            caption.FontSize(small ? 10 : 11);
-            caption.LineHeight(small ? 12 : 13);
-            caption.LineStackingStrategy(xaml::LineStackingStrategy::BlockLineHeight);
-            caption.TextWrapping(small ? xaml::TextWrapping::NoWrap : xaml::TextWrapping::WrapWholeWords);
-            caption.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-            caption.MaxLines(small ? 1 : 2);
-            caption.TextAlignment(xaml::TextAlignment::Center);
-            caption.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-            caption.VerticalAlignment(xaml::VerticalAlignment::Top);
-            caption.Margin(xaml::ThicknessHelper::FromLengths(3, 1, 3, 0));
-            caption.Foreground(brushes.Get(L"TextFillColorSecondaryBrush"));
-
-            controls::Grid::SetRow(caption, 1);
-            stack.Children().Append(caption);
-
-            tile.Children().Append(stack);
+            auto tile = ::midiapp::palette::MakeTileContent(view, StepBadge(kind, false), patchbay::BlockKindShortName(kind), PaletteBrushes());
 
             tile.Tag(winrt::box_value(winrt::hstring{ patchbay::BlockKindKey(kind) }));
 
@@ -1868,72 +1829,10 @@ namespace winrt::midipatchbay::implementation
     _Use_decl_annotations_
     xaml::UIElement MainWindow::BuildBlockListRow(patchbay::BlockKind kind)
     {
-        auto const category = patchbay::CategoryOf(kind);
         auto const name = patchbay::BlockKindName(kind);
         auto const hint = patchbay::BlockKindHint(kind);
-        auto const badge = patchbay::BlockKindBadge(kind);
 
-        auto const& brushes = patchbay::ThemeBrushes::Current();
-
-        controls::Grid row{};
-        row.ColumnSpacing(10);
-        row.Padding(xaml::ThicknessHelper::FromLengths(0, 4, 0, 4));
-
-        for (auto const width : { xaml::GridLength{ 0, xaml::GridUnitType::Auto },
-                                  xaml::GridLength{ 1, xaml::GridUnitType::Star } })
-        {
-            controls::ColumnDefinition column{};
-            column.Width(width);
-            row.ColumnDefinitions().Append(column);
-        }
-
-        // The small icon: the same face and badge as a tile.
-        controls::Grid icon{};
-        icon.Width(32);
-        icon.Height(32);
-        icon.VerticalAlignment(xaml::VerticalAlignment::Top);
-
-        shapes::Rectangle face{};
-        face.RadiusX(5);
-        face.RadiusY(5);
-        face.StrokeThickness(1);
-        face.UseLayoutRounding(false);
-        face.Fill(brushes.Get(L"SubtleFillColorSecondaryBrush"));
-        face.Stroke(brushes.Get(L"ControlStrokeColorDefaultBrush"));
-        icon.Children().Append(face);
-
-        controls::TextBlock badgeText{};
-        badgeText.Text(badge);
-        badgeText.FontSize(badge.size() >= 3 ? 10 : 12);
-        badgeText.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-        badgeText.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        badgeText.VerticalAlignment(xaml::VerticalAlignment::Center);
-        badgeText.Foreground(patchbay::PatchCanvas::CategoryBrush(category));
-        icon.Children().Append(badgeText);
-
-        controls::Grid::SetColumn(icon, 0);
-        row.Children().Append(icon);
-
-        controls::StackPanel words{};
-        words.Spacing(1);
-        words.VerticalAlignment(xaml::VerticalAlignment::Center);
-
-        controls::TextBlock title{};
-        title.Text(name);
-        title.FontSize(13);
-        title.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-        title.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-        words.Children().Append(title);
-
-        controls::TextBlock description{};
-        description.Text(hint);
-        description.FontSize(11);
-        description.TextWrapping(xaml::TextWrapping::WrapWholeWords);
-        description.Foreground(brushes.Get(L"TextFillColorSecondaryBrush"));
-        words.Children().Append(description);
-
-        controls::Grid::SetColumn(words, 1);
-        row.Children().Append(words);
+        auto row = ::midiapp::palette::MakeListRow(StepBadge(kind, true), name, hint, PaletteBrushes());
 
         row.Tag(winrt::box_value(winrt::hstring{ patchbay::BlockKindKey(kind) }));
         xaml::Automation::AutomationProperties::SetName(row, name);

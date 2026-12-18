@@ -490,6 +490,14 @@ namespace winrt::midiglass::implementation
                 winrt::get_self<MainWindow>(library)->ApplySettingChange(id);
             }
 
+            if (id == ids::AddPaneView)
+            {
+                for (auto const& editor : g_editorWindows)
+                {
+                    winrt::get_self<EditorWindow>(editor)->RefreshPaletteView();
+                }
+            }
+
             if (appearance)
             {
                 ApplyAppearanceToAllWindows();

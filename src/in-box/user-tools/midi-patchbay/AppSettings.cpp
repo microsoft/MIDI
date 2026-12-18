@@ -87,12 +87,7 @@ namespace midipatchbay
         m_activateSavedPatchesAtStartup = ReadDword(ValueActivateSavedPatches, 1) != 0;
         m_showAssistant = ReadDword(ValueShowAssistant, 1) != 0;
 
-        switch (ReadDword(ValueStepsView, static_cast<DWORD>(StepsView::LargeIcons)))
-        {
-        case static_cast<DWORD>(StepsView::SmallIcons): m_stepsView = StepsView::SmallIcons; break;
-        case static_cast<DWORD>(StepsView::List): m_stepsView = StepsView::List; break;
-        default: m_stepsView = StepsView::LargeIcons; break;
-        }
+        m_stepsView = ::midiapp::palette::ViewFromNumber(ReadDword(ValueStepsView, static_cast<DWORD>(::midiapp::palette::DefaultView)));
         m_showAllFonts = ReadDword(ValueShowAllFonts, 0) != 0;
         m_libraryShowsList = ReadDword(ValueLibraryShowsList, 0) != 0;
 

@@ -117,6 +117,8 @@ If no devices show up under **Send to**, plug one in, or make a loopback with [W
 
 The **Add** pane groups the controls by what they do.
 
+To change how the pane shows them, open **Settings**, then **Appearance** > **Window**, and pick **Add pane**: **Large icons**, **Small icons** or **List**. The list shows what each control does beside its name, which helps while you're learning them. The tiles keep their size when you make the pane wider, and more fit on each row.
+
 | Group | Controls |
 | --- | --- |
 | Buttons | Button, Toggle, Pad, Page tab, Switch |

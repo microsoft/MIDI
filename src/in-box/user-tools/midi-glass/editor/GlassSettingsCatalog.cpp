@@ -9,6 +9,7 @@
 
 #include "GlassAutomation.h"
 #include "GlassCommands.h"
+#include "PaletteView.h"
 
 #include <array>
 #include <utility>
@@ -274,6 +275,25 @@ namespace midiglass::settings
             };
             backdrop.defaultValue = Value(BackdropWords[0]);
             catalog.AddSetting(std::move(backdrop));
+        }
+
+        {
+            auto const& words = ::midiapp::palette::ViewWords;
+
+            settingskit::Setting view{};
+            view.id = settingsids::AddPaneView;
+            view.tab = settingsids::WindowTab;
+            view.label = text(L"SettingAddPaneView");
+            view.description = text(L"SettingAddPaneViewHint");
+            view.kind = Kind::Choice;
+            view.choices = {
+                MakeChoice(text, words[0], L"SettingAddPaneViewSmallIcons"),
+                MakeChoice(text, words[1], L"SettingAddPaneViewLargeIcons"),
+                MakeChoice(text, words[2], L"SettingAddPaneViewList"),
+            };
+            // AppSettings' default.
+            view.defaultValue = Value(std::wstring{ ::midiapp::palette::ViewWord(::midiapp::palette::DefaultView) });
+            catalog.AddSetting(std::move(view));
         }
 
         AddSwitch(catalog, text, { settingsids::UseCustomColor, settingsids::WindowTab, L"AppearanceCustomColor", L"SettingCustomColorHint", false });

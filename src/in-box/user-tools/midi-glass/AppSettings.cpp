@@ -20,6 +20,7 @@ namespace midiglass
         constexpr wchar_t ValueLibraryShowsList[] = L"LibraryShowsList";
         constexpr wchar_t ValueKeepAwake[] = L"KeepAwakeWhileRunning";
         constexpr wchar_t ValueShowAllFonts[] = L"ShowAllFonts";
+        constexpr wchar_t ValueAddPaneView[] = L"AddPaneView";
         constexpr wchar_t ValueShowAssistant[] = L"ShowAssistant";
         constexpr wchar_t ValueRecentLayouts[] = L"RecentLayouts";
         constexpr wchar_t ValueFavoriteLayouts[] = L"FavoriteLayouts";
@@ -79,6 +80,7 @@ namespace midiglass
         m_libraryShowsList = ReadDword(ValueLibraryShowsList, 0) != 0;
         m_keepAwakeWhileRunning = ReadDword(ValueKeepAwake, 0) != 0;
         m_showAllFonts = ReadDword(ValueShowAllFonts, 0) != 0;
+        m_addPaneView = ::midiapp::palette::ViewFromNumber(ReadDword(ValueAddPaneView, static_cast<DWORD>(::midiapp::palette::DefaultView)));
         m_showAssistant = ReadDword(ValueShowAssistant, 1) != 0;
 
         m_editorPlacement.X = static_cast<int32_t>(ReadDword(ValueEditorX, 0));
@@ -163,6 +165,14 @@ namespace midiglass
         m_showAllFonts = value;
 
         WriteDword(ValueShowAllFonts, value ? 1u : 0u);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::AddPaneView(::midiapp::palette::PaletteView value) noexcept
+    {
+        m_addPaneView = value;
+
+        WriteDword(ValueAddPaneView, static_cast<DWORD>(value));
     }
 
     _Use_decl_annotations_

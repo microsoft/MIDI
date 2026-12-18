@@ -539,6 +539,16 @@ namespace midiglass
             []() { return AppSettings::Current().ShowAllFonts(); },
             [](bool value) { AppSettings::Current().ShowAllFonts(value); });
 
+        m_store.Bind(ids::AddPaneView, settingskit::Binding{
+            []() { return commandkit::Value(std::wstring{ ::midiapp::palette::ViewWord(AppSettings::Current().AddPaneView()) }); },
+            [](commandkit::Value const& value)
+            {
+                if (auto const view = ::midiapp::palette::ViewFromWord(value.AsText()))
+                {
+                    AppSettings::Current().AddPaneView(*view);
+                }
+            } });
+
         bindSwitch(ids::ShowAssistant,
             []() { return AppSettings::Current().ShowAssistant(); },
             [](bool value) { AppSettings::Current().ShowAssistant(value); });
