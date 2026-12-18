@@ -11,6 +11,7 @@
 #include "RoundedShape.h"
 #include "ThemeBrushes.h"
 #include "WrapPanel.h"
+#include "HelpText.h"
 
 // The pieces the step dialogs are built from, so every dialog looks the same. None of them is
 // noexcept: a failure goes to the try block of whatever is building the dialog.
@@ -28,17 +29,10 @@ namespace midipatchbay::parts
         return block;
     }
 
-    // Small print that explains a setting.
+    // Text that explains a setting, in the app's help-text size and color.
     inline controls::TextBlock Hint(_In_ winrt::hstring const& text)
     {
-        controls::TextBlock block{};
-
-        block.Text(text);
-        block.FontSize(11);
-        block.TextWrapping(xaml::TextWrapping::Wrap);
-        block.Foreground(ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
-
-        return block;
+        return ::midiapp::MakeHelpText(text, ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
     }
 
     // Small print right under a heading, pulled up close to it.
