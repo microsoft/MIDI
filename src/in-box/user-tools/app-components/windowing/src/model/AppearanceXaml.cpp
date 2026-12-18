@@ -47,33 +47,17 @@ namespace docking
         // A field's label never gets smaller than this, however small the pane text is.
         constexpr double MinimumFieldHeaderSize{ 9 };
 
-        // The menu and field styles read only keys this same dictionary defines. A field's label is
-        // one size under the pane text; its color comes from the header brushes DockAppearance points
-        // at the secondary text color. Slider isn't here: an app can give a slider a header that
-        // isn't text, which a text template would show as a type name. AutoSuggestBox has no HeaderTemplate,
-        // and a setter for a property a type doesn't have stops the whole dictionary loading.
+        // The menu styles read only keys this same dictionary defines. AppFieldHeaderTemplate draws a
+        // field's label one size under the pane text, for a field that asks for it by name; the label's
+        // color comes from the header brushes DockAppearance points at the secondary text color.
+        //
+        // It isn't set on every field with an implicit style: a control shows its header area whenever
+        // it has a HeaderTemplate, even with no header, so every unlabeled text box, list and number
+        // box would grow an empty row on top, and a fixed-height one is squashed to a line.
         constexpr wchar_t MenuStyles[] = LR"(
     <DataTemplate x:Key="AppFieldHeaderTemplate">
         <TextBlock Text="{Binding}" FontSize="{ThemeResource AppFieldHeaderFontSize}" TextWrapping="Wrap" />
     </DataTemplate>
-    <Style TargetType="TextBox">
-        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
-    </Style>
-    <Style TargetType="PasswordBox">
-        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
-    </Style>
-    <Style TargetType="ComboBox">
-        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
-    </Style>
-    <Style TargetType="ToggleSwitch">
-        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
-    </Style>
-    <Style TargetType="NumberBox">
-        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
-    </Style>
-    <Style TargetType="RadioButtons">
-        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
-    </Style>
     <Style TargetType="MenuFlyoutItem">
         <Setter Property="FontSize" Value="{ThemeResource AppMenuFontSize}" />
         <Setter Property="FontFamily" Value="{ThemeResource AppMenuFontFamily}" />
