@@ -32,7 +32,7 @@ A rule can only do what the layout already holds. It can press a button you buil
 
 ## Set it up
 
-1. **Add the controller to the layout.** Open the layout in the editor, open **Layout…**, then **Pages and devices…**, and select **Outputs**. Add your foot controller, even though the layout won't send it anything. Rules only hear devices in this list.
+1. **Add the controller to the layout.** Open the layout in the editor, select **Devices** > **Devices**. Add your foot controller, even though the layout won't send it anything. Rules only hear devices in this list.
 2. **Set up the controller.** Program each switch to send a program change, a control change, or a note. Most foot controllers can. A control change that sends 127 when you step on the switch and 0 when you let go works well.
 3. **Add a rule.** Select **MIDI remote control** in the list on the left, then **Add a rule**.
 4. **Learn the message.** Select **Learn** on the rule, then step on the switch. The rule fills in the device, the kind of message, the channel, and the number.

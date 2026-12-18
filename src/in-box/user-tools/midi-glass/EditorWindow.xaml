@@ -624,45 +624,6 @@
                                     <TextBlock x:Name="SyncToDeviceLabel" x:Uid="EditorSyncToDeviceLabel" Text="Sync to device…" />
                                 </StackPanel>
                             </Button>
-                            <Button x:Name="LayoutSettingsButton"
-                                    x:Uid="EditorLayoutSettingsButton"
-                                    Style="{StaticResource EditorSmallButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xE713;" FontSize="13" />
-                                    <TextBlock x:Uid="EditorLayoutSettingsLabel" Text="Layout…" />
-                                </StackPanel>
-                                <Button.Flyout>
-                                    <MenuFlyout>
-                                        <MenuFlyoutItem x:Uid="LayoutMenuTheme" Text="Theme and colors…" Tag="appearance" Click="OnLayoutSettingsClick">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE790;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem x:Uid="LayoutMenuPagesDevices" Text="Pages and devices…" Tag="pages" Click="OnLayoutSettingsClick">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE964;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem x:Uid="LayoutMenuPageSize" Text="Page size…" Click="OnPageSizeClick">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE740;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem x:Uid="LayoutMenuBackground" Text="Background image…" Click="OnBackgroundClick">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xEB9F;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem x:Uid="LayoutMenuRename" Text="Rename layout…" Click="OnRenameLayoutClick">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8AC;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem x:Uid="LayoutMenuAbout" Text="Layout details…" Tag="name" Click="OnLayoutSettingsClick">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem x:Uid="LayoutMenuKeyboardOrder" Text="Tab order…" Click="OnSortKeyboardOrderClick">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8FD;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem x:Uid="LayoutMenuRun" Text="Save and run" Click="OnRunClick">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE768;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -1176,6 +1137,7 @@
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
                                TextAlignment="Center"
+                                       FontSize="12"
                                TextWrapping="Wrap"
                                Margin="16,0,16,0"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}" />

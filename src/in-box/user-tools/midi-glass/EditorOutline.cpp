@@ -665,6 +665,13 @@ namespace winrt::midiglass::implementation
         }
     }
 
+    namespace
+    {
+        constexpr double PaletteTileWidth{ 64 };
+        constexpr double PaletteTileHeight{ 52 };
+        constexpr double PaletteTileGap{ 3 };
+    }
+
     void EditorWindow::BuildPalette()
     {
         try
@@ -688,18 +695,15 @@ namespace winrt::midiglass::implementation
             for (auto const& group : glass::PaletteGroups())
             {
                 // Built before the heading, because a group whose every tile was filtered out by
-                // the search box must not leave its heading behind.
-                controls::Grid grid{};
+                // the search box must not leave its heading behind. Tiles keep one size and wrap
+                // to the width of the pane, so a wider or floated pane shows more per row instead
+                // of stretching each tile.
+                controls::VariableSizedWrapGrid grid{};
 
-                grid.ColumnSpacing(3);
-                grid.RowSpacing(3);
-
-                for (int32_t column = 0; column < 3; ++column)
-                {
-                    controls::ColumnDefinition definition{};
-                    definition.Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
-                    grid.ColumnDefinitions().Append(definition);
-                }
+                grid.Orientation(controls::Orientation::Horizontal);
+                grid.ItemWidth(PaletteTileWidth + PaletteTileGap);
+                grid.ItemHeight(PaletteTileHeight + PaletteTileGap);
+                grid.HorizontalAlignment(xaml::HorizontalAlignment::Left);
 
                 int32_t index{ 0 };
 
@@ -717,25 +721,17 @@ namespace winrt::midiglass::implementation
                         continue;
                     }
 
-                    auto const row = index / 3;
-                    auto const column = index % 3;
-
-                    while (static_cast<int32_t>(grid.RowDefinitions().Size()) <= row)
-                    {
-                        controls::RowDefinition definition{};
-                        definition.Height(xaml::GridLengthHelper::FromValueAndType(0, xaml::GridUnitType::Auto));
-                        grid.RowDefinitions().Append(definition);
-                    }
-
                     controls::Primitives::ToggleButton tile{};
 
-                    tile.Height(52);
+                    tile.Width(PaletteTileWidth);
+                    tile.Height(PaletteTileHeight);
                     tile.Padding({ 1, 0, 1, 0 });
                     tile.MinWidth(0);
                     tile.CornerRadius({ 5, 5, 5, 5 });
                     tile.BorderThickness({ 0, 0, 0, 0 });
                     tile.Background(media::SolidColorBrush{ winrt::Windows::UI::Colors::Transparent() });
-                    tile.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+                    tile.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+                    tile.VerticalAlignment(xaml::VerticalAlignment::Top);
                     tile.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
                     tile.VerticalContentAlignment(xaml::VerticalAlignment::Stretch);
                     tile.IsEnabled(!entry.IsComing);
@@ -896,9 +892,6 @@ namespace winrt::midiglass::implementation
 
                         m_paletteTiles.push_back({ tile, kind });
                     }
-
-                    controls::Grid::SetRow(tile, row);
-                    controls::Grid::SetColumn(tile, column);
 
                     grid.Children().Append(tile);
 

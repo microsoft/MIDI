@@ -16,6 +16,8 @@
 #include "AppSettings.h"
 #include "DockManager.h"
 #include "GlassDocking.h"
+#include "HelpText.h"
+#include "ThemeBrushes.h"
 #include "StringResources.h"
 
 namespace glassapp = ::midiglass;
@@ -70,10 +72,7 @@ namespace winrt::midiglass::implementation
             panel.RowDefinitions().Append(row);
         }
 
-        controls::TextBlock help{};
-        help.TextWrapping(xaml::TextWrapping::Wrap);
-        help.Text(resources::GetString(L"ScriptInstructions"));
-        panel.Children().Append(help);
+        panel.Children().Append(::midiapp::MakeHelpText(resources::GetString(L"ScriptInstructions"), ::midiapp::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush")));
 
         controls::TextBox source{};
         source.Header(box_value(resources::GetString(L"ScriptSource")));

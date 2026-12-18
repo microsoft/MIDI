@@ -76,8 +76,6 @@ namespace winrt::midiglass::implementation
         void OnArrangeClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnRepeatClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnPageSizeClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnBackgroundClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnRenameLayoutClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         // Where this designer was when it was last closed, nudged along by the cascade offset
         // so a second one does not land exactly on the first. Called before Activate.
@@ -143,7 +141,6 @@ namespace winrt::midiglass::implementation
         void OnKeyboardOrderRestartClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnKeyboardOrderCancelClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnSortKeyboardOrderClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnRunClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         // Sync to device (EditorSync.cpp)
         void OnSyncToDeviceLoaded(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);

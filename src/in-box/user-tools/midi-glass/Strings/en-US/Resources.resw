@@ -746,24 +746,6 @@
   <data name="TryNoDevices" xml:space="preserve">
     <value>Trying · this layout does not send to any device yet</value>
   </data>
-  <data name="EditorLayoutSettingsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Layout settings</value>
-  </data>
-  <data name="EditorLayoutSettingsLabel.Text" xml:space="preserve">
-    <value>Layout…</value>
-  </data>
-  <data name="LayoutMenuPageSize.Text" xml:space="preserve">
-    <value>Page size…</value>
-  </data>
-  <data name="LayoutMenuRename.Text" xml:space="preserve">
-    <value>Rename layout…</value>
-  </data>
-  <data name="LayoutMenuKeyboardOrder.Text" xml:space="preserve">
-    <value>Tab order…</value>
-  </data>
-  <data name="LayoutMenuRun.Text" xml:space="preserve">
-    <value>Save and run</value>
-  </data>
   <data name="SavedChipSaved" xml:space="preserve">
     <value>Saved</value>
   </data>
@@ -3814,9 +3796,6 @@
   <data name="DialogSave" xml:space="preserve">
     <value>Save</value>
   </data>
-  <data name="LayoutMenuBackground.Text" xml:space="preserve">
-    <value>Background image…</value>
-  </data>
   <data name="BackgroundDialogTitle" xml:space="preserve">
     <value>Background image</value>
   </data>
@@ -3855,9 +3834,6 @@
   </data>
   <data name="BackgroundWillCopyFormat" xml:space="preserve">
     <value>This file will be copied to {0}, so that the layout and the file travel together.</value>
-  </data>
-  <data name="LayoutMenuPagesDevices.Text" xml:space="preserve">
-    <value>Pages and devices…</value>
   </data>
   <data name="LayoutSettingsBack.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Back to editor</value>
@@ -4627,9 +4603,6 @@
   </data>
   <data name="ImportThemeLabel.Text" xml:space="preserve">
     <value>Import theme…</value>
-  </data>
-  <data name="LayoutMenuTheme.Text" xml:space="preserve">
-    <value>Theme and colors…</value>
   </data>
 
   <!-- slot rows -->
@@ -6294,9 +6267,6 @@
     <value>Make a copy</value>
   </data>
   <!-- Seeing and changing who made a layout or theme: the editor's About page, the theme in use, Save as theme -->
-  <data name="LayoutMenuAbout.Text" xml:space="preserve">
-    <value>Layout details…</value>
-  </data>
   <data name="SettingsAboutCaption" xml:space="preserve">
     <value>Anyone you share this layout with can see this. Unless it comes from a signed pack, they see the name marked (unverified).</value>
   </data>
@@ -7087,13 +7057,13 @@
     <value>Saves the layout and opens it in a window you can play.</value>
   </data>
   <data name="CommandNameSyncToDevice" xml:space="preserve">
-    <value>Sync to device</value>
+    <value>Sync to device…</value>
   </data>
   <data name="CommandDescriptionSyncToDevice" xml:space="preserve">
     <value>Sends the layout to another PC running Windows MIDI Glass.</value>
   </data>
   <data name="CommandNameRenameLayout" xml:space="preserve">
-    <value>Rename layout</value>
+    <value>Rename layout…</value>
   </data>
   <data name="CommandDescriptionRenameLayout" xml:space="preserve">
     <value>Changes the layout's name and description.</value>
@@ -7255,7 +7225,7 @@
     <value>Stops the selected controls from being moved or resized by mistake.</value>
   </data>
   <data name="CommandNameRepeat" xml:space="preserve">
-    <value>Repeat</value>
+    <value>Repeat…</value>
   </data>
   <data name="CommandDescriptionRepeat" xml:space="preserve">
     <value>Makes rows and columns of copies of the selected controls.</value>
@@ -7285,13 +7255,13 @@
     <value>Adds a new page to the layout.</value>
   </data>
   <data name="CommandNamePageSize" xml:space="preserve">
-    <value>Page size</value>
+    <value>Page size…</value>
   </data>
   <data name="CommandDescriptionPageSize" xml:space="preserve">
     <value>Changes the size and shape of the pages.</value>
   </data>
   <data name="CommandNameBackground" xml:space="preserve">
-    <value>Background</value>
+    <value>Background…</value>
   </data>
   <data name="CommandDescriptionBackground" xml:space="preserve">
     <value>Picks a color or picture for behind the controls.</value>

@@ -15,6 +15,8 @@
 
 #include "AppSettings.h"
 #include "DockManager.h"
+#include "HelpText.h"
+#include "ThemeBrushes.h"
 #include "StringResources.h"
 
 namespace patchbay = ::midipatchbay;
@@ -95,10 +97,7 @@ namespace winrt::midipatchbay::implementation
             panel.RowDefinitions().Append(row);
         }
 
-        controls::TextBlock help{};
-        help.TextWrapping(xaml::TextWrapping::Wrap);
-        help.Text(resources::GetString(L"ScriptInstructions"));
-        panel.Children().Append(help);
+        panel.Children().Append(::midiapp::MakeHelpText(resources::GetString(L"ScriptInstructions"), patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush")));
 
         controls::TextBox source{};
         source.Header(box_value(resources::GetString(L"ScriptSource")));

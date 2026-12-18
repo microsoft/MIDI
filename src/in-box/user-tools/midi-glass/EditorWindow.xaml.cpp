@@ -701,24 +701,6 @@ namespace winrt::midiglass::implementation
         RunCommand(L"layout.pageSize", commandkit::Source::Button);
     }
 
-    _Use_decl_annotations_
-    void EditorWindow::OnRenameLayoutClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        RunCommand(L"file.renameLayout", commandkit::Source::Button);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnRunClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        RunCommand(L"file.saveAndRun", commandkit::Source::Button);
-    }
-
     void EditorWindow::SaveAndRun()
     {
         try

@@ -786,6 +786,7 @@
                            x:Uid="SavePatchIntroText"
                            Text="Patches are files in Documents › MIDI Patches. You can copy one to another PC, but the endpoints have to be matched there."
                            TextWrapping="Wrap"
+                           FontSize="12"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBox x:Name="SavePatchNameBox"
                          x:Uid="SavePatchNameBox"
@@ -842,6 +843,7 @@
                 <TextBlock x:Uid="CreateLoopbackIntroText"
                            Text="A loopback is what a DAW or another app connects to. Windows MIDI Patchbay can only route a message source to a message destination, so a loopback is how you get messages into software that is not on this canvas."
                            TextWrapping="Wrap"
+                           FontSize="12"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <RadioButton x:Name="LoopbackBasicRadio"
                              x:Uid="LoopbackBasicRadio"

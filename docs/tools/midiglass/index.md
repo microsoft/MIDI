@@ -51,7 +51,7 @@ To play an app on the same PC, such as a DAW, pick **Default App Loopback (A)** 
 3. **The inspector** changes the selected control. **Look** sets its color, style, size and label. **Sends** sets what it sends. **Listens** sets what it does when a device sends something back. **Behavior** sets how it moves and where it starts.
 4. **Edit and Try.** **Try** plays the page for real without leaving the editor. Ctrl+Enter switches between the two.
 5. **The toolbar** at the top of the page has **Snap** and the grid size, the align and arrange buttons, **Repeat**, **Group** and **Lock**.
-6. **The menus** are in the title bar, with **Undo** and **Redo** next to them. **Layout** has the settings for the whole layout: its theme and colors, its pages, the page size, a background picture or video, and its keyboard order. **File** has **Save and run**, **Sync to device** and **Rename**. **Devices** picks the devices the layout works with.
+6. **The menus** are in the title bar, with **Undo** and **Redo** next to them. **Layout** has the settings for the whole layout: its theme and colors, its pages, the page size, a background picture or video, and its keyboard order. **File** has **Save and run**, **Sync to device…** and **Rename layout…**. **Devices** picks the devices the layout works with.
 7. **Under the page** are the page tabs. **+ Page** adds a page. **Sending** lists each message the layout sends while you try it.
 
 ### Moving the panes
@@ -70,10 +70,10 @@ The menu bar at the top of the editor has every command, and each menu item show
 
 | Menu | What's in it |
 | --- | --- |
-| **File** | **Save**, **Save and run**, **Sync to device**, **Rename layout**, **Layout details** and **Close window** |
+| **File** | **Save**, **Save and run**, **Sync to device…**, **Rename layout…**, **Layout details** and **Close window** |
 | **Edit** | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Rename** and **Select all** |
-| **Arrange** | Lining up and spacing out the selected controls, the drawing order, **Group**, **Ungroup**, **Lock**, **Repeat** and **Snap to grid** |
-| **Layout** | **Theme**, **Pages**, **Add page**, **Page size**, **Background**, **Behavior**, **Tab order**, **Accessibility check**, and zooming the page |
+| **Arrange** | Lining up and spacing out the selected controls, the drawing order, **Group**, **Ungroup**, **Lock**, **Repeat…** and **Snap to grid** |
+| **Layout** | **Theme**, **Pages**, **Add page**, **Page size…**, **Background…**, **Behavior**, **Tab order**, **Accessibility check**, and zooming the page |
 | **Devices** | **Devices**, which picks the MIDI devices the layout sends to, and **MIDI remote control** |
 | **Tools** | **Try**, **Run script…** and **Stop script** |
 | **Window** | **Command palette**, showing or hiding **Add**, **Outline**, **Inspector** and **Sending**, **Library**, moving between panes, **Reset pane layout** and **Reset window positions and sizes** |
@@ -248,7 +248,7 @@ A fader that follows the DAW can be a long way from your finger when you touch i
 
 ## Running a layout from a foot controller
 
-A foot controller, or any other MIDI device, can run a layout while it plays. Open **Layout…**, then **Pages and devices…**, and select **MIDI remote control**. Each rule says which message to listen for and what to do when it arrives: go to a page, press a control, set its value, turn it on or off, show or hide it, change pad grids, set the key or the scale, run a sequence, or panic. Press **Learn** on a rule and tap the switch on your controller to fill in the message. A rule's card lights up when its message arrives.
+A foot controller, or any other MIDI device, can run a layout while it plays. Select **Devices** > **MIDI remote control**. Each rule says which message to listen for and what to do when it arrives: go to a page, press a control, set its value, turn it on or off, show or hide it, change pad grids, set the key or the scale, run a sequence, or panic. Press **Learn** on a rule and tap the switch on your controller to fill in the message. A rule's card lights up when its message arrives.
 
 On a control's **Behavior** tab, **Start turned off** and **Start hidden** decide how it starts, so a rule can bring it in later. Stack two pad grids in one group and use **Show only this one of its group** to swap them in one spot. A page's **…** menu has **When this page opens**, to run a sequence each time you go to the page. Rules only work while the layout runs, or in Try mode. See [Run Windows MIDI Glass from a foot controller]({{ site.baseurl }}/kb/midi-glass-remote-control/).
 
@@ -262,13 +262,13 @@ The **Sending** list under the page shows each message as it goes out. **Selecte
 
 A layout can have as many pages as you like. The tabs under the page switch between them in the editor, and **+ Page** adds one. To let people change pages while the layout runs, put a **Page tab** control on each page.
 
-Open **Layout…**, then **Pages and devices…**, to rename pages and change their order. To make a band, open a page's **…** menu there and select **Always on screen**. A band is a page whose controls show on top of every other page while the layout runs, such as a transport row, a panic button or your page tabs, so you only build it once. You don't switch to a band the way you switch pages, so leave room for its controls on your other pages. In the editor, you edit a band like any other page.
+Select **Layout** > **Pages** to rename pages and change their order. To make a band, open a page's **…** menu there and select **Always on screen**. A band is a page whose controls show on top of every other page while the layout runs, such as a transport row, a panic button or your page tabs, so you only build it once. You don't switch to a band the way you switch pages, so leave room for its controls on your other pages. In the editor, you edit a band like any other page.
 
-**Layout…**, then **Page size…**, sets how big the page is, in pixels. Pick a size close to the screen the layout will run on.
+**Layout** > **Page size…** sets how big the page is, in pixels. Pick a size close to the screen the layout will run on.
 
 ## Tempo
 
-LFO and Steps controls run at the layout's tempo. To set it, open **Layout…**, then **Pages and devices…**, and select **Behavior**. A **Beat clock** keeps its own tempo.
+LFO and Steps controls run at the layout's tempo. To set it, select **Layout** > **Behavior**. A **Beat clock** keeps its own tempo.
 
 To follow another device instead, such as your DAW, set **Tempo source** to **External MIDI clock** and pick the device under **Clock source**. The LFOs and Steps controls then follow the speed of the clock it sends. Until the clock arrives they use the tempo you typed, and if the clock stops they keep the last tempo they had. They follow only the clock's speed. They don't start or stop when the clock does, and they don't line up with its beat.
 
@@ -296,17 +296,17 @@ If a layout runs for a long time while nobody touches the PC, such as one that o
 
 A layout keeps its own list of devices. Each one has a name, and the controls send to that name rather than straight to the hardware. So if you move to a different MIDI interface, you only change the device in one place, and every control follows.
 
-Open **Layout…**, then **Pages and devices…**, and select **Outputs** to see the list. You can add a device, change which hardware one points to, and set how Windows MIDI Glass talks to it.
+Select **Devices** > **Devices** to see the list. You can add a device, change which hardware one points to, and set how Windows MIDI Glass talks to it.
 
 A device that isn't connected is normal, not an error. The library card says how many are missing, and the layout sends to the rest. The status bar in the library says whether the MIDI service is running. If it isn't, nothing can be sent.
 
 ## Themes, colors and backgrounds
 
-A **theme** sets how the whole layout looks: the page behind the controls, how each kind of control is drawn, and six colors. Open **Layout…**, then **Theme and colors…**, to pick one. Changing the theme changes every control at once, and you can change it as often as you like.
+A **theme** sets how the whole layout looks: the page behind the controls, how each kind of control is drawn, and six colors. Select **Layout** > **Theme** to pick one. Changing the theme changes every control at once, and you can change it as often as you like.
 
 Each control uses one of the theme's six colors, chosen on its **Look** tab. A control remembers which of the six it uses, not the color itself. So when you change the theme, the colors change along with it and still mean the same thing.
 
-**Layout…**, then **Background image…**, puts a picture or a video behind the controls. You can set how it fits the page and how see-through it is.
+**Layout** > **Background…** puts a picture or a video behind the controls. You can set how it fits the page and how see-through it is.
 
 Above the gallery, the page says which theme the layout uses and who made it. Select **Theme details…** next to it to see everything the theme's file says.
 
@@ -328,7 +328,7 @@ To have an AI assistant build a layout for you, select **Ask an AI assistant…*
 
 ## Sharing layouts and themes
 
-To give a layout to someone else, or move it to another PC, select **Export pack…** on its card's **…** menu. In the editor, open **Layout…**, then **Pages and devices…**, and select **Export…**. Windows MIDI Glass makes a **pack**: one `.midilayoutpack` file that holds the layout, every picture and video it uses, and the theme it uses if that theme is one of yours. To share a theme on its own, right-click it in the theme gallery and select **Export pack…**. That makes a `.midithemepack` file.
+To give a layout to someone else, or move it to another PC, select **Export pack…** on its card's **…** menu. In the editor, select **Layout** > **Pages**, then **Export…** in the list on the left. Windows MIDI Glass makes a **pack**: one `.midilayoutpack` file that holds the layout, every picture and video it uses, and the theme it uses if that theme is one of yours. To share a theme on its own, right-click it in the theme gallery and select **Export pack…**. That makes a `.midithemepack` file.
 
 A pack lists every file inside it, with its size and a fingerprint called a SHA-256 hash. When someone imports the pack, Windows MIDI Glass checks every file against that list, so it can tell if anything was changed or added after the pack was made.
 
@@ -338,7 +338,7 @@ Each layout and theme can say who made it: a name, a company or group, a website
 
 To see what a layout says about who made it, select **Layout details…** on its card's **…** menu. For a theme, right-click it in the theme gallery and select **Theme details…**.
 
-- **To change who made a layout,** open it in the editor and select **Layout…**, then **Layout details…**. The page has the layout's name and description, the fields that say who made it, and when and with what it was made. Changes save as you type, like everything else in the editor. **Open in editor**, in the library's **Layout details…**, takes you to the same page.
+- **To change who made a layout,** open it in the editor and select **File** > **Layout details**. The page has the layout's name and description, the fields that say who made it, and when and with what it was made. Changes save as you type, like everything else in the editor. **Open in editor**, in the library's **Layout details…**, takes you to the same page.
 - **To say who made a new theme,** fill in **Author** when you select **Save as theme…**. A theme saved under a new name starts with your info.
 - **To change who made one of your own themes,** select **Theme details…**. You can't change a theme that comes with Windows MIDI Glass, one from a signed pack, or one a newer version made.
 - **If AI helped,** say so under **Source**, and pick how a person was involved under **Human oversight**. If an AI assistant made the layout for you, you can say you checked its work after you have.
@@ -430,9 +430,9 @@ A script stops after 10 seconds, or after 32 commands. To stop it sooner, select
 
 On a running layout, the Tab key moves from control to control, and a screen reader reads each control's name. The **keyboard order** decides the order Tab moves through the controls, and the order a screen reader reads them.
 
-To set it, open **Layout…**, then **Tab order…**, and click the controls in the order you want. **Keyboard order**, under the page, sets the order from where the controls are on the page. You can also move a control up or down in the **Outline**.
+To set it, select **Layout** > **Tab order**, and click the controls in the order you want. **Keyboard order**, under the page, sets the order from where the controls are on the page. You can also move a control up or down in the **Outline**.
 
-Open **Layout…**, then **Pages and devices…**, and select **Accessibility check** to see whether the colors are easy to tell apart and whether every control has a label a screen reader can say.
+Select **Layout** > **Accessibility check** to see whether the colors are easy to tell apart and whether every control has a label a screen reader can say.
 
 ## Learn more
 
