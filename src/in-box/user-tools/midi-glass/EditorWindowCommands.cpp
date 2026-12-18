@@ -311,7 +311,7 @@ namespace winrt::midiglass::implementation
 
             if (id == L"script.stop")
             {
-                return m_scriptRun != nullptr
+                return ScriptRunning()
                     ? std::wstring{}
                     : std::wstring{ resources::GetString(L"ScriptNotRunning") };
             }

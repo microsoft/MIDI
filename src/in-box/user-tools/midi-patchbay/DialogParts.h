@@ -32,7 +32,7 @@ namespace midipatchbay::parts
     // Text that explains a setting, in the app's help-text size and color.
     inline controls::TextBlock Hint(_In_ winrt::hstring const& text)
     {
-        return ::midiapp::MakeHelpText(text, ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
+        return ::midiapp::MakeHelpText(text, ::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush"));
     }
 
     // Small print right under a heading, pulled up close to it.
@@ -50,8 +50,8 @@ namespace midipatchbay::parts
     {
         return MakeRoundedPanel(
             6,
-            ThemeBrushes::Current().Get(L"CardBackgroundFillColorSecondaryBrush"),
-            ThemeBrushes::Current().Get(L"CardStrokeColorDefaultBrush"),
+            ::midiapp::ThemeBrushes::Current().TryGet(L"CardBackgroundFillColorSecondaryBrush"),
+            ::midiapp::ThemeBrushes::Current().TryGet(L"CardStrokeColorDefaultBrush"),
             xaml::ThicknessHelper::FromLengths(12, 10, 12, 12),
             content).Panel;
     }
@@ -109,8 +109,8 @@ namespace midipatchbay::parts
 
         auto const frame = MakeRoundedPanel(
             4,
-            ThemeBrushes::Current().Get(L"SolidBackgroundFillColorTertiaryBrush"),
-            ThemeBrushes::Current().Get(L"CardStrokeColorDefaultBrush"),
+            ::midiapp::ThemeBrushes::Current().TryGet(L"SolidBackgroundFillColorTertiaryBrush"),
+            ::midiapp::ThemeBrushes::Current().TryGet(L"CardStrokeColorDefaultBrush"),
             xaml::Thickness{},
             canvas).Panel;
 
@@ -159,7 +159,7 @@ namespace midipatchbay::parts
 
             reference.Points(referencePoints);
             reference.StrokeThickness(1.0);
-            reference.Stroke(ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
+            reference.Stroke(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorTertiaryBrush"));
             reference.StrokeDashArray([]()
                 {
                     media::DoubleCollection dashes{};
@@ -170,7 +170,7 @@ namespace midipatchbay::parts
 
             shaped.Points(shapedPoints);
             shaped.StrokeThickness(2.0);
-            shaped.Stroke(ThemeBrushes::Current().Get(L"AccentFillColorDefaultBrush"));
+            shaped.Stroke(::midiapp::ThemeBrushes::Current().TryGet(L"AccentFillColorDefaultBrush"));
 
             canvas.Children().Append(reference);
             canvas.Children().Append(shaped);

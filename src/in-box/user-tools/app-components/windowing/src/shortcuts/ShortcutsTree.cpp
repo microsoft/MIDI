@@ -27,7 +27,7 @@ namespace commandkit::ui
             NameField,
             LineField,
             KeysField,  // the keys as the row shows them, or empty
-            MarkField,  // MarkConflict, MarkChanged, or empty
+            MarkField,  // MarkConflict, MarkWindowsKey, MarkChanged, or empty
             SpokenField,
             CountField,
             IdField,
@@ -36,7 +36,35 @@ namespace commandkit::ui
 
         // What a row's mark is. Codes, not text: the row template has the words.
         constexpr wchar_t MarkConflict[] = L"conflict";
+        constexpr wchar_t MarkWindowsKey[] = L"windowsKey";
         constexpr wchar_t MarkChanged[] = L"changed";
+
+        wchar_t const* MarkCode(_In_ ShortcutMark mark)
+        {
+            switch (mark)
+            {
+            case ShortcutMark::Conflict: return MarkConflict;
+            case ShortcutMark::WindowsKey: return MarkWindowsKey;
+            case ShortcutMark::Changed: return MarkChanged;
+            default: return L"";
+            }
+        }
+
+        // A command's reasons as one line for screen readers, each said once.
+        std::wstring JoinedReasons(_In_ std::vector<commandkit::Conflict> const& conflicts, _In_ bool app)
+        {
+            std::wstring words;
+
+            for (auto const& c : conflicts)
+            {
+                if ((c.kind == commandkit::Conflict::Kind::App) == app && !c.reason.empty() && words.find(c.reason) == std::wstring::npos)
+                {
+                    words += (words.empty() ? L"" : L" ") + c.reason;
+                }
+            }
+
+            return words;
+        }
 
         // The converter's name in the app's resources, where the row template finds it.
         constexpr wchar_t ConverterKey[] = L"ShortcutsTreeField";
@@ -90,6 +118,7 @@ namespace commandkit::ui
                 if (what == L"hasKeys") return visible(keys);
                 if (what == L"noKeys") return visible(command && !keys);
                 if (what == L"isConflict") return visible(command && fields[MarkField] == MarkConflict);
+                if (what == L"isWindowsKey") return visible(command && fields[MarkField] == MarkWindowsKey);
                 if (what == L"isChanged") return visible(command && fields[MarkField] == MarkChanged);
                 if (what == L"weight") return winrt::box_value(group ? winrt::Microsoft::UI::Text::FontWeights::SemiBold() : winrt::Microsoft::UI::Text::FontWeights::Normal());
                 return winrt::box_value(L"");
@@ -102,9 +131,9 @@ namespace commandkit::ui
         };
 
         // The rows' columns: the name takes the rest, then the command line, the shortcut, and
-        // the mark (Conflict or Changed), narrower when the tree is narrow. The template is made
-        // for each set of widths: @LINE@, @KEYS@, and @MARK@ are replaced, and so are @NONE@,
-        // @CONFLICT@, and @CHANGED@ with the words.
+        // the mark (Conflict, Windows key, or Changed), narrower when the tree is narrow. The
+        // template is made for each set of widths: @LINE@, @KEYS@, and @MARK@ are replaced, and so
+        // are @NONE@, @CONFLICT@, @WINDOWSKEY@, and @CHANGED@ with the words.
         struct Columns
         {
             double line;
@@ -162,6 +191,9 @@ namespace commandkit::ui
                       Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
             <TextBlock Text="@CONFLICT@" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
         </StackPanel>
+        <TextBlock Grid.Column="3" Text="@WINDOWSKEY@" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                   Visibility="{Binding Content, Converter={StaticResource ShortcutsTreeField}, ConverterParameter=isWindowsKey}" />
         <TextBlock Grid.Column="3" Text="@CHANGED@" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"
                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                    Visibility="{Binding Content, Converter={StaticResource ShortcutsTreeField}, ConverterParameter=isChanged}" />
@@ -270,6 +302,7 @@ namespace commandkit::ui
             replace(L"@MARK@", std::to_wstring(static_cast<int>(columns.mark)));
             replace(L"@NONE@", XmlEscaped(text::Get(L"RowNone")));
             replace(L"@CONFLICT@", XmlEscaped(text::Get(L"RowConflict")));
+            replace(L"@WINDOWSKEY@", XmlEscaped(text::Get(L"RowWindowsKey")));
             replace(L"@CHANGED@", XmlEscaped(text::Get(L"RowChanged")));
             slot = xaml::Markup::XamlReader::Load(xamlText).as<xaml::DataTemplate>();
         }
@@ -600,17 +633,16 @@ namespace commandkit::ui
         }
 
         m_conflicted.clear();
-        std::map<std::wstring, std::wstring> conflictWords;
+        std::map<std::wstring, std::vector<commandkit::Conflict>> conflictsOf;
 
-        for (auto const& c : registry->FindConflicts())
+        for (auto& c : registry->FindConflicts())
         {
-            m_conflicted.insert(c.commandId);
-            auto& words = conflictWords[c.commandId];
-
-            if (!c.reason.empty() && words.find(c.reason) == std::wstring::npos)
+            if (c.kind == commandkit::Conflict::Kind::App)
             {
-                words += (words.empty() ? L"" : L" ") + c.reason;
+                m_conflicted.insert(c.commandId);
             }
+
+            conflictsOf[c.commandId].push_back(std::move(c));
         }
 
         if (m_conflictCount)
@@ -692,8 +724,12 @@ namespace commandkit::ui
 
         for (auto info : shown)
         {
+            static std::vector<commandkit::Conflict> const noConflicts;
             auto keys = registry->Effective(info->id);
-            std::wstring mark = m_conflicted.contains(info->id) ? MarkConflict : registry->IsOverridden(info->id) ? MarkChanged : L"";
+            auto found = conflictsOf.find(info->id);
+            auto const& conflicts = found != conflictsOf.end() ? found->second : noConflicts;
+            auto markKind = MarkFor(conflicts, registry->IsOverridden(info->id));
+            std::wstring mark = MarkCode(markKind);
             auto keysText = JoinedKeys(keys);
             std::vector<std::wstring> fields(FieldCount);
             fields[KindField] = L"c";
@@ -704,12 +740,22 @@ namespace commandkit::ui
             auto keysSpoken = keys.empty() ? text::Get(L"SpokenNoShortcut") : text::Format(L"SpokenShortcut", { keysText });
             std::wstring spoken = m_host.showLineNames ? text::Format(L"SpokenCommandWithLine", { info->name, info->lineName, keysSpoken }) : text::Format(L"SpokenCommand", { info->name, keysSpoken });
 
-            if (mark == MarkConflict)
+            if (markKind == ShortcutMark::Conflict)
             {
-                auto words = conflictWords.find(info->id);
-                spoken = text::Format(L"SpokenConflict", { spoken, words != conflictWords.end() && !words->second.empty() ? words->second : text::Get(L"SpokenConflictUnknown") });
+                auto words = JoinedReasons(conflicts, true);
+                spoken = text::Format(L"SpokenConflict", { spoken, !words.empty() ? words : text::Get(L"SpokenConflictUnknown") });
             }
-            else if (mark == MarkChanged)
+
+            if (markKind == ShortcutMark::Conflict || markKind == ShortcutMark::WindowsKey)
+            {
+                auto words = JoinedReasons(conflicts, false);
+
+                if (!words.empty())
+                {
+                    spoken = text::Format(L"SpokenWindowsKey", { spoken, words });
+                }
+            }
+            else if (markKind == ShortcutMark::Changed)
             {
                 spoken = text::Format(L"SpokenChanged", { spoken });
             }

@@ -1281,7 +1281,7 @@ namespace winrt::midipatchbay::implementation
                 m_controllerStatusText.Text(ControllerStatusText(blockId));
                 m_controllerStatusText.TextWrapping(xaml::TextWrapping::Wrap);
                 m_controllerStatusText.FontSize(12);
-                m_controllerStatusText.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
+                m_controllerStatusText.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush"));
 
                 host.Children().Append(m_controllerStatusText);
                 host.Children().Append(Hint(resources::GetString(readsDevice ? L"ControllerDeviceHint" : L"ControllerPlayerHint")));

@@ -81,6 +81,7 @@
   <data name="RowNone" xml:space="preserve"><value>None</value><comment>Shown in a row's Shortcut column when the command has no shortcut.</comment></data>
   <data name="RowConflict" xml:space="preserve"><value>Conflict</value><comment>Shown at the end of a row whose shortcut clashes with another command's.</comment></data>
   <data name="RowChanged" xml:space="preserve"><value>Changed</value><comment>Shown at the end of a row whose shortcuts were changed from their defaults.</comment></data>
+  <data name="RowWindowsKey" xml:space="preserve"><value>Windows key</value><comment>Shown at the end of a row whose shortcut is one Windows keeps for itself, or one every Windows app uses for a job such as pressing the focused button. A note, not an error. Keep it short: the column is narrow.</comment></data>
   <data name="CommandCountOne" xml:space="preserve"><value>1 command</value><comment>How many commands a group holds, when it's one.</comment></data>
   <data name="CommandCountMany" xml:space="preserve"><value>{0} commands</value><comment>How many commands a group holds. {0} is the number.</comment></data>
   <data name="KeysOr" xml:space="preserve"><value>{0} or {1}</value><comment>Two shortcuts of one command, like "Ctrl+S or F12". {0} is the shortcuts so far, {1} is the next one.</comment></data>
@@ -94,6 +95,7 @@
   <data name="SpokenConflict" xml:space="preserve"><value>{0}, conflict: {1}</value><comment>Read for a command row whose shortcut clashes. {0} is what's read for the row, {1} says why, in one or more sentences.</comment></data>
   <data name="SpokenConflictUnknown" xml:space="preserve"><value>another command uses the same keys.</value><comment>Why a shortcut clashes, when nothing more is known. Follows SpokenConflict's "conflict:".</comment></data>
   <data name="SpokenChanged" xml:space="preserve"><value>{0}, shortcut changed</value><comment>Read for a command row whose shortcuts were changed. {0} is what's read for the row.</comment></data>
+  <data name="SpokenWindowsKey" xml:space="preserve"><value>{0}, Windows key: {1}</value><comment>Read for a command row whose shortcut is one Windows keeps, or one every Windows app uses for a job. {0} is what's read for the row, {1} says why, in one or more sentences. "Windows key" matches RowWindowsKey.</comment></data>
 
   <!-- The picked command's details -->
   <data name="ShortcutsHeading" xml:space="preserve"><value>Shortcuts</value><comment>Heading over the picked command's shortcuts.</comment></data>

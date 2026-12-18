@@ -220,6 +220,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbayCommands.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbayDocking.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbaySettingsCatalog.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ToolSettingsCatalog.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbayAutomation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchbayMcpTools.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\EndpointMatch.cpp" />

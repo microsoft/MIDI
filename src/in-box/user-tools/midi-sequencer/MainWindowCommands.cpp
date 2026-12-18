@@ -170,7 +170,7 @@ namespace winrt::midisequencer::implementation
         case seq::ApplicationCommand::RunCommandScript:
             return seq::CommandEnablement{};
         case seq::ApplicationCommand::StopCommandScript:
-            return m_scriptRun ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ScriptNotRunning" };
+            return m_script && m_script->Running() ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ScriptNotRunning" };
         case seq::ApplicationCommand::Undo:
             return m_document.Journal.HistoryEnablement(true, pending());
         case seq::ApplicationCommand::Redo:
@@ -393,8 +393,8 @@ namespace winrt::midisequencer::implementation
                 ShowScriptEditor(std::move(request.Context), complete);
                 return;
             case seq::ApplicationCommand::StopCommandScript:
-                if (!m_scriptRun) { complete(seq::CommandNotAvailable(L"ScriptNotRunning")); return; }
-                m_scriptRun->Cancel();
+                if (!m_script || !m_script->Running()) { complete(seq::CommandNotAvailable(L"ScriptNotRunning")); return; }
+                m_script->Stop();
                 complete(seq::CommandDone());
                 return;
             case seq::ApplicationCommand::RecordPerformance:

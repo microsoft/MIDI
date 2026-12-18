@@ -163,8 +163,8 @@ namespace winrt::midipatchbay::implementation
             content.Children().Append(Hint(resources::GetString(L"LogicNamesHint")));
 
             auto weak = get_weak();
-            auto const caution = patchbay::ThemeBrushes::Current().Get(L"SystemFillColorCautionBrush");
-            auto const secondary = patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush");
+            auto const caution = ::midiapp::ThemeBrushes::Current().TryGet(L"SystemFillColorCautionBrush");
+            auto const secondary = ::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush");
 
             auto const addSteps = [&](controls::StackPanel const& body, winrt::hstring const& caption, std::vector<std::wstring> const& blockIds)
                 {

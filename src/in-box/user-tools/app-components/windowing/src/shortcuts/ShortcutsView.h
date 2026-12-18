@@ -157,6 +157,7 @@ namespace commandkit::ui
         void EndCapture(_In_ bool keep);
         void OnCapturedKey(_In_ commandkit::KeyChord chord);
         void UpdateCapture();
+        void ShowShortcutNotes();
         std::wstring RefusalText(_In_ ShortcutRefusal const& refusal, _In_ std::wstring const& keys) const;
         void NotifyShortcutsChanged();
 
@@ -168,7 +169,7 @@ namespace commandkit::ui
         size_t m_show = ShowAll;
         std::wstring m_search;
         std::wstring m_selected;
-        std::set<std::wstring> m_conflicted;
+        std::set<std::wstring> m_conflicted;  // commands that clash with another command; Windows key notes aren't in it
         int m_overridesListener = 0;
         int m_commandsListener = 0;
         bool m_queued = false;
@@ -196,5 +197,7 @@ namespace commandkit::ui
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_captureText{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::Border m_conflictBox{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_conflictText{ nullptr };
+        winrt::Microsoft::UI::Xaml::Controls::Border m_noteBox{ nullptr };  // why the picked command's keys are marked, when not capturing
+        winrt::Microsoft::UI::Xaml::Controls::TextBlock m_noteText{ nullptr };
     };
 }

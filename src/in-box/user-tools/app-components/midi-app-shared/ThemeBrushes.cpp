@@ -88,6 +88,21 @@ namespace midiapp
         return brush;
     }
 
+    _Use_decl_annotations_
+    wuxm::Brush ThemeBrushes::TryGet(std::wstring_view key) noexcept
+    {
+        try
+        {
+            return Get(std::wstring{ key }.c_str());
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+
+        return nullptr;
+    }
+
     void ThemeBrushes::Refresh() noexcept
     {
         for (auto const& [key, brush] : m_brushes)

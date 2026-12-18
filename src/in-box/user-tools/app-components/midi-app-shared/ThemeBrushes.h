@@ -35,6 +35,10 @@ namespace midiapp
         // The shared brush for a theme resource key.
         winrt::Microsoft::UI::Xaml::Media::Brush Get(_In_ wchar_t const* key);
 
+        // The same, for code that can't let an exception out: null, and logged, when neither a window
+        // nor the app's resources have the key.
+        winrt::Microsoft::UI::Xaml::Media::Brush TryGet(_In_ std::wstring_view key) noexcept;
+
         // Call from each window's ActualThemeChanged.
         void Refresh() noexcept;
 

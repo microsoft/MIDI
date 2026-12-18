@@ -60,6 +60,7 @@ namespace commandkit::ui::parts
         inline constexpr wchar_t Keyboard[] = L"\uE765";
         inline constexpr wchar_t Run[] = L"\uE768";
         inline constexpr wchar_t Warning[] = L"\uE7BA";
+        inline constexpr wchar_t Info[] = L"\uE946";
         inline constexpr wchar_t Add[] = L"\uE710";
         inline constexpr wchar_t Close[] = L"\uE711";
     }

@@ -745,7 +745,7 @@ namespace winrt::midipatchbay::implementation
                 m_learnStatusText.MaxWidth(520);
                 m_learnStatusText.TextWrapping(xaml::TextWrapping::Wrap);
                 m_learnStatusText.VerticalAlignment(xaml::VerticalAlignment::Center);
-                m_learnStatusText.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
+                m_learnStatusText.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorTertiaryBrush"));
                 m_learnStatusText.Text(resources::GetString(isNotes ? L"FilterLearnNotesHint" : L"FilterLearnControllersHint"));
 
                 learnRow.Children().Append(m_learnStatusText);
@@ -995,7 +995,7 @@ namespace winrt::midipatchbay::implementation
             // Picked keys in the accent color when they go through, and in the warning color
             // when they are kept out, so the keyboard reads the same way the filter works.
             auto const keepOut = values.Action == patchbay::FilterAction::KeepOut;
-            auto const picked = patchbay::ThemeBrushes::Current().Get(keepOut
+            auto const picked = ::midiapp::ThemeBrushes::Current().TryGet(keepOut
                 ? L"SystemFillColorCriticalBrush"
                 : L"AccentFillColorDefaultBrush");
 
@@ -1561,7 +1561,7 @@ namespace winrt::midipatchbay::implementation
                 controls::TextBlock description{};
                 description.FontSize(12);
                 description.TextWrapping(xaml::TextWrapping::Wrap);
-                description.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
+                description.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush"));
                 description.Text(describe(condition));
 
                 // After any change to this condition: the words underneath, and the summary.

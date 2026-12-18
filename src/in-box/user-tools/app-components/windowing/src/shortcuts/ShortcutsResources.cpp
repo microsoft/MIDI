@@ -125,6 +125,15 @@ namespace commandkit::ui::parts
         <Setter Property="Margin" Value="0,6,0,0" />
     </Style>
 
+    <Style x:Key="ShortcutsInfoNotice" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,6,8,6" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+
     <Style x:Key="ShortcutsDivider" TargetType="Border">
         <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1,0,0,0" />

@@ -211,7 +211,7 @@ namespace midipatchbay
         {
             try
             {
-                if (auto const brush = ThemeBrushes::Current().Get(L"TextFillColorPrimaryBrush").try_as<media::SolidColorBrush>())
+                if (auto const brush = ::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorPrimaryBrush").try_as<media::SolidColorBrush>())
                 {
                     auto const color = brush.Color();
 
@@ -616,7 +616,7 @@ namespace midipatchbay
     _Use_decl_annotations_
     media::Brush PatchCanvas::ThemeBrush(std::wstring_view key, winrt::Windows::UI::Color fallback) noexcept
     {
-        if (auto brush = ThemeBrushes::Current().Get(key))
+        if (auto brush = ::midiapp::ThemeBrushes::Current().TryGet(key))
         {
             return brush;
         }

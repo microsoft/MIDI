@@ -580,6 +580,10 @@
     <ClCompile Include="editor\GlassSettingsCatalog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ToolSettingsWindow.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ToolSettingsCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="editor\GlassAutomation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

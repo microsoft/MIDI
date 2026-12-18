@@ -44,7 +44,7 @@ namespace winrt::midipatchbay::implementation
 
         media::Brush Brush(_In_ std::wstring_view key) noexcept
         {
-            return patchbay::ThemeBrushes::Current().Get(key);
+            return ::midiapp::ThemeBrushes::Current().TryGet(key);
         }
     }
 
@@ -176,7 +176,7 @@ namespace winrt::midipatchbay::implementation
 
             // Before anything builds a visual in code, because that is where its brushes come
             // from. Every editor uses these too: this window lives as long as the app.
-            patchbay::ThemeBrushes::Current().Initialize(ThemeBrushSource());
+            ::midiapp::ThemeBrushes::Current().AddSource(ThemeBrushSource());
 
             InitializeWindowChrome();
             ApplyAssistantVisibility();
@@ -190,6 +190,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        ::midiapp::ThemeBrushes::Current().Refresh();
                         midiapp::ColorDialogs(strong->RootGrid());
                         strong->RebuildTiles();
                         strong->UpdateServiceChip();
@@ -333,6 +334,7 @@ namespace winrt::midipatchbay::implementation
                     }
 
                     strong->m_closing = true;
+                    ::midiapp::ThemeBrushes::Current().RemoveSource(strong->ThemeBrushSource());
 
                     if (strong->m_refreshTimer != nullptr)
                     {

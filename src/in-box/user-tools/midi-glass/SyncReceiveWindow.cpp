@@ -25,6 +25,7 @@
 #include "SyncMemory.h"
 #include "SyncProtocol.h"
 #include "ThemeStore.h"
+#include "DialogPlacement.h"
 
 #include <wil/cppwinrt_helpers.h>
 
@@ -603,7 +604,7 @@ namespace midiglass::devicesync
                 }
 
                 m_pairingDialog = controls::ContentDialog{};
-                m_pairingDialog.XamlRoot(m_window.Content().XamlRoot());
+                ::midiapp::PlaceDialog(m_pairingDialog, m_window.Content().XamlRoot());
                 m_pairingDialog.Title(box_value(resources::GetString(L"ReceivePairTitle")));
 
                 controls::StackPanel panel{};

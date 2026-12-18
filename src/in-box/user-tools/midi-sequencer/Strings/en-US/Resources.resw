@@ -11970,6 +11970,7 @@ Other events it plays: {2}</value>
   <data name="ScriptTimedOut" xml:space="preserve"><value>The script ran out of time.</value></data>
   <data name="ScriptTooLarge" xml:space="preserve"><value>The script exceeded its size, output, or command limit.</value></data>
   <data name="ScriptOutput" xml:space="preserve"><value>Script output</value></data>
+  <data name="ScriptNeedsYield" xml:space="preserve"><value>Put yield in front of each midi.run, like this: yield midi.run('transport.goToStart')</value></data>
   <data name="MidiScriptAtLine" xml:space="preserve"><value>{0} (line {1})</value></data>
   <data name="MidiScriptScriptTooBig" xml:space="preserve"><value>The script is too large.</value></data>
   <data name="MidiScriptScriptNotUtf8" xml:space="preserve"><value>The script must be UTF-8 text.</value></data>

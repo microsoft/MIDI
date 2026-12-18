@@ -229,7 +229,7 @@
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="TextMatch.h" />
-    <ClInclude Include="ThemeBrushes.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ThemeBrushes.h" />
     <ClInclude Include="RoundedShape.h" />
     <ClInclude Include="TrayIcon.h" />
     <ClInclude Include="App.xaml.h">
@@ -415,7 +415,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\MidiAppStrings.cpp" />
-    <ClCompile Include="ThemeBrushes.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ThemeBrushes.cpp" />
     <ClCompile Include="TrayIcon.cpp" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
@@ -452,6 +452,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PatchbaySettingsCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ToolSettingsWindow.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ToolSettingsCatalog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PatchbayAutomation.cpp">

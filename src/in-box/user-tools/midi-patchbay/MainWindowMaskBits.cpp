@@ -158,7 +158,7 @@ namespace winrt::midipatchbay::implementation
 
         media::Brush BrushOr(_In_ std::wstring_view name, _In_ uint8_t alpha, _In_ uint8_t gray) noexcept
         {
-            if (auto brush = patchbay::ThemeBrushes::Current().Get(name))
+            if (auto brush = ::midiapp::ThemeBrushes::Current().TryGet(name))
             {
                 return brush;
             }
@@ -247,7 +247,7 @@ namespace winrt::midipatchbay::implementation
             m_maskVerdictText = controls::TextBlock{};
             m_maskVerdictText.FontSize(12);
             m_maskVerdictText.TextWrapping(xaml::TextWrapping::Wrap);
-            m_maskVerdictText.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
+            m_maskVerdictText.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush"));
             xaml::Automation::AutomationProperties::SetLiveSetting(
                 m_maskVerdictText, xaml::Automation::Peers::AutomationLiveSetting::Polite);
 
@@ -321,7 +321,7 @@ namespace winrt::midipatchbay::implementation
                 label.Text(resources::FormatString(L"MaskWordFormat", static_cast<int>(word) + 1));
                 label.FontSize(12);
                 label.Width(LabelWidth - 6);
-                label.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
+                label.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush"));
                 label.IsHitTestVisible(false);
 
                 controls::Canvas::SetTop(label, 3);

@@ -50,7 +50,7 @@ namespace midipatchbay
 
         media::Brush ThemeBrush(_In_ std::wstring_view key)
         {
-            return ThemeBrushes::Current().Get(key);
+            return ::midiapp::ThemeBrushes::Current().TryGet(key);
         }
 
         controls::TextBlock Words(

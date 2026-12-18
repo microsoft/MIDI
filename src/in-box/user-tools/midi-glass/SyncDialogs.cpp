@@ -17,6 +17,7 @@
 #include "SyncMemory.h"
 #include "SyncPack.h"
 #include "SyncProtocol.h"
+#include "DialogPlacement.h"
 
 #include <wil/cppwinrt_helpers.h>
 
@@ -69,7 +70,7 @@ namespace midiglass::devicesync
                 text.MaxWidth(DialogWidth);
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(root);
+                ::midiapp::PlaceDialog(dialog, root);
                 dialog.Title(box_value(title));
                 dialog.Content(text);
                 dialog.CloseButtonText(resources::GetString(L"DialogClose"));
@@ -219,7 +220,7 @@ namespace midiglass::devicesync
             panel.Children().Append(empty);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(resources::GetString(L"SyncPickTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(resources::GetString(L"SyncPickSend"));
@@ -324,7 +325,7 @@ namespace midiglass::devicesync
             auto canceled = std::make_shared<std::atomic<bool>>(false);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(resources::FormatString(L"SyncPairTitleFormat", device.Name)));
             dialog.Content(BusyPanel(resources::FormatString(L"SyncPairConnectingFormat", device.Name)));
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
@@ -707,7 +708,7 @@ namespace midiglass::devicesync
             panel.Children().Append(bar);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(resources::GetString(L"SyncSendingTitle")));
             dialog.Content(panel);
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
@@ -879,7 +880,7 @@ namespace midiglass::devicesync
             scroller.Padding({ 0, 0, 16, 0 });
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(resources::GetString(L"PairedTitle")));
             dialog.Content(scroller);
             dialog.CloseButtonText(resources::GetString(L"DialogClose"));

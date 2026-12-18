@@ -52,7 +52,7 @@ namespace winrt::midipatchbay::implementation
             arrow.FontSize(12);
             arrow.VerticalAlignment(xaml::VerticalAlignment::Bottom);
             arrow.Margin(xaml::ThicknessHelper::FromLengths(0, 0, 0, 8));
-            arrow.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
+            arrow.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorTertiaryBrush"));
 
             return arrow;
         }
@@ -563,7 +563,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     shapes::Rectangle divider{};
                     divider.Height(1);
-                    divider.Fill(patchbay::ThemeBrushes::Current().Get(L"DividerStrokeColorDefaultBrush"));
+                    divider.Fill(::midiapp::ThemeBrushes::Current().TryGet(L"DividerStrokeColorDefaultBrush"));
 
                     m_controlValuePanel.Children().Append(divider);
                 }

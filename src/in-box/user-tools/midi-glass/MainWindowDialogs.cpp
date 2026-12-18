@@ -22,6 +22,7 @@
 #include "ThemeStore.h"
 #include "ThumbnailRenderer.h"
 #include "EndpointCatalog.h"
+#include "DialogPlacement.h"
 
 #include <filesystem>
 
@@ -249,7 +250,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(Content().XamlRoot());
+            ::midiapp::PlaceDialog(dialog, Content().XamlRoot());
             dialog.Title(box_value(resources::GetString(L"NewLayoutTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(resources::GetString(L"NewLayoutCreate"));
@@ -370,7 +371,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(Content().XamlRoot());
+            ::midiapp::PlaceDialog(dialog, Content().XamlRoot());
             dialog.Title(box_value(resources::GetString(L"RenameTitle")));
             dialog.Content(nameBox);
             dialog.PrimaryButtonText(resources::GetString(L"CommonSave"));
@@ -456,7 +457,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(Content().XamlRoot());
+            ::midiapp::PlaceDialog(dialog, Content().XamlRoot());
             dialog.Title(box_value(resources::FormatString(L"DescribeTitleFormat", card.DisplayName())));
             dialog.Content(descriptionBox);
             dialog.PrimaryButtonText(resources::GetString(L"CommonSave"));
@@ -493,7 +494,7 @@ namespace winrt::midiglass::implementation
         {
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(Content().XamlRoot());
+            ::midiapp::PlaceDialog(dialog, Content().XamlRoot());
             dialog.Title(box_value(resources::FormatString(L"DeleteTitleFormat", card.DisplayName())));
             dialog.Content(box_value(resources::GetString(L"DeleteBody")));
             dialog.PrimaryButtonText(resources::GetString(L"DeleteConfirm"));

@@ -258,7 +258,7 @@ namespace winrt::midipatchbay::implementation
 
             if (id == L"script.stop")
             {
-                return m_scriptRun != nullptr && !m_closing
+                return ScriptRunning() && !m_closing
                     ? std::wstring{}
                     : std::wstring{ resources::GetString(L"ScriptNotRunning") };
             }
