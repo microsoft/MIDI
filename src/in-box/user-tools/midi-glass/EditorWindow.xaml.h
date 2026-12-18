@@ -21,7 +21,7 @@
 #include "GlassAutomation.h"
 #include "GlassCommands.h"
 #include "GlassDocking.h"
-#include "CommandScript.h"
+#include "ScriptPane.h"
 
 #include <map>
 
@@ -1014,22 +1014,13 @@ namespace winrt::midiglass::implementation
 
         xaml::FrameworkElement MakeScriptPane();
         void OpenScriptPane() noexcept;
-        winrt::fire_and_forget RunScript();
         void StopScript() noexcept;
-        void RefreshScriptPane() noexcept;
+        bool ScriptRunning() const noexcept { return m_script != nullptr && m_script->Running(); }
+        ::midiapp::ScriptConsole& Script();
 
-        // The script pane's parts. Made once and kept, so what was typed stays when the pane is
-        // closed and opened again.
-        controls::Grid m_scriptPane{ nullptr };
-        controls::TextBox m_scriptSourceBox{ nullptr };
-        controls::TextBox m_scriptOutputBox{ nullptr };
-        controls::CheckBox m_scriptEditChoice{ nullptr };
-        controls::Button m_scriptStartButton{ nullptr };
-        controls::Button m_scriptStopButton{ nullptr };
-
-        // The script that's running, if any. After m_commands, so it goes first: it runs them.
-        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
-        std::wstring m_scriptTranscript{};
+        // The pane and the script running in it, made the first time they're needed. After
+        // m_commands, so it goes first: it runs them.
+        std::unique_ptr<::midiapp::ScriptConsole> m_script{};
 
         // ---- docking (EditorWindowDocking.cpp, EditorWindowDockingHosts.cpp) ----
 

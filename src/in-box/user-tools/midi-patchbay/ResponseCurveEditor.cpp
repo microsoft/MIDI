@@ -151,14 +151,14 @@ namespace midipatchbay
 
     media::Brush ResponseCurveEditor::Themed(std::wstring_view key) const
     {
-        return ThemeBrushes::Current().Get(key);
+        return ::midiapp::ThemeBrushes::Current().TryGet(key);
     }
 
     midiapp::CurveGraphText ResponseCurveEditor::GraphText() const
     {
         midiapp::CurveGraphText text{};
 
-        text.Brush = [](wchar_t const* key) { return ThemeBrushes::Current().Get(key); };
+        text.Brush = [](wchar_t const* key) { return ::midiapp::ThemeBrushes::Current().TryGet(key); };
         text.AxisLabel = [](size_t place) { return DescribeCurveAxisLabel(place); };
         text.PairText = [](double input, double output) { return DescribeCurvePair(input, output); };
 

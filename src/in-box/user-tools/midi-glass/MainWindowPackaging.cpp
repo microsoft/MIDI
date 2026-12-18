@@ -23,6 +23,7 @@
 #include "LayoutPackage.h"
 #include "LayoutPack.h"
 #include "SharingDialogs.h"
+#include "DialogPlacement.h"
 
 #include <shobjidl.h>
 #include <shlobj_core.h>
@@ -60,7 +61,7 @@ namespace winrt::midiglass::implementation
         {
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ::midiapp::PlaceDialog(dialog, RootGrid().XamlRoot());
             dialog.Title(box_value(winrt::hstring{ title }));
             dialog.CloseButtonText(resources::GetString(L"DialogClose"));
 
@@ -171,7 +172,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ::midiapp::PlaceDialog(dialog, RootGrid().XamlRoot());
             dialog.Title(box_value(resources::GetString(L"PackageLargeTitle")));
             dialog.Content(panel);
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
@@ -366,7 +367,7 @@ namespace winrt::midiglass::implementation
 
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ::midiapp::PlaceDialog(dialog, RootGrid().XamlRoot());
             dialog.Title(box_value(resources::GetString(L"RestoreTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(resources::GetString(L"RestoreAction"));

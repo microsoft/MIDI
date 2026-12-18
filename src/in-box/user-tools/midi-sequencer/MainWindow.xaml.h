@@ -13,7 +13,7 @@
 #include "ClipEditorController.h"
 
 #include "AppCommandBindings.h"
-#include "CommandScript.h"
+#include "ScriptPane.h"
 #include "WrapRow.h"
 #include "AppEditCommand.h"
 #include "AppDocument.h"
@@ -344,8 +344,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult ShowCommandPalette(_In_ seq::CommandContext const& context);
         void ShowScriptEditor(_In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
         xaml::UIElement CreateScriptPane();
-        winrt::fire_and_forget RunScript();
-        void RefreshScriptUi() noexcept;
+        ::midiapp::ScriptConsole& Script();
         void CloseScriptUi() noexcept;
         void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
@@ -1882,16 +1881,8 @@ namespace winrt::midisequencer::implementation
         seq::ShellCommandTargets m_shellCommandTargets{};
         std::unique_ptr<seq::NativeTextCommands> m_nativeTextCommands{};
         std::unique_ptr<seq::ShellInformationCommands> m_shellInformationCommands{};
-        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
-        std::wstring m_scriptSource{};
-        std::wstring m_scriptTranscript{};
-        bool m_scriptAllowEdits{ false };
-        uint64_t m_scriptViewGeneration{};
-        winrt::weak_ref<controls::TextBox> m_scriptSourceBox{};
-        winrt::weak_ref<controls::TextBox> m_scriptOutputBox{};
-        winrt::weak_ref<controls::CheckBox> m_scriptEditChoice{};
-        winrt::weak_ref<controls::Button> m_scriptStartButton{};
-        winrt::weak_ref<controls::Button> m_scriptStopButton{};
+        // The script pane and the script running in it, made the first time they're needed.
+        std::unique_ptr<::midiapp::ScriptConsole> m_script{};
         std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as

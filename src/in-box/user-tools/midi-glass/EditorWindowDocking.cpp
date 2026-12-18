@@ -26,6 +26,7 @@
 // The docking library's store of pane arrangements, not document\LayoutStore.h, which keeps the
 // customer's MIDI layouts.
 #include "../model/LayoutStore.h"
+#include "DialogPlacement.h"
 
 #include <filesystem>
 
@@ -791,31 +792,8 @@ namespace winrt::midiglass::implementation
         try
         {
             auto const main = Content().XamlRoot();
-            auto const foreground = ::GetForegroundWindow();
 
-            if (m_closing || foreground == nullptr)
-            {
-                return main;
-            }
-
-            for (auto const& [id, weak] : m_hostRoots)
-            {
-                auto const root = weak.get();
-
-                if (root == nullptr || root.XamlRoot() == nullptr || root.XamlRoot() == main)
-                {
-                    continue;
-                }
-
-                auto const xamlRoot = root.XamlRoot();
-
-                if (winrt::Microsoft::UI::GetWindowFromWindowId(xamlRoot.ContentIslandEnvironment().AppWindowId()) == foreground)
-                {
-                    return xamlRoot;
-                }
-            }
-
-            return main;
+            return m_closing ? main : ::midiapp::ForegroundXamlRoot(main, m_hostRoots);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to find where to show a dialog.")
 
@@ -825,17 +803,7 @@ namespace winrt::midiglass::implementation
     _Use_decl_annotations_
     void EditorWindow::ShowOnAskingRoot(controls::ContentDialog const& dialog)
     {
-        auto const root = AskingRoot();
-        dialog.XamlRoot(root);
-
-        // A torn-off window has its own theme, which the dialog takes instead of the editor's.
-        if (root != nullptr && root != Content().XamlRoot())
-        {
-            if (auto const content = root.Content().try_as<xaml::FrameworkElement>())
-            {
-                dialog.RequestedTheme(content.ActualTheme());
-            }
-        }
+        ::midiapp::PlaceDialog(dialog, AskingRoot());
     }
 
     _Use_decl_annotations_

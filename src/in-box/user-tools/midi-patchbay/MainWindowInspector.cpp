@@ -29,7 +29,7 @@ namespace winrt::midipatchbay::implementation
     {
         media::Brush BrushOrNull(_In_ std::wstring_view key) noexcept
         {
-            return patchbay::ThemeBrushes::Current().Get(key);
+            return ::midiapp::ThemeBrushes::Current().TryGet(key);
         }
 
         controls::TextBlock SectionLabel(_In_ winrt::hstring const& text)

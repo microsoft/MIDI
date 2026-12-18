@@ -18,6 +18,7 @@
 #include "DockManager.h"
 #include "MessageText.h"
 #include "StringResources.h"
+#include "DialogPlacement.h"
 
 #include <winrt/Microsoft.UI.Content.h>
 #include <winrt/Microsoft.UI.Interop.h>
@@ -285,7 +286,7 @@ namespace winrt::midipatchbay::implementation
             if (m_dockManager != nullptr && !m_closing)
             {
                 if (paneId == patchbay::TracePaneId) { element = m_tracePane; }
-                else if (paneId == patchbay::ScriptPaneId) { element = m_scriptPane; }
+                else if (paneId == patchbay::ScriptPaneId && m_script != nullptr) { element = m_script->BuiltPane(); }
                 else if (paneId == patchbay::PatchPaneId) { element = PatchPanePanel(); }
                 else if (paneId == patchbay::InspectorPaneId) { element = InspectorPanel(); }
                 else if (paneId == patchbay::StepsPaneId) { element = StepsPanel(); }
@@ -312,31 +313,8 @@ namespace winrt::midipatchbay::implementation
         try
         {
             auto const main = Content().XamlRoot();
-            auto const foreground = ::GetForegroundWindow();
 
-            if (m_closing || foreground == nullptr)
-            {
-                return main;
-            }
-
-            for (auto const& [id, weak] : m_hostRoots)
-            {
-                auto const root = weak.get();
-
-                if (root == nullptr || root.XamlRoot() == nullptr || root.XamlRoot() == main)
-                {
-                    continue;
-                }
-
-                auto const xamlRoot = root.XamlRoot();
-
-                if (winrt::Microsoft::UI::GetWindowFromWindowId(xamlRoot.ContentIslandEnvironment().AppWindowId()) == foreground)
-                {
-                    return xamlRoot;
-                }
-            }
-
-            return main;
+            return m_closing ? main : ::midiapp::ForegroundXamlRoot(main, m_hostRoots);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to find where to show a question.")
 
@@ -353,23 +331,13 @@ namespace winrt::midipatchbay::implementation
 
         if (root == nullptr || root == main)
         {
-            declared.XamlRoot(main);
+            ::midiapp::PlaceDialog(declared, main);
             co_return co_await declared.ShowAsync();
         }
 
         // The declared dialog belongs to this window, so a new one shows its content over the other.
         controls::ContentDialog dialog{};
-        dialog.XamlRoot(root);
-
-        if (auto const style = xaml::Application::Current().Resources().TryLookup(winrt::box_value(L"DefaultContentDialogStyle")))
-        {
-            dialog.Style(style.try_as<xaml::Style>());
-        }
-
-        if (auto const content = root.Content().try_as<xaml::FrameworkElement>())
-        {
-            dialog.RequestedTheme(content.ActualTheme());
-        }
+        ::midiapp::PlaceDialog(dialog, root);
 
         for (auto const& resource : declared.Resources())
         {

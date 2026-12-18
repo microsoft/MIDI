@@ -24,6 +24,7 @@
 #include "SurfaceThumbnail.h"
 #include "EndpointCatalog.h"
 #include "MidiServiceStatus.h"
+#include "DialogPlacement.h"
 
 #include <wil/cppwinrt_helpers.h>
 
@@ -1132,7 +1133,7 @@ namespace winrt::midiglass::implementation
             text.MaxWidth(420.0);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(RootGrid().XamlRoot());
+            ::midiapp::PlaceDialog(dialog, RootGrid().XamlRoot());
             dialog.Title(box_value(resources::GetString(L"EditSignedTitle")));
             dialog.Content(text);
             dialog.PrimaryButtonText(resources::GetString(L"EditSignedCopyAction"));

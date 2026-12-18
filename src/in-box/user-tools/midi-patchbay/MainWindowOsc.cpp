@@ -23,6 +23,7 @@
 #include "StringResources.h"
 #include "ThemeBrushes.h"
 #include "MidiAppUtf8.h"
+#include "DialogPlacement.h"
 
 #include <midi_timestamp.h>
 
@@ -45,7 +46,7 @@ namespace winrt::midipatchbay::implementation
 
         media::Brush BrushOf(_In_ std::wstring_view key) noexcept
         {
-            return patchbay::ThemeBrushes::Current().Get(key);
+            return ::midiapp::ThemeBrushes::Current().TryGet(key);
         }
 
         controls::TextBlock Line(_In_ winrt::hstring const& text, _In_ double size = 12, _In_ std::wstring_view brush = {})
@@ -314,18 +315,7 @@ namespace winrt::midipatchbay::implementation
             }
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
-
-            // A dialog made in code gets the old look unless it's given the default style.
-            if (auto const style = xaml::Application::Current().Resources().TryLookup(winrt::box_value(L"DefaultContentDialogStyle")))
-            {
-                dialog.Style(style.try_as<xaml::Style>());
-            }
-
-            if (auto const content = root.Content().try_as<FrameworkElement>())
-            {
-                dialog.RequestedTheme(content.ActualTheme());
-            }
+            ::midiapp::PlaceDialog(dialog, root);
 
             dialog.Title(winrt::box_value(resources::GetString(L"OscAddTitle")));
             dialog.PrimaryButtonText(resources::GetString(L"OscAddButton"));

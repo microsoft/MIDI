@@ -23,7 +23,7 @@ namespace midipatchbay::parts
 
         media::Brush BrushOr(_In_ std::wstring_view name, _In_ winrt::Windows::UI::Color fallback) noexcept
         {
-            if (auto brush = ThemeBrushes::Current().Get(name))
+            if (auto brush = ::midiapp::ThemeBrushes::Current().TryGet(name))
             {
                 return brush;
             }

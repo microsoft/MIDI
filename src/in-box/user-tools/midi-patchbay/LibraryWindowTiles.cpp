@@ -66,7 +66,7 @@ namespace winrt::midipatchbay::implementation
 
         media::Brush Brush(_In_ std::wstring_view key) noexcept
         {
-            return patchbay::ThemeBrushes::Current().Get(key);
+            return ::midiapp::ThemeBrushes::Current().TryGet(key);
         }
 
         using patchbay::ContainsText;

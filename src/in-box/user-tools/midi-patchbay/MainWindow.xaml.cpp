@@ -215,6 +215,10 @@ namespace winrt::midipatchbay::implementation
 
             m_loaded = true;
 
+            // Before anything builds a visual in code, and before the chrome applies the saved
+            // theme, so the brushes start in that theme.
+            ::midiapp::ThemeBrushes::Current().AddSource(ThemeBrushSource());
+
             InitializeStaticText();
             InitializeCommands();
             InitializeMenuBar();
@@ -268,6 +272,7 @@ namespace winrt::midipatchbay::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        ::midiapp::ThemeBrushes::Current().Refresh();
                         midiapp::ColorDialogs(strong->RootGrid());
                         strong->RebuildCanvas();
                         strong->RefreshInspector();
@@ -305,6 +310,7 @@ namespace winrt::midipatchbay::implementation
                         strong->m_libraryToken = 0;
 
                         strong->m_canvas.Shutdown();
+                        ::midiapp::ThemeBrushes::Current().RemoveSource(strong->ThemeBrushSource());
                         strong->SaveEditorPlacement();
                         strong->m_chrome.Shutdown();
                     }
@@ -1420,7 +1426,7 @@ namespace winrt::midipatchbay::implementation
             }
 
             auto const search = std::wstring{ showEndpoints ? EndpointsSearchBox().Text() : StepsSearchBox().Text() };
-            auto const tertiary = patchbay::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush");
+            auto const tertiary = ::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorTertiaryBrush");
 
             auto weak = get_weak();
 
@@ -1774,12 +1780,12 @@ namespace winrt::midipatchbay::implementation
     {
         ::midiapp::palette::TileBrushes PaletteBrushes()
         {
-            auto const& brushes = patchbay::ThemeBrushes::Current();
+            auto& brushes = ::midiapp::ThemeBrushes::Current();
 
             return {
-                brushes.Get(L"SubtleFillColorSecondaryBrush"),
-                brushes.Get(L"ControlStrokeColorDefaultBrush"),
-                brushes.Get(L"TextFillColorSecondaryBrush") };
+                brushes.TryGet(L"SubtleFillColorSecondaryBrush"),
+                brushes.TryGet(L"ControlStrokeColorDefaultBrush"),
+                brushes.TryGet(L"TextFillColorSecondaryBrush") };
         }
 
         // A step's art: the same badge in the same color as the step on the canvas, so the two are
@@ -1880,8 +1886,8 @@ namespace winrt::midipatchbay::implementation
             else
             {
                 art = patchbay::MakeRoundedShape(5,
-                    patchbay::ThemeBrushes::Current().Get(L"SubtleFillColorSecondaryBrush"),
-                    patchbay::ThemeBrushes::Current().Get(L"ControlStrokeColorDefaultBrush"));
+                    ::midiapp::ThemeBrushes::Current().TryGet(L"SubtleFillColorSecondaryBrush"),
+                    ::midiapp::ThemeBrushes::Current().TryGet(L"ControlStrokeColorDefaultBrush"));
             }
 
             art.Width(28);
@@ -1907,7 +1913,7 @@ namespace winrt::midipatchbay::implementation
                 line.Text(winrt::hstring{ secondary });
                 line.FontSize(11);
                 line.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-                line.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
+                line.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorTertiaryBrush"));
 
                 text.Children().Append(line);
             }
@@ -1922,7 +1928,7 @@ namespace winrt::midipatchbay::implementation
                 check.Glyph(L"\uE73E");
                 check.FontSize(12);
                 check.VerticalAlignment(xaml::VerticalAlignment::Center);
-                check.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
+                check.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorTertiaryBrush"));
 
                 controls::Grid::SetColumn(check, 2);
                 tile.Children().Append(check);

@@ -14,6 +14,7 @@
 #include "StringResources.h"
 #include "PageTemplates.h"
 #include "SpinButtons.h"
+#include "DialogPlacement.h"
 
 namespace resources = ::midiglass::resources;
 
@@ -35,13 +36,7 @@ namespace winrt::midiglass::implementation
         {
             controls::ContentDialog dialog{};
 
-            dialog.XamlRoot(root);
-
-            // A torn-off window has its own theme, which the dialog takes instead of the editor's.
-            if (auto const content = root != nullptr ? root.Content().try_as<xaml::FrameworkElement>() : nullptr)
-            {
-                dialog.RequestedTheme(content.ActualTheme());
-            }
+            ::midiapp::PlaceDialog(dialog, root);
 
             dialog.Title(box_value(title));
             dialog.PrimaryButtonText(primary);

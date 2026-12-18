@@ -35,7 +35,7 @@ namespace winrt::midipatchbay::implementation
             block.Text(text);
             block.FontSize(12);
             block.VerticalAlignment(xaml::VerticalAlignment::Center);
-            block.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
+            block.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush"));
 
             return block;
         }

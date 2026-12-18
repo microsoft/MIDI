@@ -112,7 +112,7 @@ namespace winrt::midipatchbay::implementation
             block.Text(text);
             block.FontSize(12);
             block.VerticalAlignment(xaml::VerticalAlignment::Center);
-            block.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
+            block.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush"));
 
             return block;
         }
@@ -124,7 +124,7 @@ namespace winrt::midipatchbay::implementation
             arrow.Glyph(L"\uE72A");
             arrow.FontSize(12);
             arrow.VerticalAlignment(xaml::VerticalAlignment::Center);
-            arrow.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
+            arrow.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorTertiaryBrush"));
 
             return arrow;
         }
@@ -511,7 +511,7 @@ namespace winrt::midipatchbay::implementation
                     names.FontSize(12);
                     names.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
                     names.VerticalAlignment(xaml::VerticalAlignment::Center);
-                    names.Foreground(patchbay::ThemeBrushes::Current().Get(L"TextFillColorSecondaryBrush"));
+                    names.Foreground(::midiapp::ThemeBrushes::Current().TryGet(L"TextFillColorSecondaryBrush"));
                     names.Text(RowNames(which, rows[position]));
                 }
 

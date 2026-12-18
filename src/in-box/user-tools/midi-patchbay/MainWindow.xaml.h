@@ -14,7 +14,7 @@
 #include "EndpointCatalog.h"
 #include "PatchbayCommands.h"
 #include "PatchbayAutomation.h"
-#include "CommandScript.h"
+#include "ScriptPane.h"
 #include "PatchbayDocking.h"
 #include "PatchCanvas.h"
 #include "PatchGraph.h"
@@ -351,9 +351,9 @@ namespace winrt::midipatchbay::implementation
         // ---- the script pane, in MainWindowScript.cpp ----
         xaml::UIElement MakeScriptPane();
         void OpenScriptPane() noexcept;
-        winrt::fire_and_forget RunScript();
         void StopScript() noexcept;
-        void RefreshScriptPane() noexcept;
+        bool ScriptRunning() const noexcept { return m_script != nullptr && m_script->Running(); }
+        ::midiapp::ScriptConsole& Script();
 
         // ---- floating windows' look, in MainWindowDockingHosts.cpp ----
         std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
@@ -699,18 +699,9 @@ namespace winrt::midipatchbay::implementation
         std::function<void()> m_tracePaneRunTrace{};
         std::wstring m_tracePaneSources{};
 
-        // The script pane's parts. Made once and kept, like the trace pane, so what was typed
-        // stays when the pane is closed and opened again.
-        controls::Grid m_scriptPane{ nullptr };
-        controls::TextBox m_scriptSourceBox{ nullptr };
-        controls::TextBox m_scriptOutputBox{ nullptr };
-        controls::CheckBox m_scriptEditChoice{ nullptr };
-        controls::Button m_scriptStartButton{ nullptr };
-        controls::Button m_scriptStopButton{ nullptr };
-
-        // The script that's running, if any. After m_commands, so it goes first: it runs them.
-        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
-        std::wstring m_scriptTranscript{};
+        // The script pane and the script running in it, made the first time they're needed and
+        // kept, like the trace pane. After m_commands, so it goes first: it runs them.
+        std::unique_ptr<::midiapp::ScriptConsole> m_script{};
 
         // Where a command that opens a menu shows it, while it runs from a button.
         xaml::FrameworkElement m_commandAnchor{ nullptr };

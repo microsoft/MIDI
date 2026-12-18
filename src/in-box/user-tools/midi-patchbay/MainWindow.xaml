@@ -91,6 +91,14 @@
             <Border x:Name="CardBackgroundFillColorDefaultBrush" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
             <Border x:Name="CardBackgroundFillColorSecondaryBrush" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
             <Border x:Name="CardStrokeColorDefaultBrush" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Border x:Name="AccentTextFillColorPrimaryBrush" Background="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <Border x:Name="CanvasSurfaceBrush" Background="{ThemeResource CanvasSurfaceBrush}" />
+            <Border x:Name="ControlSolidFillColorDefaultBrush" Background="{ThemeResource ControlSolidFillColorDefaultBrush}" />
+            <Border x:Name="ControlStrokeColorDefaultBrush" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Border x:Name="ControlStrongStrokeColorDefaultBrush" Background="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+            <Border x:Name="SubtleFillColorSecondaryBrush" Background="{ThemeResource SubtleFillColorSecondaryBrush}" />
+            <Border x:Name="SystemFillColorCautionBackgroundBrush" Background="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+            <Border x:Name="SystemFillColorSuccessBackgroundBrush" Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
         </Grid>
 
         <!-- ============================ Title bar drag region ============================ -->

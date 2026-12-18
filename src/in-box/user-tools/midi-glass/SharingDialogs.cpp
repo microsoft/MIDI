@@ -19,6 +19,7 @@
 #include "ProvenanceForm.h"
 #include "ThemeStore.h"
 #include "SignedItems.h"
+#include "DialogPlacement.h"
 
 #include <wil/cppwinrt_helpers.h>
 
@@ -86,7 +87,7 @@ namespace midiglass::sharing
                 text.MaxWidth(DialogWidth);
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(root);
+                ::midiapp::PlaceDialog(dialog, root);
                 dialog.Title(box_value(title));
                 dialog.Content(text);
                 dialog.CloseButtonText(resources::GetString(L"DialogClose"));
@@ -473,7 +474,7 @@ namespace midiglass::sharing
             scroller.Padding({ 0, 0, 16, 0 });
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(title));
             dialog.Content(scroller);
             dialog.PrimaryButtonText(resources::GetString(L"ShareSaveAction"));
@@ -902,7 +903,7 @@ namespace midiglass::sharing
             scroller.Padding({ 0, 0, 16, 0 });
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(resources::FormatString(L"ImportPackTitleFormat", summary.Name)));
             dialog.Content(scroller);
             dialog.CloseButtonText(resources::GetString(L"DialogCancel"));
@@ -1057,7 +1058,7 @@ namespace midiglass::sharing
             scroller.Padding({ 0, 0, 16, 0 });
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(resources::FormatString(L"DetailsTitleFormat", name)));
             dialog.Content(scroller);
             dialog.CloseButtonText(resources::GetString(L"DialogClose"));
@@ -1155,7 +1156,7 @@ namespace midiglass::sharing
             scroller.Padding({ 0, 0, 16, 0 });
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(resources::FormatString(L"DetailsTitleFormat", theme.Name)));
             dialog.Content(scroller);
 
@@ -1252,7 +1253,7 @@ namespace midiglass::sharing
             panel.Children().Append(problem);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(root);
+            ::midiapp::PlaceDialog(dialog, root);
             dialog.Title(box_value(resources::GetString(L"AuthorTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(resources::GetString(L"CommonSave"));
