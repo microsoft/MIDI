@@ -76,8 +76,12 @@ static_assert(    MAXIMUM_LOOPED_BUFFER_SIZE < ULONG_MAX/2, "The maximum looped 
 // used by the scheduler and then also by the client API
 #define MIDI_OUTGOING_MESSAGE_QUEUE_MAX_MESSAGE_COUNT 10000
 
-// 5 minutes max advanced message scheduling
+// Remove with KIR Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment.
 #define MIDI_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS (60 * 5)
+
+// The WinRT client and the scheduler use the same limit. Five minutes is far
+// too generous. Twenty seconds is enough time to schedule messages ahead.
+#define MIDI_CLIENT_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS 20
 
 #define MIDI_PROTOCOL_MANAGER_ENDPOINT_CREATION_CONTEXT (LONGLONG)3263827
 

@@ -214,7 +214,7 @@ namespace midiglass::devicesync
             controls::StackPanel panel{};
             panel.Spacing(12.0);
             panel.Width(DialogWidth);
-            panel.Children().Append(Paragraph(resources::FormatString(L"SyncPickIntroFormat", layoutName), 13.0));
+            panel.Children().Append(Paragraph(resources::FormatString(L"SyncPickIntroFormat", layoutName), 12.0, L"TextFillColorSecondaryBrush"));
             panel.Children().Append(list);
             panel.Children().Append(empty);
 
@@ -861,7 +861,7 @@ namespace midiglass::devicesync
             controls::StackPanel panel{};
             panel.Spacing(12.0);
             panel.Width(DialogWidth);
-            panel.Children().Append(Paragraph(resources::GetString(L"PairedIntro"), 13.0));
+            panel.Children().Append(Paragraph(resources::GetString(L"PairedIntro"), 12.0, L"TextFillColorSecondaryBrush"));
 
             if (identity != nullptr)
             {

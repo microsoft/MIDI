@@ -8,6 +8,34 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
+
+void MidiEndpointConnectionTests::TestConnectionReturnsEffectiveSettings()
+{
+    if (!Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2ApiBugFixes is disabled. Skipping.");
+        return;
+    }
+
+    auto const session = MidiSession::Create(L"Connection settings");
+    VERIFY_IS_NOT_NULL(session);
+    auto const close = wil::scope_exit([&] { session.Close(); });
+    auto const id = MidiDiagnostics::DiagnosticsLoopbackAEndpointDeviceId();
+    MidiEndpointConnectionSettings const settings{ true, false };
+    auto const connection = session.CreateEndpointConnection(id, settings);
+    VERIFY_IS_NOT_NULL(connection);
+    VERIFY_IS_TRUE(connection.Settings() == settings);
+    VERIFY_IS_TRUE(connection.Open());
+    VERIFY_IS_TRUE(connection.as<IMidiEndpointConnectionSource>().Settings() == settings);
+
+    auto const defaults = session.CreateEndpointConnection(id);
+    VERIFY_IS_NOT_NULL(defaults);
+    auto const effective = defaults.Settings();
+    VERIFY_IS_NOT_NULL(effective);
+    VERIFY_IS_FALSE(effective.WaitForEndpointReceiptOnSend());
+    VERIFY_IS_FALSE(effective.AutoReconnect());
+}
 
 
 void MidiEndpointConnectionTests::TestSendMessageInvalidConnectionFailureReturnCode()

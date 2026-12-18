@@ -628,6 +628,7 @@
                 <TextBlock x:Uid="QuickPatchIntroText"
                            Text="One route, from one endpoint to another. It opens as an ordinary patch, so you can add steps to it, edit it or save it afterwards."
                            TextWrapping="Wrap"
+                           FontSize="12"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
                 <Grid ColumnSpacing="12">

@@ -8,6 +8,34 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
+#include <MemoryBuffer.h>
+
+void MidiMessage32Tests::TestFillBufferCopiesOneWord()
+{
+    if (!Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2ApiBugFixes is disabled. Skipping.");
+        return;
+    }
+
+    MidiMessage32 const packet{ 0, 0x20903C64u };
+    winrt::Windows::Foundation::MemoryBuffer buffer{ 9 };
+    auto const reference = buffer.CreateReference();
+    auto const access = reference.as<::Windows::Foundation::IMemoryBufferByteAccess>();
+    BYTE* data{};
+    UINT32 capacity{};
+    VERIFY_SUCCEEDED(access->GetBuffer(&data, &capacity));
+    VERIFY_ARE_EQUAL(9u, capacity);
+    std::memset(data, 0xAA, capacity);
+
+    VERIFY_ARE_EQUAL(uint8_t{ 4 }, packet.FillBuffer(5, buffer));
+    VERIFY_ARE_EQUAL(uint8_t{ 4 }, packet.FillBuffer(1, buffer));
+    VERIFY_ARE_EQUAL(uint8_t{ 0 }, packet.FillBuffer(6, buffer));
+    VERIFY_ARE_EQUAL(uint8_t{ 0 }, packet.FillBuffer(UINT32_MAX, buffer));
+    uint8_t const expected[]{ 0xAA, 0x64, 0x3C, 0x90, 0x20, 0x64, 0x3C, 0x90, 0x20 };
+    VERIFY_ARE_EQUAL(0, std::memcmp(expected, data, sizeof(expected)));
+}
 
 
 void MidiMessage32Tests::TestCreateEmpty()

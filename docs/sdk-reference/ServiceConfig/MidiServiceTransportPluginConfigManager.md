@@ -44,7 +44,7 @@ Most tools send first, and save only if the send worked.
 
 ## What can be saved
 
-`SaveUpdate` rejects transport commands with `ErrorNotPersistable`. Use `SendCommand` to run a command now. Don't use `SaveUpdate` for a virtual device. The app that responds for the device needs to create it each time it runs. A removal, such as `MidiServiceEndpointCustomizationRemovalConfig`, deletes the entry it names and isn't stored itself.
+Both overloads of `SaveUpdate` return `ErrorNotPersistable` for transport commands and virtual device creation requests. Use `SendCommand` to run a command now. The app that responds for a virtual device needs to create it each time it runs. A removal, such as `MidiServiceEndpointCustomizationRemovalConfig`, deletes the entry it names and isn't stored itself.
 
 Some configurations change an entry that's already saved, instead of describing a new one. These are `MidiLoopbackUpdateConfig`, `MidiBasicLoopbackUpdateConfig`, `MidiNetworkHostKnownClientsConfig`, `MidiRtpHostKnownClientsConfig`, `MidiNetworkHostRemoteClientSettingsConfig` and `MidiRtpHostRemoteClientSettingsConfig`. If the entry isn't saved, `SaveUpdate` returns `ErrorEntryNotSaved` and writes nothing, so half an entry is never left in the file.
 

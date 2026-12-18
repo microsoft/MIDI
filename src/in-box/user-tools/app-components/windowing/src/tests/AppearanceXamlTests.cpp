@@ -169,6 +169,28 @@ public:
         VERIFY_IS_TRUE(AppearanceResourcesXaml(Appearance{}, &pane).find(L"<Style") == std::wstring::npos);
     }
 
+    TEST_METHOD(FieldHeadersAreOneSizeUnderPaneTextWithAFloor)
+    {
+        auto headerSize = [](Appearance const& a) -> std::wstring
+            {
+                for (auto const& e : AppearanceEntries(a))
+                {
+                    if (e.key == L"AppFieldHeaderFontSize") return e.value;
+                }
+                return L"missing";
+            };
+
+        Appearance a;
+        a.Font(FontPlace::PaneText).size = 16;
+        VERIFY_ARE_EQUAL(std::wstring(L"15"), headerSize(a));
+
+        a.Font(FontPlace::PaneText).size = 8;
+        a.Clamp();
+        VERIFY_IS_TRUE(std::stod(headerSize(a)) >= 9.0);
+
+        VERIFY_IS_TRUE(ReferencedKeys(AppearanceResourcesXaml(Appearance{})).contains(L"AppFieldHeaderFontSize"));
+    }
+
     // This folder's libraries' styles read App keys with {ThemeResource}; every one must be in the
     // generated dictionary, or a style could fail to load the way the appearance dictionary once did.
     TEST_METHOD(LibraryStylesOnlyUseKeysTheDictionaryDefines)

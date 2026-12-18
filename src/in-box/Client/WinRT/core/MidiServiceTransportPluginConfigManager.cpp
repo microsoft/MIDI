@@ -21,6 +21,8 @@
 
 #include "MidiLoopbackManager.h"
 #include "MidiBasicLoopbackManager.h"
+#include "MidiVirtualDeviceManager.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
 
 #include <winrt/Windows.Devices.Midi2.Transports.Network.h>
 #include <winrt/Windows.Devices.Midi2.Transports.Rtp.h>
@@ -193,12 +195,27 @@ namespace winrt::Windows::Devices::Midi2::ServiceConfig::implementation
                 return *response;
             }
 
-            // A command tells the service to do something now. There is nothing in it to store,
-            // and storing it would run it again on every service start.
-            if (section.HasKey(MIDI_CONFIG_JSON_TRANSPORT_COMMON_COMMAND_KEY))
+            if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
             {
-                response->InternalSetResult(svc::MidiServiceConfigSaveResult::ErrorNotPersistable);
-                return *response;
+                // A virtual device needs its owning app. Only creation is transient;
+                // endpoint customizations for the same transport can still be saved.
+                if (section.HasKey(MIDI_CONFIG_JSON_TRANSPORT_COMMON_COMMAND_KEY) ||
+                    (transportId == virt::implementation::MidiVirtualDeviceManager::TransportId() &&
+                        section.HasKey(MIDI_CONFIG_JSON_ENDPOINT_COMMON_CREATE_KEY)))
+                {
+                    response->InternalSetResult(svc::MidiServiceConfigSaveResult::ErrorNotPersistable);
+                    return *response;
+                }
+            }
+            else
+            {
+                // A command tells the service to do something now. There is nothing in it to store,
+                // and storing it would run it again on every service start.
+                if (section.HasKey(MIDI_CONFIG_JSON_TRANSPORT_COMMON_COMMAND_KEY))
+                {
+                    response->InternalSetResult(svc::MidiServiceConfigSaveResult::ErrorNotPersistable);
+                    return *response;
+                }
             }
 
             if (!section.HasKey(MIDI_CONFIG_JSON_ENDPOINT_COMMON_CREATE_KEY) &&

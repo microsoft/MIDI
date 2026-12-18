@@ -47,7 +47,7 @@ If you need to do slow work with incoming messages, copy them to your own queue 
 
 ## Examples
 
-In C++/WinRT, the listener is in `Windows.Devices.Midi2.ClientPlugins`. If `midi2` is an alias for `winrt::Windows::Devices::Midi2`, use `midi2::ClientPlugins::MidiChannelEndpointListener` for the listener type.
+This C++/WinRT example uses `midi2` as an alias for `winrt::Windows::Devices::Midi2`.
 
 ```cpp
 // set up your message receive handler and create your connection
@@ -55,7 +55,7 @@ In C++/WinRT, the listener is in `Windows.Devices.Midi2.ClientPlugins`. If `midi
 // handler has the same signature as the main message received
 // event on the connection.
 
-midi2::MidiChannelEndpointListener channelsListener;
+midi2::ClientPlugins::MidiChannelEndpointListener channelsListener;
 
 // listening to channels generally only makes sense if you also
 // specify the group you are listening to.

@@ -42,7 +42,7 @@ Windows MIDI Services comes with one pair, **Default App Loopback (A)** and **De
 2. Give it a name. Under **Send to**, pick **Default App Loopback (A)**.
 3. Under **Template**, pick **Mackie Control**.
 4. Select **Create**. The layout opens in the editor.
-5. Open the **Layout…** menu and select **Save and run**.
+5. Select **File** > **Save and run**.
 
 The starter has:
 
@@ -76,7 +76,7 @@ Then move a fader in Windows MIDI Glass. The DAW's first track volume should mov
 
 You can add Mackie Control to any layout, or build a surface of your own from scratch.
 
-1. Open the **Layout…** menu and select **Pages and devices…**. Then select **Outputs** in the list on the left.
+1. Select **Devices** > **Devices**.
 2. On the card for your DAW's loopback, next to **Protocol**, pick **Mackie Control**.
 3. Select a control and open its **Sends** tab. For a row that goes to that device, the **Type** list now lists Mackie Control functions, such as **Play**, **Mute 3** or **Fader 1**.
 

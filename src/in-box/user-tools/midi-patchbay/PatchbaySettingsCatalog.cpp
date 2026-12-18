@@ -9,6 +9,7 @@
 
 #include "PatchbayAutomation.h"
 #include "PatchbayCommands.h"
+#include "PaletteView.h"
 
 #include <array>
 #include <utility>
@@ -22,7 +23,7 @@ namespace midipatchbay::settings
 
         constexpr std::array<wchar_t const*, 3> ThemeWords{ L"system", L"light", L"dark" };
         constexpr std::array<wchar_t const*, 3> BackdropWords{ L"solid", L"mica", L"acrylic" };
-        constexpr std::array<wchar_t const*, 3> StepsViewWords{ L"smallIcons", L"largeIcons", L"list" };
+        constexpr auto const& StepsViewWords = ::midiapp::palette::ViewWords;
 
         struct AreaText
         {
@@ -195,18 +196,15 @@ namespace midipatchbay::settings
     _Use_decl_annotations_
     std::wstring_view StepsViewWord(int32_t view) noexcept
     {
-        return view >= 0 && static_cast<size_t>(view) < StepsViewWords.size() ? StepsViewWords[view] : StepsViewWords[1];
+        return ::midiapp::palette::ViewWord(static_cast<::midiapp::palette::PaletteView>(view));
     }
 
     _Use_decl_annotations_
     std::optional<int32_t> StepsViewFromWord(std::wstring_view word) noexcept
     {
-        for (size_t i = 0; i < StepsViewWords.size(); i++)
+        if (auto const view = ::midiapp::palette::ViewFromWord(word))
         {
-            if (word == StepsViewWords[i])
-            {
-                return static_cast<int32_t>(i);
-            }
+            return static_cast<int32_t>(*view);
         }
 
         return std::nullopt;
@@ -339,7 +337,7 @@ namespace midipatchbay::settings
                 MakeChoice(text, StepsViewWords[2], L"SettingStepsViewList"),
             };
             // AppSettings' default.
-            view.defaultValue = Value(StepsViewWords[1]);
+            view.defaultValue = Value(std::wstring{ ::midiapp::palette::ViewWord(::midiapp::palette::DefaultView) });
             catalog.AddSetting(std::move(view));
         }
 

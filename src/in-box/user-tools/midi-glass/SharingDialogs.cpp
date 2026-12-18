@@ -264,7 +264,7 @@ namespace midiglass::sharing
             panel.Spacing(10.0);
             panel.Width(DialogWidth);
 
-            panel.Children().Append(Paragraph(intro, 13.0));
+            panel.Children().Append(Paragraph(intro, 12.0, L"TextFillColorSecondaryBrush"));
             panel.Children().Append(Heading(resources::GetString(L"ShareAboutHeading")));
             panel.Children().Append(Paragraph(resources::GetString(L"ShareAboutNote"), 12.0, L"TextFillColorSecondaryBrush"));
 
@@ -1228,7 +1228,7 @@ namespace midiglass::sharing
             panel.Spacing(10.0);
             panel.Width(DialogWidth);
 
-            panel.Children().Append(Paragraph(resources::GetString(L"AuthorIntro"), 13.0));
+            panel.Children().Append(Paragraph(resources::GetString(L"AuthorIntro"), 12.0, L"TextFillColorSecondaryBrush"));
 
             auto name = Field(resources::GetString(L"AuthorNameLabel"), profile.Name,
                 static_cast<int32_t>(midiapp::MaximumProvenanceNameLength));

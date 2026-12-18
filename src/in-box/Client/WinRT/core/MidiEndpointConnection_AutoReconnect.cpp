@@ -33,7 +33,16 @@ namespace winrt::Windows::Devices::Midi2::implementation
         // TODO
 
         // set IsOpen to false
-        m_isOpen = false;
+        if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+        {
+            std::lock_guard guard(m_messageProcessingPluginsLock);
+            m_pluginsOpen = false;
+            m_isOpen = false;
+        }
+        else
+        {
+            m_isOpen = false;
+        }
         m_hasHadDisconnect = true;
 
         if (m_endpointDeviceDisconnectedEvent)
@@ -132,6 +141,16 @@ namespace winrt::Windows::Devices::Midi2::implementation
                 TraceLoggingWideString(L"Connection reopened.", MIDI_SDK_TRACE_MESSAGE_FIELD),
                 TraceLoggingWideString(m_endpointDeviceId.c_str(), MIDI_SDK_TRACE_ENDPOINT_DEVICE_ID_FIELD)
             );
+        }
+
+        if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+        {
+            std::lock_guard guard(m_messageProcessingPluginsLock);
+            m_pluginsOpen = true;
+        }
+        else
+        {
+            // AddMessageProcessingPlugin checks m_isOpen directly.
         }
 
         if (m_endpointDeviceReconnectedEvent)

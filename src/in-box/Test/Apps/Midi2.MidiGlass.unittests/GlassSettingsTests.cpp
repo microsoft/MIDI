@@ -9,6 +9,9 @@
 
 #include "GlassCommands.h"
 #include "GlassSettingsCatalog.h"
+#include "ControlFactory.h"
+#include <fstream>
+#include <sstream>
 
 #include <Windows.h>
 
@@ -136,7 +139,7 @@ void GlassSettingsTests::EveryAreaTabAndSettingIsThereInOrder()
 
     VERIFY_IS_TRUE(ids == (std::vector<std::wstring>{
         settingsids::KeepAwakeWhileRunning, settingsids::ShowAllFonts, settingsids::ShowAssistant,
-        settingsids::Theme, settingsids::Backdrop, settingsids::UseCustomColor, settingsids::WindowColor, settingsids::AlwaysOnTop }));
+        settingsids::Theme, settingsids::Backdrop, settingsids::AddPaneView, settingsids::UseCustomColor, settingsids::WindowColor, settingsids::AlwaysOnTop }));
 
     // The custom tabs draw their own controls, so they have no rows.
     VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.SettingsOf(settingsids::ValuesTab).size());
@@ -161,6 +164,8 @@ void GlassSettingsTests::DefaultsMatchANewInstall()
     VERIFY_IS_TRUE(catalog.Find(settingsids::UseCustomColor)->defaultValue == Value(false));
     VERIFY_IS_TRUE(catalog.Find(settingsids::WindowColor)->defaultValue == Value(L"#FF202020"));
     VERIFY_IS_TRUE(catalog.Find(settingsids::AlwaysOnTop)->defaultValue == Value(false));
+    VERIFY_IS_TRUE(catalog.Find(settingsids::AddPaneView)->defaultValue == Value(L"largeIcons"));
+    VERIFY_ARE_EQUAL(size_t{ 3 }, catalog.Find(settingsids::AddPaneView)->choices.size());
 
     VERIFY_ARE_EQUAL(size_t{ 3 }, catalog.Find(settingsids::Theme)->choices.size());
     VERIFY_ARE_EQUAL(size_t{ 3 }, catalog.Find(settingsids::Backdrop)->choices.size());
@@ -281,6 +286,35 @@ void GlassSettingsTests::ShortcutOverridesRoundTripThroughTheFile()
     }
 
     std::filesystem::remove_all(folder, ignored);
+}
+
+void GlassSettingsTests::EveryAddPaneControlHasANameAndADescription()
+{
+    // Found from this source file, so it is the copy in the same checkout.
+    auto const path = std::filesystem::path{ __FILE__ }.parent_path() /
+        L"../../../user-tools/midi-glass/Strings/en-US/Resources.resw";
+
+    if (!std::filesystem::exists(path))
+    {
+        WEX::Logging::Log::Comment(L"The Glass source isn't next to this build, so its strings aren't checked here.");
+        return;
+    }
+
+    std::ifstream file{ path, std::ios::binary };
+    std::stringstream bytes{};
+    bytes << file.rdbuf();
+    auto const text = bytes.str();
+
+    auto const has = [&text](std::wstring const& key)
+    {
+        return text.find("name=\"" + winrt::to_string(key) + "\"") != std::string::npos;
+    };
+
+    for (auto const& entry : glass::Palette())
+    {
+        VERIFY_IS_TRUE(has(entry.NameResourceKey), entry.NameResourceKey.c_str());
+        VERIFY_IS_TRUE(has(glass::PaletteHintKey(entry)), glass::PaletteHintKey(entry).c_str());
+    }
 }
 
 void GlassSettingsTests::AnOverrideThatClashesIsFound()

@@ -9,6 +9,7 @@
 
 #include "MidiAppSettings.h"
 #include "GlassAutomation.h"
+#include "PaletteView.h"
 
 namespace midiglass
 {
@@ -52,6 +53,11 @@ namespace midiglass
         // has. Off unless asked: a layout set in a font the next PC lacks looks different there.
         bool ShowAllFonts() const noexcept { return m_showAllFonts; }
         void ShowAllFonts(_In_ bool value) noexcept;
+
+        // How the Add pane shows the controls: large icons, small icons or a list. The same choices
+        // as MIDI Patchbay's Steps pane.
+        ::midiapp::palette::PaletteView AddPaneView() const noexcept { return m_addPaneView; }
+        void AddPaneView(_In_ ::midiapp::palette::PaletteView value) noexcept;
 
         // Whether Ask an AI assistant is offered. Some customers want no AI in their tools at all.
         bool ShowAssistant() const noexcept { return m_showAssistant; }
@@ -136,6 +142,7 @@ namespace midiglass
         bool m_libraryShowsList{ false };
         bool m_keepAwakeWhileRunning{ false };
         bool m_showAllFonts{ false };
+        ::midiapp::palette::PaletteView m_addPaneView{ ::midiapp::palette::DefaultView };
         bool m_showAssistant{ true };
 
         WindowPlacementInfo m_editorPlacement{};

@@ -26,6 +26,7 @@ public:
     //TEST_METHOD_CLEANUP(TestCleanup);
 
     TEST_METHOD(TestScheduledMessagesOrder);
+    TEST_METHOD(TestSchedulingLimitMatchesClock);
     TEST_METHOD(TestScheduledMessagesTimingSmall);
     TEST_METHOD(TestScheduledMessagesTimingLarge);
     TEST_METHOD(TestScheduledMessagesTimingShortLead);

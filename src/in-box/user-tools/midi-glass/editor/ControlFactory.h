@@ -111,6 +111,12 @@ namespace glass
 
     std::vector<PaletteEntry> const& Palette() noexcept;
 
+    // What a control does, for the Add pane's list view: its name's resource key with "Hint" on the end.
+    inline std::wstring PaletteHintKey(_In_ PaletteEntry const& entry)
+    {
+        return entry.NameResourceKey + L"Hint";
+    }
+
     // The group headings, in order, with no duplicates. The palette is drawn group by group.
     std::vector<std::wstring> PaletteGroups();
 

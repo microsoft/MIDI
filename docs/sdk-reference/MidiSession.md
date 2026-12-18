@@ -58,9 +58,10 @@ Pass the session name as a wide string, such as `L"API Sample Session"`. Check t
 // Initialize the WinRT apartment and the WinRT API runtime first.
 // The samples show how.
 
-auto session = MidiSession::Create("API Sample Session");
-
-...
-
-session.Close();
+auto session = winrt::Windows::Devices::Midi2::MidiSession::Create(L"API Sample Session");
+if (session)
+{
+    // Create and use endpoint connections here.
+    session.Close();
+}
 ```

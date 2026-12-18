@@ -54,7 +54,7 @@ In both cases, passing null for `group` selects group index 0 (group 1).
 | `SetTrackRouting(trackIndex, routing)` | Applies the route and its mute setting. Pass null to clear the route and unmute the track |
 | `SetTrackMuted(trackIndex, muted)` | Mutes or unmutes a track |
 | `IsTrackMuted(trackIndex)` | Whether a track is muted |
-| `SilenceAllNotes()` | Stops playback and returns to the start of the sequence. Sends messages to silence the notes only if the player was playing. Unlike `Stop()`, it doesn't raise `StateChanged` |
+| `SilenceAllNotes()` | Silences sounding notes on the sequence's outputs without stopping playback or moving the play position. It doesn't raise `StateChanged` |
 | `Close()` | From `IClosable`. Stops playback, releases the sequence and track routes, and closes the connection only if the player owns it |
 
 ## Events
@@ -76,7 +76,7 @@ Both events pass the player as the sender and null as the second argument. At th
 
 **Muting and soloing only hold back new notes.** Everything else is still sent. Otherwise, a track would come back with the wrong sound, and with a chord still sounding.
 
-**Use `Pause()` to silence the player without losing your place.** The player silences notes when you stop, pause, or seek during playback, and when the sequence ends. Calling `SilenceAllNotes()` yourself resets the position, even if the player is paused.
+**Use `SilenceAllNotes()` to cut off notes and keep playing.** It sends the silence messages once, right away. Notes already scheduled for later can still sound. Use `Pause()` to stop playback and keep your place, or `Stop()` to return to the start.
 
 **Read `Position` on a timer, instead of waiting for an event.** A transport display updates tens of times a second, and an event for every frame would cost more than the drawing does.
 

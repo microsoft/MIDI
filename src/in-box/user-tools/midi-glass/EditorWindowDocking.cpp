@@ -622,6 +622,20 @@ namespace winrt::midiglass::implementation
                     });
             }
 
+            // The layout settings tab opened some other way than the editor's own commands (the
+            // Window menu, say, or putting the panes back): fill it in, the way opening it does.
+            if (!m_layoutSettingsShowing && IsDockedPaneOpen(::midiglass::LayoutSettingsPaneId) && m_dispatcher != nullptr)
+            {
+                m_dispatcher.TryEnqueue([weak = get_weak()]()
+                    {
+                        if (auto const window = weak.get(); window != nullptr && !window->m_closing &&
+                            !window->m_layoutSettingsShowing && window->IsDockedPaneOpen(::midiglass::LayoutSettingsPaneId))
+                        {
+                            window->ShowLayoutSettings(true);
+                        }
+                    });
+            }
+
             // The sequence pane closed: any test of it stops, and its edits are already in.
             if (m_sequenceWorking != nullptr && !IsDockedPaneOpen(::midiglass::SequencePaneId))
             {

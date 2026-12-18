@@ -23,6 +23,4 @@ The `MidiMessage32`, `MidiMessage64`, `MidiMessage96`, and `MidiMessage128` clas
 | `PeekFirstWord()` | Returns the first word of the message. You can call it before you know the message's type or size |
 | `GetAllWords()` | Returns a new list of the message's 32-bit words. Changing the list doesn't change the packet |
 | `AppendAllMessageWordsToList(targetList)` | Adds all the message's words to the end of the list, and returns how many were added |
-| `FillBuffer(byteOffset, buffer)` | Copies the words into an `IMemoryBuffer` starting at `byteOffset`, least significant byte first within each word. Returns the number of bytes written, or zero if there isn't enough room. For a 32-bit packet, see the note below |
-
-> **Note:** For a [`MidiMessage32`]({{ site.baseurl }}/sdk-reference/MidiMessage32/), use `PeekFirstWord()` to get the single word. The current `FillBuffer` implementation expects room for two words even though only one belongs to the packet.
+| `FillBuffer(byteOffset, buffer)` | Copies the words into an `IMemoryBuffer` starting at `byteOffset`, least significant byte first within each word. Returns the number of bytes written (4, 8, 12, or 16), or zero if there isn't enough room |

@@ -18,6 +18,8 @@
 
 #include "StringResources.h"
 #include "ControlFactory.h"
+#include "AppSettings.h"
+#include "PaletteTiles.h"
 
 namespace resources = ::midiglass::resources;
 
@@ -665,6 +667,19 @@ namespace winrt::midiglass::implementation
         }
     }
 
+    namespace
+    {
+        ::midiapp::palette::TileBrushes PaletteBrushes()
+        {
+            auto& brushes = ::midiapp::ThemeBrushes::Current();
+
+            return {
+                brushes.Get(L"SubtleFillColorSecondaryBrush"),
+                brushes.Get(L"ControlStrokeColorDefaultBrush"),
+                brushes.Get(L"TextFillColorSecondaryBrush") };
+        }
+    }
+
     void EditorWindow::BuildPalette()
     {
         try
@@ -682,23 +697,37 @@ namespace winrt::midiglass::implementation
                 };
 
             auto const headingStyle = styleNamed(L"GroupHeadingStyle");
-            auto const tileShapeStyle = styleNamed(L"PaletteTileShapeStyle");
             auto const tileStyle = styleNamed(L"PaletteTileStyle");
+
+            // Large icons, small icons or a list, the same choices and sizes as MIDI Patchbay's
+            // Steps pane, from Settings.
+            auto const view = ::midiglass::AppSettings::Current().AddPaneView();
+            auto const& metrics = ::midiapp::palette::MetricsFor(view);
+            auto const isList = view == ::midiapp::palette::PaletteView::List;
+            auto const brushes = PaletteBrushes();
 
             for (auto const& group : glass::PaletteGroups())
             {
                 // Built before the heading, because a group whose every tile was filtered out by
-                // the search box must not leave its heading behind.
-                controls::Grid grid{};
+                // the search box must not leave its heading behind. Tiles keep one size and wrap
+                // to the width of the pane, so a wider or floated pane shows more per row instead
+                // of stretching each tile.
+                controls::Panel grid{ nullptr };
 
-                grid.ColumnSpacing(3);
-                grid.RowSpacing(3);
-
-                for (int32_t column = 0; column < 3; ++column)
+                if (isList)
                 {
-                    controls::ColumnDefinition definition{};
-                    definition.Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
-                    grid.ColumnDefinitions().Append(definition);
+                    controls::StackPanel list{};
+                    list.Spacing(2);
+                    grid = list;
+                }
+                else
+                {
+                    controls::VariableSizedWrapGrid wrap{};
+                    wrap.Orientation(controls::Orientation::Horizontal);
+                    wrap.ItemWidth(metrics.Width + ::midiapp::palette::TileGap);
+                    wrap.ItemHeight(metrics.Height + ::midiapp::palette::TileGap);
+                    wrap.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+                    grid = wrap;
                 }
 
                 int32_t index{ 0 };
@@ -717,88 +746,38 @@ namespace winrt::midiglass::implementation
                         continue;
                     }
 
-                    auto const row = index / 3;
-                    auto const column = index % 3;
-
-                    while (static_cast<int32_t>(grid.RowDefinitions().Size()) <= row)
-                    {
-                        controls::RowDefinition definition{};
-                        definition.Height(xaml::GridLengthHelper::FromValueAndType(0, xaml::GridUnitType::Auto));
-                        grid.RowDefinitions().Append(definition);
-                    }
-
                     controls::Primitives::ToggleButton tile{};
 
-                    tile.Height(52);
-                    tile.Padding({ 1, 0, 1, 0 });
+                    if (isList)
+                    {
+                        tile.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+                        tile.Padding({ 4, 0, 4, 0 });
+                    }
+                    else
+                    {
+                        tile.Width(metrics.Width);
+                        tile.Height(metrics.Height);
+                        tile.Padding({ 0, 0, 0, 0 });
+                        tile.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+                    }
+
                     tile.MinWidth(0);
-                    tile.CornerRadius({ 5, 5, 5, 5 });
+                    tile.CornerRadius({ 6, 6, 6, 6 });
                     tile.BorderThickness({ 0, 0, 0, 0 });
                     tile.Background(media::SolidColorBrush{ winrt::Windows::UI::Colors::Transparent() });
-                    tile.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+                    tile.VerticalAlignment(xaml::VerticalAlignment::Top);
                     tile.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
                     tile.VerticalContentAlignment(xaml::VerticalAlignment::Stretch);
                     tile.IsEnabled(!entry.IsComing);
                     tile.Style(tileStyle);
 
-                    controls::Grid content{};
+                    // The face, art and caption every palette shares (midi-app-shared PaletteTiles.h).
+                    // Understated at rest; the tile's style marks the armed one by its edge.
+                    auto const art = BuildTileArt(entry.Art);
 
-                    shapes::Rectangle face{};
-
-                    face.Style(tileShapeStyle);
-
-                    // Understated at rest and highlighted by its edge when armed. A row of
-                    // fully drawn buttons reads as chrome; what is wanted here is a set of
-                    // tools, one of which is on.
-                    face.Fill(::midiapp::ThemeBrushes::Current().Get(L"SubtleFillColorSecondaryBrush"));
-                    face.Stroke(::midiapp::ThemeBrushes::Current().Get(L"ControlStrokeColorDefaultBrush"));
-
-                    controls::Grid stack{};
-
-                    // Two fixed rows, not a stack: the art box is always the same height, so
-                    // every label in a row sits on the same line whatever its art is shaped
-                    // like. Stacking them left the captions stepping up and down across a row.
-                    controls::RowDefinition artRow{};
-                    artRow.Height(xaml::GridLengthHelper::FromPixels(26));
-
-                    controls::RowDefinition captionRow{};
-                    captionRow.Height(xaml::GridLengthHelper::FromPixels(22));
-
-                    stack.RowDefinitions().Append(artRow);
-                    stack.RowDefinitions().Append(captionRow);
-                    stack.Margin({ 0, 2, 0, 0 });
-
-                    auto art = BuildTileArt(entry.Art);
-
-                    if (auto const element = art.try_as<xaml::FrameworkElement>())
-                    {
-                        element.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-                        element.VerticalAlignment(xaml::VerticalAlignment::Center);
-
-                        controls::Grid::SetRow(element, 0);
-                    }
-
-                    controls::TextBlock caption{};
-
-                    caption.Text(name);
-                    caption.FontSize(9);
-                    caption.TextAlignment(xaml::TextAlignment::Center);
-                    caption.TextWrapping(xaml::TextWrapping::Wrap);
-                    caption.LineHeight(10);
-                    caption.LineStackingStrategy(xaml::LineStackingStrategy::BlockLineHeight);
-                    caption.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-                    caption.VerticalAlignment(xaml::VerticalAlignment::Top);
-                    caption.Foreground(::midiapp::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
-
-                    controls::Grid::SetRow(caption, 1);
-
-                    stack.Children().Append(art);
-                    stack.Children().Append(caption);
-
-                    content.Children().Append(face);
-                    content.Children().Append(stack);
-
-                    tile.Content(content);
+                    tile.Content(isList
+                        ? ::midiapp::palette::MakeListRow(art, winrt::hstring{ name }, resources::GetString(glass::PaletteHintKey(entry).c_str()), brushes)
+                        : ::midiapp::palette::MakeTileContent(view, art, winrt::hstring{ name }, brushes));
 
                     // A kind the design calls for that is not built yet is shown rather than
                     // hidden, so nobody hunts for it, and says so rather than looking broken.
@@ -897,9 +876,6 @@ namespace winrt::midiglass::implementation
                         m_paletteTiles.push_back({ tile, kind });
                     }
 
-                    controls::Grid::SetRow(tile, row);
-                    controls::Grid::SetColumn(tile, column);
-
                     grid.Children().Append(tile);
 
                     index++;
@@ -922,6 +898,15 @@ namespace winrt::midiglass::implementation
             SyncPaletteSelection();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the palette.")
+    }
+
+    void EditorWindow::RefreshPaletteView() noexcept
+    {
+        try
+        {
+            BuildPalette();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the Add pane's new view.")
     }
 
     // Exactly one tile is armed at a time, and clicking the armed one puts the tool away.

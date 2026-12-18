@@ -48,7 +48,7 @@ A Standard MIDI File is a MIDI 1.0 format. A sequence built from Universal MIDI 
 
 The writer skips packets it can't translate, including per-note controllers, per-note pitch bend, per-note management, relative controllers, 8-bit System Exclusive, flex data, stream messages, and utility messages.
 
-**Pass one complete packet per `MidiSequenceBuilder.AddMessages` call.** The writer reads only the first packet in each event. It doesn't include extra packets in `SkippedEventCount`.
+**You can pass several complete packets to `MidiSequenceBuilder.AddMessages` at once.** The writer reads them in order at the same tick. It counts each packet it can't translate in `SkippedEventCount` and continues with the next packet. An incomplete packet at the end of the event counts as one skip.
 
 ## Two more things to know
 

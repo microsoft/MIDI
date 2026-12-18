@@ -36,6 +36,7 @@ public:
 
         //Generic Tests
     TEST_METHOD(TestCreateBiDiLoopbackA);
+    TEST_METHOD(TestConnectionReturnsEffectiveSettings);
     TEST_METHOD(TestCreateBiDiLoopbackB);
     TEST_METHOD(TestSendAndReceiveUmpStruct);
     TEST_METHOD(TestSendAndReceiveUmp32);

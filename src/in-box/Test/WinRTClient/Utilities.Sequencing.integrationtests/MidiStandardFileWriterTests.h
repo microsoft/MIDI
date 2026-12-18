@@ -33,6 +33,7 @@ class MidiStandardFileWriterTests
     // ---- sequences built in memory ----
     TEST_METHOD(WritesASequenceBuiltInMemory);
     TEST_METHOD(TranslatesMidi2NoteOnToMidi1);
+    TEST_METHOD(WritesAllPacketsInAnEvent);
     TEST_METHOD(NeverTurnsAMidi2NoteOnIntoANoteOff);
     TEST_METHOD(TranslatesMidi2ControlChangeToMidi1);
     TEST_METHOD(CountsMessagesMidi1CannotExpress);

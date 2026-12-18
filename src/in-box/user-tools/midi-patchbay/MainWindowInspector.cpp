@@ -16,6 +16,7 @@
 #include "RoundedShape.h"
 #include "StringResources.h"
 #include "ThemeBrushes.h"
+#include "HelpText.h"
 
 using namespace winrt::Microsoft::UI::Xaml;
 
@@ -241,11 +242,7 @@ namespace winrt::midipatchbay::implementation
         {
             InspectorTitle().Text(resources::GetString(L"InspectorPaneTitle"));
 
-            controls::TextBlock hint{};
-            hint.Text(resources::GetString(L"InspectorEmptyText"));
-            hint.TextWrapping(xaml::TextWrapping::Wrap);
-            hint.Foreground(BrushOrNull(L"TextFillColorTertiaryBrush"));
-            InspectorContent().Children().Append(hint);
+            InspectorContent().Children().Append(::midiapp::MakeHelpText(resources::GetString(L"InspectorEmptyText"), BrushOrNull(L"TextFillColorSecondaryBrush")));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the empty details pane.")
     }

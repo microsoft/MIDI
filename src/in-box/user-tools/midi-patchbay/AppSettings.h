@@ -11,6 +11,7 @@
 #include "MessageTransform.h"
 #include "HighResolutionValueSettings.h"
 #include "PatchbayAutomation.h"
+#include "PaletteView.h"
 
 namespace midipatchbay
 {
@@ -18,18 +19,9 @@ namespace midipatchbay
     using midiapp::WindowBackdrop;
     using midiapp::WindowPlacementInfo;
 
-    // How the Steps pane shows the steps that can be added. The numbers are saved, so don't change them.
-    enum class StepsView
-    {
-        SmallIcons = 0,
-        LargeIcons = 1,
-        List = 2,
-    };
-
-    // The Steps pane's tiles, in DIPs. Large icons are square; small icons have one line of name.
-    inline constexpr double LargeStepTileSize = 76;
-    inline constexpr double SmallStepTileWidth = 58;
-    inline constexpr double SmallStepTileHeight = 46;
+    // How the Steps pane shows the steps that can be added: the same choices, sizes and saved
+    // numbers as MIDI Glass's Add pane (midi-app-shared PaletteTiles.h).
+    using StepsView = ::midiapp::palette::PaletteView;
 
     enum class PatchSortOrder
     {

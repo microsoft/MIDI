@@ -202,6 +202,12 @@ namespace winrt::midiglass::implementation
                 m_settingsPane = std::exchange(m_pendingSettingsPane, {});
                 ShowLayoutSettings(true);
             }
+            else if (IsDockedPaneOpen(::midiglass::LayoutSettingsPaneId))
+            {
+                // Kept open from last time: the saved arrangement brings the tab back, but nothing
+                // has filled it in yet.
+                ShowLayoutSettings(true);
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set up the editor window.")
     }
@@ -699,24 +705,6 @@ namespace winrt::midiglass::implementation
         UNREFERENCED_PARAMETER(args);
 
         RunCommand(L"layout.pageSize", commandkit::Source::Button);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnRenameLayoutClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        RunCommand(L"file.renameLayout", commandkit::Source::Button);
-    }
-
-    _Use_decl_annotations_
-    void EditorWindow::OnRunClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        RunCommand(L"file.saveAndRun", commandkit::Source::Button);
     }
 
     void EditorWindow::SaveAndRun()

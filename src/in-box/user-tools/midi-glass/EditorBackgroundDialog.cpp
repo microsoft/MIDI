@@ -171,17 +171,6 @@ namespace winrt::midiglass::implementation
         return {};
     }
 
-    _Use_decl_annotations_
-    void EditorWindow::OnBackgroundClick(
-        foundation::IInspectable const& sender,
-        xaml::RoutedEventArgs const& args)
-    {
-        UNREFERENCED_PARAMETER(sender);
-        UNREFERENCED_PARAMETER(args);
-
-        ShowBackgroundDialog();
-    }
-
     winrt::fire_and_forget EditorWindow::ShowBackgroundDialog()
     {
         auto lifetime = get_strong();

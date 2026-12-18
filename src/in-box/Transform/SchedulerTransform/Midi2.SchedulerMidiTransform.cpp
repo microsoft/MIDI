@@ -42,7 +42,14 @@ CMidi2SchedulerMidiTransform::Initialize(
 
 
     // this is the max length of time from now that a message can be scheduled for
-    m_maxForwardSchedulingTicks = MIDI_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * internal::GetMidiTimestampFrequency() ;
+    if (Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment::IsEnabled())
+    {
+        m_maxForwardSchedulingTicks = MIDI_CLIENT_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * internal::GetMidiTimestampFrequency();
+    }
+    else
+    {
+        m_maxForwardSchedulingTicks = MIDI_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * internal::GetMidiTimestampFrequency() ;
+    }
 
     m_callback = callback;
     m_context = context;

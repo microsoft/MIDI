@@ -44,8 +44,20 @@ namespace docking
             return std::format(L"{},{},{},{}", e.left, e.top, e.right, e.bottom);
         }
 
-        // The menu styles read only keys this same dictionary defines.
+        // A field's label never gets smaller than this, however small the pane text is.
+        constexpr double MinimumFieldHeaderSize{ 9 };
+
+        // The menu styles read only keys this same dictionary defines. AppFieldHeaderTemplate draws a
+        // field's label one size under the pane text, for a field that asks for it by name; the label's
+        // color comes from the header brushes DockAppearance points at the secondary text color.
+        //
+        // It isn't set on every field with an implicit style: a control shows its header area whenever
+        // it has a HeaderTemplate, even with no header, so every unlabeled text box, list and number
+        // box would grow an empty row on top, and a fixed-height one is squashed to a line.
         constexpr wchar_t MenuStyles[] = LR"(
+    <DataTemplate x:Key="AppFieldHeaderTemplate">
+        <TextBlock Text="{Binding}" FontSize="{ThemeResource AppFieldHeaderFontSize}" TextWrapping="Wrap" />
+    </DataTemplate>
     <Style TargetType="MenuFlyoutItem">
         <Setter Property="FontSize" Value="{ThemeResource AppMenuFontSize}" />
         <Setter Property="FontFamily" Value="{ThemeResource AppMenuFontFamily}" />
@@ -167,6 +179,7 @@ namespace docking
 
         // WinUI's own controls (the Windows App SDK's control styles read these).
         double paneText = pane ? pane->text.size : a.Resolve(FontPlace::PaneText).size;
+        num(keys::FieldHeaderFontSize, (std::max)(MinimumFieldHeaderSize, paneText - 1));
         num(L"ControlContentThemeFontSize", paneText);
         num(L"ContentControlFontSize", paneText);
         num(L"ToolTipContentThemeFontSize", a.Resolve(FontPlace::Tooltips).size);

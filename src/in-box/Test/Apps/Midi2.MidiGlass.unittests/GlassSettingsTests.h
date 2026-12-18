@@ -27,4 +27,5 @@ public:
     TEST_METHOD(SettingsOpensWithCtrlComma);
     TEST_METHOD(ShortcutOverridesRoundTripThroughTheFile);
     TEST_METHOD(AnOverrideThatClashesIsFound);
+    TEST_METHOD(EveryAddPaneControlHasANameAndADescription);
 };

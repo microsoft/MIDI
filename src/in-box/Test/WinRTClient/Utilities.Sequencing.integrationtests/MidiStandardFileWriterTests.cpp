@@ -7,6 +7,7 @@
 
 #include "stdafx.h"
 #include "MidiStandardFileWriterTests.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
 
 using namespace winrt::Windows::Devices::Midi2;
 using namespace winrt::Windows::Devices::Midi2::Utilities::Sequencing;
@@ -410,6 +411,38 @@ void MidiStandardFileWriterTests::WritesASequenceBuiltInMemory()
     VERIFY_ARE_EQUAL(uint8_t{ 4 }, reloaded.TimeSignatureMap().GetAt(0).Denominator);
 
     VerifySameNotes(built, reloaded);
+}
+
+void MidiStandardFileWriterTests::WritesAllPacketsInAnEvent()
+{
+    if (!Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2ApiBugFixes is disabled. Skipping.");
+        return;
+    }
+
+    MidiSequenceBuilder builder{};
+    auto const track = builder.AddTrack(L"Chord");
+    // A MIDI 1.0 note, a per-note controller with no equivalent, then a MIDI 2.0 note.
+    std::array<uint32_t, 5> starts{ 0x20903C64, 0x40003C01, 0, 0x40904000, 0xFF000000 };
+    // The last word starts an incomplete packet. It must not consume the next event.
+    std::array<uint32_t, 4> ends{ 0x40804000, 0, 0x20803C00, 0x40904300 };
+    builder.AddMessages(track, 120, starts);
+    builder.AddMessages(track, 480, ends);
+    auto const written = WriteSequenceBytes(builder.GetSequence(), nullptr);
+    VERIFY_IS_TRUE(written.Result.Succeeded());
+    VERIFY_ARE_EQUAL(2u, written.Result.SkippedEventCount());
+    auto const read = ReadBytes(written.Bytes);
+    VERIFY_IS_TRUE(read.Succeeded());
+    auto const notes = AllNotes(read.Sequence());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, notes.size());
+    VERIFY_ARE_EQUAL(uint8_t{ 60 }, notes[0].NoteNumber);
+    VERIFY_ARE_EQUAL(uint8_t{ 64 }, notes[1].NoteNumber);
+    for (auto const& note : notes)
+    {
+        VERIFY_ARE_EQUAL(120u, note.StartTick);
+        VERIFY_ARE_EQUAL(480u, note.EndTick);
+    }
 }
 
 void MidiStandardFileWriterTests::TranslatesMidi2NoteOnToMidi1()

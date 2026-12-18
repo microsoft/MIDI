@@ -21,9 +21,9 @@ To learn more about high-resolution timestamps in Windows, see [https://aka.ms/m
 | `Now` | Returns the current timestamp |
 | `TimestampFrequency` | The number of timestamp ticks in one second. It's worked out on the first call and then remembered |
 | `TimestampConstantSendImmediately` | The timestamp that means "send this right away, don't schedule it." Use this constant whenever you want a message sent right away |
-| `TimestampConstantMessageQueueMaximumFutureTicks` | The service queue's scheduling limit, in ticks. It's currently five minutes. The WinRT send methods have a shorter limit |
+| `TimestampConstantMessageQueueMaximumFutureTicks` | How far ahead you can schedule a message, in ticks. The current limit is 20 seconds (`20 * TimestampFrequency` ticks) |
 
-The WinRT send methods on [`MidiEndpointConnection`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnection/) reject timestamps more than **20 seconds** ahead of `Now`. The result includes `Failed` and `TimestampOutOfRange`. For longer sequences, keep later messages in your app until they're within that window.
+Add `TimestampConstantMessageQueueMaximumFutureTicks` to `Now` to get the latest timestamp you can use. The send methods on [`MidiEndpointConnection`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnection/) reject later timestamps with `Failed` and `TimestampOutOfRange`. For longer sequences, keep later messages in your app until they're within that window.
 
 ## Static Functions for Conversion
 

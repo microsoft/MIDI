@@ -16,6 +16,7 @@
 #include "PatchLibrary.h"
 #include "PatchbaySettingsCatalog.h"
 #include "SettingsWindowHost.h"
+#include "ToolTextDefaults.h"
 #include <AppResources.h>
 
 using namespace winrt::Microsoft::UI::Xaml;
@@ -480,6 +481,8 @@ namespace winrt::midipatchbay::implementation
         {
             // CommandKit and the shortcuts view read their text from this app's resources.
             commandkit::strings::UseAppResources();
+
+            ::midiapp::UseToolTextDefaults();
 
             s_startupOptions = ::midipatchbay::CommandLineOptions::ParseProcessCommandLine();
 

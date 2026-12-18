@@ -54,11 +54,11 @@ Each button plays a note, starting at note 36 (C1) on channel 1 and counting up.
 ## Turn a layout you already have into a toolbar
 
 1. Open the layout in the editor.
-2. Open the **Layout…** menu and select **Page size…**. Under **Preset**, pick **Horizontal toolbar**, **Vertical toolbar**, or **Floating palette**, or type your own width and height. A page can be as small as 32 pixels on a side.
+2. Select **Layout** > **Page size…**. Under **Preset**, pick **Horizontal toolbar**, **Vertical toolbar**, or **Floating palette**, or type your own width and height. A page can be as small as 32 pixels on a side.
 3. Move your controls onto the smaller page.
-4. Open the **Layout…** menu and select **Theme and colors…**. Then select **Behavior** in the list on the left.
+4. Select **Layout** > **Behavior**.
 5. Under **Runtime window**, turn on the settings you want.
-6. Open the **Layout…** menu and select **Save and run**.
+6. Select **File** > **Save and run**.
 
 ## Using a floating toolbar
 

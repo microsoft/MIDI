@@ -210,6 +210,15 @@ namespace docking
     // The built-in default for a place: empty family or 0 size means "follows Environment".
     FontChoice DefaultFont(_In_ FontPlace place);
 
+    // Replaces the library's built-in default for one place, for this process. An app calls it at
+    // start-up, before any window opens, when its panes want a different default than the library
+    // gives (MIDI Glass and Patchbay use 13 for pane text, so inputs fit compact controls). What a
+    // user picks in Settings still wins, and Reset goes back to this value, not the library's.
+    void SetAppFontDefault(_In_ FontPlace place, _In_ FontChoice const& choice);
+
+    // Puts every place back to the library's built-in default. For tests.
+    void ResetAppFontDefaults();
+
     wchar_t const* FontPlaceKey(_In_ FontPlace place);    // "tabs", as in the file; empty for a place that isn't one
     wchar_t const* FontPlaceLabel(_In_ FontPlace place);  // "Tabs", as the Settings page shows it; empty for a place that isn't one
     wchar_t const* DensityKey(_In_ Density density);      // "compact"

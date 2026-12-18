@@ -15,6 +15,8 @@
 
 #include <format>
 
+#include <wil/resource.h>
+
 #include <winrt/Windows.Foundation.Collections.h>
 using namespace docking;
 using winrt::Windows::Data::Json::JsonObject;
@@ -39,6 +41,24 @@ public:
         VERIFY_IS_TRUE(a.density == Density::Compact);
         VERIFY_ARE_EQUAL(28.0, a.Sizes().titleBarHeight);
         VERIFY_ARE_EQUAL(22.0, a.Sizes().tabHeight);
+    }
+
+    TEST_METHOD(AppFontDefaultReplacesTheBuiltInOneButNotTheUsersChoice)
+    {
+        SetAppFontDefault(FontPlace::PaneText, { L"", 13 });
+        auto restore = wil::scope_exit([] { ResetAppFontDefaults(); });
+
+        Appearance a;
+        VERIFY_ARE_EQUAL(13.0, a.Resolve(FontPlace::PaneText).size);
+        VERIFY_ARE_EQUAL(std::wstring(L"Segoe UI Variable Text"), a.Resolve(FontPlace::PaneText).family);
+        VERIFY_ARE_EQUAL(14.0, a.Resolve(FontPlace::Toolbars).size);
+        VERIFY_ARE_EQUAL(13.0, a.ResolvePane(L"anyPane").text.size);
+
+        a.Font(FontPlace::PaneText).size = 16;
+        VERIFY_ARE_EQUAL(16.0, a.Resolve(FontPlace::PaneText).size);
+
+        ResetAppFontDefaults();
+        VERIFY_ARE_EQUAL(14.0, Appearance{}.Resolve(FontPlace::PaneText).size);
     }
 
     TEST_METHOD(DensityLevelsGrowInOrder)

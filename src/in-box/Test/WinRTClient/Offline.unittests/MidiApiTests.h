@@ -20,4 +20,7 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(TestIsSystemProvidedMatchesServingCopy);
+#ifdef _DEBUG
+    TEST_METHOD(TestVirtualDeviceCreationIsNotPersistable);
+#endif
 };

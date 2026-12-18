@@ -82,7 +82,7 @@ DirectMusic and Windows MIDI Services both use **absolute** timestamps. A timest
 | Tick length | Always 100 nanoseconds | `1 / MidiClock::TimestampFrequency` seconds. That's currently 100 nanoseconds, but read it rather than assume it |
 | Which clock | The DirectMusic master clock, an `IReferenceClock`. DirectMusic picked the system clock, but an application could choose another, such as a sound card's clock | `MidiClock`, which reads the same counter as `QueryPerformanceCounter` currently. It starts at zero when the PC starts. You can't choose another clock and shall always use the `MidiClock` type rather than calling QPC directly. |
 | Sending right away | Stamp the message with the time from the port's latency clock | Use `MidiClock::TimestampConstantSendImmediately`. It skips the scheduler |
-| How far ahead | A buffer usually covered a short time, typically under 200 ms | Up to `MidiClock::TimestampConstantMessageQueueMaximumFutureTicks`, currently five minutes, and subject to change. Keep it much shorter than that in practice, ideally less than a second or two. |
+| How far ahead | A buffer usually covered a short time, typically under 200 ms | Up to `MidiClock::TimestampConstantMessageQueueMaximumFutureTicks`, currently 20 seconds. In practice, try to stay within a second or two. |
 | Who waits | The port and its driver | The MIDI service's scheduler |
 | Output delay | You read the port's latency clock and stamped messages no earlier than that | The scheduler sends each message early by the endpoint's outgoing latency compensation |
 | Incoming messages | `GetNextEvent` gives you the time on the master clock | `Timestamp` is the `MidiClock` time when the service received the message |
@@ -90,7 +90,7 @@ DirectMusic and Windows MIDI Services both use **absolute** timestamps. A timest
 
 ### Change the clock, not just the numbers
 
-**Never pass a `REFERENCE_TIME` from the DirectMusic master clock to a Windows MIDI Services send function.** Both are 64-bit numbers, and today both have 100-nanosecond ticks, so the code compiles and may even seem to work. But they're readings from different clocks with different starting points. A message stamped with a master clock time can land far in the future, so it fails to send because it's past the five-minute limit, or land in the past.
+**Never pass a `REFERENCE_TIME` from the DirectMusic master clock to a Windows MIDI Services send function.** Both are 64-bit numbers, and today both have 100-nanosecond ticks, so the code compiles and may even seem to work. But they're readings from different clocks with different starting points. A message stamped with a master clock time can land in the past or too far ahead for the scheduler to accept it.
 
 Replace every read of the master clock (`GetMasterClock`, then `IReferenceClock::GetTime`) with `MidiClock::Now`. Then the times you read and the times you send are on the same clock.
 

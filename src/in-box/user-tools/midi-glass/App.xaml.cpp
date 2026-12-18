@@ -23,6 +23,7 @@
 #include "LayoutTemplates.h"
 #include "OutputRouter.h"
 #include "ThemeStore.h"
+#include "ToolTextDefaults.h"
 #include <AppResources.h>
 
 #include <filesystem>
@@ -489,6 +490,14 @@ namespace winrt::midiglass::implementation
                 winrt::get_self<MainWindow>(library)->ApplySettingChange(id);
             }
 
+            if (id == ids::AddPaneView)
+            {
+                for (auto const& editor : g_editorWindows)
+                {
+                    winrt::get_self<EditorWindow>(editor)->RefreshPaletteView();
+                }
+            }
+
             if (appearance)
             {
                 ApplyAppearanceToAllWindows();
@@ -721,6 +730,8 @@ namespace winrt::midiglass::implementation
         {
             // CommandKit and the command palette read their text from this app's resources.
             commandkit::strings::UseAppResources();
+
+            ::midiapp::UseToolTextDefaults();
 
             ::midiglass::AppSettings::Current().Load();
 

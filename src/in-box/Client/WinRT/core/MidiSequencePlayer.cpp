@@ -12,6 +12,7 @@
 
 #include "MidiSequence.h"
 #include "MidiSequenceTrackRouting.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
 
 namespace winrt::Windows::Devices::Midi2::Utilities::Sequencing::implementation
 {
@@ -254,9 +255,16 @@ namespace winrt::Windows::Devices::Midi2::Utilities::Sequencing::implementation
 
     void MidiSequencePlayer::SilenceAllNotes()
     {
-        // Stopping is what the engine offers, and it sends the same panic. Calling it while
-        // already stopped costs nothing.
-        m_engine.Stop();
+        if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+        {
+            m_engine.SilenceAllNotes();
+        }
+        else
+        {
+            // Stopping is what the engine offers, and it sends the same panic. Calling it while
+            // already stopped costs nothing.
+            m_engine.Stop();
+        }
     }
 
     _Use_decl_annotations_

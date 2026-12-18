@@ -11,6 +11,7 @@
 
 #include "MidiMessage32.h"
 #include "MidiMessage32.g.cpp"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
 
 
 
@@ -151,9 +152,6 @@ namespace winrt::Windows::Devices::Midi2::implementation
     _Use_decl_annotations_
     uint8_t MidiMessage32::FillBuffer(uint32_t const byteOffset, foundation::IMemoryBuffer const& buffer) const noexcept
     {
-        const uint8_t numWordsInPacket = 2;
-        const uint8_t numBytesInPacket = numWordsInPacket * sizeof(uint32_t);
-
         try
         {
             auto ref = buffer.CreateReference();
@@ -165,19 +163,35 @@ namespace winrt::Windows::Devices::Midi2::implementation
             // get a pointer to the buffer
             if (SUCCEEDED(interop->GetBuffer(&value, &valueSize)))
             {
-                if (static_cast<uint64_t>(byteOffset) + numBytesInPacket > valueSize)
+                if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
                 {
-                    // no room
-                    return 0;
+                    if (static_cast<uint64_t>(byteOffset) + sizeof(m_ump) > valueSize)
+                    {
+                        return 0;
+                    }
+
+                    memcpy(value + byteOffset, &m_ump, sizeof(m_ump));
+                    return sizeof(m_ump);
                 }
                 else
                 {
-                    uint32_t* bufferWordPointer = reinterpret_cast<uint32_t*>(value + byteOffset);
+                    const uint8_t numWordsInPacket = 2;
+                    const uint8_t numBytesInPacket = numWordsInPacket * sizeof(uint32_t);
 
-                    // copy the number of valid bytes in our internal UMP structure
-                    memcpy(bufferWordPointer, &m_ump, numBytesInPacket);
+                    if (static_cast<uint64_t>(byteOffset) + numBytesInPacket > valueSize)
+                    {
+                        // no room
+                        return 0;
+                    }
+                    else
+                    {
+                        uint32_t* bufferWordPointer = reinterpret_cast<uint32_t*>(value + byteOffset);
 
-                    return numBytesInPacket;
+                        // copy the number of valid bytes in our internal UMP structure
+                        memcpy(bufferWordPointer, &m_ump, numBytesInPacket);
+
+                        return numBytesInPacket;
+                    }
                 }
             }
             else

@@ -63,6 +63,7 @@ namespace midiglass::settingsids
     inline constexpr wchar_t UseCustomColor[] = L"appearance.useCustomColor";
     inline constexpr wchar_t WindowColor[] = L"appearance.windowColor";
     inline constexpr wchar_t AlwaysOnTop[] = L"appearance.alwaysOnTop";
+    inline constexpr wchar_t AddPaneView[] = L"appearance.addPaneView";
 
     // One switch per command a script or MCP client may run is named by
     // assist::PermissionSettingId, like "scripts.allow.edit.undo" and "mcp.allow.layout.inspect".

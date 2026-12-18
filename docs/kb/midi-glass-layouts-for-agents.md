@@ -459,11 +459,11 @@ Label the mockup as a mockup. A theme draws much more than outlines: knob arcs, 
 
 Tell the customer how to get the file into Windows MIDI Glass, using [Where layout files go, and how to bring one in](#where-layout-files-go-and-how-to-bring-one-in). Then tell them:
 
-- Which device each name in the layout stands for, and how to point it at different hardware if a device shows as missing: open the layout in the editor, select **Layout…** > **Pages and devices…** > **Outputs**, and pick the device.
+- Which device each name in the layout stands for, and how to point it at different hardware if a device shows as missing: open the layout in the editor, select **Devices** > **Devices**, and pick the device.
 - What the layout can't do that they asked for, and what you did instead.
 - Where each number came from, so they can check it against the manual.
 - That **Layout details…** on the layout's card in the library shows what the file says about who made it, and that **Export pack…** on the same menu makes a file they can give to other people.
-- That they can change who made it in the editor, under **Layout…** > **Layout details…**. Once they've checked the layout works, they can set **Human oversight** there to **Reviewed**.
+- That they can change who made it in the editor, under **File** > **Layout details**. Once they've checked the layout works, they can set **Human oversight** there to **Reviewed**.
 
 ## Where layout files go, and how to bring one in
 

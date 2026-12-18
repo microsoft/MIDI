@@ -205,9 +205,40 @@ namespace docking
         }
     }
 
+    namespace
+    {
+        // Set once at start-up, before any window opens, so it's read without a lock.
+        std::array<std::optional<FontChoice>, FontPlaceCount>& AppFontDefaults()
+        {
+            static std::array<std::optional<FontChoice>, FontPlaceCount> defaults{};
+            return defaults;
+        }
+    }
+
+    _Use_decl_annotations_
+    void SetAppFontDefault(FontPlace place, FontChoice const& choice)
+    {
+        auto const index = static_cast<size_t>(place);
+
+        if (index < FontPlaceCount)
+        {
+            AppFontDefaults()[index] = choice;
+        }
+    }
+
+    void ResetAppFontDefaults()
+    {
+        AppFontDefaults().fill(std::nullopt);
+    }
+
     _Use_decl_annotations_
     FontChoice DefaultFont(FontPlace place)
     {
+        if (auto const index = static_cast<size_t>(place); index < FontPlaceCount && AppFontDefaults()[index])
+        {
+            return *AppFontDefaults()[index];
+        }
+
         // Tab titles 10, title bars 11, menus 12; the rest follow the app.
         // Status bar and tooltips keep Windows' 12, code is monospaced, counters use Bahnschrift, and
         // the node editor stays 13 so existing graphs don't change size.
@@ -278,7 +309,10 @@ namespace docking
     ResolvedFont Appearance::Resolve(FontPlace place) const
     {
         auto const& env = Font(FontPlace::Environment);
-        ResolvedFont environment{ env.family.empty() ? std::wstring(DefaultFamily) : env.family, env.size > 0 ? env.size : DefaultSize };
+        auto const environmentDefault = DefaultFont(FontPlace::Environment);
+        ResolvedFont environment{
+            !env.family.empty() ? env.family : (!environmentDefault.family.empty() ? environmentDefault.family : std::wstring(DefaultFamily)),
+            env.size > 0 ? env.size : (environmentDefault.size > 0 ? environmentDefault.size : DefaultSize) };
 
         if (place == FontPlace::Environment)
         {
