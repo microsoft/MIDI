@@ -47,17 +47,64 @@ namespace docking
         // A field's label never gets smaller than this, however small the pane text is.
         constexpr double MinimumFieldHeaderSize{ 9 };
 
-        // The menu styles read only keys this same dictionary defines. AppFieldHeaderTemplate draws a
-        // field's label one size under the pane text, for a field that asks for it by name; the label's
-        // color comes from the header brushes DockAppearance points at the secondary text color.
+        // The menu and field styles read only keys this same dictionary defines. A field's label (the
+        // Header of a TextBox, PasswordBox, ComboBox, NumberBox, ToggleSwitch or RadioButtons) is one
+        // size under the pane text; its color comes from the header brushes DockAppearance points at
+        // the secondary text color.
         //
-        // It isn't set on every field with an implicit style: a control shows its header area whenever
-        // it has a HeaderTemplate, even with no header, so every unlabeled text box, list and number
-        // box would grow an empty row on top, and a fixed-height one is squashed to a line.
+        // A control shows its header area whenever it has a HeaderTemplate, even with no header, and
+        // nothing in loose XAML can tell an empty header from one with text. So the template is made
+        // only of ContentPresenters showing the header, which are empty and take no room when there's
+        // no header (a TextBlock would still be a line tall, and padding or a margin always counts).
+        // The gap under the label, which WinUI puts in the header's margin, is a second, invisible copy
+        // of the header exactly one line of the gap's height tall, so it's there only with a label.
+        // That copy means a header has to be text: an element can't be shown in two places. Every
+        // field in these tools has a text header; Slider, which an app can give an element header, isn't
+        // styled. RadioButtons always shows its header area, so it keeps WinUI's margin. AutoSuggestBox
+        // has no HeaderTemplate, and a setter for a property a type doesn't have stops the whole
+        // dictionary loading.
         constexpr wchar_t MenuStyles[] = LR"(
     <DataTemplate x:Key="AppFieldHeaderTemplate">
-        <TextBlock Text="{Binding}" FontSize="{ThemeResource AppFieldHeaderFontSize}" TextWrapping="Wrap" />
+        <StackPanel>
+            <ContentPresenter Content="{Binding}" FontSize="{ThemeResource AppFieldHeaderFontSize}" TextWrapping="Wrap" />
+            <ContentPresenter Content="{Binding}" FontSize="6" LineHeight="8" LineStackingStrategy="BlockLineHeight" MaxLines="1"
+                Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+        </StackPanel>
     </DataTemplate>
+    <DataTemplate x:Key="AppToggleHeaderTemplate">
+        <StackPanel>
+            <ContentPresenter Content="{Binding}" FontSize="{ThemeResource AppFieldHeaderFontSize}" TextWrapping="Wrap" />
+            <ContentPresenter Content="{Binding}" FontSize="3" LineHeight="4" LineStackingStrategy="BlockLineHeight" MaxLines="1"
+                Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="AppRadioButtonsHeaderTemplate">
+        <StackPanel>
+            <ContentPresenter Content="{Binding}" FontSize="{ThemeResource AppFieldHeaderFontSize}" TextWrapping="Wrap" />
+        </StackPanel>
+    </DataTemplate>
+    <Thickness x:Key="TextBoxTopHeaderMargin">0,0,0,0</Thickness>
+    <Thickness x:Key="PasswordBoxTopHeaderMargin">0,0,0,0</Thickness>
+    <Thickness x:Key="ComboBoxTopHeaderMargin">0,0,0,0</Thickness>
+    <Thickness x:Key="ToggleSwitchTopHeaderMargin">0,0,0,0</Thickness>
+    <Style TargetType="TextBox">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="PasswordBox">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="ComboBox">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="NumberBox">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppFieldHeaderTemplate}" />
+    </Style>
+    <Style TargetType="ToggleSwitch">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppToggleHeaderTemplate}" />
+    </Style>
+    <Style TargetType="RadioButtons">
+        <Setter Property="HeaderTemplate" Value="{StaticResource AppRadioButtonsHeaderTemplate}" />
+    </Style>
     <Style TargetType="MenuFlyoutItem">
         <Setter Property="FontSize" Value="{ThemeResource AppMenuFontSize}" />
         <Setter Property="FontFamily" Value="{ThemeResource AppMenuFontFamily}" />

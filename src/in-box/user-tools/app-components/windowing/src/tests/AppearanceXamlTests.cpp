@@ -191,6 +191,41 @@ public:
         VERIFY_IS_TRUE(ReferencedKeys(AppearanceResourcesXaml(Appearance{})).contains(L"AppFieldHeaderFontSize"));
     }
 
+    // Every field gets the header template, including fields with no header. Anything in it that
+    // takes room without text (a TextBlock, a margin or padding) would put an empty row on top of
+    // each unlabeled field and squash fixed-height ones, as an earlier template did.
+    TEST_METHOD(FieldHeaderTemplatesTakeNoRoomWithoutAHeader)
+    {
+        auto xaml = AppearanceResourcesXaml(Appearance{});
+
+        for (auto key : { L"AppFieldHeaderTemplate", L"AppToggleHeaderTemplate", L"AppRadioButtonsHeaderTemplate" })
+        {
+            auto start = xaml.find(std::wstring(L"<DataTemplate x:Key=\"") + key + L"\"");
+            VERIFY_IS_TRUE(start != std::wstring::npos, key);
+            auto end = xaml.find(L"</DataTemplate>", start);
+            VERIFY_IS_TRUE(end != std::wstring::npos, key);
+            auto body = xaml.substr(start, end - start);
+
+            VERIFY_IS_TRUE(body.find(L"TextBlock") == std::wstring::npos, key);
+            VERIFY_IS_TRUE(body.find(L"Margin") == std::wstring::npos, key);
+            VERIFY_IS_TRUE(body.find(L"Padding") == std::wstring::npos, key);
+            VERIFY_IS_TRUE(body.find(L"Spacing") == std::wstring::npos, key);
+        }
+
+        // The gap moved into the templates, so WinUI's own header margins must be gone.
+        for (auto key : { L"TextBoxTopHeaderMargin", L"PasswordBoxTopHeaderMargin", L"ComboBoxTopHeaderMargin", L"ToggleSwitchTopHeaderMargin" })
+        {
+            VERIFY_IS_TRUE(xaml.find(std::wstring(L"<Thickness x:Key=\"") + key + L"\">0,0,0,0</Thickness>") != std::wstring::npos, key);
+        }
+
+        for (auto type : { L"TextBox", L"PasswordBox", L"ComboBox", L"NumberBox", L"ToggleSwitch", L"RadioButtons" })
+        {
+            auto style = xaml.find(std::wstring(L"<Style TargetType=\"") + type + L"\">");
+            VERIFY_IS_TRUE(style != std::wstring::npos, type);
+            VERIFY_IS_TRUE(xaml.find(L"HeaderTemplate", style) < xaml.find(L"</Style>", style), type);
+        }
+    }
+
     // This folder's libraries' styles read App keys with {ThemeResource}; every one must be in the
     // generated dictionary, or a style could fail to load the way the appearance dictionary once did.
     TEST_METHOD(LibraryStylesOnlyUseKeysTheDictionaryDefines)
