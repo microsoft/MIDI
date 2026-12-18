@@ -15,7 +15,7 @@ Sending a configuration to the service and saving it are separate steps. [`MidiS
 | Property | Value | Description |
 | --- | --- | --- |
 | `Success` | `0x00000000` | The configuration was saved |
-| `ErrorNotPersistable` | `0x00000064` | This kind of configuration can't be saved. For example, `SaveUpdate` rejects a transport command without running it. Use `SendCommand` to run it |
+| `ErrorNotPersistable` | `0x00000064` | `SaveUpdate` can't save a transport command or a virtual device creation request. Use `SendCommand` to run a command. Create virtual devices each time your app runs |
 | `ErrorEntryNotSaved` | `0x00000065` | The change is to an entry that isn't saved, so there's nothing to apply it to. Save the entry first. Update configs, such as `MidiLoopbackUpdateConfig`, known client lists, such as `MidiNetworkHostKnownClientsConfig`, and remote client speeds, such as `MidiNetworkHostRemoteClientSettingsConfig`, return this for an entry that only exists in the running service |
 | `ErrorConfigJsonNullOrEmpty` | `0x00000258` | The configuration JSON is missing |
 | `ErrorProcessingConfigJson` | `0x00000259` | There's an error in the configuration JSON |

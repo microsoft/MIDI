@@ -35,6 +35,7 @@ class MidiSequencePlayerTests
     // ---- what reaches the wire ----
     TEST_METHOD(SendsNotesToTheEndpoint);
     TEST_METHOD(SilencesEverythingOnStop);
+    TEST_METHOD(SilencesNotesWithoutChangingPlayback);
     TEST_METHOD(SilencesHangingNotesAtTheEndOfAFile);
     TEST_METHOD(MutingATrackStopsItsNotes);
     TEST_METHOD(SoloingATrackSilencesTheOthers);

@@ -9,6 +9,7 @@
 // test project, exactly like the reader it mirrors.
 
 #include "midi_file_smf_writer.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
 
 #include <windows.h>
 
@@ -772,40 +773,83 @@ namespace midifile
                     continue;
                 }
 
-                // Words are packed into the shared blob end to end, so one can land on any byte
-                // offset. They are copied out rather than read in place.
-                auto const wordCount = static_cast<size_t>(bytes.size() / sizeof(uint32_t));
-
-                if (wordCount == 0)
+                if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
                 {
-                    ++skippedEventCount;
-                    continue;
-                }
-
-                std::array<uint32_t, 4> words{};
-                auto const usable = wordCount > words.size() ? words.size() : wordCount;
-
-                std::memcpy(words.data(), bytes.data(), usable * sizeof(uint32_t));
-
-                auto const expected = UmpWordCounts[(words[0] >> 28) & 0x0F];
-
-                if (usable < expected)
-                {
-                    ++skippedEventCount;
-                    continue;
-                }
-
-                auto const translated = TranslateUniversalPacket(
-                    std::span<uint32_t const>{ words.data(), expected },
-                    pendingSystemExclusive,
-                    [&writer, tick](Midi1MessageClass messageClass, std::span<uint8_t const> message)
+                    // One event can hold several packets at the same tick. The shared blob
+                    // isn't word aligned, so copy each packet before translating it.
+                    auto remaining = bytes;
+                    while (!remaining.empty())
                     {
-                        writer.WriteMidi1Message(tick, messageClass, message);
-                    });
+                        std::array<uint32_t, 4> words{};
+                        if (remaining.size() < sizeof(uint32_t))
+                        {
+                            ++skippedEventCount;
+                            break;
+                        }
 
-                if (!translated)
+                        std::memcpy(words.data(), remaining.data(), sizeof(uint32_t));
+                        auto const expected = UmpWordCounts[words[0] >> 28];
+                        auto const packetBytes = expected * sizeof(uint32_t);
+                        if (remaining.size() < packetBytes)
+                        {
+                            ++skippedEventCount;
+                            break;
+                        }
+
+                        if (expected > 1)
+                        {
+                            std::memcpy(words.data() + 1, remaining.data() + sizeof(uint32_t), packetBytes - sizeof(uint32_t));
+                        }
+                        remaining = remaining.subspan(packetBytes);
+                        if (!TranslateUniversalPacket(
+                            std::span<uint32_t const>{ words.data(), expected },
+                            pendingSystemExclusive,
+                            [&writer, tick](Midi1MessageClass messageClass, std::span<uint8_t const> message)
+                            {
+                                writer.WriteMidi1Message(tick, messageClass, message);
+                            }))
+                        {
+                            ++skippedEventCount;
+                        }
+                    }
+                }
+                else
                 {
-                    ++skippedEventCount;
+                    // Words are packed into the shared blob end to end, so one can land on any byte
+                    // offset. They are copied out rather than read in place.
+                    auto const wordCount = static_cast<size_t>(bytes.size() / sizeof(uint32_t));
+
+                    if (wordCount == 0)
+                    {
+                        ++skippedEventCount;
+                        continue;
+                    }
+
+                    std::array<uint32_t, 4> words{};
+                    auto const usable = wordCount > words.size() ? words.size() : wordCount;
+
+                    std::memcpy(words.data(), bytes.data(), usable * sizeof(uint32_t));
+
+                    auto const expected = UmpWordCounts[(words[0] >> 28) & 0x0F];
+
+                    if (usable < expected)
+                    {
+                        ++skippedEventCount;
+                        continue;
+                    }
+
+                    auto const translated = TranslateUniversalPacket(
+                        std::span<uint32_t const>{ words.data(), expected },
+                        pendingSystemExclusive,
+                        [&writer, tick](Midi1MessageClass messageClass, std::span<uint8_t const> message)
+                        {
+                            writer.WriteMidi1Message(tick, messageClass, message);
+                        });
+
+                    if (!translated)
+                    {
+                        ++skippedEventCount;
+                    }
                 }
             }
 

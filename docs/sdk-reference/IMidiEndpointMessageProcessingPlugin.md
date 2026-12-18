@@ -34,7 +34,7 @@ If you need to do slow work with incoming messages, copy them to your own queue 
 | `Initialize(endpointConnection)` | Called when the plugin is added and again when the connection opens. Make sure repeated calls don't duplicate your setup |
 | `OnEndpointConnectionOpened()` | Called when the connection opens. If the plugin is added after the connection is already open, it's called right away |
 | `ProcessIncomingMessage(args, skipFurtherListeners, skipMainMessageReceivedEvent)` | Called for each incoming message. Set `skipFurtherListeners` to true to keep the message from reaching any plugin after this one. Set `skipMainMessageReceivedEvent` to true to keep the connection from raising its own `MessageReceived` event for this message |
-| `Cleanup()` | Called when the plugin is removed or the connection shuts down |
+| `Cleanup()` | Called when the plugin is removed or the connection shuts down. It can also be called if setup fails during `AddMessageProcessingPlugin`, so handle partially initialized state |
 
 ## The two skip flags
 

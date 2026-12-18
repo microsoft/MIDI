@@ -26,6 +26,7 @@ public:
     //TEST_METHOD_CLEANUP(TestCleanup);
 
     TEST_METHOD(TestMessageTypeListener);
+    TEST_METHOD(TestPluginFailureDoesNotAttach);
     TEST_METHOD(TestGroupListener);
     TEST_METHOD(TestGroupAndChannelListener);
 

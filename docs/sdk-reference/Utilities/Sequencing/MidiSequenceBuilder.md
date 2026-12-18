@@ -33,7 +33,7 @@ What you get is the same `MidiSequence` a file reader makes. The player, the pos
 | `AddTempoChange(tick, beatsPerMinute)` | Sets the tempo from this tick on. Use a value greater than zero and no more than 10,000 |
 | `AddTimeSignature(tick, numerator, denominator)` | Sets the time signature from this tick on. The numerator must be positive and the denominator must be a power of two |
 | `AddNote(tick, durationTicks, trackIndex, channel, noteNumber, velocity)` | Adds a Note On and a Note Off. Use a `MidiChannel` and a note number and velocity from 0 to 127. Only the low 7 bits of `velocity` are used |
-| `AddMessages(trackIndex, tick, words)` | Adds 1 to 1,024 Universal MIDI Packet words as one event. Supply complete packets. Use one packet per call if you plan to write a file |
+| `AddMessages(trackIndex, tick, words)` | Adds 1 to 1,024 Universal MIDI Packet words as one event. Supply one or more complete packets |
 | `AddSystemExclusive(trackIndex, tick, data)` | Adds a System Exclusive message. Supply 2 to 1,048,576 bytes, including `F0` at the start and `F7` at the end |
 | `GetSequence()` | Returns everything added so far, as a sequence ready to play |
 | `Clear()` | Removes all tracks, events, tempo changes, and time signatures. Keeps `TimingMode` and `TicksPerQuarterNote` |
@@ -42,7 +42,7 @@ What you get is the same `MidiSequence` a file reader makes. The player, the pos
 
 **`AddNote` needs room for two events.** A zero duration becomes one tick. If the end would go past tick `0xFFFFFFFF`, the note ends at that tick. The builder holds up to 2,000,000 events. With only one space left, it adds the Note On but not the Note Off.
 
-**`AddMessages` is how you send what MIDI 1.0 can't.** The player uses the playback group for packets that have a group field. The [Standard MIDI File writer]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiStandardFileWriter/) reads only the first packet in each event. To keep several packets at the same time, call `AddMessages` once per packet with the same `tick`.
+**`AddMessages` is how you send what MIDI 1.0 can't.** The player uses the playback group for packets that have a group field. The [Standard MIDI File writer]({{ site.baseurl }}/sdk-reference/Utilities/Files/MidiStandardFileWriter/) translates each packet it can represent in MIDI 1.0, in order, at the same tick.
 
 **Add a track before adding events.** The builder skips events for a track that doesn't exist. It also skips notes with a null channel or a note number above 127, System Exclusive messages without both framing bytes, and inputs outside the length limits above. Check `EventCount` on the sequence you get back.
 

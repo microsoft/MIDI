@@ -152,6 +152,7 @@ namespace midiplayer
         void Play() noexcept;
         void Pause() noexcept;
         void Stop() noexcept;
+        void SilenceAllNotes() noexcept;
         void SeekToMicroseconds(uint64_t microseconds) noexcept;
 
         // How fast the sequence plays, as a multiple of the speed it was written at: 1.0 is as
@@ -390,6 +391,7 @@ namespace midiplayer
         // relying on a device honoring all notes off. By the note that went out, after any
         // transposition.
         std::array<uint16_t, 128> m_soundingNotes{};
+        uint16_t m_packetNoteChannels{};
 
         NoteTransposer m_transposer{};
 

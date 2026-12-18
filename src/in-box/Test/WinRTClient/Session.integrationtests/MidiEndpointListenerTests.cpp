@@ -8,6 +8,109 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
+
+namespace
+{
+    // The projected callbacks are noexcept. Return an error at the ABI, as a plugin
+    // written in another language can do, rather than throwing across that boundary.
+    struct FailingPlugin final : winrt::impl::abi_t<IMidiEndpointMessageProcessingPlugin>
+    {
+        std::atomic<uint32_t> References{ 1 };
+        winrt::guid const Id{ foundation::GuidHelper::CreateNewGuid() };
+        HRESULT InitializeResult{ E_FAIL };
+        HRESULT OpenResult{ S_OK };
+        unsigned Cleanups{};
+        MidiEndpointConnection Connection{ nullptr };
+        bool VisibleDuringSetup{};
+
+        int32_t __stdcall QueryInterface(_In_ winrt::guid const& id, _Outptr_ void** value) noexcept override
+        {
+            *value = nullptr;
+            if (id != winrt::guid_of<::IUnknown>() && id != winrt::guid_of<foundation::IInspectable>() &&
+                id != winrt::guid_of<IMidiEndpointMessageProcessingPlugin>() && id != winrt::guid_of<::IAgileObject>())
+            {
+                return E_NOINTERFACE;
+            }
+            AddRef();
+            *value = this;
+            return S_OK;
+        }
+        uint32_t __stdcall AddRef() noexcept override { return ++References; }
+        uint32_t __stdcall Release() noexcept override
+        {
+            auto const remaining = --References;
+            if (remaining == 0) delete this;
+            return remaining;
+        }
+        int32_t __stdcall GetIids(_Out_ uint32_t* count, _Outptr_ winrt::guid** ids) noexcept override { *count = 0; *ids = nullptr; return S_OK; }
+        int32_t __stdcall GetRuntimeClassName(_Outptr_ void** name) noexcept override { *name = nullptr; return S_OK; }
+        int32_t __stdcall GetTrustLevel(_Out_ foundation::TrustLevel* level) noexcept override { *level = foundation::TrustLevel::BaseTrust; return S_OK; }
+        int32_t __stdcall get_PluginId(_Out_ winrt::guid* id) noexcept override { *id = Id; return S_OK; }
+        int32_t __stdcall get_PluginName(_Outptr_ void** value) noexcept override { *value = nullptr; return S_OK; }
+        int32_t __stdcall put_PluginName(_In_opt_ void*) noexcept override { return E_NOTIMPL; }
+        int32_t __stdcall get_PluginTag(_Outptr_ void** value) noexcept override { *value = nullptr; return S_OK; }
+        int32_t __stdcall put_PluginTag(_In_opt_ void*) noexcept override { return E_NOTIMPL; }
+        int32_t __stdcall get_IsEnabled(_Out_ bool* value) noexcept override { *value = false; return S_OK; }
+        int32_t __stdcall put_IsEnabled(_In_ bool) noexcept override { return E_NOTIMPL; }
+        int32_t __stdcall Initialize(_In_ void*) noexcept override
+        {
+            VisibleDuringSetup = Connection.MessageProcessingPlugins().Size() != 0;
+            return InitializeResult;
+        }
+        int32_t __stdcall OnEndpointConnectionOpened() noexcept override
+        {
+            VisibleDuringSetup |= Connection.MessageProcessingPlugins().Size() != 0;
+            return OpenResult;
+        }
+        int32_t __stdcall ProcessIncomingMessage(_In_ void*, _Out_ bool* next, _Out_ bool* main) noexcept override
+        {
+            *next = *main = false;
+            return S_OK;
+        }
+        int32_t __stdcall Cleanup() noexcept override { ++Cleanups; return S_OK; }
+    };
+}
+
+void MidiEndpointListenerTests::TestPluginFailureDoesNotAttach()
+{
+    if (!Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2ApiBugFixes is disabled. Skipping.");
+        return;
+    }
+
+    using Result = MidiMessageProcessingPluginAddResult;
+    auto const session = MidiSession::Create(L"Plugin failure");
+    VERIFY_IS_NOT_NULL(session);
+    auto const close = wil::scope_exit([&] { session.Close(); });
+    auto const connection = session.CreateEndpointConnection(MidiDiagnostics::DiagnosticsLoopbackAEndpointDeviceId());
+    VERIFY_IS_NOT_NULL(connection);
+    auto* const fake = new FailingPlugin{};
+    IMidiEndpointMessageProcessingPlugin const plugin{ fake, winrt::take_ownership_from_abi };
+    fake->Connection = connection;
+    VERIFY_ARE_EQUAL(Result::FailedPluginInitializationError, connection.AddMessageProcessingPlugin(plugin));
+    VERIFY_IS_FALSE(fake->VisibleDuringSetup);
+    VERIFY_ARE_EQUAL(0u, connection.MessageProcessingPlugins().Size());
+    VERIFY_ARE_EQUAL(1u, fake->Cleanups);
+
+    VERIFY_IS_TRUE(connection.Open());
+    fake->InitializeResult = S_OK;
+    fake->OpenResult = E_FAIL;
+    VERIFY_ARE_EQUAL(Result::FailedPluginInitializationError, connection.AddMessageProcessingPlugin(plugin));
+    VERIFY_IS_FALSE(fake->VisibleDuringSetup);
+    VERIFY_ARE_EQUAL(0u, connection.MessageProcessingPlugins().Size());
+    VERIFY_ARE_EQUAL(2u, fake->Cleanups);
+
+    fake->OpenResult = S_OK;
+    VERIFY_ARE_EQUAL(Result::Succeeded, connection.AddMessageProcessingPlugin(plugin));
+    VERIFY_ARE_EQUAL(Result::FailedPluginAlreadyAdded, connection.AddMessageProcessingPlugin(plugin));
+    VERIFY_ARE_EQUAL(1u, connection.MessageProcessingPlugins().Size());
+    connection.RemoveMessageProcessingPlugin(fake->Id);
+    VERIFY_ARE_EQUAL(3u, fake->Cleanups);
+    VERIFY_ARE_EQUAL(Result::Succeeded, connection.AddMessageProcessingPlugin(plugin));
+    connection.RemoveMessageProcessingPlugin(fake->Id);
+}
 
 
 void MidiEndpointListenerTests::TestMessageTypeListener()

@@ -18,7 +18,7 @@ These values aren't flags. Exactly one is returned.
 | `FailedPluginIsNull` | `1` | The plugin you passed was null. |
 | `FailedRawCallbackRegistered` | `2` | The connection has a COM extensions messages-received callback registered. That callback skips every message processing plugin, so this plugin would never be called. See below. |
 | `FailedPluginAlreadyAdded` | `3` | A plugin with the same `PluginId` is already on this connection. Each plugin object needs its own id. |
-| `FailedPluginInitializationError` | `4` | `Initialize` or `OnEndpointConnectionOpened` threw an exception. **The plugin is still in the connection's `MessageProcessingPlugins` collection** and can still receive messages. Remove it with `RemoveMessageProcessingPlugin` before trying to add it again. |
+| `FailedPluginInitializationError` | `4` | Setup failed while adding the plugin. For example, `Initialize` or `OnEndpointConnectionOpened` reported an error. The connection didn't attach the plugin. You can try again without removing it first. |
 
 ## Message processing plugins or a COM callback, not both
 

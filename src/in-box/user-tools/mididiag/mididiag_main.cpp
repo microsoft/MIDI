@@ -2685,6 +2685,7 @@ bool DoSectionSystemInfo(_In_ bool verbose)
 #include "Feature_Servicing_MIDI2SynthDrumNoteMapProfile.h"
 #include "Feature_Servicing_MIDI2SystemPowerEvents.h"
 #include "Feature_Servicing_MIDI2KSReaddReenabledInterface.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
 
 void OutputSingleFeatureEnablement(_In_ bool enabled, _In_ std::wstring const& featureName)
 {
@@ -2772,6 +2773,7 @@ bool DoSectionFeatureEnablement(_In_ bool verbose)
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SynthDrumNoteMapProfile::IsEnabled(),              L"MIDI2SynthDrumNoteMapProfile (general midi synth answers the midi-ci default drum note map profile on drum channels)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SystemPowerEvents::IsEnabled(),                    L"MIDI2SystemPowerEvents (sleep, hibernate and resume: endpoint list rechecked, scheduler emptied, network sessions ended and restored, ks midi 1.0 input timestamps corrected)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2KSReaddReenabledInterface::IsEnabled(),            L"MIDI2KSReaddReenabledInterface (ks devices that restart quickly get a fresh endpoint, so apps don't send into an old one that reaches nothing; needs MIDI2SystemPowerEvents)");
+    OutputSingleFeatureEnablement(Feature_Servicing_MIDI2ApiBugFixes::IsEnabled(),                          L"MIDI2ApiBugFixes (packet copies, connection settings, plugin registration, note silencing, MIDI file export and virtual device saves)");
 
     
 #endif    

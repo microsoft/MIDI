@@ -19,4 +19,4 @@ description: What a sequence player is currently doing
 
 ## Remarks
 
-Read `State` after `SetSequenceAsync` or `SilenceAllNotes`, since neither raises `StateChanged`. When playback reaches the end of a sequence, the player returns to `Stopped` and raises `PlaybackEnded`, then `StateChanged`.
+Read `State` after `SetSequenceAsync`, since it doesn't raise `StateChanged`. `SilenceAllNotes` doesn't change the state. When playback reaches the end of a sequence, the player returns to `Stopped` and raises `PlaybackEnded`, then `StateChanged`.

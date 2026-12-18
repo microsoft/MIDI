@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "midi_sequence_playback_engine.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
 
 #include <winrt/Windows.Devices.Midi2.Utilities.Messages.h>
 
@@ -381,6 +382,14 @@ namespace midiplayer
                 }
 
                 m_sequence = sequence;
+                if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+                {
+                    m_packetNoteChannels = 0;
+                }
+                else
+                {
+                    // Only the sequence's channel mask is used.
+                }
                 m_prepared = std::move(prepared);
                 m_words = std::move(words);
                 m_groupIndex = groupIndex;
@@ -490,6 +499,24 @@ namespace midiplayer
             SendPanicUnderLock(true);
         }
         MIDI_PLAYER_CATCH_AND_LOG(L"Unable to pause playback.")
+    }
+
+    void PlaybackEngine::SilenceAllNotes() noexcept
+    {
+        try
+        {
+            std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+            // Keep the pitch history for notes already scheduled but not yet heard.
+            // Their later note offs must still reach them if the key changes.
+            if (m_sequence != nullptr)
+            {
+                for (size_t destination = 0; destination < m_destinations.size(); ++destination)
+                {
+                    SendPanicToDestinationUnderLock(destination, 0);
+                }
+            }
+        }
+        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to silence notes.")
     }
 
     void PlaybackEngine::Stop() noexcept
@@ -1058,9 +1085,18 @@ namespace midiplayer
 
             // Before the route changes the channel: what is sounding is kept by the sequence's
             // own channel, and the silence works out each route's channel from it.
-            if (entry.Action != NoteAction::None)
+            if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
             {
+                // An AddMessages event can start or end several notes without having
+                // a single note action or channel of its own.
                 TrackSoundingNotesUnderLock(m_sendScratch);
+            }
+            else
+            {
+                if (entry.Action != NoteAction::None)
+                {
+                    TrackSoundingNotesUnderLock(m_sendScratch);
+                }
             }
 
             if (m_sendScratch.empty())
@@ -1122,26 +1158,56 @@ namespace midiplayer
     _Use_decl_annotations_
     void PlaybackEngine::TrackSoundingNotesUnderLock(std::span<uint32_t const> words) noexcept
     {
-        for (size_t index = 0; index < words.size(); index += PacketWordCounts[MessageTypeOf(words[index])])
+        if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
         {
-            auto const word = words[index];
-
-            if (MessageTypeOf(word) != Midi1ChannelVoiceMessageType)
+            for (size_t index = 0; index < words.size(); index += PacketWordCounts[MessageTypeOf(words[index])])
             {
-                continue;
+                auto const word = words[index];
+                auto const type = MessageTypeOf(word);
+                if (!MessageTypeCarriesChannel(type) || PacketWordCounts[type] > words.size() - index)
+                {
+                    continue;
+                }
+
+                auto const status = static_cast<uint8_t>((word >> 16) & 0xF0);
+                auto const channelBit = static_cast<uint16_t>(1u << ((word >> 16) & 0x0F));
+                auto const note = static_cast<size_t>((word >> 8) & 0x7F);
+
+                // A MIDI 2.0 Note On always starts a note, even with zero velocity.
+                if (status == StatusNoteOn && (type != Midi1ChannelVoiceMessageType || (word & 0x7F) != 0))
+                {
+                    m_packetNoteChannels |= channelBit;
+                    m_soundingNotes[note] |= channelBit;
+                }
+                else if (status == StatusNoteOn || status == StatusNoteOff)
+                {
+                    m_soundingNotes[note] &= static_cast<uint16_t>(~channelBit);
+                }
             }
-
-            auto const status = static_cast<uint8_t>((word >> 16) & 0xF0);
-            auto const channelBit = static_cast<uint16_t>(1u << ((word >> 16) & 0x0F));
-            auto const note = static_cast<size_t>((word >> 8) & 0x7F);
-
-            if (status == StatusNoteOn && (word & 0x7F) != 0)
+        }
+        else
+        {
+            for (size_t index = 0; index < words.size(); index += PacketWordCounts[MessageTypeOf(words[index])])
             {
-                m_soundingNotes[note] |= channelBit;
-            }
-            else if (status == StatusNoteOn || status == StatusNoteOff)
-            {
-                m_soundingNotes[note] &= static_cast<uint16_t>(~channelBit);
+                auto const word = words[index];
+
+                if (MessageTypeOf(word) != Midi1ChannelVoiceMessageType)
+                {
+                    continue;
+                }
+
+                auto const status = static_cast<uint8_t>((word >> 16) & 0xF0);
+                auto const channelBit = static_cast<uint16_t>(1u << ((word >> 16) & 0x0F));
+                auto const note = static_cast<size_t>((word >> 8) & 0x7F);
+
+                if (status == StatusNoteOn && (word & 0x7F) != 0)
+                {
+                    m_soundingNotes[note] |= channelBit;
+                }
+                else if (status == StatusNoteOn || status == StatusNoteOff)
+                {
+                    m_soundingNotes[note] &= static_cast<uint16_t>(~channelBit);
+                }
             }
         }
     }
@@ -1371,9 +1437,21 @@ namespace midiplayer
 
             for (uint8_t channel = 0; channel < 16; ++channel)
             {
-                if ((channelMask & (1u << channel)) == 0)
+                if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
                 {
-                    continue;
+                    // Raw packets have no entry in UsedChannelMask. Include their channels
+                    // even after a Note Off, since the sustain pedal can still hold a note.
+                    if (((channelMask | m_packetNoteChannels) & (1u << channel)) == 0)
+                    {
+                        continue;
+                    }
+                }
+                else
+                {
+                    if ((channelMask & (1u << channel)) == 0)
+                    {
+                        continue;
+                    }
                 }
 
                 auto const outgoing = effectiveChannel(channel);

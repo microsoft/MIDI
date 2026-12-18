@@ -24,6 +24,7 @@ public:
     //TEST_METHOD_CLEANUP(TestCleanup);
 
     TEST_METHOD(TestCreateEmpty);
+    TEST_METHOD(TestFillBufferCopiesOneWord);
     TEST_METHOD(TestMessageAndPacketType);
     TEST_METHOD(TestCreateFromWords);
     //TEST_METHOD(TestCreateFromArray);

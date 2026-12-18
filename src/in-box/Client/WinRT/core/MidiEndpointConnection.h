@@ -12,6 +12,8 @@
 #include <pch.h>
 
 #include "MidiEndpointConnection.g.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
+#include <unordered_set>
 
 #define MIDI_ENDPOINT_DEVICE_AQS_FILTER L"System.Devices.InterfaceClassGuid:=\"{E7CCE071-3C03-423f-88D3-F1045D02552B}\" AND System.Devices.InterfaceEnabled:=System.StructuredQueryType.Boolean#True"
 
@@ -45,7 +47,17 @@ namespace winrt::Windows::Devices::Midi2::implementation
 
         bool IsOpen() const noexcept { return m_isOpen; }
 
-        midi2::MidiEndpointConnectionSettings Settings() const noexcept { return m_settings; }
+        midi2::MidiEndpointConnectionSettings Settings() const noexcept
+        {
+            if (Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+            {
+                return m_connectionSettings.try_as<midi2::MidiEndpointConnectionSettings>();
+            }
+            else
+            {
+                return m_settings;
+            }
+        }
 
         foundation::IInspectable Tag() const noexcept { return m_tag; }
         void Tag(_In_ foundation::IInspectable value) noexcept { m_tag = value; }
@@ -262,10 +274,16 @@ namespace winrt::Windows::Devices::Midi2::implementation
         //midi2::MidiEndpointConnectionOptions m_options;
 
         mutable std::mutex m_messageProcessingPluginsLock;
+        // Includes reservations while a plugin runs its initialization callbacks.
+        std::unordered_set<winrt::guid> m_pluginIds;
+        uint64_t m_pluginGeneration{};
+        bool m_pluginsOpen{};
         foundation::Collections::IVector<midi2::IMidiEndpointMessageProcessingPlugin>
             m_messageProcessingPlugins{ winrt::multi_threaded_vector<midi2::IMidiEndpointMessageProcessingPlugin>() };
 
+        // BEGIN removal of Feature_Servicing_MIDI2ApiBugFixes
         midi2::MidiEndpointConnectionSettings m_settings{ nullptr };
+        // END removal of Feature_Servicing_MIDI2ApiBugFixes
 
 
         bool ValidateUmp(_In_ uint32_t word0, _In_ uint8_t wordCount) noexcept;

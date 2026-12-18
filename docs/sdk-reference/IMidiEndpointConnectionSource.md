@@ -14,7 +14,7 @@ This interface gives a message processing plugin the parts of its connection tha
 | -------- | ----------- |
 | `ConnectionId` | A GUID that identifies this connection |
 | `ConnectedEndpointDeviceId` | The id of the endpoint this connection is for |
-| `Settings` | The connection's [`MidiEndpointConnectionSettings`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnectionSettings/). This can be null even if you supplied settings. Keep the settings you passed in if you need them later |
+| `Settings` | The [`MidiEndpointConnectionSettings`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnectionSettings/) used to create the connection. If you didn't supply settings, this returns the default settings |
 | `IsOpen` | True if the connection is open |
 | `Tag` | Any extra object your application wants to keep with the connection |
 

@@ -9,7 +9,7 @@ description: Represents a one-word (32-bit) UMP message
 
 `MidiMessage32` holds a one-word (32-bit) Universal MIDI Packet. Utility messages, system messages, and MIDI 1.0 channel voice messages are all this size.
 
-Use `Word0` or `PeekFirstWord()` to copy the packet. The current `FillBuffer` implementation returns zero if only four bytes are available and writes eight bytes if there's room. Only the first four bytes belong to the packet. This doesn't affect `MidiMessageReceivedEventArgs.FillBuffer`.
+Use `Word0` or `PeekFirstWord()` to read the packet as a number. `FillBuffer` copies exactly four bytes and returns 4. If fewer than four bytes remain at the offset you specify, it writes nothing and returns 0.
 
 ## Properties and Methods
 

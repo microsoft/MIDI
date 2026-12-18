@@ -7,6 +7,7 @@
 
 #include "stdafx.h"
 #include "Feature_Servicing_MIDI2WiderPlaybackRateRange.h"
+#include "Feature_Servicing_MIDI2ApiBugFixes.h"
 
 #include <algorithm>
 #include <array>
@@ -516,6 +517,67 @@ void MidiSequencePlayerTests::SendsNotesToTheEndpoint()
     VERIFY_ARE_EQUAL(size_t{ 8 }, noteOns);
 
     player.Close();
+}
+
+void MidiSequencePlayerTests::SilencesNotesWithoutChangingPlayback()
+{
+    if (!Feature_Servicing_MIDI2ApiBugFixes::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2ApiBugFixes is disabled. Skipping.");
+        return;
+    }
+
+    CaptureSession capture{};
+    capture.Start();
+    auto player = MakeBorrowingPlayer(capture);
+    auto const close = wil::scope_exit([&] { player.Close(); });
+    MidiSequenceBuilder builder{};
+    auto const track = builder.AddTrack(L"Held note");
+    builder.AddNote(0, 9600, track, MidiChannel{ uint8_t{ 0 } }, 60, 100);
+    // These two channels only appear inside a multi-packet event.
+    std::array<uint32_t, 3> starts{ 0x20914064, 0x40924300, 0xFF000000 };
+    std::array<uint32_t, 3> ends{ 0x20814000, 0x40824300, 0 };
+    builder.AddMessages(track, 0, starts);
+    builder.AddMessages(track, 9600, ends);
+    player.SetSequenceAsync(builder.GetSequence()).get();
+    player.Play();
+    VERIFY_IS_TRUE(WaitForMessages(capture, 0, [](auto const& messages, size_t)
+        {
+            return std::any_of(messages.begin(), messages.end(), [](auto const& words)
+                {
+                    return IsNoteOnWithVelocity(words[0]) && ChannelOf(words[0]) == 1;
+                });
+        }, 4000));
+
+    auto const before = capture.Count();
+    auto const position = player.Position().Microseconds;
+    player.SilenceAllNotes();
+    VERIFY_IS_TRUE(WaitForMessages(capture, before, [](auto const& messages, size_t from)
+        {
+            unsigned silenced{};
+            unsigned noteOffs{};
+            for (size_t index = from; index < messages.size(); ++index)
+            {
+                auto const word = messages[index][0];
+                if (IsControlChange(word, 120))
+                {
+                    silenced |= 1u << ChannelOf(word);
+                }
+                if ((word & 0xF0F00000u) == 0x20800000u)
+                {
+                    noteOffs |= 1u << ChannelOf(word);
+                }
+            }
+            return silenced == 0x7 && noteOffs == 0x7;
+        }, 4000));
+    VERIFY_IS_TRUE(player.State() == MidiSequencePlayerState::Playing);
+    VERIFY_IS_TRUE(player.Position().Microseconds >= position);
+    player.Pause();
+    auto const paused = player.Position().Microseconds;
+    VERIFY_IS_TRUE(paused > 0);
+    player.SilenceAllNotes();
+    VERIFY_IS_TRUE(player.State() == MidiSequencePlayerState::Paused);
+    VERIFY_ARE_EQUAL(paused, player.Position().Microseconds);
 }
 
 void MidiSequencePlayerTests::SilencesEverythingOnStop()

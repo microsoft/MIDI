@@ -23,7 +23,7 @@ The session gives you the connection before it's open. That way you can attach y
 | `LogMessageDataValidationErrorDetails` | When true, details about messages that fail validation are also written to Event Tracing for Windows (ETW), along with other errors. False by default |
 | `Tag` | Holds any extra information you want to keep with the connection |
 | `IsOpen` | True when the connection is open. A new connection stays closed until you call `Open()` |
-| `Settings` | Read-only. This can be null even if you supplied settings. Keep the settings you passed to `CreateEndpointConnection` if you need them later |
+| `Settings` | Read-only. The [`MidiEndpointConnectionSettings`]({{ site.baseurl }}/sdk-reference/MidiEndpointConnectionSettings/) you passed to `CreateEndpointConnection`, or the default settings if you didn't supply any |
 | `MessageProcessingPlugins` | The plugins attached to this connection. Enabled plugins handle incoming messages in order unless an earlier plugin asks to skip the rest |
 
 ## Static Member Functions
@@ -40,7 +40,7 @@ The session gives you the connection before it's open. That way you can attach y
 | -------- | ----------- |
 | `Open()` | Opens the connection and starts receiving messages. Returns true if the connection opened or was already open. Attach your `MessageReceived` handler before you call this |
 | `GetEndpointConnectionSource()` | From `IMidiMessageReceivedEventSource`. Returns this connection as an [`IMidiEndpointConnectionSource`]({{ site.baseurl }}/sdk-reference/IMidiEndpointConnectionSource/) |
-| `AddMessageProcessingPlugin(plugin)` | Attaches and initializes a plugin. Check the [`MidiMessageProcessingPluginAddResult`]({{ site.baseurl }}/sdk-reference/MidiMessageProcessingPluginAddResultEnum/). With `FailedPluginInitializationError`, the plugin is still attached |
+| `AddMessageProcessingPlugin(plugin)` | Initializes a plugin and attaches it only if setup succeeds. Check the [`MidiMessageProcessingPluginAddResult`]({{ site.baseurl }}/sdk-reference/MidiMessageProcessingPluginAddResultEnum/) before using the plugin |
 | `RemoveMessageProcessingPlugin(id)` | Calls `Cleanup()` and removes the plugin with this `PluginId`. Does nothing if there's no match |
 | `GetSupportedMaxMidiWordsPerTransmission()` | Returns the most MIDI words you can send in one call. See [Sending more data than fits in one call](#sending-more-data-than-fits-in-one-call) |
 
