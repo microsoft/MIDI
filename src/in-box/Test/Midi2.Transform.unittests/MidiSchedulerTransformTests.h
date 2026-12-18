@@ -48,6 +48,7 @@ public:
     // The regression guard for the whole scheduler effort. KIR gated, because the original
     // scheduler legitimately fails it.
     TEST_METHOD(SchedulerDoesNotBusyWait);
+    TEST_METHOD(EnforcesMaximumSchedulingTime);
 
     // Batched cross-process reads pass every message sharing a timestamp in one buffer.
     TEST_METHOD(SameTimestampBatchIsDeliveredOnTime);

@@ -8,6 +8,7 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment.h"
 
 
 
@@ -21,7 +22,16 @@ void MidiClockTests::TestMidiClockBasics()
     VERIFY_IS_GREATER_THAN(MidiClock::TimestampFrequency(), (uint32_t)0);
 }
 
-// TODO: Should test the convenience methods as well
+void MidiClockTests::TestMaximumFutureSchedulingTicks()
+{
+    if (!Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment is disabled. Skipping.");
+        return;
+    }
+
+    VERIFY_ARE_EQUAL(MidiClock::OffsetTimestampBySeconds(0, 20), MidiClock::TimestampConstantMessageQueueMaximumFutureTicks());
+}
 
 void MidiClockTests::TestTimestampOffsets()
 {

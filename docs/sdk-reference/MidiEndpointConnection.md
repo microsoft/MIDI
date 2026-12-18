@@ -67,7 +67,7 @@ Each of these functions sends one message. The message must be one complete, val
 
 Both buffer methods expect 32-bit words in packet order. Within each word, put the least significant byte first. For example, the word `0x20903C7F` occupies the four bytes `7F 3C 90 20` in memory.
 
-> **Tip:** Pass `MidiClock.TimestampConstantSendImmediately` to skip the scheduler and send right away. To schedule a message, use a timestamp based on `MidiClock.Now`. These WinRT methods return `Failed` with `TimestampOutOfRange` for a timestamp more than 20 seconds ahead, even though the service queue's limit is longer.
+> **Tip:** Pass `MidiClock.TimestampConstantSendImmediately` to skip the scheduler and send right away. To schedule a message, use a timestamp based on `MidiClock.Now`. [`MidiClock.TimestampConstantMessageQueueMaximumFutureTicks`]({{ site.baseurl }}/sdk-reference/MidiClock/) tells you how far ahead you can schedule, currently 20 seconds. These methods return `Failed` with `TimestampOutOfRange` if you go beyond that limit.
 
 ### Sending several messages in one call
 

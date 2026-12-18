@@ -8,6 +8,7 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment.h"
 
 #include <numeric>
 #include <algorithm>
@@ -15,6 +16,30 @@
 #include <chrono>
 #include <mutex>
 #include <cmath>
+
+void MidiMessageSchedulerTests::TestSchedulingLimitMatchesClock()
+{
+    if (!Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment is disabled. Skipping.");
+        return;
+    }
+
+    auto const session = MidiSession::Create(L"Scheduling limit");
+    VERIFY_IS_NOT_NULL(session);
+    auto const close = wil::scope_exit([&] { session.Close(); });
+    auto const connection = session.CreateEndpointConnection(MidiDiagnostics::DiagnosticsLoopbackAEndpointDeviceId());
+    VERIFY_IS_NOT_NULL(connection);
+    VERIFY_IS_TRUE(connection.Open());
+
+    // Send a Utility No-op. Leave a full second beyond the limit for time spent in the call.
+    uint32_t const noOp = 0;
+    auto const limit = MidiClock::TimestampConstantMessageQueueMaximumFutureTicks();
+    auto const atLimit = connection.SendSingleMessageWords(MidiClock::Now() + limit, noOp);
+    VERIFY_IS_TRUE(MidiEndpointConnection::SendMessageSucceeded(atLimit));
+    auto const beyond = connection.SendSingleMessageWords(MidiClock::Now() + limit + MidiClock::TimestampFrequency(), noOp);
+    VERIFY_ARE_EQUAL(MidiSendMessageResults::Failed | MidiSendMessageResults::TimestampOutOfRange, beyond);
+}
 
 void MidiMessageSchedulerTests::TestScheduledMessagesTimingSmall()
 {

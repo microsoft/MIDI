@@ -185,7 +185,7 @@ connection.SendSingleMessageWords(MidiClock::OffsetTimestampByMilliseconds(start
 connection.SendSingleMessageWords(MidiClock::OffsetTimestampByMilliseconds(start, 500), noteOff);
 ```
 
-Read `Now` once and offset that one value for each message, so the spacing between messages stays exact. Keep a short window of messages scheduled ahead, not a whole song, because the scheduler slows down when it holds thousands of messages. The limit is `MidiClock::TimestampConstantMessageQueueMaximumFutureTicks`, currently five minutes ahead, but subject to change. The scheduler also sends early by the endpoint's outgoing latency compensation, so a message reaches a Bluetooth or network device on time. See [MidiClock]({{ site.baseurl }}/sdk-reference/MidiClock/) and the [scheduled-send-messages](https://github.com/microsoft/MIDI/tree/main/samples/cpp-winrt/scheduled-send-messages) sample. *
+Read `Now` once and offset that one value for each message, so the spacing between messages stays exact. Keep a short window of messages scheduled ahead, not a whole song, because the scheduler slows down when it holds thousands of messages. `MidiClock::TimestampConstantMessageQueueMaximumFutureTicks` tells you how far ahead you can schedule, currently 20 seconds. The scheduler also sends early by the endpoint's outgoing latency compensation, so a message reaches a Bluetooth or network device on time. See [MidiClock]({{ site.baseurl }}/sdk-reference/MidiClock/) and the [scheduled-send-messages](https://github.com/microsoft/MIDI/tree/main/samples/cpp-winrt/scheduled-send-messages) sample. *
 
 \* The outgoing message scheduler logic in midisrv has been updated to use less CPU and be more accurate. That update goes out in the first half of 2027.
 

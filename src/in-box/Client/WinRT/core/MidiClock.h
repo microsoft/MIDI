@@ -9,6 +9,7 @@
 
 #pragma once
 #include "MidiClock.g.h"
+#include "Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment.h"
 
 
 namespace winrt::Windows::Devices::Midi2::implementation
@@ -21,7 +22,17 @@ namespace winrt::Windows::Devices::Midi2::implementation
 
         static internal::MidiTimestamp TimestampConstantSendImmediately() { return MIDI_TIMESTAMP_SEND_IMMEDIATELY; }
 
-        static internal::MidiTimestamp TimestampConstantMessageQueueMaximumFutureTicks() { return MIDI_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * internal::GetMidiTimestampFrequency(); }
+        static internal::MidiTimestamp TimestampConstantMessageQueueMaximumFutureTicks()
+        {
+            if (Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment::IsEnabled())
+            {
+                return MIDI_CLIENT_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * internal::GetMidiTimestampFrequency();
+            }
+            else
+            {
+                return MIDI_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * internal::GetMidiTimestampFrequency();
+            }
+        }
 
         static uint64_t TimestampFrequency();
 

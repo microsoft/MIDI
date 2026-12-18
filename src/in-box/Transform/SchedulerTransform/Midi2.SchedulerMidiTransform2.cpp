@@ -92,7 +92,14 @@ CMidi2SchedulerMidiTransform2::Initialize(
         TraceLoggingWideString(m_endpointDeviceId.c_str(), MIDI_TRACE_EVENT_DEVICE_SWD_ID_FIELD)
     );
 
-    m_maxForwardSchedulingTicks = MIDI_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * m_timestampFrequency;
+    if (Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment::IsEnabled())
+    {
+        m_maxForwardSchedulingTicks = MIDI_CLIENT_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * m_timestampFrequency;
+    }
+    else
+    {
+        m_maxForwardSchedulingTicks = MIDI_OUTGOING_MESSAGE_QUEUE_MAX_FUTURE_SCHEDULING_SECONDS * m_timestampFrequency;
+    }
 
     m_sendPathLatencyTicks = MIDI_SCHEDULER_LOCK_AND_SEND_FUNCTION_LATENCY_TICKS;
     m_tickWindow = MIDI_SCHEDULER_LOCK_AND_SEND_FUNCTION_LATENCY_TICKS + MIDI_SCHEDULER_ENQUEUE_OVERHEAD_LATENCY_TICKS;

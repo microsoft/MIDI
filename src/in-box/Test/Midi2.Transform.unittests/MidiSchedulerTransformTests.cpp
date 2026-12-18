@@ -14,8 +14,10 @@
 
 #include <initguid.h>
 #include "MidiDefs.h"
+#include "Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment.h"
 #include "Feature_Servicing_MIDI2SchedulerV2.h"
 
+#include <wil\stl.h>
 #include <vector>
 #include <algorithm>
 #include <numeric>
@@ -486,6 +488,49 @@ void MidiSchedulerTransformTests::SchedulerDoesNotBusyWait()
     // measures 2-20%. The threshold sits in the gap on purpose, so a loaded machine cannot make
     // this flaky: a busy machine gives the worker less CPU, never more.
     VERIFY_IS_LESS_THAN(m_lastWorkerCpuPercent, 60.0);
+}
+
+void MidiSchedulerTransformTests::EnforcesMaximumSchedulingTime()
+{
+    if (!Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment::IsEnabled())
+    {
+        WEX::Logging::Log::Comment(L"Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment is disabled. Skipping.");
+        return;
+    }
+
+    // Load the transform beside the test, not the version registered with the service.
+    std::wstring path;
+    VERIFY_SUCCEEDED(wil::GetModuleFileNameW(wil::GetModuleInstanceHandle(), path));
+    path = path.substr(0, path.find_last_of(L'\\') + 1) + L"Midi2.SchedulerTransform.dll";
+    wil::unique_hmodule module{ LoadLibraryExW(path.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) };
+    VERIFY_IS_NOT_NULL(module.get());
+    auto const getClassObject = reinterpret_cast<LPFNGETCLASSOBJECT>(GetProcAddress(module.get(), "DllGetClassObject"));
+    VERIFY_IS_NOT_NULL(getClassObject);
+    wil::com_ptr_nothrow<IClassFactory> factory;
+    VERIFY_SUCCEEDED(getClassObject(__uuidof(Midi2SchedulerTransform), IID_PPV_ARGS(&factory)));
+    wil::com_ptr_nothrow<IMidiTransform> library;
+    VERIFY_SUCCEEDED(factory->CreateInstance(nullptr, IID_PPV_ARGS(&library)));
+    wil::com_ptr_nothrow<IMidiDataTransform> transform;
+    VERIFY_SUCCEEDED(library->Activate(__uuidof(IMidiDataTransform), transform.put_void()));
+
+    TRANSFORMCREATIONPARAMS params{};
+    params.DataFormatIn = MidiDataFormats::MidiDataFormats_UMP;
+    params.DataFormatOut = MidiDataFormats::MidiDataFormats_UMP;
+    DWORD taskId{};
+    auto const priority = GetPriorityClass(GetCurrentProcess());
+    auto const restore = wil::scope_exit([&] { SetPriorityClass(GetCurrentProcess(), priority); });
+    VERIFY_SUCCEEDED(transform->Initialize(L"Scheduling limit test", &params, &taskId, this, 0, nullptr));
+
+    LARGE_INTEGER frequency{}, now{};
+    QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&now);
+    uint32_t noOp{};
+    auto const atLimit = transform->SendMidiMessage(MessageOptionFlags_None, &noOp, sizeof(noOp), now.QuadPart + 20 * frequency.QuadPart);
+    QueryPerformanceCounter(&now);
+    auto const beyond = transform->SendMidiMessage(MessageOptionFlags_None, &noOp, sizeof(noOp), now.QuadPart + 21 * frequency.QuadPart);
+    VERIFY_SUCCEEDED(transform->Shutdown());
+    VERIFY_ARE_EQUAL(HR_S_MIDI_SENDMSG_SCHEDULED, atLimit);
+    VERIFY_ARE_EQUAL(HR_E_MIDI_SENDMSG_TOO_FAR_INTO_FUTURE, beyond);
 }
 
 void MidiSchedulerTransformTests::SameTimestampBatchIsDeliveredOnTime()

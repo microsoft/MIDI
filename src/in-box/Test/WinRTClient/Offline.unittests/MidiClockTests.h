@@ -23,6 +23,7 @@ public:
         //TEST_METHOD_CLEANUP(TestCleanup);
 
     TEST_METHOD(TestMidiClockBasics);
+    TEST_METHOD(TestMaximumFutureSchedulingTicks);
     TEST_METHOD(TestTimestampOffsets);
     TEST_METHOD(TestLowLatencyPeriodRefCounting);
 
