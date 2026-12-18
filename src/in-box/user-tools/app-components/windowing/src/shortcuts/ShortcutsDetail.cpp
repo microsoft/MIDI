@@ -36,6 +36,7 @@ namespace commandkit::ui
         children.Clear();
         m_captureBox = nullptr;
         m_conflictBox = nullptr;
+        m_noteBox = nullptr;
 
         if (m_noCommand)
         {
@@ -187,6 +188,22 @@ namespace commandkit::ui
         m_conflictBox.Child(conflictRow);
         children.Append(m_conflictBox);
 
+        m_noteBox = controls::Border();
+        m_noteBox.Style(PartStyle(L"ShortcutsInfoNotice"));
+        controls::Grid noteRow;
+        noteRow.ColumnSpacing(8);
+        controls::ColumnDefinition noteIconColumn;
+        noteIconColumn.Width(xaml::GridLengthHelper::Auto());
+        noteRow.ColumnDefinitions().Append(noteIconColumn);
+        noteRow.ColumnDefinitions().Append(controls::ColumnDefinition());
+        noteRow.Children().Append(Icon(glyph::Info, 14));
+        m_noteText = Paragraph(L"");
+        SetAutomationId(m_noteText, L"ShortcutsNoteText");
+        controls::Grid::SetColumn(m_noteText, 1);
+        noteRow.Children().Append(m_noteText);
+        m_noteBox.Child(noteRow);
+        children.Append(m_noteBox);
+
         controls::StackPanel buttons;
         buttons.Orientation(controls::Orientation::Horizontal);
         buttons.Spacing(8);
@@ -290,16 +307,18 @@ namespace commandkit::ui
 
     void ShortcutsView::UpdateCapture()
     {
-        if (!m_captureBox || !m_conflictBox)
+        if (!m_captureBox || !m_conflictBox || !m_noteBox)
         {
             return;
         }
 
         m_captureBox.Visibility(m_capturing ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         m_conflictBox.Visibility(xaml::Visibility::Collapsed);
+        m_noteBox.Visibility(xaml::Visibility::Collapsed);
 
         if (!m_capturing)
         {
+            ShowShortcutNotes();
             return;
         }
 
@@ -351,6 +370,43 @@ namespace commandkit::ui
         }
 
         Announce(m_captureText, conflicts.empty() ? pressed : text::Format(L"CaptureSpoken", { pressed, conflicts }));
+    }
+
+    // Why the picked command's own shortcuts are marked in the tree, a reason to a line: clashes
+    // with other commands in the warning box, and keys Windows keeps or every app uses in the note.
+    void ShortcutsView::ShowShortcutNotes()
+    {
+        auto registry = m_host.registry;
+
+        if (!registry || m_selected.empty() || !m_conflictBox || !m_noteBox)
+        {
+            return;
+        }
+
+        std::wstring clashes;
+        std::wstring notes;
+
+        for (auto const& c : ConflictsOfCommand(registry->FindConflicts(), m_selected))
+        {
+            auto& lines = c.kind == commandkit::Conflict::Kind::App ? clashes : notes;
+
+            if (!c.reason.empty() && lines.find(c.reason) == std::wstring::npos)
+            {
+                lines += (lines.empty() ? L"" : L"\n") + c.reason;
+            }
+        }
+
+        if (!clashes.empty())
+        {
+            m_conflictText.Text(clashes);
+            m_conflictBox.Visibility(xaml::Visibility::Visible);
+        }
+
+        if (!notes.empty())
+        {
+            m_noteText.Text(notes);
+            m_noteBox.Visibility(xaml::Visibility::Visible);
+        }
     }
 
     _Use_decl_annotations_

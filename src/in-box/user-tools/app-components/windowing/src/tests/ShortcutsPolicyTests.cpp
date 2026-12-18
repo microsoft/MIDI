@@ -135,4 +135,44 @@ public:
         VERIFY_IS_TRUE(AddShortcut(policy, registry, L"test.taker", Keys(L"Ctrl+N")).kind == ShortcutRefusal::Kind::None);
         VERIFY_IS_TRUE(Has(registry, L"test.taker", L"Ctrl+N"));
     }
+
+    // Only a clash with another command is a Conflict; keys Windows keeps or every app uses for a
+    // job are a Windows key note, and either one outranks Changed.
+    TEST_METHOD(RowMarkSeparatesClashesFromWindowsKeys)
+    {
+        CommandRegistry registry;
+        Add(registry, L"test.play", L"Space");
+        Add(registry, L"test.menu", L"Alt+Space");
+        Add(registry, L"test.first", L"Ctrl+K");
+        Add(registry, L"test.second", L"Ctrl+K");
+        Add(registry, L"test.plain", L"Ctrl+P");
+        Add(registry, L"test.changedToEnter", L"Ctrl+E");
+        registry.SetOverride(L"test.changedToEnter", { Keys(L"Enter") });
+        registry.SetOverride(L"test.plain", { Keys(L"Ctrl+Shift+P") });
+
+        CommandInfo help;
+        help.id = L"test.help";
+        help.name = L"test.help";
+        help.group = L"Test";
+        help.standard = true;
+        help.defaults.push_back(Keys(L"F1"));
+        VERIFY_IS_TRUE(registry.Register(std::move(help)));
+
+        auto all = registry.FindConflicts();
+        auto mark = [&](wchar_t const* id) { return MarkFor(ConflictsOfCommand(all, id), registry.IsOverridden(id)); };
+
+        VERIFY_IS_TRUE(mark(L"test.play") == ShortcutMark::WindowsKey);
+        VERIFY_IS_TRUE(mark(L"test.menu") == ShortcutMark::WindowsKey);
+        VERIFY_IS_TRUE(mark(L"test.changedToEnter") == ShortcutMark::WindowsKey);
+        VERIFY_IS_TRUE(mark(L"test.first") == ShortcutMark::Conflict);
+        VERIFY_IS_TRUE(mark(L"test.second") == ShortcutMark::Conflict);
+        VERIFY_IS_TRUE(mark(L"test.plain") == ShortcutMark::Changed);
+        VERIFY_IS_TRUE(mark(L"test.help") == ShortcutMark::None);
+
+        // A second command on Space makes it a clash, though Space is still a Windows key too.
+        Add(registry, L"test.alsoPlay", L"Space");
+        all = registry.FindConflicts();
+        VERIFY_IS_TRUE(mark(L"test.play") == ShortcutMark::Conflict);
+        VERIFY_IS_TRUE(mark(L"test.alsoPlay") == ShortcutMark::Conflict);
+    }
 };

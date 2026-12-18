@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -52,6 +53,46 @@ namespace commandkit::ui
         std::wstring otherCommandId; // for TakesFixed
         std::wstring reason;         // for Reason
     };
+
+    // What a command's row in the tree is marked with, from the most important down.
+    enum class ShortcutMark
+    {
+        None,
+        Changed,    // its shortcuts were changed from their defaults
+        WindowsKey, // a shortcut is one Windows keeps, or one every Windows app uses for a job
+        Conflict,   // another command in the app uses the same keys where both apply
+    };
+
+    // The conflicts FindConflicts() found for one command, in the order it found them.
+    inline std::vector<commandkit::Conflict> ConflictsOfCommand(
+        _In_ std::vector<commandkit::Conflict> const& all,
+        _In_ std::wstring const& commandId)
+    {
+        std::vector<commandkit::Conflict> out;
+        std::copy_if(all.begin(), all.end(), std::back_inserter(out), [&commandId](auto const& c) { return c.commandId == commandId; });
+        return out;
+    }
+
+    // Only a clash with another command is a Conflict. A key Windows keeps, or one every Windows
+    // app uses for a job, is a Windows key note: the shortcut may still be what the app wants.
+    inline ShortcutMark MarkFor(
+        _In_ std::vector<commandkit::Conflict> const& commandConflicts,
+        _In_ bool changed)
+    {
+        bool windowsKey = false;
+
+        for (auto const& c : commandConflicts)
+        {
+            if (c.kind == commandkit::Conflict::Kind::App)
+            {
+                return ShortcutMark::Conflict;
+            }
+
+            windowsKey = true;
+        }
+
+        return windowsKey ? ShortcutMark::WindowsKey : changed ? ShortcutMark::Changed : ShortcutMark::None;
+    }
 
     // True if the view may change the command's shortcuts. A command that isn't registered
     // counts as one that can, as every command did before there was a policy.
