@@ -28,62 +28,30 @@
 #include "CommandRegistry.h"
 #include "SettingsCatalog.h"
 #include "SettingsStore.h"
+#include "ToolSettingsCatalog.h"
 
 namespace midiglass::settingsids
 {
-    inline constexpr wchar_t GeneralArea[] = L"general";
-    inline constexpr wchar_t AppearanceArea[] = L"appearance";
-    inline constexpr wchar_t KeyboardArea[] = L"keyboard";
-
-    // What a script or an AI assistant (an MCP client) may do, as in Windows MIDI Patchbay.
-    inline constexpr wchar_t AssistanceArea[] = L"assistance";
+    // The areas, tabs and settings every tool has.
+    using namespace ::midiapp::settingsids;
 
     inline constexpr wchar_t RunningTab[] = L"general.running";
-    inline constexpr wchar_t EditingTab[] = L"general.editing";
-    inline constexpr wchar_t WindowTab[] = L"appearance.window";
-    inline constexpr wchar_t ValuesTab[] = L"appearance.values";
-    inline constexpr wchar_t MiddleCTab[] = L"appearance.middleC";
-    inline constexpr wchar_t ShortcutsTab[] = L"keyboard.shortcuts";
-    inline constexpr wchar_t ScriptCommandsTab[] = L"assistance.scriptCommands";
-    inline constexpr wchar_t McpTab[] = L"assistance.mcp";
-    inline constexpr wchar_t McpCommandsTab[] = L"assistance.mcpCommands";
-
-    // What Tab::custom says for the tabs the app draws itself.
-    inline constexpr wchar_t ValuesPage[] = L"values";
-    inline constexpr wchar_t MiddleCPage[] = L"middleC";
-    inline constexpr wchar_t ShortcutsPage[] = L"shortcuts";
-    inline constexpr wchar_t McpPage[] = L"app.mcpPermissions";
 
     inline constexpr wchar_t KeepAwakeWhileRunning[] = L"general.keepAwakeWhileRunning";
-    inline constexpr wchar_t ShowAllFonts[] = L"general.showAllFonts";
-    inline constexpr wchar_t ShowAssistant[] = L"general.showAssistant";
-
-    inline constexpr wchar_t Theme[] = L"appearance.theme";
-    inline constexpr wchar_t Backdrop[] = L"appearance.backdrop";
-    inline constexpr wchar_t UseCustomColor[] = L"appearance.useCustomColor";
-    inline constexpr wchar_t WindowColor[] = L"appearance.windowColor";
-    inline constexpr wchar_t AlwaysOnTop[] = L"appearance.alwaysOnTop";
     inline constexpr wchar_t AddPaneView[] = L"appearance.addPaneView";
 
     // One switch per command a script or MCP client may run is named by
     // assist::PermissionSettingId, like "scripts.allow.edit.undo" and "mcp.allow.layout.inspect".
-
-    // The commands the Settings window changes settings with.
-    inline constexpr wchar_t SetCommand[] = L"settings.set";
-    inline constexpr wchar_t ResetCommand[] = L"settings.reset";
 }
 
 namespace midiglass::settings
 {
-    // Theme and backdrop words, in the order of midiapp::AppTheme and midiapp::WindowBackdrop.
-    std::wstring_view ThemeWord(_In_ int32_t theme) noexcept;
-    std::optional<int32_t> ThemeFromWord(_In_ std::wstring_view word) noexcept;
-    std::wstring_view BackdropWord(_In_ int32_t backdrop) noexcept;
-    std::optional<int32_t> BackdropFromWord(_In_ std::wstring_view word) noexcept;
-
-    // "#AARRGGBB", as a Color setting keeps it.
-    std::wstring ColorText(_In_ uint32_t argb);
-    std::optional<uint32_t> ColorFromText(_In_ std::wstring_view text) noexcept;
+    using ::midiapp::toolsettings::ThemeWord;
+    using ::midiapp::toolsettings::ThemeFromWord;
+    using ::midiapp::toolsettings::BackdropWord;
+    using ::midiapp::toolsettings::BackdropFromWord;
+    using ::midiapp::toolsettings::ColorText;
+    using ::midiapp::toolsettings::ColorFromText;
 
     // Adds every area, tab and setting, in the order the window shows them. text turns a resource
     // key into words; the tests pass the key back.

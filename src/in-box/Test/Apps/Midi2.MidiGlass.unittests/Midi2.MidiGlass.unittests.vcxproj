@@ -256,6 +256,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassCommands.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassDocking.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassSettingsCatalog.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ToolSettingsCatalog.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassAutomation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\GlassMcpTools.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\editor\EditorController.cpp" />

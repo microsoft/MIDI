@@ -139,7 +139,7 @@ void GlassSettingsTests::EveryAreaTabAndSettingIsThereInOrder()
 
     VERIFY_IS_TRUE(ids == (std::vector<std::wstring>{
         settingsids::KeepAwakeWhileRunning, settingsids::ShowAllFonts, settingsids::ShowAssistant,
-        settingsids::Theme, settingsids::Backdrop, settingsids::AddPaneView, settingsids::UseCustomColor, settingsids::WindowColor, settingsids::AlwaysOnTop }));
+        settingsids::Theme, settingsids::Backdrop, settingsids::UseCustomColor, settingsids::WindowColor, settingsids::AlwaysOnTop, settingsids::AddPaneView }));
 
     // The custom tabs draw their own controls, so they have no rows.
     VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.SettingsOf(settingsids::ValuesTab).size());

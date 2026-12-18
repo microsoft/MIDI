@@ -454,6 +454,10 @@
     <ClCompile Include="PatchbaySettingsCatalog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ToolSettingsWindow.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ToolSettingsCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="PatchbayAutomation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
