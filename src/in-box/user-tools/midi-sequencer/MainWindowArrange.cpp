@@ -832,6 +832,9 @@ namespace winrt::midisequencer::implementation
             if (m_scrollLaneCanvas != nullptr) { m_scrollLaneCanvas.Invalidate(); }
 
             UpdatePlayhead();
+
+            // The row's selection or its chords may have changed (MainWindowChords.cpp).
+            QueueChordsPaneUpdate();
         }
         catch (...)
         {

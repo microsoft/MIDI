@@ -116,9 +116,11 @@ namespace winrt::midisequencer::implementation
             break;
         case seq::AppearanceSetting::ShowAssistant:
             break;
-        // The Chords window reads these each time it draws or plays, and File > New reads the last.
+        // The Chords window shows the words and the On hover toggle; File > New reads the last.
         case seq::AppearanceSetting::ChordTheoryTerms:
         case seq::AppearanceSetting::PlayChordsOnHover:
+            QueueChordsPaneUpdate(true);
+            break;
         case seq::AppearanceSetting::KeyAndChordsInNewSequences:
             break;
         // The kind of file is read when a recording starts, and the folder when it's saved.

@@ -1,0 +1,376 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// Hearing chords in the Chords window (chord-editor-proposal.md, section 7). Pointing at a
+// chord plays it after a short pause, pressing holds it, and In context plays the chords around
+// it, one beat each. One chord at a time, on Default output, softer than the tracks, and never
+// while the song plays or records.
+
+#include "pch.h"
+#include "MainWindow.xaml.h"
+#include "MainWindowChordsParts.h"
+
+#include "Harmony.h"
+
+namespace winrt::midisequencer::implementation
+{
+    using namespace chordsparts;
+
+    namespace
+    {
+        // A little softer than the tracks, the way Play chords is.
+        constexpr uint16_t ChordsPreviewVelocity = 0x6000;
+
+        // How long a chord plays when nothing holds it.
+        constexpr std::chrono::milliseconds ChordsPreviewLength{ 1000 };
+    }
+
+    bool MainWindow::ChordsMayPlay() const noexcept
+    {
+        try
+        {
+            return !m_recording.load() && (m_engine == nullptr || !m_engine->IsPlaying());
+        }
+        catch (...)
+        {
+            return false;
+        }
+    }
+
+    // The chord's notes, root position with the bass under them, on Default output. A chord that
+    // shares notes with the one before keeps those sounding. Nothing stops everything.
+    _Use_decl_annotations_
+    void MainWindow::SoundChord(std::optional<seq::ChordEvent> const& chord) noexcept
+    {
+        try
+        {
+            auto const pane = m_chords;
+
+            if (!pane)
+            {
+                return;
+            }
+
+            auto const send = [this](seq::PreviewVoice const& voice, bool on) { SendPreviewVoice(voice, on); };
+            auto const output = chord ? DefaultOutput() : seq::EndpointRef{};
+
+            if (!chord || output.IsEmpty())
+            {
+                pane->Voices.StopAll(send);
+                return;
+            }
+
+            seq::TrackDestination destination{};
+            destination.Endpoint = output;
+
+            std::vector<seq::PreviewVoice> wanted{};
+
+            for (auto const note : seq::ChordNotes(*chord))
+            {
+                wanted.push_back(seq::PreviewVoice{ .Destination = destination, .Number = note, .Velocity = ChordsPreviewVelocity });
+            }
+
+            pane->Voices.Play(wanted, seq::MaximumClipPreviewNotes, send);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a chord from the Chords window.")
+    }
+
+    // Plays a chord for about a second, or with In context on, the chord before it in the song,
+    // then it, then the chord after, one beat each at the song's tempo there.
+    _Use_decl_annotations_
+    void MainWindow::HearChord(seq::ChordEvent const& chord) noexcept
+    {
+        try
+        {
+            auto const pane = m_chords;
+
+            if (!pane || !pane->StepTimer || !ChordsMayPlay())
+            {
+                return;
+            }
+
+            pane->HoverTimer.Stop();
+            pane->StepTimer.Stop();
+            pane->Holding = false;
+
+            std::vector<seq::ChordEvent> steps{};
+            auto length = ChordsPreviewLength;
+
+            if (pane->PlayInContext && m_doc.Harmony)
+            {
+                auto const& chords = m_doc.Harmony->Chords;
+                auto const target = pane->Target;
+
+                // The chords either side of the one being edited, or of the playhead when there's none.
+                std::optional<size_t> before{};
+                std::optional<size_t> after{};
+
+                if (target.Shows == seq::ChordsShows::Chord && target.Index < chords.size())
+                {
+                    if (target.Index > 0) { before = target.Index - 1; }
+                    if (target.Index + 1 < chords.size()) { after = target.Index + 1; }
+                }
+                else
+                {
+                    for (size_t i = 0; i < chords.size(); ++i)
+                    {
+                        if (chords[i].Tick <= m_position)
+                        {
+                            before = i;
+                        }
+                        else if (!after)
+                        {
+                            after = i;
+                        }
+                    }
+                }
+
+                if (before) { steps.push_back(chords[*before]); }
+                steps.push_back(chord);
+                if (after) { steps.push_back(chords[*after]); }
+
+                auto const bpm = TempoNow(chord.Tick);
+                auto const beat = bpm > 0.0 ? 60000.0 / bpm : 500.0;
+                length = std::chrono::milliseconds{ static_cast<int64_t>(std::clamp(beat, 150.0, 2000.0)) };
+            }
+            else
+            {
+                steps.push_back(chord);
+            }
+
+            pane->Steps = std::move(steps);
+            pane->Step = 0;
+            SoundChord(pane->Steps.front());
+            pane->StepTimer.Interval(length);
+            pane->StepTimer.Start();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hear a chord in the Chords window.")
+    }
+
+    // Pressing a chord, or Space on it, sounds it until it's let go. Nothing lets it go.
+    _Use_decl_annotations_
+    void MainWindow::HoldChord(std::optional<seq::ChordEvent> const& chord) noexcept
+    {
+        try
+        {
+            auto const pane = m_chords;
+
+            if (!pane || !pane->StepTimer)
+            {
+                return;
+            }
+
+            if (chord)
+            {
+                if (!ChordsMayPlay())
+                {
+                    return;
+                }
+
+                pane->HoverTimer.Stop();
+                pane->Pointed.reset();
+                pane->StepTimer.Stop();
+                pane->Steps.clear();
+                pane->Holding = true;
+                SoundChord(chord);
+            }
+            else if (std::exchange(pane->Holding, false) && pane->Steps.empty())
+            {
+                SoundChord(std::nullopt);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hold a chord in the Chords window.")
+    }
+
+    // Pointing at a chord, or moving to it with the keyboard, plays it after a short pause, so a
+    // sweep across the window doesn't play everything on the way. Only with On hover on.
+    _Use_decl_annotations_
+    void MainWindow::PointAtChord(std::optional<seq::ChordEvent> const& chord) noexcept
+    {
+        try
+        {
+            auto const pane = m_chords;
+
+            if (!pane || !pane->HoverTimer)
+            {
+                return;
+            }
+
+            pane->HoverTimer.Stop();
+            pane->Pointed.reset();
+
+            if (chord && !pane->Holding && seq::AppSettings::Current().PlayChordsOnHover() && ChordsMayPlay())
+            {
+                pane->Pointed = chord;
+                pane->HoverTimer.Start();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to point at a chord in the Chords window.")
+    }
+
+    void MainWindow::StopChordsPreview() noexcept
+    {
+        try
+        {
+            auto const pane = m_chords;
+
+            if (!pane)
+            {
+                return;
+            }
+
+            if (pane->HoverTimer) { pane->HoverTimer.Stop(); }
+            if (pane->StepTimer) { pane->StepTimer.Stop(); }
+
+            pane->Pointed.reset();
+            pane->Steps.clear();
+            pane->Holding = false;
+            SoundChord(std::nullopt);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the Chords window's preview.")
+    }
+
+    // Pointing, pressing and the keyboard, for a control that stands for a chord: a pad, a chip,
+    // a card. chordOf gives the chord it would make now, or nothing.
+    _Use_decl_annotations_
+    void MainWindow::WireChordHearing(controls::Control const& control, std::function<std::optional<seq::ChordEvent>()> const& chordOf)
+    {
+        auto const generation = m_chords ? m_chords->Generation : 0;
+
+        // Runs action on the window while this pane is still the one shown.
+        auto const on = [weak = get_weak(), generation](auto action)
+        {
+            return [weak, generation, action](auto&&...)
+            {
+                try
+                {
+                    auto const window = weak.get();
+
+                    if (window && window->m_chords && window->m_chords->Generation == generation)
+                    {
+                        action(*window);
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to hear a chord in the Chords window.")
+            };
+        };
+
+        control.PointerEntered(on([chordOf](MainWindow& window) { window.PointAtChord(chordOf()); }));
+        control.PointerExited(on([](MainWindow& window) { window.PointAtChord(std::nullopt); }));
+        control.LostFocus(on([](MainWindow& window) { window.PointAtChord(std::nullopt); }));
+
+        control.GotFocus([weak = get_weak(), generation, chordOf, weakControl = winrt::make_weak(control)](auto&&, auto&&)
+        {
+            try
+            {
+                auto const window = weak.get();
+                auto const focused = weakControl.get();
+
+                if (window && focused && window->m_chords && window->m_chords->Generation == generation &&
+                    focused.FocusState() == xaml::FocusState::Keyboard)
+                {
+                    window->PointAtChord(chordOf());
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to hear a chord in the Chords window.")
+        });
+
+        // A button handles its own presses, so these see them anyway.
+        auto const press = on([chordOf](MainWindow& window) { window.HoldChord(chordOf()); });
+        auto const release = on([](MainWindow& window) { window.HoldChord(std::nullopt); });
+
+        control.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler(
+            [press, weakControl = winrt::make_weak(control)](foundation::IInspectable const&, input::PointerRoutedEventArgs const& args)
+            {
+                try
+                {
+                    auto const pressed = weakControl.get();
+
+                    if (pressed && args.GetCurrentPoint(pressed).Properties().IsLeftButtonPressed())
+                    {
+                        press();
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to hold a chord in the Chords window.")
+            })), true);
+
+        for (auto const& routed : { xaml::UIElement::PointerReleasedEvent(), xaml::UIElement::PointerCaptureLostEvent(), xaml::UIElement::PointerCanceledEvent() })
+        {
+            control.AddHandler(routed, winrt::box_value(input::PointerEventHandler(
+                [release](foundation::IInspectable const&, input::PointerRoutedEventArgs const&) { release(); })), true);
+        }
+
+        // Space holds the chord like a press. The button still clicks when it's let go.
+        control.PreviewKeyDown([press](foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
+        {
+            if (args.Key() == winrt::Windows::System::VirtualKey::Space && !args.KeyStatus().WasKeyDown)
+            {
+                press();
+            }
+        });
+
+        control.PreviewKeyUp([release](foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
+        {
+            if (args.Key() == winrt::Windows::System::VirtualKey::Space)
+            {
+                release();
+            }
+        });
+    }
+
+    // Each frame while the song plays, and when the playhead moves: the ring on the pad of the
+    // chord playing, and the card when it follows playback or shows the playhead's bar.
+    _Use_decl_annotations_
+    void MainWindow::ShowChordsPlaying(int64_t tick) noexcept
+    {
+        try
+        {
+            auto const pane = m_chords;
+
+            if (!pane || !pane->Root || !pane->Root.IsLoaded())
+            {
+                return;
+            }
+
+            std::optional<size_t> playing{};
+
+            if (m_doc.Harmony && m_engine != nullptr && m_engine->IsPlaying())
+            {
+                auto const& chords = m_doc.Harmony->Chords;
+
+                for (size_t i = 0; i < chords.size(); ++i)
+                {
+                    if (chords[i].Tick <= tick && tick < chords[i].Tick + chords[i].Length)
+                    {
+                        playing = i;
+                        break;
+                    }
+                }
+            }
+
+            auto const moved = tick != pane->PlayingTick;
+            pane->PlayingTick = tick;
+
+            if (playing != pane->PlayingIndex)
+            {
+                pane->PlayingIndex = playing;
+                UpdateChordsPads();
+
+                if (pane->FollowPlayback)
+                {
+                    QueueChordsPaneUpdate();
+                }
+            }
+
+            if (moved && pane->Target.Shows == seq::ChordsShows::NoChord)
+            {
+                QueueChordsPaneUpdate();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the chord playing in the Chords window.")
+    }
+}

@@ -6100,6 +6100,375 @@
   <data name="KeyAndChordsInNewSequencesHelp" xml:space="preserve">
     <value>Starts each new sequence with the Key and chords row showing, in C major, so chord tools and the piano roll's scale highlight work from the start. You can still hide the row in any sequence.</value>
   </data>
+  <data name="ChordsPaneTitle" xml:space="preserve">
+    <value>Chords</value>
+  </data>
+  <data name="ChordsViewsName" xml:space="preserve">
+    <value>Views</value>
+  </data>
+  <data name="ChordsViewBuilder" xml:space="preserve">
+    <value>Builder</value>
+  </data>
+  <data name="ChordsPrevious" xml:space="preserve">
+    <value>Previous chord (Alt+Left)</value>
+  </data>
+  <data name="ChordsNext" xml:space="preserve">
+    <value>Next chord (Alt+Right)</value>
+  </data>
+  <data name="ChordsPreviousKey" xml:space="preserve">
+    <value>Previous key change (Alt+Left)</value>
+  </data>
+  <data name="ChordsNextKey" xml:space="preserve">
+    <value>Next key change (Alt+Right)</value>
+  </data>
+  <data name="ChordsCountFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="ChordsCountNone" xml:space="preserve">
+    <value>No chords yet</value>
+  </data>
+  <data name="ChordsCountTotalOne" xml:space="preserve">
+    <value>1 chord</value>
+  </data>
+  <data name="ChordsCountTotalFormat" xml:space="preserve">
+    <value>{0} chords</value>
+  </data>
+  <data name="ChordsNone" xml:space="preserve">
+    <value>(None)</value>
+  </data>
+  <data name="ChordsNoChord" xml:space="preserve">
+    <value>(No chord)</value>
+  </data>
+  <data name="ChordsKeyChange" xml:space="preserve">
+    <value>Key change</value>
+  </data>
+  <data name="ChordsFunctionLabel" xml:space="preserve">
+    <value>Function</value>
+  </data>
+  <data name="ChordsPositionLabel" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="ChordsNotesLabel" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="ChordsKeyLabel" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="ChordsSignatureLabel" xml:space="preserve">
+    <value>Signature</value>
+  </data>
+  <data name="ChordsBarFormat" xml:space="preserve">
+    <value>Bar {0}</value>
+  </data>
+  <data name="ChordsBarBeatFormat" xml:space="preserve">
+    <value>Bar {0}, beat {1}</value>
+  </data>
+  <data name="ChordsSpanFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="ChordsOneBar" xml:space="preserve">
+    <value>1 bar</value>
+  </data>
+  <data name="ChordsBarsFormat" xml:space="preserve">
+    <value>{0} bars</value>
+  </data>
+  <data name="ChordsOneBeat" xml:space="preserve">
+    <value>1 beat</value>
+  </data>
+  <data name="ChordsBeatsFormat" xml:space="preserve">
+    <value>{0} beats</value>
+  </data>
+  <data name="ChordsBarsAndBeatsFormat" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="ChordsKeyToEnd" xml:space="preserve">
+    <value>to the end</value>
+  </data>
+  <data name="ChordsKeyUntilFormat" xml:space="preserve">
+    <value>until bar {0}</value>
+  </data>
+  <data name="ChordsMore" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="ChordsSplitChord" xml:space="preserve">
+    <value>Split chord</value>
+  </data>
+  <data name="UndoSplitChord" xml:space="preserve">
+    <value>Split chord</value>
+  </data>
+  <data name="ChordsFollowPlayback" xml:space="preserve">
+    <value>Follow playback</value>
+  </data>
+  <data name="ChordsFollowPlaybackHelp" xml:space="preserve">
+    <value>While the song plays, the window shows the chord that&apos;s playing.</value>
+  </data>
+  <data name="ChordsKeyLinkHelp" xml:space="preserve">
+    <value>Show the key change this chord is in</value>
+  </data>
+  <data name="ChordsEntryCaption" xml:space="preserve">
+    <value>Entry</value>
+  </data>
+  <data name="ChordsTypeBoxPlaceholder" xml:space="preserve">
+    <value>Type a chord, like Dm7 or G/B</value>
+  </data>
+  <data name="ChordsTypeBoxName" xml:space="preserve">
+    <value>Chord name</value>
+  </data>
+  <data name="ChordsTypeBoxHelp" xml:space="preserve">
+    <value>Type a chord name and press Enter to use it. Typing a letter from A to G anywhere in the window starts here.</value>
+  </data>
+  <data name="ChordsReadsAsFormat" xml:space="preserve">
+    <value>Reads as {0}</value>
+  </data>
+  <data name="ChordsReadsAsInKeyFormat" xml:space="preserve">
+    <value>Reads as {0}, {1}</value>
+  </data>
+  <data name="ChordsReadsNoChord" xml:space="preserve">
+    <value>Reads as no chord, which removes this one</value>
+  </data>
+  <data name="ChordsReadsNothing" xml:space="preserve">
+    <value>That isn&apos;t a chord name yet.</value>
+  </data>
+  <data name="ChordsUseNearestFormat" xml:space="preserve">
+    <value>Use {0}</value>
+  </data>
+  <data name="ChordsPreviewCaption" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="ChordsPlay" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="ChordsPlayHelp" xml:space="preserve">
+    <value>Plays the chord on the card.</value>
+  </data>
+  <data name="ChordsOnHover" xml:space="preserve">
+    <value>On hover</value>
+  </data>
+  <data name="ChordsInContext" xml:space="preserve">
+    <value>In context</value>
+  </data>
+  <data name="ChordsInContextHelp" xml:space="preserve">
+    <value>Plays the chord before, this chord, and the chord after, one beat each, so you hear how it fits.</value>
+  </data>
+  <data name="ChordsPlaysOnFormat" xml:space="preserve">
+    <value>Plays on {0}</value>
+  </data>
+  <data name="ChordsPlaysOnNone" xml:space="preserve">
+    <value>Pick a Default output in Settings to hear chords.</value>
+  </data>
+  <data name="ChordsInKeyFormat" xml:space="preserve">
+    <value>Chords in {0}</value>
+  </data>
+  <data name="ChordsInKeyNoKey" xml:space="preserve">
+    <value>Chords in the key</value>
+  </data>
+  <data name="ChordsPadsHint" xml:space="preserve">
+    <value>1–7 to use one</value>
+  </data>
+  <data name="ChordsTriads" xml:space="preserve">
+    <value>Triads</value>
+  </data>
+  <data name="ChordsSevenths" xml:space="preserve">
+    <value>Sevenths</value>
+  </data>
+  <data name="ChordsTriadsOrSevenths" xml:space="preserve">
+    <value>Triads or sevenths</value>
+  </data>
+  <data name="ChordsPadNameFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+  </data>
+  <data name="ChordFunctionTonic" xml:space="preserve">
+    <value>Tonic</value>
+  </data>
+  <data name="ChordFunctionPredominant" xml:space="preserve">
+    <value>Predominant</value>
+  </data>
+  <data name="ChordFunctionDominant" xml:space="preserve">
+    <value>Dominant</value>
+  </data>
+  <data name="ChordFunctionTonicPlain" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="ChordFunctionPredominantPlain" xml:space="preserve">
+    <value>Away</value>
+  </data>
+  <data name="ChordFunctionDominantPlain" xml:space="preserve">
+    <value>Tension</value>
+  </data>
+  <data name="ChordsOutsideKey" xml:space="preserve">
+    <value>Outside the key</value>
+  </data>
+  <data name="ChordsSeveralTitle" xml:space="preserve">
+    <value>Multiple chords selected</value>
+  </data>
+  <data name="ChordsSeveralFormat" xml:space="preserve">
+    <value>{0} chords are selected on the Key and chords row.</value>
+  </data>
+  <data name="ChordsSeveralMixedFormat" xml:space="preserve">
+    <value>{0} chords and key changes are selected on the Key and chords row.</value>
+  </data>
+  <data name="ChordsSeveralMore" xml:space="preserve">
+    <value>Select one chord or key change on the row to edit it here.</value>
+  </data>
+  <data name="ChordsNoRowTitle" xml:space="preserve">
+    <value>No Key and chords row</value>
+  </data>
+  <data name="ChordsNoRowText" xml:space="preserve">
+    <value>This window edits the chords on the Key and chords row. Show the row to start.</value>
+  </data>
+  <data name="ChordsShowRow" xml:space="preserve">
+    <value>Show Key and chords row</value>
+  </data>
+  <data name="ChordsRootCaption" xml:space="preserve">
+    <value>Root</value>
+  </data>
+  <data name="ChordsRootHintFormat" xml:space="preserve">
+    <value>Dots mark the notes in {0}.</value>
+  </data>
+  <data name="ChordsRootHintNoKey" xml:space="preserve">
+    <value>Add a key change to see which notes are in the key.</value>
+  </data>
+  <data name="ChordsTypeCaption" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="ChordsFamilyName" xml:space="preserve">
+    <value>Chord family</value>
+  </data>
+  <data name="ChordFamilyTriads" xml:space="preserve">
+    <value>Triads</value>
+  </data>
+  <data name="ChordFamilySixths" xml:space="preserve">
+    <value>Sixths and added</value>
+  </data>
+  <data name="ChordFamilySevenths" xml:space="preserve">
+    <value>Sevenths</value>
+  </data>
+  <data name="ChordFamilyExtended" xml:space="preserve">
+    <value>Ninths and up</value>
+  </data>
+  <data name="ChordsInKeyGroupFormat" xml:space="preserve">
+    <value>In {0}</value>
+  </data>
+  <data name="ChordsOutsideGroupFormat" xml:space="preserve">
+    <value>Outside {0}</value>
+  </data>
+  <data name="ChordsBassCaption" xml:space="preserve">
+    <value>Bass</value>
+  </data>
+  <data name="ChordsBassRootFormat" xml:space="preserve">
+    <value>(Root) {0}</value>
+  </data>
+  <data name="ChordsBassToneFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="ChordTone2nd" xml:space="preserve">
+    <value>2nd</value>
+  </data>
+  <data name="ChordTone3rd" xml:space="preserve">
+    <value>3rd</value>
+  </data>
+  <data name="ChordTone4th" xml:space="preserve">
+    <value>4th</value>
+  </data>
+  <data name="ChordTone5th" xml:space="preserve">
+    <value>5th</value>
+  </data>
+  <data name="ChordTone6th" xml:space="preserve">
+    <value>6th</value>
+  </data>
+  <data name="ChordTone7th" xml:space="preserve">
+    <value>7th</value>
+  </data>
+  <data name="ChordTone9th" xml:space="preserve">
+    <value>9th</value>
+  </data>
+  <data name="ChordTone11th" xml:space="preserve">
+    <value>11th</value>
+  </data>
+  <data name="ChordTone13th" xml:space="preserve">
+    <value>13th</value>
+  </data>
+  <data name="ChordsOtherNote" xml:space="preserve">
+    <value>Other note</value>
+  </data>
+  <data name="ChordsOtherNoteFormat" xml:space="preserve">
+    <value>Other: {0}</value>
+  </data>
+  <data name="ChordsNotesCaption" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="ChordsPictureName" xml:space="preserve">
+    <value>Picture</value>
+  </data>
+  <data name="ChordsPictureKeys" xml:space="preserve">
+    <value>Keys</value>
+  </data>
+  <data name="ChordsPictureGuitar" xml:space="preserve">
+    <value>Guitar</value>
+  </data>
+  <data name="ChordsPictureUkulele" xml:space="preserve">
+    <value>Ukulele</value>
+  </data>
+  <data name="ChordsKeysLineFormat" xml:space="preserve">
+    <value>Left hand {0}, right hand {1}</value>
+  </data>
+  <data name="ChordsKeysLineOneHandFormat" xml:space="preserve">
+    <value>Right hand {0}</value>
+  </data>
+  <data name="ChordsGuitarLineFormat" xml:space="preserve">
+    <value>Strings, low to high: {0}</value>
+  </data>
+  <data name="ChordsUkuleleLineFormat" xml:space="preserve">
+    <value>Strings {0}: {1}</value>
+  </data>
+  <data name="ChordsNoShape" xml:space="preserve">
+    <value>No easy shape for this chord within four frets.</value>
+  </data>
+  <data name="ChordsKeyWheelName" xml:space="preserve">
+    <value>Keys on the circle of fifths</value>
+  </data>
+  <data name="ChordsNearbyKeys" xml:space="preserve">
+    <value>Nearby keys</value>
+  </data>
+  <data name="ChordsRelativeKeyFormat" xml:space="preserve">
+    <value>Relative: {0}</value>
+  </data>
+  <data name="ChordsParallelKeyFormat" xml:space="preserve">
+    <value>Parallel: {0}</value>
+  </data>
+  <data name="ChordsFifthUpKeyFormat" xml:space="preserve">
+    <value>Up a fifth: {0}</value>
+  </data>
+  <data name="ChordsFifthDownKeyFormat" xml:space="preserve">
+    <value>Down a fifth: {0}</value>
+  </data>
+  <data name="ChordsNearbyKeysHint" xml:space="preserve">
+    <value>Songs often change to one of these keys.</value>
+  </data>
+  <data name="ChordsScaleCaption" xml:space="preserve">
+    <value>Scale</value>
+  </data>
+  <data name="ChordsTransposeHintOne" xml:space="preserve">
+    <value>Moves the 1 chord after this key change into the new key.</value>
+  </data>
+  <data name="ChordsTransposeHintFormat" xml:space="preserve">
+    <value>Moves the {0} chords after this key change into the new key.</value>
+  </data>
+  <data name="ChordsTransposeHintNone" xml:space="preserve">
+    <value>No chords follow this key change yet.</value>
+  </data>
+  <data name="ChordsFindKeyButton" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="ChordsFindKeyHelp" xml:space="preserve">
+    <value>Listens to the notes in the song&apos;s clips and suggests the keys they most likely use. Nothing changes until you pick one.</value>
+  </data>
+  <data name="ChordsFindKeyNone" xml:space="preserve">
+    <value>There aren&apos;t enough notes in the song&apos;s clips to tell.</value>
+  </data>
+  <data name="ChordsFindKeyFoundFormat" xml:space="preserve">
+    <value>Most likely key: {0}</value>
+  </data>
   <data name="NoteSelectButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Select notes</value>
   </data>

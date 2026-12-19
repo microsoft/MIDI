@@ -28,4 +28,5 @@ public:
     TEST_METHOD(TheStageViewLeavesOutEditingKeysOnlyWhileFocused);
     TEST_METHOD(ABoxInTheStageViewStillTypes);
     TEST_METHOD(AnAssignedShortcutComesBeforeTheDefaults);
+    TEST_METHOD(TheChordsWindowKeepsItsKeys);
 };

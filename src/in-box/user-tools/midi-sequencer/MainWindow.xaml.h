@@ -44,6 +44,8 @@
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
 #include "HarmonySong.h"
+#include "ChordsWindow.h"
+#include "ChordSuggest.h"
 #include "FocusRouting.h"
 #include "MuteGroups.h"
 #include "PerformanceStates.h"
@@ -127,6 +129,9 @@ namespace winrt::midisequencer::implementation
     // The event list window and what it was built from (MainWindowEventList.cpp).
     struct EventListState;
     struct StagePanePresentation;
+
+    // The Chords window's controls and what it shows (MainWindowChordsParts.h).
+    struct ChordsPane;
     struct ShellClipEditorSlot;
     struct ShellLayoutApplyReceipt;
 
@@ -1192,12 +1197,76 @@ namespace winrt::midisequencer::implementation
         void OnHarmonyDragReleased();
         void OnHarmonyDoubleTapped(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ foundation::Point point, _In_ int64_t tick);
         void AddHarmonyMenuItems(_In_ controls::MenuFlyout const& menu, _In_ seq::ArrangeRow const& row, _In_ bool pinned, _In_ foundation::Point point, _In_ int64_t tick);
-        void AddChordAt(_In_ int64_t tick) noexcept;
+        // Adds a chord in the bar a tick is in, a bar long, and selects it: the key's tonic chord, or
+        // the root, type and bass of use. One undo step either way.
+        void AddChordAt(_In_ int64_t tick, _In_ std::optional<seq::ChordEvent> const& use = std::nullopt) noexcept;
         void AddKeyAt(_In_ int64_t tick) noexcept;
         seq::CommandResult DeleteSelectedHarmony(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
-        void ShowChordPicker(_In_ size_t chord, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
-        void ShowKeyPicker(_In_ size_t key, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         std::vector<winrt::hstring> const& KeyScaleNames();
+
+        // ---- the Chords window (MainWindowChords*.cpp, chord-editor-proposal.md) ----
+        // A floating pane that edits the chord or key change selected on the Key and chords row.
+        // MainWindowChords.cpp: the window, its top and the chords in the key. Builder is in
+        // MainWindowChordsBuilder.cpp, the key view in MainWindowChordsKey.cpp, and hearing chords
+        // in MainWindowChordsHearing.cpp.
+        xaml::UIElement CreateChordsPane();
+        seq::CommandResult OpenChordsPane() noexcept;
+        void BuildChordsContent();
+        void RestyleChordsPane() noexcept;
+
+        // A handler for one of the Chords window's controls: runs action only while the window it
+        // was made for is still the one shown, and logs anything it throws.
+        std::function<void()> ChordsHandler(_In_ std::function<void(MainWindow&)> action);
+
+        // Updates the window after the row, the selection, a setting or the theme changes. Queued at
+        // low priority and coalesced, so the many calls while dragging cost one update. rebuild
+        // draws the views again even when what they show hasn't changed.
+        void QueueChordsPaneUpdate(_In_ bool rebuild = false) noexcept;
+        void UpdateChordsPane(_In_ bool rebuild) noexcept;
+
+        // What the window shows: the row's selection, or the chord at the playhead while the song
+        // plays with Follow playback on.
+        seq::ChordsTarget ChordsPaneTarget() const;
+
+        // The key at the window's chord or place, if any.
+        std::optional<seq::KeyChange> ChordsPaneKey() const;
+
+        // The window's chord, or the chord a pick would add when no chord is selected.
+        std::optional<seq::ChordEvent> ChordsPaneChord() const;
+
+        // Puts a chord's root, type and bass in the window's chord, or adds it at the playhead when
+        // no chord is selected. "N.C." (noChord) removes the chord. One undo step.
+        void UseChordFromPane(_In_ seq::ChordEvent const& chord, _In_ bool noChord = false) noexcept;
+        void UseKeyFromPane(_In_ uint8_t root, _In_ seq::ScaleKind scale) noexcept;
+        void StepChordsPane(_In_ bool forward) noexcept;
+        void SplitChordFromPane() noexcept;
+        void DeleteFromChordsPane() noexcept;
+        void ShowKeyOfChordsPane() noexcept;
+        void UseChordsPad(_In_ size_t pad) noexcept;
+        void ReadChordsTypeBox() noexcept;
+        void UseChordsTypeBox() noexcept;
+        void BuildChordsTop();
+        void BuildChordsPads();
+        void UpdateChordsCard(_In_ seq::ChordsTarget const& target);
+        void UpdateChordsPads();
+        void UpdateChordsOverlay(_In_ seq::ChordsTarget const& target);
+        void ShowChordsView();
+        xaml::FrameworkElement BuildChordsBuilder();
+        xaml::FrameworkElement BuildChordsKeyView();
+        void FindKeysForChordsPane() noexcept;
+        media::Brush ChordsBrush(_In_ wchar_t const* key) const;
+        winrt::hstring ChordFunctionText(_In_ midiapp::ChordFunction function) const;
+
+        // Hearing chords in the window (section 7 of the proposal), on Default output, softer than
+        // the tracks. Nothing plays while the song plays or records.
+        bool ChordsMayPlay() const noexcept;
+        void SoundChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
+        void HearChord(_In_ seq::ChordEvent const& chord) noexcept;
+        void HoldChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
+        void PointAtChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
+        void StopChordsPreview() noexcept;
+        void WireChordHearing(_In_ controls::Control const& control, _In_ std::function<std::optional<seq::ChordEvent>()> const& chordOf);
+        void ShowChordsPlaying(_In_ int64_t tick) noexcept;
 
         // "A minor", spelled the way the key is.
         winrt::hstring KeyDisplayName(_In_ seq::KeyChange const& key);
@@ -2528,6 +2597,10 @@ namespace winrt::midisequencer::implementation
         // The chord picker's last progression and rate, so Fill can be used again quickly.
         size_t m_lastProgression{ 0 };
         size_t m_lastProgressionRate{ 1 };      // one chord per bar
+
+        // The Chords window, while it's been made. Kept across docking and floating, so its
+        // choices last for the session.
+        std::shared_ptr<ChordsPane> m_chords{};
         uint64_t m_lyricLinesVersion{ UINT64_MAX };
 
         seq::Palette m_palette{};

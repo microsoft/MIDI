@@ -57,6 +57,19 @@ namespace midiapp
     // (iv, ♭VI, ♭VII, ♭III, ♭II) are predominants. A major chord on the tonic is still the tonic.
     ChordRole FunctionOf(_In_ ChordSymbol const& chord, _In_ MusicKey const& key);
 
+    // The color each function is shown in, as 0xRRGGBB, so both apps use the same three: green
+    // for the tonic, blue for a predominant and amber for a dominant, darker on a light
+    // background so they're easy to read there.
+    constexpr uint32_t ChordFunctionColor(_In_ ChordFunction function, _In_ bool light) noexcept
+    {
+        switch (function)
+        {
+        case ChordFunction::Tonic: return light ? 0x107C10 : 0x6CCB5F;
+        case ChordFunction::Predominant: return light ? 0x005FB8 : 0x60CDFF;
+        default: return light ? 0x9D5D00 : 0xFFB547;
+        }
+    }
+
     // The sound of a chord's triad, whatever is added to it: C7 and Cmaj9 are Major, Cm7♭5 is
     // Diminished, C7sus4 is Suspended.
     enum class ChordQuality : uint8_t

@@ -78,6 +78,7 @@ namespace winrt::midisequencer::implementation
             return ShellPanesReady() && m_shellLayoutStore && m_defaultShellLayout && !m_shellLayoutFinalized ?
                 seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
         case seq::ShellCommandHandler::EventList:
+        case seq::ShellCommandHandler::Chords:
         case seq::ShellCommandHandler::StageView:
             return ShellPanesReady() ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
         case seq::ShellCommandHandler::Settings:
@@ -137,6 +138,9 @@ namespace winrt::midisequencer::implementation
                 return;
             case seq::ShellCommandHandler::EventList:
                 complete(OpenShellPane(L"pane.eventList"));
+                return;
+            case seq::ShellCommandHandler::Chords:
+                complete(OpenChordsPane());
                 return;
             case seq::ShellCommandHandler::StageView:
                 complete(RunStageF11(request.Context.FocusedPane == L"pane.stage"));

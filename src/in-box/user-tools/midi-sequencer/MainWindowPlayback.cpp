@@ -934,6 +934,7 @@ namespace winrt::midisequencer::implementation
 
             // Each frame while playing, and when the playhead moves while stopped.
             UpdateStageView();
+            ShowChordsPlaying(tick);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the displays.")
     }

@@ -68,7 +68,7 @@ void SequencerLayoutTests::FixedPanesUseTheirDefaultHosts()
 
 void SequencerLayoutTests::ToolsFloatFirstAndRetainTheirDockedPlacement()
 {
-    for (auto const& pane : { L"pane.script", L"pane.effects" })
+    for (auto const& pane : { L"pane.script", L"pane.effects", L"pane.chords" })
     {
         auto layout = MakeDefaultSequencerLayout(false);
         VERIFY_IS_FALSE(layout.Contains(pane));

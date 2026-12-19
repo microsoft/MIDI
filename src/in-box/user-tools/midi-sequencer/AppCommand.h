@@ -345,6 +345,9 @@ namespace midisequencer
         // The selected automation lane's shape tools (MainWindowLaneShapes.cpp).
         DrawLaneLine,
         FillLaneWithShape,
+
+        // Opens the Chords window (MainWindowChords.cpp).
+        ShowChords,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
@@ -359,6 +362,7 @@ namespace midisequencer
         None,
         CloseWindow,
         EventList,
+        Chords,
         StageView,
         Layout,
         Dialog,

@@ -147,6 +147,7 @@
     <ClInclude Include="LyricsTests.h" />
     <ClInclude Include="HarmonyTests.h" />
     <ClInclude Include="HarmonySuggestTests.h" />
+    <ClInclude Include="ChordsWindowTests.h" />
     <ClInclude Include="HarmonyFollowTests.h" />
     <ClInclude Include="HarmonySongTests.h" />
     <ClInclude Include="SequenceProvenanceTests.h" />
@@ -345,6 +346,7 @@
     <ClCompile Include="LyricsTests.cpp" />
     <ClCompile Include="HarmonyTests.cpp" />
     <ClCompile Include="HarmonySuggestTests.cpp" />
+    <ClCompile Include="ChordsWindowTests.cpp" />
     <ClCompile Include="HarmonyFollowTests.cpp" />
     <ClCompile Include="HarmonySongTests.cpp" />
     <ClCompile Include="SequenceProvenanceTests.cpp" />
@@ -485,6 +487,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LyricStreams.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Harmony.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySuggest.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ChordsWindow.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonyFollow.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySong.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceProvenance.cpp" />
