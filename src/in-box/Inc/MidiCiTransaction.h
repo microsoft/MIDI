@@ -1,0 +1,342 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#pragma once
+
+#include <stdint.h>
+#include <stddef.h>
+
+// The rules a MIDI-CI transaction follows while it waits: deadlines and the extensions a device
+// can ask for, the order Property Exchange chunks must arrive in, which acknowledgment belongs to
+// which request, and the identifiers a request or a subscription can use. Nothing here reads a
+// clock or allocates. Times are milliseconds on a monotonic clock that the caller supplies, so the
+// same rules can be checked with made-up times.
+
+namespace WindowsMidiServicesCapabilityInquiry
+{
+    // M2-101-UM section 5.10: an ACK with this status code asks the receiver to wait longer.
+    inline constexpr uint8_t AcknowledgmentStatusTimeoutWait{ 0x10 };
+
+    // Status Data on a Timeout Wait counts units of 100 milliseconds.
+    inline constexpr uint64_t TimeoutWaitUnitMilliseconds{ 100 };
+
+    // M2-101-UM NAK status codes that end a Property Exchange transaction. Message Malformed (0x41)
+    // is NakStatusMessageMalformed in MidiCiMessage.h.
+    inline constexpr uint8_t NakStatusTerminateInquiry{ 0x20 };
+    inline constexpr uint8_t NakStatusChunksOutOfSequence{ 0x21 };
+    inline constexpr uint8_t NakStatusHalfDuplex{ 0x42 };
+
+    // A Property Exchange reply status that means the data ended before it was complete.
+    inline constexpr int32_t PropertyStatusIncompleteData{ 342 };
+
+    // The most Property Data one transfer may hold before the receiver gives up on it.
+    inline constexpr size_t MaximumPropertyTransferByteCount{ 4 * 1024 * 1024 };
+
+    inline uint64_t AddMillisecondsSaturating(
+        _In_ uint64_t const value,
+        _In_ uint64_t const milliseconds
+    ) noexcept
+    {
+        return (UINT64_MAX - value < milliseconds) ? UINT64_MAX : value + milliseconds;
+    }
+
+    // The new deadline after a Timeout Wait. The extension adds to the deadline that was already
+    // set, not to the time the ACK arrived, so a device asking early doesn't lose time by it.
+    inline uint64_t ExtendDeadlineForTimeoutWait(
+        _In_ uint64_t const currentDeadline,
+        _In_ uint8_t const statusData
+    ) noexcept
+    {
+        return AddMillisecondsSaturating(
+            currentDeadline,
+            static_cast<uint64_t>(statusData & 0x7F) * TimeoutWaitUnitMilliseconds);
+    }
+
+    // What a legacy Property Exchange Notify (Sub-ID#2 0x3F) does to the transaction it names.
+    // These are not subscription "notify" commands.
+    enum class PropertyNotifyAction
+    {
+        Ignore,
+
+        // 144: the device stopped the transaction.
+        Stop,
+
+        // 100: the device is still working. It gives no duration, so the wait gets one more
+        // configured interval.
+        Extend,
+
+        // 408: the device says the transaction timed out.
+        TimedOut,
+    };
+
+    inline PropertyNotifyAction PropertyNotifyActionFor(_In_ int64_t const status) noexcept
+    {
+        switch (status)
+        {
+        case 144:
+            return PropertyNotifyAction::Stop;
+        case 100:
+            return PropertyNotifyAction::Extend;
+        case 408:
+            return PropertyNotifyAction::TimedOut;
+        default:
+            return PropertyNotifyAction::Ignore;
+        }
+    }
+
+    enum class ChunkAcceptance
+    {
+        // The chunk is the next one. More are coming.
+        More,
+
+        // The chunk is the next one, and the last.
+        Complete,
+
+        // Chunk number 0: the sender stopped and doesn't know whether what it sent is usable.
+        // Not an ordering error, so it doesn't earn NAK 0x21.
+        Incomplete,
+
+        // A gap, a repeat, an inconsistent total, or anything after the end.
+        OutOfSequence,
+
+        // The transfer would hold more than the receiver allows.
+        TooLarge,
+    };
+
+    // One Property Exchange transfer, checked chunk by chunk as it arrives (M2-101-UM section 8.3).
+    // The total may be 0 (unknown) until the last chunk, and may shrink when the sender decides a
+    // shorter set is enough, but it can't grow once given.
+    struct ChunkSequence
+    {
+        uint16_t ChunksAccepted{ 0 };
+        uint16_t DeclaredCount{ 0 };
+        size_t ByteCount{ 0 };
+        bool IsFinished{ false };
+
+        ChunkAcceptance Accept(
+            _In_ uint16_t const thisChunk,
+            _In_ uint16_t const chunkCount,
+            _In_ size_t const byteCount,
+            _In_ size_t const maximumByteCount
+        ) noexcept
+        {
+            if (IsFinished)
+            {
+                return ChunkAcceptance::OutOfSequence;
+            }
+
+            if (ByteCount > maximumByteCount || byteCount > maximumByteCount - ByteCount)
+            {
+                IsFinished = true;
+                return ChunkAcceptance::TooLarge;
+            }
+
+            // Checked before the sequence, because 0 is never the next number.
+            if (thisChunk == 0)
+            {
+                ByteCount += byteCount;
+                IsFinished = true;
+                return ChunkAcceptance::Incomplete;
+            }
+
+            if (static_cast<uint32_t>(thisChunk) != static_cast<uint32_t>(ChunksAccepted) + 1)
+            {
+                IsFinished = true;
+                return ChunkAcceptance::OutOfSequence;
+            }
+
+            if (chunkCount != 0)
+            {
+                if (chunkCount < thisChunk || (DeclaredCount != 0 && chunkCount > DeclaredCount))
+                {
+                    IsFinished = true;
+                    return ChunkAcceptance::OutOfSequence;
+                }
+
+                DeclaredCount = chunkCount;
+            }
+
+            ChunksAccepted = thisChunk;
+            ByteCount += byteCount;
+
+            if (chunkCount != 0 && thisChunk == chunkCount)
+            {
+                IsFinished = true;
+                return ChunkAcceptance::Complete;
+            }
+
+            return ChunkAcceptance::More;
+        }
+    };
+
+    enum class AcknowledgmentMatch
+    {
+        No,
+        Yes,
+
+        // A version 1 NAK with no fields says nothing about what it answers. It can end only a
+        // transaction that is the only one it could be for.
+        Unidentified,
+    };
+
+    // Whether an ACK or NAK from the right device belongs to a transaction. The original Sub-ID#2
+    // has to match for every kind of transaction. Only a Property Exchange transaction has a
+    // Request ID, which the ACK or NAK carries in the first Status Details byte. Zero is a valid ID.
+    inline AcknowledgmentMatch MatchAcknowledgment(
+        _In_ uint8_t const transactionType,
+        _In_ bool const transactionHasRequestId,
+        _In_ uint8_t const transactionRequestId,
+        _In_ bool const hasFields,
+        _In_ uint8_t const originalType,
+        _In_ uint8_t const firstStatusDetail
+    ) noexcept
+    {
+        if (!hasFields)
+        {
+            return AcknowledgmentMatch::Unidentified;
+        }
+
+        if ((originalType & 0x7F) != (transactionType & 0x7F))
+        {
+            return AcknowledgmentMatch::No;
+        }
+
+        if (transactionHasRequestId && (firstStatusDetail & 0x7F) != (transactionRequestId & 0x7F))
+        {
+            return AcknowledgmentMatch::No;
+        }
+
+        return AcknowledgmentMatch::Yes;
+    }
+
+    // Property Exchange Request IDs for one pair of MUIDs in one direction (M2-101-UM section 8.4).
+    // All 128 seven bit values are usable, including 0. An ID stays taken until it is released, so
+    // a live ID is never handed out twice.
+    struct RequestIdPool
+    {
+        uint64_t InUse[2]{ 0, 0 };
+        uint8_t Next{ 1 };
+
+        bool IsInUse(_In_ uint8_t const id) const noexcept
+        {
+            auto const value = id & 0x7F;
+            return (InUse[value >> 6] & (1ull << (value & 0x3F))) != 0;
+        }
+
+        bool TryAllocate(_Out_ uint8_t& id) noexcept
+        {
+            id = 0;
+
+            for (uint32_t i = 0; i < 128; i++)
+            {
+                auto const candidate = static_cast<uint8_t>((Next + i) & 0x7F);
+
+                if (!IsInUse(candidate))
+                {
+                    InUse[candidate >> 6] |= (1ull << (candidate & 0x3F));
+                    Next = static_cast<uint8_t>((candidate + 1) & 0x7F);
+                    id = candidate;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        void Release(_In_ uint8_t const id) noexcept
+        {
+            auto const value = id & 0x7F;
+            InUse[value >> 6] &= ~(1ull << (value & 0x3F));
+        }
+
+        uint32_t InUseCount() const noexcept
+        {
+            uint32_t count{ 0 };
+
+            for (uint32_t i = 0; i < 128; i++)
+            {
+                count += IsInUse(static_cast<uint8_t>(i)) ? 1 : 0;
+            }
+
+            return count;
+        }
+    };
+
+    // M2-103-UM Table 39 allows a subscribeId of up to 8 characters. IDs this SDK makes use only
+    // a-z, 0-9 and _. Longer IDs from other devices are still accepted, up to a bound.
+    inline constexpr size_t GeneratedSubscribeIdMaximumLength{ 8 };
+    inline constexpr size_t AcceptedSubscribeIdMaximumLength{ 64 };
+
+    inline bool IsGeneratedSubscribeIdCharacter(_In_ wchar_t const character) noexcept
+    {
+        return (character >= L'a' && character <= L'z') ||
+            (character >= L'0' && character <= L'9') ||
+            character == L'_';
+    }
+
+    // An ID a device assigned, usable for matching its updates: printable ASCII with no spaces,
+    // and not empty.
+    inline bool IsUsableAssignedSubscribeId(
+        _In_reads_(length) wchar_t const* const text,
+        _In_ size_t const length
+    ) noexcept
+    {
+        if (text == nullptr || length == 0 || length > AcceptedSubscribeIdMaximumLength)
+        {
+            return false;
+        }
+
+        for (size_t i = 0; i < length; i++)
+        {
+            if (text[i] < 0x21 || text[i] > 0x7E)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // "s" followed by the value in base 36, which is at most 8 characters for any 32 bit value.
+    // Returns the length written, not counting the terminating null, or 0 if the buffer is too small.
+    inline size_t FormatSubscribeId(
+        _In_ uint32_t const value,
+        _Out_writes_(capacity) wchar_t* const buffer,
+        _In_ size_t const capacity
+    ) noexcept
+    {
+        if (buffer == nullptr || capacity < GeneratedSubscribeIdMaximumLength + 1)
+        {
+            return 0;
+        }
+
+        wchar_t digits[8]{};
+        size_t digitCount{ 0 };
+        uint32_t remaining{ value };
+
+        do
+        {
+            auto const digit = static_cast<wchar_t>(remaining % 36);
+            digits[digitCount++] = digit < 10 ? static_cast<wchar_t>(L'0' + digit) : static_cast<wchar_t>(L'a' + digit - 10);
+            remaining /= 36;
+        } while (remaining != 0 && digitCount < 7);
+
+        size_t length{ 0 };
+
+        buffer[length++] = L's';
+
+        while (digitCount > 0)
+        {
+            buffer[length++] = digits[--digitCount];
+        }
+
+        buffer[length] = L'\0';
+
+        return length;
+    }
+}

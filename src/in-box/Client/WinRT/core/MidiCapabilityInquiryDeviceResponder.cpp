@@ -48,6 +48,31 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         constexpr std::wstring_view CommandStart{ L"start" };
         constexpr std::wstring_view CommandEnd{ L"end" };
         constexpr std::wstring_view CommandFull{ L"full" };
+        constexpr std::wstring_view CommandNotify{ L"notify" };
+
+        // How long an unanswered subscription message keeps its Request ID. A little longer than
+        // the default wait in M2-103-UM, so an initiator that never answers doesn't use them all up.
+        constexpr uint64_t UnansweredSubscriptionMessageLifetimeMilliseconds{ 3500 };
+
+        // The number of system exclusive messages, which is the number of property exchange
+        // chunks, in a list of packets. Only a complete or a start packet begins one.
+        uint32_t CountSystemExclusiveMessages(
+            _In_ foundation::Collections::IVector<midi2::MidiMessage64> const& messages)
+        {
+            uint32_t count{ 0 };
+
+            for (auto const& message : messages)
+            {
+                auto const status = (message.Word0() >> 20) & 0xF;
+
+                if (status == 0 || status == 1)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
 
         constexpr std::wstring_view ResourceDeviceInfo{ L"DeviceInfo" };
         constexpr std::wstring_view ResourceResourceList{ L"ResourceList" };
@@ -778,6 +803,27 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                             ? m_subscribers.erase(entry)
                             : std::next(entry);
                     }
+
+                    if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                    {
+                        m_outstandingUpdates.erase(gone);
+                    }
+                    else
+                    {
+                        // Nothing else is kept for an initiator.
+                    }
+                }
+                break;
+
+            case ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply:
+            case ci::MidiCapabilityInquiryMessageType::Nak:
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    handled = HandleSubscriptionAnswer(message);
+                }
+                else
+                {
+                    // Left to the application.
                 }
                 break;
 
@@ -1252,11 +1298,26 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     {
                         programList = entry->second;
                     }
-                    else if (resourceId.empty() && !m_programLists.empty())
+                    else if (resourceId.empty())
                     {
-                        // A request with no resource id against a device with one list means that
-                        // list, which is the common case and worth not refusing.
-                        programList = m_programLists.begin()->second;
+                        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                        {
+                            // A request with no resource id against a device with one list means
+                            // that list. With several, M2-103-UM section 8.5 needs a resId to pick one.
+                            if (m_programLists.size() == 1)
+                            {
+                                programList = m_programLists.begin()->second;
+                            }
+                        }
+                        else
+                        {
+                            // A request with no resource id against a device with one list means that
+                            // list, which is the common case and worth not refusing.
+                            if (!m_programLists.empty())
+                            {
+                                programList = m_programLists.begin()->second;
+                            }
+                        }
                     }
                 }
 
@@ -1298,11 +1359,65 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 }
             }
 
-            std::lock_guard<std::mutex> guard(m_lock);
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                std::string stored{};
+                ci::MidiResourceList resourceList{ nullptr };
 
-            auto const entry = m_resources.find(ResourceKey(resource, resourceId));
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
 
-            return entry == m_resources.end() ? std::string{} : entry->second;
+                    auto const entry = m_resources.find(ResourceKey(resource, resourceId));
+
+                    if (entry == m_resources.end())
+                    {
+                        return {};
+                    }
+
+                    stored = entry->second;
+                    resourceList = m_resourceList;
+                }
+
+                // M2-103-UM section 8.6.2: a resource the application declared with canPaginate is
+                // a JSON array, sliced by offset and limit, with totalCount in the reply.
+                auto const declared = resourceList == nullptr ? nullptr : resourceList.GetEntry(resource);
+
+                if (declared == nullptr || !declared.CanPaginate())
+                {
+                    return stored;
+                }
+
+                json::JsonArray items{ nullptr };
+
+                if (!json::JsonArray::TryParse(winrt::to_hstring(stored), items) || items == nullptr)
+                {
+                    return stored;
+                }
+
+                totalCount = static_cast<int32_t>(items.Size());
+
+                if (offset < 0 || limit <= 0)
+                {
+                    return stored;
+                }
+
+                json::JsonArray page{};
+
+                for (int64_t i = offset; i < static_cast<int64_t>(offset) + limit && i < totalCount; i++)
+                {
+                    page.Append(items.GetAt(static_cast<uint32_t>(i)));
+                }
+
+                return ToSevenBitJson(page.Stringify());
+            }
+            else
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = m_resources.find(ResourceKey(resource, resourceId));
+
+                return entry == m_resources.end() ? std::string{} : entry->second;
+            }
         }
         catch (...)
         {
@@ -1407,6 +1522,146 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         auto const value = m_nextRequestId.fetch_add(1);
 
         return (value == 0 || value > 0x7F) ? (m_nextRequestId = 1, (uint8_t)1) : value;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::TryAllocateUpdateRequestIdLocked(
+        uint32_t const initiatorMuid,
+        std::wstring const& subscribeId,
+        uint8_t& requestId)
+    {
+        requestId = 0;
+
+        auto& updates = m_outstandingUpdates[initiatorMuid];
+
+        auto const now = GetTickCount64();
+
+        for (auto entry = updates.Sent.begin(); entry != updates.Sent.end(); )
+        {
+            if (now - entry->second.SentAt >= UnansweredSubscriptionMessageLifetimeMilliseconds)
+            {
+                updates.Pool.Release(entry->first);
+                entry = updates.Sent.erase(entry);
+            }
+            else
+            {
+                entry = std::next(entry);
+            }
+        }
+
+        if (!updates.Pool.TryAllocate(requestId))
+        {
+            return false;
+        }
+
+        OutstandingUpdate sent{};
+        sent.SubscribeId = subscribeId;
+        sent.SentAt = now;
+
+        updates.Sent.insert_or_assign(requestId, sent);
+
+        return true;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::ReleaseUpdateRequestIdLocked(
+        uint32_t const initiatorMuid,
+        uint8_t const requestId) noexcept
+    {
+        auto const updates = m_outstandingUpdates.find(initiatorMuid);
+
+        if (updates == m_outstandingUpdates.end())
+        {
+            return;
+        }
+
+        updates->second.Sent.erase(static_cast<uint8_t>(requestId & 0x7F));
+        updates->second.Pool.Release(requestId);
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::HandleSubscriptionAnswer(
+        ci::MidiCapabilityInquiryMessage const& message) noexcept
+    {
+        try
+        {
+            auto const source = message.SourceMuid();
+
+            if (source == nullptr)
+            {
+                return false;
+            }
+
+            auto const initiator = source.AsCombined28BitValue();
+            auto const isReply = message.MessageType() == ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply;
+
+            uint8_t requestId{ 0 };
+            int32_t status{ 0 };
+
+            if (isReply)
+            {
+                requestId = message.RequestId();
+                status = SafeGetNamedInteger(message.Header(), StatusKey, 0);
+            }
+            else
+            {
+                // A NAK names the message it refuses by type, and by Request ID in its first
+                // status detail byte.
+                if (!message.HasAcknowledgmentFields() ||
+                    message.OriginalMessageType() != ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry)
+                {
+                    return false;
+                }
+
+                auto const details = message.StatusDetails();
+
+                if (details == nullptr || details.Size() == 0)
+                {
+                    return false;
+                }
+
+                requestId = details.GetAt(0);
+            }
+
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            auto const updates = m_outstandingUpdates.find(initiator);
+
+            if (updates == m_outstandingUpdates.end())
+            {
+                return false;
+            }
+
+            auto const sent = updates->second.Sent.find(static_cast<uint8_t>(requestId & 0x7F));
+
+            if (sent == updates->second.Sent.end())
+            {
+                return false;
+            }
+
+            auto const subscribeId = sent->second.SubscribeId;
+
+            ReleaseUpdateRequestIdLocked(initiator, requestId);
+
+            // An initiator that answers an update with an error, 404 included, no longer wants
+            // it. A NAK refuses only that one message.
+            if (isReply && (status < 200 || status > 299) && !subscribeId.empty())
+            {
+                auto const subscriber = m_subscribers.find(subscribeId);
+
+                if (subscriber != m_subscribers.end() && subscriber->second.InitiatorMuid == initiator)
+                {
+                    m_subscribers.erase(subscriber);
+                }
+            }
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_
@@ -1542,16 +1797,33 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     winrt::hstring{ SubscribeIdKey },
                     json::JsonValue::CreateStringValue(winrt::hstring{ subscriber.first }));
 
-                (void)Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                uint8_t requestId{ 0 };
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (!TryAllocateUpdateRequestIdLocked(subscriber.second.InitiatorMuid, std::wstring{}, requestId))
+                    {
+                        // Every Request ID is waiting for this initiator to answer. The
+                        // subscription is already gone here, so it's only the message that's lost.
+                        continue;
+                    }
+                }
+
+                if (!Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
                     0,
                     midi2::MidiGroup((uint8_t)0),
                     ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
                     MuidForReply(),
                     subscriber.second.InitiatorId,
-                    NextRequestId(),
+                    requestId,
                     header,
                     nullptr,
-                    MaximumSystemExclusiveSizeFor(subscriber.second.InitiatorMuid)));
+                    MaximumSystemExclusiveSizeFor(subscriber.second.InitiatorMuid))))
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+                    ReleaseUpdateRequestIdLocked(subscriber.second.InitiatorMuid, requestId);
+                }
             }
             catch (...)
             {
@@ -1611,28 +1883,75 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 }
                 else
                 {
-                    assigned = winrt::hstring{ L"s" + std::to_wstring(m_nextSubscribeId++) };
+                    if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                    {
+                        // M2-103-UM Table 39: at most eight characters. One still in use is skipped,
+                        // so a counter that wraps can't hand out an ID someone already holds.
+                        for (uint32_t attempt = 0; attempt < 1024 && assigned.empty(); attempt++)
+                        {
+                            wchar_t buffer[::WindowsMidiServicesCapabilityInquiry::GeneratedSubscribeIdMaximumLength + 1]{};
 
-                    DeviceSubscription added{};
+                            auto const length = ::WindowsMidiServicesCapabilityInquiry::FormatSubscribeId(
+                                m_nextSubscribeId++, buffer, ARRAYSIZE(buffer));
 
-                    added.InitiatorMuid = message.SourceMuid() == nullptr
-                        ? 0 : message.SourceMuid().AsCombined28BitValue();
-                    added.InitiatorId = message.SourceMuid();
-                    added.Resource = resource;
-                    added.ResourceId = resourceId;
+                            if (length > 0 && m_subscribers.count(std::wstring{ buffer, length }) == 0)
+                            {
+                                assigned = winrt::hstring{ buffer, static_cast<uint32_t>(length) };
+                            }
+                        }
+                    }
+                    else
+                    {
+                        assigned = winrt::hstring{ L"s" + std::to_wstring(m_nextSubscribeId++) };
+                    }
 
-                    m_subscribers.insert_or_assign(std::wstring{ assigned }, added);
+                    if (assigned.empty())
+                    {
+                        status = 503;
+                    }
+                    else
+                    {
+                        DeviceSubscription added{};
 
-                    status = 200;
+                        added.InitiatorMuid = message.SourceMuid() == nullptr
+                            ? 0 : message.SourceMuid().AsCombined28BitValue();
+                        added.InitiatorId = message.SourceMuid();
+                        added.Resource = resource;
+                        added.ResourceId = resourceId;
+
+                        m_subscribers.insert_or_assign(std::wstring{ assigned }, added);
+
+                        status = 200;
+                    }
                 }
             }
             else if (command == winrt::hstring{ CommandEnd })
             {
                 std::lock_guard<std::mutex> guard(m_lock);
 
-                m_subscribers.erase(std::wstring{ subscribeId });
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    // Only the initiator that holds a subscription can end it.
+                    auto const existing = m_subscribers.find(std::wstring{ subscribeId });
 
-                status = 200;
+                    if (existing != m_subscribers.end() &&
+                        message.SourceMuid() != nullptr &&
+                        existing->second.InitiatorMuid == message.SourceMuid().AsCombined28BitValue())
+                    {
+                        m_subscribers.erase(existing);
+                        status = 200;
+                    }
+                    else
+                    {
+                        status = 404;
+                    }
+                }
+                else
+                {
+                    m_subscribers.erase(std::wstring{ subscribeId });
+
+                    status = 200;
+                }
             }
 
             json::JsonObject replyHeader{};
@@ -1731,11 +2050,25 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             for (auto const& target : targets)
             {
-                json::JsonObject header{};
-
                 if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
                 {
+                    uint8_t requestId{ 0 };
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+
+                        if (!TryAllocateUpdateRequestIdLocked(target.second.InitiatorMuid, target.first, requestId))
+                        {
+                            // Every Request ID is waiting for this initiator to answer.
+                            continue;
+                        }
+                    }
+
+                    auto const maximum = MaximumSystemExclusiveSizeFor(target.second.InitiatorMuid);
+
                     // M2-103-UM puts command first in a subscription header.
+                    json::JsonObject header{};
+
                     header.SetNamedValue(
                         winrt::hstring{ CommandKey },
                         json::JsonValue::CreateStringValue(winrt::hstring{ CommandFull }));
@@ -1743,9 +2076,58 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     header.SetNamedValue(
                         winrt::hstring{ SubscribeIdKey },
                         json::JsonValue::CreateStringValue(winrt::hstring{ target.first }));
+
+                    auto messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                        0,
+                        midi2::MidiGroup((uint8_t)0),
+                        ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
+                        MuidForReply(),
+                        target.second.InitiatorId,
+                        requestId,
+                        header,
+                        ToByteVector(data),
+                        maximum);
+
+                    if (CountSystemExclusiveMessages(messages) > 1)
+                    {
+                        // M2-103-UM section 11.1.1: data that needs more than one chunk is
+                        // announced with notify, and the initiator asks for it with a Get.
+                        json::JsonObject notifyHeader{};
+
+                        notifyHeader.SetNamedValue(
+                            winrt::hstring{ CommandKey },
+                            json::JsonValue::CreateStringValue(winrt::hstring{ CommandNotify }));
+
+                        notifyHeader.SetNamedValue(
+                            winrt::hstring{ SubscribeIdKey },
+                            json::JsonValue::CreateStringValue(winrt::hstring{ target.first }));
+
+                        messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                            0,
+                            midi2::MidiGroup((uint8_t)0),
+                            ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
+                            MuidForReply(),
+                            target.second.InitiatorId,
+                            requestId,
+                            notifyHeader,
+                            nullptr,
+                            maximum);
+                    }
+
+                    if (Send(messages))
+                    {
+                        told++;
+                    }
+                    else
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+                        ReleaseUpdateRequestIdLocked(target.second.InitiatorMuid, requestId);
+                    }
                 }
                 else
                 {
+                    json::JsonObject header{};
+
                     header.SetNamedValue(
                         winrt::hstring{ SubscribeIdKey },
                         json::JsonValue::CreateStringValue(winrt::hstring{ target.first }));
@@ -1753,20 +2135,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     header.SetNamedValue(
                         winrt::hstring{ CommandKey },
                         json::JsonValue::CreateStringValue(winrt::hstring{ CommandFull }));
-                }
 
-                if (Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
-                    0,
-                    midi2::MidiGroup((uint8_t)0),
-                    ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
-                    MuidForReply(),
-                    target.second.InitiatorId,
-                    NextRequestId(),
-                    header,
-                    ToByteVector(data),
-                    MaximumSystemExclusiveSizeFor(target.second.InitiatorMuid))))
-                {
-                    told++;
+                    if (Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                        0,
+                        midi2::MidiGroup((uint8_t)0),
+                        ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
+                        MuidForReply(),
+                        target.second.InitiatorId,
+                        NextRequestId(),
+                        header,
+                        ToByteVector(data),
+                        MaximumSystemExclusiveSizeFor(target.second.InitiatorMuid))))
+                    {
+                        told++;
+                    }
                 }
             }
         }

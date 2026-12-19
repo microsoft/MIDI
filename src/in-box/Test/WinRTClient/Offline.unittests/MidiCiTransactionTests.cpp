@@ -1,0 +1,230 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+
+#include "stdafx.h"
+#include "MidiCiTransactionTests.h"
+
+#include <string>
+
+#include "MidiCiTransaction.h"
+
+namespace native = ::WindowsMidiServicesCapabilityInquiry;
+
+void MidiCiTransactionTests::TestMidiCiTimeoutWaitExtendsFromCurrentDeadline()
+{
+    // A request sent at 1000 ms with a 3500 ms timeout is due at 4500 ms. An ACK asking for 20
+    // units of 100 ms adds 2000 ms to that deadline, wherever in the wait it arrives.
+    uint64_t deadline = native::AddMillisecondsSaturating(1000, 3500);
+    VERIFY_ARE_EQUAL(deadline, 4500ull);
+
+    deadline = native::ExtendDeadlineForTimeoutWait(deadline, 20);
+    VERIFY_ARE_EQUAL(deadline, 6500ull);
+
+    // A second wait stacks on the first.
+    deadline = native::ExtendDeadlineForTimeoutWait(deadline, 1);
+    VERIFY_ARE_EQUAL(deadline, 6600ull);
+
+    // Zero asks for nothing more.
+    VERIFY_ARE_EQUAL(native::ExtendDeadlineForTimeoutWait(deadline, 0), 6600ull);
+
+    // Only seven bits are on the wire.
+    VERIFY_ARE_EQUAL(native::ExtendDeadlineForTimeoutWait(0, 0xFF), 12700ull);
+}
+
+void MidiCiTransactionTests::TestMidiCiDeadlineArithmeticSaturates()
+{
+    VERIFY_ARE_EQUAL(native::AddMillisecondsSaturating(UINT64_MAX - 5, 10), UINT64_MAX);
+    VERIFY_ARE_EQUAL(native::ExtendDeadlineForTimeoutWait(UINT64_MAX - 5, 127), UINT64_MAX);
+}
+
+void MidiCiTransactionTests::TestMidiCiPropertyNotifyActions()
+{
+    VERIFY_IS_TRUE(native::PropertyNotifyActionFor(144) == native::PropertyNotifyAction::Stop);
+    VERIFY_IS_TRUE(native::PropertyNotifyActionFor(100) == native::PropertyNotifyAction::Extend);
+    VERIFY_IS_TRUE(native::PropertyNotifyActionFor(408) == native::PropertyNotifyAction::TimedOut);
+    VERIFY_IS_TRUE(native::PropertyNotifyActionFor(200) == native::PropertyNotifyAction::Ignore);
+    VERIFY_IS_TRUE(native::PropertyNotifyActionFor(0) == native::PropertyNotifyAction::Ignore);
+}
+
+void MidiCiTransactionTests::TestMidiCiChunksInOrderComplete()
+{
+    native::ChunkSequence sequence{};
+
+    VERIFY_IS_TRUE(sequence.Accept(1, 3, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(sequence.Accept(2, 3, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(sequence.Accept(3, 3, 10, 100) == native::ChunkAcceptance::Complete);
+    VERIFY_ARE_EQUAL(sequence.ByteCount, static_cast<size_t>(30));
+
+    // Nothing may follow the last chunk.
+    VERIFY_IS_TRUE(sequence.Accept(4, 4, 10, 100) == native::ChunkAcceptance::OutOfSequence);
+
+    // A single chunk is a complete transfer.
+    native::ChunkSequence single{};
+    VERIFY_IS_TRUE(single.Accept(1, 1, 0, 100) == native::ChunkAcceptance::Complete);
+
+    // The total can be unknown until the last chunk.
+    native::ChunkSequence unknown{};
+    VERIFY_IS_TRUE(unknown.Accept(1, 0, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(unknown.Accept(2, 0, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(unknown.Accept(3, 3, 10, 100) == native::ChunkAcceptance::Complete);
+}
+
+void MidiCiTransactionTests::TestMidiCiChunkCountMayShrinkButNotGrow()
+{
+    // "1 of 4, then 2 of 2" ends the transfer early, which M2-101-UM allows.
+    native::ChunkSequence shrinking{};
+    VERIFY_IS_TRUE(shrinking.Accept(1, 4, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(shrinking.Accept(2, 2, 10, 100) == native::ChunkAcceptance::Complete);
+
+    native::ChunkSequence growing{};
+    VERIFY_IS_TRUE(growing.Accept(1, 2, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(growing.Accept(2, 5, 10, 100) == native::ChunkAcceptance::OutOfSequence);
+
+    // A total smaller than the chunk's own number can't be right.
+    native::ChunkSequence behind{};
+    VERIFY_IS_TRUE(behind.Accept(1, 0, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(behind.Accept(2, 1, 10, 100) == native::ChunkAcceptance::OutOfSequence);
+}
+
+void MidiCiTransactionTests::TestMidiCiChunkGapOrRepeatIsOutOfSequence()
+{
+    native::ChunkSequence gap{};
+    VERIFY_IS_TRUE(gap.Accept(1, 3, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(gap.Accept(3, 3, 10, 100) == native::ChunkAcceptance::OutOfSequence);
+
+    // Once out of order, the transfer stays finished.
+    VERIFY_IS_TRUE(gap.Accept(2, 3, 10, 100) == native::ChunkAcceptance::OutOfSequence);
+
+    native::ChunkSequence repeat{};
+    VERIFY_IS_TRUE(repeat.Accept(1, 3, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(repeat.Accept(1, 3, 10, 100) == native::ChunkAcceptance::OutOfSequence);
+
+    native::ChunkSequence late{};
+    VERIFY_IS_TRUE(late.Accept(2, 2, 10, 100) == native::ChunkAcceptance::OutOfSequence);
+}
+
+void MidiCiTransactionTests::TestMidiCiChunkZeroIsIncomplete()
+{
+    native::ChunkSequence first{};
+    VERIFY_IS_TRUE(first.Accept(0, 0, 10, 100) == native::ChunkAcceptance::Incomplete);
+
+    native::ChunkSequence later{};
+    VERIFY_IS_TRUE(later.Accept(1, 3, 10, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(later.Accept(0, 3, 10, 100) == native::ChunkAcceptance::Incomplete);
+    VERIFY_ARE_EQUAL(later.ByteCount, static_cast<size_t>(20));
+    VERIFY_IS_TRUE(later.IsFinished);
+}
+
+void MidiCiTransactionTests::TestMidiCiChunkTransferSizeIsBounded()
+{
+    native::ChunkSequence sequence{};
+    VERIFY_IS_TRUE(sequence.Accept(1, 0, 60, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(sequence.Accept(2, 0, 41, 100) == native::ChunkAcceptance::TooLarge);
+
+    native::ChunkSequence exact{};
+    VERIFY_IS_TRUE(exact.Accept(1, 0, 60, 100) == native::ChunkAcceptance::More);
+    VERIFY_IS_TRUE(exact.Accept(2, 2, 40, 100) == native::ChunkAcceptance::Complete);
+
+    native::ChunkSequence huge{};
+    VERIFY_IS_TRUE(huge.Accept(1, 1, SIZE_MAX, 100) == native::ChunkAcceptance::TooLarge);
+}
+
+void MidiCiTransactionTests::TestMidiCiAcknowledgmentMatching()
+{
+    // Request ID 0 is a real ID and has to match exactly.
+    VERIFY_IS_TRUE(native::MatchAcknowledgment(0x34, true, 0, true, 0x34, 0) == native::AcknowledgmentMatch::Yes);
+    VERIFY_IS_TRUE(native::MatchAcknowledgment(0x34, true, 0, true, 0x34, 1) == native::AcknowledgmentMatch::No);
+    VERIFY_IS_TRUE(native::MatchAcknowledgment(0x34, true, 5, true, 0x34, 0) == native::AcknowledgmentMatch::No);
+
+    // The original Sub-ID#2 has to match for every kind of transaction.
+    VERIFY_IS_TRUE(native::MatchAcknowledgment(0x34, true, 5, true, 0x36, 5) == native::AcknowledgmentMatch::No);
+    VERIFY_IS_TRUE(native::MatchAcknowledgment(0x20, false, 0, true, 0x20, 9) == native::AcknowledgmentMatch::Yes);
+    VERIFY_IS_TRUE(native::MatchAcknowledgment(0x20, false, 0, true, 0x30, 0) == native::AcknowledgmentMatch::No);
+
+    // A NAK with no fields can't be matched by its content.
+    VERIFY_IS_TRUE(native::MatchAcknowledgment(0x34, true, 5, false, 0, 0) == native::AcknowledgmentMatch::Unidentified);
+}
+
+void MidiCiTransactionTests::TestMidiCiRequestIdPoolUsesAllIdsOnce()
+{
+    native::RequestIdPool pool{};
+    bool seen[128]{};
+
+    for (uint32_t i = 0; i < 128; i++)
+    {
+        uint8_t id{ 0xFF };
+        VERIFY_IS_TRUE(pool.TryAllocate(id));
+        VERIFY_IS_TRUE(id < 128);
+        VERIFY_IS_FALSE(seen[id]);
+        seen[id] = true;
+    }
+
+    VERIFY_IS_TRUE(seen[0]);
+    VERIFY_ARE_EQUAL(pool.InUseCount(), 128u);
+
+    uint8_t none{ 0xFF };
+    VERIFY_IS_FALSE(pool.TryAllocate(none));
+
+    pool.Release(17);
+    VERIFY_IS_FALSE(pool.IsInUse(17));
+
+    uint8_t again{ 0xFF };
+    VERIFY_IS_TRUE(pool.TryAllocate(again));
+    VERIFY_ARE_EQUAL(again, static_cast<uint8_t>(17));
+}
+
+void MidiCiTransactionTests::TestMidiCiAssignedSubscribeIdValidation()
+{
+    std::wstring const valid{ L"sub-1" };
+    VERIFY_IS_TRUE(native::IsUsableAssignedSubscribeId(valid.data(), valid.size()));
+
+    VERIFY_IS_FALSE(native::IsUsableAssignedSubscribeId(nullptr, 0));
+    VERIFY_IS_FALSE(native::IsUsableAssignedSubscribeId(L"", 0));
+
+    std::wstring const space{ L"a b" };
+    VERIFY_IS_FALSE(native::IsUsableAssignedSubscribeId(space.data(), space.size()));
+
+    std::wstring const control{ L"a\tb" };
+    VERIFY_IS_FALSE(native::IsUsableAssignedSubscribeId(control.data(), control.size()));
+
+    std::wstring const accented{ L"caf\u00e9" };
+    VERIFY_IS_FALSE(native::IsUsableAssignedSubscribeId(accented.data(), accented.size()));
+
+    std::wstring const longest(native::AcceptedSubscribeIdMaximumLength, L'x');
+    VERIFY_IS_TRUE(native::IsUsableAssignedSubscribeId(longest.data(), longest.size()));
+
+    std::wstring const tooLong(native::AcceptedSubscribeIdMaximumLength + 1, L'x');
+    VERIFY_IS_FALSE(native::IsUsableAssignedSubscribeId(tooLong.data(), tooLong.size()));
+}
+
+void MidiCiTransactionTests::TestMidiCiGeneratedSubscribeIds()
+{
+    wchar_t buffer[native::GeneratedSubscribeIdMaximumLength + 1]{};
+
+    VERIFY_ARE_EQUAL(native::FormatSubscribeId(1, buffer, _countof(buffer)), static_cast<size_t>(2));
+    VERIFY_ARE_EQUAL(std::wstring{ buffer }, std::wstring{ L"s1" });
+
+    VERIFY_ARE_EQUAL(native::FormatSubscribeId(0, buffer, _countof(buffer)), static_cast<size_t>(2));
+    VERIFY_ARE_EQUAL(std::wstring{ buffer }, std::wstring{ L"s0" });
+
+    VERIFY_ARE_EQUAL(native::FormatSubscribeId(36, buffer, _countof(buffer)), static_cast<size_t>(3));
+    VERIFY_ARE_EQUAL(std::wstring{ buffer }, std::wstring{ L"s10" });
+
+    auto const length = native::FormatSubscribeId(UINT32_MAX, buffer, _countof(buffer));
+    VERIFY_IS_TRUE(length <= native::GeneratedSubscribeIdMaximumLength);
+    VERIFY_ARE_EQUAL(std::wstring{ buffer }, std::wstring{ L"s1z141z3" });
+
+    for (size_t i = 0; i < length; i++)
+    {
+        VERIFY_IS_TRUE(native::IsGeneratedSubscribeIdCharacter(buffer[i]));
+    }
+
+    wchar_t tiny[4]{};
+    VERIFY_ARE_EQUAL(native::FormatSubscribeId(1, tiny, _countof(tiny)), static_cast<size_t>(0));
+}

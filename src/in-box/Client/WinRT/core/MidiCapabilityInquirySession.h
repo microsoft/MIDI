@@ -10,8 +10,10 @@
 #include "CapabilityInquiry.MidiCapabilityInquirySession.g.h"
 
 #include "MidiCapabilityInquiryMessageBuilder.h"
+#include "MidiCiTransaction.h"
 
 #include <condition_variable>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <set>
@@ -36,7 +38,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         midi2::MidiGroup Group() const noexcept;
         void Group(_In_ midi2::MidiGroup const& value) noexcept;
 
-        uint32_t ResponseTimeoutMilliseconds() const noexcept { return m_responseTimeoutMilliseconds; }
+        uint32_t ResponseTimeoutMilliseconds() const noexcept;
         void ResponseTimeoutMilliseconds(_In_ uint32_t const value) noexcept;
 
         midi2enum::MidiDeclaredDeviceIdentity Identity() const noexcept;
@@ -176,6 +178,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         // One outstanding request. The waiting coroutine owns it; the receive handler fills it in
         // and signals it.
+        enum class TransactionOutcome
+        {
+            Pending,
+            Answered,
+            InvalidResponse,
+            TooLarge,
+            Canceled,
+            TimedOut,
+        };
+
         struct PendingRequest
         {
             ci::MidiCapabilityInquiryMessageType ExpectedReply{ ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply };
@@ -195,6 +207,18 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             // The resource asked for. A reply doesn't repeat it, and its media defaults depend on it.
             winrt::hstring Resource{};
+
+            // The Sub-ID#2 of the message that was sent, so an ACK or NAK can be matched to it.
+            // 0 when the sender didn't record it.
+            uint8_t OriginalType{ 0 };
+            bool HasRequestId{ false };
+
+            ::WindowsMidiServicesCapabilityInquiry::ChunkSequence Chunks{};
+
+            // When the wait ends, in steady clock milliseconds. 0 until the request is sent.
+            uint64_t Deadline{ 0 };
+
+            TransactionOutcome Outcome{ TransactionOutcome::Pending };
         };
 
         void OnMessageReceived(
@@ -270,6 +294,96 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         // Drops everything held for a responder that withdrew its identifier, and tells anything
         // subscribed to it that the subscription is over.
         void ForgetResponder(_In_ ci::MidiUniqueId const& muid) noexcept;
+
+        // ------------------------------------------------------------ transactions
+
+        static uint64_t NowMilliseconds() noexcept;
+
+        // TryCompleteRequest for a session that tracks transactions in full: ACK Timeout Wait,
+        // legacy Notify, NAK matching and ordered chunks.
+        bool TryCompleteTransaction(_In_ ci::MidiCapabilityInquiryMessage const& message) noexcept;
+
+        bool WaitForTransaction(_In_ uint64_t const key) noexcept;
+
+        enum class SlotResult
+        {
+            Acquired,
+            Canceled,
+            Failed,
+        };
+
+        // Waits, in arrival order, until the responder can take one more Property Exchange request,
+        // then reserves a Request ID for it.
+        SlotResult AcquireTransactionSlot(
+            _In_ uint32_t const muid,
+            _Out_ uint8_t& requestId,
+            _Out_ uint64_t& generation) noexcept;
+
+        void ReleaseTransactionSlot(
+            _In_ uint32_t const muid,
+            _In_ uint8_t const requestId,
+            _In_ uint64_t const generation) noexcept;
+
+        // Sends one system exclusive message at a time, and stops early if the transaction ended
+        // between them.
+        bool SendTransactionMessages(
+            _In_ foundation::Collections::IVector<midi2::MidiMessage64> const& messages,
+            _In_ uint64_t const key) noexcept;
+
+        ci::MidiPropertyExchangeResponse RunPropertyTransaction(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiCapabilityInquiryMessageType const requestType,
+            _In_ ci::MidiCapabilityInquiryMessageType const expectedReply,
+            _In_ json::JsonObject const& header,
+            _In_ foundation::Collections::IIterable<uint8_t> const& body) noexcept;
+
+        void SendNegativeAcknowledgment(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiCapabilityInquiryMessageType const originalType,
+            _In_ uint8_t const statusCode,
+            _In_ uint8_t const requestId) noexcept;
+
+        void SendSubscriptionReplyStatus(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ uint8_t const requestId,
+            _In_ int32_t const status) noexcept;
+
+        bool TryCollectSubscriptionMessage(_In_ ci::MidiCapabilityInquiryMessage const& message) noexcept;
+
+        winrt::fire_and_forget RefreshSubscriptionAsync(
+            _In_ ci::MidiPropertySubscription subscription,
+            _In_ winrt::hstring command);
+
+        struct PeerState
+        {
+            // How many Property Exchange requests the responder takes at once. 1 until its
+            // capabilities reply says otherwise.
+            uint8_t Limit{ 1 };
+            uint32_t Active{ 0 };
+
+            ::WindowsMidiServicesCapabilityInquiry::RequestIdPool RequestIds{};
+
+            // Tickets of the requests waiting for a slot, oldest first.
+            std::deque<uint64_t> Waiting{};
+
+            enum class CapabilitiesState { NotAsked, Asking, Done };
+            CapabilitiesState Capabilities{ CapabilitiesState::NotAsked };
+
+            // Changes when the responder is forgotten, so a slot taken before then isn't
+            // returned to a newer entry for the same MUID.
+            uint64_t Generation{ 0 };
+        };
+
+        std::map<uint32_t, PeerState> m_peers{};
+        uint64_t m_nextTicket{ 1 };
+
+        // Subscription transfers from a responder that are left to the application, by the same
+        // key as m_incomingUpdates.
+        std::set<uint64_t> m_unclaimedTransfers{};
+
+        std::atomic<bool> m_responseTimeoutWasSet{ false };
+        std::atomic<bool> m_handleUnclaimedSubscriptionsManually{ false };
+        std::atomic<bool> m_autoRefreshSubscriptions{ false };
 
         std::atomic<bool> m_isOpen{ false };
 

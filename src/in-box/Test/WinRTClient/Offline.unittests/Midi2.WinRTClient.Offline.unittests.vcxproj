@@ -162,6 +162,7 @@
     <ClCompile Include="MidiCapabilityInquiryMessageTests.cpp" />
     <ClCompile Include="MidiCapabilityInquiryHelperTests.cpp" />
     <ClCompile Include="MidiCiPropertyDataTests.cpp" />
+    <ClCompile Include="MidiCiTransactionTests.cpp" />
     <ClCompile Include="MidiCiProgramListTests.cpp" />
     <ClCompile Include="MidiCiResponderTests.cpp" />
     <ClCompile Include="MidiStreamMessageBuilderTests.cpp" />
@@ -182,6 +183,7 @@
     <ClInclude Include="MidiCapabilityInquiryMessageTests.h" />
     <ClInclude Include="MidiCapabilityInquiryHelperTests.h" />
     <ClInclude Include="MidiCiPropertyDataTests.h" />
+    <ClInclude Include="MidiCiTransactionTests.h" />
     <ClInclude Include="MidiCiProgramListTests.h" />
     <ClInclude Include="MidiCiResponderTests.h" />
     <ClInclude Include="MidiStreamMessageBuilderTests.h" />

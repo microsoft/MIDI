@@ -9,6 +9,8 @@
 #pragma once
 #include "CapabilityInquiry.MidiCapabilityInquiryDeviceResponder.g.h"
 
+#include "MidiCiTransaction.h"
+
 #include <map>
 #include <mutex>
 #include <set>
@@ -192,6 +194,36 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         bool HasPropertyExchangeLocked() const noexcept;
         uint32_t m_nextSubscribeId{ 1 };
         std::atomic<uint8_t> m_nextRequestId{ 1 };
+
+        // Subscription messages this responder sent that the initiator hasn't answered yet. A
+        // Request ID isn't used again for that initiator while a message with it is unanswered.
+        struct OutstandingUpdate
+        {
+            std::wstring SubscribeId{};
+            uint64_t SentAt{ 0 };
+        };
+
+        struct InitiatorUpdates
+        {
+            ::WindowsMidiServicesCapabilityInquiry::RequestIdPool Pool{};
+            std::map<uint8_t, OutstandingUpdate> Sent{};
+        };
+
+        std::map<uint32_t, InitiatorUpdates> m_outstandingUpdates{};
+
+        // Takes a free Request ID for a subscription message to an initiator. Returns false when
+        // all 128 are waiting for an answer. The caller must hold m_lock.
+        bool TryAllocateUpdateRequestIdLocked(
+            _In_ uint32_t const initiatorMuid,
+            _In_ std::wstring const& subscribeId,
+            _Out_ uint8_t& requestId);
+
+        // Frees a Request ID taken with TryAllocateUpdateRequestIdLocked. The caller must hold m_lock.
+        void ReleaseUpdateRequestIdLocked(_In_ uint32_t const initiatorMuid, _In_ uint8_t const requestId) noexcept;
+
+        // Matches a reply or NAK to a subscription message this responder sent. Returns true when
+        // it was an answer to one of them.
+        bool HandleSubscriptionAnswer(_In_ ci::MidiCapabilityInquiryMessage const& message) noexcept;
 
         std::vector<uint8_t> m_incoming{};
         bool m_incomingIsOpen{ false };

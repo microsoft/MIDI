@@ -55,6 +55,30 @@ public:
     TEST_METHOD(TestVirtualDeviceResourceListFollowsTheSpec);
     TEST_METHOD(TestVirtualDeviceEndsSubscriptionsWhenDataGoes);
 
+    TEST_METHOD(TestResponseTimeoutDefaultsToSpecification);
+    TEST_METHOD(TestTimeoutWaitAcknowledgmentExtendsTheWait);
+    TEST_METHOD(TestLegacyNotifyEndsOrExtendsTheWait);
+    TEST_METHOD(TestNakForAnotherMessageIsIgnored);
+    TEST_METHOD(TestChunkGapEndsTheReply);
+    TEST_METHOD(TestChunkZeroEndsTheReplyAsIncomplete);
+    TEST_METHOD(TestCapabilitiesInquiryIsSharedByConcurrentRequests);
+    TEST_METHOD(TestPeerRequestLimitIsRespected);
+    TEST_METHOD(TestFlowControlRequestIsRefusedBeforeSending);
+    TEST_METHOD(TestCloseCancelsAWaitingRequest);
+    TEST_METHOD(TestSubscriptionNeedsAUsableId);
+    TEST_METHOD(TestDuplicateSubscribeIdDoesNotReplace);
+    TEST_METHOD(TestUnsubscribeSaysWhoEndedIt);
+    TEST_METHOD(TestNotifyCommandIsRefreshedOnRequest);
+    TEST_METHOD(TestUnclaimedSubscriptionCanBeHandledManually);
+    TEST_METHOD(TestIncompleteUpdateIsAnsweredAndDropped);
+    TEST_METHOD(TestOutOfOrderUpdateIsRejected);
+    TEST_METHOD(TestVirtualDeviceEndNeedsTheSubscriber);
+    TEST_METHOD(TestVirtualDeviceUpdateRequestIdsAreNotReused);
+    TEST_METHOD(TestVirtualDeviceDropsSubscriberThatRejectsAnUpdate);
+    TEST_METHOD(TestVirtualDeviceSendsNotifyForLargeUpdates);
+    TEST_METHOD(TestVirtualDeviceProgramListNeedsResIdWhenThereAreSeveral);
+    TEST_METHOD(TestVirtualDeviceStoredResourceCanBePaged);
+
 private:
 
 };

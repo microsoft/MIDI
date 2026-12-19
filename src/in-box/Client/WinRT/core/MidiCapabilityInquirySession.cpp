@@ -65,6 +65,26 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         constexpr std::wstring_view CommandStart{ L"start" };
         constexpr std::wstring_view CommandEnd{ L"end" };
+        constexpr std::wstring_view CommandNotify{ L"notify" };
+
+        constexpr std::wstring_view EndedByKey{ L"endedBy" };
+        constexpr std::wstring_view EndedByInitiator{ L"initiator" };
+        constexpr std::wstring_view FlowControlKey{ L"flowControl" };
+
+        // M2-103-UM gives a device 3 seconds to answer. The extra half second covers the cable.
+        constexpr uint32_t DefaultResponseTimeoutMilliseconds{ 3500 };
+
+        // Requests waiting for a slot with one responder, and subscription transfers arriving at
+        // once. Past these, a request fails and a transfer is dropped rather than growing without
+        // bound.
+        constexpr size_t MaximumWaitingTransactions{ 32 };
+        constexpr size_t MaximumIncomingSubscriptionTransfers{ 32 };
+
+        // Keys for requests made by RunPropertyTransaction, apart from every other key in the map.
+        constexpr uint64_t TransactionKeyBase{ 0x4000000000000000ull };
+
+        constexpr int32_t ResourceStatusIncomplete{ 342 };
+        constexpr int32_t ResourceStatusTooLarge{ 413 };
 
         // A device chooses its own subscription identifiers, so two devices can hand out the same
         // one. The responder is part of the key to keep those apart.
@@ -144,6 +164,26 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
                 failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
                 return *failed;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return nullptr;
+            }
+        }
+
+        ci::MidiPropertyExchangeResponse PropertyResponseWithStatus(
+            _In_ ci::MidiCapabilityInquiryStatus const status,
+            _In_ ci::MidiUniqueId const& responderMuid,
+            _In_ uint8_t const requestId) noexcept
+        {
+            try
+            {
+                auto response = winrt::make_self<MidiPropertyExchangeResponse>();
+                response->InternalSetStatus(status);
+                response->InternalSetResponderMuid(responderMuid);
+                response->InternalSetRequestId(requestId);
+                return *response;
             }
             catch (...)
             {
@@ -557,6 +597,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         }
 
         // Anything still waiting has to come back rather than sit out its timeout.
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            for (auto& entry : m_pendingRequests)
+            {
+                if (!entry.second.IsComplete)
+                {
+                    entry.second.Outcome = TransactionOutcome::Canceled;
+                    entry.second.IsComplete = true;
+                }
+            }
+
+            m_incomingUpdates.clear();
+            m_unclaimedTransfers.clear();
+        }
+        else
         {
             std::lock_guard<std::mutex> guard(m_lock);
             m_pendingRequests.clear();
@@ -583,11 +640,32 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         }
     }
 
+    uint32_t MidiCapabilityInquirySession::ResponseTimeoutMilliseconds() const noexcept
+    {
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return m_responseTimeoutWasSet ? m_responseTimeoutMilliseconds.load() : DefaultResponseTimeoutMilliseconds;
+        }
+        else
+        {
+            return m_responseTimeoutMilliseconds;
+        }
+    }
+
     _Use_decl_annotations_
     void MidiCapabilityInquirySession::ResponseTimeoutMilliseconds(uint32_t const value) noexcept
     {
         // A timeout of zero would give a device no chance at all to answer.
         m_responseTimeoutMilliseconds = value == 0 ? 1 : value;
+
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            m_responseTimeoutWasSet = true;
+        }
+        else
+        {
+            // Nothing else to record.
+        }
     }
 
     _Use_decl_annotations_
@@ -936,16 +1014,31 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 ForgetResponder(message.TargetMuid());
             }
 
-            if (TryCompleteRequest(message))
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                return;
-            }
+                if (TryCompleteTransaction(message))
+                {
+                    return;
+                }
 
-            // A subscription update is the one property exchange message a device starts, so it
-            // matches nothing this session asked for and has to be reassembled separately.
-            if (TryCollectSubscriptionUpdate(message))
+                if (TryCollectSubscriptionMessage(message))
+                {
+                    return;
+                }
+            }
+            else
             {
-                return;
+                if (TryCompleteRequest(message))
+                {
+                    return;
+                }
+
+                // A subscription update is the one property exchange message a device starts, so it
+                // matches nothing this session asked for and has to be reassembled separately.
+                if (TryCollectSubscriptionUpdate(message))
+                {
+                    return;
+                }
             }
 
             auto const args = winrt::make<MidiCapabilityInquiryMessageReceivedEventArgs>(
@@ -1220,6 +1313,30 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 m_responders.erase(muidValue);
                 m_propertyExchangeCapabilitiesAsked.erase(muidValue);
 
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    // A request to an identifier that no longer exists can't be answered.
+                    m_peers.erase(muidValue);
+
+                    for (auto& pending : m_pendingRequests)
+                    {
+                        if (pending.second.DestinationMuid == muidValue && !pending.second.IsComplete)
+                        {
+                            pending.second.Outcome = TransactionOutcome::Canceled;
+                            pending.second.IsComplete = true;
+                        }
+                    }
+
+                    for (auto update = m_incomingUpdates.begin(); update != m_incomingUpdates.end(); )
+                    {
+                        update = (update->second.DestinationMuid == muidValue) ? m_incomingUpdates.erase(update) : std::next(update);
+                    }
+                }
+                else
+                {
+                    // Pending requests run out their own timeouts.
+                }
+
                 for (auto entry = m_subscriptions.begin(); entry != m_subscriptions.end(); )
                 {
                     auto const& subscription = entry->second;
@@ -1235,6 +1352,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         entry = std::next(entry);
                     }
                 }
+            }
+
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                m_requestCompleted.notify_all();
+            }
+            else
+            {
+                // Nothing is woken.
             }
 
             for (auto const& subscription : orphaned)
@@ -1419,6 +1545,21 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             const bool ended = (command == winrt::hstring{ CommandEnd });
 
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                // A notify carries no data. When asked to, fetch it and report that instead, off
+                // the receive thread.
+                if (command == winrt::hstring{ CommandNotify } && m_autoRefreshSubscriptions)
+                {
+                    RefreshSubscriptionAsync(subscription, command);
+                    return;
+                }
+            }
+            else
+            {
+                // Every update is reported as it arrived.
+            }
+
             if (ended)
             {
                 winrt::get_self<MidiPropertySubscription>(subscription)->InternalSetIsActive(false);
@@ -1447,6 +1588,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     _Use_decl_annotations_
     bool MidiCapabilityInquirySession::WaitForRequest(uint64_t const key) noexcept
     {
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return WaitForTransaction(key);
+        }
+        else
+        {
+            // Each chunk gets its own share of the timeout, below.
+        }
+
         try
         {
             std::unique_lock<std::mutex> guard(m_lock);
@@ -1518,6 +1668,973 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     }
 
 
+    // ------------------------------------------------------------- transactions
+
+    uint64_t MidiCapabilityInquirySession::NowMilliseconds() noexcept
+    {
+        return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquirySession::TryCompleteTransaction(
+        ci::MidiCapabilityInquiryMessage const& message) noexcept
+    {
+        namespace transaction = ::WindowsMidiServicesCapabilityInquiry;
+
+        try
+        {
+            auto const sourceMuid = message.SourceMuid();
+
+            if (sourceMuid == nullptr)
+            {
+                return false;
+            }
+
+            auto const sourceValue = sourceMuid.AsCombined28BitValue();
+            auto const messageType = message.MessageType();
+            auto const timeout = static_cast<uint64_t>(ResponseTimeoutMilliseconds());
+
+            bool consumed{ false };
+            bool sendOutOfSequence{ false };
+            uint8_t outOfSequenceRequestId{ 0 };
+
+            // Read before taking the lock, because reading a message's fields can allocate.
+            bool const isAcknowledgment =
+                messageType == ci::MidiCapabilityInquiryMessageType::Ack ||
+                messageType == ci::MidiCapabilityInquiryMessageType::Nak;
+
+            bool hasFields{ false };
+            uint8_t originalType{ 0 };
+            uint8_t firstDetail{ 0 };
+
+            if (isAcknowledgment)
+            {
+                hasFields = message.HasAcknowledgmentFields();
+
+                if (hasFields)
+                {
+                    originalType = static_cast<uint8_t>(message.OriginalMessageType());
+
+                    auto const details = message.StatusDetails();
+
+                    if (details != nullptr && details.Size() > 0)
+                    {
+                        firstDetail = details.GetAt(0);
+                    }
+                }
+            }
+
+            auto notifyAction{ transaction::PropertyNotifyAction::Ignore };
+
+            if (messageType == ci::MidiCapabilityInquiryMessageType::PropertyNotify &&
+                message.HasPropertyExchangeFields())
+            {
+                int64_t status{ 0 };
+
+                if (TryGetNamedInteger(message.Header(), StatusKey,
+                    static_cast<double>(INT32_MIN), static_cast<double>(INT32_MAX), status))
+                {
+                    notifyAction = transaction::PropertyNotifyActionFor(status);
+                }
+            }
+
+            std::vector<uint8_t> body{};
+
+            if (message.HasPropertyExchangeFields() && message.Body() != nullptr)
+            {
+                for (auto const value : message.Body())
+                {
+                    body.push_back(value);
+                }
+            }
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const now = NowMilliseconds();
+
+                if (messageType == ci::MidiCapabilityInquiryMessageType::Ack)
+                {
+                    // The only ACK that changes a transaction is Timeout Wait. Others go to the app.
+                    if (hasFields && message.StatusCode() == transaction::AcknowledgmentStatusTimeoutWait)
+                    {
+                        for (auto& entry : m_pendingRequests)
+                        {
+                            auto& request = entry.second;
+
+                            if (request.IsComplete || request.DestinationMuid != sourceValue || request.OriginalType == 0)
+                            {
+                                continue;
+                            }
+
+                            if (transaction::MatchAcknowledgment(request.OriginalType, request.HasRequestId,
+                                request.RequestId, hasFields, originalType, firstDetail) == transaction::AcknowledgmentMatch::Yes)
+                            {
+                                auto const current = request.Deadline == 0
+                                    ? transaction::AddMillisecondsSaturating(now, timeout)
+                                    : request.Deadline;
+
+                                request.Deadline = transaction::ExtendDeadlineForTimeoutWait(current, message.StatusData());
+                                consumed = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                else if (messageType == ci::MidiCapabilityInquiryMessageType::Nak)
+                {
+                    PendingRequest* matched{ nullptr };
+                    PendingRequest* unidentified{ nullptr };
+                    PendingRequest* loose{ nullptr };
+                    uint32_t outstanding{ 0 };
+
+                    for (auto& entry : m_pendingRequests)
+                    {
+                        auto& request = entry.second;
+
+                        if (request.IsComplete || request.DestinationMuid != sourceValue)
+                        {
+                            continue;
+                        }
+
+                        outstanding++;
+
+                        if (request.OriginalType == 0)
+                        {
+                            // A request that didn't record what it sent takes any NAK that doesn't
+                            // plainly name another Property Exchange request.
+                            if (loose == nullptr &&
+                                !(hasFields && firstDetail != request.RequestId && request.RequestId != 0 &&
+                                    originalType >= 0x30 && originalType <= 0x3F))
+                            {
+                                loose = &request;
+                            }
+
+                            continue;
+                        }
+
+                        auto const match = transaction::MatchAcknowledgment(request.OriginalType, request.HasRequestId,
+                            request.RequestId, hasFields, originalType, firstDetail);
+
+                        if (match == transaction::AcknowledgmentMatch::Yes && matched == nullptr)
+                        {
+                            matched = &request;
+                        }
+                        else if (match == transaction::AcknowledgmentMatch::Unidentified && unidentified == nullptr)
+                        {
+                            unidentified = &request;
+                        }
+                    }
+
+                    if (matched == nullptr && unidentified != nullptr && outstanding == 1)
+                    {
+                        matched = unidentified;
+                    }
+
+                    if (matched == nullptr)
+                    {
+                        matched = loose;
+                    }
+
+                    if (matched != nullptr)
+                    {
+                        matched->FirstMessage = message;
+                        matched->Outcome = TransactionOutcome::Answered;
+                        matched->IsComplete = true;
+                        consumed = true;
+                    }
+                }
+                else if (messageType == ci::MidiCapabilityInquiryMessageType::PropertyNotify &&
+                    message.HasPropertyExchangeFields())
+                {
+                    for (auto& entry : m_pendingRequests)
+                    {
+                        auto& request = entry.second;
+
+                        if (request.IsComplete || request.DestinationMuid != sourceValue ||
+                            !request.HasRequestId || request.RequestId != message.RequestId())
+                        {
+                            continue;
+                        }
+
+                        switch (notifyAction)
+                        {
+                        case transaction::PropertyNotifyAction::Stop:
+                            request.FirstMessage = message;
+                            request.Outcome = TransactionOutcome::Answered;
+                            request.IsComplete = true;
+                            break;
+
+                        case transaction::PropertyNotifyAction::Extend:
+                            request.Deadline = (std::max)(request.Deadline, transaction::AddMillisecondsSaturating(now, timeout));
+                            break;
+
+                        case transaction::PropertyNotifyAction::TimedOut:
+                            request.Outcome = TransactionOutcome::TimedOut;
+                            request.IsComplete = true;
+                            break;
+
+                        default:
+                            break;
+                        }
+
+                        consumed = true;
+                        break;
+                    }
+                }
+                else
+                {
+                    for (auto& entry : m_pendingRequests)
+                    {
+                        auto& request = entry.second;
+
+                        if (request.IsComplete || request.DestinationMuid != sourceValue || messageType != request.ExpectedReply)
+                        {
+                            continue;
+                        }
+
+                        if (message.HasPropertyExchangeFields())
+                        {
+                            if (message.RequestId() != request.RequestId)
+                            {
+                                continue;
+                            }
+
+                            auto const accepted = request.Chunks.Accept(
+                                message.ChunkNumber(), message.ChunkCount(), body.size(),
+                                transaction::MaximumPropertyTransferByteCount);
+
+                            switch (accepted)
+                            {
+                            case transaction::ChunkAcceptance::More:
+                            case transaction::ChunkAcceptance::Complete:
+                                if (request.Chunks.ChunksAccepted == 1)
+                                {
+                                    request.FirstMessage = message;
+                                }
+
+                                request.Body.insert(request.Body.end(), body.begin(), body.end());
+                                request.ChunksReceived = request.Chunks.ChunksAccepted;
+                                request.ChunkCount = request.Chunks.DeclaredCount;
+
+                                // Each chunk gets the full interval to be followed by the next.
+                                request.Deadline = transaction::AddMillisecondsSaturating(now, timeout);
+
+                                if (accepted == transaction::ChunkAcceptance::Complete)
+                                {
+                                    request.Outcome = TransactionOutcome::Answered;
+                                    request.IsComplete = true;
+                                }
+                                break;
+
+                            case transaction::ChunkAcceptance::OutOfSequence:
+                                sendOutOfSequence = true;
+                                outOfSequenceRequestId = request.RequestId;
+                                request.Body.clear();
+                                request.Outcome = TransactionOutcome::InvalidResponse;
+                                request.IsComplete = true;
+                                break;
+
+                            case transaction::ChunkAcceptance::TooLarge:
+                                request.Body.clear();
+                                request.Outcome = TransactionOutcome::TooLarge;
+                                request.IsComplete = true;
+                                break;
+
+                            case transaction::ChunkAcceptance::Incomplete:
+                            default:
+                                request.Body.clear();
+                                request.Outcome = TransactionOutcome::InvalidResponse;
+                                request.IsComplete = true;
+                                break;
+                            }
+
+                            consumed = true;
+                            break;
+                        }
+
+                        if (messageType == ci::MidiCapabilityInquiryMessageType::ProfileInquiryReply &&
+                            message.DeviceId() != request.DeviceId)
+                        {
+                            continue;
+                        }
+
+                        request.FirstMessage = message;
+                        request.Outcome = TransactionOutcome::Answered;
+                        request.IsComplete = true;
+                        consumed = true;
+                        break;
+                    }
+                }
+            }
+
+            if (sendOutOfSequence)
+            {
+                SendNegativeAcknowledgment(sourceMuid, messageType,
+                    transaction::NakStatusChunksOutOfSequence, outOfSequenceRequestId);
+            }
+
+            if (consumed)
+            {
+                m_requestCompleted.notify_all();
+            }
+
+            return consumed;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquirySession::WaitForTransaction(uint64_t const key) noexcept
+    {
+        try
+        {
+            std::unique_lock<std::mutex> guard(m_lock);
+
+            for (;;)
+            {
+                auto const entry = m_pendingRequests.find(key);
+
+                if (entry == m_pendingRequests.end())
+                {
+                    return false;
+                }
+
+                auto& request = entry->second;
+
+                if (request.IsComplete)
+                {
+                    return request.Outcome == TransactionOutcome::Answered;
+                }
+
+                if (!m_isOpen)
+                {
+                    request.Outcome = TransactionOutcome::Canceled;
+                    request.IsComplete = true;
+                    return false;
+                }
+
+                auto const now = NowMilliseconds();
+
+                if (request.Deadline == 0)
+                {
+                    request.Deadline = ::WindowsMidiServicesCapabilityInquiry::AddMillisecondsSaturating(
+                        now, ResponseTimeoutMilliseconds());
+                }
+
+                if (now >= request.Deadline)
+                {
+                    request.Outcome = TransactionOutcome::TimedOut;
+                    request.IsComplete = true;
+                    return false;
+                }
+
+                // The deadline can move while this waits, so it is read again on every wake.
+                m_requestCompleted.wait_for(guard, std::chrono::milliseconds(request.Deadline - now));
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    MidiCapabilityInquirySession::SlotResult MidiCapabilityInquirySession::AcquireTransactionSlot(
+        uint32_t const muid,
+        uint8_t& requestId,
+        uint64_t& generation) noexcept
+    {
+        requestId = 0;
+        generation = 0;
+
+        try
+        {
+            std::unique_lock<std::mutex> guard(m_lock);
+
+            auto const [created, added] = m_peers.try_emplace(muid);
+
+            if (added)
+            {
+                created->second.Generation = m_nextTicket++;
+            }
+
+            if (created->second.Waiting.size() >= MaximumWaitingTransactions)
+            {
+                return SlotResult::Failed;
+            }
+
+            auto const ticket = m_nextTicket++;
+            auto const joined = created->second.Generation;
+
+            created->second.Waiting.push_back(ticket);
+
+            for (;;)
+            {
+                auto const peer = m_peers.find(muid);
+
+                // Forgetting the device drops its queue with it.
+                if (peer == m_peers.end() || peer->second.Generation != joined)
+                {
+                    return SlotResult::Canceled;
+                }
+
+                auto& state = peer->second;
+
+                if (!m_isOpen)
+                {
+                    std::erase(state.Waiting, ticket);
+                    guard.unlock();
+                    m_requestCompleted.notify_all();
+                    return SlotResult::Canceled;
+                }
+
+                if (!state.Waiting.empty() && state.Waiting.front() == ticket &&
+                    state.Active < state.Limit &&
+                    state.RequestIds.TryAllocate(requestId))
+                {
+                    state.Waiting.pop_front();
+                    state.Active++;
+                    generation = state.Generation;
+
+                    guard.unlock();
+
+                    // The next in line may also fit.
+                    m_requestCompleted.notify_all();
+                    return SlotResult::Acquired;
+                }
+
+                m_requestCompleted.wait_for(guard, std::chrono::milliseconds(250));
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return SlotResult::Failed;
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::ReleaseTransactionSlot(
+        uint32_t const muid,
+        uint8_t const requestId,
+        uint64_t const generation) noexcept
+    {
+        try
+        {
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const peer = m_peers.find(muid);
+
+                if (peer != m_peers.end() && peer->second.Generation == generation)
+                {
+                    if (peer->second.Active > 0)
+                    {
+                        peer->second.Active--;
+                    }
+
+                    peer->second.RequestIds.Release(requestId);
+                }
+            }
+
+            m_requestCompleted.notify_all();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquirySession::SendTransactionMessages(
+        foundation::Collections::IVector<midi2::MidiMessage64> const& messages,
+        uint64_t const key) noexcept
+    {
+        try
+        {
+            if (messages == nullptr || messages.Size() == 0)
+            {
+                return false;
+            }
+
+            auto group = winrt::single_threaded_vector<midi2::MidiMessage64>();
+
+            for (auto const& message : messages)
+            {
+                group.Append(message);
+
+                auto const status = (message.Word0() >> 20) & 0x0F;
+
+                // A complete or an end packet closes one system exclusive message.
+                if (status != 0x0 && status != 0x3)
+                {
+                    continue;
+                }
+
+                if (!Send(group))
+                {
+                    return false;
+                }
+
+                group = winrt::single_threaded_vector<midi2::MidiMessage64>();
+
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = m_pendingRequests.find(key);
+
+                // The device already answered, or the session closed. The rest isn't wanted.
+                if (!m_isOpen || entry == m_pendingRequests.end() || entry->second.IsComplete)
+                {
+                    return true;
+                }
+            }
+
+            if (group.Size() > 0)
+            {
+                return Send(group);
+            }
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    ci::MidiPropertyExchangeResponse MidiCapabilityInquirySession::RunPropertyTransaction(
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiCapabilityInquiryMessageType const requestType,
+        ci::MidiCapabilityInquiryMessageType const expectedReply,
+        json::JsonObject const& header,
+        foundation::Collections::IIterable<uint8_t> const& body) noexcept
+    {
+        try
+        {
+            auto const destinationValue = destinationMuid.AsCombined28BitValue();
+
+            // This SDK doesn't take part in flow control, so a request that asks for it is
+            // refused before anything is sent.
+            if (header.HasKey(winrt::hstring{ FlowControlKey }))
+            {
+                auto const flowControl = header.Lookup(winrt::hstring{ FlowControlKey });
+
+                if (flowControl != nullptr &&
+                    flowControl.ValueType() == json::JsonValueType::Boolean &&
+                    flowControl.GetBoolean())
+                {
+                    return FailedPropertyResponse();
+                }
+            }
+
+            EnsurePropertyExchangeCapabilities(destinationMuid);
+
+            uint8_t requestId{ 0 };
+            uint64_t generation{ 0 };
+
+            switch (AcquireTransactionSlot(destinationValue, requestId, generation))
+            {
+            case SlotResult::Acquired:
+                break;
+
+            case SlotResult::Canceled:
+                return PropertyResponseWithStatus(ci::MidiCapabilityInquiryStatus::Canceled, destinationMuid, 0);
+
+            default:
+                return FailedPropertyResponse();
+            }
+
+            auto releaseSlot = wil::scope_exit([&]() noexcept
+            {
+                ReleaseTransactionSlot(destinationValue, requestId, generation);
+            });
+
+            PendingRequest request{};
+
+            request.ExpectedReply = expectedReply;
+            request.DestinationMuid = destinationValue;
+            request.RequestId = requestId;
+            request.HasRequestId = true;
+            request.OriginalType = static_cast<uint8_t>(requestType);
+            request.Resource = SafeGetNamedString(header, ResourceKey);
+
+            uint64_t key{};
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                key = TransactionKeyBase | (m_nextTicket++ & 0x3FFFFFFFFFFFFFFFull);
+
+                while (m_pendingRequests.find(key) != m_pendingRequests.end())
+                {
+                    key = TransactionKeyBase | ((key + 1) & 0x3FFFFFFFFFFFFFFFull);
+                }
+
+                request.Deadline = ::WindowsMidiServicesCapabilityInquiry::AddMillisecondsSaturating(
+                    NowMilliseconds(), ResponseTimeoutMilliseconds());
+
+                m_pendingRequests[key] = request;
+            }
+
+            auto removeRequest = wil::scope_exit([&]() noexcept
+            {
+                RemoveRequest(key);
+            });
+
+            auto const messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                0,
+                Group(),
+                requestType,
+                m_sourceMuid,
+                destinationMuid,
+                requestId,
+                header,
+                body,
+                MaximumSystemExclusiveSizeFor(destinationValue));
+
+            if (!SendTransactionMessages(messages, key))
+            {
+                return PropertyResponseWithStatus(ci::MidiCapabilityInquiryStatus::Failed, destinationMuid, requestId);
+            }
+
+            {
+                // A long request takes time to send. The wait for the reply starts when it's out.
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = m_pendingRequests.find(key);
+
+                if (entry != m_pendingRequests.end() && !entry->second.IsComplete)
+                {
+                    entry->second.Deadline = (std::max)(entry->second.Deadline,
+                        ::WindowsMidiServicesCapabilityInquiry::AddMillisecondsSaturating(
+                            NowMilliseconds(), ResponseTimeoutMilliseconds()));
+                }
+            }
+
+            (void)WaitForTransaction(key);
+
+            PendingRequest completed{};
+            bool found{ false };
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = m_pendingRequests.find(key);
+
+                if (entry != m_pendingRequests.end())
+                {
+                    completed = entry->second;
+                    found = true;
+                }
+            }
+
+            if (!found)
+            {
+                return PropertyResponseWithStatus(ci::MidiCapabilityInquiryStatus::Canceled, destinationMuid, requestId);
+            }
+
+            switch (completed.Outcome)
+            {
+            case TransactionOutcome::Answered:
+                return BuildPropertyResponse(completed, false);
+
+            case TransactionOutcome::Canceled:
+                return PropertyResponseWithStatus(ci::MidiCapabilityInquiryStatus::Canceled, destinationMuid, requestId);
+
+            case TransactionOutcome::InvalidResponse:
+                return PropertyResponseWithStatus(ci::MidiCapabilityInquiryStatus::InvalidResponse, destinationMuid, requestId);
+
+            case TransactionOutcome::TooLarge:
+                return PropertyResponseWithStatus(ci::MidiCapabilityInquiryStatus::Failed, destinationMuid, requestId);
+
+            case TransactionOutcome::TimedOut:
+            case TransactionOutcome::Pending:
+            default:
+                return PropertyResponseWithStatus(ci::MidiCapabilityInquiryStatus::NoResponse, destinationMuid, requestId);
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return FailedPropertyResponse();
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::SendNegativeAcknowledgment(
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiCapabilityInquiryMessageType const originalType,
+        uint8_t const statusCode,
+        uint8_t const requestId) noexcept
+    {
+        try
+        {
+            if (destinationMuid == nullptr)
+            {
+                return;
+            }
+
+            auto details = winrt::single_threaded_vector<uint8_t>({ requestId, 0, 0, 0, 0 });
+
+            (void)Send(MidiCapabilityInquiryMessageBuilder::InternalBuildAcknowledgmentForReceiver(
+                0,
+                Group(),
+                true,
+                0x7F,
+                m_sourceMuid,
+                destinationMuid,
+                originalType,
+                statusCode,
+                0,
+                details,
+                winrt::hstring{},
+                MaximumSystemExclusiveSizeFor(destinationMuid.AsCombined28BitValue())));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::SendSubscriptionReplyStatus(
+        ci::MidiUniqueId const& destinationMuid,
+        uint8_t const requestId,
+        int32_t const status) noexcept
+    {
+        try
+        {
+            if (destinationMuid == nullptr)
+            {
+                return;
+            }
+
+            json::JsonObject replyHeader;
+            replyHeader.SetNamedValue(winrt::hstring{ StatusKey }, json::JsonValue::CreateNumberValue(status));
+
+            (void)Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                0,
+                Group(),
+                ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply,
+                m_sourceMuid,
+                destinationMuid,
+                requestId,
+                replyHeader,
+                nullptr,
+                MaximumSystemExclusiveSizeFor(destinationMuid.AsCombined28BitValue())));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquirySession::TryCollectSubscriptionMessage(
+        ci::MidiCapabilityInquiryMessage const& message) noexcept
+    {
+        namespace transaction = ::WindowsMidiServicesCapabilityInquiry;
+
+        try
+        {
+            if (message.MessageType() != ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry ||
+                !message.HasPropertyExchangeFields())
+            {
+                return false;
+            }
+
+            auto const sourceMuid = message.SourceMuid();
+            auto const destinationMuid = message.DestinationMuid();
+
+            // A subscription belongs to the pair of devices that set it up, so one sent to
+            // everyone isn't ours to answer.
+            if (sourceMuid == nullptr || destinationMuid == nullptr ||
+                destinationMuid.AsCombined28BitValue() != m_sourceMuidValue)
+            {
+                return false;
+            }
+
+            auto const sourceValue = sourceMuid.AsCombined28BitValue();
+            auto const requestId = message.RequestId();
+            auto const key = (static_cast<uint64_t>(sourceValue) << 8) | requestId;
+            auto const chunkNumber = message.ChunkNumber();
+            auto const chunkCount = message.ChunkCount();
+            bool const isLastChunk = chunkNumber == 0 || (chunkCount != 0 && chunkNumber >= chunkCount);
+
+            winrt::hstring subscribeId{};
+
+            if (chunkNumber == 1 && message.Header() != nullptr)
+            {
+                subscribeId = SafeGetNamedString(message.Header(), SubscribeIdKey);
+            }
+
+            std::vector<uint8_t> body{};
+
+            if (message.Body() != nullptr)
+            {
+                for (auto const value : message.Body())
+                {
+                    body.push_back(value);
+                }
+            }
+
+            PendingRequest finished{};
+            bool complete{ false };
+            int32_t replyStatus{ 0 };
+            bool sendOutOfSequence{ false };
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                // A transfer the app said it would handle stays with the app to the end.
+                if (m_unclaimedTransfers.find(key) != m_unclaimedTransfers.end())
+                {
+                    if (isLastChunk)
+                    {
+                        m_unclaimedTransfers.erase(key);
+                    }
+
+                    return false;
+                }
+
+                auto update = m_incomingUpdates.find(key);
+
+                if (update == m_incomingUpdates.end())
+                {
+                    if (m_handleUnclaimedSubscriptionsManually && chunkNumber == 1 &&
+                        m_subscriptions.find(SubscriptionKey(sourceValue, subscribeId)) == m_subscriptions.end())
+                    {
+                        if (!isLastChunk && m_unclaimedTransfers.size() < MaximumIncomingSubscriptionTransfers)
+                        {
+                            m_unclaimedTransfers.insert(key);
+                        }
+
+                        return false;
+                    }
+
+                    if (m_incomingUpdates.size() >= MaximumIncomingSubscriptionTransfers)
+                    {
+                        // Too many at once. This one is dropped, and the device hears nothing.
+                        return true;
+                    }
+
+                    update = m_incomingUpdates.try_emplace(key).first;
+                    update->second.DestinationMuid = sourceValue;
+                    update->second.RequestId = requestId;
+                }
+
+                auto& collected = update->second;
+
+                switch (collected.Chunks.Accept(chunkNumber, chunkCount, body.size(), transaction::MaximumPropertyTransferByteCount))
+                {
+                case transaction::ChunkAcceptance::More:
+                case transaction::ChunkAcceptance::Complete:
+                    if (collected.Chunks.ChunksAccepted == 1)
+                    {
+                        collected.FirstMessage = message;
+                    }
+
+                    collected.Body.insert(collected.Body.end(), body.begin(), body.end());
+                    collected.ChunksReceived = collected.Chunks.ChunksAccepted;
+                    collected.ChunkCount = collected.Chunks.DeclaredCount;
+
+                    if (collected.Chunks.IsFinished)
+                    {
+                        finished = collected;
+                        complete = true;
+                        m_incomingUpdates.erase(update);
+                    }
+                    break;
+
+                case transaction::ChunkAcceptance::Incomplete:
+                    replyStatus = ResourceStatusIncomplete;
+                    m_incomingUpdates.erase(update);
+                    break;
+
+                case transaction::ChunkAcceptance::TooLarge:
+                    replyStatus = ResourceStatusTooLarge;
+                    m_incomingUpdates.erase(update);
+                    break;
+
+                case transaction::ChunkAcceptance::OutOfSequence:
+                default:
+                    sendOutOfSequence = true;
+                    m_incomingUpdates.erase(update);
+                    break;
+                }
+            }
+
+            if (complete)
+            {
+                CompleteIncomingUpdate(key, finished);
+            }
+            else if (replyStatus != 0)
+            {
+                SendSubscriptionReplyStatus(sourceMuid, requestId, replyStatus);
+            }
+            else if (sendOutOfSequence)
+            {
+                SendNegativeAcknowledgment(sourceMuid,
+                    ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
+                    transaction::NakStatusChunksOutOfSequence, requestId);
+            }
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MidiCapabilityInquirySession::RefreshSubscriptionAsync(
+        ci::MidiPropertySubscription subscription,
+        winrt::hstring command)
+    {
+        try
+        {
+            auto lifetime = get_strong();
+
+            co_await winrt::resume_background();
+
+            if (subscription == nullptr || !m_isOpen)
+            {
+                co_return;
+            }
+
+            auto const response = RequestProperty(
+                subscription.ResponderMuid(),
+                MakeResourceHeader(subscription.Resource(), subscription.ResourceId()),
+                nullptr,
+                false);
+
+            auto args = winrt::make_self<MidiPropertySubscriptionUpdatedEventArgs>();
+
+            args->InternalSetSubscription(subscription);
+            args->InternalSetCommand(command);
+            args->InternalSetIsSubscriptionEnded(false);
+            args->InternalSetUpdate(response);
+
+            m_propertySubscriptionUpdatedEvent(*this, *args);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+
     // ---------------------------------------------------------------- discovery
 
     bool MidiCapabilityInquirySession::SendInvalidateMuid() noexcept
@@ -1577,10 +2694,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             // timeout rather than returning as soon as one answers.
             std::unique_lock<std::mutex> guard(m_lock);
 
-            m_requestCompleted.wait_for(
-                guard,
-                std::chrono::milliseconds(m_responseTimeoutMilliseconds.load()),
-                [this]() { return !m_isOpen; });
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                m_requestCompleted.wait_for(
+                    guard,
+                    std::chrono::milliseconds(ResponseTimeoutMilliseconds()),
+                    [this]() { return !m_isOpen; });
+            }
+            else
+            {
+                m_requestCompleted.wait_for(
+                    guard,
+                    std::chrono::milliseconds(m_responseTimeoutMilliseconds.load()),
+                    [this]() { return !m_isOpen; });
+            }
         }
         catch (...)
         {
@@ -1647,6 +2774,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             request.ExpectedReply = ci::MidiCapabilityInquiryMessageType::PropertyExchangeCapabilitiesInquiryReply;
             request.DestinationMuid = destinationValue;
 
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                request.OriginalType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::PropertyExchangeCapabilitiesInquiry);
+            }
+            else
+            {
+                // Any NAK from the device ends the wait.
+            }
+
             uint64_t key{};
 
             {
@@ -1676,6 +2812,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             auto const answered = WaitForRequest(key);
 
             ci::MidiCapabilityInquiryMessage reply{ nullptr };
+            TransactionOutcome outcome{ TransactionOutcome::Pending };
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
@@ -1685,10 +2822,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 if (entry != m_pendingRequests.end())
                 {
                     reply = entry->second.FirstMessage;
+                    outcome = entry->second.Outcome;
                 }
             }
 
             RemoveRequest(key);
+
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                if (outcome == TransactionOutcome::Canceled)
+                {
+                    return ci::MidiCapabilityInquiryStatus::Canceled;
+                }
+            }
+            else
+            {
+                UNREFERENCED_PARAMETER(outcome);
+            }
 
             if (!answered || reply == nullptr)
             {
@@ -1714,6 +2864,26 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     winrt::get_self<MidiCapabilityInquiryResponder>(responder->second)
                         ->InternalSetMaximumSimultaneousPropertyRequests(data.GetAt(13));
                 }
+
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    // 0 isn't a usable count, so it's taken as 1, the least any device supports.
+                    auto const [peer, added] = m_peers.try_emplace(destinationValue);
+
+                    if (added)
+                    {
+                        peer->second.Generation = m_nextTicket++;
+                    }
+
+                    auto const limit = static_cast<uint8_t>(data.GetAt(13) & 0x7F);
+                    peer->second.Limit = limit == 0 ? 1 : limit;
+
+                    m_requestCompleted.notify_all();
+                }
+                else
+                {
+                    // The count is only reported.
+                }
             }
 
             return ci::MidiCapabilityInquiryStatus::Success;
@@ -1737,6 +2907,68 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
 
             auto const destinationValue = destinationMuid.AsCombined28BitValue();
+
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                // One request asks. Any others for the same device wait for its answer, so none of
+                // them goes out before the device has said how many it can take.
+                uint64_t generation{ 0 };
+
+                {
+                    std::unique_lock<std::mutex> guard(m_lock);
+
+                    for (;;)
+                    {
+                        if (!m_isOpen)
+                        {
+                            return;
+                        }
+
+                        auto const [peer, added] = m_peers.try_emplace(destinationValue);
+
+                        if (added)
+                        {
+                            peer->second.Generation = m_nextTicket++;
+                        }
+
+                        if (peer->second.Capabilities == PeerState::CapabilitiesState::Done)
+                        {
+                            return;
+                        }
+
+                        if (peer->second.Capabilities == PeerState::CapabilitiesState::NotAsked)
+                        {
+                            peer->second.Capabilities = PeerState::CapabilitiesState::Asking;
+                            generation = peer->second.Generation;
+                            m_propertyExchangeCapabilitiesAsked.insert(destinationValue);
+                            break;
+                        }
+
+                        m_requestCompleted.wait_for(guard, std::chrono::milliseconds(100));
+                    }
+                }
+
+                // Whatever the outcome, it is asked only once.
+                RequestPropertyExchangeCapabilities(destinationMuid);
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    auto const peer = m_peers.find(destinationValue);
+
+                    if (peer != m_peers.end() && peer->second.Generation == generation)
+                    {
+                        peer->second.Capabilities = PeerState::CapabilitiesState::Done;
+                    }
+                }
+
+                m_requestCompleted.notify_all();
+                return;
+            }
+            else
+            {
+                // Checked below.
+            }
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
@@ -1990,6 +3222,24 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 return *failed;
             }
 
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                return RunPropertyTransaction(
+                    destinationMuid,
+                    isSet
+                        ? ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiry
+                        : ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiry,
+                    isSet
+                        ? ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiryReply
+                        : ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply,
+                    header,
+                    body);
+            }
+            else
+            {
+                // Continues below.
+            }
+
             EnsurePropertyExchangeCapabilities(destinationMuid);
 
             auto const destinationValue = destinationMuid.AsCombined28BitValue();
@@ -2136,6 +3386,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
                 failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
                 return *failed;
+            }
+
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                return RunPropertyTransaction(
+                    destinationMuid,
+                    ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
+                    ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply,
+                    header,
+                    nullptr);
+            }
+            else
+            {
+                // Continues below.
             }
 
             EnsurePropertyExchangeCapabilities(destinationMuid);
@@ -2354,11 +3618,30 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                auto key = SubscriptionKey(destinationMuid.AsCombined28BitValue(), assigned);
-                std::lock_guard<std::mutex> guard(m_lock);
+                // An ID a device can't send back intact, or one already naming another live
+                // subscription with it, can't be used to match updates.
+                if (!::WindowsMidiServicesCapabilityInquiry::IsUsableAssignedSubscribeId(assigned.c_str(), assigned.size()))
+                {
+                    subscription->InternalSetStatus(ci::MidiCapabilityInquiryStatus::InvalidResponse);
+                    co_return *subscription;
+                }
 
-                m_subscriptions.insert_or_assign(std::move(key), *subscription);
-                subscription->InternalSetIsActive(true);
+                auto key = SubscriptionKey(destinationMuid.AsCombined28BitValue(), assigned);
+                bool added{ false };
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+                    added = m_subscriptions.try_emplace(std::move(key), *subscription).second;
+                }
+
+                if (added)
+                {
+                    subscription->InternalSetIsActive(true);
+                }
+                else
+                {
+                    subscription->InternalSetStatus(ci::MidiCapabilityInquiryStatus::InvalidResponse);
+                }
             }
             else
             {
@@ -2443,6 +3726,10 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 header.SetNamedValue(
                     winrt::hstring{ SubscribeIdKey },
                     json::JsonValue::CreateStringValue(subscription.SubscribeId()));
+
+                header.SetNamedValue(
+                    winrt::hstring{ EndedByKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ EndedByInitiator }));
             }
             else
             {
@@ -2541,6 +3828,10 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     header.SetNamedValue(
                         winrt::hstring{ SubscribeIdKey },
                         json::JsonValue::CreateStringValue(subscription.SubscribeId()));
+
+                    header.SetNamedValue(
+                        winrt::hstring{ EndedByKey },
+                        json::JsonValue::CreateStringValue(winrt::hstring{ EndedByInitiator }));
                 }
                 else
                 {
@@ -3244,22 +4535,52 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     bool MidiCapabilityInquirySession::HandleUnclaimedSubscriptionsManually() const noexcept
     {
-        return false;
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return m_handleUnclaimedSubscriptionsManually;
+        }
+        else
+        {
+            return false;
+        }
     }
 
     _Use_decl_annotations_
-    void MidiCapabilityInquirySession::HandleUnclaimedSubscriptionsManually(bool const /*value*/) noexcept
+    void MidiCapabilityInquirySession::HandleUnclaimedSubscriptionsManually(bool const value) noexcept
     {
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            m_handleUnclaimedSubscriptionsManually = value;
+        }
+        else
+        {
+            UNREFERENCED_PARAMETER(value);
+        }
     }
 
     bool MidiCapabilityInquirySession::AutoRefreshSubscriptions() const noexcept
     {
-        return false;
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return m_autoRefreshSubscriptions;
+        }
+        else
+        {
+            return false;
+        }
     }
 
     _Use_decl_annotations_
-    void MidiCapabilityInquirySession::AutoRefreshSubscriptions(bool const /*value*/) noexcept
+    void MidiCapabilityInquirySession::AutoRefreshSubscriptions(bool const value) noexcept
     {
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            m_autoRefreshSubscriptions = value;
+        }
+        else
+        {
+            UNREFERENCED_PARAMETER(value);
+        }
     }
 
     _Use_decl_annotations_

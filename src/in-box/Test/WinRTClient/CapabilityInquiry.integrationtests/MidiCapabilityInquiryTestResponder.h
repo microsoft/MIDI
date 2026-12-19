@@ -12,6 +12,7 @@
 #include <functional>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 // A device, for the session to talk to. It sits on the other end of a diagnostic loopback, decodes
@@ -104,6 +105,50 @@ public:
     uint8_t LastInitiatorCategories() const { return m_lastInitiatorCategories; }
     uint32_t LastInitiatorReceivableSize() const { return m_lastInitiatorReceivableSize; }
 
+    // Called with every message from the session before the responder answers it. Returning true
+    // skips the normal answer, so a test can answer in its own way, late, or not at all.
+    using MessageHook = std::function<bool(winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage const&)>;
+    void SetMessageHook(MessageHook const& hook);
+
+    // Every message this responder was handed, in arrival order, for a test that needs more than
+    // the type.
+    std::vector<winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage>
+        ReceivedMessages() const;
+
+    // How many Property Exchange requests at once the capabilities reply declares, and how long the
+    // responder waits before sending that reply.
+    void SetSimultaneousRequests(uint8_t value) { m_simultaneousRequests = value; }
+    void SetCapabilitiesReplyDelay(uint32_t milliseconds) { m_capabilitiesReplyDelay = milliseconds; }
+
+    // Runs an action on its own thread after a delay. Stop waits for every one of them.
+    void Defer(uint32_t delayMilliseconds, std::function<void()> const& action);
+
+    void Send(
+        winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Devices::Midi2::MidiMessage64> const& messages);
+
+    // Packs raw seven bit system exclusive bytes, for a message the builder cannot produce.
+    void SendRawSystemExclusive(std::vector<uint8_t> const& payload);
+
+    // One Property Exchange chunk built by hand, so a test can send chunks out of order, a
+    // chunk numbered 0, or a legacy Notify.
+    void SendPropertyChunk(
+        uint8_t messageType,
+        winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiUniqueId const& destination,
+        uint8_t requestId,
+        std::string const& headerJson,
+        uint16_t chunkCount,
+        uint16_t thisChunk,
+        std::string const& data);
+
+    // An ACK or NAK for a message from the session.
+    void SendAcknowledgment(
+        bool negative,
+        winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiUniqueId const& destination,
+        winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessageType originalType,
+        uint8_t statusCode,
+        uint8_t statusData,
+        std::vector<uint8_t> const& details);
+
 private:
 
     void OnMessageReceived(
@@ -118,12 +163,6 @@ private:
 
     void HandleSubscription(
         winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage const& message);
-
-    void Send(
-        winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Devices::Midi2::MidiMessage64> const& messages);
-
-    // Packs raw seven bit system exclusive bytes, for a message the builder cannot produce.
-    void SendRawSystemExclusive(std::vector<uint8_t> const& payload);
 
     winrt::Windows::Devices::Midi2::MidiEndpointConnection m_connection{ nullptr };
     winrt::event_token m_token{};
@@ -173,4 +212,15 @@ private:
 
     std::vector<uint8_t> m_incoming{};
     bool m_incomingIsOpen{ false };
+
+    std::atomic<uint8_t> m_simultaneousRequests{ 4 };
+    std::atomic<uint32_t> m_capabilitiesReplyDelay{ 0 };
+
+    MessageHook m_messageHook{};
+
+    std::vector<winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage>
+        m_receivedMessages{};
+
+    std::mutex m_deferredLock;
+    std::vector<std::thread> m_deferred{};
 };

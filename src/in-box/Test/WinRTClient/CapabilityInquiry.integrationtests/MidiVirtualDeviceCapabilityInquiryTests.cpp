@@ -11,7 +11,10 @@
 #include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cwctype>
+#include <functional>
+#include <set>
 
 using namespace winrt::Windows::Devices::Midi2;
 using namespace winrt::Windows::Devices::Midi2::CapabilityInquiry;
@@ -627,5 +630,408 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceEndsSubscriptionsWhenDa
     VERIFY_ARE_EQUAL(session.GetSubscriptions().Size(), (uint32_t)0);
 
     session.PropertySubscriptionUpdated(token);
+    session.Close();
+}
+namespace
+{
+    // An initiator built by hand on the client end of a virtual device, so a test can send what a
+    // session never would: an end for someone else's subscription, or no answer to an update. It
+    // records what arrives and answers nothing on its own.
+    struct FakeInitiator
+    {
+        MidiCapabilityInquiryTestResponder Endpoint{};
+
+        FakeInitiator(MidiEndpointConnection const& connection, uint32_t muid)
+        {
+            Endpoint.Start(connection, muid);
+            Endpoint.SetMessageHook([](MidiCapabilityInquiryMessage const&) { return true; });
+        }
+
+        ~FakeInitiator()
+        {
+            Endpoint.Stop();
+        }
+    };
+
+    bool WaitFor(std::function<bool()> const& condition, uint32_t milliseconds)
+    {
+        auto const deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
+
+        while (std::chrono::steady_clock::now() < deadline)
+        {
+            if (condition())
+            {
+                return true;
+            }
+
+            Sleep(10);
+        }
+
+        return condition();
+    }
+
+    std::vector<MidiCapabilityInquiryMessage> MessagesTo(
+        FakeInitiator const& fake,
+        MidiCapabilityInquiryMessageType const type)
+    {
+        std::vector<MidiCapabilityInquiryMessage> matching{};
+
+        auto const muid = fake.Endpoint.Muid().AsCombined28BitValue();
+
+        for (auto const& message : fake.Endpoint.ReceivedMessages())
+        {
+            if (message.MessageType() == type &&
+                message.DestinationMuid() != nullptr &&
+                message.DestinationMuid().AsCombined28BitValue() == muid)
+            {
+                matching.push_back(message);
+            }
+        }
+
+        return matching;
+    }
+
+    MidiCapabilityInquiryMessage WaitForSubscriptionReply(FakeInitiator const& fake, uint8_t const requestId)
+    {
+        MidiCapabilityInquiryMessage found{ nullptr };
+
+        WaitFor([&]()
+        {
+            for (auto const& message : MessagesTo(fake, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply))
+            {
+                if (message.RequestId() == requestId)
+                {
+                    found = message;
+                    return true;
+                }
+            }
+
+            return false;
+        }, 3000);
+
+        return found;
+    }
+
+    winrt::hstring StartSubscription(
+        FakeInitiator& fake,
+        MidiUniqueId const& device,
+        uint8_t const requestId,
+        std::string const& resource)
+    {
+        fake.Endpoint.SendPropertyChunk(
+            0x38, device, requestId, "{\"command\":\"start\",\"resource\":\"" + resource + "\"}", 1, 1, "");
+
+        auto const reply = WaitForSubscriptionReply(fake, requestId);
+
+        VERIFY_IS_NOT_NULL(reply);
+        VERIFY_ARE_EQUAL(reply.Header().GetNamedNumber(L"status", 0), 200.0);
+
+        return reply.Header().GetNamedString(L"subscribeId", L"");
+    }
+
+    int32_t EndSubscription(
+        FakeInitiator& fake,
+        MidiUniqueId const& device,
+        uint8_t const requestId,
+        winrt::hstring const& subscribeId)
+    {
+        fake.Endpoint.SendPropertyChunk(
+            0x38, device, requestId,
+            "{\"command\":\"end\",\"subscribeId\":\"" + winrt::to_string(subscribeId) + "\"}", 1, 1, "");
+
+        auto const reply = WaitForSubscriptionReply(fake, requestId);
+
+        VERIFY_IS_NOT_NULL(reply);
+
+        return static_cast<int32_t>(reply.Header().GetNamedNumber(L"status", 0));
+    }
+
+    std::unique_ptr<VirtualDeviceUnderTest> CreateSubscribableDevice(
+        std::wstring const& name,
+        winrt::hstring const& value)
+    {
+        auto device = CreateVirtualDevice(name);
+
+        auto responder = device->Device.CapabilityInquiry();
+
+        responder.SetResource(L"X-Patch", L"", value);
+        responder.SetResourceSubscribable(L"X-Patch", true);
+        responder.IsEnabled(true);
+
+        return device;
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceEndNeedsTheSubscriber()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    auto const device = CreateSubscribableDevice(L"CI Subscription Owner Device", L"{\"a\":1}");
+    auto responder = device->Device.CapabilityInquiry();
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator owner(device->ClientConnection, 0x0234567);
+    FakeInitiator other(device->ClientConnection, 0x0345678);
+
+    auto const subscribeId = StartSubscription(owner, deviceMuid, 1, "X-Patch");
+
+    // M2-103-UM Table 39: at most eight characters.
+    VERIFY_IS_FALSE(subscribeId.empty());
+    VERIFY_IS_TRUE(subscribeId.size() <= 8);
+
+    for (auto const character : subscribeId)
+    {
+        VERIFY_IS_TRUE(
+            (character >= L'a' && character <= L'z') ||
+            (character >= L'0' && character <= L'9') ||
+            character == L'_');
+    }
+
+    // Only the initiator that holds a subscription can end it, and an unknown ID isn't a success.
+    VERIFY_ARE_EQUAL(EndSubscription(other, deviceMuid, 2, subscribeId), 404);
+    VERIFY_ARE_EQUAL(EndSubscription(owner, deviceMuid, 3, L"zzz"), 404);
+
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1, L"the subscription is still there");
+
+    VERIFY_ARE_EQUAL(EndSubscription(owner, deviceMuid, 4, subscribeId), 200);
+
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)0);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceUpdateRequestIdsAreNotReused()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    auto const device = CreateSubscribableDevice(L"CI Update Request Id Device", L"{\"a\":1}");
+    auto responder = device->Device.CapabilityInquiry();
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator owner(device->ClientConnection, 0x0234567);
+
+    VERIFY_IS_FALSE(StartSubscription(owner, deviceMuid, 1, "X-Patch").empty());
+
+    // The initiator answers none of these, so each Request ID stays in use.
+    for (uint32_t i = 0; i < 128; i++)
+    {
+        VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+    }
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).size() >= 128; }, 5000));
+
+    auto const updates = MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
+
+    std::set<uint8_t> requestIds{};
+
+    for (auto const& update : updates)
+    {
+        requestIds.insert(update.RequestId());
+    }
+
+    VERIFY_ARE_EQUAL(requestIds.size(), (size_t)128);
+
+    // All 128 IDs are waiting for an answer, so there's none left to send another update with.
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)0);
+
+    auto const sendsWithFreedId = [&](uint8_t const freed)
+    {
+        auto const before = MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).size();
+
+        if (!WaitFor([&]() { return responder.NotifyResourceChanged(L"X-Patch", L"") == 1; }, 3000))
+        {
+            return false;
+        }
+
+        if (!WaitFor([&]() { return MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).size() > before; }, 3000))
+        {
+            return false;
+        }
+
+        return MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).back().RequestId() == freed;
+    };
+
+    // A reply frees its ID.
+    auto const answered = updates[5].RequestId();
+    owner.Endpoint.SendPropertyChunk(0x39, deviceMuid, answered, "{\"status\":200}", 1, 1, "");
+
+    VERIFY_IS_TRUE(sendsWithFreedId(answered), L"the answered ID is used again");
+
+    // So does a NAK for it.
+    auto const refused = updates[6].RequestId();
+    owner.Endpoint.SendAcknowledgment(
+        true, deviceMuid, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry, 0x20, 0,
+        { refused, 0, 0, 0, 0 });
+
+    VERIFY_IS_TRUE(sendsWithFreedId(refused), L"the refused ID is used again");
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceDropsSubscriberThatRejectsAnUpdate()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    auto const device = CreateSubscribableDevice(L"CI Rejected Update Device", L"{\"a\":1}");
+    auto responder = device->Device.CapabilityInquiry();
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator owner(device->ClientConnection, 0x0234567);
+
+    VERIFY_IS_FALSE(StartSubscription(owner, deviceMuid, 1, "X-Patch").empty());
+
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return !MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).empty(); }, 3000));
+
+    auto const update = MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).front();
+
+    // The initiator says it doesn't know this subscription, so the device stops sending to it.
+    owner.Endpoint.SendPropertyChunk(0x39, deviceMuid, update.RequestId(), "{\"status\":404}", 1, 1, "");
+
+    VERIFY_IS_TRUE(
+        WaitFor([&]() { return responder.NotifyResourceChanged(L"X-Patch", L"") == 0; }, 3000),
+        L"the subscriber is dropped");
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSendsNotifyForLargeUpdates()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    std::wstring large{ L"{\"text\":\"" };
+    large.append(3000, L'a');
+    large.append(L"\"}");
+
+    auto const device = CreateSubscribableDevice(L"CI Large Update Device", winrt::hstring{ large });
+    auto responder = device->Device.CapabilityInquiry();
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator owner(device->ClientConnection, 0x0234567);
+
+    auto const subscribeId = StartSubscription(owner, deviceMuid, 1, "X-Patch");
+
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return !MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).empty(); }, 3000));
+
+    // Time for any further chunks to arrive.
+    Sleep(300);
+
+    // M2-103-UM section 11.1.1: data that needs more than one chunk is announced with notify, and
+    // the initiator gets it with an inquiry of its own.
+    auto const updates = MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
+
+    VERIFY_ARE_EQUAL(updates.size(), (size_t)1);
+    VERIFY_ARE_EQUAL(updates[0].ChunkCount(), (uint16_t)1);
+    VERIFY_ARE_EQUAL(updates[0].Header().GetNamedString(L"command", L""), winrt::hstring{ L"notify" });
+    VERIFY_ARE_EQUAL(updates[0].Header().GetNamedString(L"subscribeId", L""), subscribeId);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceProgramListNeedsResIdWhenThereAreSeveral()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    auto const device = CreateVirtualDevice(L"CI Several Program Lists Device");
+
+    auto responder = device->Device.CapabilityInquiry();
+
+    for (auto const resourceId : { L"a", L"b" })
+    {
+        MidiProgramList programList{};
+
+        MidiProgramListEntry entry{};
+        entry.Title(winrt::hstring{ L"Program " } + resourceId);
+        programList.Entries().Append(entry);
+
+        responder.SetProgramList(resourceId, programList);
+    }
+
+    responder.IsEnabled(true);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(3000);
+
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+    auto const muid = found.GetAt(0).Muid();
+
+    // M2-103-UM section 8.5: a resource with requireResId can't be asked for without one.
+    json::JsonObject header{};
+    header.SetNamedValue(L"resource", json::JsonValue::CreateStringValue(L"ProgramList"));
+
+    auto const withoutId = session.GetPropertyDataAsync(muid, header).get();
+    VERIFY_ARE_NOT_EQUAL((int)withoutId.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    header.SetNamedValue(L"resId", json::JsonValue::CreateStringValue(L"b"));
+
+    auto const withId = session.GetPropertyDataAsync(muid, header).get();
+    VERIFY_ARE_EQUAL((int)withId.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceStoredResourceCanBePaged()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    auto const device = CreateVirtualDevice(L"CI Paged Resource Device");
+
+    auto responder = device->Device.CapabilityInquiry();
+
+    MidiResourceList resourceList{};
+    MidiResourceListEntry entry{ L"X-Items" };
+    entry.CanPaginate(true);
+    resourceList.Entries().Append(entry);
+
+    responder.ResourceList(resourceList);
+    responder.SetResource(L"X-Items", L"", L"[1,2,3,4,5]");
+    responder.IsEnabled(true);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(3000);
+
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+    auto const muid = found.GetAt(0).Muid();
+
+    // M2-103-UM section 8.6.2: a resource that declares canPaginate is sliced and reports totalCount.
+    json::JsonObject header{};
+    header.SetNamedValue(L"resource", json::JsonValue::CreateStringValue(L"X-Items"));
+    header.SetNamedValue(L"offset", json::JsonValue::CreateNumberValue(1));
+    header.SetNamedValue(L"limit", json::JsonValue::CreateNumberValue(2));
+
+    auto const page = session.GetPropertyDataAsync(muid, header).get();
+
+    VERIFY_ARE_EQUAL((int)page.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(page.Header().GetNamedNumber(L"totalCount", -1), 5.0);
+
+    auto const items = page.BodyAsJson().GetArray();
+
+    VERIFY_ARE_EQUAL(items.Size(), (uint32_t)2);
+    VERIFY_ARE_EQUAL(items.GetNumberAt(0), 2.0);
+    VERIFY_ARE_EQUAL(items.GetNumberAt(1), 3.0);
+
     session.Close();
 }

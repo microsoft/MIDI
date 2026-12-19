@@ -70,7 +70,120 @@ void MidiCapabilityInquiryTestResponder::Stop()
         Sleep(1);
     }
 
+    std::vector<std::thread> deferred{};
+
+    {
+        std::lock_guard<std::mutex> guard(m_deferredLock);
+        deferred.swap(m_deferred);
+    }
+
+    for (auto& thread : deferred)
+    {
+        if (thread.joinable())
+        {
+            thread.join();
+        }
+    }
+
     m_connection = nullptr;
+}
+
+void MidiCapabilityInquiryTestResponder::SetMessageHook(MessageHook const& hook)
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    m_messageHook = hook;
+}
+
+std::vector<MidiCapabilityInquiryMessage> MidiCapabilityInquiryTestResponder::ReceivedMessages() const
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    return m_receivedMessages;
+}
+
+void MidiCapabilityInquiryTestResponder::Defer(uint32_t delayMilliseconds, std::function<void()> const& action)
+{
+    std::lock_guard<std::mutex> guard(m_deferredLock);
+
+    m_deferred.emplace_back([this, delayMilliseconds, action]()
+    {
+        Sleep(delayMilliseconds);
+
+        if (!m_stopped)
+        {
+            action();
+        }
+    });
+}
+
+void MidiCapabilityInquiryTestResponder::SendPropertyChunk(
+    uint8_t messageType,
+    MidiUniqueId const& destination,
+    uint8_t requestId,
+    std::string const& headerJson,
+    uint16_t chunkCount,
+    uint16_t thisChunk,
+    std::string const& data)
+{
+    std::vector<uint8_t> payload{ 0x7E, 0x7F, 0x0D, messageType, 0x02 };
+
+    auto const appendMuid = [&payload](uint32_t muid)
+    {
+        payload.push_back(static_cast<uint8_t>(muid & 0x7F));
+        payload.push_back(static_cast<uint8_t>((muid >> 7) & 0x7F));
+        payload.push_back(static_cast<uint8_t>((muid >> 14) & 0x7F));
+        payload.push_back(static_cast<uint8_t>((muid >> 21) & 0x7F));
+    };
+
+    auto const append14 = [&payload](size_t value)
+    {
+        payload.push_back(static_cast<uint8_t>(value & 0x7F));
+        payload.push_back(static_cast<uint8_t>((value >> 7) & 0x7F));
+    };
+
+    appendMuid(m_muid == nullptr ? 0 : m_muid.AsCombined28BitValue());
+    appendMuid(destination == nullptr ? 0 : destination.AsCombined28BitValue());
+
+    payload.push_back(requestId & 0x7F);
+
+    append14(headerJson.size());
+    for (auto const character : headerJson) { payload.push_back(static_cast<uint8_t>(character) & 0x7F); }
+
+    append14(chunkCount);
+    append14(thisChunk);
+
+    append14(data.size());
+    for (auto const character : data) { payload.push_back(static_cast<uint8_t>(character) & 0x7F); }
+
+    SendRawSystemExclusive(payload);
+}
+
+void MidiCapabilityInquiryTestResponder::SendAcknowledgment(
+    bool negative,
+    MidiUniqueId const& destination,
+    MidiCapabilityInquiryMessageType originalType,
+    uint8_t statusCode,
+    uint8_t statusData,
+    std::vector<uint8_t> const& details)
+{
+    auto detailBytes = winrt::single_threaded_vector<uint8_t>();
+
+    for (auto const value : details)
+    {
+        detailBytes.Append(value);
+    }
+
+    if (negative)
+    {
+        Send(MidiCapabilityInquiryMessageBuilder::BuildNak(
+            0, MidiGroup((uint8_t)0), 0x7F, m_muid, destination, originalType,
+            statusCode, statusData, detailBytes, L""));
+    }
+    else
+    {
+        Send(MidiCapabilityInquiryMessageBuilder::BuildAck(
+            0, MidiGroup((uint8_t)0), 0x7F, m_muid, destination, originalType,
+            statusCode, statusData, detailBytes, L""));
+    }
 }
 
 void MidiCapabilityInquiryTestResponder::SetResource(std::string const& resource, std::string const& body)
@@ -300,9 +413,18 @@ void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMess
 
     auto const group = MidiGroup((uint8_t)0);
 
+    MessageHook hook{};
+
     {
         std::lock_guard<std::mutex> guard(m_lock);
         m_messageLog.push_back(message.MessageType());
+        m_receivedMessages.push_back(message);
+        hook = m_messageHook;
+    }
+
+    if (hook && hook(message))
+    {
+        return;
     }
 
     switch (message.MessageType())
@@ -393,8 +515,22 @@ void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMess
             return;
         }
 
+        if (m_capabilitiesReplyDelay > 0)
+        {
+            auto const source = message.SourceMuid();
+            auto const version = message.SourceVersion();
+
+            Defer(m_capabilitiesReplyDelay, [this, group, source, version]()
+            {
+                Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
+                    0, group, m_muid, source, m_simultaneousRequests, version));
+            });
+
+            break;
+        }
+
         Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
-            0, group, m_muid, message.SourceMuid(), 4, message.SourceVersion()));
+            0, group, m_muid, message.SourceMuid(), m_simultaneousRequests, message.SourceVersion()));
         break;
 
     case MidiCapabilityInquiryMessageType::PropertyGetDataInquiry:

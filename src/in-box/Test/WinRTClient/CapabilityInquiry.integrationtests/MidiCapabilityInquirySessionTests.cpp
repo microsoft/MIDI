@@ -1227,3 +1227,731 @@ void MidiCapabilityInquirySessionTests::TestSubscriptionHeadersPutCommandFirst()
     session.Close();
     responder.Stop();
 }
+
+// ---------------------------------------------------------------- transactions and timing
+
+namespace
+{
+    bool GapClosureEnabled()
+    {
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+            return false;
+        }
+
+        return true;
+    }
+
+    // The ends of a loopback, a fake device on one end and a session on the other, with the
+    // device already discovered. Discovery waits out the whole timeout, so it runs with a short
+    // one and the test sets its own afterward.
+    struct TransactionRig
+    {
+        std::unique_ptr<LoopbackPair> Pair{};
+        MidiCapabilityInquiryTestResponder Responder{};
+        MidiCapabilityInquirySession Session{ nullptr };
+        MidiCapabilityInquiryResponder Found{ nullptr };
+
+        ~TransactionRig()
+        {
+            if (Session != nullptr)
+            {
+                Session.Close();
+            }
+
+            Responder.Stop();
+        }
+    };
+
+    std::unique_ptr<TransactionRig> CreateTransactionRig(std::wstring const& name)
+    {
+        auto rig = std::make_unique<TransactionRig>();
+
+        rig->Pair = CreateLoopbackPair(name);
+        rig->Responder.SetResource("DeviceInfo", "{\"manufacturer\":\"Contoso\"}");
+        rig->Responder.Start(rig->Pair->Device, 0x0123456);
+
+        rig->Pair->Initiator.Open();
+        rig->Pair->Device.Open();
+
+        rig->Session = MidiCapabilityInquirySession::Create(rig->Pair->Initiator);
+        VERIFY_IS_NOT_NULL(rig->Session);
+
+        rig->Session.ResponseTimeoutMilliseconds(400);
+        rig->Found = DiscoverOne(rig->Session, rig->Responder);
+
+        return rig;
+    }
+
+    json::JsonObject ResourceHeader(wchar_t const* resource)
+    {
+        json::JsonObject header{};
+        header.SetNamedValue(L"resource", json::JsonValue::CreateStringValue(resource));
+        return header;
+    }
+
+    void SendGetReply(
+        MidiCapabilityInquiryTestResponder& responder,
+        MidiUniqueId const& destination,
+        uint8_t requestId)
+    {
+        responder.SendPropertyChunk(0x35, destination, requestId, "{\"status\":200}", 1, 1, "{\"manufacturer\":\"Contoso\"}");
+    }
+
+    bool WaitUntil(std::function<bool()> const& condition, uint32_t milliseconds)
+    {
+        auto const deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
+
+        while (std::chrono::steady_clock::now() < deadline)
+        {
+            if (condition())
+            {
+                return true;
+            }
+
+            Sleep(10);
+        }
+
+        return condition();
+    }
+
+    int64_t MillisecondsSince(std::chrono::steady_clock::time_point const start)
+    {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    }
+
+    std::vector<MidiCapabilityInquiryMessage> MessagesOfType(
+        MidiCapabilityInquiryTestResponder const& responder,
+        MidiCapabilityInquiryMessageType const type)
+    {
+        std::vector<MidiCapabilityInquiryMessage> matching{};
+
+        for (auto const& message : responder.ReceivedMessages())
+        {
+            if (message.MessageType() == type)
+            {
+                matching.push_back(message);
+            }
+        }
+
+        return matching;
+    }
+
+    MidiPropertySubscription SubscribeWithId(
+        TransactionRig& rig,
+        wchar_t const* resource,
+        std::string const& assignedId)
+    {
+        rig.Responder.SetMessageHook([&rig, assignedId](MidiCapabilityInquiryMessage const& message)
+        {
+            if (message.MessageType() != MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry ||
+                message.Header() == nullptr ||
+                message.Header().GetNamedString(L"command", L"") != L"start")
+            {
+                return false;
+            }
+
+            rig.Responder.SendPropertyChunk(
+                0x39, message.SourceMuid(), message.RequestId(),
+                "{\"status\":200,\"subscribeId\":\"" + assignedId + "\"}", 1, 1, "");
+
+            return true;
+        });
+
+        auto subscription = rig.Session.SubscribeAsync(rig.Found.Muid(), resource, L"").get();
+
+        rig.Responder.SetMessageHook(nullptr);
+
+        return subscription;
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestResponseTimeoutDefaultsToSpecification()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const pair = CreateLoopbackPair(L"TAEF CI Timeout Default");
+    pair->Initiator.Open();
+
+    auto session = MidiCapabilityInquirySession::Create(pair->Initiator);
+    VERIFY_IS_NOT_NULL(session);
+
+    // M2-103-UM gives a device 3 seconds, and the cable needs time on top of that.
+    VERIFY_ARE_EQUAL(session.ResponseTimeoutMilliseconds(), (uint32_t)3500);
+
+    session.ResponseTimeoutMilliseconds(700);
+    VERIFY_ARE_EQUAL(session.ResponseTimeoutMilliseconds(), (uint32_t)700);
+
+    session.ResponseTimeoutMilliseconds(0);
+    VERIFY_ARE_EQUAL(session.ResponseTimeoutMilliseconds(), (uint32_t)1);
+
+    session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestTimeoutWaitAcknowledgmentExtendsTheWait()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Timeout Wait");
+    auto& responder = rig->Responder;
+
+    std::atomic<bool> matchingAck{ true };
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::PropertyGetDataInquiry)
+        {
+            return false;
+        }
+
+        auto const source = message.SourceMuid();
+        auto const requestId = message.RequestId();
+
+        // Ten units of 100 ms: one second more than the 400 ms the session would otherwise wait.
+        responder.SendAcknowledgment(false, source, MidiCapabilityInquiryMessageType::PropertyGetDataInquiry,
+            0x10, 10, { static_cast<uint8_t>(matchingAck ? requestId : (requestId ^ 0x01)) });
+
+        responder.Defer(900, [&responder, source, requestId]() { SendGetReply(responder, source, requestId); });
+
+        return true;
+    });
+
+    auto start = std::chrono::steady_clock::now();
+    auto response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+
+    LOG_OUTPUT(L"Extended reply took %lld ms", MillisecondsSince(start));
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    // An ACK naming another request leaves this one on its own timeout.
+    matchingAck = false;
+
+    start = std::chrono::steady_clock::now();
+    response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+
+    LOG_OUTPUT(L"Unmatched ACK wait took %lld ms", MillisecondsSince(start));
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::NoResponse);
+    VERIFY_IS_LESS_THAN(MillisecondsSince(start), (int64_t)850);
+
+    Sleep(700);
+}
+
+void MidiCapabilityInquirySessionTests::TestLegacyNotifyEndsOrExtendsTheWait()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Legacy Notify");
+    auto& responder = rig->Responder;
+
+    rig->Session.ResponseTimeoutMilliseconds(1500);
+
+    std::atomic<int> notifyStatus{ 144 };
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::PropertyGetDataInquiry)
+        {
+            return false;
+        }
+
+        auto const source = message.SourceMuid();
+        auto const requestId = message.RequestId();
+        auto const status = notifyStatus.load();
+
+        if (status == 100)
+        {
+            // Still working: the reply comes after the first interval has run out.
+            responder.Defer(1000, [&responder, source, requestId]()
+            {
+                responder.SendPropertyChunk(0x3F, source, requestId, "{\"status\":100}", 1, 1, "");
+            });
+
+            responder.Defer(2000, [&responder, source, requestId]() { SendGetReply(responder, source, requestId); });
+        }
+        else
+        {
+            responder.SendPropertyChunk(0x3F, source, requestId,
+                "{\"status\":" + std::to_string(status) + "}", 1, 1, "");
+        }
+
+        return true;
+    });
+
+    auto start = std::chrono::steady_clock::now();
+    auto response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_ARE_EQUAL(response.ResourceStatus(), 144);
+    VERIFY_IS_LESS_THAN(MillisecondsSince(start), (int64_t)1000);
+
+    notifyStatus = 408;
+
+    start = std::chrono::steady_clock::now();
+    response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::NoResponse);
+    VERIFY_IS_LESS_THAN(MillisecondsSince(start), (int64_t)1000);
+
+    notifyStatus = 100;
+
+    start = std::chrono::steady_clock::now();
+    response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+
+    LOG_OUTPUT(L"Notify 100 reply took %lld ms", MillisecondsSince(start));
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+}
+
+void MidiCapabilityInquirySessionTests::TestNakForAnotherMessageIsIgnored()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Nak Other Message");
+    auto& responder = rig->Responder;
+
+    rig->Session.ResponseTimeoutMilliseconds(1500);
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::PropertyGetDataInquiry)
+        {
+            return false;
+        }
+
+        auto const source = message.SourceMuid();
+        auto const requestId = message.RequestId();
+
+        // Same Request ID, but it answers a Set, so it isn't about this Get.
+        responder.SendAcknowledgment(true, source, MidiCapabilityInquiryMessageType::PropertySetDataInquiry,
+            0x20, 0, { requestId });
+
+        responder.Defer(200, [&responder, source, requestId]() { SendGetReply(responder, source, requestId); });
+
+        return true;
+    });
+
+    auto const response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+}
+
+void MidiCapabilityInquirySessionTests::TestChunkGapEndsTheReply()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Chunk Gap");
+    auto& responder = rig->Responder;
+
+    rig->Session.ResponseTimeoutMilliseconds(1500);
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::PropertyGetDataInquiry)
+        {
+            return false;
+        }
+
+        responder.SendPropertyChunk(0x35, message.SourceMuid(), message.RequestId(), "{\"status\":200}", 3, 1, "[1,");
+        responder.SendPropertyChunk(0x35, message.SourceMuid(), message.RequestId(), "", 3, 3, "3]");
+
+        return true;
+    });
+
+    auto const response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::InvalidResponse);
+
+    // M2-101-UM: a receiver that sees chunks out of order says so with NAK 0x21.
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        for (auto const& nak : MessagesOfType(responder, MidiCapabilityInquiryMessageType::Nak))
+        {
+            if (nak.StatusCode() == 0x21 &&
+                nak.OriginalMessageType() == MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }, 2000), L"the session sends NAK 0x21");
+}
+
+void MidiCapabilityInquirySessionTests::TestChunkZeroEndsTheReplyAsIncomplete()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Chunk Zero");
+    auto& responder = rig->Responder;
+
+    rig->Session.ResponseTimeoutMilliseconds(1500);
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::PropertyGetDataInquiry)
+        {
+            return false;
+        }
+
+        responder.SendPropertyChunk(0x35, message.SourceMuid(), message.RequestId(), "{\"status\":200}", 2, 1, "[1,");
+        responder.SendPropertyChunk(0x35, message.SourceMuid(), message.RequestId(), "", 2, 0, "");
+
+        return true;
+    });
+
+    auto const response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::InvalidResponse);
+    VERIFY_IS_TRUE(response.BodyAsText().empty());
+
+    // Chunk 0 isn't an ordering error, so it doesn't earn a NAK.
+    Sleep(200);
+    VERIFY_ARE_EQUAL(MessagesOfType(responder, MidiCapabilityInquiryMessageType::Nak).size(), (size_t)0);
+}
+
+void MidiCapabilityInquirySessionTests::TestCapabilitiesInquiryIsSharedByConcurrentRequests()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Shared Capabilities");
+    auto& responder = rig->Responder;
+
+    rig->Session.ResponseTimeoutMilliseconds(2000);
+    responder.SetCapabilitiesReplyDelay(300);
+
+    std::atomic<bool> capabilitiesAnswered{ false };
+    std::atomic<uint32_t> requestsTooEarly{ 0 };
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() == MidiCapabilityInquiryMessageType::PropertyExchangeCapabilitiesInquiry)
+        {
+            responder.Defer(290, [&]() { capabilitiesAnswered = true; });
+        }
+        else if (message.MessageType() == MidiCapabilityInquiryMessageType::PropertyGetDataInquiry &&
+            !capabilitiesAnswered)
+        {
+            requestsTooEarly++;
+        }
+
+        return false;
+    });
+
+    auto first = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo"));
+    auto second = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo"));
+
+    VERIFY_ARE_EQUAL((int)first.get().Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL((int)second.get().Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    VERIFY_ARE_EQUAL(MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertyExchangeCapabilitiesInquiry).size(), (size_t)1);
+    VERIFY_ARE_EQUAL(requestsTooEarly.load(), (uint32_t)0, L"no request goes out before the capabilities reply");
+}
+
+void MidiCapabilityInquirySessionTests::TestPeerRequestLimitIsRespected()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Request Limit");
+    auto& responder = rig->Responder;
+
+    rig->Session.ResponseTimeoutMilliseconds(2000);
+    responder.SetSimultaneousRequests(1);
+
+    std::atomic<int32_t> inFlight{ 0 };
+    std::atomic<int32_t> mostInFlight{ 0 };
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::PropertyGetDataInquiry)
+        {
+            return false;
+        }
+
+        auto const now = ++inFlight;
+        auto seen = mostInFlight.load();
+
+        while (now > seen && !mostInFlight.compare_exchange_weak(seen, now)) {}
+
+        auto const source = message.SourceMuid();
+        auto const requestId = message.RequestId();
+
+        responder.Defer(150, [&responder, &inFlight, source, requestId]()
+        {
+            inFlight--;
+            SendGetReply(responder, source, requestId);
+        });
+
+        return true;
+    });
+
+    std::vector<winrt::Windows::Foundation::IAsyncOperation<MidiPropertyExchangeResponse>> operations{};
+
+    for (int i = 0; i < 3; i++)
+    {
+        operations.push_back(rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")));
+    }
+
+    for (auto const& operation : operations)
+    {
+        VERIFY_ARE_EQUAL((int)operation.get().Status(), (int)MidiCapabilityInquiryStatus::Success);
+    }
+
+    VERIFY_ARE_EQUAL(mostInFlight.load(), 1, L"the device said it can take one request at a time");
+}
+
+void MidiCapabilityInquirySessionTests::TestFlowControlRequestIsRefusedBeforeSending()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Flow Control");
+
+    auto header = ResourceHeader(L"DeviceInfo");
+    header.SetNamedValue(L"flowControl", json::JsonValue::CreateBooleanValue(true));
+
+    auto const response = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), header).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Failed);
+
+    Sleep(200);
+    VERIFY_ARE_EQUAL(MessagesOfType(rig->Responder, MidiCapabilityInquiryMessageType::PropertyGetDataInquiry).size(), (size_t)0);
+}
+
+void MidiCapabilityInquirySessionTests::TestCloseCancelsAWaitingRequest()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Close Cancels");
+
+    rig->Session.ResponseTimeoutMilliseconds(5000);
+    rig->Responder.AnswerNothing(true);
+
+    auto const start = std::chrono::steady_clock::now();
+    auto operation = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo"));
+
+    Sleep(300);
+    rig->Session.Close();
+
+    auto const response = operation.get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Canceled);
+    VERIFY_IS_LESS_THAN(MillisecondsSince(start), (int64_t)2000);
+}
+
+void MidiCapabilityInquirySessionTests::TestSubscriptionNeedsAUsableId()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Subscribe Bad Id");
+
+    auto const subscription = SubscribeWithId(*rig, L"ChannelList", "a b");
+
+    VERIFY_IS_NOT_NULL(subscription);
+    VERIFY_ARE_NOT_EQUAL((int)subscription.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_IS_FALSE(subscription.IsActive());
+    VERIFY_ARE_EQUAL(rig->Session.GetSubscriptions().Size(), (uint32_t)0);
+}
+
+void MidiCapabilityInquirySessionTests::TestDuplicateSubscribeIdDoesNotReplace()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Subscribe Duplicate Id");
+
+    auto const first = SubscribeWithId(*rig, L"ChannelList", "dup");
+    VERIFY_ARE_EQUAL((int)first.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    auto const second = SubscribeWithId(*rig, L"ProgramList", "dup");
+    VERIFY_ARE_NOT_EQUAL((int)second.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_IS_FALSE(second.IsActive());
+
+    auto const held = rig->Session.GetSubscriptions();
+    VERIFY_ARE_EQUAL(held.Size(), (uint32_t)1);
+    VERIFY_ARE_EQUAL(held.GetAt(0).Resource(), winrt::hstring{ L"ChannelList" });
+    VERIFY_IS_TRUE(first.IsActive());
+}
+
+void MidiCapabilityInquirySessionTests::TestUnsubscribeSaysWhoEndedIt()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Unsubscribe EndedBy");
+
+    auto const subscription = rig->Session.SubscribeAsync(rig->Found.Muid(), L"ChannelList", L"").get();
+    VERIFY_ARE_EQUAL((int)subscription.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    VERIFY_IS_TRUE(rig->Session.UnsubscribeAsync(subscription).get());
+
+    auto const texts = rig->Responder.SubscriptionHeaderTexts();
+    VERIFY_ARE_EQUAL(texts.size(), (size_t)2);
+
+    LOG_OUTPUT(L"%s", texts[1].c_str());
+    VERIFY_IS_TRUE(texts[1].find(L"\"endedBy\":\"initiator\"") != std::wstring::npos);
+}
+
+void MidiCapabilityInquirySessionTests::TestNotifyCommandIsRefreshedOnRequest()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Notify Command");
+    auto& responder = rig->Responder;
+
+    rig->Session.ResponseTimeoutMilliseconds(1500);
+    responder.SetResource("ChannelList", "[{\"title\":\"Part 1\",\"channel\":1}]");
+
+    auto const subscription = rig->Session.SubscribeAsync(rig->Found.Muid(), L"ChannelList", L"").get();
+    VERIFY_ARE_EQUAL((int)subscription.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    std::mutex lock;
+    std::vector<std::pair<winrt::hstring, winrt::hstring>> seen{};
+
+    auto const token = rig->Session.PropertySubscriptionUpdated(
+        [&](auto&&, MidiPropertySubscriptionUpdatedEventArgs const& args)
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            seen.emplace_back(args.Command(), args.Update() == nullptr ? winrt::hstring{} : args.Update().BodyAsText());
+        });
+
+    auto const notify = "{\"command\":\"notify\",\"subscribeId\":\"" + winrt::to_string(subscription.SubscribeId()) + "\"}";
+    auto const seenCount = [&]() { std::lock_guard<std::mutex> guard(lock); return seen.size(); };
+
+    // By default the app is told, and decides for itself whether to fetch the data.
+    VERIFY_IS_FALSE(rig->Session.AutoRefreshSubscriptions());
+
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 9, notify, 1, 1, "");
+    VERIFY_IS_TRUE(WaitUntil([&]() { return seenCount() == 1; }, 2000));
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        VERIFY_ARE_EQUAL(seen[0].first, winrt::hstring{ L"notify" });
+        VERIFY_IS_TRUE(seen[0].second.empty());
+    }
+
+    VERIFY_ARE_EQUAL(MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertyGetDataInquiry).size(), (size_t)0);
+
+    // With auto refresh, the session fetches the resource and hands over the result.
+    rig->Session.AutoRefreshSubscriptions(true);
+    VERIFY_IS_TRUE(rig->Session.AutoRefreshSubscriptions());
+
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 10, notify, 1, 1, "");
+    VERIFY_IS_TRUE(WaitUntil([&]() { return seenCount() == 2; }, 3000));
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        VERIFY_ARE_EQUAL(seen[1].first, winrt::hstring{ L"notify" });
+        VERIFY_IS_TRUE(std::wstring{ seen[1].second }.find(L"Part 1") != std::wstring::npos);
+    }
+
+    VERIFY_ARE_EQUAL(MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertyGetDataInquiry).size(), (size_t)1);
+    VERIFY_ARE_EQUAL(MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply).size(), (size_t)2);
+
+    rig->Session.PropertySubscriptionUpdated(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestUnclaimedSubscriptionCanBeHandledManually()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Unclaimed Subscription");
+    auto& responder = rig->Responder;
+
+    VERIFY_IS_FALSE(rig->Session.HandleUnclaimedSubscriptionsManually());
+    rig->Session.HandleUnclaimedSubscriptionsManually(true);
+    VERIFY_IS_TRUE(rig->Session.HandleUnclaimedSubscriptionsManually());
+
+    std::atomic<uint32_t> delivered{ 0 };
+
+    auto const token = rig->Session.MessageReceived(
+        [&](auto&&, MidiCapabilityInquiryMessageReceivedEventArgs const& args)
+        {
+            if (args.Message().MessageType() == MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry)
+            {
+                delivered++;
+            }
+        });
+
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 4,
+        "{\"command\":\"full\",\"subscribeId\":\"zz\"}", 1, 1, "[]");
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return delivered.load() == 1; }, 2000));
+
+    Sleep(200);
+    VERIFY_ARE_EQUAL(MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply).size(), (size_t)0,
+        L"the app answers, not the session");
+
+    rig->Session.MessageReceived(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestIncompleteUpdateIsAnsweredAndDropped()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Incomplete Update");
+    auto& responder = rig->Responder;
+
+    auto const subscription = rig->Session.SubscribeAsync(rig->Found.Muid(), L"ChannelList", L"").get();
+    VERIFY_ARE_EQUAL((int)subscription.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    std::atomic<uint32_t> updates{ 0 };
+    auto const token = rig->Session.PropertySubscriptionUpdated([&](auto&&, auto&&) { updates++; });
+
+    auto const header = "{\"command\":\"full\",\"subscribeId\":\"" + winrt::to_string(subscription.SubscribeId()) + "\"}";
+
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 6, header, 2, 1, "[1,");
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 6, "", 2, 0, "");
+
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        for (auto const& reply : MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply))
+        {
+            if (reply.RequestId() == 6 && reply.Header() != nullptr &&
+                reply.Header().GetNamedNumber(L"status", 0) == 342)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }, 2000), L"the session answers 342");
+
+    Sleep(100);
+    VERIFY_ARE_EQUAL(updates.load(), (uint32_t)0);
+
+    rig->Session.PropertySubscriptionUpdated(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestOutOfOrderUpdateIsRejected()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Out Of Order Update");
+    auto& responder = rig->Responder;
+
+    auto const subscription = rig->Session.SubscribeAsync(rig->Found.Muid(), L"ChannelList", L"").get();
+    VERIFY_ARE_EQUAL((int)subscription.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    std::atomic<uint32_t> updates{ 0 };
+    auto const token = rig->Session.PropertySubscriptionUpdated([&](auto&&, auto&&) { updates++; });
+
+    auto const header = "{\"command\":\"full\",\"subscribeId\":\"" + winrt::to_string(subscription.SubscribeId()) + "\"}";
+
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 7, header, 3, 1, "[1,");
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 7, "", 3, 3, "3]");
+
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        for (auto const& nak : MessagesOfType(responder, MidiCapabilityInquiryMessageType::Nak))
+        {
+            if (nak.StatusCode() == 0x21 &&
+                nak.OriginalMessageType() == MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }, 2000), L"the session sends NAK 0x21");
+
+    Sleep(100);
+    VERIFY_ARE_EQUAL(updates.load(), (uint32_t)0);
+
+    rig->Session.PropertySubscriptionUpdated(token);
+}
