@@ -80,10 +80,6 @@ namespace midipatchbay
         // The person wants the profile on when everything is ready.
         bool Wanted{ true };
 
-        // An app turned the profile off. Kept until an app or the person turns it on again, so a
-        // route that restarts doesn't undo it.
-        bool RemoteOff{ false };
-
         // Other programs use different controls, so a Bank Select or Program Change on the channel
         // turns the profile off until the checked program is picked again.
         bool PauseOnOtherPrograms{ false };

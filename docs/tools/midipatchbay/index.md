@@ -413,7 +413,7 @@ How the claim is decided:
 
 Steps that are already there are reused. A responder you added yourself keeps its identity. **Undo** takes the proxy and the steps back out, but the file stays.
 
-When an app turns the profile off on the proxy, it stays off, even after routing restarts or the app closes. The patch remembers it. It comes back on when an app turns it on, or when you select **Apply to patch** again.
+When an app turns the profile off on the proxy, it stays off while the proxy is running. It isn't saved in the patch, and it doesn't count as a change to the patch, because an app did it, not you. The profile comes back on when an app turns it on, when you select **Apply to patch** again, or when the proxy starts again, such as when the patch starts routing again or Windows MIDI Patchbay restarts.
 
 Some things to know:
 

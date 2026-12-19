@@ -1039,7 +1039,6 @@ void PatchSerializerTests::AMidiCiProxySurvivesTheFile()
     settings.Level = 1;
     settings.FileName = L"Synth.midici";
     settings.Wanted = false;
-    settings.RemoteOff = true;
     settings.PauseOnOtherPrograms = true;
     settings.CheckedProgram = uint8_t{ 12 };
     settings.MappingSignature = 0xFEDCBA9876543210ull;
@@ -1051,6 +1050,9 @@ void PatchSerializerTests::AMidiCiProxySurvivesTheFile()
 
     auto const text = WritePatchJson(patch);
     VERIFY_IS_TRUE(text.find(L"\"ciProxies\"") != std::wstring::npos);
+
+    // An app turning the profile off is runtime state, so it's never saved.
+    VERIFY_IS_TRUE(text.find(L"turnedOffByApp") == std::wstring::npos);
 
     auto const back = ReadPatchJson(text, L"fallback");
     VERIFY_IS_TRUE(back.has_value());
@@ -1071,7 +1073,6 @@ void PatchSerializerTests::AMidiCiProxySurvivesTheFile()
     VERIFY_ARE_EQUAL(settings.Level, after.Level);
     VERIFY_ARE_EQUAL(settings.FileName, after.FileName);
     VERIFY_ARE_EQUAL(settings.Wanted, after.Wanted);
-    VERIFY_ARE_EQUAL(settings.RemoteOff, after.RemoteOff);
     VERIFY_ARE_EQUAL(settings.PauseOnOtherPrograms, after.PauseOnOtherPrograms);
     VERIFY_IS_TRUE(after.CheckedProgram == settings.CheckedProgram);
     VERIFY_ARE_EQUAL(settings.MappingSignature, after.MappingSignature);

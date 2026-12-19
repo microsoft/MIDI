@@ -220,19 +220,6 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
 
-            // A MIDI-CI proxy reports from the service's thread. The patch is changed here, so it
-            // keeps an app's Off across a restart, and so does the file once it's saved.
-            patchbay::CiProxyHub::Current().OnRemoteOffChanged([queue](std::wstring const& deviceId, bool remoteOff)
-                {
-                    if (queue != nullptr)
-                    {
-                        queue.TryEnqueue([deviceId, remoteOff]()
-                            {
-                                LibraryWindow::KeepCiProxyRemoteOff(deviceId, remoteOff);
-                            });
-                    }
-                });
-
             patchbay::CiProxyHub::Current().OnUnavailable([queue, weak]()
                 {
                     if (queue != nullptr)
@@ -388,7 +375,6 @@ namespace winrt::midipatchbay::implementation
                     patchbay::EndpointCatalog::Current().SetChangedHandler(nullptr);
                     patchbay::EndpointCatalog::Current().Stop();
 
-                    patchbay::CiProxyHub::Current().OnRemoteOffChanged(nullptr);
                     patchbay::CiProxyHub::Current().OnUnavailable(nullptr);
 
                     // The engine holds service connections, so it is torn down off the UI thread
@@ -1159,39 +1145,5 @@ namespace winrt::midipatchbay::implementation
             StatusBar().IsOpen(true);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show a status message.")
-    }
-
-    _Use_decl_annotations_
-    void LibraryWindow::KeepCiProxyRemoteOff(std::wstring const& deviceId, bool remoteOff) noexcept
-    {
-        try
-        {
-            auto& library = patchbay::PatchLibrary::Current();
-
-            for (auto* patch : library.Patches())
-            {
-                if (patch == nullptr)
-                {
-                    continue;
-                }
-
-                for (auto& endpoint : patch->Endpoints)
-                {
-                    if (!endpoint.IsCiProxy() || patchbay::CiProxyDeviceId(patch->SessionKey, endpoint.Id) != deviceId)
-                    {
-                        continue;
-                    }
-
-                    if (endpoint.CiProxy->RemoteOff != remoteOff)
-                    {
-                        endpoint.CiProxy->RemoteOff = remoteOff;
-                        library.Changed(patch->SessionKey, true);
-                    }
-
-                    return;
-                }
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to keep a MIDI-CI proxy's profile state.")
     }
 }

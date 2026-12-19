@@ -56,7 +56,8 @@ namespace midipatchbay
         // A Bank Select or Program Change picked another program.
         bool Paused{ false };
 
-        // An app turned the profile off. Kept across restarts.
+        // An app turned the profile off. It lasts as long as the proxy's device does. It isn't
+        // saved in the patch, because an app did it, not the person.
         bool RemoteOff{ false };
 
         // The person wants the profile on.
@@ -147,7 +148,6 @@ namespace midipatchbay
         uint8_t Channel{ 0 };
         bool Ready{ false };
         bool Wanted{ false };
-        bool RemoteOff{ false };
         bool PauseOnOtherPrograms{ false };
     };
 
@@ -177,18 +177,18 @@ namespace midipatchbay
         // profile, then turns the responder on.
         CiProxyStartResult Start(_In_ CiProxyResponder& responder) noexcept;
 
-        // A new plan from the patch. RemoteOff is taken from it only when it changed since the
-        // last plan, so an app's Off isn't undone by a plan that was made before it was saved.
+        // A new plan from the patch. An app's Off isn't in the patch, so a new plan leaves it as
+        // it is.
         void Update(_In_ CiProxyPlan const& plan) noexcept;
 
-        // On the responder's thread. Returns whether to accept. remoteOffChanged is set when
-        // the app's Off was set or cleared, for the host to save.
-        bool OnRemoteRequest(_In_ std::array<uint8_t, 5> const& id, _In_ bool turnOn, _Out_ bool& remoteOffChanged) noexcept;
+        // On the responder's thread. Returns whether to accept.
+        bool OnRemoteRequest(_In_ std::array<uint8_t, 5> const& id, _In_ bool turnOn) noexcept;
 
         // On the receive thread. Ignored unless the plan pauses on other programs.
         void OnProgram(_In_ ProgramEvent event) noexcept;
 
-        // The person applied the profile again from the Profile Builder.
+        // The person applied the profile again from the Profile Builder. That ends a pause for
+        // another program, and an app's Off.
         void Confirm() noexcept;
 
         // On the worker: turns the profile on or off to match the rules. true when it already

@@ -65,7 +65,6 @@ namespace midipatchbay
             plan.Channel = proxy.Settings.Channel;
             plan.Ready = proxy.Ready;
             plan.Wanted = proxy.Settings.Wanted;
-            plan.RemoteOff = proxy.Settings.RemoteOff;
             plan.PauseOnOtherPrograms = proxy.Settings.PauseOnOtherPrograms;
             return plan;
         }
@@ -129,8 +128,6 @@ namespace midipatchbay
             m_hub{ hub },
             m_config{ planned }
         {
-            m_shared->Hub = &hub;
-            m_shared->DeviceId = planned.DeviceId;
         }
 
         ~Proxy() noexcept
@@ -326,10 +323,6 @@ namespace midipatchbay
         // a call is late.
         struct Shared
         {
-            // The hub is never destroyed, so a late handler can still report to it.
-            CiProxyHub* Hub{ nullptr };
-            std::wstring DeviceId{};
-
             // Owned here rather than by the proxy, so a late handler never signals a closed handle.
             wil::unique_event_nothrow Wake{};
 
@@ -453,15 +446,9 @@ namespace midipatchbay
                         return;
                     }
 
-                    bool remoteOffChanged{ false };
-                    auto const accept = controller->OnRemoteRequest(BytesOf(request.RequestedProfileId()), request.TurnOnRequested(), remoteOffChanged);
+                    auto const accept = controller->OnRemoteRequest(BytesOf(request.RequestedProfileId()), request.TurnOnRequested());
 
                     args.Accept(accept);
-
-                    if (remoteOffChanged)
-                    {
-                        shared->Hub->ReportRemoteOff(shared->DeviceId, controller->Claim().RemoteOff);
-                    }
                 }
                 catch (...)
                 {
@@ -855,9 +842,9 @@ namespace midipatchbay
 
     CiProxyHub& CiProxyHub::Current() noexcept
     {
-        // Deliberately never destroyed. A service handler still running after its event was revoked
-        // can reach the hub, and a function-local static would be gone at process exit. The route
-        // engine shuts it down explicitly.
+        // Deliberately never destroyed. A proxy's own thread reports to the hub, and a
+        // function-local static would be gone at process exit. The route engine shuts it down
+        // explicitly.
         static CiProxyHub* const hub = new CiProxyHub{};
         return *hub;
     }
@@ -897,13 +884,6 @@ namespace midipatchbay
         m_onUnavailable = std::move(handler);
     }
 
-    _Use_decl_annotations_
-    void CiProxyHub::OnRemoteOffChanged(RemoteOffHandler handler) noexcept
-    {
-        std::scoped_lock guard{ m_handlerLock };
-        m_onRemoteOff = std::move(handler);
-    }
-
     void CiProxyHub::ReportUnavailable() noexcept
     {
         if (m_unavailable.exchange(true))
@@ -923,28 +903,6 @@ namespace midipatchbay
             if (handler)
             {
                 handler();
-            }
-        }
-        catch (...)
-        {
-        }
-    }
-
-    _Use_decl_annotations_
-    void CiProxyHub::ReportRemoteOff(std::wstring const& deviceId, bool remoteOff) noexcept
-    {
-        try
-        {
-            RemoteOffHandler handler{};
-
-            {
-                std::scoped_lock guard{ m_handlerLock };
-                handler = m_onRemoteOff;
-            }
-
-            if (handler)
-            {
-                handler(deviceId, remoteOff);
             }
         }
         catch (...)

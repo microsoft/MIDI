@@ -50,7 +50,6 @@ namespace midipatchbay
         constexpr wchar_t KeyProfileLevel[] = L"profileLevel";
         constexpr wchar_t KeyCiFile[] = L"midiCiFile";
         constexpr wchar_t KeyProfileWanted[] = L"profileWanted";
-        constexpr wchar_t KeyTurnedOffByApp[] = L"turnedOffByApp";
         constexpr wchar_t KeyPauseOnOtherPrograms[] = L"pauseOnOtherPrograms";
         constexpr wchar_t KeyCheckedProgram[] = L"checkedProgram";
         constexpr wchar_t KeyMappingSignature[] = L"mappingSignature";
@@ -515,7 +514,6 @@ namespace midipatchbay
                 proxy.FileName = IsCiFileName(file) ? std::move(file) : std::wstring{};
 
                 proxy.Wanted = ReadBool(item, KeyProfileWanted, true);
-                proxy.RemoteOff = ReadBool(item, KeyTurnedOffByApp, false);
                 proxy.PauseOnOtherPrograms = ReadBool(item, KeyPauseOnOtherPrograms, false);
 
                 auto const checked = ReadNumber(item, KeyCheckedProgram, -1.0);
@@ -555,7 +553,6 @@ namespace midipatchbay
             item.SetNamedValue(KeyProfileLevel, json::JsonValue::CreateNumberValue(proxy.Level));
             item.SetNamedValue(KeyCiFile, json::JsonValue::CreateStringValue(proxy.FileName));
             item.SetNamedValue(KeyProfileWanted, json::JsonValue::CreateBooleanValue(proxy.Wanted));
-            item.SetNamedValue(KeyTurnedOffByApp, json::JsonValue::CreateBooleanValue(proxy.RemoteOff));
             item.SetNamedValue(KeyPauseOnOtherPrograms, json::JsonValue::CreateBooleanValue(proxy.PauseOnOtherPrograms));
 
             if (proxy.CheckedProgram.has_value())

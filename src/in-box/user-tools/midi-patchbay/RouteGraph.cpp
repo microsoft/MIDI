@@ -952,7 +952,7 @@ namespace midipatchbay
                     parts.push_back(L"p " + endpoint.Id + L' ' + endpoint.DisplayName + L'|' + proxy.InstrumentId +
                         L'|' + std::to_wstring(proxy.Group) + L'|' + std::to_wstring(proxy.Channel) +
                         L'|' + std::to_wstring(proxy.Level) + L'|' + proxy.FileName +
-                        L'|' + (proxy.Wanted ? L"w" : L"-") + (proxy.RemoteOff ? L"x" : L"-") +
+                        L'|' + (proxy.Wanted ? L"w" : L"-") +
                         (proxy.PauseOnOtherPrograms ? L"p" : L"-") +
                         L'|' + (proxy.CheckedProgram ? std::to_wstring(*proxy.CheckedProgram) : std::wstring{}) +
                         L'|' + std::to_wstring(proxy.MappingSignature) +

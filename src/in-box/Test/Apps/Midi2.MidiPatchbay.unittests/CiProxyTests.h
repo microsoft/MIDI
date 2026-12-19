@@ -26,7 +26,7 @@ public:
     TEST_METHOD(NoProfileIsClaimedWhenWindowsCantManageIt);
     TEST_METHOD(BypassingOrChangingTheRoutesWithdrawsTheProfile);
     TEST_METHOD(WithdrawTurnsTheProfileAndTheResponderOff);
-    TEST_METHOD(AnAppsOffSurvivesARestart);
+    TEST_METHOD(AnAppsOffLastsAsLongAsTheDevice);
     TEST_METHOD(AnotherProgramPausesTheProfileUntilConfirmed);
     TEST_METHOD(TheTrackerReadsBothProtocols);
     TEST_METHOD(TheProxysMidiCiTrafficIsDropped);

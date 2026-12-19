@@ -293,9 +293,7 @@ void CiProxyTests::BypassingOrChangingTheRoutesWithdrawsTheProfile()
     VERIFY_IS_TRUE(responder.Enabled == std::optional<bool>{ false });
 
     // An app can't turn it back on meanwhile.
-    bool changed{ false };
-    VERIFY_IS_FALSE(controller.OnRemoteRequest(MappingProfile, true, changed));
-    VERIFY_IS_FALSE(changed);
+    VERIFY_IS_FALSE(controller.OnRemoteRequest(MappingProfile, true));
 
     // Back as applied.
     controller.Update(ReadyPlan());
@@ -337,24 +335,20 @@ void CiProxyTests::WithdrawTurnsTheProfileAndTheResponderOff()
     VERIFY_IS_TRUE(off.Calls == expected);
 }
 
-void CiProxyTests::AnAppsOffSurvivesARestart()
+void CiProxyTests::AnAppsOffLastsAsLongAsTheDevice()
 {
     FakeResponder responder{};
     CiProxyController controller{ ReadyPlan() };
     VERIFY_IS_TRUE(controller.Start(responder) == CiProxyStartResult::Managed);
 
-    bool changed{ false };
-
     // Another profile isn't this proxy's business.
-    VERIFY_IS_TRUE(controller.OnRemoteRequest(OtherProfile, false, changed));
-    VERIFY_IS_FALSE(changed);
+    VERIFY_IS_TRUE(controller.OnRemoteRequest(OtherProfile, false));
     VERIFY_IS_TRUE(controller.Claimed());
 
     // An app asks at another level: it's still this profile.
     auto otherLevel = MappingProfile;
     otherLevel[4] = 0x02;
-    VERIFY_IS_TRUE(controller.OnRemoteRequest(otherLevel, false, changed));
-    VERIFY_IS_TRUE(changed);
+    VERIFY_IS_TRUE(controller.OnRemoteRequest(otherLevel, false));
     VERIFY_IS_FALSE(controller.Claimed());
     VERIFY_IS_TRUE(controller.Claim().RemoteOff);
 
@@ -363,33 +357,21 @@ void CiProxyTests::AnAppsOffSurvivesARestart()
     VERIFY_IS_TRUE(controller.Sync(responder));
     VERIFY_ARE_EQUAL(count, responder.Calls.size());
 
-    // A plan made before the host saved the Off still says false. That doesn't undo it.
+    // The patch doesn't keep an app's Off, so a new plan from it doesn't undo it.
     controller.Update(ReadyPlan());
     VERIFY_IS_FALSE(controller.Claimed());
 
-    // The route restarts, and the saved patch now says the app turned it off.
-    controller.Withdraw(responder);
-
-    auto saved = ReadyPlan();
-    saved.RemoteOff = true;
-    FakeResponder restarted{};
-    CiProxyController again{ saved };
-    VERIFY_IS_TRUE(again.Start(restarted) == CiProxyStartResult::Managed);
-    VERIFY_IS_TRUE(restarted.Enabled == std::optional<bool>{ false });
-    VERIFY_IS_FALSE(again.Claimed());
-
-    // Applying again from the Builder clears it.
-    again.Update(ReadyPlan());
-    VERIFY_IS_TRUE(again.Claimed());
-    VERIFY_IS_TRUE(again.Sync(restarted));
-    VERIFY_IS_TRUE(restarted.Enabled == std::optional<bool>{ true });
+    // Applying again from the Builder ends it.
+    controller.Confirm();
+    VERIFY_IS_TRUE(controller.Claimed());
+    VERIFY_IS_TRUE(controller.Sync(responder));
+    VERIFY_IS_TRUE(responder.Enabled == std::optional<bool>{ true });
 
     // An app's On clears an earlier Off.
-    VERIFY_IS_TRUE(again.OnRemoteRequest(MappingProfile, false, changed));
-    VERIFY_IS_TRUE(changed);
-    VERIFY_IS_TRUE(again.OnRemoteRequest(MappingProfile, true, changed));
-    VERIFY_IS_TRUE(changed);
-    VERIFY_IS_TRUE(again.Claimed());
+    VERIFY_IS_TRUE(controller.OnRemoteRequest(MappingProfile, false));
+    VERIFY_IS_FALSE(controller.Claimed());
+    VERIFY_IS_TRUE(controller.OnRemoteRequest(MappingProfile, true));
+    VERIFY_IS_TRUE(controller.Claimed());
 }
 
 void CiProxyTests::AnotherProgramPausesTheProfileUntilConfirmed()
@@ -407,8 +389,7 @@ void CiProxyTests::AnotherProgramPausesTheProfileUntilConfirmed()
     VERIFY_IS_TRUE(responder.Enabled == std::optional<bool>{ false });
 
     // While paused, an app can't turn it on.
-    bool changed{ false };
-    VERIFY_IS_FALSE(controller.OnRemoteRequest(MappingProfile, true, changed));
+    VERIFY_IS_FALSE(controller.OnRemoteRequest(MappingProfile, true));
 
     controller.OnProgram(ProgramEvent::Confirmed);
     VERIFY_IS_TRUE(controller.Claimed());

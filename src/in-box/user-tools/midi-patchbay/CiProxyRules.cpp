@@ -227,7 +227,6 @@ namespace midipatchbay
             claim.DocumentEnabled = plan.Profile.has_value() && plan.Profile->Enabled;
             claim.RoutesReady = plan.Ready;
             claim.Wanted = plan.Wanted;
-            claim.RemoteOff = plan.RemoteOff;
             return claim;
         }
 
@@ -304,16 +303,6 @@ namespace midipatchbay
         m_claim.RoutesReady = plan.Ready;
         m_claim.Wanted = plan.Wanted;
 
-        if (plan.RemoteOff != m_plan.RemoteOff)
-        {
-            m_claim.RemoteOff = plan.RemoteOff;
-
-            if (plan.RemoteOff)
-            {
-                m_claim.RemoteOn = false;
-            }
-        }
-
         if (!plan.PauseOnOtherPrograms)
         {
             m_claim.Paused = false;
@@ -323,18 +312,14 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
-    bool CiProxyController::OnRemoteRequest(std::array<uint8_t, 5> const& id, bool turnOn, bool& remoteOffChanged) noexcept
+    bool CiProxyController::OnRemoteRequest(std::array<uint8_t, 5> const& id, bool turnOn) noexcept
     {
-        remoteOffChanged = false;
-
         std::scoped_lock guard{ m_lock };
 
         if (!m_plan.Profile.has_value() || !SameProfile(id, m_plan.Profile->Id))
         {
             return true;
         }
-
-        auto const before = m_claim.RemoteOff;
 
         if (!AcceptRemoteRequest(m_claim, turnOn))
         {
@@ -345,7 +330,6 @@ namespace midipatchbay
         m_applied = turnOn;
         m_requests++;
 
-        remoteOffChanged = before != m_claim.RemoteOff;
         return true;
     }
 
@@ -366,6 +350,7 @@ namespace midipatchbay
     {
         std::scoped_lock guard{ m_lock };
         m_claim.Paused = false;
+        m_claim.RemoteOff = false;
     }
 
     _Use_decl_annotations_

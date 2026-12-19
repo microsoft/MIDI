@@ -1191,7 +1191,6 @@ void ProfileBuilderTests::ProxyApplyPutsTheStepsBetweenTheProxyAndTheInstrument(
     VERIFY_ARE_EQUAL(plan.Level, proxy.CiProxy->Level);
     VERIFY_IS_TRUE(proxy.CiProxy->FileName == L"Synth.midici");
     VERIFY_IS_TRUE(proxy.CiProxy->Wanted);
-    VERIFY_IS_FALSE(proxy.CiProxy->RemoteOff);
     VERIFY_IS_TRUE(FindCiProxy(patch, L"synth", 0) == &proxy);
 
     // No responder step: the proxy answers for itself.

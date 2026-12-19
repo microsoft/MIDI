@@ -50,12 +50,6 @@ namespace midipatchbay
         using UnavailableHandler = std::function<void()>;
         void OnUnavailable(_In_ UnavailableHandler handler) noexcept;
 
-        // Called when an app turns a proxy's profile off, or on again, so the patch keeps it.
-        // From the service's thread. Must not block, and must never call Configure or Shutdown
-        // synchronously. Post the work to another thread.
-        using RemoteOffHandler = std::function<void(_In_ std::wstring const& deviceId, _In_ bool remoteOff)>;
-        void OnRemoteOffChanged(_In_ RemoteOffHandler handler) noexcept;
-
         // The proxies in every patch that routes. Makes what's new, changes what changed, and
         // takes away what's gone. Waits for proxies that are taken away to finish.
         void Configure(_In_ std::vector<RouteCiProxy> const& proxies) noexcept;
@@ -75,7 +69,6 @@ namespace midipatchbay
         class Proxy;
 
         void ReportUnavailable() noexcept;
-        void ReportRemoteOff(_In_ std::wstring const& deviceId, _In_ bool remoteOff) noexcept;
 
         mutable std::mutex m_lock{};
         std::map<std::wstring, winrt::com_ptr<Proxy>> m_proxies{};
@@ -84,6 +77,5 @@ namespace midipatchbay
 
         std::mutex m_handlerLock{};
         UnavailableHandler m_onUnavailable{};
-        RemoteOffHandler m_onRemoteOff{};
     };
 }

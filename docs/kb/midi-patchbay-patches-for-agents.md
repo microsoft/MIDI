@@ -631,14 +631,14 @@ foreach ($o in (Get-List $patch.oscConnections)) {
 $proxyCount = 0
 foreach ($x in (Get-List $patch.ciProxies)) {
     $where = "The MIDI-CI proxy '$($x.name ?? $x.id)'"
-    Test-Keys $x @('id', 'name', 'x', 'y', 'instrument', 'group', 'channel', 'profileLevel', 'midiCiFile', 'profileWanted', 'turnedOffByApp', 'pauseOnOtherPrograms', 'checkedProgram', 'mappingSignature') $where
+    Test-Keys $x @('id', 'name', 'x', 'y', 'instrument', 'group', 'channel', 'profileLevel', 'midiCiFile', 'profileWanted', 'pauseOnOtherPrograms', 'checkedProgram', 'mappingSignature') $where
     if (-not $x.id) { $problems.Add("$where has no id, so Windows MIDI Patchbay leaves it out."); continue }
     if (-not $kinds.TryAdd($x.id, 'endpoint')) { $problems.Add("$where has the id '$($x.id)', which something else in the patch already has, so Windows MIDI Patchbay leaves it out."); continue }
     if (++$proxyCount -gt 16) { $problems.Add("$where is past the 16th MIDI-CI proxy, so Windows MIDI Patchbay leaves it out.") }
     if (-not $x.instrument -or @(Get-List $patch.endpoints | Where-Object { $_.id -ceq $x.instrument }).Count -eq 0) { $problems.Add("$where names an instrument that isn't one of the patch's endpoints, so it never starts.") }
     foreach ($key in 'group', 'channel') { if ($null -ne $x.$key -and -not (Test-Range $x.$key 0 15)) { $problems.Add("$where has a $key outside 0 to 15. The file counts from 0.") } }
     if ($null -ne $x.checkedProgram -and -not (Test-Range $x.checkedProgram 0 127)) { $problems.Add("$where has a checkedProgram outside 0 to 127, so it's ignored.") }
-    foreach ($key in 'profileWanted', 'turnedOffByApp', 'pauseOnOtherPrograms') { if ($null -ne $x.$key -and $x.$key -isnot [bool]) { $problems.Add("$where has $key that isn't true or false.") } }
+    foreach ($key in 'profileWanted', 'pauseOnOtherPrograms') { if ($null -ne $x.$key -and $x.$key -isnot [bool]) { $problems.Add("$where has $key that isn't true or false.") } }
     $file = "$($x.midiCiFile)"
     if ($x.midiCiFile -isnot [string] -or $file.Length -eq 0 -or $file.Length -gt 200 -or $file.IndexOfAny([char[]]'\/:*?"<>|') -ge 0 -or $file -cin '.', '..' -or $file -match '^ | $|\.$') { $problems.Add("$where has no plain midiCiFile name, so it has nothing to answer with.") }
     else { $ciFiles.Add($file) }
@@ -1465,12 +1465,11 @@ A MIDI-CI proxy is a virtual device that Windows MIDI Patchbay makes for one ins
 | `profileLevel` | 0 to 127 | 0 | The profile level: 1 is full support and 0 is partial. |
 | `midiCiFile` | file name | required | The MIDI-CI file the proxy answers with, beside the patch. |
 | `profileWanted` | `true`, `false` | `true` | The customer wants the profile on. |
-| `turnedOffByApp` | `true`, `false` | `false` | An app turned the profile off. It stays off, even after routing restarts, until an app turns it on or the customer applies it again in the Profile Builder. |
 | `pauseOnOtherPrograms` | `true`, `false` | `false` | A Bank Select or Program Change on the channel turns the profile off until the checked program is picked again. |
 | `checkedProgram` | 0 to 127 | none | The program the instrument was on when it was checked. |
 | `mappingSignature` | text | empty | Kept by the app. It's how the proxy knows the mapping steps are still the ones that were checked. |
 
-The proxy says the profile is on only while the MIDI-CI file has the profile turned on, the customer or an app wants it on, both connections to the instrument and every step on them are running and not bypassed, and the steps are the ones that were checked. Change, mute, or bypass any of them, and the proxy says the profile is off until the customer applies it again.
+The proxy says the profile is on only while the MIDI-CI file has the profile turned on, the customer or an app wants it on, both connections to the instrument and every step on them are running and not bypassed, and the steps are the ones that were checked. Change, mute, or bypass any of them, and the proxy says the profile is off until the customer applies it again. An app can turn the profile off too. That lasts while the proxy runs, and it isn't saved in the patch.
 
 > **For agents:** Don't write a MIDI-CI proxy yourself. Only a check on the instrument shows the profile is true. When you change a patch that has one, keep the `ciProxies` entry, its two connections, and the steps on them exactly as they are.
 ### Steps

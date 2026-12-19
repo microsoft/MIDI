@@ -964,7 +964,6 @@ namespace midipatchbay
         settings.Level = plan.Level;
         settings.FileName = fileName;
         settings.Wanted = plan.Effective != midiapp::ci::builder::Claim::None;
-        settings.RemoteOff = false;
         settings.PauseOnOtherPrograms = plan.PauseOnOtherPrograms;
         settings.CheckedProgram = plan.PauseOnOtherPrograms ? plan.CheckedProgram : std::nullopt;
         settings.MappingSignature = CheckCiProxyRoutes(working, *proxy).Signature;
