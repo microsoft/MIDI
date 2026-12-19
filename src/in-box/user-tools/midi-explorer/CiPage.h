@@ -258,7 +258,6 @@ namespace midiexplorer
         void SaveJson(_In_ std::wstring const& text, _In_ std::wstring const& name) noexcept;
         winrt::fire_and_forget SaveForPatchbayAsync();
         std::wstring ConversationJson() const;
-        std::wstring PatchbayFileJson(_In_ uint32_t muid) const;
         void LoadExtraCatalogs() noexcept;
         winrt::fire_and_forget OpenConversationAsync();
         bool LoadConversation(_In_ std::wstring const& text, _In_ std::wstring const& name, _Out_ std::wstring& problem) noexcept;

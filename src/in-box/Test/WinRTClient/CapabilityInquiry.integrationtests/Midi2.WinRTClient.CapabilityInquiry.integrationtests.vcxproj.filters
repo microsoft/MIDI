@@ -15,6 +15,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="pch.h">
+      <Filter>Support</Filter>
+    </ClInclude>
     <ClInclude Include="stdafx.h">
       <Filter>Support</Filter>
     </ClInclude>
@@ -33,6 +36,12 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="MidiVirtualDeviceCapabilityInquiryTests.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiProgramListQuery.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDrumNoteMapQuery.cpp">
       <Filter>Source</Filter>
     </ClCompile>
   </ItemGroup>

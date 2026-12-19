@@ -20,6 +20,10 @@ public:
 
     TEST_METHOD(SysExPacketsGoBothWays);
     TEST_METHOD(TheFileReadsWhatItCan);
+    TEST_METHOD(MidiCiDocumentRoundTripsThroughTheResponder);
+    TEST_METHOD(MidiCiDocumentCountsUtf8BytesIncludingTheBom);
+    TEST_METHOD(MidiCiDocumentCountsEscapesBeforePaging);
+    TEST_METHOD(MidiCiDocumentKeepsTheFirst64ValidEntries);
     TEST_METHOD(AResponderNeverReadsAPath);
     TEST_METHOD(DiscoveryIsAnsweredWithWhoItIs);
     TEST_METHOD(DiscoverySaysWhatTheFileAdds);

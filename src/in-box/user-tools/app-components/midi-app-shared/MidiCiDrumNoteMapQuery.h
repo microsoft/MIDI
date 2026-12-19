@@ -24,6 +24,7 @@
 #include <memory>
 #include <mutex>
 #include <span>
+#include <stop_token>
 
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
@@ -61,7 +62,8 @@ namespace midiapp
 
     // Asks one channel about the profile. The session is borrowed and must already have found the
     // device with Discovery, which the program list query does; this asks only devices that said
-    // they support profiles. Results arrive on a background thread.
+    // they support profiles. Both inquiries use the session's response timeout. Results arrive
+    // on a background thread.
     //
     // One instance handles one query. Create it with Start, and let it go once the handler fires.
     class MidiCiDrumNoteMapQuery : public std::enable_shared_from_this<MidiCiDrumNoteMapQuery>
@@ -80,8 +82,6 @@ namespace midiapp
         void Cancel() noexcept;
 
         ~MidiCiDrumNoteMapQuery() noexcept;
-
-        static constexpr uint32_t StepTimeoutMilliseconds = 2000;
 
     private:
         void Run() noexcept;
@@ -102,7 +102,7 @@ namespace midiapp
         uint8_t m_channel{ 0 };
         CompletedHandler m_handler{};
 
-        std::atomic<bool> m_canceled{ false };
+        std::stop_source m_stop{};
         std::atomic<bool> m_completed{ false };
 
         // Keeps the object alive for the length of the exchange. Released by Complete.

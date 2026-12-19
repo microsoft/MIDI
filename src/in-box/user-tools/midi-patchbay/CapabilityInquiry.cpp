@@ -10,9 +10,7 @@
 #include <windows.h>
 
 #include "CapabilityInquiry.h"
-#include "MidiAppUtf8.h"
 #include "SpinGuard.h"
-#include "TextMatch.h"
 
 // Shared with the other tools, in midi-app-shared. Plain C++.
 #include "UmpMessageFacts.h"
@@ -65,32 +63,6 @@ namespace midipatchbay
 
         constexpr uint64_t FnvOffset = 14695981039346656037ull;
         constexpr uint64_t FnvPrime = 1099511628211ull;
-
-        // The MIDI-CI file.
-        constexpr wchar_t KeyProfiles[] = L"profiles";
-        constexpr wchar_t KeyDeviceInfo[] = L"deviceInfo";
-        constexpr wchar_t KeyResources[] = L"resources";
-        constexpr wchar_t KeyId[] = L"id";
-        constexpr wchar_t KeyName[] = L"name";
-        constexpr wchar_t KeyTarget[] = L"target";
-        constexpr wchar_t KeyChannel[] = L"channel";
-        constexpr wchar_t KeyChannels[] = L"channels";
-        constexpr wchar_t KeyEnabled[] = L"enabled";
-        constexpr wchar_t KeyDetails[] = L"details";
-        constexpr wchar_t KeyData[] = L"data";
-        constexpr wchar_t KeyManufacturer[] = L"manufacturer";
-        constexpr wchar_t KeyFamily[] = L"family";
-        constexpr wchar_t KeyModel[] = L"model";
-        constexpr wchar_t KeyVersion[] = L"version";
-        constexpr wchar_t KeyResource[] = L"resource";
-        constexpr wchar_t KeyResId[] = L"resId";
-
-        constexpr wchar_t TargetChannel[] = L"channel";
-        constexpr wchar_t TargetGroup[] = L"group";
-        constexpr wchar_t TargetFunctionBlock[] = L"functionBlock";
-
-        constexpr size_t MaximumDetailBytes = 512;
-        constexpr size_t MaximumDeviceInfoLength = 128;
 
         // A property exchange header.
         constexpr wchar_t HeaderResource[] = L"resource";
@@ -229,52 +201,6 @@ namespace midipatchbay
             return static_cast<uint32_t>((::GetTickCount64() * 2654435761ull) % (ci::MuidReservedStart - 1)) + 1;
         }
 
-        // Everything past ASCII as an escape, which is all MIDI-CI can carry. JSON from
-        // Windows.Data.Json already escapes quotes and control characters.
-        std::string AsciiJson(_In_ std::wstring_view text)
-        {
-            static constexpr char Digits[] = "0123456789ABCDEF";
-
-            std::string result{};
-            result.reserve(text.size());
-
-            for (auto const c : text)
-            {
-                if (c < 0x80)
-                {
-                    result += static_cast<char>(c);
-                    continue;
-                }
-
-                // 0x5C is the backslash.
-                result += static_cast<char>(0x5C);
-                result += 'u';
-
-                for (int shift = 12; shift >= 0; shift -= 4)
-                {
-                    result += Digits[(c >> shift) & 0x0F];
-                }
-            }
-
-            return result;
-        }
-
-        // Printable ASCII, the only thing a resource name or id can be.
-        bool IsPlainName(_In_ std::wstring_view text, _In_ bool allowEmpty) noexcept
-        {
-            if (text.empty())
-            {
-                return allowEmpty;
-            }
-
-            if (text.size() > MaximumCiNameLength)
-            {
-                return false;
-            }
-
-            return std::all_of(text.begin(), text.end(), [](wchar_t c) { return c >= 0x20 && c <= 0x7E; });
-        }
-
         std::string Narrow(_In_ std::wstring_view text)
         {
             std::string result{};
@@ -286,502 +212,6 @@ namespace midipatchbay
             }
 
             return result;
-        }
-
-        bool IsWhole(_In_ json::IJsonValue const& value, _In_ double lowest, _In_ double highest, _Out_ uint32_t& number) noexcept
-        {
-            number = 0;
-
-            try
-            {
-                if (value == nullptr || value.ValueType() != json::JsonValueType::Number)
-                {
-                    return false;
-                }
-
-                auto const read = value.GetNumber();
-
-                if (!std::isfinite(read) || read < lowest || read > highest || std::floor(read) != read)
-                {
-                    return false;
-                }
-
-                number = static_cast<uint32_t>(read);
-                return true;
-            }
-            catch (...)
-            {
-            }
-
-            return false;
-        }
-
-        // Five numbers, or the same five as hex like "7E 21 00 01 01".
-        bool ReadProfileId(_In_ json::IJsonValue const& value, _Out_ std::array<uint8_t, 5>& id) noexcept
-        {
-            id = {};
-
-            try
-            {
-                if (value == nullptr)
-                {
-                    return false;
-                }
-
-                if (value.ValueType() == json::JsonValueType::Array)
-                {
-                    auto const list = value.GetArray();
-
-                    if (list.Size() != id.size())
-                    {
-                        return false;
-                    }
-
-                    for (uint32_t i = 0; i < id.size(); i++)
-                    {
-                        uint32_t number{ 0 };
-
-                        if (!IsWhole(list.GetAt(i), 0, 127, number))
-                        {
-                            return false;
-                        }
-
-                        id[i] = static_cast<uint8_t>(number);
-                    }
-
-                    return true;
-                }
-
-                if (value.ValueType() == json::JsonValueType::String)
-                {
-                    std::vector<int> digits{};
-
-                    for (auto const c : value.GetString())
-                    {
-                        if (c == L' ')
-                        {
-                            continue;
-                        }
-
-                        auto const digit = HexDigit(c);
-
-                        if (digit < 0)
-                        {
-                            return false;
-                        }
-
-                        digits.push_back(digit);
-                    }
-
-                    if (digits.size() != id.size() * 2)
-                    {
-                        return false;
-                    }
-
-                    for (size_t i = 0; i < id.size(); i++)
-                    {
-                        auto const byte = digits[i * 2] * 16 + digits[i * 2 + 1];
-
-                        if (byte > 0x7F)
-                        {
-                            return false;
-                        }
-
-                        id[i] = static_cast<uint8_t>(byte);
-                    }
-
-                    return true;
-                }
-            }
-            catch (...)
-            {
-            }
-
-            return false;
-        }
-
-        bool ReadDetails(_In_ json::IJsonValue const& value, _Inout_ CiProfile& profile)
-        {
-            if (value == nullptr || value.ValueType() != json::JsonValueType::Array)
-            {
-                return false;
-            }
-
-            for (auto const& item : value.GetArray())
-            {
-                if (profile.Details.size() >= MaximumCiProfileDetails ||
-                    item == nullptr || item.ValueType() != json::JsonValueType::Object)
-                {
-                    return false;
-                }
-
-                auto const object = item.GetObject();
-
-                for (auto const& entry : object)
-                {
-                    if (entry.Key() != KeyTarget && entry.Key() != KeyData)
-                    {
-                        return false;
-                    }
-                }
-
-                CiProfileDetail detail{};
-                uint32_t target{ 0 };
-
-                if (!object.HasKey(KeyTarget) || !IsWhole(object.GetNamedValue(KeyTarget), 0, 127, target))
-                {
-                    return false;
-                }
-
-                detail.Target = static_cast<uint8_t>(target);
-
-                if (!object.HasKey(KeyData) || object.GetNamedValue(KeyData).ValueType() != json::JsonValueType::Array)
-                {
-                    return false;
-                }
-
-                for (auto const& byte : object.GetNamedValue(KeyData).GetArray())
-                {
-                    uint32_t number{ 0 };
-
-                    if (detail.Data.size() >= MaximumDetailBytes || !IsWhole(byte, 0, 127, number))
-                    {
-                        return false;
-                    }
-
-                    detail.Data.push_back(static_cast<uint8_t>(number));
-                }
-
-                for (auto const& other : profile.Details)
-                {
-                    if (other.Target == detail.Target)
-                    {
-                        return false;
-                    }
-                }
-
-                profile.Details.push_back(std::move(detail));
-            }
-
-            return true;
-        }
-
-        bool ReadProfile(
-            _In_ json::IJsonValue const& item,
-            _In_ int32_t index,
-            _Out_ CiProfile& profile,
-            _Inout_ std::vector<CiFileProblem>& problems)
-        {
-            profile = CiProfile{};
-
-            if (item == nullptr || item.ValueType() != json::JsonValueType::Object)
-            {
-                return false;
-            }
-
-            auto const object = item.GetObject();
-
-            for (auto const& entry : object)
-            {
-                auto const key = entry.Key();
-
-                if (key != KeyId && key != KeyName && key != KeyTarget && key != KeyChannel &&
-                    key != KeyChannels && key != KeyEnabled && key != KeyDetails)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::UnknownKey, index, std::wstring{ key } });
-                }
-            }
-
-            if (!object.HasKey(KeyId) || !ReadProfileId(object.GetNamedValue(KeyId), profile.Id))
-            {
-                return false;
-            }
-
-            if (object.HasKey(KeyName) && object.GetNamedValue(KeyName).ValueType() != json::JsonValueType::String)
-            {
-                return false;
-            }
-
-            if (object.HasKey(KeyTarget))
-            {
-                auto const target = object.GetNamedValue(KeyTarget);
-
-                if (target.ValueType() != json::JsonValueType::String)
-                {
-                    return false;
-                }
-
-                auto const name = target.GetString();
-
-                if (name == TargetChannel)
-                {
-                    profile.Target = CiProfileTarget::Channel;
-                }
-                else if (name == TargetGroup)
-                {
-                    profile.Target = CiProfileTarget::Group;
-                }
-                else if (name == TargetFunctionBlock)
-                {
-                    profile.Target = CiProfileTarget::FunctionBlock;
-                }
-                else
-                {
-                    return false;
-                }
-            }
-            else
-            {
-                profile.Target = object.HasKey(KeyChannel) ? CiProfileTarget::Channel : CiProfileTarget::FunctionBlock;
-            }
-
-            if (profile.Target == CiProfileTarget::Channel)
-            {
-                uint32_t channel{ 0 };
-
-                if (!object.HasKey(KeyChannel) || !IsWhole(object.GetNamedValue(KeyChannel), 0, 15, channel))
-                {
-                    return false;
-                }
-
-                profile.Channel = static_cast<uint8_t>(channel);
-
-                if (object.HasKey(KeyChannels))
-                {
-                    uint32_t count{ 0 };
-
-                    if (!IsWhole(object.GetNamedValue(KeyChannels), 1, 16, count))
-                    {
-                        return false;
-                    }
-
-                    profile.ChannelCount = static_cast<uint16_t>(count);
-                }
-            }
-            else if (object.HasKey(KeyChannel) || object.HasKey(KeyChannels))
-            {
-                // A channel on a group or function block profile is a mistake, not a detail.
-                return false;
-            }
-
-            if (object.HasKey(KeyEnabled))
-            {
-                auto const enabled = object.GetNamedValue(KeyEnabled);
-
-                if (enabled.ValueType() != json::JsonValueType::Boolean)
-                {
-                    return false;
-                }
-
-                profile.Enabled = enabled.GetBoolean();
-            }
-
-            if (object.HasKey(KeyDetails) && !ReadDetails(object.GetNamedValue(KeyDetails), profile))
-            {
-                return false;
-            }
-
-            return true;
-        }
-
-        bool SameAddress(_In_ CiProfile const& a, _In_ CiProfile const& b) noexcept
-        {
-            return a.Target == b.Target && (a.Target != CiProfileTarget::Channel || a.Channel == b.Channel);
-        }
-
-        void ReadProfiles(
-            _In_ json::IJsonValue const& value,
-            _Inout_ CiDescription& description,
-            _Inout_ std::vector<CiFileProblem>& problems)
-        {
-            if (value == nullptr || value.ValueType() != json::JsonValueType::Array)
-            {
-                problems.push_back(CiFileProblem{ CiFileProblemKind::BadProfile, -1, {} });
-                return;
-            }
-
-            int32_t index{ -1 };
-
-            for (auto const& item : value.GetArray())
-            {
-                index++;
-
-                if (description.Profiles.size() >= MaximumCiProfiles)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::TooMany, index, std::wstring{ KeyProfiles } });
-                    break;
-                }
-
-                CiProfile profile{};
-
-                if (!ReadProfile(item, index, profile, problems))
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::BadProfile, index, {} });
-                    continue;
-                }
-
-                auto const duplicate = std::any_of(description.Profiles.begin(), description.Profiles.end(),
-                    [&profile](CiProfile const& other) { return other.Id == profile.Id && SameAddress(other, profile); });
-
-                if (duplicate)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::DuplicateProfile, index, {} });
-                    continue;
-                }
-
-                description.Profiles.push_back(std::move(profile));
-            }
-        }
-
-        void ReadDeviceInfo(
-            _In_ json::IJsonValue const& value,
-            _Inout_ CiDescription& description,
-            _Inout_ std::vector<CiFileProblem>& problems)
-        {
-            if (value == nullptr || value.ValueType() != json::JsonValueType::Object)
-            {
-                problems.push_back(CiFileProblem{ CiFileProblemKind::BadDeviceInfo, -1, {} });
-                return;
-            }
-
-            description.HasDeviceInfo = true;
-
-            for (auto const& entry : value.GetObject())
-            {
-                auto const key = entry.Key();
-
-                std::string* target{ nullptr };
-
-                if (key == KeyManufacturer) { target = &description.Manufacturer; }
-                else if (key == KeyFamily) { target = &description.Family; }
-                else if (key == KeyModel) { target = &description.Model; }
-                else if (key == KeyVersion) { target = &description.Version; }
-
-                if (target == nullptr)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::UnknownKey, -1, std::wstring{ key } });
-                    continue;
-                }
-
-                auto const text = entry.Value();
-
-                if (text == nullptr || text.ValueType() != json::JsonValueType::String ||
-                    text.GetString().size() > MaximumDeviceInfoLength)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::BadDeviceInfo, -1, std::wstring{ key } });
-                    continue;
-                }
-
-                *target = midiapp::WideToUtf8(text.GetString());
-            }
-        }
-
-        void ReadResources(
-            _In_ json::IJsonValue const& value,
-            _Inout_ CiDescription& description,
-            _Inout_ std::vector<CiFileProblem>& problems)
-        {
-            if (value == nullptr || value.ValueType() != json::JsonValueType::Array)
-            {
-                problems.push_back(CiFileProblem{ CiFileProblemKind::BadResource, -1, {} });
-                return;
-            }
-
-            int32_t index{ -1 };
-
-            for (auto const& item : value.GetArray())
-            {
-                index++;
-
-                if (description.Resources.size() >= MaximumCiResources)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::TooMany, index, std::wstring{ KeyResources } });
-                    break;
-                }
-
-                if (item == nullptr || item.ValueType() != json::JsonValueType::Object)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::BadResource, index, {} });
-                    continue;
-                }
-
-                auto const object = item.GetObject();
-
-                for (auto const& entry : object)
-                {
-                    auto const key = entry.Key();
-
-                    if (key != KeyResource && key != KeyResId && key != KeyData)
-                    {
-                        problems.push_back(CiFileProblem{ CiFileProblemKind::UnknownKey, index, std::wstring{ key } });
-                    }
-                }
-
-                auto const name = object.HasKey(KeyResource) ? object.GetNamedValue(KeyResource) : nullptr;
-                auto const resId = object.HasKey(KeyResId) ? object.GetNamedValue(KeyResId) : nullptr;
-
-                auto const nameOk = name != nullptr && name.ValueType() == json::JsonValueType::String &&
-                    IsPlainName(name.GetString(), false);
-
-                auto const resIdOk = resId == nullptr ||
-                    (resId.ValueType() == json::JsonValueType::String && IsPlainName(resId.GetString(), true));
-
-                if (!nameOk || !resIdOk || !object.HasKey(KeyData))
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::BadResource, index, {} });
-                    continue;
-                }
-
-                CiResource resource{};
-                resource.Name = Narrow(name.GetString());
-                resource.ResourceId = resId == nullptr ? std::string{} : Narrow(resId.GetString());
-
-                // These two are made from the step and the rest of the file.
-                if (resource.Name == ResourceList || resource.Name == DeviceInfo)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::BadResource, index, {} });
-                    continue;
-                }
-
-                auto const data = object.GetNamedValue(KeyData);
-
-                resource.Json = AsciiJson(data.Stringify());
-
-                if (resource.Json.size() > MaximumCiResourceBytes)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::TooLarge, index, {} });
-                    continue;
-                }
-
-                if (data.ValueType() == json::JsonValueType::Array)
-                {
-                    resource.IsArray = true;
-
-                    for (auto const& element : data.GetArray())
-                    {
-                        resource.Items.push_back(element == nullptr ? std::string{ "null" } : AsciiJson(element.Stringify()));
-                    }
-                }
-
-                auto const duplicate = std::any_of(description.Resources.begin(), description.Resources.end(),
-                    [&resource](CiResource const& other) { return other.Name == resource.Name && other.ResourceId == resource.ResourceId; });
-
-                if (duplicate)
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::DuplicateResource, index, {} });
-                    continue;
-                }
-
-                description.Resources.push_back(std::move(resource));
-            }
-        }
-
-        void MarkSection(_Inout_ std::vector<CiFileProblem>& problems, _In_ size_t first, _In_ CiFileSection section) noexcept
-        {
-            for (auto i = first; i < problems.size(); i++)
-            {
-                problems[i].Section = section;
-            }
         }
 
         uint64_t FingerprintOf(_In_ CiDescription const& description) noexcept
@@ -807,11 +237,12 @@ namespace midipatchbay
             }
 
             hash = MixValue(hash, description.Profiles.size());
-            hash = MixValue(hash, description.HasDeviceInfo ? 1 : 0);
-            hash = MixText(hash, description.Manufacturer);
-            hash = MixText(hash, description.Family);
-            hash = MixText(hash, description.Model);
-            hash = MixText(hash, description.Version);
+            hash = MixValue(hash, description.DeviceInfo ? 1 : 0);
+            auto const& info = description.DeviceNames();
+            hash = MixText(hash, info.Manufacturer);
+            hash = MixText(hash, info.Family);
+            hash = MixText(hash, info.Model);
+            hash = MixText(hash, info.Version);
 
             for (auto const& resource : description.Resources)
             {
@@ -1645,20 +1076,21 @@ namespace midipatchbay
         }
 
         // A request without a resource id gets the one without an id, as M2-103 asks.
-        CiResource const* FindResource(
+        std::optional<size_t> FindResource(
             _In_ CiDescription const& description,
             _In_ std::string const& name,
             _In_ std::string const& resId) noexcept
         {
-            for (auto const& resource : description.Resources)
+            for (size_t i = 0; i < description.Resources.size(); i++)
             {
+                auto const& resource = description.Resources[i];
                 if (resource.Name == name && resource.ResourceId == resId)
                 {
-                    return &resource;
+                    return i;
                 }
             }
 
-            return nullptr;
+            return std::nullopt;
         }
 
         bool IsKnownResource(_In_ CiDescription const* description, _In_ std::string const& name) noexcept
@@ -1701,8 +1133,15 @@ namespace midipatchbay
                     [&name](CiResource const& resource) { return resource.Name == name && resource.ResourceId.empty(); });
 
                 // Every reply for a list carries its total, so a list can be asked for in pages.
-                entry.CanPaginate = std::all_of(description.Resources.begin(), description.Resources.end(),
-                    [&name](CiResource const& resource) { return resource.Name != name || resource.IsArray; });
+                entry.CanPaginate = true;
+                for (size_t i = 0; i < description.Resources.size(); i++)
+                {
+                    if (description.Resources[i].Name == name && !description.ResourceItems[i])
+                    {
+                        entry.CanPaginate = false;
+                        break;
+                    }
+                }
 
                 entries.push_back(entry);
             }
@@ -1739,10 +1178,11 @@ namespace midipatchbay
                 fields.VersionId[i] = static_cast<uint8_t>(settings.Version[i] & 0x7F);
             }
 
-            fields.Manufacturer = description.Manufacturer.c_str();
-            fields.Family = description.Family.c_str();
-            fields.Model = description.Model.c_str();
-            fields.Version = description.Version.c_str();
+            auto const& info = description.DeviceNames();
+            fields.Manufacturer = info.Manufacturer.c_str();
+            fields.Family = info.Family.c_str();
+            fields.Model = info.Model.c_str();
+            fields.Version = info.Version.c_str();
 
             auto const length = ci::BuildDeviceInfoJson(fields, nullptr, 0);
 
@@ -1829,12 +1269,12 @@ namespace midipatchbay
                 {
                     body = DeviceInfoJson(settings, *description);
                 }
-                else if (auto const* found = FindResource(*description, resource, resId))
+                else if (auto const found = FindResource(*description, resource, resId))
                 {
-                    if (found->IsArray)
+                    if (auto const& items = description->ResourceItems[*found])
                     {
                         paged = true;
-                        total = found->Items.size();
+                        total = items->size();
 
                         int64_t offset{ 0 };
                         int64_t limit{ 0 };
@@ -1857,14 +1297,14 @@ namespace midipatchbay
                                 body += ',';
                             }
 
-                            body += found->Items[i];
+                            body += (*items)[i];
                         }
 
                         body += ']';
                     }
                     else
                     {
-                        body = found->Json;
+                        body = description->Resources[*found].Json;
                     }
                 }
                 else
@@ -2467,59 +1907,18 @@ namespace midipatchbay
     // ---------------------------------------------------------------------- the MIDI-CI file
 
     _Use_decl_annotations_
-    std::shared_ptr<CiDescription> ParseCiDescription(std::wstring_view text, std::vector<CiFileProblem>& problems) noexcept
+    std::shared_ptr<CiDescription const> ParseCiDescription(std::string_view bytes, std::vector<CiFileProblem>& problems) noexcept
     {
         try
         {
-            problems.clear();
-
-            if (text.size() > MaximumCiFileBytes)
+            midiapp::ci::CiResourceItems items{};
+            auto document = midiapp::ci::ReadCiDocument(bytes, problems, &items);
+            if (!document)
             {
-                problems.push_back(CiFileProblem{ CiFileProblemKind::TooLarge, -1, {} });
                 return nullptr;
             }
 
-            json::JsonObject root{ nullptr };
-
-            if (!json::JsonObject::TryParse(winrt::hstring{ text }, root) || root == nullptr)
-            {
-                problems.push_back(CiFileProblem{ CiFileProblemKind::NotJson, -1, {} });
-                return nullptr;
-            }
-
-            auto description = std::make_shared<CiDescription>();
-
-            for (auto const& entry : root)
-            {
-                auto const key = entry.Key();
-
-                if (key == KeyProfiles)
-                {
-                    auto const first = problems.size();
-
-                    ReadProfiles(entry.Value(), *description, problems);
-                    MarkSection(problems, first, CiFileSection::Profiles);
-                }
-                else if (key == KeyDeviceInfo)
-                {
-                    auto const first = problems.size();
-
-                    ReadDeviceInfo(entry.Value(), *description, problems);
-                    MarkSection(problems, first, CiFileSection::DeviceInfo);
-                }
-                else if (key == KeyResources)
-                {
-                    auto const first = problems.size();
-
-                    ReadResources(entry.Value(), *description, problems);
-                    MarkSection(problems, first, CiFileSection::Resources);
-                }
-                else
-                {
-                    problems.push_back(CiFileProblem{ CiFileProblemKind::UnknownKey, -1, std::wstring{ key } });
-                }
-            }
-
+            auto description = std::make_shared<CiDescription>(CiDescription{ std::move(*document), std::move(items) });
             description->Fingerprint = FingerprintOf(*description);
 
             return description;

@@ -7,11 +7,9 @@
 
 #include "pch.h"
 #include "CiFileStore.h"
+#include "MidiAppFileIo.h"
 #include "PatchStore.h"
 #include "TextMatch.h"
-
-#include <fstream>
-#include <iterator>
 
 namespace midipatchbay
 {
@@ -65,46 +63,21 @@ namespace midipatchbay
                 return state;
             }
 
+            // Bound the read on the open file. Its size may have changed since StampOf.
+            auto const file = midiapp::ReadFileBytes(path, MaximumCiFileBytes);
+            if (!file.Succeeded())
+            {
+                if (file.Error == ERROR_FILE_TOO_LARGE)
+                {
+                    state.Found = true;
+                    state.Problems.push_back(CiFileProblem{ CiFileProblemKind::TooLarge, -1, {} });
+                }
+                return state;
+            }
+
             state.Found = true;
-
-            if (stamp.Size > MaximumCiFileBytes)
-            {
-                state.Problems.push_back(CiFileProblem{ CiFileProblemKind::TooLarge, -1, {} });
-                return state;
-            }
-
-            std::ifstream file{ std::filesystem::path{ path }, std::ios::binary };
-
-            if (!file)
-            {
-                state.Found = false;
-                return state;
-            }
-
-            std::string bytes{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
-
-            // It may have grown since it was looked at.
-            if (bytes.size() > MaximumCiFileBytes)
-            {
-                state.Problems.push_back(CiFileProblem{ CiFileProblemKind::TooLarge, -1, {} });
-                return state;
-            }
-
-            // A byte order mark is allowed, and dropped.
-            if (bytes.size() >= 3 &&
-                static_cast<uint8_t>(bytes[0]) == 0xEF &&
-                static_cast<uint8_t>(bytes[1]) == 0xBB &&
-                static_cast<uint8_t>(bytes[2]) == 0xBF)
-            {
-                bytes.erase(0, 3);
-            }
-
-            auto const text = winrt::to_hstring(bytes);
-
-            std::vector<CiFileProblem> problems{};
-
-            state.Description = ParseCiDescription(std::wstring_view{ text }, problems);
-            state.Problems = std::move(problems);
+            auto const bytes = std::string_view{ reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() };
+            state.Description = ParseCiDescription(bytes, state.Problems);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to read a MIDI-CI file.")
 

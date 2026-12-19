@@ -13,6 +13,7 @@
 // the MIDI-CI library the service and the SDK use.
 
 #include "ProcessingBlock.h"
+#include "MidiCiDocument.h"
 
 #include <MidiCiResponder.h>
 
@@ -72,117 +73,29 @@ namespace midipatchbay
 
     // ------------------------------------------------------------------ the MIDI-CI file
 
-    enum class CiProfileTarget : uint8_t
+    using midiapp::ci::CiFileProblem;
+    using midiapp::ci::CiFileProblemKind;
+    using midiapp::ci::CiFileSection;
+    using midiapp::ci::CiProfile;
+    using midiapp::ci::CiProfileTarget;
+    using midiapp::ci::CiResource;
+    using midiapp::ci::MaximumCiFileBytes;
+
+    // Only the responder needs pages ready to send and a fingerprint for routing.
+    struct CiDescription : midiapp::ci::CiDocument
     {
-        Channel = 0,
-        Group = 1,
-        FunctionBlock = 2,
-    };
-
-    // What a Profile Details Inquiry for one target is answered with.
-    struct CiProfileDetail
-    {
-        uint8_t Target{ 0 };
-        std::vector<uint8_t> Data{};
-    };
-
-    struct CiProfile
-    {
-        std::array<uint8_t, 5> Id{};
-        CiProfileTarget Target{ CiProfileTarget::FunctionBlock };
-
-        // A channel profile's first channel, counted from 0.
-        uint8_t Channel{ 0 };
-
-        // How many channels a channel profile takes, counting the first.
-        uint16_t ChannelCount{ 1 };
-
-        // A device that always follows the profile has it on. One that never can has it off.
-        bool Enabled{ true };
-
-        std::vector<CiProfileDetail> Details{};
-    };
-
-    struct CiResource
-    {
-        std::string Name{};
-        std::string ResourceId{};
-
-        // The data as JSON, plain ASCII, ready to send.
-        std::string Json{};
-
-        // Each item on its own when the data is an array, so a page can be sent without parsing.
-        bool IsArray{ false };
-        std::vector<std::string> Items{};
-    };
-
-    struct CiDescription
-    {
-        std::vector<CiProfile> Profiles{};
-
-        // DeviceInfo's names, in UTF-8. Its numbers come from the step.
-        bool HasDeviceInfo{ false };
-        std::string Manufacturer{};
-        std::string Family{};
-        std::string Model{};
-        std::string Version{};
-
-        std::vector<CiResource> Resources{};
-
-        // Changes when anything above does, so the patch routes again when the file changes.
+        midiapp::ci::CiResourceItems ResourceItems{};
         uint64_t Fingerprint{ 0 };
 
-        bool HasProfiles() const noexcept { return !Profiles.empty(); }
-        bool HasProperties() const noexcept { return HasDeviceInfo || !Resources.empty(); }
+        midiapp::ci::CiDeviceInfo const& DeviceNames() const noexcept
+        {
+            static midiapp::ci::CiDeviceInfo const empty{};
+            return DeviceInfo ? *DeviceInfo : empty;
+        }
     };
 
-    enum class CiFileProblemKind : int32_t
-    {
-        // Not JSON, or not an object.
-        NotJson = 0,
-        UnknownKey = 1,
-        BadProfile = 2,
-        DuplicateProfile = 3,
-        BadDeviceInfo = 4,
-        BadResource = 5,
-        DuplicateResource = 6,
-        TooMany = 7,
-        TooLarge = 8,
-    };
-
-    // Which part of the file a problem is in.
-    enum class CiFileSection : int32_t
-    {
-        File = 0,
-        Profiles = 1,
-        DeviceInfo = 2,
-        Resources = 3,
-    };
-
-    struct CiFileProblem
-    {
-        CiFileProblemKind Kind{ CiFileProblemKind::NotJson };
-
-        // Which profile or resource, counted from 0, or -1 for the section as a whole.
-        int32_t Index{ -1 };
-
-        // The key, for an unknown key or a bad device info name.
-        std::wstring Key{};
-
-        CiFileSection Section{ CiFileSection::File };
-    };
-
-    constexpr size_t MaximumCiFileBytes = 1024 * 1024;
-    constexpr size_t MaximumCiProfiles = 64;
-    constexpr size_t MaximumCiProfileDetails = 16;
-    constexpr size_t MaximumCiResources = 64;
-    constexpr size_t MaximumCiResourceBytes = 256 * 1024;
-    constexpr size_t MaximumCiNameLength = 64;
-
-    // Anything that doesn't read is left out and listed, so one mistake doesn't lose the rest. Null
-    // only when the file isn't a JSON object at all.
-    std::shared_ptr<CiDescription> ParseCiDescription(
-        _In_ std::wstring_view text,
+    std::shared_ptr<CiDescription const> ParseCiDescription(
+        _In_ std::string_view bytes,
         _Out_ std::vector<CiFileProblem>& problems) noexcept;
 
     // ------------------------------------------------------------------ the responder

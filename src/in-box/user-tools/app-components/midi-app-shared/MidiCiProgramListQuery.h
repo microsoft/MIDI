@@ -76,7 +76,7 @@ namespace midiapp
     {
         Success = 0,
 
-        // the device never answered Discovery, so it is not a MIDI-CI device at all
+        // No reply to Discovery, or the app couldn't complete the query.
         NoResponse = 1,
 
         // it answered, but does not offer Property Exchange or has no ProgramList
@@ -126,9 +126,6 @@ namespace midiapp
         void Cancel() noexcept;
 
         ~MidiCiProgramListQuery() noexcept;
-
-        // How long the device has to answer each step before the query gives up.
-        static constexpr uint32_t StepTimeoutMilliseconds = 2000;
 
     private:
         void Begin(
