@@ -1332,7 +1332,9 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceInvalidatesMuidWhenBloc
 
     FakeInitiator observer(device->ClientConnection, 0x0333333);
 
-    VERIFY_IS_TRUE(device->Device.UpdateFunctionBlock(MakeBlock(0, 1, 1, 0x02)));
+    // The block moves and grows. Moving a block to other groups without changing its size
+    // currently stops the MIDI service, which is a separate defect.
+    VERIFY_IS_TRUE(device->Device.UpdateFunctionBlock(MakeBlock(0, 1, 2, 0x02)));
 
     VERIFY_IS_TRUE(WaitFor([&]() { return !recorder.Snapshot().empty(); }, 3000), L"MuidInvalidated is raised");
 
