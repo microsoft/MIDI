@@ -192,6 +192,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             ci::MidiCapabilityInquiryMessage FirstMessage{ nullptr };
             std::vector<uint8_t> Body{};
+
+            // The resource asked for. A reply doesn't repeat it, and its media defaults depend on it.
+            winrt::hstring Resource{};
         };
 
         void OnMessageReceived(

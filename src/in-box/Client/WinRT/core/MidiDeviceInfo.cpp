@@ -13,6 +13,8 @@
 // are still auto-returning and unusable here.
 #include "MidiDeclaredDeviceIdentity.h"
 
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
+
 #include "CapabilityInquiry.MidiDeviceInfo.g.cpp"
 
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
@@ -119,6 +121,22 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
         }
 
+        void WriteString(
+            _In_ json::JsonObject const& jsonObject,
+            _In_ std::wstring_view const& field,
+            _In_ winrt::hstring const& value) noexcept
+        {
+            try
+            {
+                jsonObject.SetNamedValue(winrt::hstring{ field },
+                    json::JsonValue::CreateStringValue(value));
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+
         void WriteStringIfAny(
             _In_ json::JsonObject const& jsonObject,
             _In_ std::wstring_view const& field,
@@ -176,17 +194,35 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 }
             }
 
-            WriteByteArray(jsonObject, FieldManufacturerId, manufacturer, 3);
-            WriteStringIfAny(jsonObject, FieldManufacturer, m_manufacturer);
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                // M2-105-UM makes all four names required, so they're written even when empty.
+                WriteByteArray(jsonObject, FieldManufacturerId, manufacturer, 3);
+                WriteString(jsonObject, FieldManufacturer, m_manufacturer);
 
-            WriteByteArray(jsonObject, FieldFamilyId, family, 2);
-            WriteStringIfAny(jsonObject, FieldFamily, m_family);
+                WriteByteArray(jsonObject, FieldFamilyId, family, 2);
+                WriteString(jsonObject, FieldFamily, m_family);
 
-            WriteByteArray(jsonObject, FieldModelId, model, 2);
-            WriteStringIfAny(jsonObject, FieldModel, m_model);
+                WriteByteArray(jsonObject, FieldModelId, model, 2);
+                WriteString(jsonObject, FieldModel, m_model);
 
-            WriteByteArray(jsonObject, FieldVersionId, version, 4);
-            WriteStringIfAny(jsonObject, FieldVersion, m_version);
+                WriteByteArray(jsonObject, FieldVersionId, version, 4);
+                WriteString(jsonObject, FieldVersion, m_version);
+            }
+            else
+            {
+                WriteByteArray(jsonObject, FieldManufacturerId, manufacturer, 3);
+                WriteStringIfAny(jsonObject, FieldManufacturer, m_manufacturer);
+
+                WriteByteArray(jsonObject, FieldFamilyId, family, 2);
+                WriteStringIfAny(jsonObject, FieldFamily, m_family);
+
+                WriteByteArray(jsonObject, FieldModelId, model, 2);
+                WriteStringIfAny(jsonObject, FieldModel, m_model);
+
+                WriteByteArray(jsonObject, FieldVersionId, version, 4);
+                WriteStringIfAny(jsonObject, FieldVersion, m_version);
+            }
 
             return jsonObject;
         }

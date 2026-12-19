@@ -8,6 +8,7 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include <algorithm>
 #include <cwctype>
@@ -191,7 +192,15 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceAnswersDiscoveryAndReso
     auto const resources = session.GetResourceListAsync(muid).get();
 
     VERIFY_IS_NOT_NULL(resources);
-    VERIFY_IS_TRUE(resources.SupportsResource(L"ResourceList"));
+    if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        // M2-105-UM: ResourceList doesn't list itself.
+        VERIFY_IS_FALSE(resources.SupportsResource(L"ResourceList"));
+    }
+    else
+    {
+        VERIFY_IS_TRUE(resources.SupportsResource(L"ResourceList"));
+    }
     VERIFY_IS_TRUE(resources.SupportsResource(L"DeviceInfo"));
     VERIFY_IS_TRUE(resources.SupportsResource(L"ProgramList"));
     VERIFY_IS_FALSE(resources.SupportsResource(L"ChannelList"));
@@ -448,5 +457,175 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceAnswersEndpointInquiry(
     session.MessageReceived(replyToken);
     responder.MessageReceived(unansweredToken);
 
+    session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSendsSevenBitJson()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    auto const device = CreateVirtualDevice(L"CI Seven Bit Device");
+
+    auto responder = device->Device.CapabilityInquiry();
+
+    winrt::hstring const manufacturer{ L"Caf\u00E9 Synth \u00FCber \U0001F3B9" };
+
+    MidiDeviceInfo deviceInfo{};
+    deviceInfo.Manufacturer(manufacturer);
+    responder.DeviceInfo(deviceInfo);
+
+    responder.SetResource(L"X-Names", L"", L"{\"name\":\"Gr\u00F6\u00DFe\"}");
+
+    responder.IsEnabled(true);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(3000);
+
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+    auto const muid = found.GetAt(0).Muid();
+
+    // M2-103-UM section 6.4: JSON without an encoding is ASCII, so anything else is escaped.
+    for (auto const resource : { L"DeviceInfo", L"X-Names" })
+    {
+        json::JsonObject header{};
+        header.SetNamedValue(L"resource", json::JsonValue::CreateStringValue(resource));
+
+        auto const response = session.GetPropertyDataAsync(muid, header).get();
+
+        VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+        VERIFY_IS_TRUE(response.Body().Size() > 0);
+
+        for (auto const value : response.Body())
+        {
+            VERIFY_IS_TRUE(value < 0x80);
+        }
+
+        VERIFY_IS_NOT_NULL(response.BodyAsJson());
+    }
+
+    auto const readBack = session.GetDeviceInfoAsync(muid).get();
+
+    VERIFY_IS_NOT_NULL(readBack);
+    VERIFY_ARE_EQUAL(readBack.Manufacturer(), manufacturer);
+
+    json::JsonObject namesHeader{};
+    namesHeader.SetNamedValue(L"resource", json::JsonValue::CreateStringValue(L"X-Names"));
+
+    auto const names = session.GetPropertyDataAsync(muid, namesHeader).get();
+
+    VERIFY_ARE_EQUAL(
+        names.BodyAsJson().GetObject().GetNamedString(L"name"),
+        winrt::hstring{ L"Gr\u00F6\u00DFe" });
+
+    session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceResourceListFollowsTheSpec()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    auto const device = CreateVirtualDevice(L"CI Resource List Device");
+
+    auto responder = device->Device.CapabilityInquiry();
+
+    // Only a custom resource, and no device info set by the application.
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":1}");
+    responder.IsEnabled(true);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(3000);
+
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+    auto const muid = found.GetAt(0).Muid();
+
+    auto const resources = session.GetResourceListAsync(muid).get();
+
+    VERIFY_IS_NOT_NULL(resources);
+
+    // M2-105-UM: ResourceList isn't listed, and DeviceInfo is required of every device.
+    VERIFY_IS_FALSE(resources.SupportsResource(L"ResourceList"));
+    VERIFY_IS_TRUE(resources.SupportsResource(L"DeviceInfo"));
+    VERIFY_IS_TRUE(resources.SupportsResource(L"X-Patch"));
+
+    // A listed resource has to answer, so DeviceInfo is filled from the declared identity.
+    auto const deviceInfo = session.GetDeviceInfoAsync(muid).get();
+
+    VERIFY_IS_NOT_NULL(deviceInfo);
+    VERIFY_IS_NOT_NULL(deviceInfo.Identity());
+    VERIFY_ARE_EQUAL(deviceInfo.Identity().SystemExclusiveId().at(2), (uint8_t)0x41);
+
+    session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceEndsSubscriptionsWhenDataGoes()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    auto const device = CreateVirtualDevice(L"CI Subscription End Device");
+
+    auto responder = device->Device.CapabilityInquiry();
+
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":1}");
+    responder.SetResourceSubscribable(L"X-Patch", true);
+    responder.IsEnabled(true);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(3000);
+
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+    auto const muid = found.GetAt(0).Muid();
+
+    wil::unique_event ended{ wil::EventOptions::None };
+
+    auto const token = session.PropertySubscriptionUpdated(
+        [&](auto&&, MidiPropertySubscriptionUpdatedEventArgs const& args)
+        {
+            if (args.IsSubscriptionEnded())
+            {
+                ended.SetEvent();
+            }
+        });
+
+    // Removing the resource ends the subscriptions to it.
+    auto const first = session.SubscribeAsync(muid, L"X-Patch", L"").get();
+    VERIFY_IS_TRUE(first.IsActive());
+
+    VERIFY_IS_TRUE(responder.RemoveResource(L"X-Patch", L""));
+
+    VERIFY_IS_TRUE(ended.wait(5000), L"removing the resource ends the subscription");
+    VERIFY_IS_FALSE(first.IsActive());
+
+    // So does no longer allowing subscriptions to it.
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":2}");
+
+    auto const second = session.SubscribeAsync(muid, L"X-Patch", L"").get();
+    VERIFY_IS_TRUE(second.IsActive());
+
+    responder.SetResourceSubscribable(L"X-Patch", false);
+
+    VERIFY_IS_TRUE(ended.wait(5000), L"turning subscriptions off ends the subscription");
+    VERIFY_IS_FALSE(second.IsActive());
+
+    VERIFY_ARE_EQUAL(session.GetSubscriptions().Size(), (uint32_t)0);
+
+    session.PropertySubscriptionUpdated(token);
     session.Close();
 }

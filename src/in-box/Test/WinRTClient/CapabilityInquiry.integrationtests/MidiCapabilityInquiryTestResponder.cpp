@@ -49,6 +49,7 @@ void MidiCapabilityInquiryTestResponder::Start(
 {
     m_connection = connection;
     m_muid = MidiUniqueId(muid);
+    m_stopped = false;
 
     m_token = m_connection.MessageReceived(
         { this, &MidiCapabilityInquiryTestResponder::OnMessageReceived });
@@ -56,10 +57,17 @@ void MidiCapabilityInquiryTestResponder::Start(
 
 void MidiCapabilityInquiryTestResponder::Stop()
 {
+    m_stopped = true;
+
     if (m_connection != nullptr && m_token.value != 0)
     {
         m_connection.MessageReceived(m_token);
         m_token = {};
+    }
+
+    while (m_callbacksInFlight > 0)
+    {
+        Sleep(1);
     }
 
     m_connection = nullptr;
@@ -69,6 +77,18 @@ void MidiCapabilityInquiryTestResponder::SetResource(std::string const& resource
 {
     std::lock_guard<std::mutex> guard(m_lock);
     m_resources[resource] = body;
+}
+
+void MidiCapabilityInquiryTestResponder::SetReplyHeader(std::string const& headerJson)
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    m_replyHeader = headerJson;
+}
+
+std::vector<std::wstring> MidiCapabilityInquiryTestResponder::SubscriptionHeaderTexts() const
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    return m_subscriptionHeaderTexts;
 }
 
 void MidiCapabilityInquiryTestResponder::SetPagedEntries(std::vector<std::string> const& entries)
@@ -176,6 +196,14 @@ void MidiCapabilityInquiryTestResponder::OnMessageReceived(
     winrt::Windows::Foundation::IInspectable const& /*sender*/,
     MidiMessageReceivedEventArgs const& args)
 {
+    m_callbacksInFlight++;
+    auto const leave = wil::scope_exit([&]() noexcept { m_callbacksInFlight--; });
+
+    if (m_stopped)
+    {
+        return;
+    }
+
     uint32_t word0{};
     uint32_t word1{};
     uint32_t word2{};
@@ -420,6 +448,11 @@ void MidiCapabilityInquiryTestResponder::HandleSubscription(MidiCapabilityInquir
         subscribeId = ToNarrowString(header.GetNamedString(L"subscribeId", L""));
     }
 
+    {
+        std::lock_guard<std::mutex> guard(m_lock);
+        m_subscriptionHeaderTexts.emplace_back(message.HeaderText().c_str());
+    }
+
     int32_t status{ 400 };
     std::string assigned{};
 
@@ -629,9 +662,12 @@ void MidiCapabilityInquiryTestResponder::HandlePropertyGet(MidiCapabilityInquiry
 
     std::string body{};
     int32_t totalCount{ -1 };
+    std::string replyHeaderOverride{};
 
     {
         std::lock_guard<std::mutex> guard(m_lock);
+
+        replyHeaderOverride = m_replyHeader;
 
         if (!m_pagedEntries.empty() && offset >= 0 && limit > 0)
         {
@@ -669,6 +705,11 @@ void MidiCapabilityInquiryTestResponder::HandlePropertyGet(MidiCapabilityInquiry
     {
         replyHeader.SetNamedValue(
             L"totalCount", json::JsonValue::CreateNumberValue(totalCount));
+    }
+
+    if (!replyHeaderOverride.empty())
+    {
+        replyHeader = json::JsonObject::Parse(winrt::to_hstring(replyHeaderOverride));
     }
 
     Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(

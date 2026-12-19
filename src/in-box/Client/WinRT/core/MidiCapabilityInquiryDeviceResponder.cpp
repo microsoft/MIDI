@@ -23,6 +23,9 @@
 #include "MidiGroup.h"
 
 #include "MidiCiMessage.h"
+#include "MidiCiPropertyData.h"
+
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include "CapabilityInquiry.MidiCapabilityInquiryDeviceResponder.g.cpp"
 
@@ -70,6 +73,39 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
 
             return narrow;
+        }
+
+        // JSON text with every character outside seven bit ASCII written as a \uXXXX escape, so
+        // it can travel in a system exclusive message unchanged.
+        std::string ToSevenBitJson(_In_ winrt::hstring const& text) noexcept
+        {
+            try
+            {
+                auto const source = reinterpret_cast<char16_t const*>(text.c_str());
+
+                size_t required{ 0 };
+
+                if (!native::EscapeJsonTextToSevenBit(source, text.size(), nullptr, 0, required))
+                {
+                    return {};
+                }
+
+                std::string escaped(required, '\0');
+                size_t written{ 0 };
+
+                if (!native::EscapeJsonTextToSevenBit(source, text.size(), escaped.data(), escaped.size(), written))
+                {
+                    return {};
+                }
+
+                escaped.resize(written);
+                return escaped;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return {};
+            }
         }
 
         winrt::hstring SafeGetNamedString(
@@ -361,15 +397,40 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         try
         {
-            std::lock_guard<std::mutex> guard(m_lock);
-
-            if (programList == nullptr)
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                m_programLists.erase(std::wstring{ resourceId });
+                SubscriberList ended{};
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (programList == nullptr)
+                    {
+                        if (m_programLists.erase(std::wstring{ resourceId }) > 0)
+                        {
+                            ended = TakeSubscribersLocked(std::wstring{ ResourceProgramList }, std::wstring{ resourceId }, true);
+                        }
+                    }
+                    else
+                    {
+                        m_programLists.insert_or_assign(std::wstring{ resourceId }, programList);
+                    }
+                }
+
+                SendSubscriptionEnd(ended);
             }
             else
             {
-                m_programLists.insert_or_assign(std::wstring{ resourceId }, programList);
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                if (programList == nullptr)
+                {
+                    m_programLists.erase(std::wstring{ resourceId });
+                }
+                else
+                {
+                    m_programLists.insert_or_assign(std::wstring{ resourceId }, programList);
+                }
             }
         }
         catch (...)
@@ -413,9 +474,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         try
         {
-            std::lock_guard<std::mutex> guard(m_lock);
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                auto stored = ToSevenBitJson(jsonData);
 
-            m_resources.insert_or_assign(ResourceKey(resource, resourceId), ToNarrowString(jsonData));
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                m_resources.insert_or_assign(ResourceKey(resource, resourceId), std::move(stored));
+            }
+            else
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                m_resources.insert_or_assign(ResourceKey(resource, resourceId), ToNarrowString(jsonData));
+            }
         }
         catch (...)
         {
@@ -430,9 +502,32 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         try
         {
-            std::lock_guard<std::mutex> guard(m_lock);
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                SubscriberList ended{};
+                bool removed{ false };
 
-            return m_resources.erase(ResourceKey(resource, resourceId)) > 0;
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    removed = m_resources.erase(ResourceKey(resource, resourceId)) > 0;
+
+                    if (removed)
+                    {
+                        ended = TakeSubscribersLocked(std::wstring{ resource }, std::wstring{ resourceId }, true);
+                    }
+                }
+
+                SendSubscriptionEnd(ended);
+
+                return removed;
+            }
+            else
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                return m_resources.erase(ResourceKey(resource, resourceId)) > 0;
+            }
         }
         catch (...)
         {
@@ -868,8 +963,102 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         }
     }
 
+    bool MidiCapabilityInquiryDeviceResponder::HasPropertyExchangeLocked() const noexcept
+    {
+        return m_deviceInfo != nullptr ||
+            m_channelList != nullptr ||
+            m_resourceList != nullptr ||
+            !m_programLists.empty() ||
+            !m_resources.empty();
+    }
+
     std::string MidiCapabilityInquiryDeviceResponder::BuildResourceListJson() noexcept
     {
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                struct Listed
+                {
+                    std::wstring Resource{};
+                    bool CanPaginate{ false };
+                    bool IsStoredJson{ false };
+                    bool CanSubscribe{ false };
+                };
+
+                std::vector<Listed> listed{};
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    // ResourceList never lists itself (M2-103-UM section 9.1). DeviceInfo is
+                    // always there when property exchange is, because every such device has one.
+                    if (m_deviceInfo != nullptr || HasPropertyExchangeLocked())
+                    {
+                        listed.push_back({ std::wstring{ ResourceDeviceInfo }, false, false, false });
+                    }
+
+                    if (m_channelList != nullptr) { listed.push_back({ std::wstring{ ResourceChannelList }, false, false, false }); }
+                    if (!m_programLists.empty()) { listed.push_back({ std::wstring{ ResourceProgramList }, true, false, false }); }
+
+                    for (auto const& stored : m_resources)
+                    {
+                        auto const name = std::wstring{ winrt::to_hstring(stored.first.substr(0, stored.first.find('\x01'))) };
+
+                        if (name.empty() ||
+                            name == ResourceDeviceInfo ||
+                            name == ResourceResourceList ||
+                            name == ResourceChannelList ||
+                            name == ResourceProgramList)
+                        {
+                            continue;
+                        }
+
+                        auto const already = std::find_if(listed.begin(), listed.end(),
+                            [&name](Listed const& item) { return item.Resource == name; });
+
+                        if (already == listed.end())
+                        {
+                            listed.push_back({ name, false, true, false });
+                        }
+                    }
+
+                    for (auto& item : listed)
+                    {
+                        item.CanSubscribe = m_subscribableResources.count(item.Resource) > 0;
+                    }
+                }
+
+                auto list = winrt::make<MidiResourceList>();
+
+                for (auto const& item : listed)
+                {
+                    auto entry = winrt::make<MidiResourceListEntry>(winrt::hstring{ item.Resource });
+
+                    entry.CanPaginate(item.CanPaginate);
+                    entry.CanSubscribe(item.CanSubscribe);
+
+                    // A stored resource is served as JSON text, whatever its name's own defaults say.
+                    if (item.IsStoredJson)
+                    {
+                        entry.MediaTypes().Clear();
+                        entry.MediaTypes().Append(L"application/json");
+                        entry.Encodings().Clear();
+                        entry.Encodings().Append(L"ASCII");
+                    }
+
+                    list.Entries().Append(entry);
+                }
+
+                return ToSevenBitJson(list.GetJson().Stringify());
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return "[]";
+            }
+        }
+
         try
         {
             auto list = winrt::make<MidiResourceList>();
@@ -933,36 +1122,121 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     supplied = m_resourceList;
                 }
 
-                if (supplied != nullptr)
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
                 {
-                    return ToNarrowString(supplied.GetJson().Stringify());
-                }
+                    if (supplied != nullptr)
+                    {
+                        // GetJson makes a new array, so taking out a self entry here leaves the
+                        // application's list as it was.
+                        auto served = supplied.GetJson();
 
-                return BuildResourceListJson();
+                        for (uint32_t i = served.Size(); i > 0; i--)
+                        {
+                            auto const value = served.GetAt(i - 1);
+
+                            if (value.ValueType() == json::JsonValueType::Object &&
+                                SafeGetNamedString(value.GetObject(), ResourceNameKey) == winrt::hstring{ ResourceResourceList })
+                            {
+                                served.RemoveAt(i - 1);
+                            }
+                        }
+
+                        return ToSevenBitJson(served.Stringify());
+                    }
+
+                    return BuildResourceListJson();
+                }
+                else
+                {
+                    if (supplied != nullptr)
+                    {
+                        return ToNarrowString(supplied.GetJson().Stringify());
+                    }
+
+                    return BuildResourceListJson();
+                }
             }
 
             if (resource == winrt::hstring{ ResourceDeviceInfo })
             {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                if (m_deviceInfo == nullptr)
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
                 {
-                    return {};
-                }
+                    ci::MidiDeviceInfo supplied{ nullptr };
+                    midi2enum::MidiDeclaredDeviceIdentity identity{ nullptr };
 
-                return ToNarrowString(m_deviceInfo.GetJson().Stringify());
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+
+                        if (m_deviceInfo == nullptr && !HasPropertyExchangeLocked())
+                        {
+                            return {};
+                        }
+
+                        supplied = m_deviceInfo;
+                        identity = m_identity;
+                    }
+
+                    // Served from a copy, so the identity this responder declared in Discovery
+                    // is the one reported, and the application's object is left alone.
+                    if (identity == nullptr && supplied != nullptr)
+                    {
+                        identity = supplied.Identity();
+                    }
+
+                    auto served = winrt::make<MidiDeviceInfo>(identity);
+
+                    if (supplied != nullptr)
+                    {
+                        served.Manufacturer(supplied.Manufacturer());
+                        served.Family(supplied.Family());
+                        served.Model(supplied.Model());
+                        served.Version(supplied.Version());
+                    }
+
+                    return ToSevenBitJson(served.GetJson().Stringify());
+                }
+                else
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (m_deviceInfo == nullptr)
+                    {
+                        return {};
+                    }
+
+                    return ToNarrowString(m_deviceInfo.GetJson().Stringify());
+                }
             }
 
             if (resource == winrt::hstring{ ResourceChannelList })
             {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                if (m_channelList == nullptr)
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
                 {
-                    return {};
-                }
+                    ci::MidiChannelList channelList{ nullptr };
 
-                return ToNarrowString(m_channelList.GetJson().Stringify());
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+                        channelList = m_channelList;
+                    }
+
+                    if (channelList == nullptr)
+                    {
+                        return {};
+                    }
+
+                    return ToSevenBitJson(channelList.GetJson().Stringify());
+                }
+                else
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (m_channelList == nullptr)
+                    {
+                        return {};
+                    }
+
+                    return ToNarrowString(m_channelList.GetJson().Stringify());
+                }
             }
 
             if (resource == winrt::hstring{ ResourceProgramList })
@@ -995,7 +1269,14 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                 if (offset < 0 || limit <= 0)
                 {
-                    return ToNarrowString(programList.GetJson().Stringify());
+                    if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                    {
+                        return ToSevenBitJson(programList.GetJson().Stringify());
+                    }
+                    else
+                    {
+                        return ToNarrowString(programList.GetJson().Stringify());
+                    }
                 }
 
                 // Paging is the initiator's choice, so the slice is cut here rather than the whole
@@ -1007,7 +1288,14 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     page.Entries().Append(programList.Entries().GetAt((uint32_t)i));
                 }
 
-                return ToNarrowString(page.GetJson().Stringify());
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    return ToSevenBitJson(page.GetJson().Stringify());
+                }
+                else
+                {
+                    return ToNarrowString(page.GetJson().Stringify());
+                }
             }
 
             std::lock_guard<std::mutex> guard(m_lock);
@@ -1153,28 +1441,122 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         try
         {
-            std::lock_guard<std::mutex> guard(m_lock);
-
-            if (canSubscribe)
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                m_subscribableResources.insert(std::wstring{ resource });
-                return;
+                SubscriberList ended{};
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (canSubscribe)
+                    {
+                        m_subscribableResources.insert(std::wstring{ resource });
+                        return;
+                    }
+
+                    m_subscribableResources.erase(std::wstring{ resource });
+
+                    ended = TakeSubscribersLocked(std::wstring{ resource }, std::wstring{}, false);
+                }
+
+                SendSubscriptionEnd(ended);
             }
-
-            m_subscribableResources.erase(std::wstring{ resource });
-
-            // Anyone already subscribed is dropped with it. They are told the next time an update
-            // would have gone out, which is the only moment the responder speaks unprompted.
-            for (auto entry = m_subscribers.begin(); entry != m_subscribers.end(); )
+            else
             {
-                entry = (entry->second.Resource == std::wstring{ resource })
-                    ? m_subscribers.erase(entry)
-                    : std::next(entry);
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                if (canSubscribe)
+                {
+                    m_subscribableResources.insert(std::wstring{ resource });
+                    return;
+                }
+
+                m_subscribableResources.erase(std::wstring{ resource });
+
+                // Anyone already subscribed is dropped with it. They are told the next time an update
+                // would have gone out, which is the only moment the responder speaks unprompted.
+                for (auto entry = m_subscribers.begin(); entry != m_subscribers.end(); )
+                {
+                    entry = (entry->second.Resource == std::wstring{ resource })
+                        ? m_subscribers.erase(entry)
+                        : std::next(entry);
+                }
             }
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    MidiCapabilityInquiryDeviceResponder::SubscriberList MidiCapabilityInquiryDeviceResponder::TakeSubscribersLocked(
+        std::wstring const& resource,
+        std::wstring const& resourceId,
+        bool const matchResourceId)
+    {
+        SubscriberList taken{};
+
+        for (auto entry = m_subscribers.begin(); entry != m_subscribers.end(); )
+        {
+            if (entry->second.Resource == resource &&
+                (!matchResourceId || entry->second.ResourceId == resourceId))
+            {
+                taken.emplace_back(entry->first, entry->second);
+                entry = m_subscribers.erase(entry);
+            }
+            else
+            {
+                entry = std::next(entry);
+            }
+        }
+
+        return taken;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::SendSubscriptionEnd(
+        SubscriberList const& ended) noexcept
+    {
+        if (!m_isEnabled)
+        {
+            return;
+        }
+
+        for (auto const& subscriber : ended)
+        {
+            try
+            {
+                if (subscriber.second.InitiatorId == nullptr)
+                {
+                    continue;
+                }
+
+                json::JsonObject header{};
+
+                header.SetNamedValue(
+                    winrt::hstring{ CommandKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ CommandEnd }));
+
+                header.SetNamedValue(
+                    winrt::hstring{ SubscribeIdKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ subscriber.first }));
+
+                (void)Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                    0,
+                    midi2::MidiGroup((uint8_t)0),
+                    ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
+                    MuidForReply(),
+                    subscriber.second.InitiatorId,
+                    NextRequestId(),
+                    header,
+                    nullptr,
+                    MaximumSystemExclusiveSizeFor(subscriber.second.InitiatorMuid)));
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
         }
     }
 
@@ -1331,6 +1713,19 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             if (data.empty())
             {
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    // The resource is gone, so its subscriptions are over.
+                    SubscriberList ended{};
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+                        ended = TakeSubscribersLocked(std::wstring{ resource }, std::wstring{ resourceId }, true);
+                    }
+
+                    SendSubscriptionEnd(ended);
+                }
+
                 return 0;
             }
 
@@ -1338,13 +1733,27 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             {
                 json::JsonObject header{};
 
-                header.SetNamedValue(
-                    winrt::hstring{ SubscribeIdKey },
-                    json::JsonValue::CreateStringValue(winrt::hstring{ target.first }));
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    // M2-103-UM puts command first in a subscription header.
+                    header.SetNamedValue(
+                        winrt::hstring{ CommandKey },
+                        json::JsonValue::CreateStringValue(winrt::hstring{ CommandFull }));
 
-                header.SetNamedValue(
-                    winrt::hstring{ CommandKey },
-                    json::JsonValue::CreateStringValue(winrt::hstring{ CommandFull }));
+                    header.SetNamedValue(
+                        winrt::hstring{ SubscribeIdKey },
+                        json::JsonValue::CreateStringValue(winrt::hstring{ target.first }));
+                }
+                else
+                {
+                    header.SetNamedValue(
+                        winrt::hstring{ SubscribeIdKey },
+                        json::JsonValue::CreateStringValue(winrt::hstring{ target.first }));
+
+                    header.SetNamedValue(
+                        winrt::hstring{ CommandKey },
+                        json::JsonValue::CreateStringValue(winrt::hstring{ CommandFull }));
+                }
 
                 if (Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
                     0,

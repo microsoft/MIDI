@@ -422,7 +422,15 @@ void MidiCapabilityInquiryMessageTests::TestBuilderRefusesTextThatCannotTravel()
         nullptr,
         L"Ressource indisponible\u00E9");
 
-    VERIFY_ARE_EQUAL(messages.Size(), (uint32_t)0);
+    if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        // M2-101-UM section 5.10.4 escapes it instead, so the reader gets the same text back.
+        VERIFY_ARE_EQUAL(DecodeOne(messages).StatusMessage(), winrt::hstring{ L"Ressource indisponible\u00E9" });
+    }
+    else
+    {
+        VERIFY_ARE_EQUAL(messages.Size(), (uint32_t)0);
+    }
 }
 
 void MidiCapabilityInquiryMessageTests::TestPropertyGetDataInquiryHeaderIsReadable()

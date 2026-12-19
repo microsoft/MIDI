@@ -8,12 +8,15 @@
 
 #include "pch.h"
 #include "MidiPropertyExchangeCodec.h"
+#include "MidiCiPropertyData.h"
 #include "CapabilityInquiry.MidiPropertyExchangeCodec.g.cpp"
 
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 {
     namespace
     {
+        namespace native = ::WindowsMidiServicesCapabilityInquiry;
+
         // Mcoded7 (M2-103-UM section 6.1.7) sends up to seven bytes behind one byte that holds their
         // high bits. The first byte of the group has its high bit in bit 6, the next in bit 5, and so on.
         constexpr size_t Mcoded7GroupByteCount{ 7 };
@@ -70,39 +73,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         {
             auto const source = ReadAllBytes(data);
 
-            // One prefix byte for each group of up to seven.
-            auto const groupCount = (source.size() + Mcoded7GroupByteCount - 1) / Mcoded7GroupByteCount;
+            size_t required{ 0 };
 
-            if (source.size() > MaximumViewByteCount - groupCount)
+            if (!native::Mcoded7EncodedByteCount(source.size(), required) ||
+                required > MaximumViewByteCount)
             {
                 return false;
             }
 
-            std::vector<uint8_t> output{};
-            output.reserve(source.size() + groupCount);
+            std::vector<uint8_t> output(required);
+            size_t written{ 0 };
 
-            for (size_t start = 0; start < source.size(); start += Mcoded7GroupByteCount)
+            if (!native::EncodeMcoded7(source.data(), source.size(), output.data(), output.size(), written))
             {
-                auto const count = (std::min)(Mcoded7GroupByteCount, source.size() - start);
-
-                uint8_t highBits{ 0 };
-
-                for (size_t i = 0; i < count; i++)
-                {
-                    if ((source[start + i] & 0x80) != 0)
-                    {
-                        highBits |= static_cast<uint8_t>(0x40 >> i);
-                    }
-                }
-
-                output.push_back(highBits);
-
-                for (size_t i = 0; i < count; i++)
-                {
-                    output.push_back(static_cast<uint8_t>(source[start + i] & 0x7F));
-                }
+                return false;
             }
 
+            output.resize(written);
             encoded = winrt::single_threaded_vector<uint8_t>(std::move(output)).GetView();
 
             return true;
@@ -131,51 +118,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         {
             auto const source = ReadAllBytes(encoded);
 
-            std::vector<uint8_t> output{};
-            output.reserve(source.size());
+            std::vector<uint8_t> output(source.size());
+            size_t written{ 0 };
 
-            size_t offset = 0;
-
-            while (offset < source.size())
+            if (!native::DecodeMcoded7(source.data(), source.size(), output.data(), output.size(), written))
             {
-                auto const highBits = source[offset++];
-
-                if ((highBits & 0x80) != 0)
-                {
-                    return false;
-                }
-
-                auto const count = (std::min)(Mcoded7GroupByteCount, source.size() - offset);
-
-                // A prefix byte must have at least one byte after it.
-                if (count == 0)
-                {
-                    return false;
-                }
-
-                // In a short final group, the bits for bytes that aren't there must be zero.
-                auto const unusedBits = static_cast<uint8_t>((1u << (Mcoded7GroupByteCount - count)) - 1);
-
-                if ((highBits & unusedBits) != 0)
-                {
-                    return false;
-                }
-
-                for (size_t i = 0; i < count; i++)
-                {
-                    auto const value = source[offset++];
-
-                    if ((value & 0x80) != 0)
-                    {
-                        return false;
-                    }
-
-                    auto const highBit = ((highBits & (0x40 >> i)) != 0) ? static_cast<uint8_t>(0x80) : static_cast<uint8_t>(0);
-
-                    output.push_back(static_cast<uint8_t>(value | highBit));
-                }
+                return false;
             }
 
+            output.resize(written);
             data = winrt::single_threaded_vector<uint8_t>(std::move(output)).GetView();
 
             return true;

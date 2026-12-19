@@ -14,6 +14,7 @@
 #include "MidiSystemExclusive7MessageBuilder.h"
 
 #include "MidiCiMessage.h"
+#include "MidiCiPropertyData.h"
 #include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include "CapabilityInquiry.MidiCapabilityInquiryMessageBuilder.g.cpp"
@@ -275,7 +276,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             _In_ uint8_t const statusCode,
             _In_ uint8_t const statusData,
             _In_ foundation::Collections::IIterable<uint8_t> const& statusDetails,
-            _In_ winrt::hstring const& statusMessage) noexcept
+            _In_ winrt::hstring const& statusMessage,
+            _In_ uint32_t const maximumSystemExclusiveSize = 0) noexcept
         {
             try
             {
@@ -292,24 +294,49 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     fields.Details[i] = details[i];
                 }
 
-                // Text goes on the wire as seven bit bytes. A character outside that range is
-                // refused rather than truncated, because a garbled explanation of a failure is
-                // worse than none.
                 std::vector<uint8_t> text{};
 
-                for (auto const character : std::wstring_view{ statusMessage })
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
                 {
-                    if (character > 0x7F)
+                    // Escaped as M2-101-UM section 5.10.4 describes, and cut short at a whole
+                    // character when it doesn't fit, either in the field or in what the receiver
+                    // can take.
+                    auto limit = static_cast<size_t>(0x3FFF);
+
+                    if (maximumSystemExclusiveSize != 0)
+                    {
+                        limit = native::AcknowledgmentMessageTextByteLimit(maximumSystemExclusiveSize);
+                    }
+
+                    std::vector<char> escaped(limit);
+
+                    auto const escapedCount = native::EscapeAcknowledgmentMessageText(
+                        reinterpret_cast<char16_t const*>(statusMessage.c_str()),
+                        statusMessage.size(),
+                        escaped.data(),
+                        escaped.size());
+
+                    text.assign(escaped.begin(), escaped.begin() + escapedCount);
+                }
+                else
+                {
+                    // Text goes on the wire as seven bit bytes. A character outside that range is
+                    // refused rather than truncated, because a garbled explanation of a failure is
+                    // worse than none.
+                    for (auto const character : std::wstring_view{ statusMessage })
+                    {
+                        if (character > 0x7F)
+                        {
+                            return EmptyMessageList();
+                        }
+
+                        text.push_back(static_cast<uint8_t>(character));
+                    }
+
+                    if (text.size() > 0x3FFF)
                     {
                         return EmptyMessageList();
                     }
-
-                    text.push_back(static_cast<uint8_t>(character));
-                }
-
-                if (text.size() > 0x3FFF)
-                {
-                    return EmptyMessageList();
                 }
 
                 std::vector<uint8_t> buffer(native::AcknowledgmentFixedByteCount + text.size());
@@ -568,6 +595,41 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         return BuildAcknowledgmentInternal(
             timestamp, group, native::MessageType::Nak, deviceId, sourceMuid, destinationMuid,
             originalMessageType, statusCode, statusData, statusDetails, statusMessage);
+    }
+
+    _Use_decl_annotations_
+    foundation::Collections::IVector<midi2::MidiMessage64>
+    MidiCapabilityInquiryMessageBuilder::InternalBuildAcknowledgmentForReceiver(
+        internal::MidiTimestamp const timestamp,
+        midi2::MidiGroup const& group,
+        bool const isNegative,
+        uint8_t const deviceId,
+        ci::MidiUniqueId const& sourceMuid,
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiCapabilityInquiryMessageType const originalMessageType,
+        uint8_t const statusCode,
+        uint8_t const statusData,
+        foundation::Collections::IIterable<uint8_t> const& statusDetails,
+        winrt::hstring const& statusMessage,
+        uint32_t const receiverMaximumSystemExclusiveSize) noexcept
+    {
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return EmptyMessageList();
+        }
+
+        auto maximumSize = receiverMaximumSystemExclusiveSize;
+
+        // A receiver that declared nothing still has to take the minimum MIDI-CI requires.
+        if (maximumSize == 0)
+        {
+            maximumSize = MinimumReceivableSystemExclusiveSize();
+        }
+
+        return BuildAcknowledgmentInternal(
+            timestamp, group, isNegative ? native::MessageType::Nak : native::MessageType::Ack,
+            deviceId, sourceMuid, destinationMuid,
+            originalMessageType, statusCode, statusData, statusDetails, statusMessage, maximumSize);
     }
 
     _Use_decl_annotations_

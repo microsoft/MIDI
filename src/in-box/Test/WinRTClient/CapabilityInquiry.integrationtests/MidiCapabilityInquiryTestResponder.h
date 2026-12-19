@@ -43,6 +43,10 @@ public:
     void SetResource(std::string const& resource, std::string const& body);
     void SetResourceStatus(int32_t value) { m_resourceStatus = value; }
 
+    // Replaces the whole reply header to a Get with this JSON text, for a test that needs a header
+    // the responder wouldn't write itself: no status, an encoding, a media type or a cache time.
+    void SetReplyHeader(std::string const& headerJson);
+
     // Answer every property request with a negative acknowledgment instead of a reply.
     void AnswerWithNak(bool value) { m_answerWithNak = value; }
 
@@ -87,6 +91,9 @@ public:
 
     uint32_t RequestCount() const { return m_requestCount; }
 
+    // The header text of every subscription message that arrived, exactly as it was sent.
+    std::vector<std::wstring> SubscriptionHeaderTexts() const;
+
     // Every message type this responder was handed, in arrival order, so a test can assert what
     // the session sent and in what order.
     std::vector<winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessageType>
@@ -121,6 +128,11 @@ private:
     winrt::Windows::Devices::Midi2::MidiEndpointConnection m_connection{ nullptr };
     winrt::event_token m_token{};
 
+    // Revoking the handler doesn't wait for a callback that's already running, so Stop waits for
+    // these to finish before the responder can be destroyed.
+    std::atomic<bool> m_stopped{ false };
+    std::atomic<uint32_t> m_callbacksInFlight{ 0 };
+
     winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiUniqueId m_muid{ nullptr };
 
     std::atomic<bool> m_answerDiscovery{ true };
@@ -138,6 +150,8 @@ private:
 
     std::map<std::string, std::string> m_resources{};
     std::vector<std::string> m_pagedEntries{};
+    std::string m_replyHeader{};
+    std::vector<std::wstring> m_subscriptionHeaderTexts{};
 
     std::atomic<bool> m_acceptSubscriptions{ true };
 

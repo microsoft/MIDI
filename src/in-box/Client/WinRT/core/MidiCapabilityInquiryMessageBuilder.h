@@ -82,6 +82,22 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             _In_ foundation::Collections::IIterable<uint8_t> const& statusDetails,
             _In_ winrt::hstring const& statusMessage) noexcept;
 
+        // For an ACK or NAK the SDK sends itself. The escaped text is cut short at a whole
+        // character so that the whole message fits in what the receiver declared it can take.
+        static foundation::Collections::IVector<midi2::MidiMessage64> InternalBuildAcknowledgmentForReceiver(
+            _In_ internal::MidiTimestamp const timestamp,
+            _In_ midi2::MidiGroup const& group,
+            _In_ bool const isNegative,
+            _In_ uint8_t const deviceId,
+            _In_ ci::MidiUniqueId const& sourceMuid,
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiCapabilityInquiryMessageType const originalMessageType,
+            _In_ uint8_t const statusCode,
+            _In_ uint8_t const statusData,
+            _In_ foundation::Collections::IIterable<uint8_t> const& statusDetails,
+            _In_ winrt::hstring const& statusMessage,
+            _In_ uint32_t const receiverMaximumSystemExclusiveSize) noexcept;
+
         static foundation::Collections::IVector<midi2::MidiMessage64> BuildPropertyExchangeCapabilitiesInquiry(
             _In_ internal::MidiTimestamp const timestamp,
             _In_ midi2::MidiGroup const& group,

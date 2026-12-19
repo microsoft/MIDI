@@ -43,13 +43,13 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // The property data, reassembled.
         Windows.Foundation.Collections.IVector<UInt8> Body{ get; };
 
-        // The same data as text. Every resource defined by the MIDI Association is JSON text, and
-        // this is empty when the reply header declares an encoding this does not decode.
+        // The same data as text, after any Mcoded7 encoding is decoded. Empty when the media type
+        // isn't text or JSON, or the reply header declares an encoding this does not decode.
         String BodyAsText{ get; };
 
-        // The same data parsed. Null when the body is not JSON, which includes the case where it
-        // arrived encoded. A list resource parses as an array and everything else as an object, so
-        // this is the common interface rather than either one.
+        // The same data parsed, after any Mcoded7 encoding is decoded. Null when the media type
+        // isn't JSON, the encoding isn't one this decodes, or the text isn't valid JSON. A list
+        // resource parses as an array and a scalar as a value, so this is the common interface.
         Windows.Data.Json.IJsonValue BodyAsJson{ get; };
 
         // Set when the device answered with a negative acknowledgment rather than a reply. The

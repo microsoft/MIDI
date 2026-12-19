@@ -29,6 +29,8 @@ public:
     TEST_METHOD(TestSilenceIsReportedAsNoResponse);
     TEST_METHOD(TestNegativeAcknowledgmentIsReported);
     TEST_METHOD(TestDecliningStatusIsReported);
+    TEST_METHOD(TestReplyStatusClassesAreReported);
+    TEST_METHOD(TestMcoded7ReplyIsDecoded);
     TEST_METHOD(TestNamedResourcesAreParsed);
     TEST_METHOD(TestProgramListPagesUntilItIsComplete);
     TEST_METHOD(TestSharedQueriesRespectSessionTimeout);
@@ -40,6 +42,7 @@ public:
     TEST_METHOD(TestSubscriptionRefusalIsReported);
     TEST_METHOD(TestUnsubscribeStopsUpdates);
     TEST_METHOD(TestResponderCanEndASubscription);
+    TEST_METHOD(TestSubscriptionHeadersPutCommandFirst);
 
     TEST_METHOD(TestVersion11ResponderIsFoundAndUsable);
     TEST_METHOD(TestInvalidateMuidForgetsTheResponder);
@@ -48,6 +51,9 @@ public:
     TEST_METHOD(TestVirtualDeviceSaysNothingUntilEnabled);
     TEST_METHOD(TestVirtualDeviceAnswersProfilesAndUnknownResources);
     TEST_METHOD(TestVirtualDeviceAnswersEndpointInquiry);
+    TEST_METHOD(TestVirtualDeviceSendsSevenBitJson);
+    TEST_METHOD(TestVirtualDeviceResourceListFollowsTheSpec);
+    TEST_METHOD(TestVirtualDeviceEndsSubscriptionsWhenDataGoes);
 
 private:
 

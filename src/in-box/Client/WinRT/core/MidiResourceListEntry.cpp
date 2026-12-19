@@ -11,6 +11,8 @@
 #include "CapabilityInquiry.MidiResourceListEntry.g.cpp"
 
 #include "MidiCiProgramList.h"
+#include "MidiCiPropertyData.h"
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 namespace native = ::WindowsMidiServicesCapabilityInquiry;
 
@@ -28,6 +30,19 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             {
                 LOG_CAUGHT_EXCEPTION();
                 return native::ResourceListDefaults{};
+            }
+        }
+
+        native::ResourceMediaDefaults MediaDefaultsFor(_In_ winrt::hstring const& resource) noexcept
+        {
+            try
+            {
+                return native::ResourceMediaDefaultsFor(winrt::to_string(resource).c_str());
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return native::ResourceMediaDefaults{};
             }
         }
 
@@ -103,6 +118,49 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
         }
 
+        // True when the list holds exactly the one value a reader assumes when the property is
+        // left out, so writing it would only restate the default.
+        bool IsOnlyDefault(
+            _In_ foundation::Collections::IVector<winrt::hstring> const& values,
+            _In_z_ char const* defaultValue) noexcept
+        {
+            try
+            {
+                return values.Size() == 1 && values.GetAt(0) == winrt::to_hstring(defaultValue);
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return false;
+            }
+        }
+
+        // A property that is present is read as it is, even when it isn't a list of strings. Only a
+        // property that is absent takes the default.
+        void ReadStringArrayOrDefault(
+            _In_ json::JsonObject const& jsonObject,
+            _In_ std::wstring_view const& field,
+            _In_z_ char const* defaultValue,
+            _In_ foundation::Collections::IVector<winrt::hstring> const& destination) noexcept
+        {
+            try
+            {
+                destination.Clear();
+
+                if (!jsonObject.HasKey(winrt::hstring{ field }))
+                {
+                    destination.Append(winrt::to_hstring(defaultValue));
+                    return;
+                }
+
+                ReadStringArray(jsonObject, field, destination);
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+
         void WriteStringArrayIfAny(
             _In_ json::JsonObject const& jsonObject,
             _In_ std::wstring_view const& field,
@@ -137,6 +195,21 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         m_canSet = CanSetFrom(defaults.CanSet);
         m_canPaginate = defaults.CanPaginate;
         m_requireResourceId = defaults.RequireResourceId;
+
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                auto const mediaDefaults = MediaDefaultsFor(resource);
+
+                m_mediaTypes.Append(winrt::to_hstring(mediaDefaults.MediaType));
+                m_encodings.Append(winrt::to_hstring(mediaDefaults.Encoding));
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
     }
 
     json::JsonObject MidiResourceListEntry::GetJson() noexcept
@@ -183,8 +256,25 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     json::JsonValue::CreateBooleanValue(m_requireResourceId));
             }
 
-            WriteStringArrayIfAny(jsonObject, FieldMediaTypes, m_mediaTypes);
-            WriteStringArrayIfAny(jsonObject, FieldEncodings, m_encodings);
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                auto const mediaDefaults = MediaDefaultsFor(m_resource);
+
+                if (!IsOnlyDefault(m_mediaTypes, mediaDefaults.MediaType))
+                {
+                    WriteStringArrayIfAny(jsonObject, FieldMediaTypes, m_mediaTypes);
+                }
+
+                if (!IsOnlyDefault(m_encodings, mediaDefaults.Encoding))
+                {
+                    WriteStringArrayIfAny(jsonObject, FieldEncodings, m_encodings);
+                }
+            }
+            else
+            {
+                WriteStringArrayIfAny(jsonObject, FieldMediaTypes, m_mediaTypes);
+                WriteStringArrayIfAny(jsonObject, FieldEncodings, m_encodings);
+            }
 
             if (m_schema != nullptr)
             {
@@ -238,8 +328,18 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 entry->CanSet(jsonObject.Lookup(canSetName).GetString());
             }
 
-            ReadStringArray(jsonObject, FieldMediaTypes, entry->MediaTypes());
-            ReadStringArray(jsonObject, FieldEncodings, entry->Encodings());
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                auto const mediaDefaults = MediaDefaultsFor(entry->Resource());
+
+                ReadStringArrayOrDefault(jsonObject, FieldMediaTypes, mediaDefaults.MediaType, entry->MediaTypes());
+                ReadStringArrayOrDefault(jsonObject, FieldEncodings, mediaDefaults.Encoding, entry->Encodings());
+            }
+            else
+            {
+                ReadStringArray(jsonObject, FieldMediaTypes, entry->MediaTypes());
+                ReadStringArray(jsonObject, FieldEncodings, entry->Encodings());
+            }
 
             winrt::hstring const schemaName{ FieldSchema };
 

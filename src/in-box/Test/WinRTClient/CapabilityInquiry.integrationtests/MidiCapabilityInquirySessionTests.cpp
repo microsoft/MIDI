@@ -10,6 +10,7 @@
 #include "stdafx.h"
 #include "MidiCiDrumNoteMapQuery.h"
 #include "MidiCiProgramListQuery.h"
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include <future>
 
@@ -1023,6 +1024,205 @@ void MidiCapabilityInquirySessionTests::TestUnsolicitedProfileReportRaisesAnEven
     VERIFY_IS_NOT_NULL(reportedProfile);
     VERIFY_IS_TRUE(reportedProfile.IsSameProfileAs(profileId));
     VERIFY_ARE_EQUAL(reportedChannels, (uint16_t)4);
+
+    session.Close();
+    responder.Stop();
+}
+
+namespace
+{
+    // Every test of behavior that the servicing gate covers starts with this.
+    bool GapClosureIsEnabled()
+    {
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+            return false;
+        }
+
+        return true;
+    }
+
+    MidiPropertyExchangeResponse GetWithReplyHeader(
+        MidiCapabilityInquirySession const& session,
+        MidiCapabilityInquiryTestResponder& responder,
+        MidiUniqueId const& muid,
+        std::string const& replyHeader)
+    {
+        responder.SetReplyHeader(replyHeader);
+
+        json::JsonObject header{};
+        header.SetNamedValue(L"resource", json::JsonValue::CreateStringValue(L"X-Patch"));
+
+        auto const response = session.GetPropertyDataAsync(muid, header).get();
+        VERIFY_IS_NOT_NULL(response);
+
+        return response;
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestReplyStatusClassesAreReported()
+{
+    if (!GapClosureIsEnabled()) return;
+
+    auto const pair = CreateLoopbackPair(L"TAEF CI Status Classes");
+
+    MidiCapabilityInquiryTestResponder responder{};
+    responder.SetResource("X-Patch", "{\"a\":1}");
+    responder.Start(pair->Device, 0x0123456);
+
+    pair->Initiator.Open();
+    pair->Device.Open();
+
+    auto session = MidiCapabilityInquirySession::Create(pair->Initiator);
+    session.ResponseTimeoutMilliseconds(2000);
+    auto const found = DiscoverOne(session, responder);
+
+    // M2-103-UM Table 15: 201 accepts the request, so it's a success too.
+    auto const accepted = GetWithReplyHeader(session, responder, found.Muid(), "{\"status\":201}");
+    VERIFY_ARE_EQUAL((int)accepted.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(accepted.ResourceStatus(), 201);
+
+    // 341 is defined but isn't success, and the device's own message comes with it.
+    auto const retry = GetWithReplyHeader(session, responder, found.Muid(), "{\"status\":341,\"message\":\"Try again\"}");
+    VERIFY_ARE_EQUAL((int)retry.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_ARE_EQUAL(retry.ResourceStatus(), 341);
+    VERIFY_ARE_EQUAL(retry.NakStatusMessage(), winrt::hstring{ L"Try again" });
+
+    // A 200-range code the spec doesn't define isn't treated as success.
+    auto const undefined = GetWithReplyHeader(session, responder, found.Muid(), "{\"status\":202}");
+    VERIFY_ARE_EQUAL((int)undefined.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_ARE_EQUAL(undefined.ResourceStatus(), 202);
+
+    // A reply has to say how the request went. Without a status it isn't a valid reply.
+    for (auto const& header : { std::string{ "{}" }, std::string{ "{\"status\":\"200\"}" }, std::string{ "{\"status\":200.5}" } })
+    {
+        auto const invalid = GetWithReplyHeader(session, responder, found.Muid(), header);
+        VERIFY_ARE_EQUAL((int)invalid.Status(), (int)MidiCapabilityInquiryStatus::InvalidResponse);
+    }
+
+    session.Close();
+    responder.Stop();
+}
+
+void MidiCapabilityInquirySessionTests::TestMcoded7ReplyIsDecoded()
+{
+    if (!GapClosureIsEnabled()) return;
+
+    auto const pair = CreateLoopbackPair(L"TAEF CI Mcoded7 Reply");
+
+    // UTF-8 JSON, which only an eight bit encoding can carry as it is.
+    std::string const json{ "{\"name\":\"Caf\xC3\xA9\"}" };
+
+    auto data = winrt::single_threaded_vector<uint8_t>();
+
+    for (auto const character : json)
+    {
+        data.Append(static_cast<uint8_t>(character));
+    }
+
+    winrt::Windows::Foundation::Collections::IVectorView<uint8_t> encoded{ nullptr };
+    VERIFY_IS_TRUE(MidiPropertyExchangeCodec::TryEncodeMcoded7(data, encoded));
+
+    std::string encodedText{};
+
+    for (auto const value : encoded)
+    {
+        encodedText.push_back(static_cast<char>(value));
+    }
+
+    MidiCapabilityInquiryTestResponder responder{};
+    responder.SetResource("X-Patch", encodedText);
+    responder.Start(pair->Device, 0x0123456);
+
+    pair->Initiator.Open();
+    pair->Device.Open();
+
+    auto session = MidiCapabilityInquirySession::Create(pair->Initiator);
+    session.ResponseTimeoutMilliseconds(2000);
+    auto const found = DiscoverOne(session, responder);
+
+    auto const response = GetWithReplyHeader(session, responder, found.Muid(),
+        "{\"status\":200,\"mutualEncoding\":\"Mcoded7\",\"cacheTime\":30}");
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    // The raw bytes are what arrived. The text and JSON are decoded once, after reassembly.
+    VERIFY_ARE_EQUAL(response.Body().Size(), encoded.Size());
+    VERIFY_ARE_EQUAL(response.BodyAsText(), winrt::hstring{ L"{\"name\":\"Caf\u00E9\"}" });
+    VERIFY_IS_NOT_NULL(response.BodyAsJson());
+    VERIFY_ARE_EQUAL(response.BodyAsJson().GetObject().GetNamedString(L"name"), winrt::hstring{ L"Caf\u00E9" });
+
+    VERIFY_ARE_EQUAL(response.MediaType(), winrt::hstring{ L"application/json" });
+    VERIFY_IS_NOT_NULL(response.CacheTime());
+    VERIFY_ARE_EQUAL(response.CacheTime().Value(), (uint64_t)30);
+
+    // An encoding this doesn't decode leaves only the bytes.
+    auto const compressed = GetWithReplyHeader(session, responder, found.Muid(),
+        "{\"status\":200,\"mutualEncoding\":\"zlib+Mcoded7\"}");
+
+    VERIFY_ARE_EQUAL((int)compressed.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(compressed.Body().Size(), encoded.Size());
+    VERIFY_IS_TRUE(compressed.BodyAsText().empty());
+    VERIFY_IS_NULL(compressed.BodyAsJson());
+    VERIFY_IS_NULL(compressed.CacheTime());
+
+    // So does a media type that isn't text.
+    responder.SetResource("X-Patch", "{\"a\":1}");
+
+    auto const binary = GetWithReplyHeader(session, responder, found.Muid(),
+        "{\"status\":200,\"mediaType\":\"application/octet-stream\"}");
+
+    VERIFY_ARE_EQUAL(binary.MediaType(), winrt::hstring{ L"application/octet-stream" });
+    VERIFY_ARE_EQUAL(binary.Body().Size(), (uint32_t)7);
+    VERIFY_IS_TRUE(binary.BodyAsText().empty());
+    VERIFY_IS_NULL(binary.BodyAsJson());
+
+    // A plain reply gets the default media type.
+    auto const plain = GetWithReplyHeader(session, responder, found.Muid(), "{\"status\":200}");
+
+    VERIFY_ARE_EQUAL(plain.MediaType(), winrt::hstring{ L"application/json" });
+    VERIFY_ARE_EQUAL(plain.BodyAsText(), winrt::hstring{ L"{\"a\":1}" });
+    VERIFY_IS_NOT_NULL(plain.BodyAsJson());
+
+    session.Close();
+    responder.Stop();
+}
+
+void MidiCapabilityInquirySessionTests::TestSubscriptionHeadersPutCommandFirst()
+{
+    if (!GapClosureIsEnabled()) return;
+
+    auto const pair = CreateLoopbackPair(L"TAEF CI Subscribe Header Order");
+
+    MidiCapabilityInquiryTestResponder responder{};
+    responder.SetResource("ChannelList", "[]");
+    responder.Start(pair->Device, 0x0123456);
+
+    pair->Initiator.Open();
+    pair->Device.Open();
+
+    auto session = MidiCapabilityInquirySession::Create(pair->Initiator);
+    auto const found = DiscoverOne(session, responder);
+
+    auto const subscription = session.SubscribeAsync(found.Muid(), L"ChannelList", L"").get();
+    VERIFY_IS_TRUE(subscription.IsActive());
+
+    VERIFY_IS_TRUE(session.UnsubscribeAsync(subscription).get());
+
+    auto const texts = responder.SubscriptionHeaderTexts();
+
+    VERIFY_ARE_EQUAL(texts.size(), (size_t)2);
+
+    // M2-103-UM section 7.1.1: command is the first property in a subscription header.
+    for (auto const& text : texts)
+    {
+        LOG_OUTPUT(L"%s", text.c_str());
+        VERIFY_IS_TRUE(text.rfind(L"{\"command\":", 0) == 0);
+    }
+
+    VERIFY_IS_TRUE(texts[0].find(L"\"start\"") != std::wstring::npos);
+    VERIFY_IS_TRUE(texts[1].find(L"\"end\"") != std::wstring::npos);
 
     session.Close();
     responder.Stop();

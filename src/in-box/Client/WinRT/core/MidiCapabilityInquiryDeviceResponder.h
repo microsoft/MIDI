@@ -175,6 +175,21 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         };
 
         std::map<std::wstring, DeviceSubscription> m_subscribers{};
+
+        using SubscriberList = std::vector<std::pair<std::wstring, DeviceSubscription>>;
+
+        // Removes the subscribers to a resource. With matchResourceId false, every resource id
+        // of that resource matches. The caller must hold m_lock.
+        SubscriberList TakeSubscribersLocked(
+            _In_ std::wstring const& resource,
+            _In_ std::wstring const& resourceId,
+            _In_ bool const matchResourceId);
+
+        // Tells each subscriber its subscription has ended. Must be called without m_lock held.
+        void SendSubscriptionEnd(_In_ SubscriberList const& ended) noexcept;
+
+        // True when this responder has property exchange data to serve. The caller must hold m_lock.
+        bool HasPropertyExchangeLocked() const noexcept;
         uint32_t m_nextSubscribeId{ 1 };
         std::atomic<uint8_t> m_nextRequestId{ 1 };
 

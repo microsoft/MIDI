@@ -30,6 +30,7 @@
 #include "MidiMessageReportResponse.h"
 
 #include "MidiCiMessage.h"
+#include "MidiCiPropertyData.h"
 
 #include "WindowsMidiServicesAppSdkComExtensions.h"
 #include "Feature_Servicing_MIDI2CapabilityInquiryWholeMessageSend.h"
@@ -52,6 +53,12 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         constexpr std::wstring_view TotalCountKey{ L"totalCount" };
         constexpr std::wstring_view MutualEncodingKey{ L"mutualEncoding" };
         constexpr std::wstring_view MessageKey{ L"message" };
+        constexpr std::wstring_view MediaTypeKey{ L"mediaType" };
+        constexpr std::wstring_view CacheTimeKey{ L"cacheTime" };
+
+        constexpr std::wstring_view EncodingAscii{ L"ASCII" };
+        constexpr std::wstring_view EncodingMcoded7{ L"Mcoded7" };
+        constexpr std::wstring_view MediaTypeJson{ L"application/json" };
 
         constexpr std::wstring_view CommandKey{ L"command" };
         constexpr std::wstring_view SubscribeIdKey{ L"subscribeId" };
@@ -208,6 +215,104 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 LOG_CAUGHT_EXCEPTION();
                 return defaultValue;
             }
+        }
+
+        // True only for a JSON number with no fraction that fits in the range given. Anything
+        // else, including a number sent as a string, is treated as absent.
+        bool TryGetNamedInteger(
+            _In_ json::JsonObject const& object,
+            _In_ std::wstring_view const key,
+            _In_ double const minimum,
+            _In_ double const maximum,
+            _Out_ int64_t& value) noexcept
+        {
+            value = 0;
+
+            try
+            {
+                if (object == nullptr)
+                {
+                    return false;
+                }
+
+                winrt::hstring const name{ key };
+
+                if (!object.HasKey(name))
+                {
+                    return false;
+                }
+
+                auto const named = object.Lookup(name);
+
+                if (named == nullptr || named.ValueType() != json::JsonValueType::Number)
+                {
+                    return false;
+                }
+
+                auto const number = named.GetNumber();
+
+                if (!std::isfinite(number) || number < minimum || number > maximum || std::floor(number) != number)
+                {
+                    return false;
+                }
+
+                value = static_cast<int64_t>(number);
+                return true;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return false;
+            }
+        }
+
+        bool IsPropertyExchangeReply(_In_ ci::MidiCapabilityInquiryMessageType const messageType) noexcept
+        {
+            return messageType == ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply ||
+                messageType == ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiryReply ||
+                messageType == ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply;
+        }
+
+        // Turns the Property Data into the bytes the media type describes. False when the encoding
+        // isn't one this SDK decodes, or the data isn't valid for it.
+        bool TryDecodePropertyData(
+            _In_ std::wstring_view const encoding,
+            _In_ std::vector<uint8_t> const& body,
+            _Out_ std::vector<uint8_t>& decoded)
+        {
+            decoded.clear();
+
+            if (encoding.empty() || encoding == EncodingAscii)
+            {
+                decoded = body;
+                return true;
+            }
+
+            if (encoding == EncodingMcoded7)
+            {
+                decoded.resize(body.size());
+
+                size_t decodedByteCount{ 0 };
+
+                if (!native::DecodeMcoded7(body.data(), body.size(), decoded.data(), decoded.size(), decodedByteCount))
+                {
+                    decoded.clear();
+                    return false;
+                }
+
+                decoded.resize(decodedByteCount);
+                return true;
+            }
+
+            return false;
+        }
+
+        bool IsTextMediaType(_In_ std::wstring_view const mediaType) noexcept
+        {
+            constexpr std::wstring_view textPrefix{ L"text/" };
+
+            return mediaType == MediaTypeJson ||
+                (mediaType.size() >= textPrefix.size() && mediaType.substr(0, textPrefix.size()) == textPrefix);
         }
 
         winrt::hstring SafeGetNamedString(
@@ -1705,56 +1810,149 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             response->InternalSetHeaderText(message.HeaderText());
             response->InternalSetChunkCount(request.ChunkCount == 0 ? request.ChunksReceived : request.ChunkCount);
 
-            auto const resourceStatus = static_cast<int32_t>(
-                SafeGetNamedNumber(header, StatusKey, ResourceStatusOk));
-
-            response->InternalSetResourceStatus(resourceStatus);
-
-            auto body = winrt::single_threaded_vector<uint8_t>();
-
-            for (auto const value : request.Body)
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                body.Append(value);
-            }
+                // A reply must say how the request went. A subscription update carries no status
+                // and is taken as delivered.
+                int64_t resourceStatus{ ResourceStatusOk };
+                bool const hasStatus = TryGetNamedInteger(header, StatusKey,
+                    static_cast<double>(INT32_MIN), static_cast<double>(INT32_MAX), resourceStatus);
+                bool const isReply = IsPropertyExchangeReply(message.MessageType());
 
-            response->InternalSetBody(body);
+                if (!hasStatus)
+                {
+                    resourceStatus = isReply ? 0 : ResourceStatusOk;
+                }
 
-            // A device may say it encoded the data. Nothing here decodes those, so the text and
-            // the parsed forms are left empty rather than filled with something wrong.
-            auto const encoding = SafeGetNamedString(header, MutualEncodingKey);
-            auto const isPlainText = encoding.empty() || encoding == L"ASCII";
+                response->InternalSetResourceStatus(static_cast<int32_t>(resourceStatus));
 
-            if (isPlainText && !request.Body.empty())
-            {
-                std::wstring text{};
-                text.reserve(request.Body.size());
+                auto body = winrt::single_threaded_vector<uint8_t>();
 
                 for (auto const value : request.Body)
                 {
-                    text.push_back(static_cast<wchar_t>(value));
+                    body.Append(value);
                 }
 
-                winrt::hstring const bodyText{ text };
+                response->InternalSetBody(body);
 
-                response->InternalSetBodyAsText(bodyText);
+                auto resource = SafeGetNamedString(header, ResourceKey);
 
-                json::JsonValue parsed{ nullptr };
-
-                if (json::JsonValue::TryParse(bodyText, parsed))
+                if (resource.empty())
                 {
-                    response->InternalSetBodyAsJson(parsed);
+                    resource = request.Resource;
                 }
-            }
 
-            if (resourceStatus == ResourceStatusOk)
-            {
-                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+                auto const mediaDefaults = native::ResourceMediaDefaultsFor(winrt::to_string(resource).c_str());
+
+                auto mediaType = SafeGetNamedString(header, MediaTypeKey);
+
+                if (mediaType.empty())
+                {
+                    mediaType = winrt::to_hstring(mediaDefaults.MediaType);
+                }
+
+                response->InternalSetMediaType(mediaType);
+
+                int64_t cacheTime{ 0 };
+
+                if (TryGetNamedInteger(header, CacheTimeKey, 0.0, 9007199254740991.0, cacheTime))
+                {
+                    response->InternalSetCacheTime(static_cast<uint64_t>(cacheTime));
+                }
+
+                // Text and JSON come only from data this SDK can decode, in a media type that is
+                // text. Anything else keeps only the raw bytes.
+                auto const encoding = SafeGetNamedString(header, MutualEncodingKey);
+                std::vector<uint8_t> decoded{};
+
+                if (!request.Body.empty() &&
+                    IsTextMediaType(mediaType) &&
+                    TryDecodePropertyData(encoding, request.Body, decoded))
+                {
+                    winrt::hstring const bodyText = winrt::to_hstring(std::string_view{
+                        reinterpret_cast<char const*>(decoded.data()), decoded.size() });
+
+                    response->InternalSetBodyAsText(bodyText);
+
+                    if (mediaType == MediaTypeJson)
+                    {
+                        json::JsonValue parsed{ nullptr };
+
+                        if (json::JsonValue::TryParse(bodyText, parsed))
+                        {
+                            response->InternalSetBodyAsJson(parsed);
+                        }
+                    }
+                }
+
+                if (isReply && !hasStatus)
+                {
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::InvalidResponse);
+                }
+                else if (native::IsSuccessfulPropertyExchangeReplyStatus(resourceStatus))
+                {
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+                }
+                else
+                {
+                    // The device answered and declined. Its own message, when it sent one, says why.
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+                    response->InternalSetNakStatusMessage(SafeGetNamedString(header, MessageKey));
+                }
             }
             else
             {
-                // The device answered and declined. Its own message, when it sent one, says why.
-                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
-                response->InternalSetNakStatusMessage(SafeGetNamedString(header, MessageKey));
+                auto const resourceStatus = static_cast<int32_t>(
+                    SafeGetNamedNumber(header, StatusKey, ResourceStatusOk));
+
+                response->InternalSetResourceStatus(resourceStatus);
+
+                auto body = winrt::single_threaded_vector<uint8_t>();
+
+                for (auto const value : request.Body)
+                {
+                    body.Append(value);
+                }
+
+                response->InternalSetBody(body);
+
+                // A device may say it encoded the data. Nothing here decodes those, so the text and
+                // the parsed forms are left empty rather than filled with something wrong.
+                auto const encoding = SafeGetNamedString(header, MutualEncodingKey);
+                auto const isPlainText = encoding.empty() || encoding == L"ASCII";
+
+                if (isPlainText && !request.Body.empty())
+                {
+                    std::wstring text{};
+                    text.reserve(request.Body.size());
+
+                    for (auto const value : request.Body)
+                    {
+                        text.push_back(static_cast<wchar_t>(value));
+                    }
+
+                    winrt::hstring const bodyText{ text };
+
+                    response->InternalSetBodyAsText(bodyText);
+
+                    json::JsonValue parsed{ nullptr };
+
+                    if (json::JsonValue::TryParse(bodyText, parsed))
+                    {
+                        response->InternalSetBodyAsJson(parsed);
+                    }
+                }
+
+                if (resourceStatus == ResourceStatusOk)
+                {
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+                }
+                else
+                {
+                    // The device answered and declined. Its own message, when it sent one, says why.
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+                    response->InternalSetNakStatusMessage(SafeGetNamedString(header, MessageKey));
+                }
             }
         }
         catch (...)
@@ -1805,6 +2003,11 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             request.DestinationMuid = destinationValue;
             request.RequestId = requestId;
+
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                request.Resource = SafeGetNamedString(header, ResourceKey);
+            }
 
             uint64_t key{};
 
@@ -1946,6 +2149,11 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             request.DestinationMuid = destinationValue;
             request.RequestId = requestId;
 
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                request.Resource = SafeGetNamedString(header, ResourceKey);
+            }
+
             uint64_t key{};
 
             {
@@ -2082,16 +2290,33 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             json::JsonObject header;
 
-            header.SetNamedValue(winrt::hstring{ ResourceKey }, json::JsonValue::CreateStringValue(resource));
-
-            if (!resourceId.empty())
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                header.SetNamedValue(winrt::hstring{ ResourceIdKey }, json::JsonValue::CreateStringValue(resourceId));
-            }
+                // M2-103-UM puts command first in a subscription header.
+                header.SetNamedValue(
+                    winrt::hstring{ CommandKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ CommandStart }));
 
-            header.SetNamedValue(
-                winrt::hstring{ CommandKey },
-                json::JsonValue::CreateStringValue(winrt::hstring{ CommandStart }));
+                header.SetNamedValue(winrt::hstring{ ResourceKey }, json::JsonValue::CreateStringValue(resource));
+
+                if (!resourceId.empty())
+                {
+                    header.SetNamedValue(winrt::hstring{ ResourceIdKey }, json::JsonValue::CreateStringValue(resourceId));
+                }
+            }
+            else
+            {
+                header.SetNamedValue(winrt::hstring{ ResourceKey }, json::JsonValue::CreateStringValue(resource));
+
+                if (!resourceId.empty())
+                {
+                    header.SetNamedValue(winrt::hstring{ ResourceIdKey }, json::JsonValue::CreateStringValue(resourceId));
+                }
+
+                header.SetNamedValue(
+                    winrt::hstring{ CommandKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ CommandStart }));
+            }
 
             auto const response = SendSubscriptionCommand(destinationMuid, header);
 
@@ -2209,13 +2434,26 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             json::JsonObject header;
 
-            header.SetNamedValue(
-                winrt::hstring{ SubscribeIdKey },
-                json::JsonValue::CreateStringValue(subscription.SubscribeId()));
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                header.SetNamedValue(
+                    winrt::hstring{ CommandKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ CommandEnd }));
 
-            header.SetNamedValue(
-                winrt::hstring{ CommandKey },
-                json::JsonValue::CreateStringValue(winrt::hstring{ CommandEnd }));
+                header.SetNamedValue(
+                    winrt::hstring{ SubscribeIdKey },
+                    json::JsonValue::CreateStringValue(subscription.SubscribeId()));
+            }
+            else
+            {
+                header.SetNamedValue(
+                    winrt::hstring{ SubscribeIdKey },
+                    json::JsonValue::CreateStringValue(subscription.SubscribeId()));
+
+                header.SetNamedValue(
+                    winrt::hstring{ CommandKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ CommandEnd }));
+            }
 
             auto const response = SendSubscriptionCommand(subscription.ResponderMuid(), header);
 
@@ -2294,13 +2532,26 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                 json::JsonObject header;
 
-                header.SetNamedValue(
-                    winrt::hstring{ SubscribeIdKey },
-                    json::JsonValue::CreateStringValue(subscription.SubscribeId()));
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    header.SetNamedValue(
+                        winrt::hstring{ CommandKey },
+                        json::JsonValue::CreateStringValue(winrt::hstring{ CommandEnd }));
 
-                header.SetNamedValue(
-                    winrt::hstring{ CommandKey },
-                    json::JsonValue::CreateStringValue(winrt::hstring{ CommandEnd }));
+                    header.SetNamedValue(
+                        winrt::hstring{ SubscribeIdKey },
+                        json::JsonValue::CreateStringValue(subscription.SubscribeId()));
+                }
+                else
+                {
+                    header.SetNamedValue(
+                        winrt::hstring{ SubscribeIdKey },
+                        json::JsonValue::CreateStringValue(subscription.SubscribeId()));
+
+                    header.SetNamedValue(
+                        winrt::hstring{ CommandKey },
+                        json::JsonValue::CreateStringValue(winrt::hstring{ CommandEnd }));
+                }
 
                 // Sent without waiting for the reply. This runs from Close, and waiting out a
                 // timeout per subscription would stall whatever is shutting the session down.
