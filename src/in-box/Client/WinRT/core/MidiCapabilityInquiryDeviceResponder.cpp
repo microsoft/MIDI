@@ -512,6 +512,14 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             // Replies and updates still going out stop at their next chunk.
             m_outgoingStops.StopAll();
+
+            // Held subscription messages don't go out on another connection.
+            ClearHeldSubscriptionMessagesLocked();
+
+            if (m_heldMessageSenderWake)
+            {
+                m_heldMessageSenderWake.SetEvent();
+            }
         }
         else
         {
@@ -858,6 +866,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             entry = entry->second.Local == localMuid
                 ? m_pendingReports.erase(entry)
                 : std::next(entry);
+        }
+
+        // And subscription messages held to go out under it.
+        for (auto& entry : m_outstandingUpdates)
+        {
+            auto& held = entry.second.Held;
+
+            held.erase(
+                std::remove_if(held.begin(), held.end(), [&](HeldSubscriptionMessage const& message)
+                {
+                    return message.Subscription.LocalId != nullptr &&
+                        message.Subscription.LocalId.AsCombined28BitValue() == localMuid;
+                }),
+                held.end());
         }
     }
 
@@ -1247,6 +1269,33 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 break;
 
             case messageType::PropertyExchangeCapabilitiesInquiry:
+                // M2-103-UM section 5.3: subscription messages to this initiator stay within the
+                // number of requests at once it says it takes. 0 isn't a usable number, so it's
+                // taken as 1, the least any device supports.
+                if (source != nullptr &&
+                    data != nullptr &&
+                    data.Size() > native::CommonHeaderByteCount)
+                {
+                    auto const limit = static_cast<uint8_t>(
+                        data.GetAt(static_cast<uint32_t>(native::CommonHeaderByteCount)) & 0x7F);
+
+                    bool wake{ false };
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+
+                        auto& updates = m_outstandingUpdates[sourceValue];
+                        updates.Limit = static_cast<uint8_t>(limit == 0 ? 1 : limit);
+
+                        wake = !updates.Held.empty();
+                    }
+
+                    if (wake)
+                    {
+                        WakeHeldSubscriptionMessageSender();
+                    }
+                }
+
                 // Answered in the version it asked in. This message grew two bytes in 1.2 and a
                 // 1.1 initiator reads a fixed length.
                 Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
@@ -3438,17 +3487,30 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         auto const now = GetTickCount64();
 
-        for (auto entry = updates.Sent.begin(); entry != updates.Sent.end(); )
+        ExpireUnansweredUpdatesLocked(updates, now);
+
+        // Held messages go first, in the order they were held.
+        if (!updates.Held.empty() || updates.HeldMessageGoingOut)
         {
-            if (now - entry->second.SentAt >= UnansweredSubscriptionMessageLifetimeMilliseconds)
-            {
-                updates.Pool.Release(entry->first);
-                entry = updates.Sent.erase(entry);
-            }
-            else
-            {
-                entry = std::next(entry);
-            }
+            return false;
+        }
+
+        return TryTakeUpdateSlotLocked(updates, subscribeId, now, requestId);
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::TryTakeUpdateSlotLocked(
+        InitiatorUpdates& updates,
+        std::wstring const& subscribeId,
+        uint64_t const now,
+        uint8_t& requestId)
+    {
+        requestId = 0;
+
+        // M2-103-UM section 5.3: no more unanswered at once than the initiator takes.
+        if (updates.Sent.size() >= std::max<size_t>(updates.Limit, 1))
+        {
+            return false;
         }
 
         if (!updates.Pool.TryAllocate(requestId))
@@ -3463,6 +3525,34 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         updates.Sent.insert_or_assign(requestId, sent);
 
         return true;
+    }
+
+    _Use_decl_annotations_
+    uint64_t MidiCapabilityInquiryDeviceResponder::ExpireUnansweredUpdatesLocked(
+        InitiatorUpdates& updates,
+        uint64_t const now) noexcept
+    {
+        uint64_t nextDue{ 0 };
+
+        for (auto entry = updates.Sent.begin(); entry != updates.Sent.end(); )
+        {
+            auto const age = now - entry->second.SentAt;
+
+            if (age >= UnansweredSubscriptionMessageLifetimeMilliseconds)
+            {
+                updates.Pool.Release(entry->first);
+                entry = updates.Sent.erase(entry);
+            }
+            else
+            {
+                auto const remaining = UnansweredSubscriptionMessageLifetimeMilliseconds - age;
+
+                nextDue = (nextDue == 0 || remaining < nextDue) ? remaining : nextDue;
+                entry = std::next(entry);
+            }
+        }
+
+        return nextDue;
     }
 
     _Use_decl_annotations_
@@ -3525,36 +3615,48 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 requestId = details.GetAt(0);
             }
 
-            std::lock_guard<std::mutex> guard(m_lock);
+            bool wake{ false };
 
-            auto const updates = m_outstandingUpdates.find(initiator);
-
-            if (updates == m_outstandingUpdates.end())
             {
-                return false;
-            }
+                std::lock_guard<std::mutex> guard(m_lock);
 
-            auto const sent = updates->second.Sent.find(static_cast<uint8_t>(requestId & 0x7F));
+                auto const updates = m_outstandingUpdates.find(initiator);
 
-            if (sent == updates->second.Sent.end())
-            {
-                return false;
-            }
-
-            auto const subscribeId = sent->second.SubscribeId;
-
-            ReleaseUpdateRequestIdLocked(initiator, requestId);
-
-            // An initiator that answers an update with an error, 404 included, no longer wants
-            // it. A NAK refuses only that one message.
-            if (isReply && (status < 200 || status > 299) && !subscribeId.empty())
-            {
-                auto const subscriber = m_subscribers.find(subscribeId);
-
-                if (subscriber != m_subscribers.end() && subscriber->second.InitiatorMuid == initiator)
+                if (updates == m_outstandingUpdates.end())
                 {
-                    m_subscribers.erase(subscriber);
+                    return false;
                 }
+
+                auto const sent = updates->second.Sent.find(static_cast<uint8_t>(requestId & 0x7F));
+
+                if (sent == updates->second.Sent.end())
+                {
+                    return false;
+                }
+
+                auto const subscribeId = sent->second.SubscribeId;
+
+                ReleaseUpdateRequestIdLocked(initiator, requestId);
+
+                // An initiator that answers an update with an error, 404 included, no longer wants
+                // it. A NAK refuses only that one message.
+                if (isReply && (status < 200 || status > 299) && !subscribeId.empty())
+                {
+                    auto const subscriber = m_subscribers.find(subscribeId);
+
+                    if (subscriber != m_subscribers.end() && subscriber->second.InitiatorMuid == initiator)
+                    {
+                        m_subscribers.erase(subscriber);
+                    }
+                }
+
+                // The answer makes room for a held message.
+                wake = !updates->second.Held.empty();
+            }
+
+            if (wake)
+            {
+                WakeHeldSubscriptionMessageSender();
             }
 
             return true;
@@ -3689,48 +3791,33 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     continue;
                 }
 
-                json::JsonObject header{};
-
-                header.SetNamedValue(
-                    winrt::hstring{ CommandKey },
-                    json::JsonValue::CreateStringValue(winrt::hstring{ CommandEnd }));
-
-                header.SetNamedValue(
-                    winrt::hstring{ SubscribeIdKey },
-                    json::JsonValue::CreateStringValue(winrt::hstring{ subscriber.first }));
-
-                // M2-103-UM Table 39: says the responder ended it, not the initiator.
-                header.SetNamedValue(
-                    winrt::hstring{ EndedByKey },
-                    json::JsonValue::CreateStringValue(winrt::hstring{ EndedByResponder }));
-
                 uint8_t requestId{ 0 };
+                bool held{ false };
 
                 {
                     std::lock_guard<std::mutex> guard(m_lock);
 
                     if (!TryAllocateUpdateRequestIdLocked(subscriber.second.InitiatorMuid, std::wstring{}, requestId))
                     {
-                        // Every Request ID is waiting for this initiator to answer. The
-                        // subscription is already gone here, so it's only the message that's lost.
-                        continue;
+                        if (m_connection == nullptr)
+                        {
+                            continue;
+                        }
+
+                        // M2-103-UM section 5.3: the end waits its turn, in place of any update
+                        // held for the subscription.
+                        HoldSubscriptionMessageLocked(subscriber.first, subscriber.second, true);
+                        held = true;
                     }
                 }
 
-                if (!Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
-                    0,
-                    midi2::MidiGroup(subscriber.second.Group),
-                    ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
-                    subscriber.second.LocalId != nullptr ? subscriber.second.LocalId : MuidForReply(),
-                    subscriber.second.InitiatorId,
-                    requestId,
-                    header,
-                    nullptr,
-                    MaximumSystemExclusiveSizeFor(subscriber.second.InitiatorMuid))))
+                if (held)
                 {
-                    std::lock_guard<std::mutex> guard(m_lock);
-                    ReleaseUpdateRequestIdLocked(subscriber.second.InitiatorMuid, requestId);
+                    WakeHeldSubscriptionMessageSender();
+                    continue;
                 }
+
+                (void)SendSubscriptionMessage(subscriber.first, subscriber.second, true, std::string{}, requestId);
             }
             catch (...)
             {
@@ -3985,71 +4072,34 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
                 {
                     uint8_t requestId{ 0 };
+                    bool held{ false };
 
                     {
                         std::lock_guard<std::mutex> guard(m_lock);
 
                         if (!TryAllocateUpdateRequestIdLocked(target.second.InitiatorMuid, target.first, requestId))
                         {
-                            // Every Request ID is waiting for this initiator to answer.
-                            continue;
+                            if (m_connection == nullptr)
+                            {
+                                continue;
+                            }
+
+                            // M2-103-UM section 5.3: the initiator already has as many
+                            // unanswered as it takes. The update goes out after an answer, with
+                            // the data as it is then.
+                            HoldSubscriptionMessageLocked(target.first, target.second, false);
+                            held = true;
                         }
                     }
 
-                    auto const maximum = MaximumSystemExclusiveSizeFor(target.second.InitiatorMuid);
-                    auto const targetGroup = midi2::MidiGroup(target.second.Group);
-                    auto const localId = target.second.LocalId != nullptr ? target.second.LocalId : MuidForReply();
-
-                    // M2-103-UM puts command first in a subscription header.
-                    json::JsonObject header{};
-
-                    header.SetNamedValue(
-                        winrt::hstring{ CommandKey },
-                        json::JsonValue::CreateStringValue(winrt::hstring{ CommandFull }));
-
-                    header.SetNamedValue(
-                        winrt::hstring{ SubscribeIdKey },
-                        json::JsonValue::CreateStringValue(winrt::hstring{ target.first }));
-
-                    auto messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
-                        0,
-                        targetGroup,
-                        ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
-                        localId,
-                        target.second.InitiatorId,
-                        requestId,
-                        header,
-                        ToByteVector(data),
-                        maximum);
-
-                    bool sent{ false };
-
-                    if (messages != nullptr && CountSystemExclusiveMessages(messages) > 1)
+                    if (held)
                     {
-                        // Sent a chunk at a time, so a NAK or Notify from the initiator stops it.
-                        uint64_t generation{ 0 };
-                        auto const updateType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
-
-                        {
-                            std::lock_guard<std::mutex> guard(m_lock);
-                            generation = m_outgoingStops.Register(target.second.InitiatorMuid, updateType, requestId);
-                        }
-
-                        sent = SendChunksUntilStopped(messages, target.second.InitiatorMuid, updateType, requestId, generation);
-                    }
-                    else
-                    {
-                        sent = Send(messages);
-                    }
-
-                    if (sent)
-                    {
+                        WakeHeldSubscriptionMessageSender();
                         told++;
                     }
-                    else
+                    else if (SendSubscriptionMessage(target.first, target.second, false, data, requestId))
                     {
-                        std::lock_guard<std::mutex> guard(m_lock);
-                        ReleaseUpdateRequestIdLocked(target.second.InitiatorMuid, requestId);
+                        told++;
                     }
                 }
                 else
@@ -4086,6 +4136,374 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         }
 
         return told;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::SendSubscriptionMessage(
+        std::wstring const& subscribeId,
+        DeviceSubscription const& subscription,
+        bool const isEnd,
+        std::string const& data,
+        uint8_t const requestId) noexcept
+    {
+        bool sent{ false };
+
+        try
+        {
+            // M2-103-UM puts command first in a subscription header.
+            json::JsonObject header{};
+
+            header.SetNamedValue(
+                winrt::hstring{ CommandKey },
+                json::JsonValue::CreateStringValue(winrt::hstring{ isEnd ? CommandEnd : CommandFull }));
+
+            header.SetNamedValue(
+                winrt::hstring{ SubscribeIdKey },
+                json::JsonValue::CreateStringValue(winrt::hstring{ subscribeId }));
+
+            if (isEnd)
+            {
+                // M2-103-UM Table 39: says the responder ended it, not the initiator.
+                header.SetNamedValue(
+                    winrt::hstring{ EndedByKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ EndedByResponder }));
+            }
+
+            auto messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                0,
+                midi2::MidiGroup(subscription.Group),
+                ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
+                subscription.LocalId != nullptr ? subscription.LocalId : MuidForReply(),
+                subscription.InitiatorId,
+                requestId,
+                header,
+                isEnd ? foundation::Collections::IVector<uint8_t>{ nullptr } : ToByteVector(data),
+                MaximumSystemExclusiveSizeFor(subscription.InitiatorMuid));
+
+            if (messages != nullptr && CountSystemExclusiveMessages(messages) > 1)
+            {
+                // Sent a chunk at a time, so a NAK or Notify from the initiator stops it.
+                uint64_t generation{ 0 };
+                auto const updateType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+                    generation = m_outgoingStops.Register(subscription.InitiatorMuid, updateType, requestId);
+                }
+
+                sent = SendChunksUntilStopped(messages, subscription.InitiatorMuid, updateType, requestId, generation);
+            }
+            else
+            {
+                sent = Send(messages);
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+
+        if (!sent)
+        {
+            try
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+                ReleaseUpdateRequestIdLocked(subscription.InitiatorMuid, requestId);
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+
+        return sent;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::HoldSubscriptionMessageLocked(
+        std::wstring const& subscribeId,
+        DeviceSubscription const& subscription,
+        bool const isEnd)
+    {
+        auto& held = m_outstandingUpdates[subscription.InitiatorMuid].Held;
+
+        auto const existing = std::find_if(held.begin(), held.end(),
+            [&](HeldSubscriptionMessage const& message) { return message.SubscribeId == subscribeId; });
+
+        if (existing != held.end())
+        {
+            // A held update reads the data when it goes out, so it already has this change. An
+            // end takes its place, and nothing follows an end.
+            if (isEnd)
+            {
+                existing->Subscription = subscription;
+                existing->IsEnd = true;
+            }
+
+            return;
+        }
+
+        HeldSubscriptionMessage message{};
+        message.SubscribeId = subscribeId;
+        message.Subscription = subscription;
+        message.IsEnd = isEnd;
+
+        held.push_back(std::move(message));
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::TakeNextHeldMessageLocked(
+        uint32_t& initiatorMuid,
+        HeldSubscriptionMessage& message,
+        uint8_t& requestId,
+        uint64_t& waitMilliseconds)
+    {
+        initiatorMuid = 0;
+        message = HeldSubscriptionMessage{};
+        requestId = 0;
+        waitMilliseconds = 0;
+
+        auto const now = GetTickCount64();
+
+        for (auto& [initiator, updates] : m_outstandingUpdates)
+        {
+            // An update for a subscription that ended after it was held has no one to go to.
+            while (!updates.Held.empty() && !updates.Held.front().IsEnd)
+            {
+                auto const& front = updates.Held.front();
+                auto const subscriber = m_subscribers.find(front.SubscribeId);
+
+                if (subscriber != m_subscribers.end() &&
+                    subscriber->second.InitiatorMuid == initiator &&
+                    subscriber->second.Resource == front.Subscription.Resource &&
+                    subscriber->second.ResourceId == front.Subscription.ResourceId)
+                {
+                    break;
+                }
+
+                updates.Held.pop_front();
+            }
+
+            if (updates.Held.empty())
+            {
+                continue;
+            }
+
+            auto const nextDue = ExpireUnansweredUpdatesLocked(updates, now);
+            auto const& front = updates.Held.front();
+
+            if (TryTakeUpdateSlotLocked(updates, front.IsEnd ? std::wstring{} : front.SubscribeId, now, requestId))
+            {
+                initiatorMuid = initiator;
+                message = std::move(updates.Held.front());
+                updates.Held.pop_front();
+                updates.HeldMessageGoingOut = true;
+
+                return true;
+            }
+
+            // Every unanswered message is given up on in time, so there's always an end to the wait.
+            auto const wait = nextDue > 0 ? nextDue : UnansweredSubscriptionMessageLifetimeMilliseconds;
+
+            waitMilliseconds = (waitMilliseconds == 0 || wait < waitMilliseconds) ? wait : waitMilliseconds;
+        }
+
+        return false;
+    }
+
+    void MidiCapabilityInquiryDeviceResponder::ClearHeldSubscriptionMessagesLocked() noexcept
+    {
+        for (auto& entry : m_outstandingUpdates)
+        {
+            entry.second.Held.clear();
+        }
+    }
+
+    void MidiCapabilityInquiryDeviceResponder::WakeHeldSubscriptionMessageSender() noexcept
+    {
+        bool start{ false };
+
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            if (m_heldMessageSenderRunning)
+            {
+                if (m_heldMessageSenderWake)
+                {
+                    m_heldMessageSenderWake.SetEvent();
+                }
+
+                return;
+            }
+
+            if (!m_heldMessageSenderWake)
+            {
+                // Without it, the sender still goes on each time an unanswered message is given up on.
+                (void)m_heldMessageSenderWake.try_create(wil::EventOptions::None, nullptr);
+            }
+
+            start = std::any_of(m_outstandingUpdates.begin(), m_outstandingUpdates.end(),
+                [](auto const& entry) { return !entry.second.Held.empty(); });
+
+            m_heldMessageSenderRunning = start;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return;
+        }
+
+        if (!start)
+        {
+            return;
+        }
+
+        try
+        {
+            SendHeldSubscriptionMessages();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+                m_heldMessageSenderRunning = false;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+    }
+
+    winrt::fire_and_forget MidiCapabilityInquiryDeviceResponder::SendHeldSubscriptionMessages()
+    {
+        auto strongThis{ get_strong() };
+
+        try
+        {
+            co_await winrt::resume_background();
+
+            for (;;)
+            {
+                uint32_t initiator{ 0 };
+                HeldSubscriptionMessage message{};
+                uint8_t requestId{ 0 };
+                uint64_t waitMilliseconds{ 0 };
+                HANDLE wake{ nullptr };
+                bool found{ false };
+                bool finished{ false };
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (!m_isEnabled || m_connection == nullptr)
+                    {
+                        // Nothing held goes out once the responder is off or detached.
+                        ClearHeldSubscriptionMessagesLocked();
+                    }
+
+                    found = TakeNextHeldMessageLocked(initiator, message, requestId, waitMilliseconds);
+
+                    if (!found && waitMilliseconds == 0)
+                    {
+                        m_heldMessageSenderRunning = false;
+                        finished = true;
+                    }
+
+                    wake = m_heldMessageSenderWake.get();
+                }
+
+                if (finished)
+                {
+                    co_return;
+                }
+
+                if (found)
+                {
+                    // SendSubscriptionMessage frees the Request ID itself when nothing goes out.
+                    bool handedOver{ false };
+
+                    if (message.IsEnd)
+                    {
+                        handedOver = true;
+                        (void)SendSubscriptionMessage(message.SubscribeId, message.Subscription, true, std::string{}, requestId);
+                    }
+                    else
+                    {
+                        int32_t totalCount{ -1 };
+
+                        auto const data = ResourceDataFor(
+                            winrt::hstring{ message.Subscription.Resource },
+                            winrt::hstring{ message.Subscription.ResourceId },
+                            -1,
+                            -1,
+                            totalCount);
+
+                        // A resource with no data left has nothing to send.
+                        if (!data.empty())
+                        {
+                            handedOver = true;
+                            (void)SendSubscriptionMessage(message.SubscribeId, message.Subscription, false, data, requestId);
+                        }
+                    }
+
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (!handedOver)
+                    {
+                        ReleaseUpdateRequestIdLocked(initiator, requestId);
+                    }
+
+                    auto const updates = m_outstandingUpdates.find(initiator);
+
+                    if (updates != m_outstandingUpdates.end())
+                    {
+                        updates->second.HeldMessageGoingOut = false;
+                    }
+
+                    continue;
+                }
+
+                // Everything held waits for an answer, or for an unanswered message to be given up on.
+                auto const timeout = std::chrono::milliseconds{ static_cast<int64_t>(std::max<uint64_t>(waitMilliseconds, 1)) };
+
+                if (wake != nullptr)
+                {
+                    (void)co_await winrt::resume_on_signal(wake, timeout);
+                }
+                else
+                {
+                    co_await winrt::resume_after(timeout);
+                }
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                // Without a sender, held messages would wait for nothing, so they're dropped.
+                ClearHeldSubscriptionMessagesLocked();
+
+                for (auto& entry : m_outstandingUpdates)
+                {
+                    entry.second.HeldMessageGoingOut = false;
+                }
+
+                m_heldMessageSenderRunning = false;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
     }
 
     _Use_decl_annotations_

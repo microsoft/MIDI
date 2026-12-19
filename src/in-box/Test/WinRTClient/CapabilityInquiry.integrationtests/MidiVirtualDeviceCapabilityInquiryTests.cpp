@@ -845,6 +845,28 @@ namespace
 
         return device;
     }
+
+    // Says how many Property Exchange requests at once the fake initiator takes, and waits for
+    // the device to answer.
+    void ReportRequestLimit(FakeInitiator& fake, MidiUniqueId const& device, uint8_t const limit)
+    {
+        auto const answers = [&]()
+        {
+            return MessagesTo(fake, MidiCapabilityInquiryMessageType::PropertyExchangeCapabilitiesInquiryReply).size();
+        };
+
+        auto const before = answers();
+
+        fake.Endpoint.Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesInquiry(
+            0, MidiGroup((uint8_t)0), fake.Endpoint.Muid(), device, limit, 0x02));
+
+        VERIFY_IS_TRUE(WaitFor([&]() { return answers() > before; }, 3000));
+    }
+
+    std::vector<MidiCapabilityInquiryMessage> UpdatesTo(FakeInitiator const& fake)
+    {
+        return MessagesTo(fake, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
+    }
 }
 
 void MidiCapabilityInquirySessionTests::TestVirtualDeviceEndNeedsTheSubscriber()
@@ -901,60 +923,73 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceUpdateRequestIdsAreNotR
 
     FakeInitiator owner(device->ClientConnection, 0x0234567);
 
+    // The most requests at once an initiator can say it takes.
+    ReportRequestLimit(owner, deviceMuid, 127);
+
     VERIFY_IS_FALSE(StartSubscription(owner, deviceMuid, 1, "X-Patch").empty());
 
     // The initiator answers none of these, so each Request ID stays in use.
-    for (uint32_t i = 0; i < 128; i++)
+    for (uint32_t i = 0; i < 127; i++)
     {
         VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
     }
 
-    VERIFY_IS_TRUE(WaitFor([&]() { return MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).size() >= 128; }, 5000));
+    VERIFY_IS_TRUE(WaitFor([&]() { return UpdatesTo(owner).size() >= 127; }, 5000));
 
-    auto const updates = MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
+    auto const updates = UpdatesTo(owner);
 
-    std::set<uint8_t> requestIds{};
+    std::set<uint8_t> unanswered{};
 
     for (auto const& update : updates)
     {
-        requestIds.insert(update.RequestId());
+        unanswered.insert(update.RequestId());
     }
 
-    VERIFY_ARE_EQUAL(requestIds.size(), (size_t)128);
+    VERIFY_ARE_EQUAL(unanswered.size(), (size_t)127);
 
-    // All 128 IDs are waiting for an answer, so there's none left to send another update with.
-    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)0);
-
-    auto const sendsWithFreedId = [&](uint8_t const freed)
+    // Each answer lets one held update out, with an ID that isn't waiting for an answer.
+    auto const sendsHeldUpdateAfter = [&](uint8_t const freed, std::function<void()> const& answer)
     {
-        auto const before = MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).size();
+        VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1, L"held, but counted");
 
-        if (!WaitFor([&]() { return responder.NotifyResourceChanged(L"X-Patch", L"") == 1; }, 3000))
+        auto const before = UpdatesTo(owner).size();
+
+        Sleep(200);
+        VERIFY_ARE_EQUAL(UpdatesTo(owner).size(), before, L"nothing goes out until one is answered");
+
+        answer();
+        unanswered.erase(freed);
+
+        if (!WaitFor([&]() { return UpdatesTo(owner).size() > before; }, 3000))
         {
             return false;
         }
 
-        if (!WaitFor([&]() { return MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).size() > before; }, 3000))
-        {
-            return false;
-        }
+        auto const used = UpdatesTo(owner).back().RequestId();
+        auto const isFree = unanswered.count(used) == 0;
 
-        return MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).back().RequestId() == freed;
+        unanswered.insert(used);
+
+        return isFree;
     };
 
-    // A reply frees its ID.
+    // A reply answers an update.
     auto const answered = updates[5].RequestId();
-    owner.Endpoint.SendPropertyChunk(0x39, deviceMuid, answered, "{\"status\":200}", 1, 1, "");
 
-    VERIFY_IS_TRUE(sendsWithFreedId(answered), L"the answered ID is used again");
+    VERIFY_IS_TRUE(sendsHeldUpdateAfter(answered, [&]()
+    {
+        owner.Endpoint.SendPropertyChunk(0x39, deviceMuid, answered, "{\"status\":200}", 1, 1, "");
+    }), L"a reply lets the held update out");
 
-    // So does a NAK for it.
+    // So does a NAK.
     auto const refused = updates[6].RequestId();
-    owner.Endpoint.SendAcknowledgment(
-        true, deviceMuid, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry, 0x20, 0,
-        { refused, 0, 0, 0, 0 });
 
-    VERIFY_IS_TRUE(sendsWithFreedId(refused), L"the refused ID is used again");
+    VERIFY_IS_TRUE(sendsHeldUpdateAfter(refused, [&]()
+    {
+        owner.Endpoint.SendAcknowledgment(
+            true, deviceMuid, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry, 0x20, 0,
+            { refused, 0, 0, 0, 0 });
+    }), L"a NAK lets the held update out");
 }
 
 void MidiCapabilityInquirySessionTests::TestVirtualDeviceDropsSubscriberThatRejectsAnUpdate()
@@ -4716,6 +4751,9 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceConcurrentRepliesStayWh
     auto const large = LargeText(LargeTextLength);
     rig->Responder.SetResource(L"X-Big", L"", winrt::hstring{ large });
 
+    // Enough requests at once for every update to go out while the replies do.
+    ReportRequestLimit(*rig->Fake, rig->DeviceMuid, 4);
+
     VERIFY_IS_FALSE(StartSubscription(*rig->Fake, rig->DeviceMuid, 1, "X-Patch").empty());
 
     // A subscribed resource whose updates take many chunks.
@@ -5006,4 +5044,116 @@ void MidiCapabilityInquirySessionTests::TestSessionGetAllProfilesRefreshesBlocks
     VERIFY_IS_TRUE(sawSecondGroup);
 
     session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceHoldsUpdatesPastTheInitiatorsLimit()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateSubscribableDevice(L"CI Held Update Device", L"{\"a\":1}");
+    auto responder = device->Device.CapabilityInquiry();
+    auto const deviceMuid = responder.GetMuid(0);
+
+    // This initiator never says how many requests at once it takes, so it gets one at a time.
+    FakeInitiator owner(device->ClientConnection, 0x0234581);
+
+    VERIFY_IS_FALSE(StartSubscription(owner, deviceMuid, 1, "X-Patch").empty());
+
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+    VERIFY_IS_TRUE(WaitFor([&]() { return UpdatesTo(owner).size() == 1; }, 3000));
+
+    // M2-103-UM section 5.3: these wait until the first is answered. They still count as told.
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":2}");
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":3}");
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+
+    Sleep(500);
+    VERIFY_ARE_EQUAL(UpdatesTo(owner).size(), (size_t)1, L"nothing more until the first is answered");
+
+    owner.Endpoint.SendPropertyChunk(0x39, deviceMuid, UpdatesTo(owner).front().RequestId(), "{\"status\":200}", 1, 1, "");
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return UpdatesTo(owner).size() == 2; }, 3000), L"the held update goes out");
+
+    // Both changes go out as one update, with the newest data.
+    auto const held = UpdatesTo(owner).back();
+
+    VERIFY_ARE_EQUAL(held.Header().GetNamedString(L"command", L""), winrt::hstring{ L"full" });
+    VERIFY_ARE_EQUAL(BodyOf({ held }), std::string{ "{\"a\":3}" });
+
+    Sleep(500);
+    VERIFY_ARE_EQUAL(UpdatesTo(owner).size(), (size_t)2, L"one update for both changes");
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceFollowsTheInitiatorsRequestLimit()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateSubscribableDevice(L"CI Request Limit Device", L"{\"a\":1}");
+    auto responder = device->Device.CapabilityInquiry();
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator owner(device->ClientConnection, 0x0234582);
+
+    ReportRequestLimit(owner, deviceMuid, 2);
+
+    VERIFY_IS_FALSE(StartSubscription(owner, deviceMuid, 1, "X-Patch").empty());
+
+    for (uint32_t i = 0; i < 3; i++)
+    {
+        VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+    }
+
+    Sleep(500);
+    VERIFY_ARE_EQUAL(UpdatesTo(owner).size(), (size_t)2, L"two at once, and the third waits");
+
+    // A NAK answers an update too.
+    auto const refused = UpdatesTo(owner).front().RequestId();
+
+    owner.Endpoint.SendAcknowledgment(
+        true, deviceMuid, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry, 0x20, 0,
+        { refused, 0, 0, 0, 0 });
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return UpdatesTo(owner).size() == 3; }, 3000), L"the held update goes out");
+
+    auto const updates = UpdatesTo(owner);
+    VERIFY_ARE_NOT_EQUAL(updates[2].RequestId(), updates[1].RequestId(), L"not with the ID still waiting for an answer");
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceHeldEndTakesThePlaceOfAnUpdate()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateSubscribableDevice(L"CI Held End Device", L"{\"a\":1}");
+    auto responder = device->Device.CapabilityInquiry();
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator owner(device->ClientConnection, 0x0234583);
+
+    auto const subscribeId = StartSubscription(owner, deviceMuid, 1, "X-Patch");
+    VERIFY_IS_FALSE(subscribeId.empty());
+
+    // An update the initiator never answers, and one held behind it.
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+    VERIFY_IS_TRUE(WaitFor([&]() { return UpdatesTo(owner).size() == 1; }, 3000));
+
+    auto const firstArrived = GetTickCount64();
+
+    VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+
+    // Removing the resource ends the subscription, so the end replaces the held update.
+    VERIFY_IS_TRUE(responder.RemoveResource(L"X-Patch", L""));
+
+    // It goes out once the device stops waiting for an answer to the first update.
+    VERIFY_IS_TRUE(WaitFor([&]() { return UpdatesTo(owner).size() >= 2; }, 6000), L"the end goes out");
+    VERIFY_IS_TRUE(GetTickCount64() - firstArrived >= 3000, L"not before the device stops waiting");
+
+    auto const end = UpdatesTo(owner).back();
+
+    VERIFY_ARE_EQUAL(end.Header().GetNamedString(L"command", L""), winrt::hstring{ L"end" });
+    VERIFY_ARE_EQUAL(end.Header().GetNamedString(L"subscribeId", L""), subscribeId);
+
+    Sleep(500);
+    VERIFY_ARE_EQUAL(UpdatesTo(owner).size(), (size_t)2, L"no update after the end");
 }

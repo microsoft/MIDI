@@ -143,6 +143,9 @@ public:
     TEST_METHOD(TestVirtualDeviceSetReplyFitsThePeer);
     TEST_METHOD(TestSessionStalledUpdatesAreExpired);
     TEST_METHOD(TestSessionGetAllProfilesRefreshesBlocks);
+    TEST_METHOD(TestVirtualDeviceHoldsUpdatesPastTheInitiatorsLimit);
+    TEST_METHOD(TestVirtualDeviceFollowsTheInitiatorsRequestLimit);
+    TEST_METHOD(TestVirtualDeviceHeldEndTakesThePlaceOfAnUpdate);
 
 private:
 

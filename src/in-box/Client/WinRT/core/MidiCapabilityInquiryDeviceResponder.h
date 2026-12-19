@@ -234,20 +234,51 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             uint64_t SentAt{ 0 };
         };
 
+        // A subscription message waiting until its initiator can take another. A full update
+        // reads the resource when it goes out, so it carries the data as it is then.
+        struct HeldSubscriptionMessage
+        {
+            std::wstring SubscribeId{};
+            DeviceSubscription Subscription{};
+            bool IsEnd{ false };
+        };
+
         struct InitiatorUpdates
         {
             ::WindowsMidiServicesCapabilityInquiry::RequestIdPool Pool{};
             std::map<uint8_t, OutstandingUpdate> Sent{};
+
+            // M2-103-UM section 5.3: how many requests at once the initiator said it takes. 1,
+            // the least any device supports, until it says.
+            uint8_t Limit{ 1 };
+
+            // Messages held until the initiator answers an earlier one, oldest first, and
+            // whether one of them is going out now.
+            std::deque<HeldSubscriptionMessage> Held{};
+            bool HeldMessageGoingOut{ false };
         };
 
         std::map<uint32_t, InitiatorUpdates> m_outstandingUpdates{};
 
         // Takes a free Request ID for a subscription message to an initiator. Returns false when
-        // all 128 are waiting for an answer. The caller must hold m_lock.
+        // the message has to be held instead: the initiator already has as many unanswered as
+        // it takes, or messages are held for it. The caller must hold m_lock.
         bool TryAllocateUpdateRequestIdLocked(
             _In_ uint32_t const initiatorMuid,
             _In_ std::wstring const& subscribeId,
             _Out_ uint8_t& requestId);
+
+        // Takes a Request ID unless the initiator already has as many unanswered as it takes.
+        // The caller must hold m_lock.
+        bool TryTakeUpdateSlotLocked(
+            _Inout_ InitiatorUpdates& updates,
+            _In_ std::wstring const& subscribeId,
+            _In_ uint64_t const now,
+            _Out_ uint8_t& requestId);
+
+        // Gives up on messages that have waited too long for an answer, and returns how long
+        // until the next one is given up on, or 0 when none is waiting. The caller must hold m_lock.
+        static uint64_t ExpireUnansweredUpdatesLocked(_Inout_ InitiatorUpdates& updates, _In_ uint64_t const now) noexcept;
 
         // Frees a Request ID taken with TryAllocateUpdateRequestIdLocked. The caller must hold m_lock.
         void ReleaseUpdateRequestIdLocked(_In_ uint32_t const initiatorMuid, _In_ uint8_t const requestId) noexcept;
@@ -255,6 +286,45 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         // Matches a reply or NAK to a subscription message this responder sent. Returns true when
         // it was an answer to one of them.
         bool HandleSubscriptionAnswer(_In_ ci::MidiCapabilityInquiryMessage const& message) noexcept;
+
+        // Sends a full update or an end with a Request ID already taken for it, and frees the ID
+        // when nothing went out. Must be called without m_lock held.
+        bool SendSubscriptionMessage(
+            _In_ std::wstring const& subscribeId,
+            _In_ DeviceSubscription const& subscription,
+            _In_ bool const isEnd,
+            _In_ std::string const& data,
+            _In_ uint8_t const requestId) noexcept;
+
+        // Holds a message until its initiator can take it. A subscription has at most one held
+        // message, and an end takes the place of a full update. The caller must hold m_lock.
+        void HoldSubscriptionMessageLocked(
+            _In_ std::wstring const& subscribeId,
+            _In_ DeviceSubscription const& subscription,
+            _In_ bool const isEnd);
+
+        // Takes the next held message that can go out now, and a Request ID for it. When none
+        // can, waitMilliseconds is how long until an unanswered message is given up on, or 0
+        // when nothing is held. The caller must hold m_lock.
+        bool TakeNextHeldMessageLocked(
+            _Out_ uint32_t& initiatorMuid,
+            _Out_ HeldSubscriptionMessage& message,
+            _Out_ uint8_t& requestId,
+            _Out_ uint64_t& waitMilliseconds);
+
+        // The caller must hold m_lock.
+        void ClearHeldSubscriptionMessagesLocked() noexcept;
+
+        // Starts sending held messages, or wakes the sender that's waiting. Must be called
+        // without m_lock held.
+        void WakeHeldSubscriptionMessageSender() noexcept;
+
+        // Sends held messages, oldest first, as initiators answer earlier ones or those go
+        // unanswered too long. One runs at a time.
+        winrt::fire_and_forget SendHeldSubscriptionMessages();
+
+        bool m_heldMessageSenderRunning{ false };
+        wil::unique_event_nothrow m_heldMessageSenderWake{};
 
         std::vector<uint8_t> m_incoming{};
         bool m_incomingIsOpen{ false };
