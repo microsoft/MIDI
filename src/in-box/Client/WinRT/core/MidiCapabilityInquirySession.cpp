@@ -1142,6 +1142,13 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             auto const wordCount = args.FillWords(word0, word1, word2, word3);
 
+            // Reports carry their state as ordinary messages, in receive order with their framing.
+            if (m_reportCollections.load() != 0 && ((word0 >> 28) & 0x0F) != 0x03)
+            {
+                uint32_t const words[4]{ word0, word1, word2, word3 };
+                CollectReportPacket(words, (std::min)(wordCount, static_cast<uint8_t>(4)), args.Timestamp());
+            }
+
             // Capability inquiry travels as seven bit system exclusive, which is always two words.
             if (wordCount != 2)
             {
@@ -1812,6 +1819,11 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         RaiseMuidInvalidated(target, nullptr, false, group, block);
                     }
                 }
+            }
+
+            if (TryCollectReportFraming(message, group.Index()))
+            {
+                return;
             }
 
             if (TryCompleteTransaction(message, group.Index()))
@@ -6456,24 +6468,5 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             LOG_CAUGHT_EXCEPTION();
             return false;
         }
-    }
-
-    _Use_decl_annotations_
-    foundation::IAsyncOperation<ci::MidiProcessInquiryCapabilitiesResponse> MidiCapabilityInquirySession::GetProcessInquiryCapabilitiesAsync(
-        ci::MidiUniqueId const& /*destinationMuid*/) noexcept
-    {
-        return StartOperation([] { return FailedResponseAsync<MidiProcessInquiryCapabilitiesResponse>(); });
-    }
-
-    _Use_decl_annotations_
-    foundation::IAsyncOperation<ci::MidiMessageReportResponse> MidiCapabilityInquirySession::GetMidiMessageReportAsync(
-        ci::MidiUniqueId const& /*destinationMuid*/,
-        uint8_t const /*deviceId*/,
-        ci::MidiMessageReportDataControl const /*dataControl*/,
-        ci::MidiMessageReportSystemMessages const /*systemMessages*/,
-        ci::MidiMessageReportChannelControllerMessages const /*channelControllerMessages*/,
-        ci::MidiMessageReportNoteDataMessages const /*noteDataMessages*/) noexcept
-    {
-        return StartOperation([] { return FailedResponseAsync<MidiMessageReportResponse>(); });
     }
 }

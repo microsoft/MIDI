@@ -792,6 +792,14 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 ? m_incomingSets.erase(entry)
                 : std::next(entry);
         }
+
+        // So do reports.
+        for (auto entry = m_pendingReports.begin(); entry != m_pendingReports.end(); )
+        {
+            entry = entry->second.Local == localMuid
+                ? m_pendingReports.erase(entry)
+                : std::next(entry);
+        }
     }
 
     _Use_decl_annotations_
@@ -898,6 +906,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 if (entry->second.Peer == muid)
                 {
                     entry = m_incomingSets.erase(entry);
+                    known = true;
+                }
+                else
+                {
+                    ++entry;
+                }
+            }
+
+            // So do reports to the peer.
+            for (auto entry = m_pendingReports.begin(); entry != m_pendingReports.end(); )
+            {
+                if (entry->second.Peer == muid)
+                {
+                    entry = m_pendingReports.erase(entry);
                     known = true;
                 }
                 else
@@ -1287,6 +1309,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 }
                 break;
 
+            case messageType::ProcessInquiryCapabilities:
+                if (isDirected)
+                {
+                    handled = HandleProcessInquiryCapabilities(message, group, block);
+                }
+                break;
+
+            case messageType::MidiMessageReport:
+                if (isDirected)
+                {
+                    handled = HandleMidiMessageReportInquiry(message, group, block);
+                }
+                break;
+
             case messageType::EndpointInquiry:
                 handled = HandleEndpointInquiryChecked(message, group);
                 break;
@@ -1477,34 +1513,77 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     ci::MidiCapabilityInquiryCategories MidiCapabilityInquiryDeviceResponder::SupportedCategories() noexcept
     {
-        try
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
         {
-            std::lock_guard<std::mutex> guard(m_lock);
-
-            auto categories = static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::None);
-
-            // A device declares a category when it has something to answer with. Declaring one and
-            // then answering nothing is worse than not declaring it.
-            if (m_deviceInfo != nullptr ||
-                m_channelList != nullptr ||
-                m_resourceList != nullptr ||
-                !m_programLists.empty() ||
-                !m_resources.empty())
+            try
             {
-                categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::PropertyExchange);
-            }
+                // Read before the lock: the handler list has its own.
+                bool const canReport = m_midiMessageReportRequestedHandlers.HasHandlers();
 
-            if (!m_profiles.empty())
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto categories = static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::None);
+
+                // A device declares a category when it has something to answer with. Declaring one and
+                // then answering nothing is worse than not declaring it.
+                if (m_deviceInfo != nullptr ||
+                    m_channelList != nullptr ||
+                    m_resourceList != nullptr ||
+                    !m_programLists.empty() ||
+                    !m_resources.empty())
+                {
+                    categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::PropertyExchange);
+                }
+
+                if (!m_profiles.empty())
+                {
+                    categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::ProfileConfiguration);
+                }
+
+                if (canReport && HasAnyReportableSupportLocked())
+                {
+                    categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::ProcessInquiry);
+                }
+
+                return static_cast<ci::MidiCapabilityInquiryCategories>(categories);
+            }
+            catch (...)
             {
-                categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::ProfileConfiguration);
+                LOG_CAUGHT_EXCEPTION();
+                return ci::MidiCapabilityInquiryCategories::None;
             }
-
-            return static_cast<ci::MidiCapabilityInquiryCategories>(categories);
         }
-        catch (...)
+        else
         {
-            LOG_CAUGHT_EXCEPTION();
-            return ci::MidiCapabilityInquiryCategories::None;
+            try
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto categories = static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::None);
+
+                // A device declares a category when it has something to answer with. Declaring one and
+                // then answering nothing is worse than not declaring it.
+                if (m_deviceInfo != nullptr ||
+                    m_channelList != nullptr ||
+                    m_resourceList != nullptr ||
+                    !m_programLists.empty() ||
+                    !m_resources.empty())
+                {
+                    categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::PropertyExchange);
+                }
+
+                if (!m_profiles.empty())
+                {
+                    categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::ProfileConfiguration);
+                }
+
+                return static_cast<ci::MidiCapabilityInquiryCategories>(categories);
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return ci::MidiCapabilityInquiryCategories::None;
+            }
         }
     }
 
@@ -3663,66 +3742,39 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     winrt::event_token MidiCapabilityInquiryDeviceResponder::ProfileChangeRequested(
         foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs> const& handler) noexcept
     {
-        return AddHandler(m_profileChangeRequestedEvent, handler);
+        return m_profileChangeRequestedHandlers.Add(handler);
     }
 
     _Use_decl_annotations_
     void MidiCapabilityInquiryDeviceResponder::ProfileChangeRequested(winrt::event_token const& token) noexcept
     {
-        RemoveHandler(m_profileChangeRequestedEvent, token);
+        m_profileChangeRequestedHandlers.Remove(token);
     }
 
     _Use_decl_annotations_
     winrt::event_token MidiCapabilityInquiryDeviceResponder::PropertySetRequested(
         foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs> const& handler) noexcept
     {
-        if (handler == nullptr)
-        {
-            return {};
-        }
-
-        try
-        {
-            std::lock_guard<std::mutex> guard(m_propertySetHandlersLock);
-
-            auto const token = m_nextPropertySetHandlerToken++;
-            m_propertySetHandlers.emplace_back(token, handler);
-
-            return winrt::event_token{ token };
-        }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-            return {};
-        }
+        return m_propertySetHandlers.Add(handler);
     }
 
     _Use_decl_annotations_
     void MidiCapabilityInquiryDeviceResponder::PropertySetRequested(winrt::event_token const& token) noexcept
     {
-        try
-        {
-            std::lock_guard<std::mutex> guard(m_propertySetHandlersLock);
-
-            std::erase_if(m_propertySetHandlers, [&](auto const& entry) { return entry.first == token.value; });
-        }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-        }
+        m_propertySetHandlers.Remove(token);
     }
 
     _Use_decl_annotations_
     winrt::event_token MidiCapabilityInquiryDeviceResponder::MidiMessageReportRequested(
         foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMessageReportRequestedEventArgs> const& handler) noexcept
     {
-        return AddHandler(m_midiMessageReportRequestedEvent, handler);
+        return m_midiMessageReportRequestedHandlers.Add(handler);
     }
 
     _Use_decl_annotations_
     void MidiCapabilityInquiryDeviceResponder::MidiMessageReportRequested(winrt::event_token const& token) noexcept
     {
-        RemoveHandler(m_midiMessageReportRequestedEvent, token);
+        m_midiMessageReportRequestedHandlers.Remove(token);
     }
 
     // ------------------------------------------------------------------ managed profiles
@@ -4481,14 +4533,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         auto args = winrt::make_self<MidiProfileChangeRequestedEventArgs>();
                         args->InternalInitialize(*request);
 
-                        try
+                        // A handler that fails has refused.
+                        if (m_profileChangeRequestedHandlers.Invoke(*this, *args))
                         {
-                            m_profileChangeRequestedEvent(*this, *args);
-                        }
-                        catch (...)
-                        {
-                            // A handler that fails has refused.
-                            LOG_CAUGHT_EXCEPTION();
                             args->Accept(false);
                         }
 
@@ -5510,55 +5557,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         {
             co_await winrt::resume_background();
 
-            std::vector<std::pair<int64_t, foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs>>> handlers{};
-
-            {
-                std::lock_guard<std::mutex> guard(m_propertySetHandlersLock);
-                handlers = m_propertySetHandlers;
-            }
-
-            std::vector<int64_t> gone{};
-
-            for (auto const& [token, handler] : handlers)
-            {
-                try
-                {
-                    handler(*this, *args);
-                }
-                catch (winrt::hresult_error const& error)
-                {
-                    // A handler in a process that has gone away isn't a refusal. It's removed, as
-                    // winrt::event removes it.
-                    auto const code = error.code();
-
-                    if (code == RPC_E_DISCONNECTED ||
-                        code == HRESULT_FROM_WIN32(RPC_S_SERVER_UNAVAILABLE) ||
-                        code == static_cast<HRESULT>(0x89020001)) // JSCRIPT_E_CANTEXECUTE
-                    {
-                        gone.push_back(token);
-                    }
-                    else
-                    {
-                        LOG_CAUGHT_EXCEPTION();
-                        threw = true;
-                    }
-                }
-                catch (...)
-                {
-                    LOG_CAUGHT_EXCEPTION();
-                    threw = true;
-                }
-            }
-
-            if (!gone.empty())
-            {
-                std::lock_guard<std::mutex> guard(m_propertySetHandlersLock);
-
-                std::erase_if(m_propertySetHandlers, [&](auto const& entry)
-                {
-                    return std::find(gone.begin(), gone.end(), entry.first) != gone.end();
-                });
-            }
+            threw = m_propertySetHandlers.Invoke(*this, *args);
         }
         catch (...)
         {
@@ -5881,17 +5880,5 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         m_receivablePropertySetMaximumSize = byteCount;
 
         return true;
-    }
-
-    _Use_decl_annotations_
-    bool MidiCapabilityInquiryDeviceResponder::SetMidiMessageReportSupport(
-        uint8_t const /*functionBlockNumber*/,
-        midi2::MidiGroup const& /*group*/,
-        uint16_t const /*channelsInUse*/,
-        ci::MidiMessageReportSystemMessages const /*systemMessages*/,
-        ci::MidiMessageReportChannelControllerMessages const /*channelControllerMessages*/,
-        ci::MidiMessageReportNoteDataMessages const /*noteDataMessages*/) noexcept
-    {
-        return false;
     }
 }

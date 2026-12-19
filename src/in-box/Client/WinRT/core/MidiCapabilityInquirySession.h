@@ -11,6 +11,8 @@
 
 #include "MidiCapabilityInquiryMessageBuilder.h"
 #include "MidiCiTransaction.h"
+#include "MidiCiReport.h"
+#include "MidiMessageReportResponse.h"
 
 #include <array>
 #include <condition_variable>
@@ -237,6 +239,24 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             Details,
         };
 
+        // A MIDI Message Report being collected, from its inquiry to its End.
+        struct ReportCollection
+        {
+            ::WindowsMidiServicesCapabilityInquiry::ReportRequest Request{};
+            uint8_t InquiryGroup{ 0 };
+
+            // Begin has arrived, so state messages are collected until End. Its masks.
+            bool Begun{ false };
+            uint8_t BeginSystem{ 0 };
+            uint8_t BeginChannelController{ 0 };
+            uint8_t BeginNoteData{ 0 };
+
+            // More state than this computer keeps. The rest of the report is ignored.
+            bool LimitExceeded{ false };
+
+            std::vector<MidiMessageReportPacket> Messages{};
+        };
+
         struct PendingRequest
         {
             ci::MidiCapabilityInquiryMessageType ExpectedReply{ ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply };
@@ -283,6 +303,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             // Every Profile Inquiry Reply to a whole-block inquiry, with its arrival group.
             std::vector<std::pair<ci::MidiCapabilityInquiryMessage, uint8_t>> Replies{};
+
+            // Set for a MIDI Message Report Inquiry.
+            std::shared_ptr<ReportCollection> Report{};
         };
 
         void OnMessageReceived(
@@ -579,6 +602,37 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         foundation::IAsyncOperation<ci::MidiEndpointProductInstanceIdResponse> GetEndpointProductInstanceIdInternalAsync(
             _In_ ci::MidiUniqueId destinationMuid);
+
+        foundation::IAsyncOperation<ci::MidiProcessInquiryCapabilitiesResponse> GetProcessInquiryCapabilitiesInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid);
+
+        foundation::IAsyncOperation<ci::MidiMessageReportResponse> GetMidiMessageReportInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid,
+            _In_ uint8_t deviceId,
+            _In_ ci::MidiMessageReportDataControl dataControl,
+            _In_ ci::MidiMessageReportSystemMessages systemMessages,
+            _In_ ci::MidiMessageReportChannelControllerMessages channelControllerMessages,
+            _In_ ci::MidiMessageReportNoteDataMessages noteDataMessages);
+
+        // Adds a request under a key apart from every other kind of request. Returns the key.
+        uint64_t AddProcessInquiryRequest(
+            _In_ uint32_t const destinationValue,
+            _In_ PendingRequest const& request);
+
+        // Takes Begin and End of a report this session is collecting. Returns true when the
+        // message belonged to one.
+        bool TryCollectReportFraming(
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ uint8_t const arrivalGroup) noexcept;
+
+        // Offers one message that isn't system exclusive to the reports being collected.
+        void CollectReportPacket(
+            _In_reads_(wordCount) uint32_t const* const words,
+            _In_ uint32_t const wordCount,
+            _In_ uint64_t const timestamp) noexcept;
+
+        // Reports this session is collecting, read without the lock on every message received.
+        std::atomic<uint32_t> m_reportCollections{ 0 };
 
         foundation::IAsyncOperation<ci::MidiAllProfilesResponse> GetAllProfilesInternalAsync(
             _In_ ci::MidiUniqueId destinationMuid);

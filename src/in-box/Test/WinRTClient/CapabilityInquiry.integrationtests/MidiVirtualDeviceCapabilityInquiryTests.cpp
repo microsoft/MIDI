@@ -17,6 +17,7 @@
 #include <functional>
 #include <optional>
 #include <set>
+#include <thread>
 
 using namespace winrt::Windows::Devices::Midi2;
 using namespace winrt::Windows::Devices::Midi2::CapabilityInquiry;
@@ -2413,6 +2414,46 @@ void MidiCapabilityInquirySessionTests::TestSessionManagesProfilesOnAVirtualDevi
     session.Close();
 }
 
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceProfileChangeHandlerThatThrowsRefuses()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateManagedProfileRig(L"CI Profile Handler Throws Device");
+    auto& responder = rig->Responder;
+    auto& fake = *rig->Fake;
+
+    std::atomic<uint32_t> raised{ 0 };
+
+    // Throws before it says anything, which mustn't count as approval.
+    auto const token = responder.ProfileChangeRequested([&](auto&&, MidiProfileChangeRequestedEventArgs const&)
+    {
+        raised++;
+        throw winrt::hresult_error(E_FAIL);
+    });
+
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(0, 0), ProfileIdOf(DefaultCcFull), false, 1));
+    VERIFY_ARE_EQUAL(WaitForReports(fake, 1), (size_t)1, L"the Added report");
+
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(true, 0x00, rig->FakeMuid, rig->BlockMuid, DefaultCcFull, 1), 0);
+
+    VERIFY_ARE_EQUAL(WaitForReports(fake, 2), (size_t)2);
+    Sleep(300);
+
+    auto const reports = ProfileReports(fake);
+
+    VERIFY_ARE_EQUAL(reports.size(), (size_t)2);
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)1);
+    VERIFY_ARE_EQUAL((int)reports[1].Type, (int)MidiCapabilityInquiryMessageType::ProfileDisabledReport, L"a refusal reports the state that stayed");
+    VERIFY_IS_TRUE(reports[1].Id == DefaultCcFull);
+
+    for (auto const& state : responder.GetProfiles())
+    {
+        VERIFY_IS_FALSE(state.IsEnabled(), L"a handler that throws refuses");
+    }
+
+    responder.ProfileChangeRequested(token);
+}
+
 namespace
 {
     // The value every Set test starts from.
@@ -2910,4 +2951,1008 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetBeforeOptInIsTheAppl
 
     responder.MessageReceived(messageToken);
     responder.PropertySetRequested(setToken);
+}
+
+namespace
+{
+    constexpr uint32_t ReportFakeMuid{ 0x0123406 };
+
+    constexpr uint8_t ReportNoData{ 0x00 };
+    constexpr uint8_t ReportNonDefault{ 0x01 };
+    constexpr uint8_t ReportFull{ 0x7F };
+
+    constexpr uint8_t ReportCcAndProgram{ 0x12 };
+
+    // Everything the virtual device sends, one packet per entry, in arrival order.
+    struct WordCapture
+    {
+        std::mutex Lock{};
+        std::vector<std::vector<uint32_t>> Packets{};
+
+        std::vector<std::vector<uint32_t>> Snapshot()
+        {
+            std::lock_guard<std::mutex> guard(Lock);
+            return Packets;
+        }
+    };
+
+    // A virtual device with one block on group 1 that does MIDI-CI 1.2, a responder for it, an
+    // initiator that sends raw inquiries, and a capture of the raw words that come back.
+    struct ReportRig
+    {
+        std::unique_ptr<VirtualDeviceUnderTest> Device{};
+        MidiCapabilityInquiryDeviceResponder Responder{ nullptr };
+        uint32_t BlockMuid{ 0 };
+        std::unique_ptr<FakeInitiator> Fake{};
+        std::shared_ptr<WordCapture> Capture{ std::make_shared<WordCapture>() };
+        winrt::event_token CaptureToken{};
+
+        ~ReportRig()
+        {
+            if (Device != nullptr && Device->ClientConnection != nullptr)
+            {
+                Device->ClientConnection.MessageReceived(CaptureToken);
+            }
+        }
+    };
+
+    std::unique_ptr<ReportRig> CreateReportRig(std::wstring const& name)
+    {
+        auto rig = std::make_unique<ReportRig>();
+
+        rig->Device = CreateVirtualDevice(name, { MakeBlock(0, 0, 1, 0x02) });
+        rig->Responder = rig->Device->Device.CapabilityInquiry();
+        rig->Responder.IsEnabled(true);
+        rig->BlockMuid = rig->Responder.GetMuid(0).AsCombined28BitValue();
+        rig->Fake = std::make_unique<FakeInitiator>(rig->Device->ClientConnection, ReportFakeMuid);
+
+        auto const capture = rig->Capture;
+
+        rig->CaptureToken = rig->Device->ClientConnection.MessageReceived([capture](auto&&, MidiMessageReceivedEventArgs const& args)
+        {
+            uint32_t word0{ 0 };
+            uint32_t word1{ 0 };
+            uint32_t word2{ 0 };
+            uint32_t word3{ 0 };
+
+            auto const count = args.FillWords(word0, word1, word2, word3);
+
+            std::vector<uint32_t> words{ word0, word1, word2, word3 };
+            words.resize(count);
+
+            std::lock_guard<std::mutex> guard(capture->Lock);
+            capture->Packets.push_back(words);
+        });
+
+        return rig;
+    }
+
+    std::vector<uint8_t> ReportInquiry(
+        uint8_t const deviceId,
+        uint8_t const dataControl,
+        uint8_t const system,
+        uint8_t const channelController,
+        uint8_t const noteData,
+        uint32_t const source,
+        uint32_t const destination)
+    {
+        auto bytes = CiHeader(deviceId, 0x42, 0x02, source, destination);
+        bytes.insert(bytes.end(), { dataControl, system, 0x00, channelController, noteData });
+        return bytes;
+    }
+
+    // SysEx7 packets for a payload without F0 and F7, six bytes to a packet (M2-104-UM 7.7).
+    std::vector<std::vector<uint32_t>> PackSystemExclusive7(std::vector<uint8_t> const& bytes, uint8_t const group)
+    {
+        std::vector<std::vector<uint32_t>> packets{};
+
+        size_t offset{ 0 };
+        bool first{ true };
+
+        while (first || offset < bytes.size())
+        {
+            auto const count = (std::min)(static_cast<size_t>(6), bytes.size() - offset);
+            bool const last = offset + count >= bytes.size();
+            uint32_t const status = first && last ? 0 : first ? 1 : last ? 3 : 2;
+
+            uint8_t chunk[6]{};
+            std::copy(bytes.begin() + offset, bytes.begin() + offset + count, chunk);
+
+            packets.push_back({
+                0x30000000u | (static_cast<uint32_t>(group) << 24) | (status << 20) | (static_cast<uint32_t>(count) << 16) |
+                    (static_cast<uint32_t>(chunk[0]) << 8) | chunk[1],
+                (static_cast<uint32_t>(chunk[2]) << 24) | (static_cast<uint32_t>(chunk[3]) << 16) |
+                    (static_cast<uint32_t>(chunk[4]) << 8) | chunk[5] });
+
+            offset += count;
+            first = false;
+        }
+
+        return packets;
+    }
+
+    // Begin, the state messages and End, as the responder must send them.
+    std::vector<std::vector<uint32_t>> ExpectedReport(
+        uint8_t const deviceId,
+        uint32_t const responder,
+        uint32_t const initiator,
+        uint8_t const system,
+        uint8_t const channelController,
+        uint8_t const noteData,
+        std::vector<std::vector<uint32_t>> const& state)
+    {
+        auto begin = CiHeader(deviceId, 0x43, 0x02, responder, initiator);
+        begin.insert(begin.end(), { system, 0x00, channelController, noteData });
+
+        auto const end = CiHeader(deviceId, 0x44, 0x02, responder, initiator);
+
+        auto packets = PackSystemExclusive7(begin, 0);
+        packets.insert(packets.end(), state.begin(), state.end());
+
+        auto const endPackets = PackSystemExclusive7(end, 0);
+        packets.insert(packets.end(), endPackets.begin(), endPackets.end());
+
+        return packets;
+    }
+
+    bool ContainsInOrder(
+        std::vector<std::vector<uint32_t>> const& received,
+        std::vector<std::vector<uint32_t>> const& expected)
+    {
+        if (expected.empty() || received.size() < expected.size())
+        {
+            return false;
+        }
+
+        for (size_t start = 0; start + expected.size() <= received.size(); start++)
+        {
+            if (std::equal(expected.begin(), expected.end(), received.begin() + start))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool WaitForReport(ReportRig& rig, std::vector<std::vector<uint32_t>> const& expected, uint32_t const milliseconds = 4000)
+    {
+        return WaitFor([&]() { return ContainsInOrder(rig.Capture->Snapshot(), expected); }, milliseconds);
+    }
+
+    // The state in the proposal's example: volume, pan and program on channel 1 of group 1.
+    std::vector<std::vector<uint32_t>> const ExampleState
+    {
+        { 0x40B00700, 0xFFFFFFFF },
+        { 0x40B00A00, 0x80000000 },
+        { 0x40C00000, 0x05000000 },
+    };
+
+    winrt::Windows::Foundation::Collections::IVector<IMidiUniversalPacket> PacketsOf(std::vector<std::vector<uint32_t>> const& state)
+    {
+        auto packets = winrt::single_threaded_vector<IMidiUniversalPacket>();
+
+        for (auto const& words : state)
+        {
+            if (words.size() == 1)
+            {
+                packets.Append(MidiMessage32(0, words[0]));
+            }
+            else
+            {
+                packets.Append(MidiMessage64(0, words[0], words[1]));
+            }
+        }
+
+        return packets;
+    }
+
+    bool RegisterExampleSupport(MidiCapabilityInquiryDeviceResponder const& responder)
+    {
+        return responder.SetMidiMessageReportSupport(
+            0,
+            MidiGroup((uint8_t)0),
+            0x0001,
+            MidiMessageReportSystemMessages::None,
+            MidiMessageReportChannelControllerMessages::ControlChange | MidiMessageReportChannelControllerMessages::ProgramChange,
+            MidiMessageReportNoteDataMessages::None);
+    }
+
+    std::vector<ReceivedOnGroup> ReportNaks(FakeInitiator const& fake)
+    {
+        return Received(fake, MidiCapabilityInquiryMessageType::Nak, ReportFakeMuid);
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportExampleWords()
+{
+    if (IsGapClosureDisabled()) return;
+
+    // The words of the example in the proposal, with MUID 1 for the initiator and 2 for the
+    // responder. The helpers have to produce exactly these, or the comparison below proves nothing.
+    std::vector<std::vector<uint32_t>> const exampleInquiry{ { 0x30167E00, 0x0D420201 }, { 0x30260000, 0x00020000 }, { 0x3036007F, 0x00001200 } };
+    std::vector<std::vector<uint32_t>> const exampleReport
+    {
+        { 0x30167E00, 0x0D430202 }, { 0x30260000, 0x00010000 }, { 0x30350000, 0x00120000 },
+        { 0x40B00700, 0xFFFFFFFF }, { 0x40B00A00, 0x80000000 }, { 0x40C00000, 0x05000000 },
+        { 0x30167E00, 0x0D440202 }, { 0x30260000, 0x00010000 }, { 0x30310000, 0x00000000 },
+    };
+
+    VERIFY_IS_TRUE(PackSystemExclusive7(ReportInquiry(0x00, ReportFull, 0, ReportCcAndProgram, 0, 1, 2), 0) == exampleInquiry);
+    VERIFY_IS_TRUE(ExpectedReport(0x00, 2, 1, 0, ReportCcAndProgram, 0, ExampleState) == exampleReport);
+
+    auto const rig = CreateReportRig(L"CI Report Example Device");
+    auto& responder = rig->Responder;
+
+    std::mutex lock{};
+    std::vector<std::wstring> problems{};
+    std::atomic<uint32_t> raised{ 0 };
+    std::atomic<bool> submitted{ false };
+    std::atomic<bool> emptyNext{ false };
+
+    auto const token = responder.MidiMessageReportRequested([&](auto&&, MidiMessageReportRequestedEventArgs const& args)
+    {
+        raised++;
+
+        auto const note = [&](wchar_t const* problem)
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            problems.push_back(problem);
+        };
+
+        if (args.Request() == nullptr || args.Request().MessageType() != MidiCapabilityInquiryMessageType::MidiMessageReport) note(L"Request");
+        if (args.InquiryGroup() == nullptr || args.InquiryGroup().Index() != 0) note(L"InquiryGroup");
+        if (args.FunctionBlockNumber() != 0) note(L"FunctionBlockNumber");
+        if (args.MaximumMessageCount() != 65536) note(L"MaximumMessageCount");
+
+        auto const groups = args.ReportGroups();
+
+        if (groups == nullptr || groups.Size() != 1)
+        {
+            note(L"ReportGroups");
+        }
+        else
+        {
+            auto const group = groups.GetAt(0);
+
+            if (group.Group().Index() != 0) note(L"ReportGroups Group");
+            if (group.ChannelMask() != 0x0001) note(L"ReportGroups ChannelMask");
+            if ((uint32_t)group.ChannelControllerMessages() != ReportCcAndProgram) note(L"ReportGroups ChannelControllerMessages");
+            if (group.SystemMessages() != MidiMessageReportSystemMessages::None) note(L"ReportGroups SystemMessages");
+            if (group.NoteDataMessages() != MidiMessageReportNoteDataMessages::None) note(L"ReportGroups NoteDataMessages");
+        }
+
+        submitted = args.TrySetMessages(emptyNext ? PacketsOf({}) : PacketsOf(ExampleState));
+
+        // One submission per request. A second one changes nothing.
+        if (args.TrySetMessages(PacketsOf({}))) note(L"second TrySetMessages");
+    });
+
+    VERIFY_IS_TRUE(RegisterExampleSupport(responder));
+
+    rig->Fake->Endpoint.SendRawSystemExclusive(ReportInquiry(0x00, ReportFull, 0, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0);
+
+    VERIFY_IS_TRUE(WaitForReport(*rig, ExpectedReport(0x00, rig->BlockMuid, ReportFakeMuid, 0, ReportCcAndProgram, 0, ExampleState)), L"Begin, the three values and End, in that order");
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)1);
+    VERIFY_IS_TRUE(submitted.load());
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+
+        for (auto const& problem : problems)
+        {
+            LOG_OUTPUT(L"Wrong: %s", problem.c_str());
+        }
+
+        VERIFY_ARE_EQUAL(problems.size(), (size_t)0);
+    }
+
+    // Nothing differs from the defaults, so an empty list is the honest answer.
+    emptyNext = true;
+    rig->Fake->Endpoint.SendRawSystemExclusive(ReportInquiry(0x00, ReportNonDefault, 0, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0);
+
+    VERIFY_IS_TRUE(WaitForReport(*rig, ExpectedReport(0x00, rig->BlockMuid, ReportFakeMuid, 0, ReportCcAndProgram, 0, {})));
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)2);
+    VERIFY_IS_TRUE(submitted.load());
+    VERIFY_ARE_EQUAL(ReportNaks(*rig->Fake).size(), (size_t)0);
+
+    responder.MidiMessageReportRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportProcessInquiryNeedsAProvider()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateReportRig(L"CI Report Provider Device");
+    auto& responder = rig->Responder;
+    auto& fake = *rig->Fake;
+
+    auto const supportsProcessInquiry = [&]()
+    {
+        return ((uint32_t)responder.SupportedCategories() & (uint32_t)MidiCapabilityInquiryCategories::ProcessInquiry) != 0;
+    };
+
+    auto const askCapabilities = [&]()
+    {
+        fake.Endpoint.SendRawSystemExclusive(CiHeader(0x7F, 0x40, 0x02, ReportFakeMuid, rig->BlockMuid), 0);
+    };
+
+    // Nobody to supply the values, so there's nothing to promise.
+    VERIFY_IS_FALSE(RegisterExampleSupport(responder));
+    VERIFY_IS_FALSE(supportsProcessInquiry());
+
+    auto token = responder.MidiMessageReportRequested([](auto&&, MidiMessageReportRequestedEventArgs const&) {});
+
+    auto const cc = MidiMessageReportChannelControllerMessages::ControlChange;
+    auto const noSystem = MidiMessageReportSystemMessages::None;
+    auto const noNotes = MidiMessageReportNoteDataMessages::None;
+
+    VERIFY_IS_FALSE(responder.SetMidiMessageReportSupport(0, MidiGroup((uint8_t)0), 0, noSystem, cc, noNotes), L"channel families need channels");
+    VERIFY_IS_FALSE(responder.SetMidiMessageReportSupport(0, MidiGroup((uint8_t)0), 1, noSystem, (MidiMessageReportChannelControllerMessages)0x40, noNotes), L"reserved bits");
+    VERIFY_IS_FALSE(responder.SetMidiMessageReportSupport(0, MidiGroup((uint8_t)0), 1, (MidiMessageReportSystemMessages)0x08, cc, noNotes), L"reserved system bits");
+    VERIFY_IS_FALSE(responder.SetMidiMessageReportSupport(1, MidiGroup((uint8_t)0), 1, noSystem, cc, noNotes), L"no block 1");
+    VERIFY_IS_FALSE(responder.SetMidiMessageReportSupport(0, MidiGroup((uint8_t)3), 1, noSystem, cc, noNotes), L"group 4 isn't in the block");
+    VERIFY_IS_FALSE(supportsProcessInquiry());
+
+    VERIFY_IS_TRUE(RegisterExampleSupport(responder));
+    VERIFY_IS_TRUE(supportsProcessInquiry());
+
+    askCapabilities();
+
+    auto replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProcessInquiryCapabilitiesReply, ReportFakeMuid, 1);
+
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)1);
+    VERIFY_IS_TRUE(replies[0].Message.HasProcessInquiryFeatures());
+    VERIFY_ARE_EQUAL(replies[0].Message.ProcessInquiryFeatures(), (uint8_t)0x01, L"MIDI Message Report");
+    VERIFY_ARE_EQUAL(replies[0].Message.SourceMuid().AsCombined28BitValue(), rig->BlockMuid);
+    VERIFY_ARE_EQUAL(replies[0].Group, (uint8_t)0);
+
+    // The provider leaves. The registration stays, but nothing is promised.
+    responder.MidiMessageReportRequested(token);
+    VERIFY_IS_FALSE(supportsProcessInquiry());
+
+    askCapabilities();
+
+    replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProcessInquiryCapabilitiesReply, ReportFakeMuid, 2);
+
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)2);
+    VERIFY_ARE_EQUAL(replies[1].Message.ProcessInquiryFeatures(), (uint8_t)0x00);
+
+    // A request for data now has nobody to answer it.
+    fake.Endpoint.SendRawSystemExclusive(ReportInquiry(0x00, ReportFull, 0, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0);
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return ReportNaks(fake).size() == 1; }, 3000));
+    VERIFY_ARE_EQUAL(ReportNaks(fake)[0].Message.StatusCode(), (uint8_t)0x40);
+
+    // Removing the registration needs no provider. Afterward this block doesn't do process inquiry.
+    VERIFY_IS_TRUE(responder.SetMidiMessageReportSupport(0, MidiGroup((uint8_t)0), 0, noSystem, MidiMessageReportChannelControllerMessages::None, noNotes));
+
+    askCapabilities();
+    Sleep(500);
+
+    VERIFY_ARE_EQUAL(Received(fake, MidiCapabilityInquiryMessageType::ProcessInquiryCapabilitiesReply, ReportFakeMuid).size(), (size_t)2);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportWithoutCallingTheApplication()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateReportRig(L"CI Report No Data Device");
+    auto& responder = rig->Responder;
+
+    std::atomic<uint32_t> raised{ 0 };
+
+    auto const token = responder.MidiMessageReportRequested([&](auto&&, MidiMessageReportRequestedEventArgs const&) { raised++; });
+
+    VERIFY_IS_TRUE(RegisterExampleSupport(responder));
+
+    // No Data: Begin carries what would have been reported, and there's no state.
+    rig->Fake->Endpoint.SendRawSystemExclusive(ReportInquiry(0x00, ReportNoData, 0, 0x3F, 0, ReportFakeMuid, rig->BlockMuid), 0);
+    VERIFY_IS_TRUE(WaitForReport(*rig, ExpectedReport(0x00, rig->BlockMuid, ReportFakeMuid, 0, ReportCcAndProgram, 0, {})));
+
+    // Nothing that was asked for is supported, so Begin and End carry nothing.
+    rig->Fake->Endpoint.SendRawSystemExclusive(ReportInquiry(0x7E, ReportFull, 0, 0x01, 0x01, ReportFakeMuid, rig->BlockMuid), 0);
+    VERIFY_IS_TRUE(WaitForReport(*rig, ExpectedReport(0x7E, rig->BlockMuid, ReportFakeMuid, 0, 0, 0, {})));
+
+    Sleep(300);
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)0);
+    VERIFY_ARE_EQUAL(ReportNaks(*rig->Fake).size(), (size_t)0);
+
+    responder.MidiMessageReportRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportRefusesBadRequests()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateReportRig(L"CI Report Bad Request Device");
+    auto& responder = rig->Responder;
+    auto& fake = *rig->Fake;
+
+    std::atomic<uint32_t> raised{ 0 };
+
+    auto const token = responder.MidiMessageReportRequested([&](auto&&, MidiMessageReportRequestedEventArgs const&) { raised++; });
+
+    VERIFY_IS_TRUE(RegisterExampleSupport(responder));
+
+    struct BadRequest
+    {
+        std::vector<uint8_t> Bytes;
+        uint8_t Status;
+        wchar_t const* Name;
+    };
+
+    std::vector<BadRequest> const requests
+    {
+        { ReportInquiry(0x05, ReportNoData, 0, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0x03, L"an unused channel, even for No Data" },
+        { ReportInquiry(0x05, ReportFull, 0, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0x03, L"an unused channel" },
+        { ReportInquiry(0x00, 0x05, 0, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0x41, L"a reserved data control" },
+        { ReportInquiry(0x7E, ReportFull, 0x01, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0x41, L"System without 7F" },
+        { ReportInquiry(0x00, ReportFull, 0, 0x40, 0, ReportFakeMuid, rig->BlockMuid), 0x41, L"a reserved bit" },
+        { ReportInquiry(0x20, ReportFull, 0, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0x41, L"a reserved Device ID" },
+    };
+
+    for (size_t i = 0; i < requests.size(); i++)
+    {
+        LOG_OUTPUT(L"%s", requests[i].Name);
+
+        fake.Endpoint.SendRawSystemExclusive(requests[i].Bytes, 0);
+
+        VERIFY_IS_TRUE(WaitFor([&]() { return ReportNaks(fake).size() == i + 1; }, 3000));
+
+        auto const nak = ReportNaks(fake)[i].Message;
+
+        VERIFY_ARE_EQUAL(nak.StatusCode(), requests[i].Status);
+        VERIFY_ARE_EQUAL((int)nak.OriginalMessageType(), (int)MidiCapabilityInquiryMessageType::MidiMessageReport);
+        VERIFY_ARE_EQUAL(nak.SourceMuid().AsCombined28BitValue(), rig->BlockMuid);
+    }
+
+    Sleep(300);
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)0);
+    VERIFY_ARE_EQUAL(Received(fake, MidiCapabilityInquiryMessageType::MidiMessageReportReply, ReportFakeMuid).size(), (size_t)0);
+
+    responder.MidiMessageReportRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportProviderFailures()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateReportRig(L"CI Report Provider Failure Device");
+    auto& responder = rig->Responder;
+    auto& fake = *rig->Fake;
+
+    enum class Mode { SubmitThenAbort, Throw, Clock, WrongChannel, EmptyFull, Nothing, UnreleasedNote };
+
+    std::atomic<Mode> mode{ Mode::SubmitThenAbort };
+    std::atomic<bool> lastResult{ false };
+    std::atomic<bool> abortResult{ false };
+
+    auto const token = responder.MidiMessageReportRequested([&](auto&&, MidiMessageReportRequestedEventArgs const& args)
+    {
+        switch (mode.load())
+        {
+        case Mode::SubmitThenAbort:
+            lastResult = args.TrySetMessages(PacketsOf(ExampleState));
+            abortResult = args.Abort();
+            break;
+        case Mode::Throw:
+            throw winrt::hresult_error(E_FAIL);
+        case Mode::Clock:
+            lastResult = args.TrySetMessages(PacketsOf({ { 0x10F80000 } }));
+            break;
+        case Mode::WrongChannel:
+            lastResult = args.TrySetMessages(PacketsOf({ { 0x40B10700, 0xFFFFFFFF } }));
+            break;
+        case Mode::EmptyFull:
+            lastResult = args.TrySetMessages(PacketsOf({}));
+            break;
+        case Mode::Nothing:
+            break;
+        case Mode::UnreleasedNote:
+            lastResult = args.TrySetMessages(PacketsOf({ { 0x40903C00, 0x80000000 } }));
+            break;
+        }
+    });
+
+    VERIFY_IS_TRUE(responder.SetMidiMessageReportSupport(
+        0, MidiGroup((uint8_t)0), 0x0001,
+        MidiMessageReportSystemMessages::None,
+        MidiMessageReportChannelControllerMessages::ControlChange | MidiMessageReportChannelControllerMessages::ProgramChange,
+        MidiMessageReportNoteDataMessages::Notes));
+
+    struct Case
+    {
+        Mode Which;
+        uint8_t Status;
+        bool TrySetResult;
+        wchar_t const* Name;
+    };
+
+    std::vector<Case> const cases
+    {
+        { Mode::SubmitThenAbort, 0x20, true, L"Abort after a submission wins" },
+        { Mode::Throw, 0x40, false, L"a handler that throws" },
+        { Mode::Clock, 0x40, false, L"a clock isn't state" },
+        { Mode::WrongChannel, 0x40, false, L"a channel that wasn't asked for" },
+        { Mode::EmptyFull, 0x40, false, L"an empty Full report" },
+        { Mode::Nothing, 0x40, false, L"no submission isn't an empty one" },
+        { Mode::UnreleasedNote, 0x40, false, L"a Note On needs its Note Off" },
+    };
+
+    for (size_t i = 0; i < cases.size(); i++)
+    {
+        LOG_OUTPUT(L"%s", cases[i].Name);
+
+        mode = cases[i].Which;
+        lastResult = !cases[i].TrySetResult;
+
+        fake.Endpoint.SendRawSystemExclusive(ReportInquiry(0x00, ReportFull, 0, ReportCcAndProgram, 0x01, ReportFakeMuid, rig->BlockMuid), 0);
+
+        VERIFY_IS_TRUE(WaitFor([&]() { return ReportNaks(fake).size() == i + 1; }, 4000));
+
+        auto const nak = ReportNaks(fake)[i].Message;
+
+        VERIFY_ARE_EQUAL(nak.StatusCode(), cases[i].Status);
+        VERIFY_ARE_EQUAL((int)nak.OriginalMessageType(), (int)MidiCapabilityInquiryMessageType::MidiMessageReport);
+
+        if (cases[i].Which != Mode::Throw && cases[i].Which != Mode::Nothing)
+        {
+            VERIFY_ARE_EQUAL(lastResult.load(), cases[i].TrySetResult);
+        }
+
+        if (cases[i].Which == Mode::SubmitThenAbort)
+        {
+            VERIFY_IS_TRUE(abortResult.load());
+        }
+    }
+
+    Sleep(300);
+    VERIFY_ARE_EQUAL(ReportNaks(fake).size(), cases.size());
+    VERIFY_ARE_EQUAL(Received(fake, MidiCapabilityInquiryMessageType::MidiMessageReportReply, ReportFakeMuid).size(), (size_t)0, L"a failure opens no report");
+    VERIFY_ARE_EQUAL(Received(fake, MidiCapabilityInquiryMessageType::MidiMessageReportEnd, ReportFakeMuid).size(), (size_t)0);
+
+    responder.MidiMessageReportRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportDecisionTime()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateReportRig(L"CI Report Decision Time Device");
+    auto& responder = rig->Responder;
+    auto& fake = *rig->Fake;
+
+    std::mutex lock{};
+    MidiMessageReportRequestedEventArgs held{ nullptr };
+    winrt::Windows::Foundation::Deferral deferral{ nullptr };
+
+    auto const token = responder.MidiMessageReportRequested([&](auto&&, MidiMessageReportRequestedEventArgs const& args)
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        held = args;
+        deferral = args.GetDeferral();
+    });
+
+    VERIFY_IS_TRUE(RegisterExampleSupport(responder));
+
+    auto const started = std::chrono::steady_clock::now();
+
+    fake.Endpoint.SendRawSystemExclusive(ReportInquiry(0x00, ReportFull, 0, ReportCcAndProgram, 0, ReportFakeMuid, rig->BlockMuid), 0);
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return ReportNaks(fake).size() == 1; }, 5000));
+
+    auto const elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+
+    LOG_OUTPUT(L"NAK after %lld ms", static_cast<long long>(elapsed));
+
+    VERIFY_IS_TRUE(elapsed >= 1500 && elapsed <= 4000, L"two seconds to decide");
+    VERIFY_ARE_EQUAL(ReportNaks(fake)[0].Message.StatusCode(), (uint8_t)0x40);
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+
+        VERIFY_IS_NOT_NULL(held);
+        VERIFY_IS_NOT_NULL(deferral);
+        VERIFY_IS_FALSE(held.TrySetMessages(PacketsOf(ExampleState)), L"too late");
+        VERIFY_IS_FALSE(held.Abort(), L"too late");
+
+        deferral.Complete();
+    }
+
+    Sleep(300);
+    VERIFY_ARE_EQUAL(Received(fake, MidiCapabilityInquiryMessageType::MidiMessageReportReply, ReportFakeMuid).size(), (size_t)0);
+
+    responder.MidiMessageReportRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportLargerThanOneSend()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateReportRig(L"CI Report Large Device");
+    auto& responder = rig->Responder;
+
+    std::atomic<size_t> count{ 0 };
+
+    // Control changes on every channel, sixteen to an index.
+    auto const makeState = [](size_t const total)
+    {
+        std::vector<std::vector<uint32_t>> state{};
+
+        for (size_t i = 0; i < total; i++)
+        {
+            auto const channel = static_cast<uint32_t>(i % 16);
+            auto const index = static_cast<uint32_t>(i / 16);
+
+            state.push_back({ 0x40B00000u | (channel << 16) | (index << 8), static_cast<uint32_t>(i) * 0x10000u });
+        }
+
+        return state;
+    };
+
+    auto const token = responder.MidiMessageReportRequested([&](auto&&, MidiMessageReportRequestedEventArgs const& args)
+    {
+        args.TrySetMessages(PacketsOf(makeState(count.load())));
+    });
+
+    VERIFY_IS_TRUE(responder.SetMidiMessageReportSupport(
+        0, MidiGroup((uint8_t)0), 0xFFFF,
+        MidiMessageReportSystemMessages::None,
+        MidiMessageReportChannelControllerMessages::ControlChange,
+        MidiMessageReportNoteDataMessages::None));
+
+    // 336 two-word messages and the framing fill 684 words exactly, 337 don't, and 2048 take seven
+    // calls at that limit. The receiver can't see the calls, but it has to see one whole report.
+    for (size_t const total : { (size_t)336, (size_t)337, (size_t)2048 })
+    {
+        LOG_OUTPUT(L"%zu messages", total);
+
+        count = total;
+
+        rig->Fake->Endpoint.SendRawSystemExclusive(ReportInquiry(0x7E, ReportFull, 0, 0x02, 0, ReportFakeMuid, rig->BlockMuid), 0);
+
+        VERIFY_IS_TRUE(WaitForReport(*rig, ExpectedReport(0x7E, rig->BlockMuid, ReportFakeMuid, 0, 0x02, 0, makeState(total)), 8000));
+    }
+
+    VERIFY_ARE_EQUAL(ReportNaks(*rig->Fake).size(), (size_t)0);
+
+    responder.MidiMessageReportRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionGetsMidiMessageReport()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateReportRig(L"CI Report Session Device");
+    auto& responder = rig->Responder;
+
+    auto const token = responder.MidiMessageReportRequested([&](auto&&, MidiMessageReportRequestedEventArgs const& args)
+    {
+        args.TrySetMessages(PacketsOf(ExampleState));
+    });
+
+    VERIFY_IS_TRUE(RegisterExampleSupport(responder));
+
+    auto session = MidiCapabilityInquirySession::Create(rig->Device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(2000);
+
+    auto const found = session.DiscoverAsync().get();
+
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+    VERIFY_IS_TRUE(found.GetAt(0).SupportsProcessInquiry());
+
+    auto const muid = found.GetAt(0).Muid();
+
+    auto const capabilities = session.GetProcessInquiryCapabilitiesAsync(muid).get();
+
+    VERIFY_IS_NOT_NULL(capabilities);
+    VERIFY_ARE_EQUAL((int)capabilities.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_IS_TRUE(capabilities.SupportsMidiMessageReport());
+    VERIFY_ARE_EQUAL(capabilities.ResponderMuid().AsCombined28BitValue(), rig->BlockMuid);
+
+    auto const ccAndProgram = MidiMessageReportChannelControllerMessages::ControlChange | MidiMessageReportChannelControllerMessages::ProgramChange;
+
+    auto const report = session.GetMidiMessageReportAsync(
+        muid, 0x00, MidiMessageReportDataControl::Full,
+        MidiMessageReportSystemMessages::None, ccAndProgram | MidiMessageReportChannelControllerMessages::PitchBend,
+        MidiMessageReportNoteDataMessages::None).get();
+
+    VERIFY_IS_NOT_NULL(report);
+    VERIFY_ARE_EQUAL((int)report.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(report.ResponderMuid().AsCombined28BitValue(), rig->BlockMuid);
+    VERIFY_IS_NULL(report.Nak());
+    VERIFY_ARE_EQUAL(report.Group().Index(), (uint8_t)0);
+    VERIFY_ARE_EQUAL(report.DeviceId(), (uint8_t)0x00);
+    VERIFY_ARE_EQUAL((uint32_t)report.ChannelControllerMessages(), (uint32_t)ccAndProgram, L"what Begin said, not what was asked");
+    VERIFY_IS_FALSE(report.WasLimitExceeded());
+    VERIFY_ARE_EQUAL(report.Messages().Size(), (uint32_t)3);
+
+    for (uint32_t i = 0; i < 3; i++)
+    {
+        auto const words = report.Messages().GetAt(i).GetAllWords();
+
+        VERIFY_ARE_EQUAL(words.Size(), (uint32_t)2);
+        VERIFY_ARE_EQUAL(words.GetAt(0), ExampleState[i][0]);
+        VERIFY_ARE_EQUAL(words.GetAt(1), ExampleState[i][1]);
+    }
+
+    // No Data collects nothing.
+    auto const noData = session.GetMidiMessageReportAsync(
+        muid, 0x00, MidiMessageReportDataControl::NoData,
+        MidiMessageReportSystemMessages::None, ccAndProgram, MidiMessageReportNoteDataMessages::None).get();
+
+    VERIFY_ARE_EQUAL((int)noData.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL((uint32_t)noData.ChannelControllerMessages(), (uint32_t)ccAndProgram);
+    VERIFY_ARE_EQUAL(noData.Messages().Size(), (uint32_t)0);
+
+    auto const unused = session.GetMidiMessageReportAsync(
+        muid, 0x05, MidiMessageReportDataControl::Full,
+        MidiMessageReportSystemMessages::None, ccAndProgram, MidiMessageReportNoteDataMessages::None).get();
+
+    VERIFY_ARE_EQUAL((int)unused.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_IS_NOT_NULL(unused.Nak());
+    VERIFY_ARE_EQUAL(unused.Nak().StatusCode(), (uint8_t)0x03);
+    VERIFY_ARE_EQUAL(unused.Messages().Size(), (uint32_t)0);
+
+    session.Close();
+    responder.MidiMessageReportRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionMidiMessageReportOutcomes()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateReportRig(L"CI Report Outcome Device");
+    auto& responder = rig->Responder;
+
+    std::atomic<bool> abort{ true };
+
+    auto const token = responder.MidiMessageReportRequested([&](auto&&, MidiMessageReportRequestedEventArgs const& args)
+    {
+        if (abort)
+        {
+            args.Abort();
+            return;
+        }
+
+        // Answer late, so a second request arrives while this one is open.
+        auto deferral = args.GetDeferral();
+
+        std::thread([args, deferral]()
+        {
+            Sleep(800);
+            args.TrySetMessages(PacketsOf(ExampleState));
+            deferral.Complete();
+        }).detach();
+    });
+
+    VERIFY_IS_TRUE(RegisterExampleSupport(responder));
+
+    auto session = MidiCapabilityInquirySession::Create(rig->Device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(2000);
+
+    VERIFY_ARE_EQUAL(session.DiscoverAsync().get().Size(), (uint32_t)1);
+
+    auto const muid = responder.GetMuid(0);
+    auto const ccAndProgram = MidiMessageReportChannelControllerMessages::ControlChange | MidiMessageReportChannelControllerMessages::ProgramChange;
+
+    auto const request = [&](MidiCapabilityInquirySession const& from)
+    {
+        return from.GetMidiMessageReportAsync(
+            muid, 0x00, MidiMessageReportDataControl::Full,
+            MidiMessageReportSystemMessages::None, ccAndProgram, MidiMessageReportNoteDataMessages::None);
+    };
+
+    auto const aborted = request(session).get();
+
+    VERIFY_ARE_EQUAL((int)aborted.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_ARE_EQUAL(aborted.Nak().StatusCode(), (uint8_t)0x20);
+    VERIFY_ARE_EQUAL(aborted.Messages().Size(), (uint32_t)0);
+
+    // One collection at a time on a connection, even from another session.
+    abort = false;
+
+    auto other = MidiCapabilityInquirySession::Create(rig->Device->ClientConnection);
+    other.ResponseTimeoutMilliseconds(2000);
+
+    auto const first = request(session);
+    Sleep(200);
+    auto const busy = request(other).get();
+
+    VERIFY_ARE_EQUAL((int)busy.Status(), (int)MidiCapabilityInquiryStatus::Failed);
+
+    auto const answered = first.get();
+
+    VERIFY_ARE_EQUAL((int)answered.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(answered.Messages().Size(), (uint32_t)3);
+
+    // The device stops answering.
+    responder.IsEnabled(false);
+    session.ResponseTimeoutMilliseconds(500);
+
+    auto const silent = request(session).get();
+
+    VERIFY_ARE_EQUAL((int)silent.Status(), (int)MidiCapabilityInquiryStatus::NoResponse);
+    VERIFY_ARE_EQUAL(silent.Messages().Size(), (uint32_t)0);
+
+    other.Close();
+    session.Close();
+    responder.MidiMessageReportRequested(token);
+}
+
+// A device that frames its report wrongly, played by a test responder on the device's side.
+void MidiCapabilityInquirySessionTests::TestSessionMidiMessageReportFraming()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Report Framing Device", { MakeBlock(0, 0, 1, 0x02) });
+
+    enum class Script { Clean, NakAfterBegin, NoEnd, BeginTooWide, EndWithoutBegin, OverLimit };
+
+    std::atomic<Script> script{ Script::Clean };
+
+    MidiCapabilityInquiryTestResponder deviceSide{};
+    deviceSide.AnswerDiscovery(false);
+
+    auto const connection = device->DeviceConnection;
+    auto const group = MidiGroup((uint8_t)0);
+
+    auto const sendWords = [connection](std::vector<uint32_t> const& words)
+    {
+        for (uint32_t attempt = 0; attempt < 1000; attempt++)
+        {
+            if (MidiEndpointConnection::SendMessageSucceeded(
+                connection.SendMultipleMessagesWordArray(0, 0, static_cast<uint32_t>(words.size()), words)))
+            {
+                return true;
+            }
+
+            Sleep(1);
+        }
+
+        return false;
+    };
+
+    deviceSide.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::MidiMessageReport)
+        {
+            return true;
+        }
+
+        auto const initiator = message.SourceMuid();
+        auto const current = script.load();
+
+        deviceSide.Defer(0, [&, initiator, current]()
+        {
+            auto const begin = [&](MidiMessageReportChannelControllerMessages const masks)
+            {
+                deviceSide.Send(MidiCapabilityInquiryMessageBuilder::BuildMidiMessageReportReply(
+                    0, group, 0x00, deviceSide.Muid(), initiator,
+                    MidiMessageReportSystemMessages::None, masks, MidiMessageReportNoteDataMessages::None));
+            };
+
+            auto const end = [&]()
+            {
+                deviceSide.Send(MidiCapabilityInquiryMessageBuilder::BuildMidiMessageReportEnd(
+                    0, group, 0x00, deviceSide.Muid(), initiator));
+            };
+
+            auto const controlChange = MidiMessageReportChannelControllerMessages::ControlChange;
+
+            switch (current)
+            {
+            case Script::Clean:
+                begin(controlChange);
+                // Another channel, a program change Begin didn't include, then the value.
+                sendWords({ 0x40B10700, 0x11111111, 0x40C00000, 0x05000000, 0x40B00700, 0xFFFFFFFF });
+                end();
+                break;
+
+            case Script::NakAfterBegin:
+                begin(controlChange);
+                sendWords({ 0x40B00700, 0xFFFFFFFF });
+                deviceSide.SendAcknowledgment(true, initiator, MidiCapabilityInquiryMessageType::MidiMessageReport, 0x20, 0, { 0, 0, 0, 0, 0 });
+                break;
+
+            case Script::NoEnd:
+                begin(controlChange);
+                sendWords({ 0x40B00700, 0xFFFFFFFF });
+                break;
+
+            case Script::BeginTooWide:
+                begin(controlChange | MidiMessageReportChannelControllerMessages::PitchBend);
+                end();
+                break;
+
+            case Script::EndWithoutBegin:
+                end();
+                break;
+
+            case Script::OverLimit:
+            {
+                begin(controlChange);
+
+                std::vector<uint32_t> batch{};
+
+                for (uint32_t i = 0; i < 64; i++)
+                {
+                    batch.push_back(0x40B00700);
+                    batch.push_back(i);
+                }
+
+                // 65,536 is the most a report may hold. Send a few batches past it.
+                for (uint32_t sent = 0; sent < 65536 + 128; sent += 64)
+                {
+                    if (!sendWords(batch))
+                    {
+                        break;
+                    }
+                }
+
+                end();
+                break;
+            }
+            }
+        });
+
+        return true;
+    });
+
+    deviceSide.Start(connection, 0x0246802);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(2000);
+
+    auto const request = [&]()
+    {
+        return session.GetMidiMessageReportAsync(
+            deviceSide.Muid(), 0x00, MidiMessageReportDataControl::Full,
+            MidiMessageReportSystemMessages::None,
+            MidiMessageReportChannelControllerMessages::ControlChange | MidiMessageReportChannelControllerMessages::ProgramChange,
+            MidiMessageReportNoteDataMessages::None).get();
+    };
+
+    auto const clean = request();
+
+    VERIFY_ARE_EQUAL((int)clean.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(clean.Messages().Size(), (uint32_t)1, L"only the selected channel, and only what Begin allows");
+    VERIFY_ARE_EQUAL(clean.Messages().GetAt(0).GetAllWords().GetAt(1), (uint32_t)0xFFFFFFFF);
+
+    script = Script::NakAfterBegin;
+    auto const nak = request();
+
+    VERIFY_ARE_EQUAL((int)nak.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_IS_NOT_NULL(nak.Nak());
+    VERIFY_ARE_EQUAL(nak.Nak().StatusCode(), (uint8_t)0x20);
+    VERIFY_ARE_EQUAL(nak.Messages().Size(), (uint32_t)0);
+
+    script = Script::NoEnd;
+    session.ResponseTimeoutMilliseconds(500);
+    auto const noEnd = request();
+
+    VERIFY_ARE_EQUAL((int)noEnd.Status(), (int)MidiCapabilityInquiryStatus::InvalidResponse);
+    VERIFY_ARE_EQUAL(noEnd.Messages().Size(), (uint32_t)0);
+
+    script = Script::BeginTooWide;
+    auto const tooWide = request();
+
+    VERIFY_ARE_EQUAL((int)tooWide.Status(), (int)MidiCapabilityInquiryStatus::InvalidResponse);
+
+    script = Script::EndWithoutBegin;
+    auto const endFirst = request();
+
+    VERIFY_ARE_EQUAL((int)endFirst.Status(), (int)MidiCapabilityInquiryStatus::InvalidResponse);
+
+    script = Script::OverLimit;
+    session.ResponseTimeoutMilliseconds(4000);
+    auto const overLimit = request();
+
+    VERIFY_ARE_EQUAL((int)overLimit.Status(), (int)MidiCapabilityInquiryStatus::Failed);
+    VERIFY_IS_TRUE(overLimit.WasLimitExceeded());
+    VERIFY_ARE_EQUAL(overLimit.Messages().Size(), (uint32_t)0);
+
+    session.Close();
+    deviceSide.Stop();
 }

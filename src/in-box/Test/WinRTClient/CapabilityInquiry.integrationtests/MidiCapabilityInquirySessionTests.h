@@ -115,6 +115,17 @@ public:
     TEST_METHOD(TestVirtualDeviceSetFollowsTheApplication);
     TEST_METHOD(TestVirtualDeviceSetDecisionTime);
     TEST_METHOD(TestVirtualDeviceSetBeforeOptInIsTheApplications);
+    TEST_METHOD(TestVirtualDeviceProfileChangeHandlerThatThrowsRefuses);
+    TEST_METHOD(TestVirtualDeviceReportExampleWords);
+    TEST_METHOD(TestVirtualDeviceReportProcessInquiryNeedsAProvider);
+    TEST_METHOD(TestVirtualDeviceReportWithoutCallingTheApplication);
+    TEST_METHOD(TestVirtualDeviceReportRefusesBadRequests);
+    TEST_METHOD(TestVirtualDeviceReportProviderFailures);
+    TEST_METHOD(TestVirtualDeviceReportDecisionTime);
+    TEST_METHOD(TestVirtualDeviceReportLargerThanOneSend);
+    TEST_METHOD(TestSessionGetsMidiMessageReport);
+    TEST_METHOD(TestSessionMidiMessageReportOutcomes);
+    TEST_METHOD(TestSessionMidiMessageReportFraming);
 
 private:
 

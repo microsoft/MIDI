@@ -10,6 +10,8 @@
 #include "CapabilityInquiry.MidiCapabilityInquiryDeviceResponder.g.h"
 
 #include "MidiCiTransaction.h"
+#include "MidiCiReport.h"
+#include "MidiCiDecisionHandlers.h"
 
 #include <array>
 #include <atomic>
@@ -24,6 +26,7 @@
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 {
     struct MidiPropertySetRequestedEventArgs;
+    struct MidiMessageReportRequestedEventArgs;
 
     struct MidiCapabilityInquiryDeviceResponder : MidiCapabilityInquiryDeviceResponderT<MidiCapabilityInquiryDeviceResponder>
     {
@@ -410,13 +413,12 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiUnansweredInquiryReceivedEventArgs>> m_unansweredInquiryReceivedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMuidInvalidatedEventArgs>> m_muidInvalidatedEvent;
-        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs>> m_profileChangeRequestedEvent;
-        // Kept by hand rather than in winrt::event, which swallows a handler's exception. A failing
-        // handler has to refuse the Set.
-        std::mutex m_propertySetHandlersLock{};
-        std::vector<std::pair<int64_t, foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs>>> m_propertySetHandlers{};
-        int64_t m_nextPropertySetHandlerToken{ 1 };
-        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMessageReportRequestedEventArgs>> m_midiMessageReportRequestedEvent;
+
+        // The decision events keep their own handler lists, because winrt::event swallows a
+        // handler's exception and a failing handler has to refuse.
+        MidiCiDecisionHandlers<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs> m_profileChangeRequestedHandlers{};
+        MidiCiDecisionHandlers<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs> m_propertySetHandlers{};
+        MidiCiDecisionHandlers<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMessageReportRequestedEventArgs> m_midiMessageReportRequestedHandlers{};
 
 
         // ------------------------------------------------------------------ managed profiles
@@ -627,5 +629,87 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         // The message format each peer used in its most recent Discovery.
         std::map<uint32_t, uint8_t> m_peerDiscoveryFormats{};
+
+
+        // ------------------------------------------------------------------ MIDI Message Reports
+
+        // A report between its inquiry and the end of its output. Removing it stops the report.
+        struct PendingReport
+        {
+            uint32_t Peer{ 0 };
+            uint32_t Local{ 0 };
+            uint8_t BlockKey{ 0 };
+            bool IsImplicit{ false };
+        };
+
+        // Everything a report needs once it leaves the receive thread.
+        struct ReportJob
+        {
+            uint64_t Id{ 0 };
+            ci::MidiCapabilityInquiryMessage Request{ nullptr };
+            midi2::MidiGroup Group{ nullptr };
+            LocalBlock Block{};
+            ::WindowsMidiServicesCapabilityInquiry::ReportRequest Parsed{};
+            ::WindowsMidiServicesCapabilityInquiry::ReportScope Scope{};
+            uint64_t Arrived{ 0 };
+
+            // False for a report the SDK answers alone, with no state.
+            bool AsksApplication{ false };
+        };
+
+        static uint16_t ReportRegistrationKey(_In_ uint8_t const functionBlockNumber, _In_ uint8_t const group) noexcept
+        {
+            return static_cast<uint16_t>((static_cast<uint16_t>(functionBlockNumber) << 8) | group);
+        }
+
+        // The registrations that apply to a block, at most one per group. The caller must hold m_lock.
+        std::vector<::WindowsMidiServicesCapabilityInquiry::ReportRegistration> ReportRegistrationsForLocked(_In_ LocalBlock const& block) const;
+
+        // True when some registration on the block promises at least one family. The caller must hold m_lock.
+        bool HasReportableSupportLocked(_In_ LocalBlock const& block) const;
+
+        // True when any registration promises at least one family. The caller must hold m_lock.
+        bool HasAnyReportableSupportLocked() const;
+
+        // Answers Process Inquiry Capabilities. Returns false when the block has no registration.
+        bool HandleProcessInquiryCapabilities(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group, _In_ LocalBlock const& block) noexcept;
+
+        // Answers a MIDI Message Report Inquiry. Returns false when the block has no registration.
+        bool HandleMidiMessageReportInquiry(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group, _In_ LocalBlock const& block) noexcept;
+
+        // Decides one report off the receive thread, and sends it or a NAK.
+        winrt::fire_and_forget RunMidiMessageReport(_In_ ReportJob job);
+
+        winrt::fire_and_forget RaiseMidiMessageReportRequested(_In_ winrt::com_ptr<MidiMessageReportRequestedEventArgs> args);
+
+        // True while the report is still wanted: same identities, same registration, still attached.
+        bool IsReportCurrent(_In_ uint64_t const id) noexcept;
+
+        void RemovePendingReport(_In_ uint64_t const id) noexcept;
+
+        enum class ReportSendResult
+        {
+            Sent,
+
+            // The report stopped being current. Nothing more goes out for it.
+            Stale,
+
+            Failed,
+        };
+
+        // Sends Begin, the state and End in whole units, as few connection calls as fit.
+        ReportSendResult SendReport(
+            _In_ ReportJob const& job,
+            _In_ std::vector<uint32_t> const& stateWords,
+            _In_ std::vector<uint8_t> const& stateWordCounts) noexcept;
+
+        // Registrations by ReportRegistrationKey.
+        std::map<uint16_t, ::WindowsMidiServicesCapabilityInquiry::ReportRegistration> m_reportRegistrations{};
+
+        std::map<uint64_t, PendingReport> m_pendingReports{};
+        uint64_t m_nextReportId{ 1 };
+
+        // One report is written at a time, so two never interleave on the connection.
+        std::mutex m_reportWriter{};
     };
 }

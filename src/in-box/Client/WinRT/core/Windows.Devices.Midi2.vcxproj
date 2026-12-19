@@ -713,6 +713,7 @@
     <ClInclude Include="MidiPropertySetRequest.h">
       <DependentUpon>MidiPropertySetRequest.idl</DependentUpon>
     </ClInclude>
+    <ClInclude Include="MidiCiDecisionHandlers.h" />
     <ClInclude Include="MidiPropertySetRequestedEventArgs.h">
       <DependentUpon>MidiPropertySetRequestedEventArgs.idl</DependentUpon>
     </ClInclude>
@@ -1461,6 +1462,12 @@
     </ClCompile>
     <ClCompile Include="MidiCapabilityInquiryDeviceResponder.cpp">
       <DependentUpon>MidiCapabilityInquiryDeviceResponder.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiCapabilityInquiryDeviceResponderReports.cpp">
+      <DependentUpon>MidiCapabilityInquiryDeviceResponder.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiCapabilityInquirySessionReports.cpp">
+      <DependentUpon>MidiCapabilityInquirySession.idl</DependentUpon>
     </ClCompile>
     <ClCompile Include="MidiSystemExclusiveSendProgress.cpp">
       <DependentUpon>MidiSystemExclusiveSendProgress.idl</DependentUpon>

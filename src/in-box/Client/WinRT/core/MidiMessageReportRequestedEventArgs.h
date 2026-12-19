@@ -10,6 +10,12 @@
 #include "CapabilityInquiry.MidiMessageReportRequestedEventArgs.g.h"
 #include "MidiCapabilityInquiryValueCopies.h"
 
+#include "MidiCiReport.h"
+
+#include <condition_variable>
+#include <memory>
+#include <mutex>
+
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 {
     struct MidiMessageReportRequestedEventArgs : MidiMessageReportRequestedEventArgsT<MidiMessageReportRequestedEventArgs>
@@ -30,7 +36,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         // Ends the request without a report. Returns false when the request can no longer be ended.
         bool Abort() noexcept;
 
-        foundation::Deferral GetDeferral() noexcept { return nullptr; }
+        // Null once the decision is made, or when a deferral can't be created.
+        foundation::Deferral GetDeferral() noexcept;
 
         // Not projected. MidiMessageReportGroup has no setters and copies on read, so the groups can
         // be shared.
@@ -48,11 +55,78 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             m_maximumMessageCount = maximumMessageCount;
         }
 
+        // Not projected. What the submitted messages are checked against.
+        void InternalSetScope(
+            _In_ ::WindowsMidiServicesCapabilityInquiry::ReportScope const& scope,
+            _In_ uint8_t const dataControl) noexcept
+        {
+            m_scope = scope;
+            m_dataControl = dataControl;
+        }
+
+        // Not projected. Holds the decision open while handlers run, as if they held a deferral.
+        void InternalBeginDispatch() noexcept;
+
+        // Not projected. Releases the hold InternalBeginDispatch took. threw is true when a handler failed.
+        void InternalEndDispatch(_In_ bool const threw) noexcept;
+
+        // Not projected. Waits until nothing holds the decision open, or until the steady clock
+        // reaches the given time in milliseconds. Returns true when nothing holds it open.
+        bool InternalWaitUntil(_In_ uint64_t const untilMilliseconds) noexcept;
+
+        struct Outcome
+        {
+            bool Aborted{ false };
+            bool OverLimit{ false };
+            bool Invalid{ false };
+            bool HandlerFailed{ false };
+            bool Submitted{ false };
+
+            // A handler or deferral still held the decision open when it ended.
+            bool Unsettled{ false };
+
+            // The accepted messages, packed, and the word count of each.
+            std::vector<uint32_t> Words{};
+            std::vector<uint8_t> WordCounts{};
+        };
+
+        // Not projected. Ends the decision and returns it. Later submissions, aborts and deferrals
+        // are refused.
+        Outcome InternalFinish() noexcept;
+
     private:
+        // Shared with every deferral handed out, so completing one after the args are gone is safe.
+        struct DecisionHold
+        {
+            std::mutex Lock{};
+            std::condition_variable Changed{};
+            uint32_t Outstanding{ 0 };
+            bool Closed{ false };
+
+            // The one submission was claimed, whether or not it was accepted.
+            bool Reserved{ false };
+
+            bool Aborted{ false };
+            bool OverLimit{ false };
+            bool Invalid{ false };
+            bool HandlerFailed{ false };
+            bool Submitted{ false };
+
+            std::vector<uint32_t> Words{};
+            std::vector<uint8_t> WordCounts{};
+        };
+
+        static void ReleaseHold(_In_ std::shared_ptr<DecisionHold> const& hold) noexcept;
+
         std::optional<std::vector<uint8_t>> m_request{};
         std::optional<uint8_t> m_inquiryGroupIndex{};
         uint8_t m_functionBlockNumber{ 0 };
         std::vector<ci::MidiMessageReportGroup> m_reportGroups{};
         uint32_t m_maximumMessageCount{ 0 };
+
+        ::WindowsMidiServicesCapabilityInquiry::ReportScope m_scope{};
+        uint8_t m_dataControl{ 0 };
+
+        std::shared_ptr<DecisionHold> m_hold{ std::make_shared<DecisionHold>() };
     };
 }
