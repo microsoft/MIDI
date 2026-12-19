@@ -4046,6 +4046,32 @@ namespace winrt::midikeyboard::implementation
             auto const weak = get_weak();
             auto const queue = m_dispatcherQueue;
 
+            // A new identifier for this app, or the device that sent the list going away, ends the
+            // list's subscription and anything still being asked. Ask again from the start.
+            m_ciPresence.OnMuidInvalidated(
+                [weak, queue](uint32_t invalidated, uint32_t, bool isLocal)
+                {
+                    if (queue == nullptr)
+                    {
+                        return;
+                    }
+
+                    queue.TryEnqueue([weak, invalidated, isLocal]()
+                        {
+                            auto strong = weak.get();
+
+                            if (strong == nullptr || strong->m_programListQuery == nullptr)
+                            {
+                                return;
+                            }
+
+                            if (isLocal || strong->m_programListQuery->ResponderMuid() == invalidated)
+                            {
+                                strong->StartProgramListQuery();
+                            }
+                        });
+                });
+
             m_ciPresence.Open(connection, ProgramsGroupIndex(),
                 [weak, queue]()
                 {

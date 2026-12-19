@@ -180,6 +180,14 @@ namespace winrt::midiexplorer::implementation
             m_ciPage->Initialize(controls, std::move(host));
             FillCiInsertChoices();
 
+            m_link.OnMuidReplaced([weak](uint32_t oldMuid)
+            {
+                if (auto strong = weak.get(); strong != nullptr && strong->m_ciPage)
+                {
+                    strong->m_ciPage->MuidReplaced(oldMuid);
+                }
+            });
+
             CiBuilderButton().Click([weak](auto&&, auto&&)
             {
                 if (auto strong = weak.get())

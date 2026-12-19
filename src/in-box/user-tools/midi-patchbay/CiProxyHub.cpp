@@ -142,8 +142,7 @@ namespace midipatchbay
         {
             try
             {
-                m_wake.create(wil::EventOptions::None);
-                m_shared->Wake = m_wake.get();
+                m_shared->Wake.create(wil::EventOptions::None);
                 m_thread = std::thread{ [this] { Run(); } };
                 return true;
             }
@@ -187,6 +186,8 @@ namespace midipatchbay
 
             Wake();
 
+            // The same-thread case never happens today: the hub's handlers post to the UI thread,
+            // so the last reference is never released on this proxy's thread. Must stay that way.
             if (m_thread.joinable() && m_thread.get_id() != std::this_thread::get_id())
             {
                 m_thread.join();
@@ -325,9 +326,12 @@ namespace midipatchbay
         // a call is late.
         struct Shared
         {
+            // The hub is never destroyed, so a late handler can still report to it.
             CiProxyHub* Hub{ nullptr };
             std::wstring DeviceId{};
-            HANDLE Wake{ nullptr };
+
+            // Owned here rather than by the proxy, so a late handler never signals a closed handle.
+            wil::unique_event_nothrow Wake{};
 
             std::atomic<std::shared_ptr<CiProxyController>> Controller{};
             std::atomic<std::shared_ptr<SendTarget>> Target{};
@@ -490,9 +494,9 @@ namespace midipatchbay
 
         void Wake() noexcept
         {
-            if (m_wake)
+            if (m_shared->Wake)
             {
-                ::SetEvent(m_wake.get());
+                m_shared->Wake.SetEvent();
             }
         }
 
@@ -525,7 +529,10 @@ namespace midipatchbay
                         controller->OnProgram(event);
                     }
 
-                    ::SetEvent(shared.Wake);
+                    if (shared.Wake)
+                    {
+                        shared.Wake.SetEvent();
+                    }
                 }
 
                 if (!pass)
@@ -674,6 +681,8 @@ namespace midipatchbay
                 if (device.CiResponder == nullptr ||
                     device.Controller->Start(*device.CiResponder) == CiProxyStartResult::Unsupported)
                 {
+                    // On this proxy's own thread. The handler must never call Configure or
+                    // Shutdown synchronously: Stop can't join its own thread.
                     m_hub.ReportUnavailable();
                 }
             }
@@ -828,7 +837,7 @@ namespace midipatchbay
                     wait = DeviceRetryMilliseconds;
                 }
 
-                ::WaitForSingleObject(m_wake.get(), wait);
+                ::WaitForSingleObject(m_shared->Wake.get(), wait);
             }
 
             Close(device);
@@ -841,14 +850,16 @@ namespace midipatchbay
         RouteCiProxy m_config{};
         bool m_stopping{ false };
 
-        wil::unique_event_nothrow m_wake{};
         std::thread m_thread{};
     };
 
     CiProxyHub& CiProxyHub::Current() noexcept
     {
-        static CiProxyHub hub{};
-        return hub;
+        // Deliberately never destroyed. A service handler still running after its event was revoked
+        // can reach the hub, and a function-local static would be gone at process exit. The route
+        // engine shuts it down explicitly.
+        static CiProxyHub* const hub = new CiProxyHub{};
+        return *hub;
     }
 
     CiProxyHub::~CiProxyHub() noexcept

@@ -45,12 +45,14 @@ namespace midipatchbay
         bool ManagedProfilesAvailable() const noexcept;
 
         // Called once, from a proxy's own thread, when a proxy finds Windows can't manage its
-        // profile. Must not block.
+        // profile. Must not block, and must never call Configure or Shutdown synchronously: a
+        // proxy can't wait for its own thread to finish. Post the work to another thread.
         using UnavailableHandler = std::function<void()>;
         void OnUnavailable(_In_ UnavailableHandler handler) noexcept;
 
         // Called when an app turns a proxy's profile off, or on again, so the patch keeps it.
-        // From the service's thread. Must not block.
+        // From the service's thread. Must not block, and must never call Configure or Shutdown
+        // synchronously. Post the work to another thread.
         using RemoteOffHandler = std::function<void(_In_ std::wstring const& deviceId, _In_ bool remoteOff)>;
         void OnRemoteOffChanged(_In_ RemoteOffHandler handler) noexcept;
 

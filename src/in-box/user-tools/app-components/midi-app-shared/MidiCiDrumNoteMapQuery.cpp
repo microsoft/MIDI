@@ -203,7 +203,7 @@ namespace midiapp
 
                     map.Offered = true;
 
-                    if (!AskDetails(session, connection, muid, profile, map))
+                    if (!AskDetails(session, connection, muid, responder.FunctionBlockNumber(), profile, map))
                     {
                         // The details are optional. Without them every note the profile names is
                         // taken to have a sound, which is what turning the profile on promises.
@@ -241,9 +241,22 @@ namespace midiapp
         MidiCapabilityInquirySession const& session,
         MidiEndpointConnection const& connection,
         MidiUniqueId const& muid,
+        uint8_t functionBlockNumber,
         MidiProfileId const& profile,
         DrumNoteMap& map) noexcept
     {
+        switch (AskDetailsThroughSession(session, muid, functionBlockNumber, profile, map))
+        {
+        case ci::DetailsOutcome::Answered:
+            return true;
+
+        case ci::DetailsOutcome::NotAnswered:
+            return false;
+
+        case ci::DetailsOutcome::AskByHand:
+            break;
+        }
+
         winrt::event_token token{};
 
         try
@@ -365,6 +378,93 @@ namespace midiapp
         }
 
         return false;
+    }
+
+    _Use_decl_annotations_
+    ci::DetailsOutcome MidiCiDrumNoteMapQuery::AskDetailsThroughSession(
+        MidiCapabilityInquirySession const& session,
+        MidiUniqueId const& muid,
+        uint8_t functionBlockNumber,
+        MidiProfileId const& profile,
+        DrumNoteMap& map) noexcept
+    {
+        try
+        {
+            if (!ci::CapabilityInquiryContract2Present() || !session.SupportsExtendedTransactions())
+            {
+                return ci::DetailsOutcome::AskByHand;
+            }
+
+            auto const address = MidiProfileAddress::CreateChannel(functionBlockNumber, session.Group(), MidiChannel(m_channel));
+
+            if (address == nullptr)
+            {
+                return ci::DetailsOutcome::AskByHand;
+            }
+
+            auto const operation = session.GetProfileDetailsAsync(muid, address, profile, DrumNoteMapFeaturesTarget);
+
+            if (operation == nullptr)
+            {
+                return ci::DetailsOutcome::AskByHand;
+            }
+
+            // A caller can set a long timeout. Cancel must end this wait even if the device is silent.
+            std::stop_callback const cancel(m_stop.get_token(), [operation]() noexcept
+                {
+                    try
+                    {
+                        operation.Cancel();
+                    }
+                    catch (...)
+                    {
+                    }
+                });
+
+            MidiProfileDetailsResponse response{ nullptr };
+
+            try
+            {
+                response = operation.get();
+            }
+            catch (winrt::hresult_canceled const&)
+            {
+                return ci::DetailsOutcome::NotAnswered;
+            }
+
+            auto const outcome = ci::ChooseDetailsOutcome(
+                response != nullptr, response == nullptr ? 0 : static_cast<int32_t>(response.Status()));
+
+            if (outcome != ci::DetailsOutcome::Answered)
+            {
+                return outcome;
+            }
+
+            std::vector<uint8_t> data{};
+
+            if (auto const target = response.TargetData(); target != nullptr)
+            {
+                for (auto const value : target)
+                {
+                    data.push_back(value);
+                }
+            }
+
+            return ReadDrumNoteMapFeatures(std::span<uint8_t const>{ data }, map) ?
+                ci::DetailsOutcome::Answered : ci::DetailsOutcome::NotAnswered;
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            ReportMidiCiError(L"Unable to ask which drums the device has.", error.code());
+        }
+        catch (...)
+        {
+            ReportMidiCiError(L"Unable to ask which drums the device has.", E_FAIL);
+        }
+
+        // The session asked and something broke reading the answer. Asking again by hand would
+        // only send the same inquiry twice.
+        return ci::DetailsOutcome::NotAnswered;
     }
 
     void MidiCiDrumNoteMapQuery::Cancel() noexcept

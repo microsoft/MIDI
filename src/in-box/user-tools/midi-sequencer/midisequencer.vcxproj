@@ -370,6 +370,8 @@
     <ClInclude Include="..\app-components\midi-app-shared\Deflate.h" />
     <ClInclude Include="..\app-components\midi-app-shared\GeneralMidi.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiAppPresence.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiSupport.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiSubscriptionShare.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiProgramListQuery.h" />
     <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />

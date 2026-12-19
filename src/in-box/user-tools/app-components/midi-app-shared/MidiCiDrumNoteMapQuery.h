@@ -31,6 +31,8 @@
 #include <winrt/Windows.Devices.Midi2.h>
 #include <winrt/Windows.Devices.Midi2.CapabilityInquiry.h>
 
+#include "MidiCiApiSupport.h"
+
 namespace midiapp
 {
     struct DrumNoteMap
@@ -87,11 +89,22 @@ namespace midiapp
         void Run() noexcept;
         void Complete(_In_ DrumNoteMap map) noexcept;
 
-        // Sends Profile Details Inquiry and waits for the reply. False when none came.
+        // Sends Profile Details Inquiry and waits for the reply. False when none came. Asks
+        // through the session when Windows can, and by hand when it can't.
         bool AskDetails(
             _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquirySession const& session,
             _In_ winrt::Windows::Devices::Midi2::MidiEndpointConnection const& connection,
             _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiUniqueId const& muid,
+            _In_ uint8_t functionBlockNumber,
+            _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiProfileId const& profile,
+            _Inout_ DrumNoteMap& map) noexcept;
+
+        // The session's own Profile Details Inquiry. Answered or NotAnswered means done; AskByHand
+        // means the session couldn't ask, and the caller sends the inquiry itself.
+        ci::DetailsOutcome AskDetailsThroughSession(
+            _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquirySession const& session,
+            _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiUniqueId const& muid,
+            _In_ uint8_t functionBlockNumber,
             _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiProfileId const& profile,
             _Inout_ DrumNoteMap& map) noexcept;
 

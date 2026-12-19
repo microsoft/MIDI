@@ -19,8 +19,6 @@ namespace midiexplorer
 {
     namespace
     {
-        constexpr uint32_t BuiltInMaximumSysEx{ 4096 };
-
         // the newest messages are what people look at; a long session can't grow forever
         constexpr size_t MaximumRows{ 5000 };
 
@@ -843,7 +841,7 @@ namespace midiexplorer
             values[L"family"].Number = MIDI_DEVICE_FAMILY_WINDOWS_11;
             values[L"model"].Number = MIDI_DEVICE_FAMILY_MODEL_NUMBER_MIDI_EXPLORER;
             values[L"softwareRevision"].Bytes = std::vector<uint8_t>{ 1, 0, 0, 0 };
-            values[L"maxSysExSize"].Number = BuiltInMaximumSysEx;
+            values[L"maxSysExSize"].Number = ExplorerReceivableSysExSize;
 
             ci::EncodeHeader header{};
             header.DeviceId = ci::DeviceIdFunctionBlock;
@@ -1434,6 +1432,32 @@ namespace midiexplorer
         m_suppressSelection = false;
     }
 
+    _Use_decl_annotations_
+    void CiPage::MuidReplaced(uint32_t oldMuid) noexcept
+    {
+        try
+        {
+            if (oldMuid != 0 && std::find(m_pastMuids.begin(), m_pastMuids.end(), oldMuid) == m_pastMuids.end())
+            {
+                m_pastMuids.push_back(oldMuid);
+            }
+
+            if (m_viewingFile)
+            {
+                return;
+            }
+
+            // the list shows this app's MUID, and the form's preview sends from it
+            RefreshDevices();
+
+            if (m_form)
+            {
+                UpdateFormPreview();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show this app's new MUID.")
+    }
+
     void CiPage::RenewMuid() noexcept
     {
         try
@@ -1510,7 +1534,7 @@ namespace midiexplorer
                 values[L"family"].Number = MIDI_DEVICE_FAMILY_WINDOWS_11;
                 values[L"model"].Number = MIDI_DEVICE_FAMILY_MODEL_NUMBER_MIDI_EXPLORER;
                 values[L"softwareRevision"].Bytes = std::vector<uint8_t>{ 1, 0, 0, 0 };
-                values[L"maxSysExSize"].Number = BuiltInMaximumSysEx;
+                values[L"maxSysExSize"].Number = ExplorerReceivableSysExSize;
             }
             else if (message->Form == L"propertyExchange")
             {
