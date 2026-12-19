@@ -12,15 +12,52 @@
 #include "MidiCapabilityInquiryMessageBuilder.h"
 #include "MidiCiTransaction.h"
 
+#include <array>
 #include <condition_variable>
 #include <deque>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <vector>
 
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 {
+    // A MUID that one thread can replace while others read it. Every read returns its own
+    // reference, so a reader never holds an object the writer is releasing.
+    class SharedMuid
+    {
+    public:
+        SharedMuid& operator=(_In_ ci::MidiUniqueId const& value) noexcept
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+            m_value = value;
+            return *this;
+        }
+
+        operator ci::MidiUniqueId() const noexcept
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+            return m_value;
+        }
+
+        bool operator==(_In_ std::nullptr_t) const noexcept
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+            return m_value == nullptr;
+        }
+
+        uint32_t AsCombined28BitValue() const noexcept
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+            return m_value == nullptr ? 0 : m_value.AsCombined28BitValue();
+        }
+
+    private:
+        mutable std::mutex m_lock;
+        ci::MidiUniqueId m_value{ nullptr };
+    };
+
     struct MidiCapabilityInquirySession : MidiCapabilityInquirySessionT<MidiCapabilityInquirySession>
     {
         MidiCapabilityInquirySession() = default;
@@ -390,8 +427,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         midi2::MidiEndpointConnection m_connection{ nullptr };
         winrt::event_token m_messageReceivedToken{};
 
-        ci::MidiUniqueId m_sourceMuid{ nullptr };
-        uint32_t m_sourceMuidValue{ 0 };
+        SharedMuid m_sourceMuid{};
+        std::atomic<uint32_t> m_sourceMuidValue{ 0 };
 
         midi2::MidiGroup m_group{ nullptr };
         midi2enum::MidiDeclaredDeviceIdentity m_identity{ nullptr };
@@ -503,6 +540,88 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             _In_ ci::MidiMessageReportNoteDataMessages const noteDataMessages) noexcept;
 
     private:
+        // A function block the endpoint declares, as far as group membership goes.
+        struct DeclaredBlock
+        {
+            uint8_t Number{ 0 };
+            uint8_t FirstGroup{ 0 };
+            uint8_t GroupCount{ 0 };
+        };
+
+        foundation::IAsyncOperation<ci::MidiEndpointProductInstanceIdResponse> GetEndpointProductInstanceIdInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid);
+
+        // Handles one packet: the group check, then reassembly, bounded by the declared size.
+        void HandleIncomingPacket(_In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept;
+
+        void HandleCompleteTransferChecked(
+            _In_ std::vector<uint8_t> const& payload,
+            _In_ midi2::MidiGroup const& group,
+            _In_ internal::MidiTimestamp const timestamp) noexcept;
+
+        // Records a Discovery Reply. Returns false when it duplicated another responder's MUID
+        // in the same discovery round, and that MUID was invalidated instead.
+        bool RecordDiscoveryReply(
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ std::vector<uint8_t> const& payload,
+            _In_ midi2::MidiGroup const& group) noexcept;
+
+        void AnswerDiscovery(
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ midi2::MidiGroup const& group) noexcept;
+
+        // Ends everything tied to this session's MUID, draws a new one when the session is
+        // still open, and raises MuidInvalidated. Sends Invalidate MUID for the old one when
+        // asked to. Does nothing when the MUID is no longer expectedMuid.
+        bool RetireLocalMuid(
+            _In_ uint32_t const expectedMuid,
+            _In_ bool const sendInvalidate,
+            _In_ midi2::MidiGroup const& group) noexcept;
+
+        // Reads the function blocks the endpoint declares, for group membership.
+        void RefreshDeclaredBlocks() noexcept;
+
+        // True when a group belongs to the function block of a discovered responder. The caller
+        // must hold m_lock.
+        bool GroupIsMemberLocked(_In_ uint8_t const group, _In_ std::optional<uint32_t> const muid) const noexcept;
+
+        // Sends a NAK for a message received on a group, from the current MUID.
+        void SendNakFor(
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ midi2::MidiGroup const& group,
+            _In_ uint8_t const statusCode) noexcept;
+
+        void RaiseMuidInvalidated(
+            _In_ ci::MidiUniqueId const& invalidated,
+            _In_ ci::MidiUniqueId const& replacement,
+            _In_ bool const isLocal,
+            _In_ midi2::MidiGroup const& group,
+            _In_ std::optional<uint8_t> const functionBlockNumber) noexcept;
+
+        // Remembers a Discovery or Discovery Reply this session sent, so a copy coming back is
+        // known as an echo. The caller must hold m_lock.
+        void RememberSentLocked(_In_ std::vector<uint8_t>&& payload);
+
+        std::atomic<bool> m_respondToDiscovery{ false };
+        std::atomic<bool> m_nakUnansweredInquiries{ false };
+
+        // Reassembly per group, because a responder's function block can span several.
+        std::array<std::vector<uint8_t>, 16> m_incomingByGroup{};
+        std::array<bool, 16> m_incomingOpenByGroup{};
+
+        std::vector<DeclaredBlock> m_declaredBlocks{};
+
+        // The function block each responder named in its Discovery Reply. A version 1 reply
+        // doesn't carry one, and 7F means no block, so neither is recorded.
+        std::map<uint32_t, uint8_t> m_responderBlocks{};
+
+        std::vector<std::vector<uint8_t>> m_sentDiscoveryPayloads{};
+
+        // The Discovery Replies of the discovery round in progress, by MUID.
+        bool m_discoveryRoundIsOpen{ false };
+        std::map<uint32_t, std::vector<uint8_t>> m_roundReplies{};
+        std::set<uint32_t> m_roundInvalidated{};
+
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiUnansweredInquiryReceivedEventArgs>> m_unansweredInquiryReceivedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiMuidInvalidatedEventArgs>> m_muidInvalidatedEvent;
     };

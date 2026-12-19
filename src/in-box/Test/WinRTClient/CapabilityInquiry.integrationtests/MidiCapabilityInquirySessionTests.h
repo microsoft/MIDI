@@ -78,6 +78,26 @@ public:
     TEST_METHOD(TestVirtualDeviceSendsNotifyForLargeUpdates);
     TEST_METHOD(TestVirtualDeviceProgramListNeedsResIdWhenThereAreSeveral);
     TEST_METHOD(TestVirtualDeviceStoredResourceCanBePaged);
+    TEST_METHOD(TestVirtualDeviceGivesEachFunctionBlockItsOwnMuid);
+    TEST_METHOD(TestVirtualDeviceInvalidatesMuidWhenBlockMoves);
+    TEST_METHOD(TestVirtualDeviceRejectsAddressedPropertyInquiry);
+    TEST_METHOD(TestVirtualDeviceNaksReservedVersionBits);
+    TEST_METHOD(TestVirtualDeviceNaksUnansweredInquiries);
+    TEST_METHOD(TestVirtualDeviceHonorsInvalidateMuid);
+    TEST_METHOD(TestVirtualDeviceResolvesMuidCollision);
+    TEST_METHOD(TestVirtualDeviceIgnoresItsOwnEcho);
+    TEST_METHOD(TestVirtualDeviceInfoNamesTheEndpoint);
+    TEST_METHOD(TestSessionAcceptsMessagesFromMemberGroups);
+    TEST_METHOD(TestSessionAnswersDiscoveryOnlyWhenAsked);
+    TEST_METHOD(TestSessionNaksUnansweredInquiries);
+    TEST_METHOD(TestSessionNaksReservedVersionBits);
+    TEST_METHOD(TestSessionTakesANewMuidWhenInvalidated);
+    TEST_METHOD(TestSessionSendInvalidateMuidTakesANewMuid);
+    TEST_METHOD(TestSessionPeerInvalidationCancelsItsRequests);
+    TEST_METHOD(TestSessionInvalidatesDuplicateDiscoveryReplies);
+    TEST_METHOD(TestSessionIgnoresItsOwnEchoButNotACollision);
+    TEST_METHOD(TestSessionGetsEndpointProductInstanceId);
+    TEST_METHOD(TestSessionDropsTransfersLargerThanDeclared);
 
 private:
 

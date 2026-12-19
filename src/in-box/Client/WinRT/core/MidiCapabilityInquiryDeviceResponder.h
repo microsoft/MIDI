@@ -89,6 +89,24 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         void InternalDetach() noexcept;
 
+        // A function block the virtual device declares, as the responder needs it.
+        struct InternalFunctionBlock
+        {
+            uint8_t Number{ 0 };
+            uint8_t FirstGroup{ 0 };
+            uint8_t GroupCount{ 1 };
+            bool IsActive{ false };
+            uint8_t CiVersionFormat{ 0 };
+        };
+
+        // Not projected. Replaces the declared function blocks. A block that moved, changed size,
+        // went inactive, stopped declaring MIDI-CI or disappeared loses its MUID.
+        void InternalSetFunctionBlocks(_In_ std::vector<InternalFunctionBlock> const& blocks) noexcept;
+
+        // Not projected. The endpoint name, used as the model name in a DeviceInfo the
+        // application didn't fill in.
+        void InternalSetEndpointName(_In_ winrt::hstring const& name) noexcept;
+
         // Feeds one seven bit system exclusive packet in. Returns true when the packet belonged to
         // a capability inquiry message, so the caller knows whether it handled it.
         bool InternalProcessSystemExclusivePacket(
@@ -174,6 +192,10 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             ci::MidiUniqueId InitiatorId{ nullptr };
             std::wstring Resource{};
             std::wstring ResourceId{};
+
+            // The group the subscription arrived on, and the local MUID it was addressed to.
+            uint8_t Group{ 0 };
+            ci::MidiUniqueId LocalId{ nullptr };
         };
 
         std::map<std::wstring, DeviceSubscription> m_subscribers{};
@@ -300,6 +322,86 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             _In_ ci::MidiMessageReportNoteDataMessages const noteDataMessages) noexcept;
 
     private:
+        // A local identity: the key into m_muids and the groups it answers on.
+        struct LocalBlock
+        {
+            uint8_t Key{ 0 };
+            ci::MidiUniqueId Muid{ nullptr };
+            uint8_t FirstGroup{ 0 };
+            uint8_t GroupCount{ 1 };
+
+            // True when no blocks are declared and Key is a group index.
+            bool IsImplicit{ false };
+        };
+
+        // The blocks that answer on a group, each with a MUID, drawing one where needed.
+        std::vector<LocalBlock> EligibleBlocksFor(_In_ uint8_t const group) noexcept;
+
+        // The eligible block on a group that owns a MUID. Returns false when there is none.
+        bool TryFindLocalBlock(_In_ uint32_t const muid, _In_ uint8_t const group, _Out_ LocalBlock& block) noexcept;
+
+        // True when a MUID is one this responder uses, on any group. Sets key when it is.
+        bool IsLocalMuid(_In_ uint32_t const muid, _Out_ uint8_t& key) noexcept;
+
+        // The first group of the block a key names. The caller must hold m_lock.
+        uint8_t FirstGroupForKeyLocked(_In_ uint8_t const key) const noexcept;
+
+        // The group a report about a function block goes out on.
+        midi2::MidiGroup ReportGroupFor(_In_ uint8_t const functionBlockNumber) noexcept;
+
+        // Retires a local MUID: drops the work tied to it, draws a replacement when asked to,
+        // optionally sends Invalidate MUID for it on the given group, and raises MuidInvalidated.
+        void RetireLocalMuid(
+            _In_ uint8_t const key,
+            _In_ uint32_t const expectedMuid,
+            _In_ bool const replace,
+            _In_ bool const sendInvalidate,
+            _In_ uint8_t const group) noexcept;
+
+        // Drops everything kept for a peer identity that went away. Returns true when there was
+        // anything to drop.
+        bool ForgetPeer(_In_ uint32_t const muid) noexcept;
+
+        // Drops the subscriptions addressed to a retired local MUID. The caller must hold m_lock.
+        void DropLocalWorkLocked(_In_ uint32_t const localMuid);
+
+        // A fresh random MUID that differs from the one it replaces.
+        static ci::MidiUniqueId NewMuidReplacing(_In_ ci::MidiUniqueId const& previous);
+
+        void RaiseMuidInvalidated(
+            _In_ ci::MidiUniqueId const& invalidated,
+            _In_ ci::MidiUniqueId const& replacement,
+            _In_ bool const isLocal,
+            _In_ std::optional<uint8_t> const group,
+            _In_ std::optional<uint8_t> const functionBlockNumber) noexcept;
+
+        void RaiseMessageReceived(
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ midi2::MidiGroup const& group,
+            _In_ internal::MidiTimestamp const timestamp) noexcept;
+
+        // Handles a message after the addressing checks.
+        void HandleAddressedMessage(
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ midi2::MidiGroup const& group,
+            _In_ internal::MidiTimestamp const timestamp) noexcept;
+
+        bool HandleEndpointInquiryChecked(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group) noexcept;
+
+        void SendNegativeAcknowledgment(
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ midi2::MidiGroup const& group,
+            _In_ ci::MidiUniqueId const& localMuid,
+            _In_ uint8_t const statusCode) noexcept;
+
+        std::atomic<bool> m_nakUnansweredInquiries{ false };
+        std::vector<InternalFunctionBlock> m_functionBlocks{};
+        winrt::hstring m_endpointName{};
+
+        // The Discovery Replies sent most recently, so a reflected copy is known as an echo and
+        // not taken for another device using the same MUID.
+        std::vector<std::vector<uint8_t>> m_sentDiscoveryReplies{};
+
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiUnansweredInquiryReceivedEventArgs>> m_unansweredInquiryReceivedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMuidInvalidatedEventArgs>> m_muidInvalidatedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs>> m_profileChangeRequestedEvent;

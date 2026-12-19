@@ -15,6 +15,8 @@
 #include "MidiCapabilityInquiryMessage.h"
 #include "MidiCapabilityInquiryMessageBuilder.h"
 #include "MidiCapabilityInquiryMessageReceivedEventArgs.h"
+#include "MidiMuidInvalidatedEventArgs.h"
+#include "MidiUnansweredInquiryReceivedEventArgs.h"
 #include "MidiResourceList.h"
 #include "MidiResourceListEntry.h"
 #include "MidiProgramList.h"
@@ -220,6 +222,89 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             return bytes;
         }
+
+        // The local block a message being handled on this thread was addressed to, so a reply
+        // goes out under that block's MUID.
+        struct ReplyScope
+        {
+            void const* Owner{ nullptr };
+            uint8_t Key{ 0 };
+        };
+
+        thread_local ReplyScope t_replyScope{};
+
+        class ReplyScopeGuard
+        {
+        public:
+            ReplyScopeGuard(_In_ void const* const owner, _In_ uint8_t const key) noexcept :
+                m_previous(t_replyScope)
+            {
+                t_replyScope = ReplyScope{ owner, key };
+            }
+
+            ~ReplyScopeGuard() noexcept
+            {
+                t_replyScope = m_previous;
+            }
+
+            ReplyScopeGuard(ReplyScopeGuard const&) = delete;
+            ReplyScopeGuard& operator=(ReplyScopeGuard const&) = delete;
+
+        private:
+            ReplyScope m_previous{};
+        };
+
+        // The system exclusive payload a list of seven bit packets carries, for the last message
+        // in the list.
+        std::vector<uint8_t> PayloadFromPackets(
+            _In_ foundation::Collections::IVector<midi2::MidiMessage64> const& messages)
+        {
+            std::vector<uint8_t> payload{};
+
+            if (messages == nullptr)
+            {
+                return payload;
+            }
+
+            for (auto const& message : messages)
+            {
+                auto const word0 = message.Word0();
+                auto const word1 = message.Word1();
+
+                auto const status = (word0 >> 20) & 0xF;
+                auto const count = (word0 >> 16) & 0xF;
+
+                if (status == 0 || status == 1)
+                {
+                    payload.clear();
+                }
+
+                const uint8_t bytes[6]
+                {
+                    static_cast<uint8_t>((word0 >> 8) & 0x7F),
+                    static_cast<uint8_t>(word0 & 0x7F),
+                    static_cast<uint8_t>((word1 >> 24) & 0x7F),
+                    static_cast<uint8_t>((word1 >> 16) & 0x7F),
+                    static_cast<uint8_t>((word1 >> 8) & 0x7F),
+                    static_cast<uint8_t>(word1 & 0x7F),
+                };
+
+                for (uint32_t i = 0; i < count && i < 6; i++)
+                {
+                    payload.push_back(bytes[i]);
+                }
+            }
+
+            return payload;
+        }
+
+        bool BlockIncludesGroup(_In_ uint8_t const firstGroup, _In_ uint8_t const groupCount, _In_ uint8_t const group) noexcept
+        {
+            return group >= firstGroup && static_cast<uint32_t>(group) < static_cast<uint32_t>(firstGroup) + groupCount;
+        }
+
+        // How many Discovery Replies to remember for spotting a reflected copy.
+        constexpr size_t RememberedDiscoveryReplyCount{ 32 };
     }
 
 
@@ -243,6 +328,774 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         m_connection = nullptr;
         m_incoming.clear();
         m_incomingIsOpen = false;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::InternalSetFunctionBlocks(
+        std::vector<InternalFunctionBlock> const& blocks) noexcept
+    {
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return;
+        }
+
+        struct Retired
+        {
+            ci::MidiUniqueId Old{ nullptr };
+            ci::MidiUniqueId Replacement{ nullptr };
+            uint8_t Key{ 0 };
+            uint8_t Group{ 0 };
+            bool IsImplicit{ false };
+        };
+
+        std::vector<Retired> retired{};
+
+        try
+        {
+            // Where a key answers under a set of declared blocks. With none declared, each group is
+            // its own block and the key is the group index.
+            auto const spanOf = [](
+                std::vector<InternalFunctionBlock> const& declared,
+                uint8_t const key,
+                uint8_t& firstGroup,
+                uint8_t& groupCount) -> bool
+            {
+                if (declared.empty())
+                {
+                    firstGroup = key;
+                    groupCount = 1;
+                    return key < 16;
+                }
+
+                for (auto const& block : declared)
+                {
+                    if (block.Number == key)
+                    {
+                        firstGroup = block.FirstGroup;
+                        groupCount = block.GroupCount;
+                        return block.IsActive && block.CiVersionFormat != 0 && block.GroupCount > 0;
+                    }
+                }
+
+                return false;
+            };
+
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            auto const wasImplicit = m_functionBlocks.empty();
+
+            for (auto entry = m_muids.begin(); entry != m_muids.end(); )
+            {
+                uint8_t oldFirst{ 0 };
+                uint8_t oldCount{ 0 };
+                uint8_t newFirst{ 0 };
+                uint8_t newCount{ 0 };
+
+                auto const wasEligible = spanOf(m_functionBlocks, entry->first, oldFirst, oldCount);
+                auto const isEligible = spanOf(blocks, entry->first, newFirst, newCount);
+
+                // M2-101 section 3.3.2: a block that moves or changes size gets a new MUID.
+                if (entry->second == nullptr ||
+                    !wasEligible ||
+                    (isEligible && oldFirst == newFirst && oldCount == newCount))
+                {
+                    ++entry;
+                    continue;
+                }
+
+                Retired item{};
+                item.Old = entry->second;
+                item.Key = entry->first;
+                item.Group = oldFirst;
+                item.IsImplicit = wasImplicit;
+
+                DropLocalWorkLocked(item.Old.AsCombined28BitValue());
+
+                if (isEligible)
+                {
+                    item.Replacement = NewMuidReplacing(item.Old);
+                    entry->second = item.Replacement;
+                    ++entry;
+                }
+                else
+                {
+                    entry = m_muids.erase(entry);
+                }
+
+                retired.push_back(item);
+            }
+
+            m_functionBlocks = blocks;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+
+        // The old identifier is withdrawn on the groups it answered on.
+        for (auto const& item : retired)
+        {
+            Send(MidiCapabilityInquiryMessageBuilder::BuildInvalidateMuid(
+                0, midi2::MidiGroup(item.Group), item.Old, item.Old));
+
+            RaiseMuidInvalidated(
+                item.Old,
+                item.Replacement,
+                true,
+                item.Group,
+                item.IsImplicit ? native::DeviceIdFunctionBlock : item.Key);
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::InternalSetEndpointName(
+        winrt::hstring const& name) noexcept
+    {
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return;
+        }
+
+        std::lock_guard<std::mutex> guard(m_lock);
+        m_endpointName = name;
+    }
+
+    _Use_decl_annotations_
+    std::vector<MidiCapabilityInquiryDeviceResponder::LocalBlock> MidiCapabilityInquiryDeviceResponder::EligibleBlocksFor(
+        uint8_t const group) noexcept
+    {
+        std::vector<LocalBlock> eligible{};
+
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            // Drawn on first use, like GetMuid.
+            auto const muidFor = [this](uint8_t const key) -> ci::MidiUniqueId
+            {
+                auto const entry = m_muids.find(key);
+
+                if (entry != m_muids.end() && entry->second != nullptr)
+                {
+                    return entry->second;
+                }
+
+                auto const muid = ci::MidiUniqueId::CreateRandom();
+                m_muids.insert_or_assign(key, muid);
+
+                return muid;
+            };
+
+            if (m_functionBlocks.empty())
+            {
+                if (group < 16)
+                {
+                    LocalBlock block{};
+                    block.Key = group;
+                    block.Muid = muidFor(group);
+                    block.FirstGroup = group;
+                    block.GroupCount = 1;
+                    block.IsImplicit = true;
+
+                    eligible.push_back(block);
+                }
+            }
+            else
+            {
+                for (auto const& declared : m_functionBlocks)
+                {
+                    if (!declared.IsActive ||
+                        declared.CiVersionFormat == 0 ||
+                        !BlockIncludesGroup(declared.FirstGroup, declared.GroupCount, group))
+                    {
+                        continue;
+                    }
+
+                    LocalBlock block{};
+                    block.Key = declared.Number;
+                    block.Muid = muidFor(declared.Number);
+                    block.FirstGroup = declared.FirstGroup;
+                    block.GroupCount = declared.GroupCount;
+                    block.IsImplicit = false;
+
+                    eligible.push_back(block);
+                }
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            eligible.clear();
+        }
+
+        return eligible;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::TryFindLocalBlock(
+        uint32_t const muid,
+        uint8_t const group,
+        LocalBlock& block) noexcept
+    {
+        block = LocalBlock{};
+
+        for (auto const& candidate : EligibleBlocksFor(group))
+        {
+            if (candidate.Muid != nullptr && candidate.Muid.AsCombined28BitValue() == muid)
+            {
+                block = candidate;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::IsLocalMuid(
+        uint32_t const muid,
+        uint8_t& key) noexcept
+    {
+        key = 0;
+
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            for (auto const& entry : m_muids)
+            {
+                if (entry.second != nullptr && entry.second.AsCombined28BitValue() == muid)
+                {
+                    key = entry.first;
+                    return true;
+                }
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+
+        return false;
+    }
+
+    _Use_decl_annotations_
+    uint8_t MidiCapabilityInquiryDeviceResponder::FirstGroupForKeyLocked(
+        uint8_t const key) const noexcept
+    {
+        if (m_functionBlocks.empty())
+        {
+            return key < 16 ? key : 0;
+        }
+
+        for (auto const& block : m_functionBlocks)
+        {
+            if (block.Number == key)
+            {
+                return block.FirstGroup < 16 ? block.FirstGroup : 0;
+            }
+        }
+
+        return 0;
+    }
+
+    _Use_decl_annotations_
+    midi2::MidiGroup MidiCapabilityInquiryDeviceResponder::ReportGroupFor(
+        uint8_t const functionBlockNumber) noexcept
+    {
+        try
+        {
+            uint8_t group{ 0 };
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+                group = FirstGroupForKeyLocked(functionBlockNumber);
+            }
+
+            return midi2::MidiGroup(group);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return midi2::MidiGroup((uint8_t)0);
+        }
+    }
+
+    _Use_decl_annotations_
+    ci::MidiUniqueId MidiCapabilityInquiryDeviceResponder::NewMuidReplacing(
+        ci::MidiUniqueId const& previous)
+    {
+        auto muid = ci::MidiUniqueId::CreateRandom();
+
+        while (previous != nullptr && muid.AsCombined28BitValue() == previous.AsCombined28BitValue())
+        {
+            muid = ci::MidiUniqueId::CreateRandom();
+        }
+
+        return muid;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::DropLocalWorkLocked(
+        uint32_t const localMuid)
+    {
+        // M2-103-UM section 11.5: subscriptions end with the identity they were made with.
+        for (auto entry = m_subscribers.begin(); entry != m_subscribers.end(); )
+        {
+            entry = (entry->second.LocalId != nullptr &&
+                     entry->second.LocalId.AsCombined28BitValue() == localMuid)
+                ? m_subscribers.erase(entry)
+                : std::next(entry);
+        }
+
+        // A reply sent under the old identity can't be an echo of anything this device says now.
+        m_sentDiscoveryReplies.clear();
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::RetireLocalMuid(
+        uint8_t const key,
+        uint32_t const expectedMuid,
+        bool const replace,
+        bool const sendInvalidate,
+        uint8_t const group) noexcept
+    {
+        try
+        {
+            ci::MidiUniqueId old{ nullptr };
+            ci::MidiUniqueId replacement{ nullptr };
+            bool isImplicit{ false };
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = m_muids.find(key);
+
+                if (entry == m_muids.end() || entry->second == nullptr)
+                {
+                    // Nothing was ever said under this key, so there's nothing to withdraw.
+                    if (replace)
+                    {
+                        m_muids.insert_or_assign(key, ci::MidiUniqueId::CreateRandom());
+                    }
+
+                    return;
+                }
+
+                if (expectedMuid != 0 && entry->second.AsCombined28BitValue() != expectedMuid)
+                {
+                    // Already retired by someone else.
+                    return;
+                }
+
+                old = entry->second;
+                isImplicit = m_functionBlocks.empty();
+
+                DropLocalWorkLocked(old.AsCombined28BitValue());
+
+                if (replace)
+                {
+                    replacement = NewMuidReplacing(old);
+                    entry->second = replacement;
+                }
+                else
+                {
+                    m_muids.erase(entry);
+                }
+            }
+
+            if (sendInvalidate)
+            {
+                Send(MidiCapabilityInquiryMessageBuilder::BuildInvalidateMuid(
+                    0, midi2::MidiGroup(group), old, old));
+            }
+
+            RaiseMuidInvalidated(
+                old,
+                replacement,
+                true,
+                group,
+                isImplicit ? native::DeviceIdFunctionBlock : key);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::ForgetPeer(
+        uint32_t const muid) noexcept
+    {
+        try
+        {
+            bool known{ false };
+
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            for (auto entry = m_subscribers.begin(); entry != m_subscribers.end(); )
+            {
+                if (entry->second.InitiatorMuid == muid)
+                {
+                    entry = m_subscribers.erase(entry);
+                    known = true;
+                }
+                else
+                {
+                    ++entry;
+                }
+            }
+
+            known = (m_outstandingUpdates.erase(muid) > 0) || known;
+            known = (m_initiatorMaximumSystemExclusiveSizes.erase(muid) > 0) || known;
+
+            return known;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::RaiseMuidInvalidated(
+        ci::MidiUniqueId const& invalidated,
+        ci::MidiUniqueId const& replacement,
+        bool const isLocal,
+        std::optional<uint8_t> const group,
+        std::optional<uint8_t> const functionBlockNumber) noexcept
+    {
+        try
+        {
+            auto args = winrt::make_self<MidiMuidInvalidatedEventArgs>();
+
+            args->InternalInitialize(
+                invalidated,
+                replacement,
+                isLocal,
+                group.has_value() ? midi2::MidiGroup(group.value()) : midi2::MidiGroup{ nullptr },
+                functionBlockNumber);
+
+            m_muidInvalidatedEvent(*this, *args);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::RaiseMessageReceived(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group,
+        internal::MidiTimestamp const timestamp) noexcept
+    {
+        try
+        {
+            auto const args = winrt::make<MidiCapabilityInquiryMessageReceivedEventArgs>(
+                message, group, timestamp);
+
+            m_messageReceivedEvent(*this, args);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::SendNegativeAcknowledgment(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group,
+        ci::MidiUniqueId const& localMuid,
+        uint8_t const statusCode) noexcept
+    {
+        try
+        {
+            auto const source = message.SourceMuid();
+
+            if (source == nullptr || localMuid == nullptr ||
+                !native::MuidIsUsable(source.AsCombined28BitValue()))
+            {
+                return;
+            }
+
+            // The first status detail byte names the request a property exchange NAK is about.
+            auto details = winrt::single_threaded_vector<uint8_t>({
+                message.HasPropertyExchangeFields() ? message.RequestId() : (uint8_t)0, 0, 0, 0, 0 });
+
+            Send(MidiCapabilityInquiryMessageBuilder::InternalBuildAcknowledgmentForReceiver(
+                0,
+                group,
+                true,
+                message.DeviceId(),
+                localMuid,
+                source,
+                message.MessageType(),
+                statusCode,
+                0,
+                details,
+                winrt::hstring{},
+                MaximumSystemExclusiveSizeFor(source.AsCombined28BitValue())));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::HandleEndpointInquiryChecked(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group) noexcept
+    {
+        if (HandleEndpointInquiry(message, group))
+        {
+            return true;
+        }
+
+        // M2-101-UM section 5.8: a status this device can't answer, or a Product Instance ID it
+        // doesn't have, gets a NAK rather than silence.
+        SendNegativeAcknowledgment(message, group, MuidForReply(), native::NakStatusOther);
+
+        return true;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::HandleAddressedMessage(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group,
+        internal::MidiTimestamp const timestamp) noexcept
+    {
+        try
+        {
+            using messageType = ci::MidiCapabilityInquiryMessageType;
+
+            auto const type = message.MessageType();
+            auto const nativeType = static_cast<native::MessageType>(static_cast<uint8_t>(type));
+            auto const groupIndex = group.Index();
+
+            auto const source = message.SourceMuid();
+            auto const sourceValue = source == nullptr ? native::MuidBroadcast : source.AsCombined28BitValue();
+
+            // A message from one of this device's own MUIDs is either its own reflected back, or
+            // another device that happens to use the same MUID.
+            uint8_t ownKey{ 0 };
+
+            if (source != nullptr && IsLocalMuid(sourceValue, ownKey))
+            {
+                if (type != messageType::Discovery && type != messageType::DiscoveryReply)
+                {
+                    return;
+                }
+
+                if (type == messageType::DiscoveryReply)
+                {
+                    std::vector<uint8_t> payload{};
+
+                    if (message.Data() != nullptr)
+                    {
+                        for (auto const value : message.Data())
+                        {
+                            payload.push_back(value);
+                        }
+                    }
+
+                    bool isEcho{ false };
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+
+                        isEcho = std::find(m_sentDiscoveryReplies.begin(), m_sentDiscoveryReplies.end(), payload)
+                            != m_sentDiscoveryReplies.end();
+                    }
+
+                    if (isEcho)
+                    {
+                        return;
+                    }
+                }
+
+                // M2-101-UM section 5.9.1, option B: withdraw the duplicate and take a new MUID.
+                RetireLocalMuid(ownKey, sourceValue, true, true, ReportGroupFor(ownKey).Index());
+
+                if (type == messageType::DiscoveryReply)
+                {
+                    return;
+                }
+            }
+
+            auto const destination = message.DestinationMuid();
+            auto const destinationValue = destination == nullptr ? native::MuidBroadcast : destination.AsCombined28BitValue();
+            auto const isBroadcast = destinationValue == native::MuidBroadcast;
+
+            LocalBlock block{};
+            bool isDirected{ false };
+
+            if (isBroadcast)
+            {
+                // Only Discovery and Invalidate MUID are acted on when broadcast.
+                if (type != messageType::Discovery && type != messageType::InvalidateMuid)
+                {
+                    RaiseMessageReceived(message, group, timestamp);
+                    return;
+                }
+            }
+            else
+            {
+                // Traffic for another device, or for a block that doesn't answer on this group.
+                if (!TryFindLocalBlock(destinationValue, groupIndex, block))
+                {
+                    return;
+                }
+
+                isDirected = true;
+            }
+
+            std::optional<ReplyScopeGuard> scope{};
+
+            if (isDirected)
+            {
+                scope.emplace(this, block.Key);
+            }
+
+            // M2-101-UM section 5.4: reserved bits in the message version get NAK 0x02.
+            auto const data = message.Data();
+
+            if (data != nullptr &&
+                data.Size() > native::OffsetVersionFormat &&
+                native::VersionFormatHasReservedBits(data.GetAt(static_cast<uint32_t>(native::OffsetVersionFormat))))
+            {
+                if (!native::MessageTypeIsAcknowledgment(nativeType))
+                {
+                    auto local = isDirected ? block.Muid : ci::MidiUniqueId{ nullptr };
+
+                    if (local == nullptr && type == messageType::Discovery)
+                    {
+                        auto const eligible = EligibleBlocksFor(groupIndex);
+
+                        if (!eligible.empty())
+                        {
+                            local = eligible.front().Muid;
+                        }
+                    }
+
+                    SendNegativeAcknowledgment(message, group, local, native::NakStatusVersionNotSupported);
+                }
+
+                return;
+            }
+
+            // M2-101-UM section 5.2.1: property exchange is addressed to the whole block only.
+            if (isDirected &&
+                message.DeviceId() != native::DeviceIdFunctionBlock &&
+                (type == messageType::PropertyExchangeCapabilitiesInquiry ||
+                 type == messageType::PropertyGetDataInquiry ||
+                 type == messageType::PropertySetDataInquiry ||
+                 type == messageType::PropertySubscriptionInquiry))
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusMessageMalformed);
+                return;
+            }
+
+            bool handled{ false };
+
+            switch (type)
+            {
+            case messageType::Discovery:
+                HandleDiscovery(message, group);
+                handled = true;
+                break;
+
+            case messageType::PropertyExchangeCapabilitiesInquiry:
+                // Answered in the version it asked in. This message grew two bytes in 1.2 and a
+                // 1.1 initiator reads a fixed length.
+                Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
+                    0, group, MuidForReply(), message.SourceMuid(), 1, message.SourceVersion()));
+                handled = true;
+                break;
+
+            case messageType::PropertyGetDataInquiry:
+                HandlePropertyGet(message, group);
+                handled = true;
+                break;
+
+            case messageType::PropertySubscriptionInquiry:
+                HandleSubscription(message, group);
+                handled = true;
+                break;
+
+            case messageType::InvalidateMuid:
+                // Acts on the Target MUID, and is never answered.
+                if (message.TargetMuid() != nullptr)
+                {
+                    auto const target = message.TargetMuid().AsCombined28BitValue();
+                    uint8_t targetKey{ 0 };
+
+                    if (IsLocalMuid(target, targetKey))
+                    {
+                        RetireLocalMuid(targetKey, target, true, false, ReportGroupFor(targetKey).Index());
+                    }
+                    else if (ForgetPeer(target))
+                    {
+                        RaiseMuidInvalidated(message.TargetMuid(), nullptr, false, groupIndex, std::nullopt);
+                    }
+                }
+                break;
+
+            case messageType::PropertySubscriptionInquiryReply:
+            case messageType::Nak:
+                handled = HandleSubscriptionAnswer(message);
+                break;
+
+            case messageType::ProfileInquiry:
+                HandleProfileInquiry(message, group);
+                handled = true;
+                break;
+
+            case messageType::EndpointInquiry:
+                handled = HandleEndpointInquiryChecked(message, group);
+                break;
+
+            default:
+                break;
+            }
+
+            if (handled)
+            {
+                return;
+            }
+
+            if (isDirected &&
+                m_nakUnansweredInquiries &&
+                native::MessageTypeTakesFallbackNak(nativeType))
+            {
+                auto args = winrt::make_self<MidiUnansweredInquiryReceivedEventArgs>();
+
+                args->InternalInitialize(message, group, timestamp);
+
+                try
+                {
+                    m_unansweredInquiryReceivedEvent(*this, *args);
+                }
+                catch (...)
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                }
+
+                if (!args->Handled())
+                {
+                    SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusMessageNotSupported);
+                }
+            }
+
+            RaiseMessageReceived(message, group, timestamp);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
     }
 
     _Use_decl_annotations_
@@ -279,30 +1132,57 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         try
         {
-            ci::MidiUniqueId previous{ nullptr };
-
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                std::lock_guard<std::mutex> guard(m_lock);
+                uint32_t previous{ 0 };
+                uint8_t group{ 0 };
 
-                auto const entry = m_muids.find(functionBlockNumber);
-
-                if (entry != m_muids.end())
                 {
-                    previous = entry->second;
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    auto const entry = m_muids.find(functionBlockNumber);
+
+                    if (entry != m_muids.end() && entry->second != nullptr)
+                    {
+                        previous = entry->second.AsCombined28BitValue();
+                    }
+
+                    group = FirstGroupForKeyLocked(functionBlockNumber);
                 }
 
-                m_muids.insert_or_assign(functionBlockNumber, ci::MidiUniqueId::CreateRandom());
-            }
+                // The old identifier is withdrawn on the block's own group before the block
+                // answers under the new one.
+                RetireLocalMuid(functionBlockNumber, previous, true, true, group);
 
-            // Anything talking to the old identifier has to be told to stop, or it will keep
-            // addressing a function block which no longer answers to it.
-            if (previous != nullptr)
+                return true;
+            }
+            else
             {
-                Send(MidiCapabilityInquiryMessageBuilder::BuildInvalidateMuid(
-                    0, midi2::MidiGroup((uint8_t)0), previous, previous));
-            }
+                ci::MidiUniqueId previous{ nullptr };
 
-            return true;
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    auto const entry = m_muids.find(functionBlockNumber);
+
+                    if (entry != m_muids.end())
+                    {
+                        previous = entry->second;
+                    }
+
+                    m_muids.insert_or_assign(functionBlockNumber, ci::MidiUniqueId::CreateRandom());
+                }
+
+                // Anything talking to the old identifier has to be told to stop, or it will keep
+                // addressing a function block which no longer answers to it.
+                if (previous != nullptr)
+                {
+                    Send(MidiCapabilityInquiryMessageBuilder::BuildInvalidateMuid(
+                        0, midi2::MidiGroup((uint8_t)0), previous, previous));
+                }
+
+                return true;
+            }
         }
         catch (...)
         {
@@ -315,16 +1195,45 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         try
         {
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                if (!m_muids.empty())
+                // A reply goes out under the MUID of the block the message was addressed to.
+                if (t_replyScope.Owner == this)
                 {
-                    return m_muids.begin()->second;
-                }
-            }
+                    std::lock_guard<std::mutex> guard(m_lock);
 
-            return GetMuid(0);
+                    auto const entry = m_muids.find(t_replyScope.Key);
+
+                    if (entry != m_muids.end() && entry->second != nullptr)
+                    {
+                        return entry->second;
+                    }
+                }
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (!m_muids.empty())
+                    {
+                        return m_muids.begin()->second;
+                    }
+                }
+
+                return GetMuid(0);
+            }
+            else
+            {
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (!m_muids.empty())
+                    {
+                        return m_muids.begin()->second;
+                    }
+                }
+
+                return GetMuid(0);
+            }
         }
         catch (...)
         {
@@ -687,6 +1596,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     return false;
                 }
 
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    // A message longer than this device said it can receive is dropped rather
+                    // than collected without limit. The declared size counts F0 and F7.
+                    if (m_incoming.size() + byteCount + 2 > m_maximumSystemExclusiveSize)
+                    {
+                        m_incoming.clear();
+                        m_incomingIsOpen = false;
+
+                        return false;
+                    }
+                }
+                else
+                {
+                    // Collected without a limit.
+                }
+
                 for (uint8_t i = 0; i < byteCount; i++)
                 {
                     m_incoming.push_back(bytes[i]);
@@ -744,108 +1670,94 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         try
         {
-            // Our own replies come back around some transports. Answering them would be a loop.
-            auto const source = message.SourceMuid();
-
-            if (source != nullptr)
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                for (auto const& entry : m_muids)
-                {
-                    if (entry.second != nullptr &&
-                        entry.second.AsCombined28BitValue() == source.AsCombined28BitValue())
-                    {
-                        return;
-                    }
-                }
+                HandleAddressedMessage(message, group, timestamp);
             }
-
-            bool handled{ false };
-
-            switch (message.MessageType())
+            else
             {
-            case ci::MidiCapabilityInquiryMessageType::Discovery:
-                HandleDiscovery(message, group);
-                handled = true;
-                break;
+                // Our own replies come back around some transports. Answering them would be a loop.
+                auto const source = message.SourceMuid();
 
-            case ci::MidiCapabilityInquiryMessageType::PropertyExchangeCapabilitiesInquiry:
-                // Answered in the version it asked in. This message grew two bytes in 1.2 and a
-                // 1.1 initiator reads a fixed length.
-                Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
-                    0, group, MuidForReply(), message.SourceMuid(), 1, message.SourceVersion()));
-                handled = true;
-                break;
-
-            case ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiry:
-                HandlePropertyGet(message, group);
-                handled = true;
-                break;
-
-            case ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry:
-                HandleSubscription(message, group);
-                handled = true;
-                break;
-
-            case ci::MidiCapabilityInquiryMessageType::InvalidateMuid:
-                // An initiator withdrawing its identifier takes its subscriptions with it, or this
-                // responder would keep sending updates to a device that is no longer there.
-                if (message.SourceMuid() != nullptr)
+                if (source != nullptr)
                 {
-                    auto const gone = message.SourceMuid().AsCombined28BitValue();
-
                     std::lock_guard<std::mutex> guard(m_lock);
 
-                    for (auto entry = m_subscribers.begin(); entry != m_subscribers.end(); )
+                    for (auto const& entry : m_muids)
                     {
-                        entry = (entry->second.InitiatorMuid == gone)
-                            ? m_subscribers.erase(entry)
-                            : std::next(entry);
-                    }
-
-                    if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
-                    {
-                        m_outstandingUpdates.erase(gone);
-                    }
-                    else
-                    {
-                        // Nothing else is kept for an initiator.
+                        if (entry.second != nullptr &&
+                            entry.second.AsCombined28BitValue() == source.AsCombined28BitValue())
+                        {
+                            return;
+                        }
                     }
                 }
-                break;
 
-            case ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply:
-            case ci::MidiCapabilityInquiryMessageType::Nak:
-                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                bool handled{ false };
+
+                switch (message.MessageType())
                 {
-                    handled = HandleSubscriptionAnswer(message);
+                case ci::MidiCapabilityInquiryMessageType::Discovery:
+                    HandleDiscovery(message, group);
+                    handled = true;
+                    break;
+
+                case ci::MidiCapabilityInquiryMessageType::PropertyExchangeCapabilitiesInquiry:
+                    // Answered in the version it asked in. This message grew two bytes in 1.2 and a
+                    // 1.1 initiator reads a fixed length.
+                    Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
+                        0, group, MuidForReply(), message.SourceMuid(), 1, message.SourceVersion()));
+                    handled = true;
+                    break;
+
+                case ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiry:
+                    HandlePropertyGet(message, group);
+                    handled = true;
+                    break;
+
+                case ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry:
+                    HandleSubscription(message, group);
+                    handled = true;
+                    break;
+
+                case ci::MidiCapabilityInquiryMessageType::InvalidateMuid:
+                    // An initiator withdrawing its identifier takes its subscriptions with it, or this
+                    // responder would keep sending updates to a device that is no longer there.
+                    if (message.SourceMuid() != nullptr)
+                    {
+                        auto const gone = message.SourceMuid().AsCombined28BitValue();
+
+                        std::lock_guard<std::mutex> guard(m_lock);
+
+                        for (auto entry = m_subscribers.begin(); entry != m_subscribers.end(); )
+                        {
+                            entry = (entry->second.InitiatorMuid == gone)
+                                ? m_subscribers.erase(entry)
+                                : std::next(entry);
+                        }
+                    }
+                    break;
+
+                case ci::MidiCapabilityInquiryMessageType::ProfileInquiry:
+                    HandleProfileInquiry(message, group);
+                    handled = true;
+                    break;
+
+                case ci::MidiCapabilityInquiryMessageType::EndpointInquiry:
+                    handled = HandleEndpointInquiry(message, group);
+                    break;
+
+                default:
+                    break;
                 }
-                else
+
+                if (!handled)
                 {
-                    // Left to the application.
+                    auto const args = winrt::make<MidiCapabilityInquiryMessageReceivedEventArgs>(
+                        message, group, timestamp);
+
+                    m_messageReceivedEvent(*this, args);
                 }
-                break;
-
-            case ci::MidiCapabilityInquiryMessageType::ProfileInquiry:
-                HandleProfileInquiry(message, group);
-                handled = true;
-                break;
-
-            case ci::MidiCapabilityInquiryMessageType::EndpointInquiry:
-                handled = HandleEndpointInquiry(message, group);
-                break;
-
-            default:
-                break;
-            }
-
-            if (!handled)
-            {
-                auto const args = winrt::make<MidiCapabilityInquiryMessageReceivedEventArgs>(
-                    message, group, timestamp);
-
-                m_messageReceivedEvent(*this, args);
             }
         }
         catch (...)
@@ -859,69 +1771,141 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         ci::MidiCapabilityInquiryMessage const& message,
         midi2::MidiGroup const& group) noexcept
     {
-        try
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
         {
-            // What the initiator said it can receive. Replies to it are sized against that rather
-            // than against what this device is able to send.
-            auto const data = message.Data();
-
-            if (data != nullptr && data.Size() >= 29 && message.SourceMuid() != nullptr)
+            try
             {
-                uint8_t sizeBytes[4]
+                auto const data = message.Data();
+
+                if (data != nullptr && data.Size() >= 29 && message.SourceMuid() != nullptr)
                 {
-                    data.GetAt(25), data.GetAt(26), data.GetAt(27), data.GetAt(28)
-                };
+                    uint8_t sizeBytes[4]
+                    {
+                        data.GetAt(25), data.GetAt(26), data.GetAt(27), data.GetAt(28)
+                    };
 
-                auto const declared = native::ReadMuid(sizeBytes);
+                    auto const declared = native::ReadMuid(sizeBytes);
 
-                std::lock_guard<std::mutex> guard(m_lock);
+                    std::lock_guard<std::mutex> guard(m_lock);
 
-                m_initiatorMaximumSystemExclusiveSizes.insert_or_assign(
-                    message.SourceMuid().AsCombined28BitValue(), declared);
-            }
+                    m_initiatorMaximumSystemExclusiveSizes.insert_or_assign(
+                        message.SourceMuid().AsCombined28BitValue(), declared);
+                }
 
-            midi2enum::MidiDeclaredDeviceIdentity identity{ nullptr };
-            std::vector<std::pair<uint8_t, ci::MidiUniqueId>> blocks{};
+                midi2enum::MidiDeclaredDeviceIdentity identity{ nullptr };
 
-            {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                identity = m_identity;
-
-                for (auto const& entry : m_muids)
                 {
-                    blocks.push_back(entry);
+                    std::lock_guard<std::mutex> guard(m_lock);
+                    identity = m_identity;
+                }
+
+                auto const categories = SupportedCategories();
+
+                // One reply per block that answers on this group. A block that is inactive,
+                // doesn't include the group or doesn't declare MIDI-CI says nothing.
+                for (auto const& block : EligibleBlocksFor(group.Index()))
+                {
+                    auto const reply = MidiCapabilityInquiryMessageBuilder::BuildDiscoveryReply(
+                        0,
+                        group,
+                        block.Muid,
+                        message.SourceMuid(),
+                        identity,
+                        categories,
+                        m_maximumSystemExclusiveSize,
+                        message.OutputPathId(),
+                        block.IsImplicit ? native::DeviceIdFunctionBlock : block.Key);
+
+                    if (reply == nullptr || reply.Size() == 0)
+                    {
+                        continue;
+                    }
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+
+                        if (m_sentDiscoveryReplies.size() >= RememberedDiscoveryReplyCount)
+                        {
+                            m_sentDiscoveryReplies.erase(m_sentDiscoveryReplies.begin());
+                        }
+
+                        m_sentDiscoveryReplies.push_back(PayloadFromPackets(reply));
+                    }
+
+                    Send(reply);
                 }
             }
-
-            // A device which has not drawn an identifier yet still has to answer, so the first
-            // Discovery is what brings function block zero into being.
-            if (blocks.empty())
+            catch (...)
             {
-                blocks.push_back({ (uint8_t)0, GetMuid(0) });
-            }
-
-            auto const categories = SupportedCategories();
-
-            // A reply per function block, each with its own identifier, which is what the
-            // specification means by an identifier belonging to a function block.
-            for (auto const& block : blocks)
-            {
-                Send(MidiCapabilityInquiryMessageBuilder::BuildDiscoveryReply(
-                    0,
-                    group,
-                    block.second,
-                    message.SourceMuid(),
-                    identity,
-                    categories,
-                    m_maximumSystemExclusiveSize,
-                    message.OutputPathId(),
-                    block.first));
+                LOG_CAUGHT_EXCEPTION();
             }
         }
-        catch (...)
+        else
         {
-            LOG_CAUGHT_EXCEPTION();
+            try
+            {
+                // What the initiator said it can receive. Replies to it are sized against that rather
+                // than against what this device is able to send.
+                auto const data = message.Data();
+
+                if (data != nullptr && data.Size() >= 29 && message.SourceMuid() != nullptr)
+                {
+                    uint8_t sizeBytes[4]
+                    {
+                        data.GetAt(25), data.GetAt(26), data.GetAt(27), data.GetAt(28)
+                    };
+
+                    auto const declared = native::ReadMuid(sizeBytes);
+
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    m_initiatorMaximumSystemExclusiveSizes.insert_or_assign(
+                        message.SourceMuid().AsCombined28BitValue(), declared);
+                }
+
+                midi2enum::MidiDeclaredDeviceIdentity identity{ nullptr };
+                std::vector<std::pair<uint8_t, ci::MidiUniqueId>> blocks{};
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    identity = m_identity;
+
+                    for (auto const& entry : m_muids)
+                    {
+                        blocks.push_back(entry);
+                    }
+                }
+
+                // A device which has not drawn an identifier yet still has to answer, so the first
+                // Discovery is what brings function block zero into being.
+                if (blocks.empty())
+                {
+                    blocks.push_back({ (uint8_t)0, GetMuid(0) });
+                }
+
+                auto const categories = SupportedCategories();
+
+                // A reply per function block, each with its own identifier, which is what the
+                // specification means by an identifier belonging to a function block.
+                for (auto const& block : blocks)
+                {
+                    Send(MidiCapabilityInquiryMessageBuilder::BuildDiscoveryReply(
+                        0,
+                        group,
+                        block.second,
+                        message.SourceMuid(),
+                        identity,
+                        categories,
+                        m_maximumSystemExclusiveSize,
+                        message.OutputPathId(),
+                        block.first));
+                }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
         }
     }
 
@@ -1211,6 +2195,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 {
                     ci::MidiDeviceInfo supplied{ nullptr };
                     midi2enum::MidiDeclaredDeviceIdentity identity{ nullptr };
+                    winrt::hstring endpointName{};
 
                     {
                         std::lock_guard<std::mutex> guard(m_lock);
@@ -1222,6 +2207,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                         supplied = m_deviceInfo;
                         identity = m_identity;
+                        endpointName = m_endpointName;
                     }
 
                     // Served from a copy, so the identity this responder declared in Discovery
@@ -1239,6 +2225,13 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         served.Family(supplied.Family());
                         served.Model(supplied.Model());
                         served.Version(supplied.Version());
+                    }
+
+                    // The endpoint name is the one name every virtual device has. Nothing is
+                    // made up for the manufacturer, family or version.
+                    if (served.Model().empty())
+                    {
+                        served.Model(endpointName);
                     }
 
                     return ToSevenBitJson(served.GetJson().Stringify());
@@ -1814,9 +2807,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                 if (!Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
                     0,
-                    midi2::MidiGroup((uint8_t)0),
+                    midi2::MidiGroup(subscriber.second.Group),
                     ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
-                    MuidForReply(),
+                    subscriber.second.LocalId != nullptr ? subscriber.second.LocalId : MuidForReply(),
                     subscriber.second.InitiatorId,
                     requestId,
                     header,
@@ -1920,6 +2913,27 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         added.InitiatorId = message.SourceMuid();
                         added.Resource = resource;
                         added.ResourceId = resourceId;
+
+                        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                        {
+                            // Updates and the end of this subscription go out on the group it
+                            // arrived on, under the MUID it was addressed to.
+                            added.Group = group.Index();
+
+                            if (t_replyScope.Owner == this)
+                            {
+                                auto const local = m_muids.find(t_replyScope.Key);
+
+                                if (local != m_muids.end())
+                                {
+                                    added.LocalId = local->second;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            // Updates go out on group zero.
+                        }
 
                         m_subscribers.insert_or_assign(std::wstring{ assigned }, added);
 
@@ -2071,6 +3085,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     }
 
                     auto const maximum = MaximumSystemExclusiveSizeFor(target.second.InitiatorMuid);
+                    auto const targetGroup = midi2::MidiGroup(target.second.Group);
+                    auto const localId = target.second.LocalId != nullptr ? target.second.LocalId : MuidForReply();
 
                     // M2-103-UM puts command first in a subscription header.
                     json::JsonObject header{};
@@ -2085,9 +3101,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                     auto messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
                         0,
-                        midi2::MidiGroup((uint8_t)0),
+                        targetGroup,
                         ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
-                        MuidForReply(),
+                        localId,
                         target.second.InitiatorId,
                         requestId,
                         header,
@@ -2110,9 +3126,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                         messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
                             0,
-                            midi2::MidiGroup((uint8_t)0),
+                            targetGroup,
                             ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
-                            MuidForReply(),
+                            localId,
                             target.second.InitiatorId,
                             requestId,
                             notifyHeader,
@@ -2173,8 +3189,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         ci::MidiProfileId const& profileId,
         uint16_t const channelCount) noexcept
     {
-        return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileEnabledReport(
-            0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId, channelCount));
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileEnabledReport(
+                0, ReportGroupFor(functionBlockNumber), deviceId, GetMuid(functionBlockNumber), profileId, channelCount));
+        }
+        else
+        {
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileEnabledReport(
+                0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId, channelCount));
+        }
     }
     _Use_decl_annotations_
     bool MidiCapabilityInquiryDeviceResponder::SendProfileDisabledReport(
@@ -2183,8 +3207,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         ci::MidiProfileId const& profileId,
         uint16_t const channelCount) noexcept
     {
-        return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileDisabledReport(
-            0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId, channelCount));
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileDisabledReport(
+                0, ReportGroupFor(functionBlockNumber), deviceId, GetMuid(functionBlockNumber), profileId, channelCount));
+        }
+        else
+        {
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileDisabledReport(
+                0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId, channelCount));
+        }
     }
 
     _Use_decl_annotations_
@@ -2193,8 +3225,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         uint8_t const deviceId,
         ci::MidiProfileId const& profileId) noexcept
     {
-        return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileAddedReport(
-            0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId));
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileAddedReport(
+                0, ReportGroupFor(functionBlockNumber), deviceId, GetMuid(functionBlockNumber), profileId));
+        }
+        else
+        {
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileAddedReport(
+                0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId));
+        }
     }
 
     _Use_decl_annotations_
@@ -2203,8 +3243,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         uint8_t const deviceId,
         ci::MidiProfileId const& profileId) noexcept
     {
-        return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileRemovedReport(
-            0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId));
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileRemovedReport(
+                0, ReportGroupFor(functionBlockNumber), deviceId, GetMuid(functionBlockNumber), profileId));
+        }
+        else
+        {
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileRemovedReport(
+                0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId));
+        }
     }
 
 
@@ -2250,15 +3298,25 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         return false;
     }
 
-    // An option this responder can't honor stays false, whatever is written to it.
     bool MidiCapabilityInquiryDeviceResponder::NakUnansweredInquiries() const noexcept
     {
-        return false;
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return false;
+        }
+
+        return m_nakUnansweredInquiries;
     }
 
     _Use_decl_annotations_
-    void MidiCapabilityInquiryDeviceResponder::NakUnansweredInquiries(bool const /*value*/) noexcept
+    void MidiCapabilityInquiryDeviceResponder::NakUnansweredInquiries(bool const value) noexcept
     {
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return;
+        }
+
+        m_nakUnansweredInquiries = value;
     }
 
     _Use_decl_annotations_

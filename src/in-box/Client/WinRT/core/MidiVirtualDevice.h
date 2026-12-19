@@ -110,6 +110,9 @@ namespace winrt::Windows::Devices::Midi2::Transports::Virtual::implementation
         bool SendEndpointNameNotificationMessages(_In_ winrt::hstring const& name) noexcept;
 
         void StartClientEndpointInUseWatcher() noexcept;
+
+        // Tells the capability inquiry responder which blocks it answers for.
+        void PushFunctionBlocksToResponder() noexcept;
         void StopClientEndpointInUseWatcher() noexcept;
         void HandleClientEndpointInUseProperty(_In_ enumeration::DeviceInformationUpdate const& update) noexcept;
 

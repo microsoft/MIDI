@@ -100,6 +100,12 @@ std::vector<MidiCapabilityInquiryMessage> MidiCapabilityInquiryTestResponder::Re
     return m_receivedMessages;
 }
 
+std::vector<uint8_t> MidiCapabilityInquiryTestResponder::ReceivedGroups() const
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    return m_receivedGroups;
+}
+
 void MidiCapabilityInquiryTestResponder::Defer(uint32_t delayMilliseconds, std::function<void()> const& action)
 {
     std::lock_guard<std::mutex> guard(m_deferredLock);
@@ -122,9 +128,11 @@ void MidiCapabilityInquiryTestResponder::SendPropertyChunk(
     std::string const& headerJson,
     uint16_t chunkCount,
     uint16_t thisChunk,
-    std::string const& data)
+    std::string const& data,
+    uint8_t deviceId,
+    uint8_t messageVersion)
 {
-    std::vector<uint8_t> payload{ 0x7E, 0x7F, 0x0D, messageType, 0x02 };
+    std::vector<uint8_t> payload{ 0x7E, static_cast<uint8_t>(deviceId & 0x7F), 0x0D, messageType, static_cast<uint8_t>(messageVersion & 0x7F) };
 
     auto const appendMuid = [&payload](uint32_t muid)
     {
@@ -243,7 +251,7 @@ void MidiCapabilityInquiryTestResponder::Send(
     m_connection.SendMultipleMessagesPacketList(packets);
 }
 
-void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint8_t> const& payload)
+void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint8_t> const& payload, uint8_t group)
 {
     if (m_connection == nullptr || payload.empty())
     {
@@ -269,6 +277,7 @@ void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint
 
         uint32_t const word0 =
             (0x3u << 28) |
+            (static_cast<uint32_t>(group & 0x0F) << 24) |
             (static_cast<uint32_t>(status) << 20) |
             (static_cast<uint32_t>(count) << 16) |
             (static_cast<uint32_t>(bytes[0]) << 8) |
@@ -398,11 +407,11 @@ void MidiCapabilityInquiryTestResponder::OnMessageReceived(
 
     if (message != nullptr && message.IsValid())
     {
-        HandleMessage(message);
+        HandleMessage(message, static_cast<uint8_t>((word0 >> 24) & 0x0F));
     }
 }
 
-void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMessage const& message)
+void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMessage const& message, uint8_t const receivedGroup)
 {
     // Our own replies come back around the loopback, so anything we sent is ignored here.
     if (message.SourceMuid() != nullptr && m_muid != nullptr &&
@@ -419,6 +428,7 @@ void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMess
         std::lock_guard<std::mutex> guard(m_lock);
         m_messageLog.push_back(message.MessageType());
         m_receivedMessages.push_back(message);
+        m_receivedGroups.push_back(receivedGroup);
         hook = m_messageHook;
     }
 

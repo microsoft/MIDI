@@ -1918,6 +1918,591 @@ void MidiCapabilityInquirySessionTests::TestIncompleteUpdateIsAnsweredAndDropped
     rig->Session.PropertySubscriptionUpdated(token);
 }
 
+// ---------------------------------------------------------------- discovery, MUIDs and fallback NAKs
+
+namespace
+{
+    constexpr uint32_t RawBroadcastMuid{ 0x0FFFFFFF };
+
+    uint32_t ValueOf(MidiUniqueId const& muid)
+    {
+        return muid == nullptr ? 0 : muid.AsCombined28BitValue();
+    }
+
+    void AppendRawMuid(std::vector<uint8_t>& bytes, uint32_t const muid)
+    {
+        bytes.push_back(static_cast<uint8_t>(muid & 0x7F));
+        bytes.push_back(static_cast<uint8_t>((muid >> 7) & 0x7F));
+        bytes.push_back(static_cast<uint8_t>((muid >> 14) & 0x7F));
+        bytes.push_back(static_cast<uint8_t>((muid >> 21) & 0x7F));
+    }
+
+    std::vector<uint8_t> RawCiHeader(
+        uint8_t const messageType,
+        uint8_t const version,
+        uint32_t const source,
+        uint32_t const destination)
+    {
+        std::vector<uint8_t> bytes{ 0x7E, 0x7F, 0x0D, messageType, version };
+
+        AppendRawMuid(bytes, source);
+        AppendRawMuid(bytes, destination);
+
+        return bytes;
+    }
+
+    std::vector<uint8_t> BytesOf(winrt::Windows::Foundation::Collections::IVector<uint8_t> const& data)
+    {
+        std::vector<uint8_t> bytes{};
+
+        if (data != nullptr)
+        {
+            for (auto const value : data)
+            {
+                bytes.push_back(value);
+            }
+        }
+
+        return bytes;
+    }
+
+    struct MuidRecord
+    {
+        uint32_t Invalidated{ 0 };
+        uint32_t Replacement{ 0 };
+        bool IsLocal{ false };
+        bool HasFunctionBlock{ false };
+        uint8_t FunctionBlock{ 0 };
+    };
+
+    struct MuidEvents
+    {
+        std::mutex Lock{};
+        std::vector<MuidRecord> Records{};
+
+        void Add(MidiMuidInvalidatedEventArgs const& args)
+        {
+            MuidRecord record{};
+
+            record.Invalidated = ValueOf(args.InvalidatedMuid());
+            record.Replacement = ValueOf(args.ReplacementMuid());
+            record.IsLocal = args.IsLocal();
+            record.HasFunctionBlock = args.FunctionBlockNumber() != nullptr;
+            record.FunctionBlock = record.HasFunctionBlock ? args.FunctionBlockNumber().Value() : 0;
+
+            std::lock_guard<std::mutex> guard(Lock);
+            Records.push_back(record);
+        }
+
+        std::vector<MuidRecord> Snapshot()
+        {
+            std::lock_guard<std::mutex> guard(Lock);
+            return Records;
+        }
+    };
+
+    std::vector<MidiCapabilityInquiryMessage> NaksAbout(
+        MidiCapabilityInquiryTestResponder const& responder,
+        MidiCapabilityInquiryMessageType const originalType)
+    {
+        std::vector<MidiCapabilityInquiryMessage> matching{};
+
+        for (auto const& nak : MessagesOfType(responder, MidiCapabilityInquiryMessageType::Nak))
+        {
+            if (nak.OriginalMessageType() == originalType)
+            {
+                matching.push_back(nak);
+            }
+        }
+
+        return matching;
+    }
+
+    bool InvalidateMuidArrivedFor(MidiCapabilityInquiryTestResponder const& responder, uint32_t const target)
+    {
+        for (auto const& message : MessagesOfType(responder, MidiCapabilityInquiryMessageType::InvalidateMuid))
+        {
+            if (ValueOf(message.TargetMuid()) == target)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Holds back every Get, so the session has a request waiting.
+    void SilenceGets(MidiCapabilityInquiryTestResponder& responder)
+    {
+        responder.SetMessageHook([](MidiCapabilityInquiryMessage const& message)
+        {
+            return message.MessageType() == MidiCapabilityInquiryMessageType::PropertyGetDataInquiry;
+        });
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionAnswersDiscoveryOnlyWhenAsked()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Answers Discovery");
+    auto& responder = rig->Responder;
+
+    VERIFY_IS_FALSE(rig->Session.RespondToDiscovery(), L"off by default");
+
+    auto const identity = Enumeration::MidiDeclaredDeviceIdentity(
+        0x00, 0x00, 0x41, 0x0B, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00);
+
+    auto const discovery = MidiCapabilityInquiryMessageBuilder::BuildDiscovery(
+        0, MidiGroup((uint8_t)0), responder.Muid(), identity,
+        MidiCapabilityInquiryCategories::PropertyExchange, 512, 5);
+
+    responder.Send(discovery);
+    Sleep(300);
+
+    VERIFY_ARE_EQUAL(MessagesOfType(responder, MidiCapabilityInquiryMessageType::DiscoveryReply).size(), (size_t)0);
+
+    rig->Session.RespondToDiscovery(true);
+    VERIFY_IS_TRUE(rig->Session.RespondToDiscovery());
+
+    responder.Send(discovery);
+
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        return !MessagesOfType(responder, MidiCapabilityInquiryMessageType::DiscoveryReply).empty();
+    }, 2000), L"the session answers");
+
+    auto const reply = MessagesOfType(responder, MidiCapabilityInquiryMessageType::DiscoveryReply)[0];
+    auto const data = BytesOf(reply.Data());
+
+    VERIFY_ARE_EQUAL(ValueOf(reply.SourceMuid()), ValueOf(rig->Session.SourceMuid()));
+    VERIFY_ARE_EQUAL(ValueOf(reply.DestinationMuid()), ValueOf(responder.Muid()));
+    VERIFY_IS_TRUE(data.size() > 30);
+    VERIFY_ARE_EQUAL(data[29], (uint8_t)5, L"the reply echoes the output path");
+    VERIFY_ARE_EQUAL(data[24], static_cast<uint8_t>(rig->Session.SupportedCategories()), L"the session's declared categories");
+    VERIFY_ARE_EQUAL(data[30], (uint8_t)0x7F, L"a session is not a function block");
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionNaksUnansweredInquiries()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Fallback Nak");
+    auto& responder = rig->Responder;
+
+    auto const self = ValueOf(rig->Session.SourceMuid());
+    auto const device = ValueOf(responder.Muid());
+
+    // Profile Inquiry, which a session never answers.
+    auto const inquiry = RawCiHeader(0x20, 0x02, device, self);
+
+    VERIFY_IS_FALSE(rig->Session.NakUnansweredInquiries(), L"off by default");
+
+    responder.SendRawSystemExclusive(inquiry);
+    Sleep(300);
+    VERIFY_ARE_EQUAL(NaksAbout(responder, MidiCapabilityInquiryMessageType::ProfileInquiry).size(), (size_t)0);
+
+    rig->Session.NakUnansweredInquiries(true);
+
+    std::atomic<uint32_t> raised{ 0 };
+    std::atomic<bool> claim{ true };
+
+    auto const token = rig->Session.UnansweredInquiryReceived([&](auto&&, MidiUnansweredInquiryReceivedEventArgs const& args)
+    {
+        if (args.Message().MessageType() == MidiCapabilityInquiryMessageType::ProfileInquiry)
+        {
+            raised++;
+            args.Handled(claim.load());
+        }
+    });
+
+    // The app claims it, so no NAK.
+    responder.SendRawSystemExclusive(inquiry);
+    VERIFY_IS_TRUE(WaitUntil([&]() { return raised.load() >= 1; }, 2000), L"the app is asked first");
+    Sleep(300);
+    VERIFY_ARE_EQUAL(NaksAbout(responder, MidiCapabilityInquiryMessageType::ProfileInquiry).size(), (size_t)0);
+
+    // The app doesn't claim it, so one NAK 01.
+    claim = false;
+    responder.SendRawSystemExclusive(inquiry);
+
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        return !NaksAbout(responder, MidiCapabilityInquiryMessageType::ProfileInquiry).empty();
+    }, 2000), L"the session NAKs what nobody claimed");
+
+    auto const nak = NaksAbout(responder, MidiCapabilityInquiryMessageType::ProfileInquiry)[0];
+    VERIFY_ARE_EQUAL(nak.StatusCode(), (uint8_t)0x01);
+    VERIFY_ARE_EQUAL(ValueOf(nak.DestinationMuid()), device);
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)2);
+
+    // A broadcast inquiry, and a NAK about nothing the session sent, are never answered.
+    responder.SendRawSystemExclusive(RawCiHeader(0x20, 0x02, device, RawBroadcastMuid));
+    responder.SendAcknowledgment(true, rig->Session.SourceMuid(), MidiCapabilityInquiryMessageType::ProfileInquiry, 0x01, 0, { 0, 0, 0, 0, 0 });
+    Sleep(400);
+
+    VERIFY_ARE_EQUAL(MessagesOfType(responder, MidiCapabilityInquiryMessageType::Nak).size(), (size_t)1);
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)2);
+
+    rig->Session.UnansweredInquiryReceived(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionNaksReservedVersionBits()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Reserved Version");
+    auto& responder = rig->Responder;
+
+    // Bit 4 of the version byte is reserved.
+    responder.SendRawSystemExclusive(RawCiHeader(0x20, 0x12, ValueOf(responder.Muid()), ValueOf(rig->Session.SourceMuid())));
+
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        return !NaksAbout(responder, MidiCapabilityInquiryMessageType::ProfileInquiry).empty();
+    }, 2000), L"the session NAKs a version it can't read");
+
+    auto const nak = NaksAbout(responder, MidiCapabilityInquiryMessageType::ProfileInquiry)[0];
+    VERIFY_ARE_EQUAL(nak.StatusCode(), (uint8_t)0x02);
+    VERIFY_ARE_EQUAL(nak.SourceVersion(), (uint8_t)0x02, L"in the session's own format");
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionTakesANewMuidWhenInvalidated()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Invalidated");
+    auto& responder = rig->Responder;
+
+    auto const subscription = rig->Session.SubscribeAsync(rig->Found.Muid(), L"ChannelList", L"").get();
+    VERIFY_ARE_EQUAL((int)subscription.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    std::atomic<bool> ended{ false };
+    auto const updateToken = rig->Session.PropertySubscriptionUpdated([&](auto&&, MidiPropertySubscriptionUpdatedEventArgs const& args)
+    {
+        if (args.IsSubscriptionEnded())
+        {
+            ended = true;
+        }
+    });
+
+    MuidEvents events{};
+    auto const muidToken = rig->Session.MuidInvalidated([&](auto&&, MidiMuidInvalidatedEventArgs const& args) { events.Add(args); });
+
+    SilenceGets(responder);
+    rig->Session.ResponseTimeoutMilliseconds(5000);
+
+    auto pending = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo"));
+
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        return !MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertyGetDataInquiry).empty();
+    }, 2000));
+
+    auto const old = ValueOf(rig->Session.SourceMuid());
+
+    responder.Send(MidiCapabilityInquiryMessageBuilder::BuildInvalidateMuid(
+        0, MidiGroup((uint8_t)0), responder.Muid(), rig->Session.SourceMuid()));
+
+    auto const start = std::chrono::steady_clock::now();
+    auto const response = pending.get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Canceled, L"work under the old MUID ends");
+    VERIFY_IS_LESS_THAN(MillisecondsSince(start), (int64_t)3000);
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return !events.Snapshot().empty(); }, 2000));
+
+    auto const record = events.Snapshot()[0];
+    auto const current = ValueOf(rig->Session.SourceMuid());
+
+    VERIFY_ARE_EQUAL(record.Invalidated, old);
+    VERIFY_IS_TRUE(record.IsLocal);
+    VERIFY_ARE_NOT_EQUAL(current, old, L"a new MUID");
+    VERIFY_ARE_EQUAL(record.Replacement, current);
+    VERIFY_IS_FALSE(record.HasFunctionBlock, L"a session isn't a function block");
+    VERIFY_IS_TRUE(WaitUntil([&]() { return ended.load(); }, 2000), L"the subscription ends");
+
+    // The session carries on under its new MUID.
+    responder.SetMessageHook(nullptr);
+    auto const again = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo")).get();
+    VERIFY_ARE_EQUAL((int)again.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    rig->Session.MuidInvalidated(muidToken);
+    rig->Session.PropertySubscriptionUpdated(updateToken);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionSendInvalidateMuidTakesANewMuid()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Withdraws Muid");
+    auto& responder = rig->Responder;
+
+    MuidEvents events{};
+    auto const token = rig->Session.MuidInvalidated([&](auto&&, MidiMuidInvalidatedEventArgs const& args) { events.Add(args); });
+
+    auto const old = ValueOf(rig->Session.SourceMuid());
+
+    VERIFY_IS_TRUE(rig->Session.SendInvalidateMuid());
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return InvalidateMuidArrivedFor(responder, old); }, 2000), L"the old MUID is withdrawn");
+    VERIFY_ARE_NOT_EQUAL(ValueOf(rig->Session.SourceMuid()), old);
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return !events.Snapshot().empty(); }, 2000));
+    VERIFY_IS_TRUE(events.Snapshot()[0].IsLocal);
+    VERIFY_ARE_EQUAL(events.Snapshot()[0].Replacement, ValueOf(rig->Session.SourceMuid()));
+
+    rig->Session.MuidInvalidated(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionPeerInvalidationCancelsItsRequests()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Peer Invalidated");
+    auto& responder = rig->Responder;
+
+    MuidEvents events{};
+    auto const token = rig->Session.MuidInvalidated([&](auto&&, MidiMuidInvalidatedEventArgs const& args) { events.Add(args); });
+
+    SilenceGets(responder);
+    rig->Session.ResponseTimeoutMilliseconds(5000);
+
+    auto pending = rig->Session.GetPropertyDataAsync(rig->Found.Muid(), ResourceHeader(L"DeviceInfo"));
+
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        return !MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertyGetDataInquiry).empty();
+    }, 2000));
+
+    auto const session = ValueOf(rig->Session.SourceMuid());
+
+    responder.SendInvalidateMuid();
+
+    VERIFY_ARE_EQUAL((int)pending.get().Status(), (int)MidiCapabilityInquiryStatus::Canceled);
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return !events.Snapshot().empty(); }, 2000), L"the app is told");
+
+    auto const record = events.Snapshot()[0];
+
+    VERIFY_ARE_EQUAL(record.Invalidated, ValueOf(responder.Muid()));
+    VERIFY_IS_FALSE(record.IsLocal);
+    VERIFY_ARE_EQUAL(record.Replacement, (uint32_t)0, L"nobody knows the device's next MUID");
+    VERIFY_IS_TRUE(record.HasFunctionBlock, L"the device's reply named its block");
+    VERIFY_ARE_EQUAL(record.FunctionBlock, (uint8_t)0);
+    VERIFY_ARE_EQUAL(ValueOf(rig->Session.SourceMuid()), session, L"the session keeps its own MUID");
+
+    rig->Session.MuidInvalidated(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionInvalidatesDuplicateDiscoveryReplies()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const pair = CreateLoopbackPair(L"TAEF CI Session Duplicate Muid");
+
+    MidiCapabilityInquiryTestResponder responder{};
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::Discovery)
+        {
+            return false;
+        }
+
+        // Two devices that picked the same MUID, with different identities.
+        for (uint8_t model = 1; model <= 2; model++)
+        {
+            responder.Send(MidiCapabilityInquiryMessageBuilder::BuildDiscoveryReply(
+                0, MidiGroup((uint8_t)0), responder.Muid(), message.SourceMuid(),
+                Enumeration::MidiDeclaredDeviceIdentity(0x00, 0x00, 0x41, 0x0B, 0x00, model, 0x00, 0x01, 0x00, 0x00, 0x00),
+                MidiCapabilityInquiryCategories::PropertyExchange, 512, message.OutputPathId(), 0));
+        }
+
+        return true;
+    });
+
+    responder.Start(pair->Device, 0x0123456);
+
+    pair->Initiator.Open();
+    pair->Device.Open();
+
+    auto session = MidiCapabilityInquirySession::Create(pair->Initiator);
+    session.ResponseTimeoutMilliseconds(500);
+
+    MuidEvents events{};
+    auto const token = session.MuidInvalidated([&](auto&&, MidiMuidInvalidatedEventArgs const& args) { events.Add(args); });
+
+    auto const found = session.DiscoverAsync().get();
+
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)0, L"neither device is kept");
+    VERIFY_IS_TRUE(WaitUntil([&]() { return InvalidateMuidArrivedFor(responder, 0x0123456); }, 2000), L"both are told to take new MUIDs");
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return !events.Snapshot().empty(); }, 2000));
+    VERIFY_ARE_EQUAL(events.Snapshot()[0].Invalidated, (uint32_t)0x0123456);
+    VERIFY_IS_FALSE(events.Snapshot()[0].IsLocal);
+
+    session.MuidInvalidated(token);
+    session.Close();
+    responder.Stop();
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionIgnoresItsOwnEchoButNotACollision()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Echo");
+    auto& responder = rig->Responder;
+
+    MuidEvents events{};
+    auto const token = rig->Session.MuidInvalidated([&](auto&&, MidiMuidInvalidatedEventArgs const& args) { events.Add(args); });
+
+    auto const discoveries = MessagesOfType(responder, MidiCapabilityInquiryMessageType::Discovery);
+    VERIFY_IS_FALSE(discoveries.empty());
+
+    auto const sent = BytesOf(discoveries.back().Data());
+    auto const old = ValueOf(rig->Session.SourceMuid());
+
+    // A loop in the wiring hands the session its own Discovery back, byte for byte.
+    responder.SendRawSystemExclusive(sent);
+    Sleep(300);
+
+    VERIFY_ARE_EQUAL(ValueOf(rig->Session.SourceMuid()), old, L"an exact echo isn't a collision");
+    VERIFY_ARE_EQUAL(events.Snapshot().size(), (size_t)0);
+
+    // The same MUID with a different identity is another device.
+    auto different = sent;
+    different[15] = static_cast<uint8_t>((different[15] + 1) & 0x7F);
+    responder.SendRawSystemExclusive(different);
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return ValueOf(rig->Session.SourceMuid()) != old; }, 2000), L"a collision means a new MUID");
+    VERIFY_IS_TRUE(WaitUntil([&]() { return InvalidateMuidArrivedFor(responder, old); }, 2000), L"the old MUID is withdrawn");
+    VERIFY_IS_TRUE(WaitUntil([&]() { return !events.Snapshot().empty(); }, 2000));
+    VERIFY_IS_TRUE(events.Snapshot()[0].IsLocal);
+    VERIFY_ARE_EQUAL(events.Snapshot()[0].Invalidated, old);
+
+    rig->Session.MuidInvalidated(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionGetsEndpointProductInstanceId()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Product Instance Id");
+    auto& responder = rig->Responder;
+
+    // 0 answers, 1 NAKs, 2 answers with an id that isn't printable, 3 says nothing.
+    std::atomic<int> mode{ 0 };
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::EndpointInquiry)
+        {
+            return false;
+        }
+
+        auto const source = message.SourceMuid();
+
+        switch (mode.load())
+        {
+        case 0:
+            responder.Send(MidiCapabilityInquiryMessageBuilder::BuildEndpointReply(
+                0, MidiGroup((uint8_t)0), responder.Muid(), source, 0,
+                winrt::single_threaded_vector<uint8_t>({ 'W', 'O', 'P', 'R', '-', '4', '2' })));
+            break;
+
+        case 1:
+            responder.SendAcknowledgment(true, source, MidiCapabilityInquiryMessageType::EndpointInquiry, 0x00, 0, { 0, 0, 0, 0, 0 });
+            break;
+
+        case 2:
+        {
+            auto bytes = RawCiHeader(0x73, 0x02, ValueOf(responder.Muid()), ValueOf(source));
+            bytes.insert(bytes.end(), { 0x00, 0x03, 0x00, 'A', 0x07, 'B' });
+            responder.SendRawSystemExclusive(bytes);
+            break;
+        }
+
+        default:
+            break;
+        }
+
+        return true;
+    });
+
+    auto const answered = rig->Session.GetEndpointProductInstanceIdAsync(rig->Found.Muid()).get();
+    VERIFY_ARE_EQUAL((int)answered.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(std::wstring{ answered.ProductInstanceId() }, std::wstring{ L"WOPR-42" });
+    VERIFY_ARE_EQUAL(ValueOf(answered.ResponderMuid()), ValueOf(rig->Found.Muid()));
+
+    mode = 1;
+    auto const refused = rig->Session.GetEndpointProductInstanceIdAsync(rig->Found.Muid()).get();
+    VERIFY_ARE_EQUAL((int)refused.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_IS_NOT_NULL(refused.Nak());
+
+    mode = 2;
+    auto const invalid = rig->Session.GetEndpointProductInstanceIdAsync(rig->Found.Muid()).get();
+    VERIFY_ARE_EQUAL((int)invalid.Status(), (int)MidiCapabilityInquiryStatus::InvalidResponse);
+    VERIFY_IS_TRUE(invalid.ProductInstanceId().empty());
+
+    mode = 3;
+    auto const silent = rig->Session.GetEndpointProductInstanceIdAsync(rig->Found.Muid()).get();
+    VERIFY_ARE_EQUAL((int)silent.Status(), (int)MidiCapabilityInquiryStatus::NoResponse);
+
+    auto const nobody = rig->Session.GetEndpointProductInstanceIdAsync(nullptr).get();
+    VERIFY_ARE_EQUAL((int)nobody.Status(), (int)MidiCapabilityInquiryStatus::Failed);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionDropsTransfersLargerThanDeclared()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Session Bounded Transfer");
+    auto& responder = rig->Responder;
+
+    auto const declared = rig->Session.ReceivableMaximumSystemExclusiveSize();
+    VERIFY_IS_LESS_THAN(declared, (uint32_t)1000);
+
+    std::mutex lock{};
+    std::vector<uint32_t> lengths{};
+
+    auto const token = rig->Session.MessageReceived([&](auto&&, MidiCapabilityInquiryMessageReceivedEventArgs const& args)
+    {
+        if (args.Message().MessageType() == MidiCapabilityInquiryMessageType::ProfileSpecificData)
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            lengths.push_back(args.Message().Data().Size());
+        }
+    });
+
+    // Profile Specific Data carries any amount of data, which makes it an easy way to send a
+    // large message the session would otherwise accept.
+    auto const profileData = [&](uint32_t const dataLength)
+    {
+        auto bytes = RawCiHeader(0x2F, 0x02, ValueOf(responder.Muid()), ValueOf(rig->Session.SourceMuid()));
+        bytes.insert(bytes.end(), { 0x7E, 0x01, 0x02, 0x03, 0x04 });
+        AppendRawMuid(bytes, dataLength);
+        bytes.insert(bytes.end(), dataLength, (uint8_t)0x11);
+        return bytes;
+    };
+
+    responder.SendRawSystemExclusive(profileData(1000));
+    responder.SendRawSystemExclusive(profileData(10));
+
+    VERIFY_IS_TRUE(WaitUntil([&]()
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        return !lengths.empty();
+    }, 2000), L"the small one arrives");
+
+    Sleep(300);
+    rig->Session.MessageReceived(token);
+
+    std::lock_guard<std::mutex> guard(lock);
+    VERIFY_ARE_EQUAL(lengths.size(), (size_t)1, L"the large one is dropped");
+    VERIFY_IS_LESS_THAN(lengths[0], declared);
+}
+
 void MidiCapabilityInquirySessionTests::TestOutOfOrderUpdateIsRejected()
 {
     if (!GapClosureEnabled()) return;

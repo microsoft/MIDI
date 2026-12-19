@@ -115,6 +115,9 @@ public:
     std::vector<winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage>
         ReceivedMessages() const;
 
+    // The group each of those messages arrived on, in the same order.
+    std::vector<uint8_t> ReceivedGroups() const;
+
     // How many Property Exchange requests at once the capabilities reply declares, and how long the
     // responder waits before sending that reply.
     void SetSimultaneousRequests(uint8_t value) { m_simultaneousRequests = value; }
@@ -127,7 +130,7 @@ public:
         winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Devices::Midi2::MidiMessage64> const& messages);
 
     // Packs raw seven bit system exclusive bytes, for a message the builder cannot produce.
-    void SendRawSystemExclusive(std::vector<uint8_t> const& payload);
+    void SendRawSystemExclusive(std::vector<uint8_t> const& payload, uint8_t group = 0);
 
     // One Property Exchange chunk built by hand, so a test can send chunks out of order, a
     // chunk numbered 0, or a legacy Notify.
@@ -138,7 +141,9 @@ public:
         std::string const& headerJson,
         uint16_t chunkCount,
         uint16_t thisChunk,
-        std::string const& data);
+        std::string const& data,
+        uint8_t deviceId = 0x7F,
+        uint8_t messageVersion = 0x02);
 
     // An ACK or NAK for a message from the session.
     void SendAcknowledgment(
@@ -156,7 +161,8 @@ private:
         winrt::Windows::Devices::Midi2::MidiMessageReceivedEventArgs const& args);
 
     void HandleMessage(
-        winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage const& message);
+        winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage const& message,
+        uint8_t receivedGroup);
 
     void HandlePropertyGet(
         winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage const& message);
@@ -220,6 +226,7 @@ private:
 
     std::vector<winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryMessage>
         m_receivedMessages{};
+    std::vector<uint8_t> m_receivedGroups{};
 
     std::mutex m_deferredLock;
     std::vector<std::thread> m_deferred{};

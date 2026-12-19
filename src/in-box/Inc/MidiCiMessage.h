@@ -155,6 +155,67 @@ namespace WindowsMidiServicesCapabilityInquiry
         }
     }
 
+    inline constexpr uint8_t NakStatusOther{ 0x00 };
+    inline constexpr uint8_t NakStatusVersionNotSupported{ 0x02 };
+
+    // The message format byte uses its low four bits. The other bits are reserved, and a message
+    // with any of them set gets NAK 0x02 (M2-101-UM section 5.4).
+    inline bool VersionFormatHasReservedBits(_In_ uint8_t const versionFormat) noexcept
+    {
+        return (versionFormat & 0x70) != 0;
+    }
+
+    // True for a message type M2-101-UM defines.
+    inline bool MessageTypeIsDefined(_In_ MessageType const type) noexcept
+    {
+        switch (type)
+        {
+        case MessageType::ProfileInquiry:
+        case MessageType::ProfileInquiryReply:
+        case MessageType::SetProfileOn:
+        case MessageType::SetProfileOff:
+        case MessageType::ProfileEnabledReport:
+        case MessageType::ProfileDisabledReport:
+        case MessageType::ProfileAddedReport:
+        case MessageType::ProfileRemovedReport:
+        case MessageType::ProfileDetailsInquiry:
+        case MessageType::ProfileDetailsInquiryReply:
+        case MessageType::ProfileSpecificData:
+        case MessageType::PropertyExchangeCapabilitiesInquiry:
+        case MessageType::PropertyExchangeCapabilitiesReply:
+        case MessageType::PropertyGetDataInquiry:
+        case MessageType::PropertyGetDataReply:
+        case MessageType::PropertySetDataInquiry:
+        case MessageType::PropertySetDataReply:
+        case MessageType::PropertySubscriptionInquiry:
+        case MessageType::PropertySubscriptionReply:
+        case MessageType::PropertyNotify:
+        case MessageType::ProcessInquiryCapabilities:
+        case MessageType::ProcessInquiryCapabilitiesReply:
+        case MessageType::MidiMessageReport:
+        case MessageType::MidiMessageReportReply:
+        case MessageType::MidiMessageReportEnd:
+        case MessageType::Discovery:
+        case MessageType::DiscoveryReply:
+        case MessageType::EndpointInquiry:
+        case MessageType::EndpointReply:
+        case MessageType::Ack:
+        case MessageType::InvalidateMuid:
+        case MessageType::Nak:
+            return true;
+
+        default:
+            return false;
+        }
+    }
+
+    // Whether a directed message nobody answered gets the fallback NAK 0x01: an inquiry that
+    // expects an answer, or a message type this implementation doesn't know.
+    inline bool MessageTypeTakesFallbackNak(_In_ MessageType const type) noexcept
+    {
+        return MessageTypeExpectsAResponderAnswer(type) || !MessageTypeIsDefined(type);
+    }
+
     inline bool MuidIsUsable(_In_ uint32_t const muid) noexcept
     {
         return muid < MuidReservedStart;
