@@ -66,6 +66,10 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         // Protocol text in a 406 reply to a flow control request. Not shown in any UI.
         constexpr wchar_t FlowControlNotSupported[]{ L"Flow control not supported" };
 
+        // Protocol text in a 415 reply to a Get that asks for an encoding other than ASCII. Not
+        // shown in any UI.
+        constexpr wchar_t AsciiEncodingOnly[]{ L"Only ASCII encoding is supported" };
+
         // The PE Notify statuses that end a transaction: 144 Terminate and 408 Timeout (M2-103-UM
         // sections 12.1.3 and 12.2.4).
         constexpr int32_t NotifyStatusTerminate{ 144 };
@@ -3153,6 +3157,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 }
             }
 
+            // M2-103-UM Table 13: mutualEncoding is the encoding the reply's data has to be in. One
+            // that isn't text is a wrong-typed header field.
+            std::optional<winrt::hstring> requestedEncoding{};
+
+            if (header != nullptr && header.HasKey(winrt::hstring{ MutualEncodingKey }))
+            {
+                auto const encoding = header.GetNamedValue(winrt::hstring{ MutualEncodingKey });
+
+                if (encoding.ValueType() != json::JsonValueType::String)
+                {
+                    sendStatus(400, {});
+                    return;
+                }
+
+                requestedEncoding = encoding.GetString();
+            }
+
             auto const resource = SafeGetNamedString(header, ResourceNameKey);
             auto const resourceId = SafeGetNamedString(header, ResourceIdKey);
 
@@ -3173,17 +3194,22 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 return;
             }
 
+            // The data is only ever sent as ASCII, and M2-103-UM Table 14 says a reply's
+            // mutualEncoding matches the inquiry's, so any other encoding is refused.
+            if (requestedEncoding.has_value() && *requestedEncoding != winrt::hstring{ AsciiEncoding })
+            {
+                sendStatus(415, AsciiEncodingOnly);
+                return;
+            }
+
             json::JsonObject replyHeader{};
 
             replyHeader.SetNamedValue(
                 winrt::hstring{ StatusKey }, json::JsonValue::CreateNumberValue(200));
 
-            // M2-103-UM Table 14: a reply's mutualEncoding matches the inquiry's. The body is
-            // always ASCII, so only an explicit ASCII is echoed.
-            if (header != nullptr &&
-                header.HasKey(winrt::hstring{ MutualEncodingKey }) &&
-                header.GetNamedValue(winrt::hstring{ MutualEncodingKey }).ValueType() == json::JsonValueType::String &&
-                header.GetNamedString(winrt::hstring{ MutualEncodingKey }) == winrt::hstring{ AsciiEncoding })
+            // M2-103-UM Table 14: a reply's mutualEncoding matches the inquiry's. Only an explicit
+            // ASCII gets this far, and it's echoed.
+            if (requestedEncoding.has_value())
             {
                 replyHeader.SetNamedValue(
                     winrt::hstring{ MutualEncodingKey },

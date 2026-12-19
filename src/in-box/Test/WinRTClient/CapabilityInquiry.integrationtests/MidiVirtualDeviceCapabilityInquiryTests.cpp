@@ -4415,10 +4415,26 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceEchoesOnlyAsciiEncoding
     VERIFY_ARE_EQUAL(StatusOf(missing), 404);
     VERIFY_IS_FALSE(missing.Header().HasKey(L"mutualEncoding"));
 
-    // The body is never Mcoded7, so the reply doesn't claim it is.
+    // The data is only ever sent as ASCII, and a reply's encoding has to match the request's
+    // (M2-103-UM Table 14), so any other encoding is refused with 415.
     auto const other = get(4, "{\"resource\":\"X-Patch\",\"mutualEncoding\":\"Mcoded7\"}");
-    VERIFY_ARE_EQUAL(StatusOf(other), 200);
+    VERIFY_ARE_EQUAL(StatusOf(other), 415);
     VERIFY_IS_FALSE(other.Header().HasKey(L"mutualEncoding"));
+    VERIFY_IS_FALSE(other.Header().GetNamedString(L"message", L"").empty());
+
+    auto const compressed = get(5, "{\"resource\":\"X-Patch\",\"mutualEncoding\":\"zlib+Mcoded7\"}");
+    VERIFY_ARE_EQUAL(StatusOf(compressed), 415);
+
+    auto const builtIn = get(6, "{\"resource\":\"ResourceList\",\"mutualEncoding\":\"Mcoded7\"}");
+    VERIFY_ARE_EQUAL(StatusOf(builtIn), 415);
+
+    // A resource that isn't there is 404, whatever encoding was asked for.
+    auto const missingOther = get(7, "{\"resource\":\"X-None\",\"mutualEncoding\":\"Mcoded7\"}");
+    VERIFY_ARE_EQUAL(StatusOf(missingOther), 404);
+
+    // An encoding that isn't text is a wrong-typed header field.
+    auto const wrongType = get(8, "{\"resource\":\"X-Patch\",\"mutualEncoding\":7}");
+    VERIFY_ARE_EQUAL(StatusOf(wrongType), 400);
 }
 
 void MidiCapabilityInquirySessionTests::TestVirtualDeviceResourceListPagingIsHonest()
