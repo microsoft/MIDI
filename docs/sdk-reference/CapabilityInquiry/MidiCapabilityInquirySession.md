@@ -47,8 +47,11 @@ When `SupportsExtendedTransactions` is true, some existing behavior changes, too
 - Messages addressed to an identifier other than the session's own are ignored, with no NAK.
 - When two different Discovery Replies with the same identifier arrive during one `DiscoverAsync`, the session sends Invalidate MUID for that identifier, forgets that device, and raises `MuidInvalidated`. Later replies from that identifier during the same Discovery are ignored.
 - The session runs one profile request at a time with each device. That includes `GetProfilesAsync`, `GetAllProfilesAsync`, `GetProfileDetailsAsync`, `SetProfileOnAsync` and `SetProfileOffAsync`. A second request to the same device waits for the first to finish.
+- Before `GetAllProfilesAsync`, and before `GetProfileDetailsAsync`, `SetProfileOnAsync` and `SetProfileOffAsync` for a group other than the session's own, the session reads the endpoint's function blocks again. That way it accepts replies from the device's other groups, even when the device declared its function blocks after Discovery. `SendProfileSpecificData` doesn't do this.
 - Subscription messages from a device that aren't addressed to this session, such as broadcasts, aren't treated as updates. They come through `MessageReceived`.
 - A subscription update that's too large gets status 413, and one that ends without all its pieces gets status 342.
+- The session collects up to 32 subscription updates at once. When that many are already arriving, a new update gets status 343, which tells the device to try again later, and the rest of that update is ignored.
+- An update whose next piece doesn't arrive within `ResponseTimeoutMilliseconds` is dropped, so a device that stops partway through doesn't use up one of those 32 places.
 - With `HandleUnclaimedSubscriptionsManually` on, a subscription message nothing answered doesn't get a NAK from `NakUnansweredInquiries`, because your app may still answer it.
 
 ## Properties

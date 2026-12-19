@@ -26,6 +26,8 @@ On a PC with the Windows update that adds version 2 of `MidiCapabilityInquiryApi
 - The session replies once to each update from the device, before it raises this event.
 - An update can arrive in more than one piece. The session puts it back together before it raises the event.
 - An update whose last piece is numbered 0 may be incomplete. The session doesn't raise this event for it.
+- When 32 updates are already arriving at once, a new one gets status 343, which tells the device to try again later. The session doesn't raise this event for it.
+- An update whose next piece doesn't arrive within the session's `ResponseTimeoutMilliseconds` is dropped. The session doesn't raise this event for it.
 - For `notify`, your app still asks for the new value by default. If you set `AutoRefreshSubscriptions` on the session to true, the session asks for you. It then raises one event with `Command` set to `notify`, and `Update` holds the result of that request, even if it failed. Don't ask for the resource a second time.
 
 ## Properties
