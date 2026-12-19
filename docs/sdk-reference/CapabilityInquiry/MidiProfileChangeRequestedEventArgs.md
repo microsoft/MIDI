@@ -10,11 +10,15 @@ Added in version 2 of `MidiCapabilityInquiryApiContract`.
 
 [`MidiCapabilityInquiryDeviceResponder`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiCapabilityInquiryDeviceResponder/) raises `ProfileChangeRequested` with these arguments when another device asks to turn on or turn off a profile you registered with `AddProfile`.
 
-The responder checks the request before it raises the event. A request for an address the device doesn't use gets a NAK, and so does a profile it doesn't have. If the profile is already in the state that was asked for, the responder sends the state report and doesn't raise the event.
+The responder checks the request before it raises the event. A request for an address the device doesn't use gets NAK 03, and a profile it doesn't have at that address gets NAK 04. If the profile is already in the state that was asked for, the responder sends the state report and doesn't raise the event.
 
-`Accept` starts true. If you don't handle the event, or your handler returns without changing it, the responder makes the change. Set `Accept` to false to refuse. Once it's false, it stays false for this request, even if another handler sets it back to true.
+`Accept` starts true. If you don't handle the event, or your handler returns without changing it, the responder makes the change. Set `Accept` to false to refuse. Once it's false, it stays false for this request, even if another handler sets it back to true. A handler that throws an exception counts as a refusal.
 
 Either way, the responder then tells everyone the profile's real state. If you refused to turn it on, it sends a Profile Disabled report. If you refused to turn it off, it sends a Profile Enabled report.
+
+Your app can change the profile itself while a request waits for your decision, for example with `SetProfileEnabled` or `RemoveProfile`. If it does, your app's change wins and the request isn't applied, even if you accepted it. The responder still sends a report for the request, so the other device can see the same state reported twice.
+
+The responder only sends reports while it's enabled. A report it would have sent while disabled isn't saved for later. Another device sees the current state the next time it sends a Profile Inquiry.
 
 If you need more time to decide, take a deferral. See [How MIDI-CI events wait for your app's decision]({{ site.baseurl }}/kb/midi-ci-app-decisions/). You have about 2 seconds in all. If you don't finish in time, the responder reports the profile's state as it is and doesn't change it.
 
