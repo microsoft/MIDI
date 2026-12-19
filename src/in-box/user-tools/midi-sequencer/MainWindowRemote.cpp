@@ -9,9 +9,11 @@
 #include "MainWindow.xaml.h"
 
 #include "BackgroundWork.h"
+#include "DialogParts.h"
 #include "GlassLayoutWriter.h"
 #include "Intensity.h"
 #include "RemoteControl.h"
+#include "SettingsStatePage.h"
 #include "StringResources.h"
 
 #include <fstream>
@@ -20,6 +22,8 @@ namespace res = ::midisequencer::resources;
 
 namespace winrt::midisequencer::implementation
 {
+    using namespace dialogparts;
+
     namespace
     {
         constexpr auto RemoteInterval = std::chrono::milliseconds{ 100 };
@@ -499,16 +503,7 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    // ---------------------------------------------------------------- the dialog
-
-    void MainWindow::ShowRemoteControlDialog()
-    {
-        try
-        {
-            ShowRemoteControlDialogImpl(Content().XamlRoot(), std::nullopt, {});
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to start the remote control dialog.")
-    }
+    // ---------------------------------------------------------------- a dialog's command
 
     _Use_decl_annotations_
     seq::CommandResult MainWindow::CheckDialogCommandContext(
@@ -532,205 +527,243 @@ namespace winrt::midisequencer::implementation
         return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Checking the dialog target threw.");
     }
 
-    _Use_decl_annotations_
-    void MainWindow::ShowRemoteControlDialog(
-        xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    // ---------------------------------------------------------------- the Settings page
+
+    namespace
     {
-        try
+        // The page keeps each choice as it's made, so nothing ever waits to be kept.
+        struct RemotePage final : ::midisequencer::SettingsStateContent
         {
-            ShowRemoteControlDialogImpl(root, std::move(context), complete);
+            std::shared_ptr<void> Settle() override { return nullptr; }
+            bool HasUnkept() const override { return false; }
+        };
+
+        // What a surface sends, and what it does.
+        struct RemoteMapRow
+        {
+            winrt::hstring Sent{};
+            winrt::hstring Does{};
+        };
+
+        winrt::hstring NoteText(_In_ size_t note)
+        {
+            return res::FormatString(L"RemoteMapNoteFormat", note);
         }
-        catch (...)
+
+        winrt::hstring NotesText(_In_ size_t first, _In_ size_t last)
         {
-            LOG_CAUGHT_EXCEPTION();
-            try
+            return res::FormatString(L"RemoteMapNotesFormat", first, last);
+        }
+
+        winrt::hstring ControllerText(_In_ size_t controller)
+        {
+            return res::FormatString(L"RemoteMapControllerFormat", controller);
+        }
+
+        // Two columns under their headings. What it does wraps at the page's edge.
+        controls::Grid MapTable(_In_ winrt::hstring const& name, _In_ std::vector<RemoteMapRow> const& rows, _In_ media::Brush const& secondary)
+        {
+            controls::Grid table{};
+            table.ColumnSpacing(24);
+            table.RowSpacing(6);
+            table.Margin(xaml::Thickness{ 0, 4, 0, 4 });
+            automation::AutomationProperties::SetName(table, name);
+
+            controls::ColumnDefinition sent{};
+            sent.Width(xaml::GridLengthHelper::Auto());
+            table.ColumnDefinitions().Append(sent);
+
+            controls::ColumnDefinition does{};
+            does.Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
+            table.ColumnDefinitions().Append(does);
+
+            auto const cell = [&table](winrt::hstring const& text, int32_t row, int32_t column)
             {
-                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                    seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Starting the remote control dialog threw."));
+                controls::TextBlock block{};
+                block.Text(text);
+                block.TextWrapping(xaml::TextWrapping::Wrap);
+                controls::Grid::SetRow(block, row);
+                controls::Grid::SetColumn(block, column);
+                table.Children().Append(block);
+                return block;
+            };
+
+            for (size_t i = 0; i <= rows.size(); ++i)
+            {
+                controls::RowDefinition row{};
+                row.Height(xaml::GridLengthHelper::Auto());
+                table.RowDefinitions().Append(row);
             }
-            CATCH_LOG()
+
+            for (auto const& [key, column] : { std::pair{ L"RemoteMapSentHeader", 0 }, std::pair{ L"RemoteMapDoesHeader", 1 } })
+            {
+                auto const heading = cell(res::GetString(key), 0, column);
+                heading.FontSize(12);
+                heading.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+                heading.Foreground(secondary);
+            }
+
+            for (size_t i = 0; i < rows.size(); ++i)
+            {
+                auto const row = static_cast<int32_t>(i) + 1;
+                cell(rows[i].Sent, row, 0);
+                cell(rows[i].Does, row, 1);
+            }
+
+            return table;
         }
     }
 
+    // Remote control's page in Settings: the switch, a MIDI Glass layout, then what each note and
+    // controller does, a table for the tracks and one for the whole sequence. The numbers come from
+    // RemoteControl.h, so the tables say what the sequencer reads.
     _Use_decl_annotations_
-    void MainWindow::ShowRemoteControlDialogImpl(
-        xaml::XamlRoot const& root, std::optional<seq::CommandContext> context, seq::CommandCompletion complete)
+    std::shared_ptr<seq::SettingsStateContent> MainWindow::BuildRemoteSettingsPage(controls::StackPanel const& body, std::function<void()> saved)
     {
-        [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root,
-            std::optional<seq::CommandContext> context, seq::CommandCompletion complete) -> winrt::fire_and_forget
+        THROW_HR_IF(RO_E_CLOSED, m_closing);
+
+        auto const weak = get_weak();
+        auto const secondary = BrushFor(m_palette.Text2);
+        auto const page = std::make_shared<RemotePage>();
+
+        controls::StackPanel panel{};
+        panel.Spacing(8);
+        panel.Padding(xaml::Thickness{ 0, 0, 0, 12 });
+        automation::AutomationProperties::SetName(panel, res::GetString(L"RemoteDialogTitle"));
+
+        panel.Children().Append(Note(res::FormatString(L"RemoteDialogIntroFormat", res::GetString(L"RemoteEndpointName")), secondary));
+
+        // ---- on or off ----
+
+        controls::ToggleSwitch enabled{};
+        enabled.Header(winrt::box_value(res::GetString(L"RemoteSwitchHeader")));
+        enabled.IsOn(seq::AppSettings::Current().RemoteControlEnabled());
+        enabled.Toggled([weak, saved](foundation::IInspectable const& sender, auto&&)
         {
             try
             {
-                auto const check = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context]
-                    (seq::DialogContextScope scope = seq::DialogContextScope::DocumentVersion)
+                auto const window = weak.get();
+                auto const toggle = sender.try_as<controls::ToggleSwitch>();
+
+                if (!window || window->m_closing || !toggle)
                 {
-                    auto window = weak.get();
-                    if (!window || window->m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
-                    auto host = weakRoot.get();
-                    if (context) { return window->CheckDialogCommandContext(*context, host, scope); }
-                    return host != nullptr && host.Content() != nullptr ? seq::CommandDone() :
-                        seq::CommandNotAvailable(seq::CommandShellMessageKey);
-                };
-                auto applicable = check();
-                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
-                auto strong = weak.get();
-                if (!strong) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
-                auto const secondary = strong->BrushFor(strong->m_palette.Text2);
-                auto const name = std::wstring{ res::GetString(L"RemoteEndpointName") };
-
-                auto const note = [&secondary](winrt::hstring const& text)
-                {
-                    controls::TextBlock block{};
-                    block.Text(text);
-                    block.TextWrapping(xaml::TextWrapping::Wrap);
-                    block.FontSize(12);
-                    block.Foreground(secondary);
-                    return block;
-                };
-
-                controls::StackPanel panel{};
-                panel.Spacing(10);
-                panel.MaxWidth(560);
-
-                controls::TextBlock intro{};
-                intro.Text(res::FormatString(L"RemoteDialogIntroFormat", name));
-                intro.TextWrapping(xaml::TextWrapping::Wrap);
-                panel.Children().Append(intro);
-
-                controls::ToggleSwitch enabled{};
-                enabled.Header(winrt::box_value(res::GetString(L"RemoteSwitchHeader")));
-                enabled.IsOn(seq::AppSettings::Current().RemoteControlEnabled());
-                panel.Children().Append(enabled);
-
-                controls::TextBlock heading{};
-                heading.Text(res::GetString(L"RemoteMapHeading"));
-                heading.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-                heading.Margin(xaml::Thickness{ 0, 6, 0, 0 });
-                automation::AutomationProperties::SetHeadingLevel(heading, automation::Peers::AutomationHeadingLevel::Level2);
-                panel.Children().Append(heading);
-
-                panel.Children().Append(note(res::GetString(L"RemoteMapTracks")));
-                panel.Children().Append(note(res::GetString(L"RemoteMapSequence")));
-                panel.Children().Append(note(res::GetString(L"RemoteMapMore")));
-
-                controls::Button makeLayout{};
-                makeLayout.Content(winrt::box_value(res::GetString(L"RemoteMakeLayout")));
-                makeLayout.Margin(xaml::Thickness{ 0, 6, 0, 0 });
-                panel.Children().Append(makeLayout);
-                panel.Children().Append(note(res::GetString(L"RemoteMakeLayoutHelp")));
-
-                controls::ContentDialog dialog{};
-                auto ended = std::make_shared<bool>(false);
-                auto const dismiss = [weakDialog = winrt::make_weak(dialog), complete, ended](seq::CommandResult result) noexcept
-                {
-                    if (std::exchange(*ended, true)) { return; }
-                    try
-                    {
-                        if (auto open = weakDialog.get()) { open.Hide(); }
-                    }
-                    CATCH_LOG()
-                    try { complete(std::move(result)); }
-                    CATCH_LOG()
-                };
-                enabled.Toggled([weak, weakSwitch = winrt::make_weak(enabled), check, dismiss, ended](auto&&, auto&&) noexcept
-                {
-                    if (*ended) { return; }
-                    try
-                    {
-                        auto current = check(seq::DialogContextScope::Host);
-                        if (!current.IsDone()) { dismiss(std::move(current)); return; }
-                        auto window = weak.get();
-                        auto toggle = weakSwitch.get();
-                        if (!window || !toggle) { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); return; }
-
-                        seq::AppSettings::Current().RemoteControlEnabled(toggle.IsOn());
-
-                        if (toggle.IsOn())
-                        {
-                            window->StartRemoteControlAsync();
-                        }
-                        else
-                        {
-                            window->StopRemoteControl(true);
-                            window->ShowMessage(res::GetString(L"RemoteOff"));
-                        }
-                    }
-                    catch (...)
-                    {
-                        LOG_CAUGHT_EXCEPTION();
-                        try { dismiss(seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Changing remote control threw.")); }
-                        CATCH_LOG()
-                    }
-                });
-
-                dialog.XamlRoot(root);
-                dialog.Title(winrt::box_value(res::GetString(L"RemoteDialogTitle")));
-                dialog.Content(panel);
-                dialog.CloseButtonText(res::GetString(L"DialogDone"));
-                dialog.DefaultButton(controls::ContentDialogButton::Close);
-                dialog.RequestedTheme(strong->RootGrid().ActualTheme());
-
-                makeLayout.Click([weak, weakDialog = winrt::make_weak(dialog), check, dismiss, ended](auto&&, auto&&) noexcept
-                {
-                    if (*ended) { return; }
-                    try
-                    {
-                        auto current = check(seq::DialogContextScope::Host);
-                        if (!current.IsDone()) { dismiss(std::move(current)); return; }
-                        if (auto open = weakDialog.get()) { open.Hide(); }
-                        if (auto window = weak.get()) { window->MakeGlassLayoutAsync(); }
-                    }
-                    catch (...)
-                    {
-                        LOG_CAUGHT_EXCEPTION();
-                        try { dismiss(seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Starting the remote layout action threw.")); }
-                        CATCH_LOG()
-                    }
-                });
-
-                auto closed = strong->Closed(winrt::auto_revoke, [dismiss](auto&&, auto&&) noexcept
-                {
-                    try { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); }
-                    CATCH_LOG()
-                });
-                xaml::FrameworkElement::Unloaded_revoker unloaded{};
-                if (auto content = root.Content().try_as<xaml::FrameworkElement>())
-                {
-                    unloaded = content.Unloaded(winrt::auto_revoke, [weak, dismiss](auto&&, auto&&) noexcept
-                    {
-                        try
-                        {
-                            auto window = weak.get();
-                            dismiss(!window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                                seq::CommandStale(seq::StaleReason::ObjectGone));
-                        }
-                        CATCH_LOG()
-                    });
-                    if (context) { dialog.RequestedTheme(content.ActualTheme()); }
+                    return;
                 }
-                applicable = check();
-                if (*ended) { co_return; }
-                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
-                strong = nullptr;
-                co_await dialog.ShowAsync();
-                applicable = check(seq::DialogContextScope::Host);
-                if (std::exchange(*ended, true)) { co_return; }
-                complete(std::move(applicable));
+
+                auto const on = toggle.IsOn();
+
+                if (on == seq::AppSettings::Current().RemoteControlEnabled())
+                {
+                    return;
+                }
+
+                seq::AppSettings::Current().RemoteControlEnabled(on);
+
+                if (on)
+                {
+                    window->StartRemoteControlAsync();
+                }
+                else
+                {
+                    window->StopRemoteControl(true);
+                    window->ShowMessage(res::GetString(L"RemoteOff"));
+                }
+
+                // The page doesn't draw itself again for its own change.
+                if (saved)
+                {
+                    saved();
+                }
             }
-            catch (...)
+            MIDIAPP_CATCH_AND_LOG(L"Unable to turn remote control on or off.")
+        });
+        panel.Children().Append(enabled);
+        panel.Children().Append(Note(res::GetString(L"RemoteOneWindow"), secondary));
+
+        // ---- MIDI Glass ----
+
+        panel.Children().Append(Heading(res::GetString(L"RemoteGlassHeading")));
+
+        controls::Button makeLayout{};
+        makeLayout.Content(winrt::box_value(res::GetString(L"RemoteMakeLayout")));
+        makeLayout.Click([weak](auto&&, auto&&)
+        {
+            try
             {
-                LOG_CAUGHT_EXCEPTION();
-                try
+                if (auto const window = weak.get(); window && !window->m_closing)
                 {
-                    auto window = weak.get();
-                    auto result = !window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                        (context ? window->CheckDialogCommandContext(*context, root, seq::DialogContextScope::Host) : seq::CommandDone());
-                    complete(result.IsDone() ? seq::CommandFailed(L"CommandFailedRemoteControlDialog",
-                        L"Showing the remote control dialog threw.") : std::move(result));
+                    window->MakeGlassLayoutAsync();
                 }
-                CATCH_LOG()
             }
-        }(get_weak(), root, std::move(context), std::move(complete));
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start making a MIDI Glass layout.")
+        });
+        panel.Children().Append(makeLayout);
+        panel.Children().Append(Note(res::GetString(L"RemoteMakeLayoutHelp"), secondary));
+
+        // ---- the tracks ----
+
+        auto const tracksHeading = res::GetString(L"RemoteTracksHeading");
+        panel.Children().Append(Heading(tracksHeading));
+        panel.Children().Append(Note(res::FormatString(L"RemoteTracksIntroFormat", seq::RemoteTracksPerGroup), secondary));
+
+        auto const lastScene = seq::RemoteMaximumScenes - 1;
+
+        panel.Children().Append(MapTable(tracksHeading, {
+            { NotesText(0, lastScene), res::FormatString(L"RemoteMapLaunchClipsFormat", 1, seq::RemoteMaximumScenes) },
+            { NoteText(seq::RemoteNoteStop), res::GetString(L"RemoteMapStopTrack") },
+            { NoteText(seq::RemoteNoteToTimeline), res::GetString(L"RemoteMapTrackToTimeline") },
+            { ControllerText(seq::RemoteControllerMute), res::GetString(L"RemoteMapMute") },
+            { ControllerText(seq::RemoteControllerSolo), res::GetString(L"RemoteMapSolo") },
+            { ControllerText(seq::RemoteControllerArm), res::GetString(L"RemoteMapArm") },
+            { ControllerText(seq::RemoteControllerTranspose), res::GetString(L"RemoteMapTranspose") },
+            { ControllerText(seq::RemoteControllerFreeze), res::GetString(L"RemoteMapFreeze") },
+            { ControllerText(seq::RemoteControllerMomentaryMute), res::GetString(L"RemoteMapMomentaryMute") },
+            { ControllerText(seq::RemoteControllerMomentarySolo), res::GetString(L"RemoteMapMomentarySolo") },
+        }, secondary));
+
+        panel.Children().Append(Note(res::FormatString(L"RemoteTracksSwitchesFormat", seq::RemoteControllerMute, seq::RemoteControllerFreeze,
+            seq::RemoteControllerMomentaryMute, seq::RemoteControllerMomentarySolo), secondary));
+
+        // ---- the whole sequence ----
+
+        auto const sequenceHeading = res::GetString(L"RemoteSequenceHeading");
+        panel.Children().Append(Heading(sequenceHeading));
+        panel.Children().Append(Note(res::FormatString(L"RemoteSequenceIntroFormat", seq::RemoteSequenceChannel + 1), secondary));
+
+        std::vector<RemoteMapRow> sequenceRows{
+            { NotesText(0, lastScene), res::FormatString(L"RemoteMapLaunchScenesFormat", 1, seq::RemoteMaximumScenes) },
+            { NoteText(seq::RemoteNoteStop), res::GetString(L"RemoteMapStopAll") },
+            { NoteText(seq::RemoteNoteToTimeline), res::GetString(L"RemoteMapAllToTimeline") },
+            { NoteText(seq::RemoteNotePlay), res::GetString(L"RemoteMapPlay") },
+            { NoteText(seq::RemoteNoteStopTransport), res::GetString(L"RemoteMapStop") },
+            { NoteText(seq::RemoteNoteRecord), res::GetString(L"RemoteMapRecord") },
+            { NoteText(seq::RemoteNoteLoop), res::GetString(L"RemoteMapLoop") },
+            { NoteText(seq::RemoteNoteMetronome), res::GetString(L"RemoteMapMetronome") },
+            { NoteText(seq::RemoteNoteGoToStart), res::GetString(L"RemoteMapGoToStart") },
+            { NoteText(seq::RemoteNoteLiveTranspose), res::GetString(L"RemoteMapLiveTranspose") },
+        };
+
+        // The performance effects, in PerformanceEffect order.
+        constexpr wchar_t const* EffectKeys[]{ L"EffectRepeat4", L"EffectRepeat8", L"EffectRepeat16", L"EffectHalfTime", L"EffectFill" };
+        static_assert(std::size(EffectKeys) == seq::RemoteEffectCount);
+
+        for (size_t effect = 0; effect < seq::RemoteEffectCount; ++effect)
+        {
+            sequenceRows.push_back({ NoteText(seq::RemoteNoteFirstEffect + effect), res::FormatString(L"RemoteMapEffectFormat", res::GetString(EffectKeys[effect])) });
+        }
+
+        sequenceRows.push_back({ NoteText(seq::RemoteNoteSetlistNext), res::GetString(L"RemoteMapSetlistNext") });
+        sequenceRows.push_back({ NoteText(seq::RemoteNoteSetlistPrevious), res::GetString(L"RemoteMapSetlistPrevious") });
+        sequenceRows.push_back({ NotesText(seq::RemoteNoteFirstState, seq::RemoteNoteFirstState + seq::RemoteStateCount - 1),
+            res::FormatString(L"RemoteMapStatesFormat", 1, seq::RemoteStateCount) });
+        sequenceRows.push_back({ ControllerText(seq::RemoteControllerIntensity), res::GetString(L"RemoteMapIntensity") });
+        sequenceRows.push_back({ ControllerText(seq::RemoteControllerVariation), res::GetString(L"RemoteMapVariation") });
+
+        panel.Children().Append(MapTable(sequenceHeading, sequenceRows, secondary));
+        panel.Children().Append(Note(res::GetString(L"RemoteMidi1"), secondary));
+
+        body.Children().Append(panel);
+        return page;
     }
 
     // ---------------------------------------------------------------- MIDI Glass
@@ -818,6 +851,9 @@ namespace winrt::midisequencer::implementation
             {
                 seq::AppSettings::Current().RemoteControlEnabled(true);
                 StartRemoteControlAsync();
+
+                // Its page in Settings shows the switch on.
+                CheckSettingsStatePages();
             }
 
             // Open it in MIDI Glass, which runs it: nothing is sent until a control is touched.

@@ -203,8 +203,7 @@ namespace winrt::midisequencer::implementation
                     MIDIAPP_CATCH_AND_LOG(L"Unable to report a shell command completion failure.")
                 }
             } };
-            if (request.Operation == seq::ApplicationCommand::ShowRemoteControl) { ShowRemoteControlDialog(root, request.Context, finished); }
-            else if (request.Operation == seq::ApplicationCommand::ShowSequenceInfo) { ShowSequenceInfo(root, request.Context, finished); }
+            if (request.Operation == seq::ApplicationCommand::ShowSequenceInfo) { ShowSequenceInfo(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowPositionEntry) { ShowPositionEntry(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowSetlist) { ShowSetlist(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowLyrics) { ShowLyricsEditor(root, request.Context, finished); }

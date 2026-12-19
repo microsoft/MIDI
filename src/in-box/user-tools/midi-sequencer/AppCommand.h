@@ -512,7 +512,6 @@ namespace midisequencer
     {
         DocumentVersion,
         Document,
-        Host,
     };
 
     StaleReason CheckDialogDocumentContext(

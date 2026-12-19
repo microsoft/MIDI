@@ -31,11 +31,13 @@ namespace midisequencer
         // The Settings pages from the migration contract, in its order. Playback and performance
         // has no settings yet, so it's added between MIDI and studio and Assistance once it has.
         // Performance recording settings are files the sequencer saves, so they're under Files
-        // and saving, as the migration ledger has them.
+        // and saving, as the migration ledger has them. Remote control has a place of its own,
+        // after MIDI and studio, so it's easy to find.
         inline constexpr wchar_t AppearanceArea[]{ L"appearance" };
         inline constexpr wchar_t EditingArea[]{ L"editing" };
         inline constexpr wchar_t FilesArea[]{ L"files" };
         inline constexpr wchar_t MidiArea[]{ L"midi" };
+        inline constexpr wchar_t RemoteArea[]{ L"remote" };
         inline constexpr wchar_t AssistanceArea[]{ L"assistance" };
 
         inline constexpr wchar_t StyleTab[]{ L"appearance.style" };
@@ -48,6 +50,7 @@ namespace midisequencer
         inline constexpr wchar_t DefaultOutputTab[]{ L"midi.defaultOutput" };
         inline constexpr wchar_t StudioSetupTab[]{ L"midi.studioSetup" };
         inline constexpr wchar_t ClockTab[]{ L"midi.clock" };
+        inline constexpr wchar_t RemoteControlTab[]{ L"remote.control" };
         inline constexpr wchar_t AssistantTab[]{ L"assistance.assistant" };
         inline constexpr wchar_t McpTab[]{ L"assistance.mcp" };
         inline constexpr wchar_t McpPage[]{ L"app.mcpPermissions" };
@@ -60,13 +63,14 @@ namespace midisequencer
         inline constexpr wchar_t PerformancePage[]{ L"sequencer.performance" };
 
         // The main window draws these from its own state: the devices, the sequence, and the PC's
-        // studio and clock choices. They have no rows in the catalog.
+        // studio, clock and remote control choices. They have no rows in the catalog.
         inline constexpr wchar_t StudioSetupPage[]{ L"sequencer.studioSetup" };
         inline constexpr wchar_t ClockPage[]{ L"sequencer.clock" };
+        inline constexpr wchar_t RemoteControlPage[]{ L"sequencer.remoteControl" };
     }
 
-    // The tab a command opens Settings at: Studio setup, Clock and sync, and Performance recording
-    // are Settings pages. nullptr for every other command.
+    // The tab a command opens Settings at: Studio setup, Clock and sync, Performance recording and
+    // Remote control are Settings pages. nullptr for every other command.
     wchar_t const* SettingsTabForCommand(_In_ ApplicationCommand operation) noexcept;
 
     // Whether the setting has a row in this catalog.

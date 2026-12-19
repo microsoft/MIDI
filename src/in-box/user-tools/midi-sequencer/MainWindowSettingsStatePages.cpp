@@ -5,9 +5,9 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// Studio setup and Clock and sync are Settings pages. The main window draws them from its own
-// state: the devices that are here, what the sequence uses, and the PC's choices. Each page is
-// drawn again when any of that changes while it's open, and not for its own changes.
+// Studio setup, Clock and sync, and Remote control are Settings pages. The main window draws them
+// from its own state: the devices that are here, what the sequence uses, and the PC's choices.
+// Each page is drawn again when any of that changes while it's open, and not for its own changes.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -92,10 +92,24 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     std::shared_ptr<settingskit::ui::CustomTab> MainWindow::MakeSettingsStatePage(settingskit::ui::SettingsPage& page)
     {
-        auto const& custom = page.GetTab().custom;
-        auto const studio = custom == seq::settingsids::StudioSetupPage;
+        enum class Kind { Studio, Clock, Remote };
 
-        if (!studio && custom != seq::settingsids::ClockPage)
+        auto const& custom = page.GetTab().custom;
+        Kind kind{};
+
+        if (custom == seq::settingsids::StudioSetupPage)
+        {
+            kind = Kind::Studio;
+        }
+        else if (custom == seq::settingsids::ClockPage)
+        {
+            kind = Kind::Clock;
+        }
+        else if (custom == seq::settingsids::RemoteControlPage)
+        {
+            kind = Kind::Remote;
+        }
+        else
         {
             return nullptr;
         }
@@ -103,23 +117,41 @@ namespace winrt::midisequencer::implementation
         auto const weak = get_weak();
         seq::SettingsStatePageHost host{};
 
-        host.Build = [weak, studio](controls::StackPanel const& panel, std::shared_ptr<void> const& draft, std::function<void()> saved)
+        host.Build = [weak, kind](controls::StackPanel const& panel, std::shared_ptr<void> const& draft, std::function<void()> saved)
             -> std::shared_ptr<seq::SettingsStateContent>
         {
             auto const window = weak.get();
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
-            return studio ? window->BuildStudioSettingsPage(panel, std::move(saved)) : window->BuildClockSettingsPage(panel, draft, std::move(saved));
+
+            switch (kind)
+            {
+            case Kind::Studio:
+                return window->BuildStudioSettingsPage(panel, std::move(saved));
+            case Kind::Clock:
+                return window->BuildClockSettingsPage(panel, draft, std::move(saved));
+            default:
+                return window->BuildRemoteSettingsPage(panel, std::move(saved));
+            }
         };
 
-        host.Shows = [weak, studio]() -> std::wstring
+        host.Shows = [weak, kind]() -> std::wstring
         {
             auto const window = weak.get();
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
-            return studio ? window->StudioSettingsShows() : window->ClockSettingsShows();
+
+            switch (kind)
+            {
+            case Kind::Studio:
+                return window->StudioSettingsShows();
+            case Kind::Clock:
+                return window->ClockSettingsShows();
+            default:
+                return window->RemoteSettingsShows();
+            }
         };
 
         auto made = std::make_shared<seq::SettingsStatePage>(page, std::move(host));
-        (studio ? m_studioSettingsPage : m_clockSettingsPage) = made;
+        (kind == Kind::Studio ? m_studioSettingsPage : kind == Kind::Clock ? m_clockSettingsPage : m_remoteSettingsPage) = made;
         return made;
     }
 
@@ -132,7 +164,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            for (auto const& weak : { m_studioSettingsPage, m_clockSettingsPage })
+            for (auto const& weak : { m_studioSettingsPage, m_clockSettingsPage, m_remoteSettingsPage })
             {
                 if (auto const page = weak.lock())
                 {
@@ -140,7 +172,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to check the Studio setup and Clock and sync pages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the Settings pages drawn from the window's state.")
     }
 
     std::wstring MainWindow::StudioSettingsShows()
@@ -277,6 +309,16 @@ namespace winrt::midisequencer::implementation
             }
         }
 
+        return shows;
+    }
+
+    std::wstring MainWindow::RemoteSettingsShows()
+    {
+        std::wstring shows{};
+
+        Add(shows, static_cast<int64_t>(RootGrid().ActualTheme()));
+        Add(shows, m_palette.Text2);
+        Add(shows, seq::AppSettings::Current().RemoteControlEnabled() ? 1 : 0);
         return shows;
     }
 }

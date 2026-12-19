@@ -329,8 +329,9 @@ namespace midisequencer
             CommandInfo{ .Id = L"harmony.keyAndChords", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::SetKeyAndChordsShown, .NameKey = L"CommandNameKeyAndChords", .FullNameKey = L"CommandFullNameKeyAndChords", .GroupKey = L"CommandGroupSequence",
                 .AcceptsOn = true },
+            // A Settings page, not a dialog box.
             CommandInfo{ .Id = L"remote.remoteControl", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowRemoteControl, .NameKey = L"CommandNameRemoteControl", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowRemoteControl, .NameKey = L"CommandNameRemoteControl", .GroupKey = L"CommandGroupSequence" },
             CommandInfo{ .Id = L"record.recordPerformance", .Scope = CommandScope::Document,
                 .Operation = ApplicationCommand::RecordPerformance, .NameKey = L"CommandNameRecordPerformance", .GroupKey = L"CommandGroupSequence", .AcceptsOn = true },
             CommandInfo{ .Id = L"provenance.sequenceInfo", .Scope = CommandScope::Document,
@@ -511,7 +512,6 @@ namespace midisequencer
         case ApplicationCommand::LoadLayout:
         case ApplicationCommand::ResetLayout:
             return ShellCommandHandler::Layout;
-        case ApplicationCommand::ShowRemoteControl:
         case ApplicationCommand::ShowSequenceInfo:
         case ApplicationCommand::ShowPositionEntry:
         case ApplicationCommand::ShowSetlist:
@@ -524,6 +524,7 @@ namespace midisequencer
         case ApplicationCommand::ShowClock:
         case ApplicationCommand::ShowStudioSetup:
         case ApplicationCommand::ShowPerformanceSettings:
+        case ApplicationCommand::ShowRemoteControl:
             return ShellCommandHandler::SettingsTab;
         case ApplicationCommand::OnlineHelp:
         case ApplicationCommand::About:
@@ -750,7 +751,6 @@ namespace midisequencer
         Sequence const& sequence, DocumentId openDocument, uint64_t openVersion,
         CommandContext const& context, DialogContextScope scope)
     {
-        if (scope == DialogContextScope::Host) { return StaleReason::None; }
         return CheckPreconditions(sequence, openDocument, openVersion, {
             .Document = context.Document,
             .Version = scope == DialogContextScope::Document ? std::nullopt : std::optional{ context.DocumentVersion },

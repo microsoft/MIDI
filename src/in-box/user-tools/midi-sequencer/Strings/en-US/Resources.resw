@@ -154,17 +154,122 @@
   <data name="RemoteSwitchHeader" xml:space="preserve">
     <value>Remote control endpoint</value>
   </data>
-  <data name="RemoteMapHeading" xml:space="preserve">
-    <value>Mappings</value>
+  <data name="RemoteOneWindow" xml:space="preserve">
+    <value>Keep remote control on in only one sequencer window at a time: other apps find the endpoint by its name.</value>
   </data>
-  <data name="RemoteMapTracks" xml:space="preserve">
-    <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21, 22, 23 and 24 mute, solo, arm, live transpose and freeze it. Controllers 26 and 27 turn its mute and solo the other way only while they're at 64 or more, so a muted track plays while held.</value>
+  <data name="RemoteGlassHeading" xml:space="preserve">
+    <value>MIDI Glass layout</value>
   </data>
-  <data name="RemoteMapSequence" xml:space="preserve">
-    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down. Notes 108 and 109 go to the setlist's next and previous song. Notes 110 to 117 recall performance states 1 to 8. Controllers 24 and 25 set Intensity and Variation, from the bottom of their travel to the top.</value>
+  <data name="RemoteTracksHeading" xml:space="preserve">
+    <value>Tracks</value>
   </data>
-  <data name="RemoteMapMore" xml:space="preserve">
-    <value>Tracks 16 and up are on group 2 and up. A MIDI 1.0 controller can send all of these. Keep remote control on in only one sequencer window at a time: other apps find the endpoint by its name.</value>
+  <data name="RemoteTracksIntroFormat" xml:space="preserve">
+    <value>Channels 1 to {0} of group 1 are the first {0} tracks, in the order of the track list, with folders left out. The tracks after them go on group 2 and up, {0} to a group.</value>
+  </data>
+  <data name="RemoteTracksSwitchesFormat" xml:space="preserve">
+    <value>Controllers {0} to {1} turn their switch on at 64 or more, and off below 64. Controllers {2} and {3} turn the track's mute or solo the other way only while they're at 64 or more, so a muted track plays while one is held.</value>
+  </data>
+  <data name="RemoteSequenceHeading" xml:space="preserve">
+    <value>The whole sequence</value>
+  </data>
+  <data name="RemoteSequenceIntroFormat" xml:space="preserve">
+    <value>Channel {0} of group 1 is the whole sequence.</value>
+  </data>
+  <data name="RemoteMapSentHeader" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="RemoteMapDoesHeader" xml:space="preserve">
+    <value>What it does</value>
+  </data>
+  <data name="RemoteMapNoteFormat" xml:space="preserve">
+    <value>Note {0}</value>
+  </data>
+  <data name="RemoteMapNotesFormat" xml:space="preserve">
+    <value>Notes {0} to {1}</value>
+  </data>
+  <data name="RemoteMapControllerFormat" xml:space="preserve">
+    <value>Controller {0}</value>
+  </data>
+  <data name="RemoteMapLaunchClipsFormat" xml:space="preserve">
+    <value>Launch the track's clips in scenes {0} to {1}</value>
+  </data>
+  <data name="RemoteMapStopTrack" xml:space="preserve">
+    <value>Stop the track</value>
+  </data>
+  <data name="RemoteMapTrackToTimeline" xml:space="preserve">
+    <value>Send the track back to the timeline</value>
+  </data>
+  <data name="RemoteMapMute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="RemoteMapSolo" xml:space="preserve">
+    <value>Solo</value>
+  </data>
+  <data name="RemoteMapArm" xml:space="preserve">
+    <value>Arm for recording</value>
+  </data>
+  <data name="RemoteMapTranspose" xml:space="preserve">
+    <value>Live transpose</value>
+  </data>
+  <data name="RemoteMapFreeze" xml:space="preserve">
+    <value>Freeze</value>
+  </data>
+  <data name="RemoteMapMomentaryMute" xml:space="preserve">
+    <value>Mute the other way while held</value>
+  </data>
+  <data name="RemoteMapMomentarySolo" xml:space="preserve">
+    <value>Solo the other way while held</value>
+  </data>
+  <data name="RemoteMapLaunchScenesFormat" xml:space="preserve">
+    <value>Launch scenes {0} to {1}</value>
+  </data>
+  <data name="RemoteMapStopAll" xml:space="preserve">
+    <value>Stop every track</value>
+  </data>
+  <data name="RemoteMapAllToTimeline" xml:space="preserve">
+    <value>Send every track back to the timeline</value>
+  </data>
+  <data name="RemoteMapPlay" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="RemoteMapStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="RemoteMapRecord" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="RemoteMapLoop" xml:space="preserve">
+    <value>Turn the loop on or off</value>
+  </data>
+  <data name="RemoteMapMetronome" xml:space="preserve">
+    <value>Turn the metronome on or off</value>
+  </data>
+  <data name="RemoteMapGoToStart" xml:space="preserve">
+    <value>Go back to the start</value>
+  </data>
+  <data name="RemoteMapLiveTranspose" xml:space="preserve">
+    <value>Turn live transpose on or off</value>
+  </data>
+  <data name="RemoteMapEffectFormat" xml:space="preserve">
+    <value>{0}, for as long as the note is held</value>
+  </data>
+  <data name="RemoteMapSetlistNext" xml:space="preserve">
+    <value>Go to the setlist's next song</value>
+  </data>
+  <data name="RemoteMapSetlistPrevious" xml:space="preserve">
+    <value>Go to the setlist's previous song</value>
+  </data>
+  <data name="RemoteMapStatesFormat" xml:space="preserve">
+    <value>Recall performance states {0} to {1}</value>
+  </data>
+  <data name="RemoteMapIntensity" xml:space="preserve">
+    <value>Intensity, from the bottom of the controller's travel to the top</value>
+  </data>
+  <data name="RemoteMapVariation" xml:space="preserve">
+    <value>Variation, from the bottom of the controller's travel to the top</value>
+  </data>
+  <data name="RemoteMidi1" xml:space="preserve">
+    <value>A MIDI 1.0 controller can send all of these.</value>
   </data>
   <data name="RemoteMakeLayout" xml:space="preserve">
     <value>Create MIDI Glass layout…</value>
@@ -11724,9 +11829,6 @@ Other events it plays: {2}</value>
   <data name="CommandFailedTextPrompt" xml:space="preserve">
     <value>The text dialog couldn't finish. Try again.</value>
   </data>
-  <data name="CommandFailedRemoteControlDialog" xml:space="preserve">
-    <value>The remote control dialog couldn't finish. Try again.</value>
-  </data>
   <data name="CommandFailedSequenceInfo" xml:space="preserve">
     <value>The sequence information command couldn't finish. Try again.</value>
   </data>
@@ -11762,6 +11864,9 @@ Other events it plays: {2}</value>
   </data>
   <data name="SettingsAreaMidi" xml:space="preserve">
     <value>MIDI and studio</value>
+  </data>
+  <data name="SettingsAreaRemote" xml:space="preserve">
+    <value>Remote control</value>
   </data>
   <data name="SettingsAreaAssistance" xml:space="preserve">
     <value>Assistance</value>

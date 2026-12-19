@@ -483,8 +483,8 @@ namespace winrt::midisequencer::implementation
         // Opens the Settings window at one of its tabs, or brings it forward there with the tab's
         // pane focused (MainWindowSettingsStatePages.cpp).
         seq::CommandResult OpenShellSettingsTab(_In_z_ wchar_t const* tab) noexcept;
-        // Studio setup and Clock and sync: Settings pages drawn from the window's own state. Null
-        // for any other tab.
+        // Studio setup, Clock and sync, and Remote control: Settings pages drawn from the window's
+        // own state. Null for any other tab.
         std::shared_ptr<settingskit::ui::CustomTab> MakeSettingsStatePage(_Inout_ settingskit::ui::SettingsPage& page);
         // What those pages show may have changed: the devices, the sequence or the colors.
         void CheckSettingsStatePages() noexcept;
@@ -1892,9 +1892,11 @@ namespace winrt::midisequencer::implementation
         void OnRemoteMessage(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
         seq::RemoteState CurrentRemoteState();
         void UpdateRemoteFeedback() noexcept;
-        void ShowRemoteControlDialog();
-        void ShowRemoteControlDialog(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
-        void ShowRemoteControlDialogImpl(_In_ xaml::XamlRoot const& root, _In_ std::optional<seq::CommandContext> context, _In_ seq::CommandCompletion complete);
+
+        // Remote control, a page in Settings: the switch, a MIDI Glass layout, and what each note
+        // and controller does.
+        std::shared_ptr<seq::SettingsStateContent> BuildRemoteSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
+        std::wstring RemoteSettingsShows();
         winrt::fire_and_forget MakeGlassLayoutAsync();
 
         // Another tool installed beside this one, or empty when it isn't.
@@ -2003,9 +2005,10 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<settingskit::ui::SettingsWindow> m_settingsWindow{};
         std::unique_ptr<seq::SequencerSettingsPages> m_sequencerSettingsPages{};
         int m_settingsWindowListener{};
-        // Studio setup and Clock and sync, once Settings has drawn them.
+        // Studio setup, Clock and sync, and Remote control, once Settings has drawn them.
         std::weak_ptr<seq::SettingsStatePage> m_studioSettingsPage{};
         std::weak_ptr<seq::SettingsStatePage> m_clockSettingsPage{};
+        std::weak_ptr<seq::SettingsStatePage> m_remoteSettingsPage{};
         bool m_syncingAlwaysOnTop{ false };
         seq::Sequence& m_doc{ m_document.Song };
         std::wstring& m_path{ m_document.Path };
