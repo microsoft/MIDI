@@ -16,9 +16,23 @@ Your app supplies only the values. The responder sends the Begin message, your v
 
 ## What the responder does before it asks you
 
-- It checks the request. A request for a channel your app doesn't use gets a NAK, and so does a request that isn't valid.
+- It checks the request. A request for a channel or group your app didn't list in `SetMidiMessageReportSupport` gets NAK 03, even when it asks for no data. A request that isn't valid gets NAK 41. That includes a reserved value and system messages asked for with a Device ID other than `0x7F`.
 - It works out which groups and channels the request covers, and which kinds of message your app registered for each. Those are in `ReportGroups`. Only report what's there, even if the request asked for more.
 - If the request asks for no data, or nothing it asks for is registered, the responder sends an empty report on its own. Your handler isn't called.
+- If your handler is needed but none is subscribed, or 4 reports are already waiting or being sent, the request gets NAK 40.
+
+## How a report can fail
+
+The responder sends a NAK instead of the report when something goes wrong. The NAK tells the other device whether it's worth asking again.
+
+| NAK | When |
+| --- | ---- |
+| NAK 20 | You called `Abort()`, or your list had more messages than `MaximumMessageCount`, or more data than the responder accepts. It tells the other device not to ask again |
+| NAK 40 | Time ran out, a handler threw an exception, your list broke the rules, no handler called `TrySetMessages`, or the report couldn't be sent. It tells the other device it can try again |
+
+A handler that throws an exception counts as a failure, even if it already called `TrySetMessages`. It stays subscribed. A handler whose app has closed or crashed is different. It's removed from the event, and it doesn't count as a failure by itself. If no other handler supplies the messages, the report still fails with NAK 40.
+
+If you change or remove the support for a block with `SetMidiMessageReportSupport` while a report for it is in progress, that report stops. Nothing more is sent for it, not even a NAK. The same happens if the responder is turned off or its MUID changes.
 
 ## Supplying the values
 
@@ -28,14 +42,14 @@ Take one snapshot of your state, as close to the request as you can. Then pass e
 - Keep each group to one protocol. Don't mix MIDI 1.0 and MIDI 2.0 Channel Voice messages in one group.
 - Use [`MidiClock.TimestampConstantSendImmediately`]({{ site.baseurl }}/sdk-reference/MidiClock/) for every timestamp. The report is sent as soon as it's ready.
 - Put the messages in the order the MIDI-CI specification recommends: one group after another, from the lowest group number up; system state first; then each channel in order, with controller messages before note data.
-- With `MidiMessageReportDataControl.Full`, send every value you report. With `NonDefaultValuesOnly`, send only the values that aren't at their defaults. If nothing differs from the defaults, pass an empty list. An empty list is refused for `Full` when there's state to report.
+- With `MidiMessageReportDataControl.Full`, send every value you report. With `NonDefaultValuesOnly`, send only the values that aren't at their defaults. If nothing differs from the defaults, pass an empty list. An empty list is refused for `Full`, and the report fails with NAK 40.
 - Don't send more than `MaximumMessageCount` messages. Never cut a report short to make it fit. If you can't report a kind of message completely, don't register it.
 
 Returning without calling `TrySetMessages` isn't the same as passing an empty list. The responder treats it as a failure.
 
-If you can't know the state, call `Abort()` instead of making up values. The responder sends a NAK.
+If you can't know the state, call `Abort()` instead of making up values. The responder sends NAK 20.
 
-If you need more time, take a deferral. You have about 2 seconds in all. If you don't finish in time, the report fails with a NAK. See [How MIDI-CI events wait for your app's decision]({{ site.baseurl }}/kb/midi-ci-app-decisions/).
+If you need more time, take a deferral. You have about 2 seconds in all, counted from when the request arrived. If you don't finish in time, the report fails with NAK 40. See [How MIDI-CI events wait for your app's decision]({{ site.baseurl }}/kb/midi-ci-app-decisions/).
 
 ## Properties
 
@@ -52,7 +66,7 @@ If you need more time, take a deferral. You have about 2 seconds in all. If you 
 | Method | Description |
 | ------ | ----------- |
 | `TrySetMessages(messages)` | Hands over every message for the report, in order. Returns true when the responder has made its own copy. That doesn't mean the report has been sent. Returns false for a second call, a late call, a list that breaks the rules, or one that's too long. A false on the first call fails the report |
-| `Abort()` | Stops the report. The responder sends a NAK instead. It works even after `TrySetMessages` returned true, as long as sending hasn't started. Returns false when it's too late, or on a second call |
+| `Abort()` | Stops the report. The responder sends NAK 20 instead. It works even after `TrySetMessages` returned true, as long as sending hasn't started. Returns false when it's too late, or on a second call |
 | `GetDeferral()` | Keeps the request open after your handler returns. Call it before your handler's first `await`. Call `Complete()` on it exactly once when you're done. Returns null if it's too late, or if a deferral can't be created |
 
 ## Examples
