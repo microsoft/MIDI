@@ -1724,3 +1724,691 @@ void MidiCapabilityInquirySessionTests::TestSessionAcceptsMessagesFromMemberGrou
 
     session.Close();
 }
+// ---------------------------------------------------------------- managed profiles
+
+namespace
+{
+    std::vector<uint8_t> IdBytesOf(MidiProfileId const& id)
+    {
+        return { id.IdByte1(), id.IdByte2(), id.IdByte3(), id.IdByte4(), id.IdByte5() };
+    }
+
+    std::vector<uint8_t> ProfileMessage(
+        uint8_t const deviceId,
+        uint8_t const messageType,
+        uint32_t const source,
+        uint32_t const destination,
+        std::vector<uint8_t> const& tail = {})
+    {
+        auto bytes = CiHeader(deviceId, messageType, 0x02, source, destination);
+        bytes.insert(bytes.end(), tail.begin(), tail.end());
+        return bytes;
+    }
+
+    std::vector<uint8_t> SetProfileMessage(
+        bool const on,
+        uint8_t const deviceId,
+        uint32_t const source,
+        uint32_t const destination,
+        std::vector<uint8_t> const& id,
+        uint16_t const channelCount = 0)
+    {
+        auto tail = id;
+        tail.push_back(static_cast<uint8_t>(channelCount & 0x7F));
+        tail.push_back(static_cast<uint8_t>((channelCount >> 7) & 0x7F));
+
+        return ProfileMessage(deviceId, on ? 0x22 : 0x23, source, destination, tail);
+    }
+
+    struct ProfileReport
+    {
+        MidiCapabilityInquiryMessageType Type{};
+        uint8_t DeviceId{ 0 };
+        uint8_t Group{ 0 };
+        std::vector<uint8_t> Id{};
+        uint16_t ChannelCount{ 0 };
+    };
+
+    std::vector<ProfileReport> ProfileReports(FakeInitiator const& fake)
+    {
+        std::vector<ProfileReport> reports{};
+
+        auto const messages = fake.Endpoint.ReceivedMessages();
+        auto const groups = fake.Endpoint.ReceivedGroups();
+
+        for (size_t i = 0; i < messages.size() && i < groups.size(); i++)
+        {
+            auto const type = messages[i].MessageType();
+
+            if (type != MidiCapabilityInquiryMessageType::ProfileAddedReport &&
+                type != MidiCapabilityInquiryMessageType::ProfileRemovedReport &&
+                type != MidiCapabilityInquiryMessageType::ProfileEnabledReport &&
+                type != MidiCapabilityInquiryMessageType::ProfileDisabledReport)
+            {
+                continue;
+            }
+
+            ProfileReport report{};
+            report.Type = type;
+            report.DeviceId = messages[i].DeviceId();
+            report.Group = groups[i];
+            report.Id = messages[i].ProfileId() == nullptr ? std::vector<uint8_t>{} : IdBytesOf(messages[i].ProfileId());
+            report.ChannelCount = messages[i].ProfileChannelCount();
+
+            reports.push_back(report);
+        }
+
+        return reports;
+    }
+
+    // The device side of a managed profile test: one block on groups 0 and 1, enabled, and a fake
+    // initiator on the client end.
+    struct ManagedProfileRig
+    {
+        std::unique_ptr<VirtualDeviceUnderTest> Device{};
+        MidiCapabilityInquiryDeviceResponder Responder{ nullptr };
+        std::unique_ptr<FakeInitiator> Fake{};
+        uint32_t BlockMuid{ 0 };
+        uint32_t FakeMuid{ 0x0777777 };
+    };
+
+    std::unique_ptr<ManagedProfileRig> CreateManagedProfileRig(std::wstring const& name)
+    {
+        auto rig = std::make_unique<ManagedProfileRig>();
+
+        rig->Device = CreateVirtualDevice(name, { MakeBlock(0, 0, 2, 0x02) });
+        rig->Responder = rig->Device->Device.CapabilityInquiry();
+        rig->Responder.IsEnabled(true);
+        rig->BlockMuid = rig->Responder.GetMuid(0).AsCombined28BitValue();
+        rig->Fake = std::make_unique<FakeInitiator>(rig->Device->ClientConnection, rig->FakeMuid);
+
+        return rig;
+    }
+
+    MidiProfileAddress ChannelAddress(uint8_t const group, uint8_t const channel)
+    {
+        return MidiProfileAddress::CreateChannel(0, MidiGroup(group), MidiChannel(channel));
+    }
+
+    std::vector<ReceivedOnGroup> WaitForMessages(
+        FakeInitiator const& fake,
+        MidiCapabilityInquiryMessageType const type,
+        uint32_t const destination,
+        size_t const count,
+        uint32_t const milliseconds = 3000)
+    {
+        WaitFor([&]() { return Received(fake, type, destination).size() >= count; }, milliseconds);
+        return Received(fake, type, destination);
+    }
+
+    size_t WaitForReports(FakeInitiator const& fake, size_t const count, uint32_t const milliseconds = 3000)
+    {
+        WaitFor([&]() { return ProfileReports(fake).size() >= count; }, milliseconds);
+        return ProfileReports(fake).size();
+    }
+
+    std::vector<uint8_t> const DefaultCcFull{ 0x7E, 0x21, 0x00, 0x01, 0x01 };
+    std::vector<uint8_t> const DefaultCcPartial{ 0x7E, 0x21, 0x00, 0x01, 0x00 };
+    std::vector<uint8_t> const DefaultCcHighest{ 0x7E, 0x21, 0x00, 0x01, 0x7F };
+
+    MidiProfileId ProfileIdOf(std::vector<uint8_t> const& bytes)
+    {
+        return MidiProfileId(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]);
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceLegacyProfileInquiryEndsWithBlockList()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Legacy Profile Order Device");
+
+    auto responder = device->Device.CapabilityInquiry();
+
+    auto const channelProfile = MidiProfileId::CreateStandardDefined(0x01, 0x01, 0x01, 0x01);
+    auto const groupProfile = MidiProfileId::CreateStandardDefined(0x01, 0x02, 0x01, 0x01);
+    auto const blockProfile = MidiProfileId::CreateStandardDefined(0x01, 0x03, 0x01, 0x01);
+
+    auto list = [](MidiProfileId const& id)
+    {
+        auto vector = winrt::single_threaded_vector<MidiProfileId>();
+        vector.Append(id);
+        return vector;
+    };
+
+    responder.SetProfiles(0x7F, list(blockProfile), winrt::single_threaded_vector<MidiProfileId>());
+    responder.SetProfiles(0x7E, winrt::single_threaded_vector<MidiProfileId>(), list(groupProfile));
+    responder.SetProfiles(0x03, list(channelProfile), winrt::single_threaded_vector<MidiProfileId>());
+    responder.IsEnabled(true);
+
+    FakeInitiator fake(device->ClientConnection, 0x0717171);
+    auto const target = responder.GetMuid(0).AsCombined28BitValue();
+
+    fake.Endpoint.SendRawSystemExclusive(ProfileMessage(0x7F, 0x20, 0x0717171, target), 0);
+
+    auto replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProfileInquiryReply, 0x0717171, 3);
+    Sleep(300);
+    replies = Received(fake, MidiCapabilityInquiryMessageType::ProfileInquiryReply, 0x0717171);
+
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)3, L"the channel list, the group list and the block list");
+    VERIFY_ARE_EQUAL(replies[0].Message.DeviceId(), (uint8_t)0x03);
+    VERIFY_ARE_EQUAL(replies[1].Message.DeviceId(), (uint8_t)0x7E);
+    VERIFY_ARE_EQUAL(replies[2].Message.DeviceId(), (uint8_t)0x7F, L"the block list comes last");
+    VERIFY_IS_TRUE(replies[2].Message.EnabledProfiles().GetAt(0).IsSameProfileAs(blockProfile));
+
+    for (auto const& reply : replies)
+    {
+        VERIFY_ARE_EQUAL(reply.Group, (uint8_t)0, L"a legacy list answers on the inquiry group");
+    }
+
+    // A legacy list doesn't take Set Profile On for the app.
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(true, 0x7E, 0x0717171, target, IdBytesOf(groupProfile)), 0);
+    Sleep(500);
+    VERIFY_ARE_EQUAL(ProfileReports(fake).size(), (size_t)0);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceManagedProfileInquiryOrder()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateManagedProfileRig(L"CI Managed Profile Order Device");
+    auto& responder = rig->Responder;
+    auto& fake = *rig->Fake;
+
+    auto const groupProfile = MidiProfileId::CreateStandardDefined(0x02, 0x01, 0x01, 0x01);
+    auto const blockProfile = MidiProfileId::CreateStandardDefined(0x03, 0x01, 0x01, 0x01);
+
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(0, 0), ProfileIdOf(DefaultCcFull), false, 1));
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(1, 0), ProfileIdOf(DefaultCcPartial), true, 1));
+    VERIFY_IS_TRUE(responder.AddProfile(MidiProfileAddress::CreateGroup(0, MidiGroup(static_cast<uint8_t>(0))), groupProfile, true, 0));
+    VERIFY_IS_TRUE(responder.AddProfile(MidiProfileAddress::CreateFunctionBlock(0), blockProfile, false, 0));
+
+    // Not a member of the block, a duplicate, and a standard profile claiming level 7F.
+    VERIFY_IS_FALSE(responder.AddProfile(ChannelAddress(3, 0), ProfileIdOf(DefaultCcFull), false, 1));
+    VERIFY_IS_FALSE(responder.AddProfile(ChannelAddress(0, 0), ProfileIdOf(DefaultCcFull), false, 1));
+    VERIFY_IS_FALSE(responder.AddProfile(ChannelAddress(0, 1), ProfileIdOf(DefaultCcHighest), false, 1));
+
+    VERIFY_ARE_EQUAL(responder.GetProfiles().Size(), (uint32_t)4);
+
+    fake.Endpoint.SendRawSystemExclusive(ProfileMessage(0x7F, 0x20, rig->FakeMuid, rig->BlockMuid), 0);
+
+    auto replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProfileInquiryReply, rig->FakeMuid, 5);
+    Sleep(300);
+    replies = Received(fake, MidiCapabilityInquiryMessageType::ProfileInquiryReply, rig->FakeMuid);
+
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)5);
+
+    // Channels first, each on its own group.
+    VERIFY_ARE_EQUAL(replies[0].Message.DeviceId(), (uint8_t)0x00);
+    VERIFY_ARE_EQUAL(replies[0].Group, (uint8_t)0);
+    VERIFY_ARE_EQUAL(replies[0].Message.DisabledProfiles().Size(), (uint32_t)1);
+    VERIFY_ARE_EQUAL(replies[1].Message.DeviceId(), (uint8_t)0x00);
+    VERIFY_ARE_EQUAL(replies[1].Group, (uint8_t)1);
+    VERIFY_ARE_EQUAL(replies[1].Message.EnabledProfiles().Size(), (uint32_t)1);
+    VERIFY_IS_TRUE(replies[1].Message.EnabledProfiles().GetAt(0).IsSameProfileAs(ProfileIdOf(DefaultCcPartial)));
+
+    // Then 7E on each member group.
+    VERIFY_ARE_EQUAL(replies[2].Message.DeviceId(), (uint8_t)0x7E);
+    VERIFY_ARE_EQUAL(replies[2].Group, (uint8_t)0);
+    VERIFY_ARE_EQUAL(replies[2].Message.EnabledProfiles().Size(), (uint32_t)1);
+    VERIFY_ARE_EQUAL(replies[3].Message.DeviceId(), (uint8_t)0x7E);
+    VERIFY_ARE_EQUAL(replies[3].Group, (uint8_t)1);
+    VERIFY_ARE_EQUAL(replies[3].Message.EnabledProfiles().Size() + replies[3].Message.DisabledProfiles().Size(), (uint32_t)0);
+
+    // Exactly one 7F, last.
+    VERIFY_ARE_EQUAL(replies[4].Message.DeviceId(), (uint8_t)0x7F);
+    VERIFY_ARE_EQUAL(replies[4].Message.DisabledProfiles().Size(), (uint32_t)1);
+
+    // A direct inquiry gets that address only, and an empty answer is still an answer.
+    fake.Endpoint.SendRawSystemExclusive(ProfileMessage(0x05, 0x20, rig->FakeMuid, rig->BlockMuid), 1);
+
+    replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProfileInquiryReply, rig->FakeMuid, 6);
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)6);
+    VERIFY_ARE_EQUAL(replies[5].Message.DeviceId(), (uint8_t)0x05);
+    VERIFY_ARE_EQUAL(replies[5].Group, (uint8_t)1);
+    VERIFY_ARE_EQUAL(replies[5].Message.EnabledProfiles().Size() + replies[5].Message.DisabledProfiles().Size(), (uint32_t)0);
+
+    fake.Endpoint.SendRawSystemExclusive(ProfileMessage(0x00, 0x20, rig->FakeMuid, rig->BlockMuid), 1);
+
+    replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProfileInquiryReply, rig->FakeMuid, 7);
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)7);
+    VERIFY_ARE_EQUAL(replies[6].Message.EnabledProfiles().Size(), (uint32_t)1, L"channel 1 of group 2 is its own address");
+    VERIFY_ARE_EQUAL(replies[6].Message.DisabledProfiles().Size(), (uint32_t)0);
+
+    // A reserved device ID is malformed.
+    fake.Endpoint.SendRawSystemExclusive(ProfileMessage(0x10, 0x20, rig->FakeMuid, rig->BlockMuid), 0);
+
+    auto const naks = WaitForMessages(fake, MidiCapabilityInquiryMessageType::Nak, rig->FakeMuid, 1);
+    VERIFY_ARE_EQUAL(naks.size(), (size_t)1);
+    VERIFY_ARE_EQUAL(naks[0].Message.StatusCode(), (uint8_t)0x41);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceProfileChangeFollowsTheApplication()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateManagedProfileRig(L"CI Managed Profile Change Device");
+    auto& responder = rig->Responder;
+    auto& fake = *rig->Fake;
+
+    struct Seen
+    {
+        std::vector<uint8_t> Requested{};
+        std::vector<uint8_t> Registered{};
+        bool TurnOn{ false };
+        uint32_t Initiator{ 0 };
+    };
+
+    std::mutex lock{};
+    std::vector<Seen> seen{};
+    std::atomic<int> mode{ 0 };
+    MidiProfileChangeRequestedEventArgs held{ nullptr };
+    winrt::Windows::Foundation::Deferral deferral{ nullptr };
+
+    auto const token = responder.ProfileChangeRequested([&](auto&&, MidiProfileChangeRequestedEventArgs const& args)
+    {
+        Seen entry{};
+        entry.Requested = IdBytesOf(args.Request().RequestedProfileId());
+        entry.Registered = IdBytesOf(args.Request().Profile().ProfileId());
+        entry.TurnOn = args.Request().TurnOnRequested();
+        entry.Initiator = args.Request().InitiatorMuid().AsCombined28BitValue();
+
+        switch (mode.load())
+        {
+        case 1:
+            // Once refused, a request stays refused.
+            args.Accept(false);
+            args.Accept(true);
+            break;
+
+        case 2:
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                held = args;
+                deferral = args.GetDeferral();
+            }
+            break;
+
+        default:
+            break;
+        }
+
+        std::lock_guard<std::mutex> guard(lock);
+        seen.push_back(entry);
+    });
+
+    // Section 2: the same channel number on two groups, with different levels of Default CC.
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(0, 0), ProfileIdOf(DefaultCcFull), false, 1));
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(1, 0), ProfileIdOf(DefaultCcPartial), false, 1));
+
+    auto const reportCount = WaitForReports(fake, 2);
+    VERIFY_ARE_EQUAL(reportCount, (size_t)2, L"two Added reports");
+
+    auto const seenCount = [&]()
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        return seen.size();
+    };
+
+    // 7F asks for the highest level supported at that address: on group 2 that's partial.
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(true, 0x00, rig->FakeMuid, rig->BlockMuid, DefaultCcHighest, 1), 1);
+
+    VERIFY_ARE_EQUAL(WaitForReports(fake, 3), (size_t)3);
+    auto reports = ProfileReports(fake);
+
+    VERIFY_ARE_EQUAL((int)reports[2].Type, (int)MidiCapabilityInquiryMessageType::ProfileEnabledReport);
+    VERIFY_ARE_EQUAL(reports[2].Group, (uint8_t)1);
+    VERIFY_ARE_EQUAL(reports[2].DeviceId, (uint8_t)0x00);
+    VERIFY_IS_TRUE(reports[2].Id == DefaultCcPartial, L"the report gives the real ID");
+    VERIFY_ARE_EQUAL(reports[2].ChannelCount, (uint16_t)1);
+
+    VERIFY_ARE_EQUAL(seenCount(), (size_t)1);
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        VERIFY_IS_TRUE(seen[0].Requested == DefaultCcHighest);
+        VERIFY_IS_TRUE(seen[0].Registered == DefaultCcPartial);
+        VERIFY_IS_TRUE(seen[0].TurnOn);
+        VERIFY_ARE_EQUAL(seen[0].Initiator, rig->FakeMuid);
+    }
+
+    for (auto const& state : responder.GetProfiles())
+    {
+        auto const group = state.Address().Group().Index();
+        VERIFY_ARE_EQUAL(state.IsEnabled(), group == 1, L"only the group 2 registration is on");
+    }
+
+    // Already on: the state is reported again without asking the application.
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(true, 0x00, rig->FakeMuid, rig->BlockMuid, DefaultCcHighest, 1), 1);
+    VERIFY_ARE_EQUAL(WaitForReports(fake, 4), (size_t)4);
+    VERIFY_ARE_EQUAL((int)ProfileReports(fake)[3].Type, (int)MidiCapabilityInquiryMessageType::ProfileEnabledReport);
+    VERIFY_ARE_EQUAL(seenCount(), (size_t)1);
+
+    // A refusal leaves it on, and says so.
+    mode = 1;
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(false, 0x00, rig->FakeMuid, rig->BlockMuid, DefaultCcPartial), 1);
+    VERIFY_ARE_EQUAL(WaitForReports(fake, 5), (size_t)5);
+    reports = ProfileReports(fake);
+    VERIFY_ARE_EQUAL((int)reports[4].Type, (int)MidiCapabilityInquiryMessageType::ProfileEnabledReport);
+    VERIFY_IS_TRUE(reports[4].Id == DefaultCcPartial);
+    VERIFY_ARE_EQUAL(seenCount(), (size_t)2);
+
+    // A deferral holds the answer until it completes.
+    mode = 2;
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(false, 0x00, rig->FakeMuid, rig->BlockMuid, DefaultCcPartial), 1);
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return seenCount() == 3; }, 3000));
+    Sleep(300);
+    VERIFY_ARE_EQUAL(ProfileReports(fake).size(), (size_t)5, L"nothing is reported while the deferral is held");
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        deferral.Complete();
+        deferral = nullptr;
+        held = nullptr;
+    }
+
+    VERIFY_ARE_EQUAL(WaitForReports(fake, 6), (size_t)6);
+    reports = ProfileReports(fake);
+    VERIFY_ARE_EQUAL((int)reports[5].Type, (int)MidiCapabilityInquiryMessageType::ProfileDisabledReport);
+    VERIFY_IS_TRUE(reports[5].Id == DefaultCcPartial);
+
+    // A deferral that outlives the two second budget is a refusal.
+    auto const start = std::chrono::steady_clock::now();
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(true, 0x00, rig->FakeMuid, rig->BlockMuid, DefaultCcPartial, 1), 1);
+
+    VERIFY_ARE_EQUAL(WaitForReports(fake, 7, 5000), (size_t)7);
+    auto const elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    LOG_OUTPUT(L"Expired deferral answered after %lld ms", static_cast<long long>(elapsed));
+
+    VERIFY_IS_GREATER_THAN_OR_EQUAL(elapsed, (long long)1800);
+    VERIFY_ARE_EQUAL((int)ProfileReports(fake)[6].Type, (int)MidiCapabilityInquiryMessageType::ProfileDisabledReport);
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        held.Accept(true);
+        deferral.Complete();
+    }
+
+    Sleep(200);
+
+    for (auto const& state : responder.GetProfiles())
+    {
+        VERIFY_IS_FALSE(state.IsEnabled(), L"a late answer changes nothing");
+    }
+
+    mode = 0;
+
+    // Nothing at the address is NAK 03, and a profile that isn't there is NAK 04.
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(true, 0x05, rig->FakeMuid, rig->BlockMuid, DefaultCcFull, 1), 0);
+    fake.Endpoint.SendRawSystemExclusive(SetProfileMessage(true, 0x00, rig->FakeMuid, rig->BlockMuid, { 0x7E, 0x22, 0x00, 0x01, 0x01 }, 1), 0);
+
+    auto const naks = WaitForMessages(fake, MidiCapabilityInquiryMessageType::Nak, rig->FakeMuid, 2);
+    VERIFY_ARE_EQUAL(naks.size(), (size_t)2);
+    VERIFY_ARE_EQUAL(naks[0].Message.StatusCode(), (uint8_t)0x03);
+    VERIFY_ARE_EQUAL((int)naks[0].Message.OriginalMessageType(), 0x22);
+    VERIFY_ARE_EQUAL(naks[1].Message.StatusCode(), (uint8_t)0x04);
+
+    responder.ProfileChangeRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceAnswersProfileDetails()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateManagedProfileRig(L"CI Managed Profile Details Device");
+    auto& responder = rig->Responder;
+    auto& fake = *rig->Fake;
+
+    std::vector<uint8_t> const multiChannel{ 0x7E, 0x31, 0x00, 0x01, 0x01 };
+    auto const address = ChannelAddress(0, 2);
+
+    VERIFY_IS_TRUE(responder.AddProfile(address, ProfileIdOf(multiChannel), false, 2));
+
+    // Current count and maximum, two seven bit bytes each. A maximum below the registered width
+    // is refused.
+    auto details = winrt::single_threaded_vector<uint8_t>({ 0x02, 0x00, 0x04, 0x00 });
+    VERIFY_IS_TRUE(responder.SetProfileDetails(address, ProfileIdOf(multiChannel), 0x00, details));
+    VERIFY_IS_FALSE(responder.SetProfileDetails(address, ProfileIdOf(multiChannel), 0x00, winrt::single_threaded_vector<uint8_t>({ 0x02, 0x00, 0x01, 0x00 })));
+    VERIFY_IS_FALSE(responder.SetProfileDetails(address, ProfileIdOf(multiChannel), 0x05, winrt::single_threaded_vector<uint8_t>({ 0x80 })));
+
+    auto const inquire = [&](std::vector<uint8_t> const& id, uint8_t const target)
+    {
+        auto tail = id;
+        tail.push_back(target);
+        fake.Endpoint.SendRawSystemExclusive(ProfileMessage(0x02, 0x28, rig->FakeMuid, rig->BlockMuid, tail), 0);
+    };
+
+    inquire(multiChannel, 0x00);
+
+    auto replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProfileDetailsInquiryReply, rig->FakeMuid, 1);
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)1);
+    VERIFY_ARE_EQUAL(replies[0].Message.ProfileInquiryTarget(), (uint8_t)0x00);
+
+    auto data = replies[0].Message.ProfileData();
+    VERIFY_ARE_EQUAL(data.Size(), (uint32_t)4);
+    VERIFY_ARE_EQUAL(data.GetAt(0), (uint8_t)0x00, L"the current count is zero while disabled");
+    VERIFY_ARE_EQUAL(data.GetAt(2), (uint8_t)0x04);
+
+    VERIFY_IS_TRUE(responder.SetProfileEnabled(address, ProfileIdOf(multiChannel), true));
+
+    inquire(multiChannel, 0x00);
+
+    replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProfileDetailsInquiryReply, rig->FakeMuid, 2);
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)2);
+    VERIFY_ARE_EQUAL(replies[1].Message.ProfileData().GetAt(0), (uint8_t)0x02, L"and the real width while enabled");
+
+    // A target with no data is general NAK 00. A profile that isn't there is NAK 04.
+    inquire(multiChannel, 0x05);
+    inquire({ 0x7E, 0x31, 0x00, 0x01, 0x02 }, 0x00);
+
+    auto const naks = WaitForMessages(fake, MidiCapabilityInquiryMessageType::Nak, rig->FakeMuid, 2);
+    VERIFY_ARE_EQUAL(naks.size(), (size_t)2);
+    VERIFY_ARE_EQUAL(naks[0].Message.StatusCode(), (uint8_t)0x00);
+    VERIFY_ARE_EQUAL(naks[1].Message.StatusCode(), (uint8_t)0x04, L"Details looks the profile up exactly");
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceManagedProfileRouteSequence()
+{
+    if (IsGapClosureDisabled()) return;
+
+    // What Patchbay does: handler first, then enable, then publish and toggle as the route changes.
+    auto const device = CreateVirtualDevice(L"CI Managed Profile Route Device", { MakeBlock(0, 0, 2, 0x02) });
+    auto responder = device->Device.CapabilityInquiry();
+
+    std::atomic<uint32_t> raised{ 0 };
+    auto const token = responder.ProfileChangeRequested([&](auto&&, auto&&) { raised++; });
+
+    responder.IsEnabled(true);
+
+    FakeInitiator fake(device->ClientConnection, 0x0787878);
+
+    auto const address = ChannelAddress(1, 4);
+    auto const partial = ProfileIdOf(DefaultCcPartial);
+    auto const full = ProfileIdOf(DefaultCcFull);
+
+    VERIFY_IS_TRUE(responder.AddProfile(address, partial, false, 1));
+    VERIFY_IS_TRUE(responder.SetProfileEnabled(address, partial, true));
+    VERIFY_IS_TRUE(responder.SetProfileEnabled(address, partial, true), L"already on is not an error");
+    VERIFY_IS_TRUE(responder.SetProfileEnabled(address, partial, false));
+    VERIFY_IS_TRUE(responder.SetProfileEnabled(address, partial, true));
+
+    // A mutually exclusive level: the old one goes off before the new one comes on.
+    VERIFY_IS_TRUE(responder.AddProfile(address, full, true, 1));
+
+    VERIFY_IS_TRUE(responder.RemoveProfile(address, full));
+    VERIFY_IS_TRUE(responder.RemoveProfile(address, partial));
+    VERIFY_IS_FALSE(responder.RemoveProfile(address, partial));
+
+    VERIFY_ARE_EQUAL(WaitForReports(fake, 10), (size_t)10);
+    Sleep(300);
+
+    auto const reports = ProfileReports(fake);
+    VERIFY_ARE_EQUAL(reports.size(), (size_t)10);
+
+    using type = MidiCapabilityInquiryMessageType;
+
+    std::vector<std::pair<type, std::vector<uint8_t>>> const expected
+    {
+        { type::ProfileAddedReport, DefaultCcPartial },
+        { type::ProfileEnabledReport, DefaultCcPartial },
+        { type::ProfileDisabledReport, DefaultCcPartial },
+        { type::ProfileEnabledReport, DefaultCcPartial },
+        { type::ProfileAddedReport, DefaultCcFull },
+        { type::ProfileDisabledReport, DefaultCcPartial },
+        { type::ProfileEnabledReport, DefaultCcFull },
+        { type::ProfileDisabledReport, DefaultCcFull },
+        { type::ProfileRemovedReport, DefaultCcFull },
+        { type::ProfileRemovedReport, DefaultCcPartial },
+    };
+
+    for (size_t i = 0; i < expected.size(); i++)
+    {
+        VERIFY_ARE_EQUAL((int)reports[i].Type, (int)expected[i].first);
+        VERIFY_IS_TRUE(reports[i].Id == expected[i].second);
+        VERIFY_ARE_EQUAL(reports[i].Group, (uint8_t)1);
+        VERIFY_ARE_EQUAL(reports[i].DeviceId, (uint8_t)4);
+    }
+
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)0, L"local changes don't ask the application");
+    VERIFY_ARE_EQUAL(responder.GetProfiles().Size(), (uint32_t)0);
+
+    responder.ProfileChangeRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceLegacyAndManagedProfilesDontMix()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Profile Opt In Device", { MakeBlock(0, 0, 1, 0x02) });
+    auto responder = device->Device.CapabilityInquiry();
+    responder.IsEnabled(true);
+
+    auto legacy = winrt::single_threaded_vector<MidiProfileId>();
+    legacy.Append(MidiProfileId::CreateStandardDefined(0x01, 0x01, 0x01, 0x01));
+
+    auto const empty = winrt::single_threaded_vector<MidiProfileId>();
+
+    responder.SetProfiles(0x7F, legacy, empty);
+    VERIFY_IS_FALSE(responder.AddProfile(ChannelAddress(0, 0), ProfileIdOf(DefaultCcFull), false, 1),
+        L"a legacy list is in use");
+
+    responder.SetProfiles(0x7F, empty, empty);
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(0, 0), ProfileIdOf(DefaultCcFull), false, 1));
+
+    // Once managed, the legacy list is left alone.
+    responder.SetProfiles(0x7F, legacy, empty);
+
+    FakeInitiator fake(device->ClientConnection, 0x0797979);
+    auto const target = responder.GetMuid(0).AsCombined28BitValue();
+
+    fake.Endpoint.SendRawSystemExclusive(ProfileMessage(0x7F, 0x20, 0x0797979, target), 0);
+
+    auto replies = WaitForMessages(fake, MidiCapabilityInquiryMessageType::ProfileInquiryReply, 0x0797979, 2);
+    Sleep(300);
+    replies = Received(fake, MidiCapabilityInquiryMessageType::ProfileInquiryReply, 0x0797979);
+
+    VERIFY_ARE_EQUAL(replies.size(), (size_t)2);
+    VERIFY_ARE_EQUAL(replies[0].Message.DeviceId(), (uint8_t)0x00);
+    VERIFY_ARE_EQUAL(replies[1].Message.DeviceId(), (uint8_t)0x7F);
+    VERIFY_ARE_EQUAL(replies[1].Message.EnabledProfiles().Size(), (uint32_t)0);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionManagesProfilesOnAVirtualDevice()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Session Profile Device", { MakeBlock(0, 0, 2, 0x02) });
+    auto responder = device->Device.CapabilityInquiry();
+
+    std::atomic<bool> refuse{ false };
+    auto const token = responder.ProfileChangeRequested([&](auto&&, MidiProfileChangeRequestedEventArgs const& args)
+    {
+        if (refuse.load())
+        {
+            args.Accept(false);
+        }
+    });
+
+    responder.IsEnabled(true);
+
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(0, 0), ProfileIdOf(DefaultCcFull), false, 1));
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(1, 0), ProfileIdOf(DefaultCcPartial), false, 1));
+
+    std::vector<uint8_t> const multiChannel{ 0x7E, 0x31, 0x00, 0x01, 0x01 };
+    VERIFY_IS_TRUE(responder.AddProfile(ChannelAddress(0, 2), ProfileIdOf(multiChannel), true, 2));
+    VERIFY_IS_TRUE(responder.SetProfileDetails(ChannelAddress(0, 2), ProfileIdOf(multiChannel), 0x00,
+        winrt::single_threaded_vector<uint8_t>({ 0x02, 0x00, 0x04, 0x00 })));
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(600);
+
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+    auto const muid = found.GetAt(0).Muid();
+    session.ResponseTimeoutMilliseconds(1500);
+
+    auto const all = session.GetAllProfilesAsync(muid).get();
+    VERIFY_ARE_EQUAL((int)all.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    auto const replies = all.Replies();
+    VERIFY_ARE_EQUAL(replies.Size(), (uint32_t)4, L"channel 1 and 3 on group 1, channel 1 on group 2, then the block");
+
+    bool sawGroupTwo{ false };
+
+    for (auto const& reply : replies)
+    {
+        VERIFY_ARE_EQUAL((int)reply.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+        if (reply.DeviceId() == 0x00 && reply.Group() != nullptr && reply.Group().Index() == 1)
+        {
+            sawGroupTwo = true;
+            VERIFY_IS_TRUE(reply.DisabledProfiles().GetAt(0).IsSameProfileAs(ProfileIdOf(DefaultCcPartial)));
+        }
+    }
+
+    VERIFY_IS_TRUE(sawGroupTwo, L"each reply keeps the group it arrived on");
+    VERIFY_ARE_EQUAL(replies.GetAt(replies.Size() - 1).DeviceId(), (uint8_t)0x7F);
+
+    // The use case: ask for the highest level and get the real one back.
+    auto change = session.SetProfileOnAsync(muid, ChannelAddress(1, 0), ProfileIdOf(DefaultCcHighest), 1).get();
+
+    VERIFY_ARE_EQUAL((int)change.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_IS_TRUE(change.RequestedStateReached());
+    VERIFY_IS_NOT_NULL(change.Report());
+    VERIFY_ARE_EQUAL((int)change.Report().MessageType(), (int)MidiCapabilityInquiryMessageType::ProfileEnabledReport);
+    VERIFY_IS_TRUE(IdBytesOf(change.Report().ProfileId()) == DefaultCcPartial);
+
+    // A refusal is a successful exchange that didn't reach the requested state.
+    refuse = true;
+    change = session.SetProfileOffAsync(muid, ChannelAddress(1, 0), ProfileIdOf(DefaultCcPartial)).get();
+
+    VERIFY_ARE_EQUAL((int)change.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_IS_FALSE(change.RequestedStateReached());
+    VERIFY_ARE_EQUAL((int)change.Report().MessageType(), (int)MidiCapabilityInquiryMessageType::ProfileEnabledReport);
+    refuse = false;
+
+    // An unused address is a NAK, with no report.
+    change = session.SetProfileOnAsync(muid, ChannelAddress(0, 9), ProfileIdOf(DefaultCcFull), 1).get();
+
+    VERIFY_ARE_EQUAL((int)change.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_IS_NULL(change.Report());
+    VERIFY_IS_NOT_NULL(change.Nak());
+    VERIFY_ARE_EQUAL(change.Nak().StatusCode(), (uint8_t)0x03);
+
+    auto details = session.GetProfileDetailsAsync(muid, ChannelAddress(0, 2), ProfileIdOf(multiChannel), 0x00).get();
+
+    VERIFY_ARE_EQUAL((int)details.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(details.InquiryTarget(), (uint8_t)0x00);
+    VERIFY_ARE_EQUAL(details.TargetData().Size(), (uint32_t)4);
+    VERIFY_ARE_EQUAL(details.TargetData().GetAt(0), (uint8_t)0x02);
+    VERIFY_IS_TRUE(IdBytesOf(details.ProfileId()) == multiChannel);
+
+    details = session.GetProfileDetailsAsync(muid, ChannelAddress(0, 2), ProfileIdOf(DefaultCcFull), 0x00).get();
+    VERIFY_ARE_EQUAL((int)details.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_ARE_EQUAL(details.Nak().StatusCode(), (uint8_t)0x04);
+
+    responder.ProfileChangeRequested(token);
+    session.Close();
+}

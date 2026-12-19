@@ -11,6 +11,9 @@
 
 #include "MidiCiTransaction.h"
 
+#include <array>
+#include <condition_variable>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <set>
@@ -407,5 +410,107 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs>> m_profileChangeRequestedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs>> m_propertySetRequestedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMessageReportRequestedEventArgs>> m_midiMessageReportRequestedEvent;
+
+
+        // ------------------------------------------------------------------ managed profiles
+
+        // Where a profile is registered. A missing group or channel is 0xFF.
+        struct ProfileLocation
+        {
+            uint8_t Kind{ 0 };
+            uint8_t Block{ 0 };
+            uint8_t Group{ 0xFF };
+            uint8_t Channel{ 0xFF };
+
+            uint32_t Key() const noexcept
+            {
+                return (static_cast<uint32_t>(Kind) << 24) | (static_cast<uint32_t>(Block) << 16) |
+                    (static_cast<uint32_t>(Group) << 8) | static_cast<uint32_t>(Channel);
+            }
+        };
+
+        struct ManagedProfile
+        {
+            ProfileLocation Location{};
+
+            // MidiProfileAddress has no setters, so it can be shared.
+            ci::MidiProfileAddress Address{ nullptr };
+            std::array<uint8_t, 5> Id{};
+            bool Enabled{ false };
+            uint16_t ChannelCount{ 0 };
+
+            // Profile Details target data, by inquiry target.
+            std::map<uint8_t, std::vector<uint8_t>> Details{};
+        };
+
+        // A report waiting to be sent, in the order the changes were made.
+        struct ProfileReport
+        {
+            uint8_t MessageType{ 0 };
+            uint8_t Group{ 0 };
+            uint8_t DeviceId{ 0 };
+            ci::MidiUniqueId SourceMuid{ nullptr };
+            std::array<uint8_t, 5> Id{};
+            uint16_t ChannelCount{ 0 };
+        };
+
+        // The location a profile message arriving on a group for a block is about. Returns false
+        // for a reserved Device ID.
+        static bool TryLocationForMessage(
+            _In_ LocalBlock const& block,
+            _In_ uint8_t const group,
+            _In_ uint8_t const deviceId,
+            _Out_ ProfileLocation& location) noexcept;
+
+        // The location an application's address names. Returns false for a null address.
+        static bool TryLocationForAddress(_In_ ci::MidiProfileAddress const& address, _Out_ ProfileLocation& location) noexcept;
+
+        // Whether a location belongs to the declared blocks. The caller must hold m_lock.
+        bool IsValidLocationLocked(_In_ ProfileLocation const& location) const noexcept;
+
+        // The registration at a location with exactly this ID, or end. The caller must hold m_lock.
+        std::vector<ManagedProfile>::iterator FindManagedProfileLocked(_In_ ProfileLocation const& location, _In_ std::array<uint8_t, 5> const& id);
+
+        bool IsLocationInUseLocked(_In_ ProfileLocation const& location) const noexcept;
+
+        // Queues the report for a registration's current state, or for an Added or Removed. The
+        // caller must hold m_lock.
+        void QueueProfileReportLocked(_In_ ManagedProfile const& profile, _In_ uint8_t const messageType);
+
+        // Turns off any other level of the same profile and version at the same address, so two
+        // levels are never enabled together. The caller must hold m_lock.
+        void DisableOtherLevelsLocked(_In_ ManagedProfile const& profile);
+
+        // Sends queued reports in order, without holding m_lock while sending.
+        void SendQueuedProfileReports() noexcept;
+
+        // The legacy list replies to a Profile Inquiry, with a whole-block inquiry answered in full.
+        void HandleLegacyProfileInquiry(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group, _In_ LocalBlock const& block) noexcept;
+
+        void HandleManagedProfileInquiry(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group, _In_ LocalBlock const& block) noexcept;
+        void HandleManagedProfileChange(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group, _In_ LocalBlock const& block) noexcept;
+        void HandleManagedProfileDetails(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group, _In_ LocalBlock const& block) noexcept;
+
+        // Decides one Set Profile On or Off off the receive thread.
+        winrt::fire_and_forget DecideProfileChange(
+            _In_ ci::MidiCapabilityInquiryMessage message,
+            _In_ midi2::MidiGroup group,
+            _In_ LocalBlock block,
+            _In_ ProfileLocation location,
+            _In_ uint64_t arrived);
+
+        std::vector<ManagedProfile> m_managedProfiles{};
+        bool m_profilesAreManaged{ false };
+
+        // Counts local changes, so a decision made while the application changed the same
+        // registration doesn't overwrite it.
+        uint64_t m_profileRevision{ 0 };
+
+        std::deque<ProfileReport> m_profileReports{};
+        bool m_profileReportsSending{ false };
+
+        // Locations with a Set Profile On or Off being decided. One at a time per location.
+        std::set<uint32_t> m_busyProfileLocations{};
+        std::condition_variable m_profileLocationFreed{};
     };
 }

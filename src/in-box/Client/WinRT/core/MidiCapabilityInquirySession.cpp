@@ -33,6 +33,7 @@
 
 #include "MidiCiMessage.h"
 #include "MidiCiPropertyData.h"
+#include "MidiCiProfiles.h"
 
 #include "WindowsMidiServicesAppSdkComExtensions.h"
 #include "Feature_Servicing_MIDI2CapabilityInquiryWholeMessageSend.h"
@@ -63,6 +64,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         // How many Discovery and Discovery Reply payloads to remember for spotting a reflected copy.
         constexpr size_t RememberedDiscoveryPayloadCount{ 32 };
+
+        // The high bits of a pending request's key, by kind, so kinds never share a key.
+        constexpr uint64_t DirectProfileInquiryKeyTag{ 0x8000000000000000ull };
+        constexpr uint64_t AllProfilesKeyTag{ 0x2000000000000000ull };
+        constexpr uint64_t ProfileChangeKeyTag{ 0x1000000000000000ull };
+        constexpr uint64_t ProfileDetailsKeyTag{ 0x0800000000000000ull };
+
+        // Profile Specific Data: the 13 byte header, the profile ID and the four byte length,
+        // plus F0 and F7.
+        constexpr size_t ProfileSpecificDataOverhead{ 2 + 13 + 5 + 4 };
 
         // The system exclusive payload a list of seven bit packets carries, for the last message
         // in the list.
@@ -1803,7 +1814,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 }
             }
 
-            if (TryCompleteTransaction(message))
+            if (TryCompleteTransaction(message, group.Index()))
             {
                 return;
             }
@@ -2475,7 +2486,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     bool MidiCapabilityInquirySession::TryCompleteTransaction(
-        ci::MidiCapabilityInquiryMessage const& message) noexcept
+        ci::MidiCapabilityInquiryMessage const& message,
+        uint8_t const arrivalGroup) noexcept
     {
         namespace transaction = ::WindowsMidiServicesCapabilityInquiry;
 
@@ -2493,6 +2505,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             auto const timeout = static_cast<uint64_t>(ResponseTimeoutMilliseconds());
 
             bool consumed{ false };
+            bool completedWithoutConsuming{ false };
             bool sendOutOfSequence{ false };
             uint8_t outOfSequenceRequestId{ 0 };
 
@@ -2543,6 +2556,35 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 for (auto const value : message.Body())
                 {
                     body.push_back(value);
+                }
+            }
+
+            bool const isProfileReply =
+                messageType == ci::MidiCapabilityInquiryMessageType::ProfileInquiryReply ||
+                messageType == ci::MidiCapabilityInquiryMessageType::ProfileEnabledReport ||
+                messageType == ci::MidiCapabilityInquiryMessageType::ProfileDisabledReport ||
+                messageType == ci::MidiCapabilityInquiryMessageType::ProfileDetailsInquiryReply;
+
+            uint8_t const replyDeviceId = message.DeviceId();
+            std::array<uint8_t, 5> replyIdBytes{};
+            bool hasReplyId{ false };
+            uint8_t replyTarget{ 0 };
+            bool hasReplyTarget{ false };
+
+            if (isProfileReply && message.HasProfileFields())
+            {
+                auto const id = message.ProfileId();
+
+                if (id != nullptr)
+                {
+                    replyIdBytes = { id.IdByte1(), id.IdByte2(), id.IdByte3(), id.IdByte4(), id.IdByte5() };
+                    hasReplyId = true;
+                }
+
+                if (message.HasProfileInquiryTarget())
+                {
+                    replyTarget = message.ProfileInquiryTarget();
+                    hasReplyTarget = true;
                 }
             }
 
@@ -2686,6 +2728,82 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     {
                         auto& request = entry.second;
 
+                        if (request.Profile != ProfileExchange::None)
+                        {
+                            if (request.IsComplete || request.DestinationMuid != sourceValue || !isProfileReply)
+                            {
+                                continue;
+                            }
+
+                            bool const groupMatches = !request.GroupToMatch.has_value() || *request.GroupToMatch == arrivalGroup;
+
+                            if (request.Profile == ProfileExchange::AllProfiles)
+                            {
+                                if (messageType != ci::MidiCapabilityInquiryMessageType::ProfileInquiryReply)
+                                {
+                                    continue;
+                                }
+
+                                request.Replies.emplace_back(message, arrivalGroup);
+
+                                // Each reply gets the full interval to be followed by the next.
+                                request.Deadline = transaction::AddMillisecondsSaturating(now, timeout);
+
+                                // The function block's own list is always the last.
+                                if (replyDeviceId == 0x7F)
+                                {
+                                    request.FirstMessage = message;
+                                    request.ArrivalGroup = arrivalGroup;
+                                    request.Outcome = TransactionOutcome::Answered;
+                                    request.IsComplete = true;
+                                }
+
+                                consumed = true;
+                                break;
+                            }
+
+                            if (request.Profile == ProfileExchange::Change)
+                            {
+                                // A report is broadcast and has no transaction ID, so it is matched
+                                // by address and profile, at any level of a standard profile.
+                                if ((messageType != ci::MidiCapabilityInquiryMessageType::ProfileEnabledReport &&
+                                    messageType != ci::MidiCapabilityInquiryMessageType::ProfileDisabledReport) ||
+                                    replyDeviceId != request.DeviceId || !groupMatches || !hasReplyId ||
+                                    !transaction::IsSameProfileIgnoringLevel(request.ProfileIdBytes.data(), replyIdBytes.data()))
+                                {
+                                    continue;
+                                }
+
+                                request.FirstMessage = message;
+                                request.ArrivalGroup = arrivalGroup;
+                                request.Outcome = TransactionOutcome::Answered;
+                                request.IsComplete = true;
+
+                                // Still a state change everyone listening should hear about.
+                                completedWithoutConsuming = true;
+                                break;
+                            }
+
+                            if (request.Profile == ProfileExchange::Details)
+                            {
+                                if (messageType != ci::MidiCapabilityInquiryMessageType::ProfileDetailsInquiryReply ||
+                                    replyDeviceId != request.DeviceId || !groupMatches || !hasReplyId || !hasReplyTarget ||
+                                    replyTarget != request.InquiryTarget || replyIdBytes != request.ProfileIdBytes)
+                                {
+                                    continue;
+                                }
+
+                                request.FirstMessage = message;
+                                request.ArrivalGroup = arrivalGroup;
+                                request.Outcome = TransactionOutcome::Answered;
+                                request.IsComplete = true;
+                                consumed = true;
+                                break;
+                            }
+
+                            continue;
+                        }
+
                         if (request.IsComplete || request.DestinationMuid != sourceValue || messageType != request.ExpectedReply)
                         {
                             continue;
@@ -2758,6 +2876,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         }
 
                         request.FirstMessage = message;
+                        request.ArrivalGroup = arrivalGroup;
                         request.Outcome = TransactionOutcome::Answered;
                         request.IsComplete = true;
                         consumed = true;
@@ -2772,7 +2891,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     transaction::NakStatusChunksOutOfSequence, outOfSequenceRequestId);
             }
 
-            if (consumed)
+            if (consumed || completedWithoutConsuming)
             {
                 m_requestCompleted.notify_all();
             }
@@ -5142,28 +5261,236 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             response->InternalSetResponderMuid(destinationMuid);
         }
 
-        try
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
         {
-            if (destinationMuid == nullptr || !m_isOpen)
+            RunDirectProfileInquiry(destinationMuid, deviceId, *response);
+            co_return *response;
+        }
+        else
+        {
+            try
             {
+                if (destinationMuid == nullptr || !m_isOpen)
+                {
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                    co_return *response;
+                }
+
+                auto const destinationValue = destinationMuid.AsCombined28BitValue();
+
+                PendingRequest request{};
+
+                request.ExpectedReply = ci::MidiCapabilityInquiryMessageType::ProfileInquiryReply;
+                request.DestinationMuid = destinationValue;
+                request.DeviceId = deviceId;
+
+                uint64_t key{};
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    key = (static_cast<uint64_t>(destinationValue) << 8) | deviceId | 0x8000000000000000ull;
+
+                    while (m_pendingRequests.find(key) != m_pendingRequests.end())
+                    {
+                        key++;
+                    }
+
+                    m_pendingRequests[key] = request;
+                }
+
+                auto const sent = Send(MidiCapabilityInquiryMessageBuilder::BuildProfileInquiry(
+                    0, Group(), deviceId, m_sourceMuid, destinationMuid));
+
+                if (!sent)
+                {
+                    RemoveRequest(key);
+
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                    co_return *response;
+                }
+
+                auto const answered = WaitForRequest(key);
+
+                ci::MidiCapabilityInquiryMessage reply{ nullptr };
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    auto const entry = m_pendingRequests.find(key);
+
+                    if (entry != m_pendingRequests.end())
+                    {
+                        reply = entry->second.FirstMessage;
+                    }
+                }
+
+                RemoveRequest(key);
+
+                if (!answered || reply == nullptr)
+                {
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NoResponse);
+                    co_return *response;
+                }
+
+                if (reply.MessageType() == ci::MidiCapabilityInquiryMessageType::Nak)
+                {
+                    response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+                    co_return *response;
+                }
+
+                response->InternalSetProfiles(reply.EnabledProfiles(), reply.DisabledProfiles());
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+
+                co_return *response;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+
                 response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
                 co_return *response;
             }
+        }
+    }
 
-            auto const destinationValue = destinationMuid.AsCombined28BitValue();
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::RunDirectProfileInquiry(
+        ci::MidiUniqueId const& destinationMuid,
+        uint8_t const deviceId,
+        MidiProfileInquiryResponse& response) noexcept
+    {
+        try
+        {
+            response.InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+
+            if (destinationMuid == nullptr || destinationMuid.IsBroadcast() || !m_isOpen)
+            {
+                return;
+            }
 
             PendingRequest request{};
 
             request.ExpectedReply = ci::MidiCapabilityInquiryMessageType::ProfileInquiryReply;
-            request.DestinationMuid = destinationValue;
+            request.DestinationMuid = destinationMuid.AsCombined28BitValue();
             request.DeviceId = deviceId;
+            request.OriginalType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::ProfileInquiry);
+
+            auto const finished = RunProfileExchange(request, DirectProfileInquiryKeyTag | deviceId,
+                MidiCapabilityInquiryMessageBuilder::BuildProfileInquiry(0, Group(), deviceId, m_sourceMuid, destinationMuid));
+
+            if (!finished.has_value())
+            {
+                return;
+            }
+
+            if (finished->Outcome == TransactionOutcome::Canceled)
+            {
+                response.InternalSetStatus(ci::MidiCapabilityInquiryStatus::Canceled);
+                return;
+            }
+
+            auto const& reply = finished->FirstMessage;
+
+            if (finished->Outcome != TransactionOutcome::Answered || reply == nullptr)
+            {
+                response.InternalSetStatus(ci::MidiCapabilityInquiryStatus::NoResponse);
+                return;
+            }
+
+            if (reply.MessageType() == ci::MidiCapabilityInquiryMessageType::Nak)
+            {
+                response.InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+                return;
+            }
+
+            response.InternalSetProfiles(reply.EnabledProfiles(), reply.DisabledProfiles());
+            response.InternalSetGroup(midi2::MidiGroup(finished->ArrivalGroup));
+            response.InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            response.InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquirySession::AcquireProfileExchange(uint32_t const muid) noexcept
+    {
+        try
+        {
+            std::unique_lock<std::mutex> guard(m_lock);
+
+            for (;;)
+            {
+                if (!m_isOpen)
+                {
+                    return false;
+                }
+
+                if (m_profileExchangesBusy.insert(muid).second)
+                {
+                    return true;
+                }
+
+                // Closing wakes this too, and the timeout covers a wake that came before the wait.
+                m_requestCompleted.wait_for(guard, std::chrono::milliseconds(100));
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::ReleaseProfileExchange(uint32_t const muid) noexcept
+    {
+        try
+        {
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+                m_profileExchangesBusy.erase(muid);
+            }
+
+            m_requestCompleted.notify_all();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    std::optional<MidiCapabilityInquirySession::PendingRequest> MidiCapabilityInquirySession::RunProfileExchange(
+        PendingRequest const& request,
+        uint64_t const keyTag,
+        foundation::Collections::IVector<midi2::MidiMessage64> const& messages) noexcept
+    {
+        try
+        {
+            auto const muid = request.DestinationMuid;
+
+            // Profile messages have no Request ID, so only one exchange with a responder runs at
+            // a time. Otherwise a reply to one couldn't be told from a reply to another.
+            if (!AcquireProfileExchange(muid))
+            {
+                PendingRequest canceled{ request };
+                canceled.Outcome = TransactionOutcome::Canceled;
+                canceled.IsComplete = true;
+                return canceled;
+            }
+
+            auto release = wil::scope_exit([&]() noexcept { ReleaseProfileExchange(muid); });
 
             uint64_t key{};
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
 
-                key = (static_cast<uint64_t>(destinationValue) << 8) | deviceId | 0x8000000000000000ull;
+                key = (static_cast<uint64_t>(muid) << 8) | keyTag;
 
                 while (m_pendingRequests.find(key) != m_pendingRequests.end())
                 {
@@ -5173,20 +5500,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 m_pendingRequests[key] = request;
             }
 
-            auto const sent = Send(MidiCapabilityInquiryMessageBuilder::BuildProfileInquiry(
-                0, Group(), deviceId, m_sourceMuid, destinationMuid));
-
-            if (!sent)
+            if (!Send(messages))
             {
                 RemoveRequest(key);
-
-                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
-                co_return *response;
+                return std::nullopt;
             }
 
-            auto const answered = WaitForRequest(key);
+            (void)WaitForTransaction(key);
 
-            ci::MidiCapabilityInquiryMessage reply{ nullptr };
+            std::optional<PendingRequest> finished{};
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
@@ -5195,36 +5517,54 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                 if (entry != m_pendingRequests.end())
                 {
-                    reply = entry->second.FirstMessage;
+                    finished = entry->second;
                 }
             }
 
             RemoveRequest(key);
 
-            if (!answered || reply == nullptr)
+            if (!finished.has_value())
             {
-                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NoResponse);
-                co_return *response;
+                // Withdrawn while waiting, which only closing does.
+                PendingRequest canceled{ request };
+                canceled.Outcome = TransactionOutcome::Canceled;
+                canceled.IsComplete = true;
+                return canceled;
             }
 
-            if (reply.MessageType() == ci::MidiCapabilityInquiryMessageType::Nak)
-            {
-                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
-                co_return *response;
-            }
-
-            response->InternalSetProfiles(reply.EnabledProfiles(), reply.DisabledProfiles());
-            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
-
-            co_return *response;
+            return finished;
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
-
-            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
-            co_return *response;
+            return std::nullopt;
         }
+    }
+
+    _Use_decl_annotations_
+    midi2::MidiGroup MidiCapabilityInquirySession::ProfileRequestGroup(ci::MidiProfileAddress const& address) noexcept
+    {
+        auto const group = address.Group();
+
+        return group != nullptr ? group : Group();
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::SetProfileRequestTarget(
+        PendingRequest& request,
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId) noexcept
+    {
+        request.DeviceId = address.DeviceId();
+
+        auto const group = address.Group();
+
+        if (group != nullptr)
+        {
+            request.GroupToMatch = group.Index();
+        }
+
+        request.ProfileIdBytes = { profileId.IdByte1(), profileId.IdByte2(), profileId.IdByte3(), profileId.IdByte4(), profileId.IdByte5() };
     }
 
     _Use_decl_annotations_
@@ -5518,19 +5858,239 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiAllProfilesResponse> MidiCapabilityInquirySession::GetAllProfilesAsync(
-        ci::MidiUniqueId const& /*destinationMuid*/) noexcept
+        ci::MidiUniqueId const& destinationMuid) noexcept
     {
-        return StartOperation([] { return FailedResponseAsync<MidiAllProfilesResponse>(); });
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return StartOperation([] { return FailedResponseAsync<MidiAllProfilesResponse>(); });
+        }
+
+        return StartOperation([&] { return GetAllProfilesInternalAsync(destinationMuid); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiAllProfilesResponse> MidiCapabilityInquirySession::GetAllProfilesInternalAsync(
+        ci::MidiUniqueId destinationMuid)
+    {
+        auto lifetime = get_strong();
+
+        winrt::com_ptr<MidiAllProfilesResponse> response;
+
+        try
+        {
+            response = winrt::make_self<MidiAllProfilesResponse>();
+            response->InternalSetResponderMuid(destinationMuid);
+            co_await winrt::resume_background();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            if (!response)
+            {
+                co_return nullptr;
+            }
+
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+            co_return *response;
+        }
+
+        try
+        {
+            if (destinationMuid == nullptr || destinationMuid.IsBroadcast() || !m_isOpen)
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *response;
+            }
+
+            PendingRequest request{};
+
+            request.ExpectedReply = ci::MidiCapabilityInquiryMessageType::ProfileInquiryReply;
+            request.DestinationMuid = destinationMuid.AsCombined28BitValue();
+            request.DeviceId = 0x7F;
+            request.OriginalType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::ProfileInquiry);
+            request.Profile = ProfileExchange::AllProfiles;
+
+            auto const finished = RunProfileExchange(request, AllProfilesKeyTag,
+                MidiCapabilityInquiryMessageBuilder::BuildProfileInquiry(0, Group(), 0x7F, m_sourceMuid, destinationMuid));
+
+            if (!finished.has_value())
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *response;
+            }
+
+            if (finished->Outcome == TransactionOutcome::Canceled)
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Canceled);
+                co_return *response;
+            }
+
+            auto const& last = finished->FirstMessage;
+
+            if (finished->Outcome == TransactionOutcome::Answered && last != nullptr &&
+                last.MessageType() == ci::MidiCapabilityInquiryMessageType::Nak)
+            {
+                response->InternalSetNak(last);
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+                co_return *response;
+            }
+
+            if (finished->Outcome != TransactionOutcome::Answered || last == nullptr)
+            {
+                // Without the function block's own reply, the list might be missing entries, so
+                // none of it is passed on.
+                response->InternalSetStatus(finished->Replies.empty()
+                    ? ci::MidiCapabilityInquiryStatus::NoResponse
+                    : ci::MidiCapabilityInquiryStatus::InvalidResponse);
+                co_return *response;
+            }
+
+            std::vector<ci::MidiProfileInquiryResponse> replies{};
+
+            for (auto const& [message, arrivalGroup] : finished->Replies)
+            {
+                auto reply = winrt::make_self<MidiProfileInquiryResponse>();
+
+                reply->InternalSetDeviceId(message.DeviceId());
+                reply->InternalSetResponderMuid(destinationMuid);
+                reply->InternalSetProfiles(message.EnabledProfiles(), message.DisabledProfiles());
+                reply->InternalSetGroup(midi2::MidiGroup(arrivalGroup));
+                reply->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+
+                replies.push_back(*reply);
+            }
+
+            response->InternalSetReplies(replies);
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+
+            co_return *response;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+            co_return *response;
+        }
     }
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiProfileDetailsResponse> MidiCapabilityInquirySession::GetProfileDetailsAsync(
-        ci::MidiUniqueId const& /*destinationMuid*/,
-        ci::MidiProfileAddress const& /*address*/,
-        ci::MidiProfileId const& /*profileId*/,
-        uint8_t const /*inquiryTarget*/) noexcept
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId,
+        uint8_t const inquiryTarget) noexcept
     {
-        return StartOperation([] { return FailedResponseAsync<MidiProfileDetailsResponse>(); });
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return StartOperation([] { return FailedResponseAsync<MidiProfileDetailsResponse>(); });
+        }
+
+        return StartOperation([&] { return GetProfileDetailsInternalAsync(destinationMuid, address, profileId, inquiryTarget); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProfileDetailsResponse> MidiCapabilityInquirySession::GetProfileDetailsInternalAsync(
+        ci::MidiUniqueId destinationMuid,
+        ci::MidiProfileAddress address,
+        ci::MidiProfileId profileId,
+        uint8_t inquiryTarget)
+    {
+        auto lifetime = get_strong();
+
+        winrt::com_ptr<MidiProfileDetailsResponse> response;
+
+        try
+        {
+            response = winrt::make_self<MidiProfileDetailsResponse>();
+            response->InternalSetResponderMuid(destinationMuid);
+            co_await winrt::resume_background();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            if (!response)
+            {
+                co_return nullptr;
+            }
+
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+            co_return *response;
+        }
+
+        try
+        {
+            if (destinationMuid == nullptr || destinationMuid.IsBroadcast() || address == nullptr ||
+                profileId == nullptr || inquiryTarget > 0x7F || !m_isOpen)
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *response;
+            }
+
+            PendingRequest request{};
+
+            request.ExpectedReply = ci::MidiCapabilityInquiryMessageType::ProfileDetailsInquiryReply;
+            request.DestinationMuid = destinationMuid.AsCombined28BitValue();
+            request.OriginalType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::ProfileDetailsInquiry);
+            request.Profile = ProfileExchange::Details;
+            request.InquiryTarget = inquiryTarget;
+            SetProfileRequestTarget(request, address, profileId);
+
+            auto const finished = RunProfileExchange(request, ProfileDetailsKeyTag,
+                MidiCapabilityInquiryMessageBuilder::BuildProfileDetailsInquiry(0, ProfileRequestGroup(address),
+                    address.DeviceId(), m_sourceMuid, destinationMuid, profileId, inquiryTarget));
+
+            if (!finished.has_value())
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *response;
+            }
+
+            if (finished->Outcome == TransactionOutcome::Canceled)
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Canceled);
+                co_return *response;
+            }
+
+            auto const& reply = finished->FirstMessage;
+
+            if (finished->Outcome != TransactionOutcome::Answered || reply == nullptr)
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NoResponse);
+                co_return *response;
+            }
+
+            if (reply.MessageType() == ci::MidiCapabilityInquiryMessageType::Nak)
+            {
+                response->InternalSetNak(reply);
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+                co_return *response;
+            }
+
+            std::vector<uint8_t> targetData{};
+
+            if (reply.ProfileData() != nullptr)
+            {
+                for (auto const value : reply.ProfileData())
+                {
+                    targetData.push_back(value);
+                }
+            }
+
+            response->InternalSetDetails(address, reply.ProfileId(), inquiryTarget, targetData);
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+
+            co_return *response;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+            co_return *response;
+        }
     }
 
     _Use_decl_annotations_
@@ -5704,31 +6264,198 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiProfileChangeResponse> MidiCapabilityInquirySession::SetProfileOnAsync(
-        ci::MidiUniqueId const& /*destinationMuid*/,
-        ci::MidiProfileAddress const& /*address*/,
-        ci::MidiProfileId const& /*profileId*/,
-        uint16_t const /*channelCount*/) noexcept
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId,
+        uint16_t const channelCount) noexcept
     {
-        return StartOperation([] { return FailedResponseAsync<MidiProfileChangeResponse>(); });
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return StartOperation([] { return FailedResponseAsync<MidiProfileChangeResponse>(); });
+        }
+
+        return StartOperation([&] { return ChangeProfileInternalAsync(destinationMuid, address, profileId, true, channelCount); });
     }
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiProfileChangeResponse> MidiCapabilityInquirySession::SetProfileOffAsync(
-        ci::MidiUniqueId const& /*destinationMuid*/,
-        ci::MidiProfileAddress const& /*address*/,
-        ci::MidiProfileId const& /*profileId*/) noexcept
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId) noexcept
     {
-        return StartOperation([] { return FailedResponseAsync<MidiProfileChangeResponse>(); });
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return StartOperation([] { return FailedResponseAsync<MidiProfileChangeResponse>(); });
+        }
+
+        return StartOperation([&] { return ChangeProfileInternalAsync(destinationMuid, address, profileId, false, 0); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProfileChangeResponse> MidiCapabilityInquirySession::ChangeProfileInternalAsync(
+        ci::MidiUniqueId destinationMuid,
+        ci::MidiProfileAddress address,
+        ci::MidiProfileId profileId,
+        bool turnOn,
+        uint16_t channelCount)
+    {
+        auto lifetime = get_strong();
+
+        winrt::com_ptr<MidiProfileChangeResponse> response;
+
+        try
+        {
+            response = winrt::make_self<MidiProfileChangeResponse>();
+            response->InternalSetResponderMuid(destinationMuid);
+            response->InternalSetAddress(address);
+            co_await winrt::resume_background();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            if (!response)
+            {
+                co_return nullptr;
+            }
+
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+            co_return *response;
+        }
+
+        try
+        {
+            if (destinationMuid == nullptr || destinationMuid.IsBroadcast() || address == nullptr ||
+                profileId == nullptr || channelCount > 0x3FFF || !m_isOpen)
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *response;
+            }
+
+            PendingRequest request{};
+
+            request.ExpectedReply = turnOn
+                ? ci::MidiCapabilityInquiryMessageType::ProfileEnabledReport
+                : ci::MidiCapabilityInquiryMessageType::ProfileDisabledReport;
+            request.DestinationMuid = destinationMuid.AsCombined28BitValue();
+            request.OriginalType = static_cast<uint8_t>(turnOn
+                ? ci::MidiCapabilityInquiryMessageType::SetProfileOn
+                : ci::MidiCapabilityInquiryMessageType::SetProfileOff);
+            request.Profile = ProfileExchange::Change;
+            request.TurnOn = turnOn;
+            SetProfileRequestTarget(request, address, profileId);
+
+            auto const group = ProfileRequestGroup(address);
+            auto const messages = turnOn
+                ? MidiCapabilityInquiryMessageBuilder::BuildSetProfileOn(0, group, address.DeviceId(), m_sourceMuid, destinationMuid, profileId, channelCount)
+                : MidiCapabilityInquiryMessageBuilder::BuildSetProfileOff(0, group, address.DeviceId(), m_sourceMuid, destinationMuid, profileId);
+
+            auto const finished = RunProfileExchange(request, ProfileChangeKeyTag, messages);
+
+            if (!finished.has_value())
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *response;
+            }
+
+            if (finished->Outcome == TransactionOutcome::Canceled)
+            {
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Canceled);
+                co_return *response;
+            }
+
+            auto const& reply = finished->FirstMessage;
+
+            if (finished->Outcome != TransactionOutcome::Answered || reply == nullptr)
+            {
+                // Silence says nothing about the profile's state.
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NoResponse);
+                co_return *response;
+            }
+
+            if (reply.MessageType() == ci::MidiCapabilityInquiryMessageType::Nak)
+            {
+                response->InternalSetNak(reply);
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+                co_return *response;
+            }
+
+            // A responder that refuses reports the state it kept, so an answer isn't always the
+            // state that was asked for.
+            bool const enabled = reply.MessageType() == ci::MidiCapabilityInquiryMessageType::ProfileEnabledReport;
+
+            response->InternalSetReport(reply);
+            response->InternalSetRequestedStateReached(enabled == turnOn);
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Success);
+
+            co_return *response;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+            co_return *response;
+        }
     }
 
     _Use_decl_annotations_
     bool MidiCapabilityInquirySession::SendProfileSpecificData(
-        ci::MidiUniqueId const& /*destinationMuid*/,
-        ci::MidiProfileAddress const& /*address*/,
-        ci::MidiProfileId const& /*profileId*/,
-        foundation::Collections::IIterable<uint8_t> const& /*data*/) noexcept
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId,
+        foundation::Collections::IIterable<uint8_t> const& data) noexcept
     {
-        return false;
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return false;
+        }
+
+        try
+        {
+            if (destinationMuid == nullptr || address == nullptr || profileId == nullptr || data == nullptr || !m_isOpen)
+            {
+                return false;
+            }
+
+            size_t count{ 0 };
+
+            for (auto const value : data)
+            {
+                if (value > 0x7F)
+                {
+                    return false;
+                }
+
+                count++;
+            }
+
+            size_t limit{ native::ProfileBroadcastMaximumByteCount };
+
+            if (!destinationMuid.IsBroadcast())
+            {
+                auto const peerLimit = MaximumSystemExclusiveSizeFor(destinationMuid.AsCombined28BitValue());
+
+                // A peer that hasn't said how much it takes gets the broadcast limit.
+                if (peerLimit != 0)
+                {
+                    limit = peerLimit;
+                }
+            }
+
+            if (count + ProfileSpecificDataOverhead > limit)
+            {
+                return false;
+            }
+
+            return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileSpecificData(
+                0, ProfileRequestGroup(address), address.DeviceId(), m_sourceMuid, destinationMuid, profileId, data));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_

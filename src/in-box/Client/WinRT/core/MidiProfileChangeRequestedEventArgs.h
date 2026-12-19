@@ -10,6 +10,9 @@
 #include "CapabilityInquiry.MidiProfileChangeRequestedEventArgs.g.h"
 
 #include <atomic>
+#include <condition_variable>
+#include <memory>
+#include <mutex>
 
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 {
@@ -19,23 +22,40 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         ci::MidiProfileChangeRequest Request() const noexcept { return m_request; }
 
-        // Starts true. Once any handler refuses the change, it stays refused.
+        // Starts true. Once any handler refuses the change, it stays refused. Nothing changes it
+        // after the decision is made.
         bool Accept() const noexcept { return m_accept.load(); }
-        void Accept(_In_ bool const value) noexcept
-        {
-            if (!value)
-            {
-                m_accept.store(false);
-            }
-        }
+        void Accept(_In_ bool const value) noexcept;
 
-        foundation::Deferral GetDeferral() noexcept { return nullptr; }
+        // Null once the decision is made, or when a deferral can't be created.
+        foundation::Deferral GetDeferral() noexcept;
 
         // Not projected.
         void InternalInitialize(_In_ ci::MidiProfileChangeRequest const& request) noexcept { m_request = request; }
 
+        // Not projected. Waits until every deferral is complete or the steady clock reaches the
+        // deadline, in milliseconds. Returns true when every deferral completed in time.
+        bool InternalWaitForDeferrals(_In_ uint64_t const deadlineMilliseconds) noexcept;
+
+        // Not projected. Ends the decision and returns it. Later deferrals are refused and later
+        // changes to Accept are ignored.
+        bool InternalFinish() noexcept;
+
+        // Not projected. The steady clock the deadline above is measured on.
+        static uint64_t InternalNowMilliseconds() noexcept;
+
     private:
+        // Shared with every deferral handed out, so completing one after the args are gone is safe.
+        struct DecisionHold
+        {
+            std::mutex Lock{};
+            std::condition_variable Changed{};
+            uint32_t Outstanding{ 0 };
+            bool Closed{ false };
+        };
+
         ci::MidiProfileChangeRequest m_request{ nullptr };
         std::atomic<bool> m_accept{ true };
+        std::shared_ptr<DecisionHold> m_hold{ std::make_shared<DecisionHold>() };
     };
 }

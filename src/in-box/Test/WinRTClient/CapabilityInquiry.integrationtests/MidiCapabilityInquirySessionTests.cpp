@@ -2540,3 +2540,402 @@ void MidiCapabilityInquirySessionTests::TestOutOfOrderUpdateIsRejected()
 
     rig->Session.PropertySubscriptionUpdated(token);
 }
+
+// ---------------------------------------------------------------- profiles
+
+namespace
+{
+    std::vector<uint8_t> RawProfileHeader(
+        uint8_t const deviceId,
+        uint8_t const messageType,
+        uint32_t const source,
+        uint32_t const destination)
+    {
+        std::vector<uint8_t> bytes{ 0x7E, deviceId, 0x0D, messageType, 0x02 };
+
+        AppendRawMuid(bytes, source);
+        AppendRawMuid(bytes, destination);
+
+        return bytes;
+    }
+
+    void AppendProfileList(std::vector<uint8_t>& bytes, std::vector<std::vector<uint8_t>> const& ids)
+    {
+        bytes.push_back(static_cast<uint8_t>(ids.size() & 0x7F));
+        bytes.push_back(static_cast<uint8_t>((ids.size() >> 7) & 0x7F));
+
+        for (auto const& id : ids)
+        {
+            bytes.insert(bytes.end(), id.begin(), id.end());
+        }
+    }
+
+    std::vector<uint8_t> RawProfileInquiryReply(
+        uint8_t const deviceId,
+        uint32_t const source,
+        uint32_t const destination,
+        std::vector<std::vector<uint8_t>> const& enabled,
+        std::vector<std::vector<uint8_t>> const& disabled)
+    {
+        auto bytes = RawProfileHeader(deviceId, 0x21, source, destination);
+
+        AppendProfileList(bytes, enabled);
+        AppendProfileList(bytes, disabled);
+
+        return bytes;
+    }
+
+    std::vector<uint8_t> RawProfileReport(
+        uint8_t const messageType,
+        uint8_t const deviceId,
+        uint32_t const source,
+        std::vector<uint8_t> const& id,
+        uint16_t const channelCount)
+    {
+        auto bytes = RawProfileHeader(deviceId, messageType, source, RawBroadcastMuid);
+
+        bytes.insert(bytes.end(), id.begin(), id.end());
+        bytes.push_back(static_cast<uint8_t>(channelCount & 0x7F));
+        bytes.push_back(static_cast<uint8_t>((channelCount >> 7) & 0x7F));
+
+        return bytes;
+    }
+
+    std::vector<uint8_t> RawProfileDetailsReply(
+        uint8_t const deviceId,
+        uint32_t const source,
+        uint32_t const destination,
+        std::vector<uint8_t> const& id,
+        uint8_t const target,
+        std::vector<uint8_t> const& data)
+    {
+        auto bytes = RawProfileHeader(deviceId, 0x29, source, destination);
+
+        bytes.insert(bytes.end(), id.begin(), id.end());
+        bytes.push_back(target);
+        bytes.push_back(static_cast<uint8_t>(data.size() & 0x7F));
+        bytes.push_back(static_cast<uint8_t>((data.size() >> 7) & 0x7F));
+        bytes.insert(bytes.end(), data.begin(), data.end());
+
+        return bytes;
+    }
+
+    std::vector<uint8_t> const SessionDefaultCc{ 0x7E, 0x21, 0x00, 0x01, 0x01 };
+    std::vector<uint8_t> const SessionDefaultCcHighest{ 0x7E, 0x21, 0x00, 0x01, 0x7F };
+
+    MidiProfileId SessionProfileIdOf(std::vector<uint8_t> const& bytes)
+    {
+        return MidiProfileId(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]);
+    }
+
+    std::vector<uint8_t> SessionIdBytesOf(MidiProfileId const& id)
+    {
+        if (id == nullptr)
+        {
+            return {};
+        }
+
+        return { id.IdByte1(), id.IdByte2(), id.IdByte3(), id.IdByte4(), id.IdByte5() };
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionGetProfilesIgnoresNakForAnotherMessage()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Profile Nak Other Message");
+    auto& responder = rig->Responder;
+
+    responder.SetProfiles({ SessionProfileIdOf(SessionDefaultCc) }, {});
+    rig->Session.ResponseTimeoutMilliseconds(1500);
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() == MidiCapabilityInquiryMessageType::ProfileInquiry)
+        {
+            // About a property exchange message, so it isn't an answer to this inquiry. The real
+            // reply follows.
+            responder.SendAcknowledgment(true, message.SourceMuid(), MidiCapabilityInquiryMessageType::PropertyGetDataInquiry, 0x00, 0, {});
+        }
+
+        return false;
+    });
+
+    auto const response = rig->Session.GetProfilesAsync(rig->Found.Muid(), 0x7F).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(response.EnabledProfiles().Size(), (uint32_t)1);
+    VERIFY_IS_NOT_NULL(response.Group(), L"the reply says which group it arrived on");
+    VERIFY_ARE_EQUAL(response.Group().Index(), (uint8_t)0);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionGetAllProfilesNeedsTheBlockReply()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI All Profiles");
+    auto& responder = rig->Responder;
+    auto const self = ValueOf(responder.Muid());
+
+    rig->Session.ResponseTimeoutMilliseconds(500);
+
+    std::atomic<int> mode{ 0 };
+    std::atomic<bool> blockReplySent{ false };
+    std::atomic<int> directSawBlockDone{ -1 };
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::ProfileInquiry)
+        {
+            return false;
+        }
+
+        auto const source = ValueOf(message.SourceMuid());
+
+        if (message.DeviceId() != 0x7F)
+        {
+            directSawBlockDone = blockReplySent.load() ? 1 : 0;
+            responder.SendRawSystemExclusive(RawProfileInquiryReply(message.DeviceId(), self, source, { SessionDefaultCc }, {}), 0);
+            return true;
+        }
+
+        switch (mode.load())
+        {
+        case 0:
+            // A channel, then the block a little later.
+            responder.SendRawSystemExclusive(RawProfileInquiryReply(0x00, self, source, { SessionDefaultCc }, {}), 0);
+            responder.Defer(300, [&responder, self, source, &blockReplySent]()
+            {
+                responder.SendRawSystemExclusive(RawProfileInquiryReply(0x7F, self, source, {}, {}), 0);
+                blockReplySent = true;
+            });
+            break;
+
+        case 1:
+            // The block never answers.
+            responder.SendRawSystemExclusive(RawProfileInquiryReply(0x00, self, source, { SessionDefaultCc }, {}), 0);
+            break;
+
+        case 2:
+            break;
+
+        case 3:
+            responder.SendAcknowledgment(true, message.SourceMuid(), MidiCapabilityInquiryMessageType::ProfileInquiry, 0x00, 0, {});
+            break;
+        }
+
+        return true;
+    });
+
+    auto pending = rig->Session.GetAllProfilesAsync(rig->Found.Muid());
+
+    // A direct inquiry waits until the whole block has answered.
+    Sleep(50);
+    auto const direct = rig->Session.GetProfilesAsync(rig->Found.Muid(), 0x00).get();
+    auto const all = pending.get();
+
+    VERIFY_ARE_EQUAL((int)all.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(ValueOf(all.ResponderMuid()), self);
+    VERIFY_ARE_EQUAL(all.Replies().Size(), (uint32_t)2);
+    VERIFY_ARE_EQUAL(all.Replies().GetAt(0).DeviceId(), (uint8_t)0x00);
+    VERIFY_ARE_EQUAL(all.Replies().GetAt(0).EnabledProfiles().Size(), (uint32_t)1);
+    VERIFY_ARE_EQUAL(all.Replies().GetAt(0).Group().Index(), (uint8_t)0);
+    VERIFY_ARE_EQUAL(all.Replies().GetAt(1).DeviceId(), (uint8_t)0x7F);
+
+    VERIFY_ARE_EQUAL((int)direct.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(directSawBlockDone.load(), 1, L"the direct inquiry was sent after the block's last reply");
+
+    mode = 1;
+    auto response = rig->Session.GetAllProfilesAsync(rig->Found.Muid()).get();
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::InvalidResponse, L"no final block reply");
+    VERIFY_ARE_EQUAL(response.Replies().Size(), (uint32_t)0, L"an incomplete list isn't published");
+
+    mode = 2;
+    response = rig->Session.GetAllProfilesAsync(rig->Found.Muid()).get();
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::NoResponse);
+
+    mode = 3;
+    response = rig->Session.GetAllProfilesAsync(rig->Found.Muid()).get();
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_IS_NOT_NULL(response.Nak());
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionProfileChangeWaitsForTheReport()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Profile Change");
+    auto& responder = rig->Responder;
+    auto const self = ValueOf(responder.Muid());
+
+    rig->Session.ResponseTimeoutMilliseconds(600);
+
+    std::atomic<uint32_t> stateChanges{ 0 };
+    auto const token = rig->Session.ProfileStateChanged([&](auto&&, auto&&) { stateChanges++; });
+
+    std::atomic<int> mode{ 0 };
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        auto const type = message.MessageType();
+
+        if (type != MidiCapabilityInquiryMessageType::SetProfileOn && type != MidiCapabilityInquiryMessageType::SetProfileOff)
+        {
+            return false;
+        }
+
+        auto const deviceId = message.DeviceId();
+
+        switch (mode.load())
+        {
+        case 0:
+            // Another channel's report first, then this one's, at the level the device has.
+            responder.SendRawSystemExclusive(RawProfileReport(0x24, static_cast<uint8_t>(deviceId + 1), self, SessionDefaultCc, 1), 0);
+            responder.Defer(100, [&responder, self, deviceId]()
+            {
+                responder.SendRawSystemExclusive(RawProfileReport(0x24, deviceId, self, SessionDefaultCc, 1), 0);
+            });
+            break;
+
+        case 1:
+            // Refused: still on.
+            responder.SendRawSystemExclusive(RawProfileReport(0x24, deviceId, self, SessionDefaultCc, 1), 0);
+            break;
+
+        case 2:
+            responder.SendAcknowledgment(true, message.SourceMuid(), type, 0x04, 0, {});
+            break;
+
+        default:
+            break;
+        }
+
+        return true;
+    });
+
+    auto const address = MidiProfileAddress::CreateChannel(0, MidiGroup(static_cast<uint8_t>(0)), MidiChannel(static_cast<uint8_t>(3)));
+
+    auto response = rig->Session.SetProfileOnAsync(rig->Found.Muid(), address, SessionProfileIdOf(SessionDefaultCcHighest), 1).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_IS_TRUE(response.RequestedStateReached());
+    VERIFY_IS_NOT_NULL(response.Report());
+    VERIFY_ARE_EQUAL(response.Report().DeviceId(), (uint8_t)3);
+    VERIFY_IS_TRUE(SessionIdBytesOf(response.Report().ProfileId()) == SessionDefaultCc, L"the actual level");
+    VERIFY_ARE_EQUAL(response.Report().ProfileChannelCount(), (uint16_t)1);
+    VERIFY_IS_TRUE(response.Address().IsSameAddressAs(address));
+    VERIFY_ARE_EQUAL(ValueOf(response.ResponderMuid()), self);
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return stateChanges.load() >= 2; }, 1000), L"the reports are still raised as events");
+
+    mode = 1;
+    response = rig->Session.SetProfileOffAsync(rig->Found.Muid(), address, SessionProfileIdOf(SessionDefaultCc)).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_IS_FALSE(response.RequestedStateReached());
+    VERIFY_ARE_EQUAL((int)response.Report().MessageType(), (int)MidiCapabilityInquiryMessageType::ProfileEnabledReport);
+
+    mode = 2;
+    response = rig->Session.SetProfileOnAsync(rig->Found.Muid(), address, SessionProfileIdOf(SessionDefaultCc), 1).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::NegativeAcknowledgment);
+    VERIFY_IS_NULL(response.Report());
+    VERIFY_ARE_EQUAL(response.Nak().StatusCode(), (uint8_t)0x04);
+    VERIFY_IS_FALSE(response.RequestedStateReached());
+
+    mode = 3;
+    response = rig->Session.SetProfileOffAsync(rig->Found.Muid(), address, SessionProfileIdOf(SessionDefaultCc)).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::NoResponse, L"silence isn't a Disabled report");
+    VERIFY_IS_NULL(response.Report());
+
+    rig->Session.ProfileStateChanged(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionGetsProfileDetails()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Profile Details");
+    auto& responder = rig->Responder;
+    auto const self = ValueOf(responder.Muid());
+
+    rig->Session.ResponseTimeoutMilliseconds(600);
+
+    std::vector<uint8_t> const otherLevel{ 0x7E, 0x21, 0x00, 0x01, 0x02 };
+
+    responder.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() != MidiCapabilityInquiryMessageType::ProfileDetailsInquiry)
+        {
+            return false;
+        }
+
+        auto const source = ValueOf(message.SourceMuid());
+        auto const deviceId = message.DeviceId();
+
+        // Another level and another target aren't this answer.
+        responder.SendRawSystemExclusive(RawProfileDetailsReply(deviceId, self, source, otherLevel, 0x00, { 0x01, 0x00, 0x01, 0x00 }), 0);
+        responder.SendRawSystemExclusive(RawProfileDetailsReply(deviceId, self, source, SessionDefaultCc, 0x01, { 0x05 }), 0);
+        responder.SendRawSystemExclusive(RawProfileDetailsReply(deviceId, self, source, SessionDefaultCc, 0x00, { 0x01, 0x00, 0x02, 0x00 }), 0);
+
+        return true;
+    });
+
+    auto const address = MidiProfileAddress::CreateChannel(0, MidiGroup(static_cast<uint8_t>(0)), MidiChannel(static_cast<uint8_t>(2)));
+    auto const response = rig->Session.GetProfileDetailsAsync(rig->Found.Muid(), address, SessionProfileIdOf(SessionDefaultCc), 0x00).get();
+
+    VERIFY_ARE_EQUAL((int)response.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_IS_TRUE(SessionIdBytesOf(response.ProfileId()) == SessionDefaultCc);
+    VERIFY_ARE_EQUAL(response.InquiryTarget(), (uint8_t)0x00);
+    VERIFY_ARE_EQUAL(response.TargetData().Size(), (uint32_t)4);
+    VERIFY_ARE_EQUAL(response.TargetData().GetAt(2), (uint8_t)0x02);
+    VERIFY_IS_TRUE(response.Address().IsSameAddressAs(address));
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionProfileSpecificDataRespectsSizeLimits()
+{
+    if (!GapClosureEnabled()) return;
+
+    // A peer that takes more than 512 bytes, so the broadcast limit is the one that applies.
+    auto rig = std::make_unique<TransactionRig>();
+
+    rig->Pair = CreateLoopbackPair(L"TAEF CI Profile Specific Data");
+    rig->Responder.SetReceivableMaximumSystemExclusiveSize(1024);
+    rig->Responder.Start(rig->Pair->Device, 0x0123456);
+
+    rig->Pair->Initiator.Open();
+    rig->Pair->Device.Open();
+
+    rig->Session = MidiCapabilityInquirySession::Create(rig->Pair->Initiator);
+    rig->Session.ResponseTimeoutMilliseconds(400);
+    rig->Found = DiscoverOne(rig->Session, rig->Responder);
+
+    auto const address = MidiProfileAddress::CreateChannel(0, MidiGroup(static_cast<uint8_t>(0)), MidiChannel(static_cast<uint8_t>(0)));
+    auto const id = SessionProfileIdOf(SessionDefaultCc);
+
+    // 2 framing bytes, a 13 byte header, the ID and a four byte length.
+    uint32_t const overhead{ 2 + 13 + 5 + 4 };
+
+    auto data = [](uint32_t const count, uint8_t const value = 0x11)
+    {
+        return winrt::single_threaded_vector<uint8_t>(std::vector<uint8_t>(count, value));
+    };
+
+    auto const broadcast = MidiUniqueId::CreateBroadcast();
+
+    VERIFY_IS_TRUE(rig->Session.SendProfileSpecificData(broadcast, address, id, data(512 - overhead)));
+    VERIFY_IS_FALSE(rig->Session.SendProfileSpecificData(broadcast, address, id, data(512 - overhead + 1)));
+
+    VERIFY_IS_TRUE(rig->Session.SendProfileSpecificData(rig->Found.Muid(), address, id, data(1024 - overhead)));
+    VERIFY_IS_FALSE(rig->Session.SendProfileSpecificData(rig->Found.Muid(), address, id, data(1024 - overhead + 1)));
+
+    VERIFY_IS_FALSE(rig->Session.SendProfileSpecificData(rig->Found.Muid(), address, id, data(4, 0x80)), L"data is seven bit");
+
+    VERIFY_IS_TRUE(WaitUntil([&]() { return MessagesOfType(rig->Responder, MidiCapabilityInquiryMessageType::ProfileSpecificData).size() >= 2; }, 2000));
+    Sleep(200);
+
+    auto const received = MessagesOfType(rig->Responder, MidiCapabilityInquiryMessageType::ProfileSpecificData);
+    VERIFY_ARE_EQUAL(received.size(), (size_t)2);
+    VERIFY_ARE_EQUAL(received[1].ProfileData().Size(), 1024 - overhead);
+}

@@ -23,9 +23,14 @@
 #include "MidiChannelList.h"
 #include "MidiDeviceInfo.h"
 #include "MidiGroup.h"
+#include "MidiProfileAddress.h"
+#include "MidiDeviceProfileState.h"
+#include "MidiProfileChangeRequest.h"
+#include "MidiProfileChangeRequestedEventArgs.h"
 
 #include "MidiCiMessage.h"
 #include "MidiCiPropertyData.h"
+#include "MidiCiProfiles.h"
 
 #include "Feature_Servicing_MIDICIApiGapClosure.h"
 
@@ -1050,8 +1055,58 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 break;
 
             case messageType::ProfileInquiry:
-                HandleProfileInquiry(message, group);
+                if (isDirected)
+                {
+                    bool managed{ false };
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+                        managed = m_profilesAreManaged;
+                    }
+
+                    if (managed)
+                    {
+                        HandleManagedProfileInquiry(message, group, block);
+                    }
+                    else
+                    {
+                        HandleLegacyProfileInquiry(message, group, block);
+                    }
+                }
+                else
+                {
+                    HandleProfileInquiry(message, group);
+                }
                 handled = true;
+                break;
+
+            case messageType::SetProfileOn:
+            case messageType::SetProfileOff:
+            case messageType::ProfileDetailsInquiry:
+                // The legacy lists leave these to the application, as they always have.
+                if (isDirected)
+                {
+                    bool managed{ false };
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+                        managed = m_profilesAreManaged;
+                    }
+
+                    if (managed)
+                    {
+                        if (type == messageType::ProfileDetailsInquiry)
+                        {
+                            HandleManagedProfileDetails(message, group, block);
+                        }
+                        else
+                        {
+                            HandleManagedProfileChange(message, group, block);
+                        }
+
+                        handled = true;
+                    }
+                }
                 break;
 
             case messageType::EndpointInquiry:
@@ -1503,6 +1558,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
 
             std::lock_guard<std::mutex> guard(m_lock);
+
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                // Once AddProfile has taken over, a legacy list isn't mixed into the managed table.
+                if (m_profilesAreManaged)
+                {
+                    LOG_HR_MSG(E_ILLEGAL_METHOD_CALL, "SetProfiles ignored: this responder manages its profiles with AddProfile");
+                    return;
+                }
+            }
+            else
+            {
+                // The legacy list is always stored.
+            }
 
             m_profiles.insert_or_assign(deviceId, set);
         }
@@ -3384,54 +3453,1251 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         RemoveHandler(m_midiMessageReportRequestedEvent, token);
     }
 
+    // ------------------------------------------------------------------ managed profiles
+
+    namespace
+    {
+        constexpr uint8_t ProfileDeviceIdLastChannel{ 0x0F };
+        constexpr uint8_t ProfileDeviceIdGroup{ 0x7E };
+        constexpr uint8_t ProfileNoIndex{ 0xFF };
+        constexpr uint16_t ProfileMaximumChannelCount{ 0x3FFF };
+
+        constexpr uint8_t ProfileKindChannel{ static_cast<uint8_t>(ci::MidiProfileAddressKind::Channel) };
+        constexpr uint8_t ProfileKindGroup{ static_cast<uint8_t>(ci::MidiProfileAddressKind::Group) };
+        constexpr uint8_t ProfileKindFunctionBlock{ static_cast<uint8_t>(ci::MidiProfileAddressKind::FunctionBlock) };
+
+        constexpr uint8_t ProfileEnabledReportType{ static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::ProfileEnabledReport) };
+        constexpr uint8_t ProfileDisabledReportType{ static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::ProfileDisabledReport) };
+        constexpr uint8_t ProfileAddedReportType{ static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::ProfileAddedReport) };
+        constexpr uint8_t ProfileRemovedReportType{ static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::ProfileRemovedReport) };
+
+        ci::MidiProfileId ProfileIdFromBytes(_In_ std::array<uint8_t, 5> const& id)
+        {
+            return ci::MidiProfileId(id[0], id[1], id[2], id[3], id[4]);
+        }
+
+        bool TryProfileIdBytes(_In_ ci::MidiProfileId const& profileId, _Out_ std::array<uint8_t, 5>& id) noexcept
+        {
+            id = {};
+
+            auto const bytes = ProfileIdBytesOf(profileId);
+
+            if (!bytes.has_value())
+            {
+                return false;
+            }
+
+            for (size_t i = 0; i < id.size(); i++)
+            {
+                id[i] = bytes.value()[i];
+            }
+
+            return true;
+        }
+
+        uint8_t ProfileDeviceIdFor(_In_ uint8_t const kind, _In_ uint8_t const channel) noexcept
+        {
+            if (kind == ProfileKindChannel)
+            {
+                return channel;
+            }
+
+            return kind == ProfileKindGroup ? ProfileDeviceIdGroup : native::DeviceIdFunctionBlock;
+        }
+
+        // One Profile Inquiry Reply waiting to be sent.
+        struct ProfileInquiryReplyPlan
+        {
+            uint8_t Group{ 0 };
+            uint8_t DeviceId{ 0 };
+            std::vector<std::array<uint8_t, 5>> Enabled{};
+            std::vector<std::array<uint8_t, 5>> Disabled{};
+        };
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::TryLocationForMessage(
+        LocalBlock const& block,
+        uint8_t const group,
+        uint8_t const deviceId,
+        ProfileLocation& location) noexcept
+    {
+        location = ProfileLocation{};
+        location.Block = block.IsImplicit ? native::DeviceIdFunctionBlock : block.Key;
+
+        if (deviceId <= ProfileDeviceIdLastChannel)
+        {
+            location.Kind = ProfileKindChannel;
+            location.Group = static_cast<uint8_t>(group & 0x0F);
+            location.Channel = deviceId;
+            return true;
+        }
+
+        if (deviceId == ProfileDeviceIdGroup)
+        {
+            location.Kind = ProfileKindGroup;
+            location.Group = static_cast<uint8_t>(group & 0x0F);
+            return true;
+        }
+
+        if (deviceId == native::DeviceIdFunctionBlock)
+        {
+            location.Kind = ProfileKindFunctionBlock;
+
+            // The implicit block of a group is known only by its group.
+            if (block.IsImplicit)
+            {
+                location.Group = static_cast<uint8_t>(group & 0x0F);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::TryLocationForAddress(
+        ci::MidiProfileAddress const& address,
+        ProfileLocation& location) noexcept
+    {
+        location = ProfileLocation{};
+
+        if (address == nullptr)
+        {
+            return false;
+        }
+
+        try
+        {
+            auto const self = winrt::get_self<MidiProfileAddress>(address);
+
+            location.Kind = static_cast<uint8_t>(self->Kind());
+            location.Block = self->FunctionBlockNumber();
+            location.Group = self->InternalGroupIndex().value_or(ProfileNoIndex);
+            location.Channel = self->InternalChannelIndex().value_or(ProfileNoIndex);
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::IsValidLocationLocked(
+        ProfileLocation const& location) const noexcept
+    {
+        // Before the blocks are known, any address the factories accept is taken as given.
+        if (m_functionBlocks.empty())
+        {
+            return true;
+        }
+
+        // Declared blocks replace the implicit ones.
+        if (location.Block == native::DeviceIdFunctionBlock)
+        {
+            return false;
+        }
+
+        for (auto const& declared : m_functionBlocks)
+        {
+            if (declared.Number != location.Block)
+            {
+                continue;
+            }
+
+            if (location.Kind == ProfileKindFunctionBlock)
+            {
+                return true;
+            }
+
+            return BlockIncludesGroup(declared.FirstGroup, declared.GroupCount, location.Group);
+        }
+
+        return false;
+    }
+
+    _Use_decl_annotations_
+    std::vector<MidiCapabilityInquiryDeviceResponder::ManagedProfile>::iterator MidiCapabilityInquiryDeviceResponder::FindManagedProfileLocked(
+        ProfileLocation const& location,
+        std::array<uint8_t, 5> const& id)
+    {
+        auto const key = location.Key();
+
+        return std::find_if(m_managedProfiles.begin(), m_managedProfiles.end(),
+            [&](ManagedProfile const& profile)
+            {
+                return profile.Location.Key() == key && profile.Id == id;
+            });
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::IsLocationInUseLocked(
+        ProfileLocation const& location) const noexcept
+    {
+        auto const key = location.Key();
+
+        for (auto const& profile : m_managedProfiles)
+        {
+            if (profile.Location.Key() == key)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::QueueProfileReportLocked(
+        ManagedProfile const& profile,
+        uint8_t const messageType)
+    {
+        // Nothing is said while the device isn't listening. An inquiry shows the state later.
+        if (!m_isEnabled)
+        {
+            return;
+        }
+
+        auto const& location = profile.Location;
+
+        // MUIDs are kept by block number, or by group for an implicit block.
+        auto const key = location.Block == native::DeviceIdFunctionBlock ? location.Group : location.Block;
+
+        ProfileReport report{};
+        report.MessageType = messageType;
+        report.Group = location.Group <= 0x0F ? location.Group : FirstGroupForKeyLocked(key);
+        report.DeviceId = ProfileDeviceIdFor(location.Kind, location.Channel);
+        report.Id = profile.Id;
+        report.ChannelCount = location.Kind == ProfileKindChannel ? profile.ChannelCount : 0;
+
+        auto const entry = m_muids.find(key);
+
+        if (entry != m_muids.end() && entry->second != nullptr)
+        {
+            report.SourceMuid = entry->second;
+        }
+        else
+        {
+            // Drawn on first use, like GetMuid.
+            report.SourceMuid = ci::MidiUniqueId::CreateRandom();
+            m_muids.insert_or_assign(key, report.SourceMuid);
+        }
+
+        m_profileReports.push_back(report);
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::DisableOtherLevelsLocked(
+        ManagedProfile const& profile)
+    {
+        auto const key = profile.Location.Key();
+
+        for (auto& other : m_managedProfiles)
+        {
+            if (other.Enabled &&
+                other.Location.Key() == key &&
+                other.Id != profile.Id &&
+                native::IsSameProfileIgnoringLevel(other.Id.data(), profile.Id.data()))
+            {
+                other.Enabled = false;
+                QueueProfileReportLocked(other, ProfileDisabledReportType);
+            }
+        }
+    }
+
+    void MidiCapabilityInquiryDeviceResponder::SendQueuedProfileReports() noexcept
+    {
+        try
+        {
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                // Whoever is already sending takes the new reports too, so they stay in order.
+                if (m_profileReportsSending)
+                {
+                    return;
+                }
+
+                m_profileReportsSending = true;
+            }
+
+            for (;;)
+            {
+                ProfileReport report{};
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (m_profileReports.empty())
+                    {
+                        m_profileReportsSending = false;
+                        return;
+                    }
+
+                    report = m_profileReports.front();
+                    m_profileReports.pop_front();
+                }
+
+                bool sent{ false };
+
+                try
+                {
+                    auto const group = midi2::MidiGroup(report.Group);
+                    auto const profileId = ProfileIdFromBytes(report.Id);
+
+                    switch (report.MessageType)
+                    {
+                    case ProfileEnabledReportType:
+                        sent = Send(MidiCapabilityInquiryMessageBuilder::BuildProfileEnabledReport(
+                            0, group, report.DeviceId, report.SourceMuid, profileId, report.ChannelCount));
+                        break;
+
+                    case ProfileDisabledReportType:
+                        sent = Send(MidiCapabilityInquiryMessageBuilder::BuildProfileDisabledReport(
+                            0, group, report.DeviceId, report.SourceMuid, profileId, report.ChannelCount));
+                        break;
+
+                    case ProfileAddedReportType:
+                        sent = Send(MidiCapabilityInquiryMessageBuilder::BuildProfileAddedReport(
+                            0, group, report.DeviceId, report.SourceMuid, profileId));
+                        break;
+
+                    case ProfileRemovedReportType:
+                        sent = Send(MidiCapabilityInquiryMessageBuilder::BuildProfileRemovedReport(
+                            0, group, report.DeviceId, report.SourceMuid, profileId));
+                        break;
+
+                    default:
+                        break;
+                    }
+                }
+                catch (...)
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                }
+
+                // The state stays as committed. The next inquiry shows the truth.
+                if (!sent)
+                {
+                    LOG_HR_MSG(E_FAIL, "A profile report could not be sent");
+                }
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+                m_profileReportsSending = false;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::HandleLegacyProfileInquiry(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group,
+        LocalBlock const& block) noexcept
+    {
+        try
+        {
+            auto const deviceId = message.DeviceId();
+
+            std::vector<std::pair<uint8_t, ProfileSet>> replies{};
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                if (deviceId == native::DeviceIdFunctionBlock)
+                {
+                    // M2-101-UM section 7.6: a whole-block inquiry is answered by every channel and
+                    // the group that have profiles, then always by the block. A legacy list has no
+                    // group of its own, so it answers on the inquiry group.
+                    for (auto const& entry : m_profiles)
+                    {
+                        if ((entry.first <= ProfileDeviceIdLastChannel || entry.first == ProfileDeviceIdGroup) &&
+                            (!entry.second.Enabled.empty() || !entry.second.Disabled.empty()))
+                        {
+                            replies.emplace_back(entry.first, entry.second);
+                        }
+                    }
+                }
+
+                auto const entry = m_profiles.find(deviceId);
+
+                replies.emplace_back(deviceId, entry != m_profiles.end() ? entry->second : ProfileSet{});
+            }
+
+            for (auto const& reply : replies)
+            {
+                auto enabled = winrt::single_threaded_vector<ci::MidiProfileId>();
+                auto disabled = winrt::single_threaded_vector<ci::MidiProfileId>();
+
+                for (auto const& profileId : reply.second.Enabled) { enabled.Append(profileId); }
+                for (auto const& profileId : reply.second.Disabled) { disabled.Append(profileId); }
+
+                Send(MidiCapabilityInquiryMessageBuilder::BuildProfileInquiryReply(
+                    0, group, reply.first, block.Muid, message.SourceMuid(), enabled, disabled));
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::HandleManagedProfileInquiry(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group,
+        LocalBlock const& block) noexcept
+    {
+        try
+        {
+            auto const groupIndex = static_cast<uint8_t>(group.Index() & 0x0F);
+
+            ProfileLocation location{};
+
+            if (!TryLocationForMessage(block, groupIndex, message.DeviceId(), location))
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusMessageMalformed);
+                return;
+            }
+
+            auto const add = [](ProfileInquiryReplyPlan& reply, ManagedProfile const& profile)
+            {
+                (profile.Enabled ? reply.Enabled : reply.Disabled).push_back(profile.Id);
+            };
+
+            std::vector<ProfileInquiryReplyPlan> replies{};
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                if (location.Kind != ProfileKindFunctionBlock)
+                {
+                    ProfileInquiryReplyPlan reply{};
+                    reply.Group = groupIndex;
+                    reply.DeviceId = message.DeviceId();
+
+                    for (auto const& profile : m_managedProfiles)
+                    {
+                        if (profile.Location.Key() == location.Key())
+                        {
+                            add(reply, profile);
+                        }
+                    }
+
+                    replies.push_back(std::move(reply));
+                }
+                else
+                {
+                    // Ordered by group, then channel.
+                    std::map<std::pair<uint8_t, uint8_t>, ProfileInquiryReplyPlan> channels{};
+                    std::map<uint8_t, ProfileInquiryReplyPlan> groups{};
+                    bool hasGroupProfiles{ false };
+
+                    ProfileInquiryReplyPlan whole{};
+                    whole.Group = groupIndex;
+                    whole.DeviceId = native::DeviceIdFunctionBlock;
+
+                    for (uint32_t member = block.FirstGroup; member < static_cast<uint32_t>(block.FirstGroup) + block.GroupCount && member < 16; member++)
+                    {
+                        auto& reply = groups[static_cast<uint8_t>(member)];
+                        reply.Group = static_cast<uint8_t>(member);
+                        reply.DeviceId = ProfileDeviceIdGroup;
+                    }
+
+                    for (auto const& profile : m_managedProfiles)
+                    {
+                        auto const& at = profile.Location;
+
+                        if (at.Block != location.Block)
+                        {
+                            continue;
+                        }
+
+                        if (at.Kind == ProfileKindFunctionBlock)
+                        {
+                            if (at.Key() == location.Key())
+                            {
+                                add(whole, profile);
+                            }
+
+                            continue;
+                        }
+
+                        if (!BlockIncludesGroup(block.FirstGroup, block.GroupCount, at.Group))
+                        {
+                            continue;
+                        }
+
+                        if (at.Kind == ProfileKindChannel)
+                        {
+                            auto& reply = channels[{ at.Group, at.Channel }];
+                            reply.Group = at.Group;
+                            reply.DeviceId = at.Channel;
+                            add(reply, profile);
+                        }
+                        else
+                        {
+                            add(groups[at.Group], profile);
+                            hasGroupProfiles = true;
+                        }
+                    }
+
+                    for (auto& entry : channels)
+                    {
+                        replies.push_back(std::move(entry.second));
+                    }
+
+                    // When the block has group profiles, every member group answers for itself.
+                    if (hasGroupProfiles)
+                    {
+                        for (auto& entry : groups)
+                        {
+                            replies.push_back(std::move(entry.second));
+                        }
+                    }
+
+                    replies.push_back(std::move(whole));
+                }
+            }
+
+            for (auto const& reply : replies)
+            {
+                auto enabled = winrt::single_threaded_vector<ci::MidiProfileId>();
+                auto disabled = winrt::single_threaded_vector<ci::MidiProfileId>();
+
+                for (auto const& id : reply.Enabled) { enabled.Append(ProfileIdFromBytes(id)); }
+                for (auto const& id : reply.Disabled) { disabled.Append(ProfileIdFromBytes(id)); }
+
+                Send(MidiCapabilityInquiryMessageBuilder::BuildProfileInquiryReply(
+                    0, midi2::MidiGroup(reply.Group), reply.DeviceId, block.Muid, message.SourceMuid(), enabled, disabled));
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::HandleManagedProfileChange(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group,
+        LocalBlock const& block) noexcept
+    {
+        try
+        {
+            auto const arrived = MidiProfileChangeRequestedEventArgs::InternalNowMilliseconds();
+            auto const groupIndex = static_cast<uint8_t>(group.Index() & 0x0F);
+
+            ProfileLocation location{};
+            std::array<uint8_t, 5> requested{};
+
+            if (!message.HasProfileFields() ||
+                !TryProfileIdBytes(message.ProfileId(), requested) ||
+                !TryLocationForMessage(block, groupIndex, message.DeviceId(), location))
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusMessageMalformed);
+                return;
+            }
+
+            bool const turnOn = message.MessageType() == ci::MidiCapabilityInquiryMessageType::SetProfileOn;
+
+            bool inUse{ false };
+            int selected{ -1 };
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                std::vector<native::ProfileCandidate> candidates{};
+
+                for (auto const& profile : m_managedProfiles)
+                {
+                    if (profile.Location.Key() == location.Key())
+                    {
+                        native::ProfileCandidate candidate{};
+                        std::copy(profile.Id.begin(), profile.Id.end(), candidate.Id);
+                        candidate.Enabled = profile.Enabled;
+                        candidates.push_back(candidate);
+                    }
+                }
+
+                inUse = !candidates.empty();
+                selected = native::SelectProfileForChange(requested.data(), turnOn, candidates.data(), candidates.size());
+            }
+
+            if (!inUse)
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusNotInUse);
+                return;
+            }
+
+            if (selected < 0)
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusProfileNotSupported);
+                return;
+            }
+
+            // The application decides off the receive thread.
+            DecideProfileChange(message, group, block, location, arrived);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MidiCapabilityInquiryDeviceResponder::DecideProfileChange(
+        ci::MidiCapabilityInquiryMessage message,
+        midi2::MidiGroup group,
+        LocalBlock block,
+        ProfileLocation location,
+        uint64_t arrived)
+    {
+        auto strongThis{ get_strong() };
+
+        bool ownsLocation{ false };
+        auto const key = location.Key();
+
+        try
+        {
+            co_await winrt::resume_background();
+
+            bool const turnOn = message.MessageType() == ci::MidiCapabilityInquiryMessageType::SetProfileOn;
+
+            // Set Profile Off carries reserved bytes, not a count.
+            uint16_t const requestedCount = turnOn ? message.ProfileChannelCount() : static_cast<uint16_t>(0);
+
+            std::array<uint8_t, 5> requested{};
+            TryProfileIdBytes(message.ProfileId(), requested);
+
+            auto const deadline = native::ProfileDecisionDeadline(arrived);
+
+            // Picks the registration the request means, among those at the location now.
+            auto const selectLocked = [&]() -> std::vector<ManagedProfile>::iterator
+            {
+                std::vector<native::ProfileCandidate> candidates{};
+                std::vector<size_t> positions{};
+
+                for (size_t position = 0; position < m_managedProfiles.size(); position++)
+                {
+                    auto const& entry = m_managedProfiles[position];
+
+                    if (entry.Location.Key() == key)
+                    {
+                        native::ProfileCandidate candidate{};
+                        std::copy(entry.Id.begin(), entry.Id.end(), candidate.Id);
+                        candidate.Enabled = entry.Enabled;
+                        candidates.push_back(candidate);
+                        positions.push_back(position);
+                    }
+                }
+
+                auto const index = native::SelectProfileForChange(requested.data(), turnOn, candidates.data(), candidates.size());
+
+                return index < 0
+                    ? m_managedProfiles.end()
+                    : m_managedProfiles.begin() + static_cast<std::ptrdiff_t>(positions[static_cast<size_t>(index)]);
+            };
+
+            ManagedProfile snapshot{};
+            bool found{ false };
+            uint64_t revision{ 0 };
+
+            {
+                std::unique_lock<std::mutex> guard(m_lock);
+
+                // One decision at a time for each address.
+                while (m_busyProfileLocations.count(key) > 0)
+                {
+                    auto const now = MidiProfileChangeRequestedEventArgs::InternalNowMilliseconds();
+
+                    if (native::ProfileDecisionExpired(now, deadline))
+                    {
+                        break;
+                    }
+
+                    m_profileLocationFreed.wait_for(guard, std::chrono::milliseconds(deadline - now));
+                }
+
+                auto const entry = selectLocked();
+
+                if (entry != m_managedProfiles.end())
+                {
+                    found = true;
+                    snapshot = *entry;
+                    revision = m_profileRevision;
+                }
+
+                if (m_busyProfileLocations.count(key) == 0)
+                {
+                    m_busyProfileLocations.insert(key);
+                    ownsLocation = true;
+                }
+                else if (found)
+                {
+                    // Out of time waiting for the decision before this one. Say how things are.
+                    QueueProfileReportLocked(*entry, entry->Enabled ? ProfileEnabledReportType : ProfileDisabledReportType);
+                }
+            }
+
+            if (!ownsLocation)
+            {
+                SendQueuedProfileReports();
+                co_return;
+            }
+
+            bool commit{ false };
+
+            if (!found)
+            {
+                // Removed while this request waited.
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusProfileNotSupported);
+            }
+            else
+            {
+                bool const isChannel = snapshot.Location.Kind == ProfileKindChannel;
+
+                bool const satisfied = turnOn
+                    ? (snapshot.Enabled && (!isChannel || requestedCount == 0 || requestedCount == snapshot.ChannelCount))
+                    : !snapshot.Enabled;
+
+                bool supported{ true };
+
+                if (turnOn && isChannel)
+                {
+                    uint16_t current{ 0 };
+                    uint16_t maximum{ 0 };
+
+                    auto const details = snapshot.Details.find(native::ProfileDetailsTargetChannelCount);
+
+                    if (details != snapshot.Details.end())
+                    {
+                        native::TryReadChannelCountDetails(details->second.data(), details->second.size(), &current, &maximum);
+                    }
+
+                    supported = native::ProfileWidthIsSupported(requestedCount, snapshot.ChannelCount, maximum);
+                }
+
+                if (!satisfied && supported)
+                {
+                    bool accepted{ false };
+                    bool allCompleted{ false };
+
+                    try
+                    {
+                        auto state = winrt::make_self<MidiDeviceProfileState>();
+                        state->InternalInitialize(snapshot.Address, ProfileIdFromBytes(snapshot.Id), snapshot.Enabled, snapshot.ChannelCount);
+
+                        auto request = winrt::make_self<MidiProfileChangeRequest>();
+                        request->InternalInitialize(*state, ProfileIdFromBytes(requested), turnOn, requestedCount, message.SourceMuid());
+
+                        auto args = winrt::make_self<MidiProfileChangeRequestedEventArgs>();
+                        args->InternalInitialize(*request);
+
+                        try
+                        {
+                            m_profileChangeRequestedEvent(*this, *args);
+                        }
+                        catch (...)
+                        {
+                            // A handler that fails has refused.
+                            LOG_CAUGHT_EXCEPTION();
+                            args->Accept(false);
+                        }
+
+                        allCompleted = args->InternalWaitForDeferrals(deadline);
+                        accepted = args->InternalFinish();
+                    }
+                    catch (...)
+                    {
+                        // Couldn't ask, so nothing changes.
+                        LOG_CAUGHT_EXCEPTION();
+                        accepted = false;
+                    }
+
+                    commit = accepted && allCompleted;
+                }
+            }
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                if (found)
+                {
+                    auto const entry = FindManagedProfileLocked(location, snapshot.Id);
+
+                    if (entry != m_managedProfiles.end())
+                    {
+                        // A local change made while the application decided wins.
+                        if (commit && m_profileRevision == revision)
+                        {
+                            if (turnOn)
+                            {
+                                DisableOtherLevelsLocked(*entry);
+
+                                entry->Enabled = true;
+
+                                if (entry->Location.Kind == ProfileKindChannel && requestedCount != 0)
+                                {
+                                    entry->ChannelCount = requestedCount;
+                                }
+                            }
+                            else
+                            {
+                                entry->Enabled = false;
+                            }
+
+                            m_profileRevision++;
+                        }
+
+                        QueueProfileReportLocked(*entry, entry->Enabled ? ProfileEnabledReportType : ProfileDisabledReportType);
+                    }
+                }
+
+                m_busyProfileLocations.erase(key);
+                ownsLocation = false;
+            }
+
+            m_profileLocationFreed.notify_all();
+
+            SendQueuedProfileReports();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+
+        if (ownsLocation)
+        {
+            try
+            {
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+                    m_busyProfileLocations.erase(key);
+                }
+
+                m_profileLocationFreed.notify_all();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::HandleManagedProfileDetails(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group,
+        LocalBlock const& block) noexcept
+    {
+        try
+        {
+            auto const groupIndex = static_cast<uint8_t>(group.Index() & 0x0F);
+
+            ProfileLocation location{};
+            std::array<uint8_t, 5> id{};
+
+            if (!message.HasProfileFields() ||
+                !message.HasProfileInquiryTarget() ||
+                !TryProfileIdBytes(message.ProfileId(), id) ||
+                !TryLocationForMessage(block, groupIndex, message.DeviceId(), location))
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusMessageMalformed);
+                return;
+            }
+
+            auto const target = message.ProfileInquiryTarget();
+
+            bool found{ false };
+            bool hasData{ false };
+            std::vector<uint8_t> data{};
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = FindManagedProfileLocked(location, id);
+
+                if (entry != m_managedProfiles.end())
+                {
+                    found = true;
+
+                    auto const details = entry->Details.find(target);
+
+                    if (details != entry->Details.end())
+                    {
+                        hasData = true;
+                        data = details->second;
+
+                        // The current count is the real allocation, and zero while disabled.
+                        if (target == native::ProfileDetailsTargetChannelCount &&
+                            data.size() == native::ProfileDetailsChannelCountByteCount)
+                        {
+                            uint16_t current{ 0 };
+                            uint16_t maximum{ 0 };
+
+                            if (native::TryReadChannelCountDetails(data.data(), data.size(), &current, &maximum))
+                            {
+                                native::WriteChannelCountDetails(entry->Enabled ? entry->ChannelCount : static_cast<uint16_t>(0), maximum, data.data());
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusProfileNotSupported);
+                return;
+            }
+
+            if (!hasData)
+            {
+                // Target data is never invented.
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusOther);
+                return;
+            }
+
+            Send(MidiCapabilityInquiryMessageBuilder::BuildProfileDetailsReply(
+                0, group, message.DeviceId(), block.Muid, message.SourceMuid(), ProfileIdFromBytes(id), target,
+                winrt::single_threaded_vector<uint8_t>(std::move(data))));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
     _Use_decl_annotations_
     bool MidiCapabilityInquiryDeviceResponder::AddProfile(
-        ci::MidiProfileAddress const& /*address*/,
-        ci::MidiProfileId const& /*profileId*/,
-        bool const /*enabled*/,
-        uint16_t const /*channelCount*/) noexcept
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId,
+        bool const enabled,
+        uint16_t const channelCount) noexcept
     {
-        return false;
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return false;
+        }
+
+        try
+        {
+            ProfileLocation location{};
+            std::array<uint8_t, 5> id{};
+
+            if (!TryLocationForAddress(address, location) || !TryProfileIdBytes(profileId, id))
+            {
+                return false;
+            }
+
+            // 0x7F asks for the highest level. A device can't have it.
+            if (id[0] == native::ProfileIdStandard && id[4] == native::ProfileLevelHighest)
+            {
+                return false;
+            }
+
+            bool const isChannel = location.Kind == ProfileKindChannel;
+
+            if (isChannel && (channelCount == 0 || channelCount > ProfileMaximumChannelCount))
+            {
+                return false;
+            }
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                for (auto const& entry : m_profiles)
+                {
+                    if (!entry.second.Enabled.empty() || !entry.second.Disabled.empty())
+                    {
+                        LOG_HR_MSG(E_ILLEGAL_METHOD_CALL, "AddProfile refused: clear the SetProfiles lists first");
+                        return false;
+                    }
+                }
+
+                if (!IsValidLocationLocked(location) ||
+                    FindManagedProfileLocked(location, id) != m_managedProfiles.end())
+                {
+                    return false;
+                }
+
+                ManagedProfile profile{};
+                profile.Location = location;
+                profile.Address = address;
+                profile.Id = id;
+                profile.Enabled = false;
+                profile.ChannelCount = isChannel ? channelCount : static_cast<uint16_t>(0);
+
+                m_profilesAreManaged = true;
+                m_profileRevision++;
+
+                QueueProfileReportLocked(profile, ProfileAddedReportType);
+
+                if (enabled)
+                {
+                    DisableOtherLevelsLocked(profile);
+
+                    profile.Enabled = true;
+                    QueueProfileReportLocked(profile, ProfileEnabledReportType);
+                }
+
+                m_managedProfiles.push_back(std::move(profile));
+            }
+
+            SendQueuedProfileReports();
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_
     bool MidiCapabilityInquiryDeviceResponder::RemoveProfile(
-        ci::MidiProfileAddress const& /*address*/,
-        ci::MidiProfileId const& /*profileId*/) noexcept
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId) noexcept
     {
-        return false;
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return false;
+        }
+
+        try
+        {
+            ProfileLocation location{};
+            std::array<uint8_t, 5> id{};
+
+            if (!TryLocationForAddress(address, location) || !TryProfileIdBytes(profileId, id))
+            {
+                return false;
+            }
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = FindManagedProfileLocked(location, id);
+
+                if (entry == m_managedProfiles.end())
+                {
+                    return false;
+                }
+
+                if (entry->Enabled)
+                {
+                    entry->Enabled = false;
+                    QueueProfileReportLocked(*entry, ProfileDisabledReportType);
+                }
+
+                QueueProfileReportLocked(*entry, ProfileRemovedReportType);
+
+                m_managedProfiles.erase(entry);
+                m_profileRevision++;
+            }
+
+            SendQueuedProfileReports();
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_
     bool MidiCapabilityInquiryDeviceResponder::SetProfileEnabled(
-        ci::MidiProfileAddress const& /*address*/,
-        ci::MidiProfileId const& /*profileId*/,
-        bool const /*enabled*/) noexcept
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId,
+        bool const enabled) noexcept
     {
-        return false;
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return false;
+        }
+
+        try
+        {
+            ProfileLocation location{};
+            std::array<uint8_t, 5> id{};
+
+            if (!TryLocationForAddress(address, location) || !TryProfileIdBytes(profileId, id))
+            {
+                return false;
+            }
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = FindManagedProfileLocked(location, id);
+
+                if (entry == m_managedProfiles.end())
+                {
+                    return false;
+                }
+
+                // Already that way, so there's nothing to report.
+                if (entry->Enabled == enabled)
+                {
+                    return true;
+                }
+
+                if (enabled)
+                {
+                    DisableOtherLevelsLocked(*entry);
+                }
+
+                entry->Enabled = enabled;
+                m_profileRevision++;
+
+                QueueProfileReportLocked(*entry, enabled ? ProfileEnabledReportType : ProfileDisabledReportType);
+            }
+
+            SendQueuedProfileReports();
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     foundation::Collections::IVectorView<ci::MidiDeviceProfileState> MidiCapabilityInquiryDeviceResponder::GetProfiles() noexcept
     {
         try
         {
-            return winrt::single_threaded_vector<ci::MidiDeviceProfileState>().GetView();
+            auto states = winrt::single_threaded_vector<ci::MidiDeviceProfileState>();
+
+            if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                return states.GetView();
+            }
+
+            std::vector<ManagedProfile> profiles{};
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+                profiles = m_managedProfiles;
+            }
+
+            for (auto const& profile : profiles)
+            {
+                auto state = winrt::make_self<MidiDeviceProfileState>();
+                state->InternalInitialize(profile.Address, ProfileIdFromBytes(profile.Id), profile.Enabled, profile.ChannelCount);
+
+                states.Append(*state);
+            }
+
+            return states.GetView();
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
-            return nullptr;
+
+            try
+            {
+                return winrt::single_threaded_vector<ci::MidiDeviceProfileState>().GetView();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return nullptr;
+            }
         }
     }
 
     _Use_decl_annotations_
     bool MidiCapabilityInquiryDeviceResponder::SetProfileDetails(
-        ci::MidiProfileAddress const& /*address*/,
-        ci::MidiProfileId const& /*profileId*/,
-        uint8_t const /*inquiryTarget*/,
-        foundation::Collections::IIterable<uint8_t> const& /*targetData*/) noexcept
+        ci::MidiProfileAddress const& address,
+        ci::MidiProfileId const& profileId,
+        uint8_t const inquiryTarget,
+        foundation::Collections::IIterable<uint8_t> const& targetData) noexcept
     {
-        return false;
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return false;
+        }
+
+        try
+        {
+            ProfileLocation location{};
+            std::array<uint8_t, 5> id{};
+
+            if (!TryLocationForAddress(address, location) || !TryProfileIdBytes(profileId, id) || targetData == nullptr)
+            {
+                return false;
+            }
+
+            std::vector<uint8_t> data{};
+
+            for (auto const value : targetData)
+            {
+                if ((value & 0x80) != 0)
+                {
+                    return false;
+                }
+
+                data.push_back(value);
+            }
+
+            uint16_t current{ 0 };
+            uint16_t maximum{ 0 };
+
+            bool const isChannelCount = inquiryTarget == native::ProfileDetailsTargetChannelCount;
+
+            if (isChannelCount)
+            {
+                // Target 0x00 is the channel count of a channel profile, and nothing else.
+                if (location.Kind != ProfileKindChannel ||
+                    !native::TryReadChannelCountDetails(data.data(), data.size(), &current, &maximum))
+                {
+                    return false;
+                }
+            }
+
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            auto const entry = FindManagedProfileLocked(location, id);
+
+            if (entry == m_managedProfiles.end())
+            {
+                return false;
+            }
+
+            if (isChannelCount && maximum < entry->ChannelCount)
+            {
+                return false;
+            }
+
+            entry->Details.insert_or_assign(inquiryTarget, std::move(data));
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_

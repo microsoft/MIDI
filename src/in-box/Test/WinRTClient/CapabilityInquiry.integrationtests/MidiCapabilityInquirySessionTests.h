@@ -98,6 +98,18 @@ public:
     TEST_METHOD(TestSessionIgnoresItsOwnEchoButNotACollision);
     TEST_METHOD(TestSessionGetsEndpointProductInstanceId);
     TEST_METHOD(TestSessionDropsTransfersLargerThanDeclared);
+    TEST_METHOD(TestVirtualDeviceLegacyProfileInquiryEndsWithBlockList);
+    TEST_METHOD(TestVirtualDeviceManagedProfileInquiryOrder);
+    TEST_METHOD(TestVirtualDeviceProfileChangeFollowsTheApplication);
+    TEST_METHOD(TestVirtualDeviceAnswersProfileDetails);
+    TEST_METHOD(TestVirtualDeviceManagedProfileRouteSequence);
+    TEST_METHOD(TestVirtualDeviceLegacyAndManagedProfilesDontMix);
+    TEST_METHOD(TestSessionManagesProfilesOnAVirtualDevice);
+    TEST_METHOD(TestSessionGetProfilesIgnoresNakForAnotherMessage);
+    TEST_METHOD(TestSessionGetAllProfilesNeedsTheBlockReply);
+    TEST_METHOD(TestSessionProfileChangeWaitsForTheReport);
+    TEST_METHOD(TestSessionGetsProfileDetails);
+    TEST_METHOD(TestSessionProfileSpecificDataRespectsSizeLimits);
 
 private:
 

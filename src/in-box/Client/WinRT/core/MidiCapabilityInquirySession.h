@@ -23,6 +23,8 @@
 
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 {
+    struct MidiProfileInquiryResponse;
+
     // A MUID that one thread can replace while others read it. Every read returns its own
     // reference, so a reader never holds an object the writer is releasing.
     class SharedMuid
@@ -225,6 +227,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             TimedOut,
         };
 
+        // Profile Configuration exchanges have no Request ID, so their replies are matched by
+        // content instead.
+        enum class ProfileExchange
+        {
+            None,
+            AllProfiles,
+            Change,
+            Details,
+        };
+
         struct PendingRequest
         {
             ci::MidiCapabilityInquiryMessageType ExpectedReply{ ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply };
@@ -256,6 +268,21 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             uint64_t Deadline{ 0 };
 
             TransactionOutcome Outcome{ TransactionOutcome::Pending };
+
+            ProfileExchange Profile{ ProfileExchange::None };
+
+            // The group a channel or group address lives on. A reply on another group is about
+            // another address.
+            std::optional<uint8_t> GroupToMatch{};
+            std::array<uint8_t, 5> ProfileIdBytes{};
+            uint8_t InquiryTarget{ 0 };
+            bool TurnOn{ false };
+
+            // The group the reply arrived on.
+            uint8_t ArrivalGroup{ 0 };
+
+            // Every Profile Inquiry Reply to a whole-block inquiry, with its arrival group.
+            std::vector<std::pair<ci::MidiCapabilityInquiryMessage, uint8_t>> Replies{};
         };
 
         void OnMessageReceived(
@@ -338,7 +365,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         // TryCompleteRequest for a session that tracks transactions in full: ACK Timeout Wait,
         // legacy Notify, NAK matching and ordered chunks.
-        bool TryCompleteTransaction(_In_ ci::MidiCapabilityInquiryMessage const& message) noexcept;
+        bool TryCompleteTransaction(
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ uint8_t const arrivalGroup) noexcept;
 
         bool WaitForTransaction(_In_ uint64_t const key) noexcept;
 
@@ -551,6 +580,48 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         foundation::IAsyncOperation<ci::MidiEndpointProductInstanceIdResponse> GetEndpointProductInstanceIdInternalAsync(
             _In_ ci::MidiUniqueId destinationMuid);
 
+        foundation::IAsyncOperation<ci::MidiAllProfilesResponse> GetAllProfilesInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid);
+
+        foundation::IAsyncOperation<ci::MidiProfileDetailsResponse> GetProfileDetailsInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid,
+            _In_ ci::MidiProfileAddress address,
+            _In_ ci::MidiProfileId profileId,
+            _In_ uint8_t inquiryTarget);
+
+        foundation::IAsyncOperation<ci::MidiProfileChangeResponse> ChangeProfileInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid,
+            _In_ ci::MidiProfileAddress address,
+            _In_ ci::MidiProfileId profileId,
+            _In_ bool turnOn,
+            _In_ uint16_t channelCount);
+
+        // A Profile Inquiry for one device ID, serialized with the responder's other profile
+        // exchanges.
+        void RunDirectProfileInquiry(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ uint8_t const deviceId,
+            _In_ MidiProfileInquiryResponse& response) noexcept;
+
+        // Waits until no other profile exchange with this responder is running, so their answers
+        // can't be confused. Returns false when the session closed first.
+        bool AcquireProfileExchange(_In_ uint32_t const muid) noexcept;
+        void ReleaseProfileExchange(_In_ uint32_t const muid) noexcept;
+
+        // Sends a profile request and waits for it to finish. Returns the finished request, or
+        // nothing when it couldn't be sent.
+        std::optional<PendingRequest> RunProfileExchange(
+            _In_ PendingRequest const& request,
+            _In_ uint64_t const keyTag,
+            _In_ foundation::Collections::IVector<midi2::MidiMessage64> const& messages) noexcept;
+
+        // The request fields and the group to send on for a profile address.
+        midi2::MidiGroup ProfileRequestGroup(_In_ ci::MidiProfileAddress const& address) noexcept;
+        static void SetProfileRequestTarget(
+            _In_ PendingRequest& request,
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId) noexcept;
+
         // Handles one packet: the group check, then reassembly, bounded by the declared size.
         void HandleIncomingPacket(_In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept;
 
@@ -610,6 +681,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         std::array<bool, 16> m_incomingOpenByGroup{};
 
         std::vector<DeclaredBlock> m_declaredBlocks{};
+
+        // Responders with a profile exchange running.
+        std::set<uint32_t> m_profileExchangesBusy{};
 
         // The function block each responder named in its Discovery Reply. A version 1 reply
         // doesn't carry one, and 7F means no block, so neither is recorded.
