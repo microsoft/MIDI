@@ -95,6 +95,8 @@ namespace winrt::midisequencer::implementation
         options.floatWidth = 800;
         options.floatHeight = 560;
         options.fillSingleFloatingTab = true;
+        options.floatingWindowNames.push_back({ { L"pane.chords", L"pane.key" },
+            std::wstring{ ::midisequencer::resources::GetString(L"KeyAndChordsWindowTitle") } });
         options.commands = &m_commandRegistry;
         options.defaultLayout = [fallback]() { return fallback; };
         options.attachHostAppearance = [weak = get_weak()](auto const& target)

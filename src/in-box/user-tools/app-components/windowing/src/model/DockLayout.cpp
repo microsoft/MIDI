@@ -686,6 +686,30 @@ namespace docking
         return out;
     }
 
+    _Use_decl_annotations_
+    std::wstring Layout::PaneSetNameFor(WindowId window, std::vector<PaneSetName> const& names) const
+    {
+        auto w = Window(window);
+
+        if (!w || w->isMain || !w->name.empty() || names.empty())
+        {
+            return {};
+        }
+
+        auto const list = Panes(window);
+        std::set<PaneId> const panes(list.begin(), list.end());
+
+        for (auto const& named : names)
+        {
+            if (!named.panes.empty() && named.panes == panes)
+            {
+                return named.name;
+            }
+        }
+
+        return {};
+    }
+
     std::vector<PaneId> Layout::AllPanes() const
     {
         std::vector<PaneId> out;

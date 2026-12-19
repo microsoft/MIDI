@@ -6107,6 +6107,10 @@
     <value>Key</value>
     <comment>The title of the Key window, a tab beside the Chords window. It edits the key changes on the Key and chords row.</comment>
   </data>
+  <data name="KeyAndChordsWindowTitle" xml:space="preserve">
+    <value>Key and Chords</value>
+    <comment>The title of a floating window that holds the Key and Chords windows as tabs, and nothing else.</comment>
+  </data>
   <data name="KeyNoRowText" xml:space="preserve">
     <value>This window edits the key changes on the Key and chords row. Show the row to start.</value>
   </data>

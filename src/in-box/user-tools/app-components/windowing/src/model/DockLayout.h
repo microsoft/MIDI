@@ -165,6 +165,14 @@ namespace docking
         std::optional<ClosedFloatingWindow> floating;
     };
 
+    // A name for a floating window that holds exactly `panes`, docked or collapsed, and no other
+    // pane (DockOptions::floatingWindowNames).
+    struct PaneSetName
+    {
+        std::set<PaneId> panes;
+        std::wstring name;
+    };
+
     class Layout
     {
     public:
@@ -248,6 +256,10 @@ namespace docking
         std::vector<Node const*> Groups(_In_ WindowId window) const;
         std::vector<PaneId> Panes(_In_ WindowId window) const;
         std::vector<PaneId> AllPanes() const;
+
+        // The name of the first entry in `names` whose panes are exactly the panes in `window`, docked
+        // or collapsed. Empty for the main window, a window someone named, or no match.
+        std::wstring PaneSetNameFor(_In_ WindowId window, _In_ std::vector<PaneSetName> const& names) const;
 
         bool IsCollapsed(_In_ NodeId group) const;
         CollapsedGroup const* Collapsed(_In_ NodeId group, _Out_opt_ WindowId* window = nullptr) const;

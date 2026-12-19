@@ -888,6 +888,32 @@ public:
         VERIFY_IS_FALSE(layout.Window(first)->pinned);
     }
 
+    TEST_METHOD(AWindowHoldingExactlyANamedSetOfPanesTakesItsName)
+    {
+        auto layout = Sample();
+        std::vector<PaneSetName> const names{ { { L"browser", L"outline" }, L"Library" }, { { L"browser" }, L"Browser only" } };
+        auto const window = layout.Float(L"browser", At(100, 100));
+        VERIFY_IS_TRUE(layout.PaneSetNameFor(window, names) == L"Browser only");
+
+        // As tabs together, side by side, and with one collapsed to an edge.
+        VERIFY_IS_TRUE(layout.Dock(L"outline", GroupOf(layout, L"browser"), Side::Center));
+        VERIFY_IS_TRUE(layout.PaneSetNameFor(window, names) == L"Library");
+        VERIFY_IS_TRUE(layout.Dock(L"outline", GroupOf(layout, L"browser"), Side::Right));
+        VERIFY_IS_TRUE(layout.PaneSetNameFor(window, names) == L"Library");
+        VERIFY_IS_TRUE(layout.Collapse(GroupOf(layout, L"outline"), Side::Right));
+        VERIFY_IS_TRUE(layout.PaneSetNameFor(window, names) == L"Library");
+
+        // Another pane in the window, a name someone gave it, and the main window all go without.
+        VERIFY_IS_TRUE(layout.Dock(L"markers", GroupOf(layout, L"browser"), Side::Center));
+        VERIFY_IS_TRUE(layout.PaneSetNameFor(window, names).empty());
+        VERIFY_IS_TRUE(layout.Close(L"markers"));
+        VERIFY_IS_TRUE(layout.PaneSetNameFor(window, names) == L"Library");
+        VERIFY_IS_TRUE(layout.SetName(window, L"Mine"));
+        VERIFY_IS_TRUE(layout.PaneSetNameFor(window, names).empty());
+        VERIFY_IS_TRUE(layout.PaneSetNameFor(MainId(layout), { { { L"tracks", L"editor", L"assets" }, L"Main" } }).empty());
+        VerifyTidy(layout);
+    }
+
     TEST_METHOD(ResettingWindowPlacesMovesWhereClosedPanesOpenAgain)
     {
         auto layout = Sample();
