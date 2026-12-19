@@ -12,6 +12,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 #include "MainWindowChordsParts.h"
+#include "ChordPictures.h"
 
 #include "HarmonyFollow.h"
 #include "StringResources.h"
@@ -24,6 +25,11 @@ namespace winrt::midisequencer::implementation
 
     namespace
     {
+        // The nearby keys' pads: two across, each with a staff about 98 by 60.
+        constexpr double NearbyPadWidth = 150.0;
+        constexpr double NearbyPadGap = 8.0;
+        constexpr double NearbyStaffHeight = 60.0;
+
         constexpr wchar_t const* ScaleKeys[]{
             L"ScaleMajor", L"ScaleMinor", L"ScaleDorian", L"ScalePhrygian", L"ScaleLydian", L"ScaleMixolydian",
             L"ScaleHarmonicMinor", L"ScaleMajorPentatonic", L"ScaleMinorPentatonic", L"ScaleBlues", L"ScaleChromatic",
@@ -68,7 +74,8 @@ namespace winrt::midisequencer::implementation
         // ---- the wheel, and the keys a song usually moves to ----
         {
             controls::Grid row{};
-            row.ColumnSpacing(14);
+            row.ColumnSpacing(16);
+            AddColumn(row, 0);
             AddColumn(row, 0);
             AddColumn(row, -1);
 
@@ -104,33 +111,136 @@ namespace winrt::midisequencer::implementation
                 remember(L"ChordsKeyWheel", wheel);
             }
 
-            Place(row, pane->KeyWheel->Root(), 0, 0);
+            // The wheel grows with the window (FitChordsWheel), starting at the size it had last.
+            auto const wheelSize = pane->WheelRoom > 0 ? pane->WheelRoom : ChordsWheelSmallest;
+            controls::Viewbox wheelHost{};
+            wheelHost.Stretch(media::Stretch::Uniform);
+            wheelHost.Width(wheelSize);
+            wheelHost.Height(wheelSize);
+            wheelHost.VerticalAlignment(xaml::VerticalAlignment::Top);
+            wheelHost.Child(pane->KeyWheel->Root());
+            wheelHost.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(); })](auto&&, auto&&) { handler(); });
+            pane->WheelHost = wheelHost;
+            Place(row, wheelHost, 0, 0);
 
+            // The keys a song usually moves to, as pads, each with its key signature on a staff, so
+            // how many sharps or flats change shows at a glance.
             controls::StackPanel nearby{};
             nearby.Spacing(6);
+            nearby.VerticalAlignment(xaml::VerticalAlignment::Center);
             nearby.Children().Append(SectionHead(palette, res::GetString(L"ChordsNearbyKeys")));
 
+            controls::Grid pads{};
+            pads.ColumnSpacing(NearbyPadGap);
+            pads.RowSpacing(NearbyPadGap);
+            pads.TabFocusNavigation(input::KeyboardNavigationMode::Once);
+            pads.XYFocusKeyboardNavigation(input::XYFocusKeyboardNavigationMode::Enabled);
+            automation::AutomationProperties::SetName(pads, res::GetString(L"ChordsNearbyKeys"));
+            AddColumn(pads, NearbyPadWidth);
+            AddColumn(pads, NearbyPadWidth);
+            AddRow(pads, 0);
+            AddRow(pads, 0);
+
+            auto const theory = seq::AppSettings::Current().ChordTheoryTerms();
             auto const keys = seq::NearbyKeysOf(key);
-            std::pair<wchar_t const*, seq::KeyChange> const choices[]{
-                { L"ChordsRelativeKeyFormat", keys.Relative },
-                { L"ChordsParallelKeyFormat", keys.Parallel },
-                { L"ChordsFifthUpKeyFormat", keys.FifthUp },
-                { L"ChordsFifthDownKeyFormat", keys.FifthDown },
+            auto const major = [](seq::KeyChange const& nearbyKey) { return nearbyKey.Scale == seq::ScaleKind::Major; };
+
+            // In plain words the relative key is "the same notes" only when it is: a mode's
+            // relative major or minor has a note or two of its own.
+            auto const sameNotes = midiapp::ScalePitchClasses(seq::MusicKeyOf(key)) == midiapp::ScalePitchClasses(seq::MusicKeyOf(keys.Relative));
+
+            struct NearbyPad
+            {
+                wchar_t const* Relation{};
+                wchar_t const* Help{};
+                seq::KeyChange Key{};
             };
 
-            for (auto const& [format, nearbyKey] : choices)
+            NearbyPad const choices[]{
+                { theory ? (major(keys.Relative) ? L"ChordsNearbyRelativeMajor" : L"ChordsNearbyRelativeMinor") :
+                    (sameNotes ? L"ChordsNearbySameNotes" : L"ChordsNearbyRelated"), L"ChordsNearbyRelativeHelp", keys.Relative },
+                { theory ? (major(keys.Parallel) ? L"ChordsNearbyParallelMajor" : L"ChordsNearbyParallelMinor") : L"ChordsNearbySameHome",
+                    L"ChordsNearbyParallelHelp", keys.Parallel },
+                { theory ? L"ChordsNearbyFifthUp" : L"ChordsNearbyBrighter", L"ChordsNearbyFifthUpHelp", keys.FifthUp },
+                { theory ? L"ChordsNearbyFifthDown" : L"ChordsNearbyDarker", L"ChordsNearbyFifthDownHelp", keys.FifthDown },
+            };
+
+            std::wstring const keyName{ KeyDisplayName(key) };
+
+            for (size_t i = 0; i < std::size(choices); ++i)
             {
-                auto const text = res::FormatString(format, std::wstring{ KeyDisplayName(nearbyKey) });
-                controls::Button button{};
-                button.Style(smallButton);
-                button.Content(winrt::box_value(text));
-                automation::AutomationProperties::SetName(button, text);
-                remember(std::format(L"ChordsNearby{}", format), button);
-                button.Click([handler = useKey(nearbyKey.Root, nearbyKey.Scale)](auto&&, auto&&) { handler(); });
-                nearby.Children().Append(button);
+                auto const& choice = choices[i];
+                auto const relation = res::GetString(choice.Relation);
+                auto const nearbyName = KeyDisplayName(choice.Key);
+                auto const nearbyKey = seq::MusicKeyOf(choice.Key);
+                auto const signature = KeySignatureWords(nearbyKey);
+
+                // Like the chord pads: the face fills the button, so the button's own pointer-over
+                // look still shows around it.
+                controls::Button pad{};
+                pad.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+                pad.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
+                pad.Padding(xaml::Thickness{ 8, 6, 8, 8 });
+                pad.CornerRadius(xaml::CornerRadiusHelper::FromUniformRadius(6));
+
+                controls::StackPanel face{};
+                face.Spacing(2);
+
+                auto const centered = [](controls::TextBlock const& text)
+                {
+                    text.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                    text.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+                    return text;
+                };
+
+                controls::TextBlock relationText{};
+                relationText.Text(relation);
+                relationText.FontSize(11);
+                relationText.Foreground(media::SolidColorBrush{ palette.Text3 });
+                face.Children().Append(centered(relationText));
+
+                controls::Viewbox staff{};
+                staff.Height(NearbyStaffHeight);
+                staff.Margin(xaml::Thickness{ 0, 2, 0, 2 });
+                staff.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                staff.Child(midiapp::MakeKeySignatureStaff(midiapp::KeySignatureAccidentals(nearbyKey).value_or(0), signature, colors.Brush));
+                face.Children().Append(staff);
+
+                controls::TextBlock nameText{};
+                nameText.Text(nearbyName);
+                nameText.FontSize(15);
+                nameText.FontWeight(winrt::Windows::UI::Text::FontWeight{ 600 });
+                face.Children().Append(centered(nameText));
+
+                controls::TextBlock signatureText{};
+                signatureText.Text(signature);
+                signatureText.FontSize(11);
+                signatureText.Foreground(media::SolidColorBrush{ palette.Text3 });
+                face.Children().Append(centered(signatureText));
+                pad.Content(face);
+
+                auto const help = res::FormatString(choice.Help, std::wstring{ nearbyName }, keyName);
+                automation::AutomationProperties::SetName(pad, res::FormatString(L"ChordsNearbyPadNameFormat",
+                    std::wstring{ relation }, std::wstring{ nearbyName }, std::wstring{ signature }));
+                automation::AutomationProperties::SetHelpText(pad, help);
+                automation::AutomationProperties::SetPositionInSet(pad, static_cast<int32_t>(i) + 1);
+                automation::AutomationProperties::SetSizeOfSet(pad, static_cast<int32_t>(std::size(choices)));
+                controls::ToolTipService::SetToolTip(pad, winrt::box_value(help));
+                remember(std::format(L"ChordsNearbyPad{}", i + 1), pad);
+                pad.Click([handler = useKey(choice.Key.Root, choice.Key.Scale)](auto&&, auto&&) { handler(); });
+
+                controls::Grid::SetRow(pad, static_cast<int32_t>(i / 2));
+                controls::Grid::SetColumn(pad, static_cast<int32_t>(i % 2));
+                pads.Children().Append(pad);
             }
 
-            nearby.Children().Append(Hint(palette, res::GetString(L"ChordsNearbyKeysHint")));
+            nearby.Children().Append(pads);
+
+            auto hint = Hint(palette, res::GetString(L"ChordsNearbyKeysHint"));
+            hint.MaxWidth(NearbyPadWidth * 2 + NearbyPadGap);
+            nearby.Children().Append(hint);
+
+            pane->WheelSide = nearby;
             Place(row, nearby, 0, 1);
             view.Children().Append(Box(palette, row));
         }

@@ -48,6 +48,9 @@ namespace winrt::midisequencer::implementation
 
     inline constexpr wchar_t ChordsPaneId[] = L"pane.chords";
 
+    // The wheel never gets smaller than this, however small the window is.
+    inline constexpr double ChordsWheelSmallest = 250.0;
+
     struct ChordsPad
     {
         controls::Button Button{ nullptr };
@@ -119,6 +122,12 @@ namespace winrt::midisequencer::implementation
         // The controls a view can give focus back to after it's built again, by automation id.
         std::vector<std::pair<std::wstring, winrt::weak_ref<controls::Control>>> Focusable{};
         std::shared_ptr<midiapp::ChordWheel> KeyWheel{};
+
+        // The wheel's frame, which scales the wheel to the room the window has, and what sits
+        // beside it (FitChordsWheel).
+        controls::Viewbox WheelHost{ nullptr };
+        xaml::FrameworkElement WheelSide{ nullptr };
+        double WheelRoom{ 0 };
         controls::StackPanel FoundKeys{ nullptr };
 
         // What Find key found, and for which key change, so it's still there after a pick.

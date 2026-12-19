@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 
 namespace midiapp
 {
@@ -30,6 +31,26 @@ namespace midiapp
         constexpr double WhiteWidth = 12.0;
         constexpr double KeyHeight = 44.0;
 
+        // The staff, in staff spaces (the gap between two lines). There's room above the top line
+        // for the highest sharp, and below the bottom line for the clef's tail.
+        constexpr double StaffSpace = 7.0;
+        constexpr double StaffTop = StaffSpace * 2.1;
+        constexpr double StaffBottom = StaffTop + StaffSpace * 4.0;
+        constexpr double StaffHeight = StaffBottom + StaffSpace * 1.8;
+        constexpr double ClefLeft = StaffSpace * 0.6;
+        constexpr double SignatureLeft = StaffSpace * 4.6;
+        constexpr double AccidentalStep = StaffSpace * 1.1;
+        constexpr double StaffWidth = SignatureLeft + AccidentalStep * 7.0 + StaffSpace * 0.6;
+
+        // Segoe UI Symbol draws its G clef (U+1D11E) with the baseline on the staff's bottom line,
+        // a staff space of 0.148 em, and the ink starting 0.044 em right of where the glyph starts.
+        constexpr double ClefFontSize = StaffSpace / 0.148;
+        constexpr double ClefInkLeft = 0.044;
+
+        // Where each sharp and flat goes, in half spaces up from the bottom line (E4): sharps on
+        // F, C, G, D, A, E, B and flats on B, E, A, D, G, C, F, as a treble staff writes them.
+        constexpr std::array<int32_t, 7> SharpSteps{ 8, 5, 9, 6, 3, 7, 4 };
+        constexpr std::array<int32_t, 7> FlatSteps{ 4, 7, 3, 6, 2, 5, 1 };
         shapes::Line MakeLine(_In_ double x1, _In_ double y1, _In_ double x2, _In_ double y2, _In_ double thickness, _In_ media::Brush const& brush)
         {
             shapes::Line line{};
@@ -64,6 +85,59 @@ namespace midiapp
         {
             static constexpr std::array<int32_t, 12> Index{ 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6 };
             return Index[pitchClass % 12];
+        }
+
+        winrt::Windows::Foundation::Point StaffPoint(_In_ double x, _In_ double y) noexcept
+        {
+            return { static_cast<float>(x), static_cast<float>(y) };
+        }
+
+        // A sharp centered on (x, y): two upright strokes, and two thick bars that rise to the right.
+        void AddSharp(_In_ controls::Canvas const& drawing, _In_ double x, _In_ double y, _In_ media::Brush const& ink)
+        {
+            constexpr double s = StaffSpace;
+            drawing.Children().Append(MakeLine(x - 0.24 * s, y - 1.15 * s, x - 0.24 * s, y + 1.4 * s, 0.16 * s, ink));
+            drawing.Children().Append(MakeLine(x + 0.24 * s, y - 1.4 * s, x + 0.24 * s, y + 1.15 * s, 0.16 * s, ink));
+            drawing.Children().Append(MakeLine(x - 0.5 * s, y - 0.32 * s, x + 0.5 * s, y - 0.62 * s, 0.34 * s, ink));
+            drawing.Children().Append(MakeLine(x - 0.5 * s, y + 0.62 * s, x + 0.5 * s, y + 0.32 * s, 0.34 * s, ink));
+        }
+
+        // A flat whose bowl sits on y: a tall stem, and a bowl that's thin at the stem and thick on
+        // the right.
+        void AddFlat(_In_ controls::Canvas const& drawing, _In_ double x, _In_ double y, _In_ media::Brush const& ink)
+        {
+            constexpr double s = StaffSpace;
+            auto const stem = x - 0.36 * s;
+            drawing.Children().Append(MakeLine(stem, y - 1.75 * s, stem, y + 0.6 * s, 0.15 * s, ink));
+
+            media::BezierSegment outside{};
+            outside.Point1(StaffPoint(stem + 1.15 * s, y + 0.05 * s));
+            outside.Point2(StaffPoint(stem + 1.05 * s, y - 0.9 * s));
+            outside.Point3(StaffPoint(stem, y - 0.32 * s));
+
+            media::LineSegment back{};
+            back.Point(StaffPoint(stem, y - 0.08 * s));
+
+            media::BezierSegment inside{};
+            inside.Point1(StaffPoint(stem + 0.5 * s, y - 0.45 * s));
+            inside.Point2(StaffPoint(stem + 0.62 * s, y + 0.02 * s));
+            inside.Point3(StaffPoint(stem, y + 0.42 * s));
+
+            media::PathFigure figure{};
+            figure.StartPoint(StaffPoint(stem, y + 0.6 * s));
+            figure.IsClosed(true);
+            figure.IsFilled(true);
+            figure.Segments().Append(outside);
+            figure.Segments().Append(back);
+            figure.Segments().Append(inside);
+
+            media::PathGeometry geometry{};
+            geometry.Figures().Append(figure);
+
+            shapes::Path bowl{};
+            bowl.Data(geometry);
+            bowl.Fill(ink);
+            drawing.Children().Append(bowl);
         }
     }
 
@@ -216,6 +290,64 @@ namespace midiapp
                 key.RadiusX(1.5);
                 key.RadiusY(1.5);
                 drawing.Children().Append(key);
+            }
+        }
+
+        return drawing;
+    }
+
+    _Use_decl_annotations_
+    xaml::FrameworkElement MakeKeySignatureStaff(int32_t accidentals, winrt::hstring const& name, BrushByKey const& brush)
+    {
+        controls::Canvas drawing{};
+        drawing.Width(StaffWidth);
+        drawing.Height(StaffHeight);
+        automation::AutomationProperties::SetName(drawing, name);
+
+        auto const ink = brush(L"TextFillColorPrimaryBrush");
+        auto const lines = brush(L"TextFillColorSecondaryBrush");
+
+        for (int32_t line = 0; line < 5; ++line)
+        {
+            auto const y = StaffTop + StaffSpace * line;
+            drawing.Children().Append(MakeLine(0, y, StaffWidth, y, 1.0, lines));
+        }
+
+        // The clef's baseline goes on the bottom line. Trimming the text to its baseline and
+        // standing it on the bottom of a tall frame puts it there whatever the font's line height.
+        controls::TextBlock clef{};
+        clef.Text(L"\U0001D11E");
+        clef.FontFamily(media::FontFamily{ L"Segoe UI Symbol" });
+        clef.FontSize(ClefFontSize);
+        clef.IsTextScaleFactorEnabled(false);
+        clef.TextLineBounds(xaml::TextLineBounds::TrimToBaseline);
+        clef.VerticalAlignment(xaml::VerticalAlignment::Bottom);
+        clef.Foreground(ink);
+
+        constexpr double frameHeight = 200.0;
+        controls::Grid frame{};
+        frame.Height(frameHeight);
+        frame.IsHitTestVisible(false);
+        frame.Children().Append(clef);
+        controls::Canvas::SetLeft(frame, ClefLeft - ClefFontSize * ClefInkLeft);
+        controls::Canvas::SetTop(frame, StaffBottom - frameHeight);
+        drawing.Children().Append(frame);
+
+        auto const count = static_cast<size_t>(std::min(std::abs(accidentals), 7));
+
+        for (size_t i = 0; i < count; ++i)
+        {
+            auto const x = SignatureLeft + AccidentalStep * static_cast<double>(i) + StaffSpace * 0.5;
+            auto const steps = accidentals > 0 ? SharpSteps[i] : FlatSteps[i];
+            auto const y = StaffBottom - StaffSpace * 0.5 * steps;
+
+            if (accidentals > 0)
+            {
+                AddSharp(drawing, x, y, ink);
+            }
+            else
+            {
+                AddFlat(drawing, x, y, ink);
             }
         }
 

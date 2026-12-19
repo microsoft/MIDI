@@ -9,8 +9,9 @@
 
 // Small pictures of a chord: a chord box, the way a chord chart draws a shape on the neck (low
 // string on the left, the nut at the top, an x over a string that isn't played and an o over an
-// open one), and a short keyboard with the chord's keys lit. Windows MIDI Multitool and Windows
-// MIDI Sequencer both draw chords with these, so a chord looks the same in both.
+// open one), and a short keyboard with the chord's keys lit. And of a key: a treble staff with
+// its key signature. Windows MIDI Multitool and Windows MIDI Sequencer both draw chords and keys
+// with these, so they look the same in both.
 
 #include <functional>
 #include <string>
@@ -35,6 +36,15 @@ namespace midiapp
     // one in the bass color. About 168 by 44.
     winrt::Microsoft::UI::Xaml::FrameworkElement MakeMiniKeyboard(
         _In_ std::vector<uint8_t> const& notes,
+        _In_ winrt::hstring const& name,
+        _In_ BrushByKey const& brush);
+
+    // A treble staff with a key signature: sharps when accidentals is above 0 and flats when it's
+    // below, up to 7 either way, in the order and on the lines and spaces music uses. Every key
+    // gets the same size, about 90 by 55, so a row of them lines up. name is read by screen
+    // readers. The clef is Segoe UI Symbol's, which every Windows has.
+    winrt::Microsoft::UI::Xaml::FrameworkElement MakeKeySignatureStaff(
+        _In_ int32_t accidentals,
         _In_ winrt::hstring const& name,
         _In_ BrushByKey const& brush);
 

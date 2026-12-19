@@ -1251,6 +1251,8 @@ namespace winrt::midisequencer::implementation
         void UpdateChordsPads();
         void UpdateChordsOverlay(_In_ seq::ChordsTarget const& target);
         void ShowChordsView();
+        void FitChordsWheel() noexcept;
+        static winrt::hstring KeySignatureWords(_In_ midiapp::MusicKey const& key);
         xaml::FrameworkElement BuildChordsBuilder();
         xaml::FrameworkElement BuildChordsKeyView();
         void FindKeysForChordsPane() noexcept;

@@ -6430,17 +6430,53 @@
   <data name="ChordsNearbyKeys" xml:space="preserve">
     <value>Nearby keys</value>
   </data>
-  <data name="ChordsRelativeKeyFormat" xml:space="preserve">
-    <value>Relative: {0}</value>
+  <data name="ChordsNearbyRelativeMajor" xml:space="preserve">
+    <value>Relative major</value>
   </data>
-  <data name="ChordsParallelKeyFormat" xml:space="preserve">
-    <value>Parallel: {0}</value>
+  <data name="ChordsNearbyRelativeMinor" xml:space="preserve">
+    <value>Relative minor</value>
   </data>
-  <data name="ChordsFifthUpKeyFormat" xml:space="preserve">
-    <value>Up a fifth: {0}</value>
+  <data name="ChordsNearbyParallelMajor" xml:space="preserve">
+    <value>Parallel major</value>
   </data>
-  <data name="ChordsFifthDownKeyFormat" xml:space="preserve">
-    <value>Down a fifth: {0}</value>
+  <data name="ChordsNearbyParallelMinor" xml:space="preserve">
+    <value>Parallel minor</value>
+  </data>
+  <data name="ChordsNearbyFifthUp" xml:space="preserve">
+    <value>Up a fifth</value>
+  </data>
+  <data name="ChordsNearbyFifthDown" xml:space="preserve">
+    <value>Down a fifth</value>
+  </data>
+  <data name="ChordsNearbySameNotes" xml:space="preserve">
+    <value>Same notes, new home</value>
+  </data>
+  <data name="ChordsNearbyRelated" xml:space="preserve">
+    <value>A related key</value>
+  </data>
+  <data name="ChordsNearbySameHome" xml:space="preserve">
+    <value>Same home, new mood</value>
+  </data>
+  <data name="ChordsNearbyBrighter" xml:space="preserve">
+    <value>A little brighter</value>
+  </data>
+  <data name="ChordsNearbyDarker" xml:space="preserve">
+    <value>A little darker</value>
+  </data>
+  <data name="ChordsNearbyRelativeHelp" xml:space="preserve">
+    <value>{0} and {1} are relative keys. A major key and its relative minor use the same notes, each with a different home note.</value>
+  </data>
+  <data name="ChordsNearbyParallelHelp" xml:space="preserve">
+    <value>{0} and {1} are parallel keys: the same home note, with a different mood.</value>
+  </data>
+  <data name="ChordsNearbyFifthUpHelp" xml:space="preserve">
+    <value>{0} is a fifth above {1}. Only one note changes, and it sounds a little brighter.</value>
+  </data>
+  <data name="ChordsNearbyFifthDownHelp" xml:space="preserve">
+    <value>{0} is a fifth below {1}. Only one note changes, and it sounds a little darker.</value>
+  </data>
+  <data name="ChordsNearbyPadNameFormat" xml:space="preserve">
+    <value>{0}: {1}, {2}</value>
   </data>
   <data name="ChordsNearbyKeysHint" xml:space="preserve">
     <value>Songs often change to one of these keys.</value>

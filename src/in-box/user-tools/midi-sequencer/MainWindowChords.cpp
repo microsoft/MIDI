@@ -318,6 +318,8 @@ namespace winrt::midisequencer::implementation
         pane->Root.Children().Clear();
         pane->Focusable.clear();
         pane->KeyWheel.reset();
+        pane->WheelHost = nullptr;
+        pane->WheelSide = nullptr;
 
         controls::StackPanel content{};
         content.Padding(xaml::Thickness{ 12, 10, 12, 12 });
@@ -391,6 +393,10 @@ namespace winrt::midisequencer::implementation
         pane->Body.IsTabStop(false);
         pane->Body.Content(content);
         pane->Root.Children().Append(pane->Body);
+
+        // The wheel grows and shrinks with the window, and with what's above it.
+        pane->Body.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(); })](auto&&, auto&&) { handler(); });
+        pane->Top.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(); })](auto&&, auto&&) { handler(); });
 
         // Several things selected, or no row: a message over everything, and nothing under it can
         // be picked, typed or played. The pane's title bar still works.
@@ -547,6 +553,9 @@ namespace winrt::midisequencer::implementation
         pane->Count.FontSize(11);
         pane->Count.Foreground(media::SolidColorBrush{ palette.Text3 });
         pane->Count.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+        pane->Count.TextAlignment(xaml::TextAlignment::Center);
+        pane->Count.TextWrapping(xaml::TextWrapping::Wrap);
+        pane->Count.MaxWidth(64);
         step.Children().Append(pane->Count);
         Place(card, step, 0, 0);
 
@@ -1434,18 +1443,8 @@ namespace winrt::midisequencer::implementation
             SetText(pane->KeyPositionText, res::FormatString(L"ChordsSpanFormat", res::FormatString(L"ChordsBarFormat", span.Bar),
                 span.UntilBar ? res::FormatString(L"ChordsKeyUntilFormat", *span.UntilBar) : res::GetString(L"ChordsKeyToEnd")));
 
-            winrt::hstring signature = none;
+            SetText(pane->SignatureText, KeySignatureWords(seq::MusicKeyOf(change)));
 
-            if (auto const accidentals = midiapp::KeySignatureAccidentals(seq::MusicKeyOf(change)))
-            {
-                auto const count = *accidentals;
-                signature = count == 0 ? res::GetString(L"FifthsNoAccidentals") :
-                    count == 1 ? res::GetString(L"FifthsOneSharp") :
-                    count > 1 ? res::FormatString(L"FifthsSharps", count) :
-                    count == -1 ? res::GetString(L"FifthsOneFlat") : res::FormatString(L"FifthsFlats", -count);
-            }
-
-            SetText(pane->SignatureText, signature);
             automation::AutomationProperties::SetName(pane->More, res::GetString(L"ChordsMore"));
             return;
         }
@@ -1600,6 +1599,68 @@ namespace winrt::midisequencer::implementation
         }
     }
 
+    _Use_decl_annotations_
+    winrt::hstring MainWindow::KeySignatureWords(midiapp::MusicKey const& key)
+    {
+        auto const accidentals = midiapp::KeySignatureAccidentals(key);
+
+        if (!accidentals)
+        {
+            return res::GetString(L"ChordsNone");
+        }
+
+        auto const count = *accidentals;
+        return count == 0 ? res::GetString(L"FifthsNoAccidentals") :
+            count == 1 ? res::GetString(L"FifthsOneSharp") :
+            count > 1 ? res::FormatString(L"FifthsSharps", count) :
+            count == -1 ? res::GetString(L"FifthsOneFlat") : res::FormatString(L"FifthsFlats", -count);
+    }
+
+    // The wheel takes the width the window leaves beside it, and the height the window leaves
+    // after everything else in the view, so the window doesn't scroll until the wheel is as small
+    // as it gets. Neither the rest of the view nor the wheel's neighbor depends on the wheel's
+    // size, so this settles on the first pass.
+    void MainWindow::FitChordsWheel() noexcept
+    {
+        try
+        {
+            auto const pane = m_chords;
+
+            if (!pane || !pane->WheelHost || !pane->Body || pane->Body.ActualHeight() <= 0)
+            {
+                return;
+            }
+
+            auto const content = pane->Body.Content().try_as<xaml::FrameworkElement>();
+
+            if (!content)
+            {
+                return;
+            }
+
+            // The row's padding on the left is the same on the right.
+            auto const row = pane->WheelHost.Parent().try_as<controls::Grid>();
+            auto const where = pane->WheelHost.TransformToVisual(content).TransformPoint(foundation::Point{ 0, 0 });
+            auto const left = row ? row.TransformToVisual(content).TransformPoint(foundation::Point{ 0, 0 }).X : where.X;
+            auto const beside = (pane->WheelSide ? pane->WheelSide.ActualWidth() : 0.0) + (row ? row.ColumnSpacing() : 0.0);
+            auto const wide = pane->Body.ActualWidth() - left * 2 - beside;
+
+            // The content's desired height is its full height, even when it's shorter than the
+            // window; its actual height would be stretched to fill the window.
+            auto const rest = content.DesiredSize().Height - (row ? row.ActualHeight() : pane->WheelHost.ActualHeight());
+            auto const tall = pane->Body.ActualHeight() - rest - 1;
+            auto const room = std::max(ChordsWheelSmallest, std::floor(std::min(wide, tall)));
+
+            if (std::abs(room - pane->WheelRoom) >= 1 || std::abs(pane->WheelHost.Width() - room) >= 1)
+            {
+                pane->WheelRoom = room;
+                pane->WheelHost.Width(room);
+                pane->WheelHost.Height(room);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to size the wheel in the Chords window.")
+    }
+
     void MainWindow::ShowChordsView()
     {
         auto const pane = m_chords;
@@ -1627,6 +1688,8 @@ namespace winrt::midisequencer::implementation
 
         pane->Focusable.clear();
         pane->KeyWheel.reset();
+        pane->WheelHost = nullptr;
+        pane->WheelSide = nullptr;
         pane->Legend.Children().Clear();
 
         xaml::FrameworkElement view{ nullptr };
