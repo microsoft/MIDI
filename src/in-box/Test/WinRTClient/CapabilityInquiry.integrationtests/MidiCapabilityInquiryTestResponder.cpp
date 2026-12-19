@@ -132,6 +132,21 @@ void MidiCapabilityInquiryTestResponder::SendPropertyChunk(
     uint8_t deviceId,
     uint8_t messageVersion)
 {
+    SendRawSystemExclusive(PropertyChunkPayload(
+        messageType, destination, requestId, headerJson, chunkCount, thisChunk, data, deviceId, messageVersion));
+}
+
+std::vector<uint8_t> MidiCapabilityInquiryTestResponder::PropertyChunkPayload(
+    uint8_t messageType,
+    MidiUniqueId const& destination,
+    uint8_t requestId,
+    std::string const& headerJson,
+    uint16_t chunkCount,
+    uint16_t thisChunk,
+    std::string const& data,
+    uint8_t deviceId,
+    uint8_t messageVersion) const
+{
     std::vector<uint8_t> payload{ 0x7E, static_cast<uint8_t>(deviceId & 0x7F), 0x0D, messageType, static_cast<uint8_t>(messageVersion & 0x7F) };
 
     auto const appendMuid = [&payload](uint32_t muid)
@@ -162,7 +177,7 @@ void MidiCapabilityInquiryTestResponder::SendPropertyChunk(
     append14(data.size());
     for (auto const character : data) { payload.push_back(static_cast<uint8_t>(character) & 0x7F); }
 
-    SendRawSystemExclusive(payload);
+    return payload;
 }
 
 void MidiCapabilityInquiryTestResponder::SendAcknowledgment(
@@ -258,7 +273,14 @@ void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint
         return;
     }
 
-    auto packets = winrt::single_threaded_vector<IMidiUniversalPacket>();
+    SendPackets(PackSystemExclusive(payload, group));
+}
+
+std::vector<MidiMessage64> MidiCapabilityInquiryTestResponder::PackSystemExclusive(
+    std::vector<uint8_t> const& payload,
+    uint8_t group)
+{
+    std::vector<MidiMessage64> packets{};
 
     for (size_t offset = 0; offset < payload.size(); offset += 6)
     {
@@ -289,10 +311,27 @@ void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint
             (static_cast<uint32_t>(bytes[4]) << 8) |
             bytes[5];
 
-        packets.Append(MidiMessage64(0, word0, word1));
+        packets.push_back(MidiMessage64(0, word0, word1));
     }
 
-    m_connection.SendMultipleMessagesPacketList(packets);
+    return packets;
+}
+
+void MidiCapabilityInquiryTestResponder::SendPackets(std::vector<MidiMessage64> const& packets)
+{
+    if (m_connection == nullptr || packets.empty())
+    {
+        return;
+    }
+
+    auto list = winrt::single_threaded_vector<IMidiUniversalPacket>();
+
+    for (auto const& packet : packets)
+    {
+        list.Append(packet);
+    }
+
+    m_connection.SendMultipleMessagesPacketList(list);
 }
 
 void MidiCapabilityInquiryTestResponder::SendInvalidateMuid()

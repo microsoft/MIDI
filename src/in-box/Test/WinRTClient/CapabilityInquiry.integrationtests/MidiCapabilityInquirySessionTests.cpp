@@ -2988,3 +2988,53 @@ void MidiCapabilityInquirySessionTests::TestSessionProfileSpecificDataRespectsSi
     VERIFY_ARE_EQUAL(received.size(), (size_t)2);
     VERIFY_ARE_EQUAL(received[1].ProfileData().Size(), 1024 - overhead);
 }
+
+void MidiCapabilityInquirySessionTests::TestSessionStalledUpdatesAreExpired()
+{
+    if (!GapClosureEnabled()) return;
+
+    auto const rig = CreateTransactionRig(L"TAEF CI Stalled Updates");
+    auto& responder = rig->Responder;
+
+    auto const subscription = rig->Session.SubscribeAsync(rig->Found.Muid(), L"ChannelList", L"").get();
+    VERIFY_ARE_EQUAL((int)subscription.Status(), (int)MidiCapabilityInquiryStatus::Success);
+
+    rig->Session.ResponseTimeoutMilliseconds(500);
+
+    std::atomic<uint32_t> updates{ 0 };
+    auto const token = rig->Session.PropertySubscriptionUpdated([&](auto&&, auto&&) { updates++; });
+
+    auto const header = "{\"command\":\"full\",\"subscribeId\":\"" + winrt::to_string(subscription.SubscribeId()) + "\"}";
+
+    auto const replyStatus = [&](uint8_t const requestId)
+    {
+        for (auto const& reply : MessagesOfType(responder, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply))
+        {
+            if (reply.RequestId() == requestId && reply.Header() != nullptr)
+            {
+                return static_cast<int32_t>(reply.Header().GetNamedNumber(L"status", 0));
+            }
+        }
+
+        return 0;
+    };
+
+    // The first chunk of 32 two-chunk updates, and never the second.
+    for (uint8_t requestId = 1; requestId <= 32; requestId++)
+    {
+        responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), requestId, header, 2, 1, "[1,");
+    }
+
+    // M2-103-UM Table 38: 343 asks the device to try again later.
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 33, header, 2, 1, "[1,");
+    VERIFY_IS_TRUE(WaitUntil([&]() { return replyStatus(33) == 343; }, 2000), L"a full table answers 343");
+
+    // Once the session has waited its timeout, the stalled updates no longer hold their slots.
+    Sleep(800);
+
+    responder.SendPropertyChunk(0x38, rig->Session.SourceMuid(), 40, header, 1, 1, "[]");
+    VERIFY_IS_TRUE(WaitUntil([&]() { return updates.load() == 1; }, 2000), L"a new update is collected");
+    VERIFY_ARE_NOT_EQUAL(replyStatus(40), 343);
+
+    rig->Session.PropertySubscriptionUpdated(token);
+}

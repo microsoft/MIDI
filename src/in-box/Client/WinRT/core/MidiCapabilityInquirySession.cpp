@@ -1349,6 +1349,29 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     }
 
     _Use_decl_annotations_
+    void MidiCapabilityInquirySession::RefreshDeclaredBlocksForAddress(ci::MidiProfileAddress const& address) noexcept
+    {
+        try
+        {
+            if (address == nullptr || address.Group() == nullptr)
+            {
+                return;
+            }
+
+            auto const sessionGroup = Group();
+
+            if (sessionGroup != nullptr && address.Group().Index() != sessionGroup.Index())
+            {
+                RefreshDeclaredBlocks();
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
     void MidiCapabilityInquirySession::RememberSentLocked(std::vector<uint8_t>&& payload)
     {
         if (payload.empty())
@@ -3426,16 +3449,52 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             bool complete{ false };
             int32_t replyStatus{ 0 };
             bool sendOutOfSequence{ false };
+            std::vector<uint64_t> expired{};
+            bool tableFull{ false };
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
 
+                // A device that stops halfway through an update shouldn't hold a slot for good.
+                auto const now = NowMilliseconds();
+                auto const wait = static_cast<uint64_t>(ResponseTimeoutMilliseconds());
+
+                for (auto entry = m_incomingUpdates.begin(); entry != m_incomingUpdates.end();)
+                {
+                    if (entry->first != key && transaction::IsStalledTransfer(entry->second.LastChunkAt, now, wait))
+                    {
+                        expired.push_back(entry->first);
+                        entry = m_incomingUpdates.erase(entry);
+                    }
+                    else
+                    {
+                        ++entry;
+                    }
+                }
+
+                for (auto entry = m_unclaimedTransfers.begin(); entry != m_unclaimedTransfers.end();)
+                {
+                    if (entry->first != key && transaction::IsStalledTransfer(entry->second, now, wait))
+                    {
+                        expired.push_back(entry->first);
+                        entry = m_unclaimedTransfers.erase(entry);
+                    }
+                    else
+                    {
+                        ++entry;
+                    }
+                }
+
                 // A transfer the app said it would handle stays with the app to the end.
-                if (m_unclaimedTransfers.find(key) != m_unclaimedTransfers.end())
+                if (auto const unclaimed = m_unclaimedTransfers.find(key); unclaimed != m_unclaimedTransfers.end())
                 {
                     if (isLastChunk)
                     {
-                        m_unclaimedTransfers.erase(key);
+                        m_unclaimedTransfers.erase(unclaimed);
+                    }
+                    else
+                    {
+                        unclaimed->second = now;
                     }
 
                     return false;
@@ -3450,7 +3509,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     {
                         if (!isLastChunk && m_unclaimedTransfers.size() < MaximumIncomingSubscriptionTransfers)
                         {
-                            m_unclaimedTransfers.insert(key);
+                            m_unclaimedTransfers.insert_or_assign(key, now);
                         }
 
                         return false;
@@ -3458,57 +3517,93 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                     if (m_incomingUpdates.size() >= MaximumIncomingSubscriptionTransfers)
                     {
-                        // Too many at once. This one is dropped, and the device hears nothing.
-                        return true;
+                        // Too many at once. The device is told to try later if this is the start
+                        // of an update, and the rest of it is dropped.
+                        tableFull = chunkNumber == 1;
                     }
-
-                    update = m_incomingUpdates.try_emplace(key).first;
-                    update->second.DestinationMuid = sourceValue;
-                    update->second.RequestId = requestId;
+                    else
+                    {
+                        update = m_incomingUpdates.try_emplace(key).first;
+                        update->second.DestinationMuid = sourceValue;
+                        update->second.RequestId = requestId;
+                    }
                 }
 
-                auto& collected = update->second;
-
-                switch (collected.Chunks.Accept(chunkNumber, chunkCount, body.size(), transaction::MaximumPropertyTransferByteCount))
+                if (update != m_incomingUpdates.end())
                 {
-                case transaction::ChunkAcceptance::More:
-                case transaction::ChunkAcceptance::Complete:
-                    if (collected.Chunks.ChunksAccepted == 1)
-                    {
-                        collected.FirstMessage = message;
-                    }
+                    auto& collected = update->second;
+                    collected.LastChunkAt = now;
 
-                    collected.Body.insert(collected.Body.end(), body.begin(), body.end());
-                    collected.ChunksReceived = collected.Chunks.ChunksAccepted;
-                    collected.ChunkCount = collected.Chunks.DeclaredCount;
-
-                    if (collected.Chunks.IsFinished)
+                    switch (collected.Chunks.Accept(chunkNumber, chunkCount, body.size(), transaction::MaximumPropertyTransferByteCount))
                     {
-                        finished = collected;
-                        complete = true;
+                    case transaction::ChunkAcceptance::More:
+                    case transaction::ChunkAcceptance::Complete:
+                        if (collected.Chunks.ChunksAccepted == 1)
+                        {
+                            collected.FirstMessage = message;
+                        }
+
+                        collected.Body.insert(collected.Body.end(), body.begin(), body.end());
+                        collected.ChunksReceived = collected.Chunks.ChunksAccepted;
+                        collected.ChunkCount = collected.Chunks.DeclaredCount;
+
+                        if (collected.Chunks.IsFinished)
+                        {
+                            finished = collected;
+                            complete = true;
+                            m_incomingUpdates.erase(update);
+                        }
+                        break;
+
+                    case transaction::ChunkAcceptance::Incomplete:
+                        replyStatus = ResourceStatusIncomplete;
                         m_incomingUpdates.erase(update);
+                        break;
+
+                    case transaction::ChunkAcceptance::TooLarge:
+                        replyStatus = ResourceStatusTooLarge;
+                        m_incomingUpdates.erase(update);
+                        break;
+
+                    case transaction::ChunkAcceptance::OutOfSequence:
+                    default:
+                        sendOutOfSequence = true;
+                        m_incomingUpdates.erase(update);
+                        break;
                     }
-                    break;
-
-                case transaction::ChunkAcceptance::Incomplete:
-                    replyStatus = ResourceStatusIncomplete;
-                    m_incomingUpdates.erase(update);
-                    break;
-
-                case transaction::ChunkAcceptance::TooLarge:
-                    replyStatus = ResourceStatusTooLarge;
-                    m_incomingUpdates.erase(update);
-                    break;
-
-                case transaction::ChunkAcceptance::OutOfSequence:
-                default:
-                    sendOutOfSequence = true;
-                    m_incomingUpdates.erase(update);
-                    break;
                 }
             }
 
-            if (complete)
+            for (auto const expiredKey : expired)
+            {
+                TraceLoggingWrite(
+                    Midi2SdkTelemetryProvider::Provider(),
+                    MIDI_SDK_TRACE_EVENT_WARNING,
+                    TraceLoggingString(__FUNCTION__, MIDI_SDK_TRACE_LOCATION_FIELD),
+                    TraceLoggingLevel(WINEVENT_LEVEL_WARNING),
+                    TraceLoggingPointer(this, MIDI_SDK_TRACE_THIS_FIELD),
+                    TraceLoggingWideString(L"Subscription update stalled and was dropped", MIDI_SDK_TRACE_MESSAGE_FIELD),
+                    TraceLoggingUInt32(static_cast<uint32_t>(expiredKey >> 8), "responder muid"),
+                    TraceLoggingUInt8(static_cast<uint8_t>(expiredKey & 0xFF), "request id")
+                );
+            }
+
+            if (tableFull)
+            {
+                TraceLoggingWrite(
+                    Midi2SdkTelemetryProvider::Provider(),
+                    MIDI_SDK_TRACE_EVENT_WARNING,
+                    TraceLoggingString(__FUNCTION__, MIDI_SDK_TRACE_LOCATION_FIELD),
+                    TraceLoggingLevel(WINEVENT_LEVEL_WARNING),
+                    TraceLoggingPointer(this, MIDI_SDK_TRACE_THIS_FIELD),
+                    TraceLoggingWideString(L"Too many subscription updates at once. Answered 343.", MIDI_SDK_TRACE_MESSAGE_FIELD),
+                    TraceLoggingUInt32(sourceValue, "responder muid"),
+                    TraceLoggingUInt8(requestId, "request id")
+                );
+
+                SendSubscriptionReplyStatus(sourceMuid, requestId, transaction::PropertyStatusTooManyRequests);
+            }
+            else if (complete)
             {
                 CompleteIncomingUpdate(key, finished);
             }
@@ -5922,6 +6017,10 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 co_return *response;
             }
 
+            // Replies can come from any group of the responder's block, and the endpoint may have
+            // learned its blocks after Discovery ran.
+            RefreshDeclaredBlocks();
+
             PendingRequest request{};
 
             request.ExpectedReply = ci::MidiCapabilityInquiryMessageType::ProfileInquiryReply;
@@ -6047,6 +6146,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
                 co_return *response;
             }
+
+            RefreshDeclaredBlocksForAddress(address);
 
             PendingRequest request{};
 
@@ -6350,6 +6451,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
                 co_return *response;
             }
+
+            RefreshDeclaredBlocksForAddress(address);
 
             PendingRequest request{};
 

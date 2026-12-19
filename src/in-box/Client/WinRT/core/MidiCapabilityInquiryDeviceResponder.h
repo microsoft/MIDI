@@ -259,6 +259,44 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         std::vector<uint8_t> m_incoming{};
         bool m_incomingIsOpen{ false };
 
+        // One buffer per group, because System Exclusive on different groups can interleave.
+        std::array<std::vector<uint8_t>, 16> m_incomingByGroup{};
+        std::array<bool, 16> m_incomingIsOpenByGroup{};
+
+        // Multi-chunk replies and updates still going out, so a NAK or Notify from the initiator
+        // can stop them. The caller must hold m_lock.
+        ::WindowsMidiServicesCapabilityInquiry::OutgoingTransferStops m_outgoingStops{};
+
+        // Held for the whole of each Send, so the responder's own messages go out whole. A leaf
+        // lock: nothing else is taken, and no event is raised, while it's held.
+        std::mutex m_sendLock;
+
+        // Answers a Get. Replies of more than one chunk go out from a background worker.
+        void ServePropertyGet(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group) noexcept;
+
+        // Sends a reply or update one chunk at a time, stopping when its entry in m_outgoingStops
+        // is gone or the responder is disabled or detached. Removes its own entry when it ends.
+        // Returns false when no chunk went out.
+        bool SendChunksUntilStopped(
+            _In_ foundation::Collections::IVector<midi2::MidiMessage64> const& messages,
+            _In_ uint32_t const initiatorMuid,
+            _In_ uint8_t const messageType,
+            _In_ uint8_t const requestId,
+            _In_ uint64_t const generation) noexcept;
+
+        winrt::fire_and_forget SendReplyInBackground(
+            _In_ foundation::Collections::IVector<midi2::MidiMessage64> messages,
+            _In_ uint32_t const initiatorMuid,
+            _In_ uint8_t const requestId,
+            _In_ uint64_t const generation);
+
+        // Stops what a NAK or a PE Notify from an initiator ends.
+        void StopOutgoingTransfers(_In_ ci::MidiCapabilityInquiryMessage const& message) noexcept;
+
+        // True when the stored data of a resource can be paged: it has at least one value and
+        // every value is a JSON array. The caller must hold m_lock.
+        bool StoredResourceIsPagedLocked(_In_ std::wstring const& resource) const;
+
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiCapabilityInquiryMessageReceivedEventArgs>> m_messageReceivedEvent;
 
 

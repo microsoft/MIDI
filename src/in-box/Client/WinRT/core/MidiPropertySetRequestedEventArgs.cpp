@@ -13,6 +13,7 @@
 #include "MidiProfileChangeRequestedEventArgs.h"
 
 #include "Feature_Servicing_MIDICIApiGapClosure.h"
+#include "MidiCapabilityInquiryMessageBuilder.h"
 #include "MidiCiPropertyData.h"
 
 #include <atomic>
@@ -38,6 +39,32 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     byteCount) &&
                 byteCount <= MaximumStatusMessageByteCount;
         }
+
+        // Whether the reply header fits one chunk of the size the initiator can receive.
+        bool ReplyFits(
+            _In_ int32_t const status,
+            _In_ winrt::hstring const& statusMessage,
+            _In_ uint32_t const replyLimit) noexcept
+        {
+            try
+            {
+                json::JsonObject header{};
+
+                header.SetNamedValue(L"status", json::JsonValue::CreateNumberValue(status));
+
+                if (!statusMessage.empty())
+                {
+                    header.SetNamedValue(L"message", json::JsonValue::CreateStringValue(statusMessage));
+                }
+
+                return MidiCapabilityInquiryMessageBuilder::GetPropertyChunkCount(header, 0, replyLimit) != 0;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return false;
+            }
+        }
     }
 
     _Use_decl_annotations_
@@ -60,12 +87,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 return false;
             }
 
+            uint32_t replyLimit{ 0 };
+
+            {
+                std::lock_guard<std::mutex> guard(hold->Lock);
+                replyLimit = hold->ReplyLimit;
+            }
+
+            // M2-103-UM Table 14: a status message is part of the reply header, which has to fit
+            // the first chunk the initiator can receive.
+            auto const fits = StatusMessageFits(statusMessage) && ReplyFits(status, statusMessage, replyLimit);
+
             std::lock_guard<std::mutex> guard(hold->Lock);
 
             auto const result = hold->Decision.Propose(
                 status,
                 applyToResource,
-                StatusMessageFits(statusMessage),
+                fits,
                 hold->CanApply);
 
             if (result != native::PropertySetProposalResult::Selected)
@@ -183,6 +221,25 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             {
                 std::lock_guard<std::mutex> guard(hold->Lock);
                 hold->CanApply = canApply;
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiPropertySetRequestedEventArgs::InternalSetReplyLimit(uint32_t const replyLimit) noexcept
+    {
+        try
+        {
+            auto const hold = m_hold;
+
+            if (hold != nullptr)
+            {
+                std::lock_guard<std::mutex> guard(hold->Lock);
+                hold->ReplyLimit = replyLimit;
             }
         }
         catch (...)

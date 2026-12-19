@@ -77,7 +77,7 @@ public:
     TEST_METHOD(TestVirtualDeviceEndNeedsTheSubscriber);
     TEST_METHOD(TestVirtualDeviceUpdateRequestIdsAreNotReused);
     TEST_METHOD(TestVirtualDeviceDropsSubscriberThatRejectsAnUpdate);
-    TEST_METHOD(TestVirtualDeviceSendsNotifyForLargeUpdates);
+    TEST_METHOD(TestVirtualDeviceSendsLargeUpdatesInFull);
     TEST_METHOD(TestVirtualDeviceProgramListNeedsResIdWhenThereAreSeveral);
     TEST_METHOD(TestVirtualDeviceStoredResourceCanBePaged);
     TEST_METHOD(TestVirtualDeviceGivesEachFunctionBlockItsOwnMuid);
@@ -130,6 +130,19 @@ public:
     TEST_METHOD(TestSessionGetsMidiMessageReport);
     TEST_METHOD(TestSessionMidiMessageReportOutcomes);
     TEST_METHOD(TestSessionMidiMessageReportFraming);
+    TEST_METHOD(TestVirtualDeviceEndSaysTheResponderEndedIt);
+    TEST_METHOD(TestVirtualDeviceEchoesOnlyAsciiEncoding);
+    TEST_METHOD(TestVirtualDeviceResourceListPagingIsHonest);
+    TEST_METHOD(TestVirtualDeviceRefusesFlowControl);
+    TEST_METHOD(TestVirtualDeviceTakesFourRequestsAtOnce);
+    TEST_METHOD(TestVirtualDeviceStopsReplyOnNak);
+    TEST_METHOD(TestVirtualDeviceStopsReplyOnTerminate);
+    TEST_METHOD(TestVirtualDeviceNakForAnotherRequestDoesNotStopReply);
+    TEST_METHOD(TestVirtualDeviceConcurrentRepliesStayWhole);
+    TEST_METHOD(TestVirtualDeviceReassemblesEachGroupSeparately);
+    TEST_METHOD(TestVirtualDeviceSetReplyFitsThePeer);
+    TEST_METHOD(TestSessionStalledUpdatesAreExpired);
+    TEST_METHOD(TestSessionGetAllProfilesRefreshesBlocks);
 
 private:
 

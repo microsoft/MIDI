@@ -39,6 +39,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         // Not projected. Whether the responder holds data a 200 with applyToResource could replace.
         void InternalSetCanApply(_In_ bool const canApply) noexcept;
 
+        // Not projected. Largest System Exclusive message the initiator can receive, in bytes.
+        void InternalSetReplyLimit(_In_ uint32_t const replyLimit) noexcept;
+
         // Not projected. Holds the decision open while handlers run, as if they held a deferral.
         void InternalBeginDispatch() noexcept;
 
@@ -74,6 +77,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             ::WindowsMidiServicesCapabilityInquiry::PropertySetDecision Decision{};
             winrt::hstring Message{};
             bool CanApply{ false };
+            uint32_t ReplyLimit{ 512 };
         };
 
         static void ReleaseHold(_In_ std::shared_ptr<DecisionHold> const& hold) noexcept;

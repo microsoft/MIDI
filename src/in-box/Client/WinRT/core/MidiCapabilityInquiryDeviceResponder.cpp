@@ -33,6 +33,7 @@
 #include "MidiCiMessage.h"
 #include "MidiCiPropertyData.h"
 #include "MidiCiProfiles.h"
+#include "MidiCiProgramList.h"
 
 #include "Feature_Servicing_MIDICIApiGapClosure.h"
 
@@ -57,7 +58,40 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         constexpr std::wstring_view CommandStart{ L"start" };
         constexpr std::wstring_view CommandEnd{ L"end" };
         constexpr std::wstring_view CommandFull{ L"full" };
-        constexpr std::wstring_view CommandNotify{ L"notify" };
+
+        constexpr std::wstring_view EndedByKey{ L"endedBy" };
+        constexpr std::wstring_view EndedByResponder{ L"responder" };
+        constexpr std::wstring_view FlowControlKey{ L"flowControl" };
+
+        // Protocol text in a 406 reply to a flow control request. Not shown in any UI.
+        constexpr wchar_t FlowControlNotSupported[]{ L"Flow control not supported" };
+
+        // The PE Notify statuses that end a transaction: 144 Terminate and 408 Timeout (M2-103-UM
+        // sections 12.1.3 and 12.2.4).
+        constexpr int32_t NotifyStatusTerminate{ 144 };
+        constexpr int32_t NotifyStatusTimeout{ 408 };
+
+        // Splits a list of packets into its System Exclusive messages, one property exchange chunk
+        // each. Only a complete or a start packet begins one.
+        std::vector<foundation::Collections::IVector<midi2::MidiMessage64>> SplitSystemExclusiveMessages(
+            _In_ foundation::Collections::IVector<midi2::MidiMessage64> const& messages)
+        {
+            std::vector<foundation::Collections::IVector<midi2::MidiMessage64>> split{};
+
+            for (auto const& message : messages)
+            {
+                auto const status = (message.Word0() >> 20) & 0xF;
+
+                if (status == 0 || status == 1 || split.empty())
+                {
+                    split.push_back(winrt::single_threaded_vector<midi2::MidiMessage64>());
+                }
+
+                split.back().Append(message);
+            }
+
+            return split;
+        }
 
         // How long an unanswered subscription message keeps its Request ID. A little longer than
         // the default wait in M2-103-UM, so an initiator that never answers doesn't use them all up.
@@ -457,11 +491,32 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     void MidiCapabilityInquiryDeviceResponder::InternalDetach() noexcept
     {
-        std::lock_guard<std::mutex> guard(m_lock);
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
 
-        m_connection = nullptr;
-        m_incoming.clear();
-        m_incomingIsOpen = false;
+            m_connection = nullptr;
+            m_incoming.clear();
+            m_incomingIsOpen = false;
+
+            for (auto& buffer : m_incomingByGroup)
+            {
+                buffer.clear();
+            }
+
+            m_incomingIsOpenByGroup.fill(false);
+
+            // Replies and updates still going out stop at their next chunk.
+            m_outgoingStops.StopAll();
+        }
+        else
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            m_connection = nullptr;
+            m_incoming.clear();
+            m_incomingIsOpen = false;
+        }
     }
 
     _Use_decl_annotations_
@@ -1191,12 +1246,12 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 // Answered in the version it asked in. This message grew two bytes in 1.2 and a
                 // 1.1 initiator reads a fixed length.
                 Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
-                    0, group, MuidForReply(), message.SourceMuid(), 1, message.SourceVersion()));
+                    0, group, MuidForReply(), message.SourceMuid(), 4, message.SourceVersion()));
                 handled = true;
                 break;
 
             case messageType::PropertyGetDataInquiry:
-                HandlePropertyGet(message, group);
+                ServePropertyGet(message, group);
                 handled = true;
                 break;
 
@@ -1248,10 +1303,17 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             case messageType::Nak:
                 {
+                    StopOutgoingTransfers(message);
+
                     // An initiator's NAK can end its own pending Set as well as a subscription message.
                     bool const retired = isDirected && RetireIncomingSetForNak(message);
                     handled = HandleSubscriptionAnswer(message) || retired;
                 }
+                break;
+
+            case messageType::PropertyNotify:
+                // Ends a reply or update still going out. The message still reaches the application.
+                StopOutgoingTransfers(message);
                 break;
 
             case messageType::ProfileInquiry:
@@ -1713,6 +1775,30 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     }
 
     _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::StoredResourceIsPagedLocked(
+        std::wstring const& resource) const
+    {
+        auto const prefix = ResourceKey(winrt::hstring{ resource }, winrt::hstring{});
+        bool any{ false };
+
+        for (auto entry = m_resources.lower_bound(prefix);
+            entry != m_resources.end() && entry->first.compare(0, prefix.size(), prefix) == 0;
+            ++entry)
+        {
+            json::JsonArray items{ nullptr };
+
+            if (!json::JsonArray::TryParse(winrt::to_hstring(entry->second), items) || items == nullptr)
+            {
+                return false;
+            }
+
+            any = true;
+        }
+
+        return any;
+    }
+
+    _Use_decl_annotations_
     void MidiCapabilityInquiryDeviceResponder::SetResource(
         winrt::hstring const& resource,
         winrt::hstring const& resourceId,
@@ -1849,27 +1935,58 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         try
         {
-            midi2::MidiEndpointConnection connection{ nullptr };
-
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                std::lock_guard<std::mutex> guard(m_lock);
-                connection = m_connection;
-            }
+                midi2::MidiEndpointConnection connection{ nullptr };
 
-            if (connection == nullptr || messages == nullptr || messages.Size() == 0)
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+                    connection = m_connection;
+                }
+
+                if (connection == nullptr || messages == nullptr || messages.Size() == 0)
+                {
+                    return false;
+                }
+
+                auto packets = winrt::single_threaded_vector<midi2::IMidiUniversalPacket>();
+
+                for (auto const& message : messages)
+                {
+                    packets.Append(message);
+                }
+
+                // The connection sends one packet at a time. Without this, two threads sending
+                // System Exclusive on one group would interleave their packets.
+                std::lock_guard<std::mutex> sendGuard(m_sendLock);
+
+                return midi2::MidiEndpointConnection::SendMessageSucceeded(
+                    connection.SendMultipleMessagesPacketList(packets));
+            }
+            else
             {
-                return false;
+                midi2::MidiEndpointConnection connection{ nullptr };
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+                    connection = m_connection;
+                }
+
+                if (connection == nullptr || messages == nullptr || messages.Size() == 0)
+                {
+                    return false;
+                }
+
+                auto packets = winrt::single_threaded_vector<midi2::IMidiUniversalPacket>();
+
+                for (auto const& message : messages)
+                {
+                    packets.Append(message);
+                }
+
+                return midi2::MidiEndpointConnection::SendMessageSucceeded(
+                    connection.SendMultipleMessagesPacketList(packets));
             }
-
-            auto packets = winrt::single_threaded_vector<midi2::IMidiUniversalPacket>();
-
-            for (auto const& message : messages)
-            {
-                packets.Append(message);
-            }
-
-            return midi2::MidiEndpointConnection::SendMessageSucceeded(
-                connection.SendMultipleMessagesPacketList(packets));
         }
         catch (...)
         {
@@ -1913,6 +2030,47 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             std::vector<uint8_t> completed{};
 
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto& incoming = m_incomingByGroup[group.Index() & 0x0F];
+                auto& incomingIsOpen = m_incomingIsOpenByGroup[group.Index() & 0x0F];
+
+                if (status == 0x0 || status == 0x1)
+                {
+                    // A start while another transfer is open on this group means the previous
+                    // one was abandoned.
+                    incoming.clear();
+                    incomingIsOpen = true;
+                }
+                else if (!incomingIsOpen)
+                {
+                    return false;
+                }
+
+                // A message longer than this device said it can receive is dropped rather than
+                // collected without limit. The declared size counts F0 and F7.
+                if (incoming.size() + byteCount + 2 > m_maximumSystemExclusiveSize)
+                {
+                    incoming.clear();
+                    incomingIsOpen = false;
+
+                    return false;
+                }
+
+                for (uint8_t i = 0; i < byteCount; i++)
+                {
+                    incoming.push_back(bytes[i]);
+                }
+
+                if (status == 0x0 || status == 0x3)
+                {
+                    completed.swap(incoming);
+                    incomingIsOpen = false;
+                }
+            }
+            else
             {
                 std::lock_guard<std::mutex> guard(m_lock);
 
@@ -1925,23 +2083,6 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 else if (!m_incomingIsOpen)
                 {
                     return false;
-                }
-
-                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
-                {
-                    // A message longer than this device said it can receive is dropped rather
-                    // than collected without limit. The declared size counts F0 and F7.
-                    if (m_incoming.size() + byteCount + 2 > m_maximumSystemExclusiveSize)
-                    {
-                        m_incoming.clear();
-                        m_incomingIsOpen = false;
-
-                        return false;
-                    }
-                }
-                else
-                {
-                    // Collected without a limit.
                 }
 
                 for (uint8_t i = 0; i < byteCount; i++)
@@ -2566,6 +2707,44 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                             }
                         }
 
+                        // Paging is advertised only where the SDK pages: a ProgramList, and stored
+                        // data that's a JSON array (M2-103-UM section 8.6.2).
+                        {
+                            std::lock_guard<std::mutex> guard(m_lock);
+
+                            for (auto const& value : served)
+                            {
+                                if (value.ValueType() != json::JsonValueType::Object)
+                                {
+                                    continue;
+                                }
+
+                                auto const object = value.GetObject();
+                                auto const name = SafeGetNamedString(object, ResourceNameKey);
+
+                                bool advertised = native::ResourceListDefaultsFor(winrt::to_string(name).c_str()).CanPaginate;
+
+                                if (object.HasKey(L"canPaginate"))
+                                {
+                                    auto const declared = object.GetNamedValue(L"canPaginate");
+
+                                    if (declared.ValueType() == json::JsonValueType::Boolean)
+                                    {
+                                        advertised = declared.GetBoolean();
+                                    }
+                                }
+
+                                if (!advertised ||
+                                    name == winrt::hstring{ ResourceProgramList } ||
+                                    StoredResourceIsPagedLocked(std::wstring{ name }))
+                                {
+                                    continue;
+                                }
+
+                                object.SetNamedValue(L"canPaginate", json::JsonValue::CreateBooleanValue(false));
+                            }
+                        }
+
                         return ToSevenBitJson(served.Stringify());
                     }
 
@@ -2904,6 +3083,315 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         }
     }
 
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::ServePropertyGet(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group) noexcept
+    {
+        try
+        {
+            auto const peer = message.SourceMuid();
+
+            if (peer == nullptr)
+            {
+                return;
+            }
+
+            auto const header = message.Header();
+            auto const initiator = peer.AsCombined28BitValue();
+            auto const requestId = message.RequestId();
+
+            // Read here, on the thread that set it for this message.
+            auto const local = MuidForReply();
+
+            // Sized against what the initiator declared it can receive. An initiator we haven't
+            // heard a Discovery from gets the minimum every implementation must accept.
+            auto const initiatorMaximum = MaximumSystemExclusiveSizeFor(initiator);
+
+            auto const sendStatus = [&](int32_t const status, std::wstring_view const statusMessage)
+            {
+                json::JsonObject statusHeader{};
+
+                statusHeader.SetNamedValue(
+                    winrt::hstring{ StatusKey }, json::JsonValue::CreateNumberValue(status));
+
+                if (!statusMessage.empty())
+                {
+                    statusHeader.SetNamedValue(
+                        winrt::hstring{ MessageKey }, json::JsonValue::CreateStringValue(winrt::hstring{ statusMessage }));
+                }
+
+                Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                    0,
+                    group,
+                    ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply,
+                    local,
+                    peer,
+                    requestId,
+                    statusHeader,
+                    nullptr,
+                    initiatorMaximum));
+            };
+
+            // M2-103-UM sections 15.2 and 15.3: the responder does flow control on no resource.
+            // A flowControl that isn't a Boolean is a wrong-typed header field, which is 400 here as
+            // it is for a Set.
+            if (header != nullptr && header.HasKey(winrt::hstring{ FlowControlKey }))
+            {
+                auto const flowControl = header.GetNamedValue(winrt::hstring{ FlowControlKey });
+
+                if (flowControl.ValueType() != json::JsonValueType::Boolean)
+                {
+                    sendStatus(400, {});
+                    return;
+                }
+
+                if (flowControl.GetBoolean())
+                {
+                    sendStatus(406, FlowControlNotSupported);
+                    return;
+                }
+            }
+
+            auto const resource = SafeGetNamedString(header, ResourceNameKey);
+            auto const resourceId = SafeGetNamedString(header, ResourceIdKey);
+
+            auto const offset = SafeGetNamedInteger(header, OffsetKey, -1);
+            auto const limit = SafeGetNamedInteger(header, LimitKey, -1);
+
+            int32_t totalCount{ -1 };
+
+            auto const data = resource.empty()
+                ? std::string{}
+                : ResourceDataFor(resource, resourceId, offset, limit, totalCount);
+
+            if (data.empty())
+            {
+                // 404 says the device doesn't have that resource, which is different from it
+                // refusing to answer at all.
+                sendStatus(404, {});
+                return;
+            }
+
+            json::JsonObject replyHeader{};
+
+            replyHeader.SetNamedValue(
+                winrt::hstring{ StatusKey }, json::JsonValue::CreateNumberValue(200));
+
+            // M2-103-UM Table 14: a reply's mutualEncoding matches the inquiry's. The body is
+            // always ASCII, so only an explicit ASCII is echoed.
+            if (header != nullptr &&
+                header.HasKey(winrt::hstring{ MutualEncodingKey }) &&
+                header.GetNamedValue(winrt::hstring{ MutualEncodingKey }).ValueType() == json::JsonValueType::String &&
+                header.GetNamedString(winrt::hstring{ MutualEncodingKey }) == winrt::hstring{ AsciiEncoding })
+            {
+                replyHeader.SetNamedValue(
+                    winrt::hstring{ MutualEncodingKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ AsciiEncoding }));
+            }
+
+            if (totalCount >= 0)
+            {
+                replyHeader.SetNamedValue(
+                    winrt::hstring{ TotalCountKey },
+                    json::JsonValue::CreateNumberValue(totalCount));
+            }
+
+            auto const messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                0,
+                group,
+                ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply,
+                local,
+                peer,
+                requestId,
+                replyHeader,
+                ToByteVector(data),
+                initiatorMaximum);
+
+            if (messages == nullptr || CountSystemExclusiveMessages(messages) <= 1)
+            {
+                Send(messages);
+                return;
+            }
+
+            // Registered before this returns, so a NAK or Notify read right after the Get finds
+            // it. A new Get with the same Request ID stops the old reply.
+            uint64_t generation{ 0 };
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                generation = m_outgoingStops.Register(
+                    initiator,
+                    static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiry),
+                    requestId);
+            }
+
+            // M2-103-UM section 12.1.2: the reply stops at once when the initiator ends it, which
+            // only works if this thread is free to read that NAK.
+            SendReplyInBackground(messages, initiator, requestId, generation);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MidiCapabilityInquiryDeviceResponder::SendReplyInBackground(
+        foundation::Collections::IVector<midi2::MidiMessage64> messages,
+        uint32_t const initiatorMuid,
+        uint8_t const requestId,
+        uint64_t const generation)
+    {
+        auto strongThis{ get_strong() };
+
+        auto const type = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiry);
+
+        try
+        {
+            co_await winrt::resume_background();
+
+            SendChunksUntilStopped(messages, initiatorMuid, type, requestId, generation);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+                m_outgoingStops.Remove(initiatorMuid, type, requestId, generation);
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::SendChunksUntilStopped(
+        foundation::Collections::IVector<midi2::MidiMessage64> const& messages,
+        uint32_t const initiatorMuid,
+        uint8_t const messageType,
+        uint8_t const requestId,
+        uint64_t const generation) noexcept
+    {
+        bool sentAny{ false };
+
+        try
+        {
+            for (auto const& chunk : SplitSystemExclusiveMessages(messages))
+            {
+                bool live{ false };
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    live = m_outgoingStops.IsLive(initiatorMuid, messageType, requestId, generation) &&
+                        m_connection != nullptr;
+                }
+
+                if (!live || !m_isEnabled)
+                {
+                    break;
+                }
+
+                if (!Send(chunk))
+                {
+                    break;
+                }
+
+                sentAny = true;
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+            m_outgoingStops.Remove(initiatorMuid, messageType, requestId, generation);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+
+        return sentAny;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::StopOutgoingTransfers(
+        ci::MidiCapabilityInquiryMessage const& message) noexcept
+    {
+        try
+        {
+            auto const source = message.SourceMuid();
+
+            if (source == nullptr)
+            {
+                return;
+            }
+
+            auto const initiator = source.AsCombined28BitValue();
+            auto const getType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiry);
+            auto const updateType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
+
+            if (message.MessageType() == ci::MidiCapabilityInquiryMessageType::Nak)
+            {
+                // M2-103-UM sections 12.1.2 and 12.2.3: a NAK names what it ends by type, and by
+                // Request ID in its first status detail byte, whatever its status code.
+                if (!message.HasAcknowledgmentFields())
+                {
+                    return;
+                }
+
+                auto const original = static_cast<uint8_t>(message.OriginalMessageType());
+
+                if (original != getType && original != updateType)
+                {
+                    return;
+                }
+
+                auto const details = message.StatusDetails();
+
+                if (details == nullptr || details.Size() == 0)
+                {
+                    return;
+                }
+
+                std::lock_guard<std::mutex> guard(m_lock);
+                m_outgoingStops.Stop(initiator, original, details.GetAt(0));
+            }
+            else if (message.MessageType() == ci::MidiCapabilityInquiryMessageType::PropertyNotify)
+            {
+                if (!message.HasPropertyExchangeFields())
+                {
+                    return;
+                }
+
+                auto const status = SafeGetNamedInteger(message.Header(), StatusKey, 0);
+
+                if (status != NotifyStatusTerminate && status != NotifyStatusTimeout)
+                {
+                    return;
+                }
+
+                std::lock_guard<std::mutex> guard(m_lock);
+                m_outgoingStops.Stop(initiator, getType, message.RequestId());
+                m_outgoingStops.Stop(initiator, updateType, message.RequestId());
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
     uint8_t MidiCapabilityInquiryDeviceResponder::NextRequestId() noexcept
     {
         // Zero is legal but is what an implementation that never set one sends, so it is skipped.
@@ -3184,6 +3672,11 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 header.SetNamedValue(
                     winrt::hstring{ SubscribeIdKey },
                     json::JsonValue::CreateStringValue(winrt::hstring{ subscriber.first }));
+
+                // M2-103-UM Table 39: says the responder ended it, not the initiator.
+                header.SetNamedValue(
+                    winrt::hstring{ EndedByKey },
+                    json::JsonValue::CreateStringValue(winrt::hstring{ EndedByResponder }));
 
                 uint8_t requestId{ 0 };
 
@@ -3503,33 +3996,27 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         ToByteVector(data),
                         maximum);
 
-                    if (CountSystemExclusiveMessages(messages) > 1)
+                    bool sent{ false };
+
+                    if (messages != nullptr && CountSystemExclusiveMessages(messages) > 1)
                     {
-                        // M2-103-UM section 11.1.1: data that needs more than one chunk is
-                        // announced with notify, and the initiator asks for it with a Get.
-                        json::JsonObject notifyHeader{};
+                        // Sent a chunk at a time, so a NAK or Notify from the initiator stops it.
+                        uint64_t generation{ 0 };
+                        auto const updateType = static_cast<uint8_t>(ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
 
-                        notifyHeader.SetNamedValue(
-                            winrt::hstring{ CommandKey },
-                            json::JsonValue::CreateStringValue(winrt::hstring{ CommandNotify }));
+                        {
+                            std::lock_guard<std::mutex> guard(m_lock);
+                            generation = m_outgoingStops.Register(target.second.InitiatorMuid, updateType, requestId);
+                        }
 
-                        notifyHeader.SetNamedValue(
-                            winrt::hstring{ SubscribeIdKey },
-                            json::JsonValue::CreateStringValue(winrt::hstring{ target.first }));
-
-                        messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
-                            0,
-                            targetGroup,
-                            ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
-                            localId,
-                            target.second.InitiatorId,
-                            requestId,
-                            notifyHeader,
-                            nullptr,
-                            maximum);
+                        sent = SendChunksUntilStopped(messages, target.second.InitiatorMuid, updateType, requestId, generation);
+                    }
+                    else
+                    {
+                        sent = Send(messages);
                     }
 
-                    if (Send(messages))
+                    if (sent)
                     {
                         told++;
                     }
@@ -5101,6 +5588,26 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 header.SetNamedValue(winrt::hstring{ MessageKey }, json::JsonValue::CreateStringValue(statusMessage));
             }
 
+            auto const maximum = MaximumSystemExclusiveSizeFor(peer.AsCombined28BitValue());
+
+            if (MidiCapabilityInquiryMessageBuilder::GetPropertyChunkCount(header, 0, maximum) == 0)
+            {
+                // Without this the reply is never sent and the initiator waits out its timeout.
+                TraceLoggingWrite(
+                    Midi2SdkTelemetryProvider::Provider(),
+                    MIDI_SDK_TRACE_EVENT_WARNING,
+                    TraceLoggingString(__FUNCTION__, MIDI_SDK_TRACE_LOCATION_FIELD),
+                    TraceLoggingLevel(WINEVENT_LEVEL_WARNING),
+                    TraceLoggingPointer(this, MIDI_SDK_TRACE_THIS_FIELD),
+                    TraceLoggingWideString(L"Set reply header doesn't fit the initiator. Sending 500 instead.", MIDI_SDK_TRACE_MESSAGE_FIELD),
+                    TraceLoggingInt32(status, "status"),
+                    TraceLoggingUInt32(maximum, "maximum")
+                );
+
+                header = json::JsonObject{};
+                header.SetNamedValue(winrt::hstring{ StatusKey }, json::JsonValue::CreateNumberValue(500));
+            }
+
             Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
                 0,
                 group,
@@ -5110,7 +5617,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 requestId,
                 header,
                 nullptr,
-                MaximumSystemExclusiveSizeFor(peer.AsCombined28BitValue())));
+                maximum));
         }
         catch (...)
         {
@@ -5184,9 +5691,34 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
 
             int32_t replyStatus{ 0 };
+            std::wstring_view replyMessage{};
             bool outOfSequence{ false };
             bool complete{ false };
             IncomingSet completed{};
+
+            // M2-103-UM sections 15.2 and 15.3: the responder does flow control on no resource. It
+            // answers on the first chunk, because a flow control sender waits for an ACK after
+            // each one. A flowControl that isn't a Boolean is a wrong-typed field, which is 400.
+            int32_t flowControlStatus{ 0 };
+
+            if (message.ChunkNumber() == 1)
+            {
+                auto const header = message.Header();
+
+                if (header != nullptr && header.HasKey(winrt::hstring{ FlowControlKey }))
+                {
+                    auto const flowControl = header.GetNamedValue(winrt::hstring{ FlowControlKey });
+
+                    if (flowControl.ValueType() != json::JsonValueType::Boolean)
+                    {
+                        flowControlStatus = 400;
+                    }
+                    else if (flowControl.GetBoolean())
+                    {
+                        flowControlStatus = 406;
+                    }
+                }
+            }
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
@@ -5236,43 +5768,54 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                     incoming.LastChunk = now;
 
-                    switch (incoming.Sequence.Accept(message.ChunkNumber(), message.ChunkCount(), chunk.size(), incoming.Limit))
+                    if (flowControlStatus != 0)
                     {
-                    case native::ChunkAcceptance::More:
-                        incoming.Body.insert(incoming.Body.end(), chunk.begin(), chunk.end());
-                        break;
-
-                    case native::ChunkAcceptance::Complete:
-                        incoming.Body.insert(incoming.Body.end(), chunk.begin(), chunk.end());
-                        incoming.Deciding = true;
-                        complete = true;
-                        completed = incoming;
-                        break;
-
-                    case native::ChunkAcceptance::TooLarge:
-                        replyStatus = 413;
+                        // Answered now. Later chunks of this Set are ignored.
+                        replyStatus = flowControlStatus;
+                        replyMessage = flowControlStatus == 406 ? std::wstring_view{ FlowControlNotSupported } : std::wstring_view{};
                         incoming.Finished = true;
                         incoming.Body.clear();
-                        break;
+                    }
+                    else
+                    {
+                        switch (incoming.Sequence.Accept(message.ChunkNumber(), message.ChunkCount(), chunk.size(), incoming.Limit))
+                        {
+                        case native::ChunkAcceptance::More:
+                            incoming.Body.insert(incoming.Body.end(), chunk.begin(), chunk.end());
+                            break;
 
-                    case native::ChunkAcceptance::Incomplete:
-                        replyStatus = native::PropertyStatusIncompleteData;
-                        m_incomingSets.erase(entry);
-                        break;
+                        case native::ChunkAcceptance::Complete:
+                            incoming.Body.insert(incoming.Body.end(), chunk.begin(), chunk.end());
+                            incoming.Deciding = true;
+                            complete = true;
+                            completed = incoming;
+                            break;
 
-                    case native::ChunkAcceptance::OutOfSequence:
-                    default:
-                        outOfSequence = true;
-                        incoming.Finished = true;
-                        incoming.Body.clear();
-                        break;
+                        case native::ChunkAcceptance::TooLarge:
+                            replyStatus = 413;
+                            incoming.Finished = true;
+                            incoming.Body.clear();
+                            break;
+
+                        case native::ChunkAcceptance::Incomplete:
+                            replyStatus = native::PropertyStatusIncompleteData;
+                            m_incomingSets.erase(entry);
+                            break;
+
+                        case native::ChunkAcceptance::OutOfSequence:
+                        default:
+                            outOfSequence = true;
+                            incoming.Finished = true;
+                            incoming.Body.clear();
+                            break;
+                        }
                     }
                 }
             }
 
             if (replyStatus != 0)
             {
-                SendPropertySetReply(group, block.Muid, peer, requestId, replyStatus, winrt::hstring{});
+                SendPropertySetReply(group, block.Muid, peer, requestId, replyStatus, winrt::hstring{ replyMessage });
                 return;
             }
 
@@ -5615,6 +6158,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             auto args = winrt::make_self<MidiPropertySetRequestedEventArgs>();
             args->InternalInitialize(pending.Request);
             args->InternalSetCanApply(pending.CanApply);
+            args->InternalSetReplyLimit(MaximumSystemExclusiveSizeFor(pending.Peer.AsCombined28BitValue()));
 
             // Held until every handler returns, so a deferral taken in a handler is counted in time.
             args->InternalBeginDispatch();

@@ -287,6 +287,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             // When the wait ends, in steady clock milliseconds. 0 until the request is sent.
             uint64_t Deadline{ 0 };
 
+            // When the latest chunk of an incoming update arrived, in steady clock milliseconds.
+            uint64_t LastChunkAt{ 0 };
+
             TransactionOutcome Outcome{ TransactionOutcome::Pending };
 
             ProfileExchange Profile{ ProfileExchange::None };
@@ -467,8 +470,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         uint64_t m_nextTicket{ 1 };
 
         // Subscription transfers from a responder that are left to the application, by the same
-        // key as m_incomingUpdates.
-        std::set<uint64_t> m_unclaimedTransfers{};
+        // key as m_incomingUpdates, with when their latest chunk arrived.
+        std::map<uint64_t, uint64_t> m_unclaimedTransfers{};
 
         std::atomic<bool> m_responseTimeoutWasSet{ false };
         std::atomic<bool> m_handleUnclaimedSubscriptionsManually{ false };
@@ -705,6 +708,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         // Reads the function blocks the endpoint declares, for group membership.
         void RefreshDeclaredBlocks() noexcept;
+        void RefreshDeclaredBlocksForAddress(_In_ ci::MidiProfileAddress const& address) noexcept;
 
         // True when a group belongs to the function block of a discovered responder. The caller
         // must hold m_lock.

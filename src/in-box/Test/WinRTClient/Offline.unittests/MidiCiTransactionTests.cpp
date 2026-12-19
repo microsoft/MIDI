@@ -415,3 +415,66 @@ void MidiCiTransactionTests::TestMidiCiPropertySetDecisionValidation()
         VERIFY_IS_TRUE(decision.SdkRefusal == refusal::None);
     }
 }
+void MidiCiTransactionTests::TestMidiCiOutgoingTransferStops()
+{
+    constexpr uint32_t peer{ 0x0123456 };
+    constexpr uint32_t otherPeer{ 0x0654321 };
+    constexpr uint8_t get{ 0x34 };
+    constexpr uint8_t subscription{ 0x38 };
+
+    native::OutgoingTransferStops stops{};
+
+    auto const first = stops.Register(peer, get, 5);
+    VERIFY_IS_TRUE(stops.IsLive(peer, get, 5, first));
+    VERIFY_ARE_EQUAL(stops.Count(), size_t{ 1 });
+
+    // Another MUID, Request ID or message type names a different transfer.
+    VERIFY_IS_FALSE(stops.Stop(otherPeer, get, 5));
+    VERIFY_IS_FALSE(stops.Stop(peer, get, 6));
+    VERIFY_IS_FALSE(stops.Stop(peer, subscription, 5));
+    VERIFY_IS_TRUE(stops.IsLive(peer, get, 5, first));
+
+    // A match stops it, and a second stop finds nothing.
+    VERIFY_IS_TRUE(stops.Stop(peer, get, 5));
+    VERIFY_IS_FALSE(stops.IsLive(peer, get, 5, first));
+    VERIFY_IS_FALSE(stops.Stop(peer, get, 5));
+
+    // A new transfer with the same key replaces the old one, which reads as stopped. The old
+    // sender's removal leaves the new entry alone.
+    auto const older = stops.Register(peer, get, 7);
+    auto const newer = stops.Register(peer, get, 7);
+    VERIFY_ARE_NOT_EQUAL(older, newer);
+    VERIFY_IS_FALSE(stops.IsLive(peer, get, 7, older));
+    VERIFY_IS_TRUE(stops.IsLive(peer, get, 7, newer));
+
+    stops.Remove(peer, get, 7, older);
+    VERIFY_IS_TRUE(stops.IsLive(peer, get, 7, newer));
+
+    stops.Remove(peer, get, 7, newer);
+    VERIFY_IS_FALSE(stops.IsLive(peer, get, 7, newer));
+    VERIFY_ARE_EQUAL(stops.Count(), size_t{ 0 });
+
+    // Only seven bits of a Request ID are on the wire.
+    auto const masked = stops.Register(peer, subscription, 0x85);
+    VERIFY_IS_TRUE(stops.IsLive(peer, subscription, 0x05, masked));
+
+    stops.Register(otherPeer, get, 1);
+    VERIFY_ARE_EQUAL(stops.Count(), size_t{ 2 });
+
+    stops.StopAll();
+    VERIFY_ARE_EQUAL(stops.Count(), size_t{ 0 });
+    VERIFY_IS_FALSE(stops.IsLive(peer, subscription, 0x05, masked));
+}
+
+void MidiCiTransactionTests::TestMidiCiStalledTransferExpiry()
+{
+    // The wait is measured from the last chunk, and a transfer is stalled only once it's over.
+    VERIFY_IS_FALSE(native::IsStalledTransfer(1000, 1000, 3000));
+    VERIFY_IS_FALSE(native::IsStalledTransfer(1000, 4000, 3000));
+    VERIFY_IS_TRUE(native::IsStalledTransfer(1000, 4001, 3000));
+
+    // A clock reading from before the last chunk is never stalled.
+    VERIFY_IS_FALSE(native::IsStalledTransfer(5000, 1000, 3000));
+
+    VERIFY_IS_TRUE(native::IsStalledTransfer(0, UINT64_MAX, 3000));
+}

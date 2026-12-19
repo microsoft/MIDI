@@ -140,6 +140,35 @@ namespace
 
         VERIFY_IS_TRUE(result->ClientConnection.Open());
 
+        // The client endpoint learns the device's function blocks a little after it opens. A test
+        // that starts before then sees no blocks, and a session drops replies from their groups.
+        if (!functionBlocks.empty())
+        {
+            uint32_t declared{ 0 };
+
+            for (int i = 0; i < 50; i++)
+            {
+                auto const info = MidiEndpointDeviceInformation::CreateFromEndpointDeviceId(clientEndpointDeviceId);
+
+                declared = info == nullptr ? 0 : info.GetDeclaredFunctionBlocks().Size();
+
+                if (declared >= functionBlocks.size())
+                {
+                    break;
+                }
+
+                Sleep(100);
+            }
+
+            if (declared < functionBlocks.size())
+            {
+                LOG_OUTPUT(L"The client endpoint declared %u of the %u function blocks after 5 seconds.",
+                    declared, static_cast<uint32_t>(functionBlocks.size()));
+            }
+
+            VERIFY_IS_TRUE(declared >= functionBlocks.size());
+        }
+
         return result;
     }
 }
@@ -958,7 +987,7 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceDropsSubscriberThatReje
         L"the subscriber is dropped");
 }
 
-void MidiCapabilityInquirySessionTests::TestVirtualDeviceSendsNotifyForLargeUpdates()
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSendsLargeUpdatesInFull()
 {
     if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
     {
@@ -970,29 +999,53 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceSendsNotifyForLargeUpda
     large.append(3000, L'a');
     large.append(L"\"}");
 
-    auto const device = CreateSubscribableDevice(L"CI Large Update Device", winrt::hstring{ large });
+    auto const device = CreateSubscribableDevice(L"CI Large Update Device", winrt::hstring{ L"{\"text\":\"small\"}" });
     auto responder = device->Device.CapabilityInquiry();
-    auto const deviceMuid = responder.GetMuid(0);
 
-    FakeInitiator owner(device->ClientConnection, 0x0234567);
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(3000);
 
-    auto const subscribeId = StartSubscription(owner, deviceMuid, 1, "X-Patch");
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
 
+    auto const muid = found.GetAt(0).Muid();
+
+    wil::unique_event updated{ wil::EventOptions::None };
+    winrt::hstring command{};
+    winrt::hstring body{};
+    uint16_t chunkCount{ 0 };
+
+    auto const token = session.PropertySubscriptionUpdated(
+        [&](auto&&, MidiPropertySubscriptionUpdatedEventArgs const& args)
+        {
+            command = args.Command();
+
+            if (args.Update() != nullptr)
+            {
+                body = args.Update().BodyAsText();
+                chunkCount = args.Update().ChunkCount();
+            }
+
+            updated.SetEvent();
+        });
+
+    auto const subscription = session.SubscribeAsync(muid, L"X-Patch", L"").get();
+    VERIFY_IS_TRUE(subscription.IsActive());
+
+    responder.SetResource(L"X-Patch", L"", winrt::hstring{ large });
     VERIFY_ARE_EQUAL(responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
 
-    VERIFY_IS_TRUE(WaitFor([&]() { return !MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).empty(); }, 3000));
+    // An application built before notify existed never asks for the data after one, so the
+    // device keeps sending full, in as many chunks as the data needs.
+    VERIFY_IS_TRUE(updated.wait(5000), L"the update arrives");
 
-    // Time for any further chunks to arrive.
-    Sleep(300);
+    session.PropertySubscriptionUpdated(token);
 
-    // M2-103-UM section 11.1.1: data that needs more than one chunk is announced with notify, and
-    // the initiator gets it with an inquiry of its own.
-    auto const updates = MessagesTo(owner, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
+    VERIFY_ARE_EQUAL(command, winrt::hstring{ L"full" });
+    VERIFY_IS_TRUE(chunkCount > 1);
+    VERIFY_ARE_EQUAL(body, winrt::hstring{ large });
 
-    VERIFY_ARE_EQUAL(updates.size(), (size_t)1);
-    VERIFY_ARE_EQUAL(updates[0].ChunkCount(), (uint16_t)1);
-    VERIFY_ARE_EQUAL(updates[0].Header().GetNamedString(L"command", L""), winrt::hstring{ L"notify" });
-    VERIFY_ARE_EQUAL(updates[0].Header().GetNamedString(L"subscribeId", L""), subscribeId);
+    session.Close();
 }
 
 void MidiCapabilityInquirySessionTests::TestVirtualDeviceProgramListNeedsResIdWhenThereAreSeveral()
@@ -4035,4 +4088,906 @@ void MidiCapabilityInquirySessionTests::TestSessionMidiMessageReportFraming()
 
     session.Close();
     deviceSide.Stop();
+}
+
+// ---------------------------------------------------------------- property exchange gap closure
+
+namespace
+{
+    std::vector<MidiCapabilityInquiryMessage> GetRepliesTo(FakeInitiator const& fake, uint8_t const requestId)
+    {
+        std::vector<MidiCapabilityInquiryMessage> chunks{};
+
+        for (auto const& message : MessagesTo(fake, MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply))
+        {
+            if (message.RequestId() == requestId)
+            {
+                chunks.push_back(message);
+            }
+        }
+
+        return chunks;
+    }
+
+    MidiCapabilityInquiryMessage WaitForGetReply(FakeInitiator const& fake, uint8_t const requestId)
+    {
+        MidiCapabilityInquiryMessage found{ nullptr };
+
+        WaitFor([&]()
+        {
+            auto const chunks = GetRepliesTo(fake, requestId);
+
+            if (chunks.empty())
+            {
+                return false;
+            }
+
+            found = chunks.front();
+            return true;
+        }, 3000);
+
+        return found;
+    }
+
+    int32_t StatusOf(MidiCapabilityInquiryMessage const& message)
+    {
+        if (message == nullptr || message.Header() == nullptr)
+        {
+            return 0;
+        }
+
+        return static_cast<int32_t>(message.Header().GetNamedNumber(L"status", 0));
+    }
+
+    std::string TextOf(winrt::Windows::Foundation::Collections::IVector<uint8_t> const& bytes)
+    {
+        std::string text{};
+
+        if (bytes != nullptr)
+        {
+            for (auto const value : bytes)
+            {
+                text.push_back(static_cast<char>(value));
+            }
+        }
+
+        return text;
+    }
+
+    // Chunks 1 to N, once each and in order.
+    bool IsWhole(std::vector<MidiCapabilityInquiryMessage> const& chunks)
+    {
+        if (chunks.empty())
+        {
+            return false;
+        }
+
+        auto const count = chunks.front().ChunkCount();
+
+        if (count == 0 || chunks.size() != count)
+        {
+            return false;
+        }
+
+        for (size_t i = 0; i < chunks.size(); i++)
+        {
+            if (chunks[i].ChunkNumber() != i + 1 || chunks[i].ChunkCount() != count)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    std::string BodyOf(std::vector<MidiCapabilityInquiryMessage> const& chunks)
+    {
+        std::string text{};
+
+        for (auto const& chunk : chunks)
+        {
+            text += TextOf(chunk.Body());
+        }
+
+        return text;
+    }
+
+    // Waits until a count stops changing, and returns it.
+    size_t WaitUntilQuiet(std::function<size_t()> const& count)
+    {
+        auto last = count();
+
+        for (int i = 0; i < 20; i++)
+        {
+            Sleep(500);
+
+            auto const now = count();
+
+            if (now == last)
+            {
+                break;
+            }
+
+            last = now;
+        }
+
+        return last;
+    }
+
+    void AppendPackets(
+        std::vector<MidiMessage64>& packets,
+        winrt::Windows::Foundation::Collections::IVector<MidiMessage64> const& more)
+    {
+        VERIFY_IS_NOT_NULL(more);
+
+        for (auto const& packet : more)
+        {
+            packets.push_back(packet);
+        }
+    }
+
+    void AppendPackets(std::vector<MidiMessage64>& packets, std::vector<MidiMessage64> const& more)
+    {
+        packets.insert(packets.end(), more.begin(), more.end());
+    }
+
+    std::wstring LargeText(size_t const length)
+    {
+        std::wstring text{ L"{\"text\":\"" };
+        text.append(length, L'a');
+        text.append(L"\"}");
+
+        return text;
+    }
+
+    // The value of "text" in a JSON reply body, or empty when it isn't there.
+    std::wstring TextFieldOf(std::string const& body)
+    {
+        json::JsonObject value{ nullptr };
+
+        if (!json::JsonObject::TryParse(winrt::to_hstring(body), value))
+        {
+            return {};
+        }
+
+        return std::wstring{ value.GetNamedString(L"text", L"") };
+    }
+
+    // A device with one large stored resource, and an initiator that answers nothing.
+    struct LargeReplyRig
+    {
+        std::unique_ptr<VirtualDeviceUnderTest> Device{};
+        MidiCapabilityInquiryDeviceResponder Responder{ nullptr };
+        MidiUniqueId DeviceMuid{ nullptr };
+        std::unique_ptr<FakeInitiator> Fake{};
+    };
+
+    constexpr size_t LargeTextLength{ 20000 };
+
+    std::unique_ptr<LargeReplyRig> CreateLargeReplyRig(std::wstring const& name, uint32_t const fakeMuid)
+    {
+        auto rig = std::make_unique<LargeReplyRig>();
+
+        rig->Device = CreateVirtualDevice(name);
+        rig->Responder = rig->Device->Device.CapabilityInquiry();
+        rig->Responder.SetResource(L"X-Big", L"", winrt::hstring{ LargeText(LargeTextLength) });
+        rig->Responder.IsEnabled(true);
+
+        rig->DeviceMuid = rig->Responder.GetMuid(0);
+        rig->Fake = std::make_unique<FakeInitiator>(rig->Device->ClientConnection, fakeMuid);
+
+        return rig;
+    }
+
+    std::vector<MidiMessage64> BigGetPackets(LargeReplyRig& rig, uint8_t const requestId)
+    {
+        return MidiCapabilityInquiryTestResponder::PackSystemExclusive(
+            rig.Fake->Endpoint.PropertyChunkPayload(0x34, rig.DeviceMuid, requestId, "{\"resource\":\"X-Big\"}", 1, 1, ""));
+    }
+
+    winrt::Windows::Foundation::Collections::IVector<MidiMessage64> NakPackets(
+        LargeReplyRig& rig,
+        MidiCapabilityInquiryMessageType const originalType,
+        uint8_t const requestId)
+    {
+        return MidiCapabilityInquiryMessageBuilder::BuildNak(
+            0, MidiGroup((uint8_t)0), 0x7F, rig.Fake->Endpoint.Muid(), rig.DeviceMuid, originalType,
+            0x20, 0, winrt::single_threaded_vector<uint8_t>({ requestId, 0, 0, 0, 0 }), L"");
+    }
+
+    std::vector<MidiMessage64> NotifyPackets(LargeReplyRig& rig, uint8_t const requestId, int32_t const status)
+    {
+        return MidiCapabilityInquiryTestResponder::PackSystemExclusive(
+            rig.Fake->Endpoint.PropertyChunkPayload(
+                0x3F, rig.DeviceMuid, requestId, "{\"status\":" + std::to_string(status) + "}", 1, 1, ""));
+    }
+
+    // Sends a Get for the large resource with something after it in the same batch, and returns
+    // how many chunks of the reply arrived and how many a whole reply takes. The reply can stop
+    // before its first chunk goes out.
+    std::pair<size_t, uint16_t> ChunksAfter(LargeReplyRig& rig, uint8_t const requestId, std::vector<MidiMessage64> const& after)
+    {
+        json::JsonObject header{};
+        header.SetNamedValue(L"status", json::JsonValue::CreateNumberValue(200));
+
+        // The initiator never sent Discovery, so the device sends it 512 byte messages.
+        auto const whole = MidiCapabilityInquiryMessageBuilder::GetPropertyChunkCount(
+            header, static_cast<uint32_t>(LargeText(LargeTextLength).size()), 512);
+        VERIFY_IS_TRUE(whole > 4);
+
+        std::vector<MidiMessage64> packets{};
+
+        AppendPackets(packets, BigGetPackets(rig, requestId));
+        AppendPackets(packets, after);
+
+        rig.Fake->Endpoint.SendPackets(packets);
+
+        WaitFor([&]() { return !GetRepliesTo(*rig.Fake, requestId).empty(); }, 1000);
+
+        auto const arrived = WaitUntilQuiet([&]() { return GetRepliesTo(*rig.Fake, requestId).size(); });
+
+        LOG_OUTPUT(L"Request %u: %zu of %u chunks", requestId, arrived, whole);
+
+        for (auto const& chunk : GetRepliesTo(*rig.Fake, requestId))
+        {
+            VERIFY_ARE_EQUAL(chunk.ChunkCount(), whole);
+
+            if (chunk.ChunkNumber() == 1)
+            {
+                VERIFY_ARE_EQUAL(StatusOf(chunk), 200);
+            }
+        }
+
+        return { arrived, whole };
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceEndSaysTheResponderEndedIt()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateSubscribableDevice(L"CI Ended By Device", L"{\"a\":1}");
+    auto responder = device->Device.CapabilityInquiry();
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator fake(device->ClientConnection, 0x0234571);
+
+    auto const subscribeId = StartSubscription(fake, deviceMuid, 1, "X-Patch");
+    VERIFY_IS_FALSE(subscribeId.empty());
+
+    VERIFY_IS_TRUE(responder.RemoveResource(L"X-Patch", L""));
+
+    MidiCapabilityInquiryMessage end{ nullptr };
+
+    VERIFY_IS_TRUE(WaitFor([&]()
+    {
+        for (auto const& message : MessagesTo(fake, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry))
+        {
+            if (message.Header() != nullptr && message.Header().GetNamedString(L"command", L"") == L"end")
+            {
+                end = message;
+                return true;
+            }
+        }
+
+        return false;
+    }, 3000), L"the device ends the subscription");
+
+    // M2-103-UM Table 38: an end from the responder says so.
+    VERIFY_ARE_EQUAL(end.Header().GetNamedString(L"subscribeId", L""), subscribeId);
+    VERIFY_ARE_EQUAL(end.Header().GetNamedString(L"endedBy", L""), winrt::hstring{ L"responder" });
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceEchoesOnlyAsciiEncoding()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Encoding Echo Device");
+    auto responder = device->Device.CapabilityInquiry();
+
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":1}");
+    responder.IsEnabled(true);
+
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator fake(device->ClientConnection, 0x0234572);
+
+    auto const get = [&](uint8_t const requestId, std::string const& header)
+    {
+        fake.Endpoint.SendPropertyChunk(0x34, deviceMuid, requestId, header, 1, 1, "");
+
+        auto const reply = WaitForGetReply(fake, requestId);
+        VERIFY_IS_NOT_NULL(reply);
+        VERIFY_IS_NOT_NULL(reply.Header());
+
+        return reply;
+    };
+
+    auto const ascii = get(1, "{\"resource\":\"X-Patch\",\"mutualEncoding\":\"ASCII\"}");
+    VERIFY_ARE_EQUAL(StatusOf(ascii), 200);
+    VERIFY_ARE_EQUAL(ascii.Header().GetNamedString(L"mutualEncoding", L""), winrt::hstring{ L"ASCII" });
+
+    auto const unnamed = get(2, "{\"resource\":\"X-Patch\"}");
+    VERIFY_ARE_EQUAL(StatusOf(unnamed), 200);
+    VERIFY_IS_FALSE(unnamed.Header().HasKey(L"mutualEncoding"));
+
+    auto const missing = get(3, "{\"resource\":\"X-None\",\"mutualEncoding\":\"ASCII\"}");
+    VERIFY_ARE_EQUAL(StatusOf(missing), 404);
+    VERIFY_IS_FALSE(missing.Header().HasKey(L"mutualEncoding"));
+
+    // The body is never Mcoded7, so the reply doesn't claim it is.
+    auto const other = get(4, "{\"resource\":\"X-Patch\",\"mutualEncoding\":\"Mcoded7\"}");
+    VERIFY_ARE_EQUAL(StatusOf(other), 200);
+    VERIFY_IS_FALSE(other.Header().HasKey(L"mutualEncoding"));
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceResourceListPagingIsHonest()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Paging Device");
+    auto responder = device->Device.CapabilityInquiry();
+
+    responder.SetResource(L"X-Object", L"", L"{\"a\":1}");
+    responder.SetResource(L"X-Array", L"", L"[1,2,3]");
+
+    MidiProgramList programList{};
+    MidiProgramListEntry program{};
+    program.Title(L"Program 1");
+    programList.Entries().Append(program);
+    responder.SetProgramList(L"", programList);
+
+    MidiResourceList list{};
+
+    for (auto const name : { L"X-Object", L"X-Empty", L"ChCtrlList", L"X-Array", L"ProgramList" })
+    {
+        MidiResourceListEntry entry{ name };
+        entry.CanPaginate(true);
+        list.Entries().Append(entry);
+    }
+
+    responder.ResourceList(list);
+    responder.IsEnabled(true);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(3000);
+
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+    auto const resources = session.GetResourceListAsync(found.GetAt(0).Muid()).get();
+    VERIFY_IS_NOT_NULL(resources);
+
+    auto const pages = [&](wchar_t const* name)
+    {
+        auto const entry = resources.GetEntry(name);
+        VERIFY_IS_NOT_NULL(entry, name);
+        return entry.CanPaginate();
+    };
+
+    // M2-103-UM section 8.6.2: canPaginate only where the device can page.
+    VERIFY_IS_FALSE(pages(L"X-Object"), L"an object can't be paged");
+    VERIFY_IS_FALSE(pages(L"X-Empty"), L"there's nothing to page");
+    VERIFY_IS_FALSE(pages(L"ChCtrlList"), L"there's nothing to page");
+    VERIFY_IS_TRUE(pages(L"X-Array"));
+    VERIFY_IS_TRUE(pages(L"ProgramList"));
+
+    // The application's own list is left as it was.
+    VERIFY_IS_TRUE(responder.ResourceList().GetEntry(L"X-Object").CanPaginate());
+
+    session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceRefusesFlowControl()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateSetRig(L"CI Flow Control Device", 0x0234573);
+
+    std::atomic<uint32_t> raised{ 0 };
+    auto const token = rig->Responder.PropertySetRequested([&](auto&&, auto&&) { raised++; });
+
+    auto const get = [&](uint8_t const requestId, std::string const& header)
+    {
+        rig->Fake->Endpoint.SendPropertyChunk(0x34, rig->DeviceMuid, requestId, header, 1, 1, "");
+
+        auto const reply = WaitForGetReply(*rig->Fake, requestId);
+        VERIFY_IS_NOT_NULL(reply);
+
+        return reply;
+    };
+
+    // M2-103-UM sections 15.2 and 15.3: 406 for flow control, with a message and no data.
+    auto const refused = get(1, "{\"resource\":\"X-Patch\",\"flowControl\":true}");
+    VERIFY_ARE_EQUAL(StatusOf(refused), 406);
+    VERIFY_IS_FALSE(refused.Header().GetNamedString(L"message", L"").empty());
+    VERIFY_ARE_EQUAL(refused.Body().Size(), (uint32_t)0);
+
+    auto const wrongType = get(2, "{\"resource\":\"X-Patch\",\"flowControl\":\"yes\"}");
+    VERIFY_ARE_EQUAL(StatusOf(wrongType), 400);
+    VERIFY_ARE_EQUAL(wrongType.Body().Size(), (uint32_t)0);
+
+    auto const served = get(3, "{\"resource\":\"X-Patch\",\"flowControl\":false}");
+    VERIFY_ARE_EQUAL(StatusOf(served), 200);
+    VERIFY_IS_TRUE(served.Body().Size() > 0);
+
+    // A Set is answered on its first chunk, because a flow control sender waits there.
+    rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, 4, "{\"resource\":\"X-Patch\",\"flowControl\":true}", 2, 1, "{\"volume\":");
+
+    auto const setReply = WaitForSetReply(*rig->Fake, 4);
+    VERIFY_IS_NOT_NULL(setReply);
+    VERIFY_ARE_EQUAL(StatusOf(setReply), 406);
+    VERIFY_IS_FALSE(setReply.Header().GetNamedString(L"message", L"").empty());
+
+    rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, 4, "", 2, 2, "20}");
+    Sleep(300);
+
+    size_t replies{ 0 };
+
+    for (auto const& message : MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::PropertySetDataInquiryReply))
+    {
+        if (message.RequestId() == 4)
+        {
+            replies++;
+        }
+    }
+
+    VERIFY_ARE_EQUAL(replies, (size_t)1, L"one reply");
+
+    VERIFY_ARE_EQUAL(SendSet(*rig, 5, "{\"resource\":\"X-Patch\",\"flowControl\":1}", "{\"volume\":20}"), 400);
+
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)0, L"the application never sees a refused Set");
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, 6));
+
+    rig->Responder.PropertySetRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceTakesFourRequestsAtOnce()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateSetRig(L"CI Four Requests Device", 0x0234574);
+
+    // What the device says it takes.
+    {
+        auto session = MidiCapabilityInquirySession::Create(rig->Device->ClientConnection);
+        session.ResponseTimeoutMilliseconds(3000);
+
+        auto const found = session.DiscoverAsync().get();
+        VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+        auto const muid = found.GetAt(0).Muid();
+        VERIFY_ARE_EQUAL((int)session.RequestPropertyExchangeCapabilitiesAsync(muid).get(), (int)MidiCapabilityInquiryStatus::Success);
+        VERIFY_ARE_EQUAL(session.GetResponder(muid).MaximumSimultaneousPropertyRequests(), (uint8_t)4);
+
+        session.Close();
+    }
+
+    // Four Sets waiting on the application at once, decided last to first.
+    std::mutex lock{};
+    std::vector<winrt::Windows::Foundation::Deferral> deferrals{};
+    std::vector<MidiPropertySetRequestedEventArgs> held{};
+
+    auto const token = rig->Responder.PropertySetRequested([&](auto&&, MidiPropertySetRequestedEventArgs const& args)
+    {
+        auto deferral = args.GetDeferral();
+        std::lock_guard<std::mutex> guard(lock);
+        deferrals.push_back(deferral);
+        held.push_back(args);
+    });
+
+    for (uint8_t requestId = 1; requestId <= 4; requestId++)
+    {
+        rig->Fake->Endpoint.SendPropertyChunk(
+            0x36, rig->DeviceMuid, requestId, "{\"resource\":\"X-Patch\"}", 1, 1,
+            "{\"volume\":" + std::to_string(20 + requestId) + "}");
+    }
+
+    VERIFY_IS_TRUE(WaitFor([&]()
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        return held.size() == 4;
+    }, 3000), L"all four are with the application");
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+
+        for (size_t i = held.size(); i > 0; i--)
+        {
+            // The application keeps the value itself, so each Set is answered on its own.
+            VERIFY_IS_TRUE(held[i - 1].TrySetResponse(200, L"", false));
+            deferrals[i - 1].Complete();
+        }
+    }
+
+    for (uint8_t requestId = 1; requestId <= 4; requestId++)
+    {
+        VERIFY_ARE_EQUAL(SetReplyStatus(*rig->Fake, requestId), 200);
+    }
+
+    rig->Responder.PropertySetRequested(token);
+
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, 5));
+
+    // Four Gets in one batch.
+    std::vector<MidiMessage64> packets{};
+
+    for (uint8_t requestId = 6; requestId <= 9; requestId++)
+    {
+        AppendPackets(packets, MidiCapabilityInquiryTestResponder::PackSystemExclusive(
+            rig->Fake->Endpoint.PropertyChunkPayload(0x34, rig->DeviceMuid, requestId, "{\"resource\":\"X-Patch\"}", 1, 1, "")));
+    }
+
+    rig->Fake->Endpoint.SendPackets(packets);
+
+    for (uint8_t requestId = 6; requestId <= 9; requestId++)
+    {
+        auto const reply = WaitForGetReply(*rig->Fake, requestId);
+        VERIFY_ARE_EQUAL(StatusOf(reply), 200);
+
+        json::JsonObject value{ nullptr };
+        VERIFY_IS_TRUE(json::JsonObject::TryParse(winrt::to_hstring(TextOf(reply.Body())), value));
+        VERIFY_ARE_EQUAL(value.GetNamedNumber(L"volume", 0), 10.0);
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceStopsReplyOnNak()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateLargeReplyRig(L"CI Reply Nak Device", 0x0234575);
+
+    // M2-103-UM section 12.1.2: a NAK naming the request ends the reply.
+    auto const result = ChunksAfter(*rig, 5, [&]()
+    {
+        std::vector<MidiMessage64> nak{};
+        AppendPackets(nak, NakPackets(*rig, MidiCapabilityInquiryMessageType::PropertyGetDataInquiry, 5));
+        return nak;
+    }());
+
+    VERIFY_IS_TRUE(result.first < result.second, L"the reply stopped");
+
+    // A new request after it is answered in full.
+    auto const next = ChunksAfter(*rig, 6, {});
+    VERIFY_ARE_EQUAL(next.first, (size_t)next.second);
+    VERIFY_ARE_EQUAL(TextFieldOf(BodyOf(GetRepliesTo(*rig->Fake, 6))).size(), LargeTextLength);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceStopsReplyOnTerminate()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateLargeReplyRig(L"CI Reply Terminate Device", 0x0234576);
+
+    // M2-103-UM section 12.2.3: Notify with status 144 ends the transaction.
+    auto const terminated = ChunksAfter(*rig, 5, NotifyPackets(*rig, 5, 144));
+    VERIFY_IS_TRUE(terminated.first < terminated.second, L"144 stopped the reply");
+
+    // So does 408.
+    auto const timedOut = ChunksAfter(*rig, 6, NotifyPackets(*rig, 6, 408));
+    VERIFY_IS_TRUE(timedOut.first < timedOut.second, L"408 stopped the reply");
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceNakForAnotherRequestDoesNotStopReply()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateLargeReplyRig(L"CI Reply Other Nak Device", 0x0234577);
+
+    std::vector<MidiMessage64> others{};
+
+    // Another Request ID, another message type, and a Notify that doesn't end anything.
+    AppendPackets(others, NakPackets(*rig, MidiCapabilityInquiryMessageType::PropertyGetDataInquiry, 9));
+    AppendPackets(others, NakPackets(*rig, MidiCapabilityInquiryMessageType::PropertySetDataInquiry, 5));
+    AppendPackets(others, NotifyPackets(*rig, 9, 144));
+    AppendPackets(others, NotifyPackets(*rig, 5, 200));
+
+    auto const result = ChunksAfter(*rig, 5, others);
+
+    VERIFY_ARE_EQUAL(result.first, (size_t)result.second);
+
+    auto const chunks = GetRepliesTo(*rig->Fake, 5);
+    VERIFY_IS_TRUE(IsWhole(chunks));
+    VERIFY_ARE_EQUAL(TextFieldOf(BodyOf(chunks)).size(), LargeTextLength);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceConcurrentRepliesStayWhole()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateSetRig(L"CI Concurrent Replies Device", 0x0234578);
+
+    auto const large = LargeText(LargeTextLength);
+    rig->Responder.SetResource(L"X-Big", L"", winrt::hstring{ large });
+
+    VERIFY_IS_FALSE(StartSubscription(*rig->Fake, rig->DeviceMuid, 1, "X-Patch").empty());
+
+    // A subscribed resource whose updates take many chunks.
+    std::wstring patch{ L"{\"volume\":10,\"text\":\"" };
+    patch.append(8000, L'b');
+    patch.append(L"\"}");
+    rig->Responder.SetResource(L"X-Patch", L"", winrt::hstring{ patch });
+
+    auto const updateCount = [&]()
+    {
+        return MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).size();
+    };
+
+    auto const updatesBefore = WaitUntilQuiet(updateCount);
+
+    // Two large Gets and a Set read back to back, while the application sends two updates.
+    std::vector<MidiMessage64> packets{};
+
+    for (uint8_t requestId = 10; requestId <= 11; requestId++)
+    {
+        AppendPackets(packets, MidiCapabilityInquiryTestResponder::PackSystemExclusive(
+            rig->Fake->Endpoint.PropertyChunkPayload(0x34, rig->DeviceMuid, requestId, "{\"resource\":\"X-Big\"}", 1, 1, "")));
+    }
+
+    AppendPackets(packets, MidiCapabilityInquiryTestResponder::PackSystemExclusive(
+        rig->Fake->Endpoint.PropertyChunkPayload(0x36, rig->DeviceMuid, 12, "{\"resource\":\"X-Patch\",\"setPartial\":true}", 1, 1, "{\"/volume\":10}")));
+
+    rig->Fake->Endpoint.SendPackets(packets);
+
+    VERIFY_ARE_EQUAL(rig->Responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+    VERIFY_ARE_EQUAL(rig->Responder.NotifyResourceChanged(L"X-Patch", L""), (uint32_t)1);
+
+    VERIFY_ARE_EQUAL(SetReplyStatus(*rig->Fake, 12), 200);
+
+    WaitUntilQuiet([&]()
+    {
+        return GetRepliesTo(*rig->Fake, 10).size() + GetRepliesTo(*rig->Fake, 11).size() + updateCount();
+    });
+
+    for (uint8_t requestId = 10; requestId <= 11; requestId++)
+    {
+        auto const chunks = GetRepliesTo(*rig->Fake, requestId);
+
+        LOG_OUTPUT(L"Get %u: %zu chunks", requestId, chunks.size());
+        VERIFY_IS_TRUE(IsWhole(chunks), L"every chunk of the Get reply, in order");
+        VERIFY_ARE_EQUAL(TextFieldOf(BodyOf(chunks)).size(), LargeTextLength);
+    }
+
+    // Updates, by Request ID, sent after the Gets and the Set arrived.
+    std::map<uint8_t, std::vector<MidiCapabilityInquiryMessage>> updates{};
+
+    auto const all = MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry);
+
+    for (size_t i = updatesBefore; i < all.size(); i++)
+    {
+        updates[all[i].RequestId()].push_back(all[i]);
+    }
+
+    LOG_OUTPUT(L"%zu updates", updates.size());
+    VERIFY_IS_TRUE(updates.size() >= 2, L"both notifications are sent");
+
+    for (auto const& update : updates)
+    {
+        VERIFY_IS_TRUE(IsWhole(update.second), L"every chunk of the update, in order");
+
+        json::JsonObject value{ nullptr };
+        VERIFY_IS_TRUE(json::JsonObject::TryParse(winrt::to_hstring(BodyOf(update.second)), value));
+        VERIFY_ARE_EQUAL(value.GetNamedString(L"text", L"").size(), (uint32_t)8000);
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReassemblesEachGroupSeparately()
+{
+    if (IsGapClosureDisabled()) return;
+
+    // One block across groups 1 and 2 (indexes 0 and 1).
+    auto const device = CreateVirtualDevice(L"CI Group Reassembly Device", { MakeBlock(0, 0, 2, 0x02) });
+    auto responder = device->Device.CapabilityInquiry();
+
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":1}");
+    responder.IsEnabled(true);
+
+    auto const deviceMuid = responder.GetMuid(0);
+
+    FakeInitiator fake(device->ClientConnection, 0x0234579);
+
+    auto const discovery = MidiCapabilityInquiryTestResponder::PackSystemExclusive(DiscoveryPayload(0x0234579), 0);
+
+    std::vector<MidiMessage64> capabilities{};
+    AppendPackets(capabilities, MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesInquiry(
+        0, MidiGroup((uint8_t)1), fake.Endpoint.Muid(), deviceMuid, 4, 0x02));
+
+    VERIFY_IS_TRUE(discovery.size() > 1);
+    VERIFY_IS_TRUE(capabilities.size() > 1);
+
+    // M2-104-UM: system exclusive streams on different groups are separate. These two arrive a
+    // packet at a time, taking turns.
+    std::vector<MidiMessage64> packets{};
+
+    for (size_t i = 0; i < discovery.size() || i < capabilities.size(); i++)
+    {
+        if (i < discovery.size()) packets.push_back(discovery[i]);
+        if (i < capabilities.size()) packets.push_back(capabilities[i]);
+    }
+
+    fake.Endpoint.SendPackets(packets);
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return !MessagesTo(fake, MidiCapabilityInquiryMessageType::DiscoveryReply).empty(); }, 3000),
+        L"the Discovery on group 1 is answered");
+    VERIFY_IS_TRUE(WaitFor([&]() { return !MessagesTo(fake, MidiCapabilityInquiryMessageType::PropertyExchangeCapabilitiesInquiryReply).empty(); }, 3000),
+        L"the inquiry on group 2 is answered");
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetReplyFitsThePeer()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateSetRig(L"CI Set Reply Size Device", 0x0234580);
+
+    // The initiator takes 512 bytes, the least any device may declare.
+    rig->Fake->Endpoint.SendRawSystemExclusive(DiscoveryPayload(0x0234580));
+    VERIFY_IS_TRUE(WaitFor([&]() { return !MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::DiscoveryReply).empty(); }, 3000));
+
+    // The longest message that fits in one 512 byte reply.
+    auto const fits = [](size_t const length)
+    {
+        json::JsonObject header{};
+        header.SetNamedValue(L"status", json::JsonValue::CreateNumberValue(405));
+        header.SetNamedValue(L"message", json::JsonValue::CreateStringValue(winrt::hstring{ std::wstring(length, L'a') }));
+
+        return MidiCapabilityInquiryMessageBuilder::GetPropertyChunkCount(header, 0, 512) != 0;
+    };
+
+    size_t longest{ 0 };
+
+    while (longest < 512 && fits(longest + 1))
+    {
+        longest++;
+    }
+
+    LOG_OUTPUT(L"Longest message that fits: %zu", longest);
+    VERIFY_IS_TRUE(longest > 0 && longest < 512);
+
+    std::mutex lock{};
+    std::vector<bool> returns{};
+    std::wstring message{};
+
+    auto const token = rig->Responder.PropertySetRequested([&](auto&&, MidiPropertySetRequestedEventArgs const& args)
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        returns.push_back(args.TrySetResponse(405, winrt::hstring{ message }, false));
+    });
+
+    struct Case
+    {
+        size_t Length;
+        bool Accepted;
+    };
+
+    Case const cases[]
+    {
+        { longest, true },
+        { longest + 1, false },
+        { 512, false },
+    };
+
+    uint8_t requestId{ 1 };
+
+    for (auto const& item : cases)
+    {
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            message = std::wstring(item.Length, L'a');
+            returns.clear();
+        }
+
+        rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, requestId, "{\"resource\":\"X-Patch\"}", 1, 1, "{\"volume\":20}");
+
+        auto const reply = WaitForSetReply(*rig->Fake, requestId);
+        VERIFY_IS_NOT_NULL(reply, L"a reply is always sent");
+        VERIFY_ARE_EQUAL(StatusOf(reply), item.Accepted ? 405 : 500);
+
+        if (item.Accepted)
+        {
+            VERIFY_ARE_EQUAL(reply.Header().GetNamedString(L"message", L"").size(), (uint32_t)item.Length);
+        }
+
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            VERIFY_IS_TRUE(returns == std::vector<bool>({ item.Accepted }));
+        }
+
+        requestId++;
+    }
+
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, requestId));
+
+    rig->Responder.PropertySetRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionGetAllProfilesRefreshesBlocks()
+{
+    if (IsGapClosureDisabled()) return;
+
+    // One block across groups 1 and 2 (indexes 0 and 1). The device's own responder stays off,
+    // and a test responder on its side of the connection answers instead.
+    auto const device = CreateVirtualDevice(L"CI Profile Block Device", { MakeBlock(0, 0, 2, 0x02) });
+
+    constexpr uint32_t deviceMuid{ 0x0135792 };
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(1000);
+
+    auto const sessionMuid = session.SourceMuid().AsCombined28BitValue();
+
+    auto const profileReply = [&](uint8_t const deviceId, bool const withProfile)
+    {
+        auto bytes = CiHeader(deviceId, 0x21, 0x02, deviceMuid, sessionMuid);
+
+        bytes.insert(bytes.end(), { static_cast<uint8_t>(withProfile ? 1 : 0), 0x00 });
+
+        if (withProfile)
+        {
+            bytes.insert(bytes.end(), { 0x7E, 0x21, 0x00, 0x01, 0x01 });
+        }
+
+        bytes.insert(bytes.end(), { 0x00, 0x00 });
+
+        return bytes;
+    };
+
+    MidiCapabilityInquiryTestResponder deviceSide{};
+    deviceSide.AnswerDiscovery(false);
+    deviceSide.SetMessageHook([&](MidiCapabilityInquiryMessage const& message)
+    {
+        if (message.MessageType() == MidiCapabilityInquiryMessageType::ProfileInquiry && message.DeviceId() == 0x7F)
+        {
+            // A channel on each group of the block, then the block itself.
+            deviceSide.SendRawSystemExclusive(profileReply(0x00, true), 0);
+            deviceSide.SendRawSystemExclusive(profileReply(0x00, true), 1);
+            deviceSide.SendRawSystemExclusive(profileReply(0x7F, false), 0);
+        }
+
+        return true;
+    });
+    deviceSide.Start(device->DeviceConnection, deviceMuid);
+
+    // A Discovery Reply nobody asked for, naming block 0. The session never ran Discovery, so it
+    // hasn't read the endpoint's blocks yet.
+    auto reply = CiHeader(0x7F, 0x71, 0x02, deviceMuid, sessionMuid);
+    reply.insert(reply.end(), { 0x00, 0x00, 0x41, 0x0B, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00 });
+    reply.push_back(0x0C);
+    reply.insert(reply.end(), { 0x00, 0x04, 0x00, 0x00 });
+    reply.push_back(0x00);
+    reply.push_back(0x00);
+
+    deviceSide.SendRawSystemExclusive(reply, 0);
+
+    VERIFY_IS_TRUE(WaitFor([&]()
+    {
+        try
+        {
+            return session.GetResponder(MidiUniqueId(deviceMuid)) != nullptr;
+        }
+        catch (...)
+        {
+            return false;
+        }
+    }, 3000), L"the session knows the responder");
+
+    auto const all = session.GetAllProfilesAsync(MidiUniqueId(deviceMuid)).get();
+
+    deviceSide.Stop();
+
+    VERIFY_ARE_EQUAL((int)all.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(all.Replies().Size(), (uint32_t)3, L"the reply from group 2 is kept");
+
+    bool sawSecondGroup{ false };
+
+    for (auto const& item : all.Replies())
+    {
+        if (item.Group() != nullptr && item.Group().Index() == 1)
+        {
+            sawSecondGroup = true;
+        }
+    }
+
+    VERIFY_IS_TRUE(sawSecondGroup);
+
+    session.Close();
 }

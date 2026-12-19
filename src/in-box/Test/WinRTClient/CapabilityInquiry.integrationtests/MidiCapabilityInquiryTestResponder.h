@@ -154,6 +154,26 @@ public:
         uint8_t statusData,
         std::vector<uint8_t> const& details);
 
+    // The bytes SendPropertyChunk sends, for a test that puts several messages in one batch.
+    std::vector<uint8_t> PropertyChunkPayload(
+        uint8_t messageType,
+        winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiUniqueId const& destination,
+        uint8_t requestId,
+        std::string const& headerJson,
+        uint16_t chunkCount,
+        uint16_t thisChunk,
+        std::string const& data,
+        uint8_t deviceId = 0x7F,
+        uint8_t messageVersion = 0x02) const;
+
+    // The packets SendRawSystemExclusive sends.
+    static std::vector<winrt::Windows::Devices::Midi2::MidiMessage64> PackSystemExclusive(
+        std::vector<uint8_t> const& payload,
+        uint8_t group = 0);
+
+    // Sends packets in one call, so the other side reads them back to back.
+    void SendPackets(std::vector<winrt::Windows::Devices::Midi2::MidiMessage64> const& packets);
+
 private:
 
     void OnMessageReceived(

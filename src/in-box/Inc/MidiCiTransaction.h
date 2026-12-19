@@ -11,13 +11,15 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include <map>
+
 #include "MidiCiMessage.h"
 
 // The rules a MIDI-CI transaction follows while it waits: deadlines and the extensions a device
 // can ask for, the order Property Exchange chunks must arrive in, which acknowledgment belongs to
 // which request, and the identifiers a request or a subscription can use. Nothing here reads a
-// clock or allocates. Times are milliseconds on a monotonic clock that the caller supplies, so the
-// same rules can be checked with made-up times.
+// clock, and only the table of outgoing transfers allocates. Times are milliseconds on a monotonic
+// clock that the caller supplies, so the same rules can be checked with made-up times.
 
 namespace WindowsMidiServicesCapabilityInquiry
 {
@@ -268,6 +270,98 @@ namespace WindowsMidiServicesCapabilityInquiry
             return count;
         }
     };
+
+    // Replies and subscription updates a responder sends a chunk at a time, so the other side can
+    // end one part way (M2-103-UM sections 12.1.2, 12.1.3, 12.2.3 and 12.2.4). Each is keyed by
+    // the peer's MUID, the message type of the inquiry it answers or is, and its Request ID. A
+    // sender registers before its first chunk and checks it is still live before each chunk. The
+    // caller provides the locking.
+    class OutgoingTransferStops
+    {
+    public:
+        // Starts tracking a transfer and returns the generation its sender checks. A transfer
+        // already registered with the same key is stopped, because the new one replaces it.
+        uint64_t Register(
+            _In_ uint32_t const muid,
+            _In_ uint8_t const messageType,
+            _In_ uint8_t const requestId)
+        {
+            auto const generation = m_nextGeneration++;
+            m_live.insert_or_assign(Key(muid, messageType, requestId), generation);
+            return generation;
+        }
+
+        bool IsLive(
+            _In_ uint32_t const muid,
+            _In_ uint8_t const messageType,
+            _In_ uint8_t const requestId,
+            _In_ uint64_t const generation) const noexcept
+        {
+            auto const entry = m_live.find(Key(muid, messageType, requestId));
+            return entry != m_live.end() && entry->second == generation;
+        }
+
+        // Returns true when a transfer with this key was being sent.
+        bool Stop(
+            _In_ uint32_t const muid,
+            _In_ uint8_t const messageType,
+            _In_ uint8_t const requestId) noexcept
+        {
+            return m_live.erase(Key(muid, messageType, requestId)) > 0;
+        }
+
+        // A sender that finishes removes its own entry, and never one that replaced it.
+        void Remove(
+            _In_ uint32_t const muid,
+            _In_ uint8_t const messageType,
+            _In_ uint8_t const requestId,
+            _In_ uint64_t const generation) noexcept
+        {
+            auto const entry = m_live.find(Key(muid, messageType, requestId));
+
+            if (entry != m_live.end() && entry->second == generation)
+            {
+                m_live.erase(entry);
+            }
+        }
+
+        void StopAll() noexcept
+        {
+            m_live.clear();
+        }
+
+        size_t Count() const noexcept
+        {
+            return m_live.size();
+        }
+
+    private:
+        static uint64_t Key(
+            _In_ uint32_t const muid,
+            _In_ uint8_t const messageType,
+            _In_ uint8_t const requestId) noexcept
+        {
+            return (static_cast<uint64_t>(muid & 0x0FFFFFFF) << 16) |
+                (static_cast<uint64_t>(messageType) << 8) |
+                (requestId & 0x7F);
+        }
+
+        std::map<uint64_t, uint64_t> m_live{};
+        uint64_t m_nextGeneration{ 1 };
+    };
+
+    // True when a transfer whose last chunk arrived at lastChunkAt has waited longer than
+    // waitMilliseconds for its next one. A time from before lastChunkAt is not stalled.
+    inline bool IsStalledTransfer(
+        _In_ uint64_t const lastChunkAt,
+        _In_ uint64_t const now,
+        _In_ uint64_t const waitMilliseconds) noexcept
+    {
+        return now >= lastChunkAt && now - lastChunkAt > waitMilliseconds;
+    }
+
+    // M2-103-UM Table 15: the receiver can't take another request now.
+    inline constexpr int32_t PropertyStatusTooManyRequests{ 343 };
 
     // M2-103-UM Table 39 allows a subscribeId of up to 8 characters. IDs this SDK makes use only
     // a-z, 0-9 and _. Longer IDs from other devices are still accepted, up to a bound.

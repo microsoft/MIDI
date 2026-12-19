@@ -38,6 +38,8 @@ public:
     TEST_METHOD(TestMidiCiPropertySetTimeoutWaitPolicy);
     TEST_METHOD(TestMidiCiPropertySetDecisionTable);
     TEST_METHOD(TestMidiCiPropertySetDecisionValidation);
+    TEST_METHOD(TestMidiCiOutgoingTransferStops);
+    TEST_METHOD(TestMidiCiStalledTransferExpiry);
 
 private:
 
