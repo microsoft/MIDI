@@ -21,6 +21,6 @@ To ask about just one channel, group, or block, use `GetProfilesAsync` instead.
 | Property | Description |
 | -------- | ----------- |
 | `Status` | How the request ended |
-| `ResponderMuid` | Which responder answered. Null when nothing came back |
+| `ResponderMuid` | The device you sent the request to. It's set even when nothing came back, so check `Status` first |
 | `Nak` | The NAK the device sent. Null unless `Status` is `NegativeAcknowledgment` |
 | `Replies` | Every reply, as a [`MidiProfileInquiryResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileInquiryResponse/), in the order they arrived, including the last one for the whole block. Use `DeviceId` and `Group` on each reply to see which address it describes. Empty unless `Status` is `Success` |

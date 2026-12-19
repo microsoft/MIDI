@@ -13,7 +13,7 @@ Check that the response isn't null and `Status` is `Success` before reading the 
 | Property | Description |
 | -------- | ----------- |
 | `Status` | How the request ended |
-| `ResponderMuid` | Which responder answered |
+| `ResponderMuid` | The device you sent the request to. It's set even when nothing came back, so check `Status` first |
 | `DeviceId` | The address the question was asked about: a channel from `0x00` to `0x0F`, a group with `0x7E`, or the whole function block with `0x7F` |
 | `EnabledProfiles` | Profiles the responder supports that are turned on now |
 | `DisabledProfiles` | Profiles the responder supports that are turned off. These are the ones worth offering to turn on |

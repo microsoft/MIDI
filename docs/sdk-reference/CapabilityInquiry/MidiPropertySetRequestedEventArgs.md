@@ -18,7 +18,7 @@ The responder checks the request before it raises the event. It refuses these on
 | A required header field is missing or wrong, or the resource name is empty | 400 |
 | The resource or resource id doesn't exist | 404 |
 | The resource can't be set, or it allows only full Sets and this one is partial | 405 |
-| The media type isn't `application/json`, or the encoding isn't exactly `ASCII`. The responder stores JSON text only | 415 |
+| The media type isn't `application/json`, or the encoding isn't exactly `ASCII`. Upper and lower case don't matter in the media type, but they do in the encoding. The responder stores JSON text only | 415 |
 | A partial Set points to a value that doesn't exist, or its changes conflict | 400 |
 | The data ended without all its pieces | 342 |
 | The responder is already collecting 16 Sets | 500 |
@@ -36,7 +36,7 @@ A Set with reserved bits in its message format gets NAK 02, like any other messa
 Call `TrySetResponse(status, statusMessage, applyToResource)` with your answer. It doesn't send anything yet. The responder sends one reply after every handler has returned and every deferral is complete.
 
 - `status` is the property exchange status to send. Use 200 when the change is done, and 201 when you've accepted it but haven't applied it yet. To refuse, use 400 for bad data, 403 only when the initiator isn't allowed to change it (for example, protected data), 404 for an unknown resource, and 405 when the change isn't allowed right now, for example because of the device's current mode. You can also use 413, 415 or 500. Any other status isn't allowed, and turns the reply into 500.
-- `statusMessage` is text that explains a refusal. Keep it short: at most 512 characters. A longer message isn't cut short. It makes the whole answer invalid, and the reply becomes 500. It goes to the other device, not to your own user interface, so don't localize it. Pass an empty string with 200.
+- `statusMessage` is text that explains a refusal. It goes to the other device, not to your own user interface, so don't localize it. Pass an empty string with 200. Keep it short. The message is sent as an escaped JSON string, and it must fit in 512 bytes after escaping. A plain ASCII character takes 1 byte. A quote, a backslash, and the control characters with short escapes (`\b`, `\f`, `\n`, `\r` and `\t`) take 2 bytes. Any other character below a space (codes 0 to 31), and each UTF-16 unit outside ASCII, takes 6 bytes, so a character such as an emoji takes 12. A message that's too long isn't cut short. `TrySetResponse` returns false, the whole answer is invalid, and the reply becomes 500.
 - `applyToResource` says who changes the resource. Pass true with 200 to have the responder save the new value in a resource you published with `SetResource`, and tell subscribers. Pass false when your app has **already** made the change itself, or with any status other than 200. With false, telling subscribers is up to you.
 
 `TrySetResponse` returns true when your answer is the one that will be sent, at that moment. A later refusal from another handler can still replace it. It returns false when your answer won't be sent, for example because another handler already refused, the request is closed, or your answer conflicts with another one.

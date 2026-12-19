@@ -19,7 +19,7 @@ A device that doesn't have the profile sends a NAK. A device that has the profil
 | Property | Description |
 | -------- | ----------- |
 | `Status` | How the request ended |
-| `ResponderMuid` | Which responder answered. Null when nothing came back |
+| `ResponderMuid` | The device you sent the request to. It's set even when nothing came back, so check `Status` first |
 | `Nak` | The NAK the device sent. Null unless `Status` is `NegativeAcknowledgment` |
 | `Address` | The address the details are for, as a [`MidiProfileAddress`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileAddress/) |
 | `ProfileId` | The profile the details are for |

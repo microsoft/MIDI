@@ -28,7 +28,7 @@ The older `SendSetProfileOn` and `SendSetProfileOff` methods only send the reque
 | Property | Description |
 | -------- | ----------- |
 | `Status` | How the request ended |
-| `ResponderMuid` | Which responder answered. Null when nothing came back |
+| `ResponderMuid` | The device you sent the request to. It's set even when nothing came back, so check `Status` first |
 | `Nak` | The NAK the device sent. Null unless `Status` is `NegativeAcknowledgment` |
 | `Address` | The address you asked about, as a [`MidiProfileAddress`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileAddress/) |
 | `RequestedStateReached` | True when the device reported the state you asked for |
