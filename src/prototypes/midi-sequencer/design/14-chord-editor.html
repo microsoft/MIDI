@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>Windows MIDI Sequencer - 14 - Chords window</title>
+<link rel="stylesheet" href="seq.css">
+<link rel="stylesheet" href="gen.css">
+<link rel="stylesheet" href="chords.css">
+<script src="seq.js" defer></script>
+<script src="gen.js" defer></script>
+<script src="chords.js" defer></script>
+</head>
+<body>
+<div class="page wide">
+
+<!-- ======================================================================= A: floating, Map -->
+
+<div class="caption-above"><b>14a. The Chords window, floating over the song.</b> Double-click Dm7 on the Key and chords row, and the window opens under the row. It edits whichever chord is selected, so clicking G7 on the row shows G7 here. The Map view is open: the chords of the key on a wheel, and what could go in Dm7's place after Am, from expected to bold.</div>
+
+<div class="window" style="width:1620px;height:930px">
+  <div class="titlebar">
+    <span class="gl" style="font-size:14px;color:var(--text2)">&#xE8D6;</span>
+    <span style="font-size:12px;color:var(--text2)">Song 1 - Windows MIDI Sequencer</span>
+    <div class="grow"></div>
+    <div class="sys-btns"><div class="caption-btn">&#xE921;</div><div class="caption-btn">&#xE922;</div><div class="caption-btn">&#xE8BB;</div></div>
+  </div>
+  <div style="display:flex;gap:20px;font-size:12px;color:var(--text2);padding:0 14px 8px">
+    <span>File</span><span>Edit</span><span>Sequence</span><span>Track</span><span>Clip</span><span>View</span><span>Help</span>
+  </div>
+
+  <div class="ce-song">
+    <div class="ce-rows">
+      <div class="ce-row ce-ruler" style="height:26px">
+        <div class="ce-head"></div>
+        <div class="ce-lane">
+          <div class="ce-barnum" style="left:0">1</div><div class="ce-barnum" style="left:112px">2</div><div class="ce-barnum" style="left:224px">3</div><div class="ce-barnum" style="left:336px">4</div><div class="ce-barnum" style="left:448px">5</div><div class="ce-barnum" style="left:560px">6</div><div class="ce-barnum" style="left:672px">7</div><div class="ce-barnum" style="left:784px">8</div><div class="ce-barnum" style="left:896px">9</div><div class="ce-barnum" style="left:1008px">10</div><div class="ce-barnum" style="left:1120px">11</div><div class="ce-barnum" style="left:1232px">12</div>
+        </div>
+      </div>
+      <div class="ce-row" style="height:30px">
+        <div class="ce-head"><div class="strip" style="--tc:#8A8A8A"></div><span class="gl" style="font-size:13px;color:var(--text2)">&#xEC92;</span><div class="grow"><span class="nm">Tempo and meter</span></div><span class="sb">120 BPM &middot; 4/4</span></div>
+        <div class="ce-lane"></div>
+      </div>
+      <div class="ce-row" style="height:60px">
+        <div class="ce-head"><div class="strip" style="--tc:var(--accent)"></div><span class="gl" style="font-size:13px;color:var(--text2)">&#xE8D6;</span><div class="grow"><span class="nm">Key and chords</span><span class="sb">C major &middot; 8 chords</span></div><div class="btn small icon" style="width:24px;height:22px"><span class="gl" style="font-size:11px">&#xE82F;</span></div></div>
+        <div class="ce-lane">
+          <div class="ce-grid" style="left:112px"></div><div class="ce-grid" style="left:224px"></div><div class="ce-grid" style="left:336px"></div><div class="ce-grid" style="left:448px"></div><div class="ce-grid" style="left:560px"></div><div class="ce-grid" style="left:672px"></div><div class="ce-grid" style="left:784px"></div><div class="ce-grid" style="left:896px"></div><div class="ce-grid" style="left:1008px"></div><div class="ce-grid" style="left:1120px"></div><div class="ce-grid" style="left:1232px"></div>
+          <div class="ce-keyband" style="left:2px;width:1340px">C major</div>
+          <div class="ce-chord" style="left:2px;width:108px"><span class="n">C</span><span class="r">I</span></div>
+          <div class="ce-chord" style="left:114px;width:108px"><span class="n">Am</span><span class="r">vi</span></div>
+          <div class="ce-chord sel" style="left:226px;width:108px"><span class="n">Dm7</span><span class="r">ii7</span></div>
+          <div class="ce-chord" style="left:338px;width:108px"><span class="n">G7</span><span class="r">V7</span></div>
+          <div class="ce-chord" style="left:450px;width:108px"><span class="n">C</span><span class="r">I</span></div>
+          <div class="ce-chord" style="left:562px;width:108px"><span class="n">Am</span><span class="r">vi</span></div>
+          <div class="ce-chord" style="left:674px;width:108px"><span class="n">F</span><span class="r">IV</span></div>
+          <div class="ce-chord" style="left:786px;width:108px"><span class="n">G</span><span class="r">V</span></div>
+          <div class="ce-chord add" style="left:898px;width:108px"><span class="n">+ Add chord</span></div>
+        </div>
+      </div>
+      <div class="ce-row" style="height:46px">
+        <div class="ce-head"><div class="strip" style="--tc:#E3008C"></div><div class="grow"><span class="nm">Drums</span><span class="sb">General MIDI Synth &middot; ch 10</span></div></div>
+        <div class="ce-lane"><div class="ce-clip" style="--tc:#E3008C;left:2px;width:892px">Beat A</div></div>
+      </div>
+      <div class="ce-row" style="height:46px">
+        <div class="ce-head"><div class="strip" style="--tc:#FF8C00"></div><div class="grow"><span class="nm">Bass</span><span class="sb">General MIDI Synth &middot; ch 2</span></div></div>
+        <div class="ce-lane"><div class="ce-clip" style="--tc:#FF8C00;left:2px;width:892px">Chance melody &middot; follows chords</div></div>
+      </div>
+      <div class="ce-row" style="height:46px">
+        <div class="ce-head"><div class="strip" style="--tc:#00B7C3"></div><div class="grow"><span class="nm">Keys</span><span class="sb">General MIDI Synth &middot; ch 1</span></div></div>
+        <div class="ce-lane"><div class="ce-clip" style="--tc:#00B7C3;left:2px;width:892px">Block chords &middot; follows chords</div></div>
+      </div>
+      <div class="ce-row" style="height:46px">
+        <div class="ce-head"><div class="strip" style="--tc:#8764B8"></div><div class="grow"><span class="nm">Lead</span><span class="sb">General MIDI Synth &middot; ch 3</span></div></div>
+        <div class="ce-lane"><div class="ce-clip" style="--tc:#8764B8;left:450px;width:444px">Lead 1</div></div>
+      </div>
+    </div>
+
+    <div class="ce-win" style="left:430px;top:142px;width:780px;height:760px">
+      <div class="ce-title"><span class="gl">&#xE8D6;</span>Chords<span class="sp"></span><div class="cb">&#xE718;</div><div class="cb">&#xE8BB;</div></div>
+      <div class="ce-body">
+        <div id="ce-top">
+          <div class="ce-box ce-card">
+            <div class="ce-step">
+              <div class="ce-nav"><div class="ce-navb">&#xE76B;</div><div class="ce-navb">&#xE76C;</div></div>
+              <div class="ce-count">3 of 8</div>
+            </div>
+            <div class="ce-name"><div class="ce-big">Dm7</div><div class="ce-numeral">ii7</div></div>
+            <div class="ce-props">
+              <span class="k">Function</span><span class="v"><span class="ce-fn fn-away" data-plain="&#x25C6; Away">&#x25C6; Predominant</span></span>
+              <span class="k">Position</span><span class="v">Bar 3 &middot; 1 bar</span>
+              <span class="k">Notes</span><span class="v">D F A C</span>
+              <span class="k">Key</span><span class="v"><span class="ce-keylink">C major &#x25BE;</span></span>
+            </div>
+            <div class="btn small icon subtle ce-more" style="width:30px"><span class="gl">&#xE712;</span></div>
+          </div>
+          <div class="ce-groups" style="margin-top:10px">
+            <div class="ce-box ce-group ce-entry">
+              <div class="ce-cap">Entry</div>
+              <div class="ce-ctl">
+                <div class="field small">Dm7</div>
+                <div class="btn small"><span class="gl">&#xE765;</span>MIDI input</div>
+                <div class="btn small"><span class="gl">&#xE72A;</span>Step entry</div>
+              </div>
+              <div class="ce-line"><span class="ok">&#xE73E;</span>Reads as D minor 7</div>
+            </div>
+            <div class="ce-box ce-group ce-preview">
+              <div class="ce-cap">Preview</div>
+              <div class="ce-ctl">
+                <div class="btn small"><span class="gl">&#xE768;</span>Play</div>
+                <div class="btn small toggled"><span class="gl">&#xE767;</span>On hover</div>
+                <div class="btn small toggled"><span class="gl">&#xE8FD;</span>In context</div>
+              </div>
+              <div class="ce-line">Plays on General MIDI Synth</div>
+            </div>
+          </div>
+          <div class="ce-sect" style="margin-top:12px">
+            <div class="ce-sect-head">Chords in C major<span class="sub">1&ndash;7 to use one</span><span class="sp"></span><div class="gp-seg"><div>Triads</div><div class="sel">Sevenths</div></div><div class="ce-divider"></div><div class="ce-terms">Theory terms<div class="toggle-sw"></div></div></div>
+            <div class="ce-pads">
+              <div class="ce-pad fn-home"><span class="k">1</span><span class="n">Cmaj7</span><span class="r">Imaj7</span><span class="f" data-plain="&#x25CF; Home">&#x25CF; Tonic</span></div>
+              <div class="ce-pad fn-away sel"><span class="k">2</span><span class="n">Dm7</span><span class="r">ii7</span><span class="f" data-plain="&#x25C6; Away">&#x25C6; Predominant</span></div>
+              <div class="ce-pad fn-away"><span class="k">3</span><span class="n">Em7</span><span class="r">iii7</span><span class="f" data-plain="&#x25C6; Away">&#x25C6; Predominant</span></div>
+              <div class="ce-pad fn-away"><span class="k">4</span><span class="n">Fmaj7</span><span class="r">IVmaj7</span><span class="f" data-plain="&#x25C6; Away">&#x25C6; Predominant</span></div>
+              <div class="ce-pad fn-tension"><span class="k">5</span><span class="n">G7</span><span class="r">V7</span><span class="f" data-plain="&#x25B2; Tension">&#x25B2; Dominant</span></div>
+              <div class="ce-pad fn-away"><span class="k">6</span><span class="n">Am7</span><span class="r">vi7</span><span class="f" data-plain="&#x25C6; Away">&#x25C6; Predominant</span></div>
+              <div class="ce-pad fn-tension"><span class="k">7</span><span class="n">Bm7&#x266D;5</span><span class="r">vii&#xF8;7</span><span class="f" data-plain="&#x25B2; Tension">&#x25B2; Dominant</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-views">
+          <div class="ce-view sel">Map</div><div class="ce-view">Builder</div><div class="ce-view">Progressions</div>
+          <span class="sp"></span>
+          <div class="ce-legend"><span class="fn-home"><span class="g">&#x25CF;</span> <span data-plain="Home">Tonic</span></span><span class="fn-away"><span class="g">&#x25C6;</span> <span data-plain="Away">Predominant</span></span><span class="fn-tension"><span class="g">&#x25B2;</span> <span data-plain="Tension">Dominant</span></span><span style="color:var(--fn-outside)">&#x2605; Outside the key</span></div>
+        </div>
+
+        <div class="ce-map">
+          <div class="ce-wheel" data-wheel data-size="310"
+               data-fn="M:11:away,M:0:home,M:1:tension,m:11:away,m:0:away,m:1:away,d:0:tension"
+               data-labels="M:0:Cmaj7,M:1:G7,M:11:Fmaj7,m:11:Dm7,m:0:Am7,m:1:Em7,d:0:B&#xF8;7"
+               data-current="m:11" data-hover="M:11"
+               data-rank="M:11:1,m:11:2,M:1:3,M:0:4"
+               data-star="m:8,M:10,M:2,M:8,M:9"
+               data-center="C major|key"></div>
+          <div class="ce-next">
+            <div class="ce-lane-l"><b>Expected</b>what usually follows Am</div>
+            <div class="ce-tiles">
+              <div class="ce-tile fn-away hover"><span class="rank">1</span><span class="n">Fmaj7</span><span class="r"><span class="g">&#x25C6;</span> IVmaj7</span><span class="w" data-plain="shares 3 notes">3 common tones</span></div>
+              <div class="ce-tile fn-away sel"><span class="rank">2</span><span class="n">Dm7</span><span class="r"><span class="g">&#x25C6;</span> ii7</span><span class="w" data-plain="sets up G7">ii&ndash;V into G7</span></div>
+              <div class="ce-tile fn-tension"><span class="rank">3</span><span class="n">G7</span><span class="r"><span class="g">&#x25B2;</span> V7</span><span class="w" data-plain="longer tension">extends the V7</span></div>
+              <div class="ce-tile fn-home"><span class="rank">4</span><span class="n">Cmaj7</span><span class="r"><span class="g">&#x25CF;</span> Imaj7</span><span class="w" data-plain="back home">back to tonic</span></div>
+            </div>
+            <div class="ce-lane-l"><b>Colorful</b>a note or two from outside the key</div>
+            <div class="ce-tiles">
+              <div class="ce-tile fn-away out"><span class="star">&#x2605;</span><span class="n">Fm</span><span class="r"><span class="g">&#x25C6;</span> iv</span><span class="w" data-plain="borrowed">modal mixture</span></div>
+              <div class="ce-tile fn-away out"><span class="star">&#x2605;</span><span class="n">B&#x266D;</span><span class="r"><span class="g">&#x25C6;</span> &#x266D;VII</span><span class="w" data-plain="borrowed">modal mixture</span></div>
+              <div class="ce-tile wide fn-tension out"><span class="star">&#x2605;</span><span class="n">C7</span><span class="r"><span class="g">&#x25B2;</span> V7/IV</span><span class="w" data-plain="leads to F">secondary dominant</span></div>
+              <div class="ce-tile fn-tension"><span class="n">Gsus4</span><span class="r"><span class="g">&#x25B2;</span> Vsus4</span><span class="w" data-plain="holds back">suspension</span></div>
+            </div>
+            <div class="ce-lane-l"><b>Bold</b>a bigger change, into the G7 after it</div>
+            <div class="ce-tiles">
+              <div class="ce-tile fn-away out"><span class="star">&#x2605;</span><span class="n">A&#x266D;</span><span class="r"><span class="g">&#x25C6;</span> &#x266D;VI</span><span class="w" data-plain="dramatic">modal mixture</span></div>
+              <div class="ce-tile wide fn-tension out"><span class="star">&#x2605;</span><span class="n">D7</span><span class="r"><span class="g">&#x25B2;</span> V7/V</span><span class="w" data-plain="leads to G7">secondary dominant</span></div>
+              <div class="ce-tile wide fn-tension out"><span class="star">&#x2605;</span><span class="n">A&#x266D;7</span><span class="r"><span class="g">&#x25B2;</span> &#x266D;VI7</span><span class="w" data-plain="slides to G7">tritone substitute</span></div>
+              <div class="ce-tile wide fn-away out"><span class="star">&#x2605;</span><span class="n">E&#x266D;</span><span class="r"><span class="g">&#x25C6;</span> &#x266D;III</span><span class="w" data-plain="surprise">chromatic mediant</span></div>
+            </div>
+            <div class="ce-lane-l"><b>Variations</b>this spot, a different color</div>
+            <div class="ce-tiles">
+              <div class="ce-tile fn-away"><span class="n">Dm9</span><span class="r"><span class="g">&#x25C6;</span> ii9</span><span class="w" data-plain="richer">extension</span></div>
+              <div class="ce-tile fn-away"><span class="n">Dm</span><span class="r"><span class="g">&#x25C6;</span> ii</span><span class="w" data-plain="simpler">triad</span></div>
+              <div class="ce-tile fn-away"><span class="n">Dsus2</span><span class="r"><span class="g">&#x25C6;</span> IIsus2</span><span class="w" data-plain="open">suspended 2nd</span></div>
+              <div class="ce-tile fn-away"><span class="n">Dm7/F</span><span class="r"><span class="g">&#x25C6;</span> ii7</span><span class="w" data-plain="F in the bass">1st inversion</span></div>
+              <div class="ce-tile fn-away out"><span class="star">&#x2605;</span><span class="n">Dm7&#x266D;5</span><span class="r"><span class="g">&#x25C6;</span> ii&#xF8;7</span><span class="w" data-plain="darker">half-diminished</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-hint"><span class="ce-ear">&#xE767;</span> <b style="color:var(--text)">Fmaj7</b>, IVmaj7, predominant. It has 3 common tones with Am (A, C and E), and moves on well to G7, the dominant that comes next. Playing Am &rarr; <b style="color:var(--text)">Fmaj7</b> &rarr; G7 now, because In context is on. Click to use it.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ul class="callouts">
+  <li><b>Opening it.</b> Double-click a chord, double-click empty space on the chord band (adds a chord and opens), click <b>+ Add chord</b>, choose <b>Edit chord</b>, or press Enter on a selected chord. <b>View &gt; Chords</b> opens it too, and Ctrl+K is reserved for it.</li>
+  <li><b>Where it goes.</b> The first time, it floats just under the row, beside the chord, never on top of it. After that it opens where you left it. It's a pane like the Mixer, so it can also be docked at the side or the bottom.</li>
+  <li><b>It follows the row.</b> It always edits the selected chord. Click another chord, or use the arrow keys on the row, and the window changes to that chord. &lsaquo; and &rsaquo; in the window do the same. Focus stays where you were. When several chords are selected, the window shows "Multiple chords selected" and edits nothing (14d).</li>
+  <li><b>Changes happen right away.</b> Picking a chord changes the song at once, with one undo step. Hearing a chord never changes anything.</li>
+  <li><b>Three boxes at the top.</b> The <b>chord card</b> says which chord this is: &lsaquo; &rsaquo; and "3 of 8", the name and numeral, then four labeled fields that never move: Function, Position, Notes and Key. <b>&hellip;</b> holds Delete chord, Split chord and Follow playback. <b>Entry</b> is for putting in a chord you know, and <b>Preview</b> is for hearing. Each value has a fixed place, so changing chords changes the words, not the layout.</li>
+  <li><b>Type it.</b> The box takes any chord the row reads: Dm7, F#m7b5, Bb/D, C6/9, N.C. Enter uses it. The line under the box says what it read, or that there's a typo and a suggested spelling. That line always has room saved, so nothing jumps. Typing a letter A to G anywhere in the window starts typing here.</li>
+  <li><b>Step entry.</b> When it's on, every pick moves on to the next chord, and adds one the same length if there isn't one. Type or click a whole progression without touching the row.</li>
+  <li><b>Chords in C major.</b> The seven chords of the key, always on screen. Every one of them sounds good here. Keys 1 to 7 use them. <b>Triads</b> and <b>Sevenths</b> switch all seven, and the wheel and suggestions follow.</li>
+  <li><b>Tonic, Predominant, Dominant.</b> Each chord's function, with a shape, a word and a color: the tonic feels settled, a predominant moves away from it, and a dominant builds tension that wants to resolve to the tonic. These are the names a music theory class uses, so what people learn here carries over. They follow Open Music Theory: only I is the tonic, and iii and vi are weak predominants.</li>
+  <li><b>Theory terms.</b> On by default. Turn it off and the same places use plain words: Home, Away and Tension, and reasons like "sets up G7" instead of "ii&ndash;V into G7". The Builder window in 14b has it off. It's remembered for the app, like Roman numerals.</li>
+  <li><b>The wheel.</b> The circle of fifths, with major chords outside, minor in the middle and diminished inside. The key's own chords are the colored slice at the top. Close together means more notes in common, so distance on the wheel is how big a change sounds. Numbers mark the expected chords, and stars mark the colorful and bold ones.</li>
+  <li><b>What could go here.</b> Chords for the selected chord's place, after the chord before it, the way today's picker works. Four rows, from safe to adventurous: Expected, Colorful, Bold, and Variations of this chord. Bold also looks at the chord after, so here it suggests ways into G7. Each card says why, in two or three words. The line under them explains the one under the pointer.</li>
+  <li><b>Hearing.</b> <b>Play</b> plays the chord on the card. Hovering, or moving to a chord with the keyboard, plays it softly too. That's on by default, and <b>On hover</b> (lit here) turns it off and on. Pressing plays a chord for as long as it's held. With <b>In context</b> on, you hear the chord before, the candidate, and the chord after. The line under the buttons names the output the chords play on.</li>
+  <li><b>MIDI input.</b> When it's on, play a chord on a MIDI keyboard and it's named. If more than one name fits (C6 or Am7/C), each is offered. Enter uses the first.</li>
+</ul>
+
+<!-- ======================================================================= B and C: Builder and Progressions -->
+
+<div class="caption-above"><b>14b. Builder and Progressions.</b> The same window, with the other two views. The top of the window stays the same in every view. The Builder window has <b>Theory terms</b> turned off, so its pads say Home, Away and Tension.</div>
+
+<div style="display:flex;gap:20px;align-items:flex-start">
+
+  <div class="ce-win static" style="width:800px">
+    <div class="ce-title"><span class="gl">&#xE8D6;</span>Chords<span class="sp"></span><div class="cb">&#xE718;</div><div class="cb">&#xE8BB;</div></div>
+    <div class="ce-body">
+      <div data-ce-copy="ce-top" data-terms="plain"></div>
+      <div class="ce-views">
+        <div class="ce-view">Map</div><div class="ce-view sel">Builder</div><div class="ce-view">Progressions</div>
+        <span class="sp"></span>
+        <div class="ce-legend"><span style="color:var(--fn-outside)">&#x2605; Outside the key</span></div>
+      </div>
+      <div class="ce-build">
+        <div class="ce-bcol">
+          <div class="ce-box ce-group">
+            <div class="ce-ghead"><div class="ce-cap"><span class="ce-stepn">1</span>Root</div></div>
+            <div class="ce-rootrow">
+              <div class="ce-octave">
+                <div class="ce-wk" style="left:0"><span class="dot"></span>C</div>
+                <div class="ce-wk sel" style="left:42px"><span class="dot"></span>D</div>
+                <div class="ce-wk" style="left:84px"><span class="dot"></span>E</div>
+                <div class="ce-wk" style="left:126px"><span class="dot"></span>F</div>
+                <div class="ce-wk" style="left:168px"><span class="dot"></span>G</div>
+                <div class="ce-wk" style="left:210px"><span class="dot"></span>A</div>
+                <div class="ce-wk" style="left:252px"><span class="dot"></span>B</div>
+                <div class="ce-bk" style="left:29px">D&#x266D;</div>
+                <div class="ce-bk" style="left:71px">E&#x266D;</div>
+                <div class="ce-bk" style="left:155px">F&#x266F;</div>
+                <div class="ce-bk" style="left:197px">A&#x266D;</div>
+                <div class="ce-bk" style="left:239px">B&#x266D;</div>
+              </div>
+              <div class="ce-hint">Dots mark the notes in C major. Black keys are named the way C major names them.</div>
+            </div>
+          </div>
+          <div class="ce-box ce-group">
+            <div class="ce-ghead"><div class="ce-cap"><span class="ce-stepn">2</span>Type</div><span class="sp"></span><div class="gp-seg"><div>Triads</div><div>Sixths and added</div><div class="sel">Sevenths</div><div>Ninths and up</div></div></div>
+            <div class="ce-sub">In C major</div>
+            <div class="ce-chips grid"><span class="ce-chip sel">Dm7</span><span class="ce-chip">D7sus4</span><span class="ce-chip">D7sus2</span></div>
+            <div class="ce-sub"><span class="star">&#x2605;</span>Outside C major</div>
+            <div class="ce-chips grid">
+              <span class="ce-chip out">D7</span><span class="ce-chip out">Dmaj7</span><span class="ce-chip out">Dm(maj7)</span><span class="ce-chip out">Ddim7</span><span class="ce-chip out">Dm7&#x266D;5</span><span class="ce-chip out">Ddim(maj7)</span><span class="ce-chip out">Daug7</span><span class="ce-chip out">Daug(maj7)</span><span class="ce-chip out">D7&#x266D;5</span><span class="ce-chip out">Dmaj7&#x266D;5</span>
+            </div>
+          </div>
+        </div>
+        <div class="ce-bcol">
+          <div class="ce-box ce-group">
+            <div class="ce-ghead"><div class="ce-cap"><span class="ce-stepn">3</span>Bass</div></div>
+            <div class="ce-chips"><span class="ce-chip sel">(Root) D</span><span class="ce-chip">3rd: F</span><span class="ce-chip">5th: A</span><span class="ce-chip">7th: C</span><span class="ce-chip">Other note &#x25BE;</span></div>
+          </div>
+          <div class="ce-box ce-group">
+            <div class="ce-ghead"><div class="ce-cap">Notes</div><span class="sp"></span><div class="gp-seg"><div>Keys</div><div class="sel">Guitar</div><div>Ukulele</div></div></div>
+            <div class="ce-pic"><div data-box="xx0211" data-width="120" data-height="112"></div></div>
+            <div class="ce-line">Strings, low to high: &times; &times; D A C F</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ce-win static" style="width:800px">
+    <div class="ce-title"><span class="gl">&#xE8D6;</span>Chords<span class="sp"></span><div class="cb">&#xE718;</div><div class="cb">&#xE8BB;</div></div>
+    <div class="ce-body">
+      <div data-ce-copy="ce-top"></div>
+      <div class="ce-views">
+        <div class="ce-view">Map</div><div class="ce-view">Builder</div><div class="ce-view sel">Progressions</div>
+      </div>
+      <div class="ce-fits"><span class="gl" style="color:var(--accent)">&#xE82F;</span><span><b>C &ndash; Am &ndash; Dm7</b> so far fits <b>Jazz turnaround</b>. Next would be <b>G7</b>.</span><div class="grow"></div><div class="btn small">Use G7</div></div>
+      <div class="gp-row" style="gap:6px"><span class="chip info">All</span><span class="chip">Pop</span><span class="chip">Jazz</span><span class="chip">Blues</span><span class="chip">Minor</span><span class="chip">Classical</span><span class="chip">Saved</span></div>
+      <div class="ce-progs">
+        <div class="ce-prog"><div class="t">Pop<span class="num">I&ndash;V&ndash;vi&ndash;IV</span><span class="sp"></span><span class="gl" style="color:var(--text2)">&#xE768;</span></div>
+          <div class="ce-blocks"><div class="ce-blk fn-home">C</div><div class="ce-blk fn-tension">G</div><div class="ce-blk fn-away">Am</div><div class="ce-blk fn-away">F</div></div></div>
+        <div class="ce-prog"><div class="t">Pop<span class="num">vi&ndash;IV&ndash;I&ndash;V</span><span class="sp"></span><span class="gl" style="color:var(--text2)">&#xE768;</span></div>
+          <div class="ce-blocks"><div class="ce-blk fn-away">Am</div><div class="ce-blk fn-away">F</div><div class="ce-blk fn-home">C</div><div class="ce-blk fn-tension">G</div></div></div>
+        <div class="ce-prog"><div class="t">Fifties<span class="num">I&ndash;vi&ndash;IV&ndash;V</span><span class="sp"></span><span class="gl" style="color:var(--text2)">&#xE768;</span></div>
+          <div class="ce-blocks"><div class="ce-blk fn-home">C</div><div class="ce-blk fn-away">Am</div><div class="ce-blk fn-away">F</div><div class="ce-blk fn-tension">G</div></div></div>
+        <div class="ce-prog"><div class="t">Jazz ii&ndash;V&ndash;I<span class="num">ii7&ndash;V7&ndash;Imaj7</span><span class="sp"></span><span class="gl" style="color:var(--text2)">&#xE768;</span></div>
+          <div class="ce-blocks"><div class="ce-blk fn-away">Dm7</div><div class="ce-blk fn-tension">G7</div><div class="ce-blk fn-home">Cmaj7</div></div></div>
+        <div class="ce-prog sel"><div class="t">Jazz turnaround<span class="num">Imaj7&ndash;vi7&ndash;ii7&ndash;V7</span><span class="sp"></span><span class="gl" style="color:var(--text2)">&#xE768;</span></div>
+          <div class="ce-blocks"><div class="ce-blk fn-home">Cmaj7</div><div class="ce-blk fn-away">Am7</div><div class="ce-blk fn-away">Dm7</div><div class="ce-blk fn-tension">G7</div></div></div>
+        <div class="ce-prog"><div class="t">Andalusian<span class="num">i&ndash;&#x266D;VII&ndash;&#x266D;VI&ndash;V</span><span class="sp"></span><span class="gl" style="color:var(--text2)">&#xE768;</span></div>
+          <div class="ce-blocks"><div class="ce-blk fn-home out">Cm &#x2605;</div><div class="ce-blk fn-away out">B&#x266D; &#x2605;</div><div class="ce-blk fn-away out">A&#x266D; &#x2605;</div><div class="ce-blk fn-tension">G</div></div></div>
+        <div class="ce-prog"><div class="t">12-bar blues<span class="num">I I I I IV IV I I V IV I V</span><span class="sp"></span><span class="gl" style="color:var(--text2)">&#xE768;</span></div>
+          <div class="ce-blocks"><div class="ce-blk fn-home">C</div><div class="ce-blk fn-home">C</div><div class="ce-blk fn-home">C</div><div class="ce-blk fn-home">C</div><div class="ce-blk fn-away">F</div><div class="ce-blk fn-away">F</div><div class="ce-blk fn-home">C</div><div class="ce-blk fn-home">C</div><div class="ce-blk fn-tension">G</div><div class="ce-blk fn-away">F</div><div class="ce-blk fn-home">C</div><div class="ce-blk fn-tension">G</div></div></div>
+        <div class="ce-prog"><div class="t">Canon<span class="num">I&ndash;V&ndash;vi&ndash;iii&ndash;IV&ndash;I&ndash;IV&ndash;V</span><span class="sp"></span><span class="gl" style="color:var(--text2)">&#xE768;</span></div>
+          <div class="ce-blocks"><div class="ce-blk fn-home">C</div><div class="ce-blk fn-tension">G</div><div class="ce-blk fn-away">Am</div><div class="ce-blk fn-away">Em</div><div class="ce-blk fn-away">F</div><div class="ce-blk fn-home">C</div><div class="ce-blk fn-away">F</div><div class="ce-blk fn-tension">G</div></div></div>
+      </div>
+      <div class="ce-fillbar"><span>From bar 3</span><div class="field small combo" style="width:120px">1 per bar<span class="spacer"></span><span class="gl">&#xE70D;</span></div><div class="btn small accent">Fill</div><div class="grow"></div><div class="btn small subtle">Save chords as progression&hellip;</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="ce-strip">
+  <div class="ce-strip-l"><b>Notes, three ways.</b> The same box with each picture. The frame is the same size for all three, so switching never moves anything else in the window.</div>
+  <div class="ce-box ce-group" style="width:262px">
+    <div class="ce-ghead"><div class="ce-cap">Notes</div><span class="sp"></span><div class="gp-seg"><div class="sel">Keys</div><div>Guitar</div><div>Ukulele</div></div></div>
+    <div class="ce-pic"><div data-gen="keys" data-width="226" data-height="100" data-low="48" data-high="72" data-notes="50,62,65,69,72"></div></div>
+    <div class="ce-line">Left hand D, right hand D F A C</div>
+  </div>
+  <div class="ce-box ce-group" style="width:262px">
+    <div class="ce-ghead"><div class="ce-cap">Notes</div><span class="sp"></span><div class="gp-seg"><div>Keys</div><div class="sel">Guitar</div><div>Ukulele</div></div></div>
+    <div class="ce-pic"><div data-box="xx0211" data-width="120" data-height="112"></div></div>
+    <div class="ce-line">Strings, low to high: &times; &times; D A C F</div>
+  </div>
+  <div class="ce-box ce-group" style="width:262px">
+    <div class="ce-ghead"><div class="ce-cap">Notes</div><span class="sp"></span><div class="gp-seg"><div>Keys</div><div>Guitar</div><div class="sel">Ukulele</div></div></div>
+    <div class="ce-pic"><div data-box="2213" data-width="96" data-height="112"></div></div>
+    <div class="ce-line">Strings G C E A: A D F C</div>
+  </div>
+</div>
+
+<ul class="callouts">
+  <li><b>Builder: two columns.</b> The left column is which chord: <b>1 Root</b>, then <b>2 Type</b>. The right column is how it sounds and how to play it: <b>3 Bass</b>, then <b>Notes</b>. The numbers show the order to work in.</li>
+  <li><b>Builder: root.</b> One octave of keys instead of twelve buttons. Dots mark the notes in the key, so it's easy to stay in it or to leave it on purpose.</li>
+  <li><b>Builder: type.</b> One family at a time, from the switch at the top of the box. It opens on the family of the chord being edited. The types that stay in the key come first, then the ones with notes outside it, marked with a star. A star doesn't mean wrong. Each chip is written out with the root, so you read the chord you'll get.</li>
+  <li><b>Builder: bass.</b> The chord's own notes first (3rd, 5th, 7th), which is what most slash chords are. Any other note is under <b>Other note</b>. The picture under it changes to match.</li>
+  <li><b>Builder: notes.</b> One picture at a time: a keyboard, or a guitar or ukulele shape from the shapes the Multitool already has. The line under it names the notes, low to high.</li>
+  <li><b>Progressions: fits.</b> When the chords before this one start a progression the app knows, it says which one and offers the next chord.</li>
+  <li><b>Progressions: cards.</b> Each one is drawn in the song's key, with the same function colors, and stars on borrowed chords. &#xE768; plays it at the song's tempo. Hovering a card plays it once.</li>
+  <li><b>Progressions: fill.</b> <b>Fill</b> writes the picked progression from the chord being edited, at the rate shown, as one undo step. This is today's Progression list and Fill, made visual.</li>
+  <li><b>Saved.</b> <b>Save chords as progression&hellip;</b> saves the selected chords as numerals, so the progression works in any key. It's in the rev 2 proposal's "Later" list, and this is where it would live.</li>
+</ul>
+
+<!-- ======================================================================= D and E: key change and Multitool -->
+
+<div class="caption-above"><b>14c. A key change, and the Windows MIDI Multitool.</b> Selecting a key change on the row shows it in the same window, with the wheel used to pick a key. The Multitool gets the same wheel, suggestions and progressions from shared code.</div>
+
+<div style="display:flex;gap:20px;align-items:flex-start">
+
+  <div class="ce-win static" style="width:520px">
+    <div class="ce-title"><span class="gl">&#xE8D6;</span>Chords<span class="sp"></span><div class="cb">&#xE718;</div><div class="cb">&#xE8BB;</div></div>
+    <div class="ce-body">
+      <div class="ce-box ce-card key">
+        <div class="ce-step">
+          <div class="ce-nav"><div class="ce-navb">&#xE76B;</div><div class="ce-navb">&#xE76C;</div></div>
+          <div class="ce-count">1 of 1</div>
+        </div>
+        <div class="ce-name"><div class="ce-big">C major</div><div class="ce-numeral">Key change</div></div>
+        <div class="ce-props">
+          <span class="k">Position</span><span class="v">Bar 1 &middot; to the end</span>
+          <span class="k">Signature</span><span class="v">No sharps or flats</span>
+        </div>
+        <div class="btn small icon subtle ce-more" style="width:30px"><span class="gl">&#xE712;</span></div>
+      </div>
+      <div class="gp-row" style="align-items:flex-start;gap:14px">
+        <div data-wheel data-mode="keys" data-size="250" data-current="M:0" data-near="M:11,M:1,m:0" data-center="C major|no &#x266F; or &#x266D;"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0">
+          <div class="ce-sect-head">Nearby keys</div>
+          <div class="ce-keyacts" style="flex-direction:column;align-items:flex-start">
+            <div class="btn small">Relative: A minor</div>
+            <div class="btn small">Parallel: C minor</div>
+            <div class="btn small">Up a fifth: G major</div>
+            <div class="btn small">Down a fifth: F major</div>
+          </div>
+        </div>
+      </div>
+      <div class="ce-sect-head">Scale</div>
+      <div class="ce-scales">
+        <span class="ce-chip sel">Major</span><span class="ce-chip">Minor</span><span class="ce-chip">Dorian</span><span class="ce-chip">Phrygian</span><span class="ce-chip">Lydian</span><span class="ce-chip">Mixolydian</span><span class="ce-chip">Harmonic minor</span><span class="ce-chip">Major pentatonic</span><span class="ce-chip">Minor pentatonic</span><span class="ce-chip">Blues</span><span class="ce-chip">Chromatic</span>
+      </div>
+      <div class="switch-row"><div class="toggle-sw off"></div>Transpose chords<span class="ce-hint">Moves the 8 chords after this key change into the new key.</span></div>
+    </div>
+  </div>
+
+  <div class="mt-frame" style="width:1080px">
+    <div class="mt-card" style="width:330px">
+      <div class="ct"><span class="gl">&#xE7F7;</span>Circle of fifths</div>
+      <div class="gp-seg" style="align-self:flex-start"><div>Keys</div><div class="sel">Chords</div></div>
+      <div data-wheel data-size="300"
+           data-fn="M:11:away,M:0:home,M:1:tension,m:11:away,m:0:away,m:1:away,d:0:tension"
+           data-current="m:11" data-rank="M:1:1,d:0:2,M:11:3,M:0:4,m:0:5" data-star="m:8,M:10,M:2"
+           data-center="C major|key"></div>
+      <div class="gp-help">Click a chord to hear it and see what comes next. Ctrl+click makes it the key.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;flex:1;min-width:0">
+      <div class="mt-card">
+        <div class="ct"><span class="gl">&#xE82F;</span>What comes next<span style="font-size:12px;font-weight:400;color:var(--text3)">after Dm in C major</span></div>
+        <div class="ce-lane-l"><b>Expected</b></div>
+        <div class="ce-tiles">
+          <div class="ce-tile fn-tension"><span class="rank">1</span><span class="n">G</span><span class="r"><span class="g">&#x25B2;</span> V</span><span class="w" data-plain="builds tension">ii&ndash;V</span></div>
+          <div class="ce-tile wide fn-tension"><span class="rank">2</span><span class="n">B&#xB0;</span><span class="r"><span class="g">&#x25B2;</span> vii&#xB0;</span><span class="w" data-plain="builds tension">leading-tone chord</span></div>
+          <div class="ce-tile wide fn-away"><span class="rank">3</span><span class="n">F</span><span class="r"><span class="g">&#x25C6;</span> IV</span><span class="w" data-plain="stays away">same function</span></div>
+          <div class="ce-tile fn-home"><span class="rank">4</span><span class="n">C</span><span class="r"><span class="g">&#x25CF;</span> I</span><span class="w" data-plain="back home">back to tonic</span></div>
+          <div class="ce-tile fn-away"><span class="rank">5</span><span class="n">Am</span><span class="r"><span class="g">&#x25C6;</span> vi</span><span class="w" data-plain="steps back">retrogression</span></div>
+        </div>
+        <div class="ce-lane-l"><b>Colorful</b></div>
+        <div class="ce-tiles">
+          <div class="ce-tile fn-away out"><span class="star">&#x2605;</span><span class="n">Fm</span><span class="r"><span class="g">&#x25C6;</span> iv</span><span class="w" data-plain="borrowed">modal mixture</span></div>
+          <div class="ce-tile fn-away out"><span class="star">&#x2605;</span><span class="n">B&#x266D;</span><span class="r"><span class="g">&#x25C6;</span> &#x266D;VII</span><span class="w" data-plain="borrowed">modal mixture</span></div>
+          <div class="ce-tile wide fn-tension out"><span class="star">&#x2605;</span><span class="n">D7</span><span class="r"><span class="g">&#x25B2;</span> V7/V</span><span class="w" data-plain="leads to G">secondary dominant</span></div>
+        </div>
+        <div class="gp-row"><div class="btn small"><span class="gl">&#xE768;</span>Play</div><span class="gp-help">on General MIDI Synth, group 1, channel 1</span></div>
+      </div>
+      <div class="mt-card">
+        <div class="ct"><span class="gl">&#xE8FD;</span>Progressions<span style="font-size:12px;font-weight:400;color:var(--text3)">in C major</span></div>
+        <div class="gp-row">
+          <div class="field small combo" style="width:240px">Jazz turnaround<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+          <div class="btn small"><span class="gl">&#xE768;</span>Play</div>
+          <div class="grow"></div>
+          <div class="btn small"><span class="gl">&#xE8C8;</span>Copy for MIDI Sequencer</div>
+          <div class="btn small"><span class="gl">&#xE8C8;</span>Copy as text</div>
+        </div>
+        <div class="ce-blocks"><div class="ce-blk fn-home">Cmaj7</div><div class="ce-blk fn-away">Am7</div><div class="ce-blk fn-away">Dm7</div><div class="ce-blk fn-tension">G7</div></div>
+        <div class="gp-help">MIDI 2.0 messages: Set Chord Name for each chord, in the message panel as on every other card.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ul class="callouts">
+  <li><b>Key changes in the same window.</b> Click a key change on the row and the window shows the key. Pick a key on the wheel (major outside, minor inside), a scale, and whether the chords after it move with it. This replaces today's two lists.</li>
+  <li><b>Nearby keys.</b> One click to the relative, parallel, or the keys a fifth up or down, which are the usual places a song changes key.</li>
+  <li><b>The same wheel in both apps.</b> The Multitool's circle of fifths moves into shared code and learns a Chords mode. Its Keys mode works as it does today.</li>
+  <li><b>What comes next, in the Multitool.</b> The same suggestions, reasons and marks as the Sequencer, played on the Multitool's own Play output.</li>
+  <li><b>Progressions, in the Multitool.</b> Pick one, hear it, copy it as text, as MIDI 2.0 Set Chord Name messages, or for the Sequencer, so it pastes straight onto the Key and chords row.</li>
+</ul>
+
+<!-- ======================================================================= D: several chords selected -->
+
+<div class="caption-above"><b>14d. Several chords selected.</b> Dm7, G7 and C are selected on the row. The window covers itself with a message and changes nothing, including the selection. Select one chord and the window comes back.</div>
+
+<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+
+  <div class="ce-row ce-multirow" style="height:60px;width:780px">
+    <div class="ce-lane">
+      <div class="ce-grid" style="left:112px"></div><div class="ce-grid" style="left:224px"></div><div class="ce-grid" style="left:336px"></div><div class="ce-grid" style="left:448px"></div><div class="ce-grid" style="left:560px"></div><div class="ce-grid" style="left:672px"></div>
+      <div class="ce-keyband" style="left:2px;width:772px">C major</div>
+      <div class="ce-chord" style="left:2px;width:108px"><span class="n">C</span><span class="r">I</span></div>
+      <div class="ce-chord" style="left:114px;width:108px"><span class="n">Am</span><span class="r">vi</span></div>
+      <div class="ce-chord sel" style="left:226px;width:108px"><span class="n">Dm7</span><span class="r">ii7</span></div>
+      <div class="ce-chord sel" style="left:338px;width:108px"><span class="n">G7</span><span class="r">V7</span></div>
+      <div class="ce-chord sel" style="left:450px;width:108px"><span class="n">C</span><span class="r">I</span></div>
+      <div class="ce-chord" style="left:562px;width:108px"><span class="n">Am</span><span class="r">vi</span></div>
+    </div>
+  </div>
+
+  <div class="ce-win static" style="width:780px">
+    <div class="ce-title"><span class="gl">&#xE8D6;</span>Chords<span class="sp"></span><div class="cb">&#xE718;</div><div class="cb">&#xE8BB;</div></div>
+    <div class="ce-body" aria-hidden="true">
+      <div data-ce-copy="ce-top"></div>
+      <div class="ce-views">
+        <div class="ce-view sel">Map</div><div class="ce-view">Builder</div><div class="ce-view">Progressions</div>
+      </div>
+    </div>
+    <div class="ce-multi">
+      <div class="msg">
+        <span class="ic">&#xE762;</span>
+        <span class="h">Multiple chords selected</span>
+        <span class="p">3 chords are selected on the Key and chords row. Select one chord to edit it here.</span>
+        <span class="p">You can still move, copy or delete them on the row.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ul class="callouts">
+  <li><b>Nothing changes.</b> The window doesn't touch the selection, so several chords can still be moved, copied or deleted together on the row while the window is open.</li>
+  <li><b>No editing.</b> The message covers everything under the title bar, so nothing can be picked, typed or played. The title bar still works: the window can be moved, docked or closed.</li>
+  <li><b>Back to one.</b> Click one chord on the row, and the window shows it again. A key change selected together with chords counts the same way.</li>
+</ul>
+
+</div>
+</body>
+</html>
