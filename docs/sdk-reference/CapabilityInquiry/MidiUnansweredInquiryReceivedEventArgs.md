@@ -14,7 +14,7 @@ Before it sends the NAK, it raises `UnansweredInquiryReceived` with these argume
 
 Set `Handled` before your handler returns. There's no deferral for this event. If you'll send your reply later, claim the inquiry now and reply later. Once `Handled` is true, it stays true, even if another handler sets it to false.
 
-The event is only for inquiries sent directly to this session or device. It isn't raised for broadcasts, replies, ACKs, NAKs, reports, notifications, Profile Specific Data, or Invalidate MUID, because those never get a NAK.
+The event is only for inquiries sent directly to this session or device. That includes messages of a type the MIDI-CI specification doesn't define. It isn't raised for broadcasts, replies, ACKs, NAKs, reports, notifications, Profile Specific Data, or Invalidate MUID, because those never get a NAK. On a session with `HandleUnclaimedSubscriptionsManually` on, it isn't raised for subscription messages either, because your app answers those.
 
 `MessageReceived` still raises the same message afterward, so you can watch it. Don't send a second reply from there.
 

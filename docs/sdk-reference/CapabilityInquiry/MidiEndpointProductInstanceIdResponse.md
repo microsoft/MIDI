@@ -21,4 +21,4 @@ This is the MIDI-CI way to ask for it, on the MIDI-CI path. Devices that support
 | `Status` | How the request ended |
 | `ResponderMuid` | Which responder answered. Null when nothing came back |
 | `Nak` | The NAK the device sent. Null unless `Status` is `NegativeAcknowledgment` |
-| `ProductInstanceId` | The ID, in printable ASCII, up to 42 characters. Empty unless `Status` is `Success` |
+| `ProductInstanceId` | The ID, in printable ASCII, up to 42 characters. Empty unless `Status` is `Success`. If the device sends an ID that breaks those rules, `Status` is `InvalidResponse` |

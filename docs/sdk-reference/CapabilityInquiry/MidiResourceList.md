@@ -27,7 +27,7 @@ The list never includes `ResourceList` itself, but a device that supports proper
 | Method | Description |
 | ------ | ----------- |
 | `GetEntry(resource)` | The entry for a named resource, or null if the device doesn't offer it |
-| `SupportsResource(resource)` | True if the device lists that resource |
+| `SupportsResource(resource)` | True if the device lists that resource. It only looks at `Entries`, so `SupportsResource("ResourceList")` returns false for a device that follows the rule above, even though the device sent you this list |
 | `GetJson()` | The list as JSON. The ResourceList resource is a JSON array of entries |
 
 ## Static Methods

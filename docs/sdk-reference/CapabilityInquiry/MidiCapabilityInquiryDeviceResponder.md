@@ -40,6 +40,23 @@ When `SupportsRequestHandling` is true, some existing behavior changes, too:
 - The `ResourceList` the responder sends lists every resource once, and never lists `ResourceList` itself. Devices can still ask for it.
 - The IDs in the `DeviceInfo` resource come from the identity the device announces in Discovery, so the two always agree.
 - When another device asks about profiles on the whole function block, the responder answers in the order the MIDI-CI specification sets: first the channels that have profiles, then one reply for each group in the block that has group profiles, then exactly one reply for the whole block, even when it's empty.
+- The responder answers only for function blocks that are active and say they support MIDI-CI. Other blocks don't answer Discovery, and messages sent to them are ignored. A device that declares no function blocks answers once for each group, and its Reply to Discovery uses function block `0x7F`.
+- Every function block reports the same `SupportedCategories`, the ones for the whole device.
+- If you haven't set `DeviceInfo` but the device does property exchange, the responder still answers a `DeviceInfo` request. When the model name is empty, it uses the endpoint name. It doesn't make up a manufacturer, family or version. Without property exchange and without `DeviceInfo`, a `DeviceInfo` request gets no data.
+- Messages addressed to an identifier this device doesn't own are ignored, with no NAK.
+- A message with reserved bits set in its version byte gets NAK 02. That goes for messages sent to this device and for Discovery. ACK and NAK messages never get a reply.
+- A request for the product instance ID gets NAK 00 when it asks for a status other than the product instance ID, or when the device has no valid ID to send.
+- A message bigger than `ReceivableMaximumSystemExclusiveSize` is dropped. The size counts the `F0` and `F7` bytes.
+- When there's more than one program list, a `ProgramList` request has to name one with `resId`. Without it, the reply is status 404. With just one list, a request without `resId` gets that list.
+- Subscriptions: a request that ends a subscription gets status 404 when the subscribe ID is unknown or belongs to another device. A request to start one gets 405 when the resource has no data or doesn't accept subscriptions, and 503 when the responder has no subscribe ID left to give. Any command other than `start` or `end` gets 400.
+- `NotifyResourceChanged` sends the whole new value with the `full` command when it fits in one System Exclusive message. When it doesn't, it sends `notify` with no data instead, and the subscriber asks for the value with a Get. If the resource no longer has data, its subscribers get an `end` message instead. Updates go on the group the subscription came in on.
+- Replies and NAKs that answer the responder's own subscription updates aren't passed to `MessageReceived`. A reply with an error status ends that subscription. A NAK refuses only that one update.
+- Profiles added with `AddProfile` follow these rules:
+  - A Profile Details inquiry about a profile that isn't at that address, including an address the device doesn't use, gets NAK 04. A target you haven't set with `SetProfileDetails` gets NAK 00.
+  - Target `0x00` data in `SetProfileDetails` is accepted only for channel addresses.
+  - The channel count matters only for channel addresses. It's ignored for group and function block addresses, and their reports carry a count of 0.
+  - Profile Inquiries from lists set with `SetProfiles` are answered on the group the inquiry came in on. When any group profile is registered with `AddProfile`, a Profile Inquiry for the whole block gets a group reply (`0x7E`) on each group in the block, and then the block reply on the group the inquiry came in on.
+  - Once you've called `AddProfile`, later calls to `SetProfiles` are ignored.
 
 ## Properties
 
@@ -82,13 +99,15 @@ These methods were added in version 2 of `MidiCapabilityInquiryApiContract`:
 | ------ | ----------- |
 | `AddProfile(address, profileId, enabled, channelCount)` | Registers a profile at a [`MidiProfileAddress`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileAddress/). The responder then answers questions about it, and requests to turn it on or off. `channelCount` is how many channels a channel profile uses, and 0 for a group or function block profile. Returns false if the address isn't one this device uses, the profile is already registered there, or the ID isn't valid. Fails while lists set with `SetProfiles` are in place. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 | `RemoveProfile(address, profileId)` | Removes a registered profile. If it's on, the responder turns it off first and tells everyone. Added in version 2 of `MidiCapabilityInquiryApiContract` |
-| `SetProfileEnabled(address, profileId, enabled)` | Turns a registered profile on or off from your app, for example from your own user interface, and tells everyone. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `SetProfileEnabled(address, profileId, enabled)` | Turns a registered profile on or off from your app, for example from your own user interface, and tells everyone. If the profile is already in that state, it returns true and sends no report. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 | `GetProfiles()` | A snapshot of every registered profile, as [`MidiDeviceProfileState`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiDeviceProfileState/). Changing what it returns doesn't change the device. Empty if the call fails. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 | `SetProfileDetails(address, profileId, inquiryTarget, targetData)` | Sets the answer to a Profile Details inquiry for one target. The profile specification defines the targets and their data. For a profile that can use more than one channel, target `0x00` is the number of channels. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 | `SetResourceCanSet(resource, canSet)` | Lets other devices change a resource. `canSet` is `MidiResourceListEntry.CanSetNone`, `CanSetFull`, or `CanSetPartial`. `CanSetFull` allows only a whole new value, and `CanSetPartial` allows both whole and partial changes. Every resource starts at `CanSetNone`. `ResourceList` shows the value. Once any resource is settable, changes come through `PropertySetRequested`, not `MessageReceived`. Setting `CanSetNone` again cancels changes still waiting for that resource. Don't make identity or catalog resources settable. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 | `GetResourceCanSet(resource)` | The value set with `SetResourceCanSet`. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 | `TrySetReceivablePropertySetMaximumSize(byteCount)` | Changes `ReceivablePropertySetMaximumSize`. Returns false, and keeps the old limit, for 0 or a size the responder can't support. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 | `SetMidiMessageReportSupport(functionBlockNumber, group, channelsInUse, systemMessages, channelControllerMessages, noteDataMessages)` | Says which kinds of message your app can report for one group of a function block. `channelsInUse` has one bit for each channel, with bit 0 for the first channel. The channel and note kinds apply to every channel you list, so only list kinds you can report on all of them. A new call replaces the old one for that block and group. No channels and every kind set to `None` removes it. Subscribe to `MidiMessageReportRequested` first. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+
+The methods that change a registered profile, such as `AddProfile`, `RemoveProfile` and `SetProfileEnabled`, return true once the change is made, even if the report to other devices couldn't be sent. While `IsEnabled` is false, the change is made but no report is sent, and none is saved for later.
 
 ## Events
 

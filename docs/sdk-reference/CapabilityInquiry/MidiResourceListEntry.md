@@ -13,6 +13,8 @@ Read these before you ask for anything. They say whether a resource can be read,
 
 A device can leave a property out of its list. When it does, the value comes from the specification for that resource. Most resources share the same defaults, but a few don't. For example, a `ProgramList` can be asked for a page at a time and needs a resource ID, even when the device's list says only `{"resource": "ProgramList"}`. `FromJson` and the constructor that takes a name start from those defaults, and `GetJson` leaves out anything that matches them.
 
+The same goes for `MediaTypes` and `Encodings`. When the device leaves one out, you get the resource's default, which for most resources is `application/json` and `ASCII`. When the device sends one, you get it exactly as sent, even if it's an empty list. `GetJson` leaves out a list that's empty or holds only the default. So if you write an entry with an empty list and read it back with `FromJson`, you get the default, not an empty list.
+
 ## Constructors
 
 | Constructor | Description |
@@ -30,8 +32,8 @@ A device can leave a property out of its list. When it does, the value comes fro
 | `CanSubscribe` | Whether you can subscribe to changes |
 | `CanPaginate` | Whether the resource can be asked for a page at a time |
 | `RequireResourceId` | True when a request for this resource must say which copy of it you want |
-| `MediaTypes` | The media types the device lists for this resource |
-| `Encodings` | The encodings the device accepts or sends, for example `Mcoded7` |
+| `MediaTypes` | The media types for this resource. If the device didn't list any, this holds the resource's default |
+| `Encodings` | The encodings for this resource, for example `ASCII` or `Mcoded7`. If the device didn't list any, this holds the resource's default |
 | `Schema` | The JSON Schema the device gave, exactly as it arrived. This API doesn't read it |
 
 ## Methods

@@ -15,32 +15,46 @@ The responder checks the request before it raises the event. It refuses these on
 | Problem | Status the responder sends |
 | ------- | -------------------------- |
 | The data is bigger than `ReceivablePropertySetMaximumSize` | 413 |
-| A required header field is missing or wrong | 400 |
+| A required header field is missing or wrong, or the resource name is empty | 400 |
 | The resource or resource id doesn't exist | 404 |
 | The resource can't be set, or it allows only full Sets and this one is partial | 405 |
-| The encoding or media type isn't supported for this resource | 415 |
+| The media type isn't `application/json`, or the encoding isn't exactly `ASCII`. The responder stores JSON text only | 415 |
 | A partial Set points to a value that doesn't exist, or its changes conflict | 400 |
 | The data ended without all its pieces | 342 |
+| The responder is already collecting 16 Sets | 500 |
+
+Some requests get no reply at all, and your handler doesn't see them either:
+
+- The Set uses message format 00, or its format changes from one piece to the next.
+- The other device sends a NAK for the Set while it's still arriving or while your app is deciding.
+- No piece arrives for 5 seconds before the request is complete.
+
+A Set with reserved bits in its message format gets NAK 02, like any other message.
 
 ## Answering
 
 Call `TrySetResponse(status, statusMessage, applyToResource)` with your answer. It doesn't send anything yet. The responder sends one reply after every handler has returned and every deferral is complete.
 
-- `status` is the property exchange status to send. Use 200 when the change is done, and 201 when you've accepted it but haven't applied it yet. To refuse, use 400 for bad data, 403 only when the initiator isn't allowed to change it (for example, protected data), 404 for an unknown resource, and 405 when the change isn't allowed right now, for example because of the device's current mode.
-- `statusMessage` is text that explains a refusal. Keep it short. It goes to the other device, not to your own user interface, so don't localize it. Pass an empty string with 200.
+- `status` is the property exchange status to send. Use 200 when the change is done, and 201 when you've accepted it but haven't applied it yet. To refuse, use 400 for bad data, 403 only when the initiator isn't allowed to change it (for example, protected data), 404 for an unknown resource, and 405 when the change isn't allowed right now, for example because of the device's current mode. You can also use 413, 415 or 500. Any other status isn't allowed, and turns the reply into 500.
+- `statusMessage` is text that explains a refusal. Keep it short: at most 512 characters. A longer message isn't cut short. It makes the whole answer invalid, and the reply becomes 500. It goes to the other device, not to your own user interface, so don't localize it. Pass an empty string with 200.
 - `applyToResource` says who changes the resource. Pass true with 200 to have the responder save the new value in a resource you published with `SetResource`, and tell subscribers. Pass false when your app has **already** made the change itself, or with any status other than 200. With false, telling subscribers is up to you.
 
 `TrySetResponse` returns true when your answer is the one that will be sent, at that moment. A later refusal from another handler can still replace it. It returns false when your answer won't be sent, for example because another handler already refused, the request is closed, or your answer conflicts with another one.
 
-If no handler answers, the responder saves the value and replies 200 for a resource published with `SetResource`. For any other resource, it replies 405.
+If no handler answers, the responder saves the value and replies 200 for a resource published with `SetResource`. For any other resource, it replies 405. That includes a resource you made writable with `SetResourceCanSet` but haven't given any data yet. The responder still lists that resource in its ResourceList, so other devices can see it's writable.
 
-An answer that doesn't make sense becomes a 500 refusal. That includes `applyToResource` set to true with a status other than 200, or for a resource the responder doesn't hold. A handler that throws an exception also causes a 500, unless a refusal was already recorded.
+The responder saves the value only after the decision is over. If things change while your app decides, it doesn't save the value:
+
+- If `SetResourceCanSet` took away write permission for the resource, or allowed only full Sets when this one is partial, the reply is 405.
+- If the resource's data changed or was removed, the value the other device sent is based on old data, so the reply is 500.
+
+An answer that doesn't make sense becomes a 500 refusal. That includes `applyToResource` set to true with a status other than 200, or for a resource the responder doesn't hold. A handler that throws an exception also causes a 500, unless a refusal was already recorded. A handler whose app has closed or crashed is different. It's removed from the event, and it doesn't count as a refusal.
 
 When more than one handler answers, the first refusal wins and keeps its message. Two 200 answers that disagree about `applyToResource` turn into 500, in either order, even if a 201 came between them. Otherwise 201 beats 200. See [How MIDI-CI events wait for your app's decision]({{ site.baseurl }}/kb/midi-ci-app-decisions/).
 
 ## Time limits
 
-If you need more time, take a deferral. A Set has about 2 seconds for the decision. If both devices use MIDI-CI version 1.2 or later, the responder asks the other device to wait longer, 10 seconds at a time, up to 30 seconds in all. If there's still no answer, it replies 341 and doesn't change the resource. A refusal you already made is sent as it is.
+If you need more time, take a deferral. A Set has about 2 seconds for the decision. The responder can ask the other device to wait longer, 10 seconds at a time, up to 30 seconds in all. It does that only when the Set uses message format 02 (MIDI-CI version 1.2) or later. If that device sent a Discovery message, the Set's format also has to match the format of that Discovery. Otherwise the 2-second limit stays. If there's still no answer when time runs out, it replies 341 and doesn't change the resource. A refusal you already made is sent as it is.
 
 ## Properties
 

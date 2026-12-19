@@ -69,6 +69,10 @@ m_subscription = subscription;
 m_updates = std::move(updates);
 ```
 
-If the request fails, check `Status` on the subscription if you got one. `NegativeAcknowledgment` means the device said no. `Failed` can mean the device agreed but the SDK couldn't save the subscription. A `ResourceStatus` of 200 alone doesn't tell you you're subscribed.
+If the request fails, check `Status` on the subscription if you got one. `NegativeAcknowledgment` means the device said no. `Failed` can mean the device agreed but didn't give the subscription an ID, or the SDK couldn't save the subscription. A `ResourceStatus` of 200 alone doesn't tell you you're subscribed.
+
+Only a reply with status 200 starts a subscription. A device that answers 201 gives you `Status` of `Success` and `ResourceStatus` of 201, but `IsActive` stays false.
+
+On a PC with the Windows update that adds version 2 of `MidiCapabilityInquiryApiContract`, the session also checks the ID the device gives the subscription. The ID has to be 1 to 64 printable ASCII characters with no spaces, and it can't be the same as an ID that device already uses for another of your subscriptions. If it fails either check, `Status` is `InvalidResponse` and `IsActive` is false. In every one of these failure cases, the session doesn't send the device an `end` message, so the device may still think the subscription exists.
 
 When you're done, call `m_updates.revoke()` to stop listening and `session.UnsubscribeAsync(m_subscription)` to ask the device to stop sending updates. Removing the handler alone doesn't end the subscription.
