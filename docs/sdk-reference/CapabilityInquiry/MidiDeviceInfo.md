@@ -11,6 +11,8 @@ A device gives both identifiers and names, and you need both. The names are for 
 
 The identity uses the same type an endpoint uses to describe itself elsewhere, on purpose. A device says who it is in several different messages, and those must agree. Using one type for all of them helps keep them the same.
 
+On a PC with the Windows update that adds version 2 of `MidiCapabilityInquiryApiContract`, a virtual device responder always fills the manufacturer, family, model, and version IDs from the identity it gives in Discovery, even if the DeviceInfo you supplied says something else. If you didn't supply DeviceInfo, it builds one from that identity and the endpoint's names. Check `SupportsRequestHandling` on the responder to know whether this applies.
+
 ## Constructors
 
 | Constructor | Description |

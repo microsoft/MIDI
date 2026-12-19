@@ -51,6 +51,52 @@ Everything here is sent as UMP. There's no MIDI 1.0 byte stream version.
 | [`MidiProgramListEntry`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProgramListEntry) | One entry in that list |
 | [`MidiResourceLink`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiResourceLink) | A pointer from one resource to another |
 
+## Added in version 2
+
+These types were added in version 2 of `MidiCapabilityInquiryApiContract`. They need the Windows update that adds that version. First check for the contract with `ApiInformation.IsApiContractPresent`. Then check `SupportsExtendedTransactions` on the session, or `SupportsRequestHandling` on the responder. Several of the new events let your app take its time to decide how to answer. [How MIDI-CI events wait for your app's decision]({{ site.baseurl }}/kb/midi-ci-app-decisions/) explains how that works.
+
+### Profiles
+
+| Type | Description |
+| ---- | ----------- |
+| [`MidiProfileAddress`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileAddress) | Where a profile lives on a device: a channel, a group, or a function block |
+| [`MidiProfileAddressKind`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileAddressKind) | Which of those an address is |
+| [`MidiDeviceProfileState`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiDeviceProfileState) | A profile a virtual device offers, and whether it's on |
+| [`MidiProfileChangeRequest`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileChangeRequest) | Another device's request to turn a profile on or off |
+| [`MidiProfileChangeRequestedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileChangeRequestedEventArgs) | Lets your app accept or refuse that request |
+| [`MidiAllProfilesResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiAllProfilesResponse) | Every reply to a question about a whole function block's profiles |
+| [`MidiProfileDetailsResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileDetailsResponse) | The answer to a Profile Details inquiry |
+| [`MidiProfileChangeResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileChangeResponse) | What happened when you asked a device to turn a profile on or off |
+
+### Property exchange requests
+
+| Type | Description |
+| ---- | ----------- |
+| [`MidiPropertySetRequest`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySetRequest) | Another device's request to change a resource on a virtual device |
+| [`MidiPropertySetRequestedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySetRequestedEventArgs) | Lets your app accept or refuse that change |
+| [`MidiPropertyExchangeCodec`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertyExchangeCodec) | Encodes and decodes property data |
+
+### Process Inquiry
+
+| Type | Description |
+| ---- | ----------- |
+| [`MidiProcessInquiryCapabilitiesResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProcessInquiryCapabilitiesResponse) | Which Process Inquiry features a device supports |
+| [`MidiMessageReportResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportResponse) | The messages a device sent to report its current state |
+| [`MidiMessageReportRequestedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportRequestedEventArgs) | Lets a virtual device supply its current state when asked |
+| [`MidiMessageReportGroup`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportGroup) | What a report must cover on one group |
+| [`MidiMessageReportDataControl`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportDataControl) | What kind of report was asked for |
+| [`MidiMessageReportSystemMessages`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportSystemMessages) | Which system messages a report covers |
+| [`MidiMessageReportChannelControllerMessages`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportChannelControllerMessages) | Which channel controller messages a report covers |
+| [`MidiMessageReportNoteDataMessages`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportNoteDataMessages) | Which note messages a report covers |
+
+### Other
+
+| Type | Description |
+| ---- | ----------- |
+| [`MidiEndpointProductInstanceIdResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiEndpointProductInstanceIdResponse) | A device's product instance ID |
+| [`MidiUnansweredInquiryReceivedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiUnansweredInquiryReceivedEventArgs) | An inquiry nothing else answered, before the responder sends a NAK |
+| [`MidiMuidInvalidatedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMuidInvalidatedEventArgs) | An identifier that was withdrawn |
+
 ## Examples
 
 * [C++ Sample: browsing a device](https://github.com/microsoft/MIDI/blob/main/samples/cpp-winrt/capability-inquiry-browse/main_capability_inquiry_browse.cpp)

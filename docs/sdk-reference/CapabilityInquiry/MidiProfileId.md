@@ -13,6 +13,8 @@ The other four bytes mean different things for each kind, which is why you can r
 
 The version and level are part of the identifier. A device that offers two versions of one profile is offering two profiles, which is why `IsSameProfileAs` compares all five bytes.
 
+A request to turn on a standard profile can ask for level `0x7F`, which means "the highest level you support". To match a request like that to a profile, use `IsSameProfileIgnoringLevel`. Use `IsSameProfileAs` everywhere else, such as for keys in a list or for Profile Details.
+
 ## Constructors
 
 | Constructor | Description |
@@ -40,6 +42,7 @@ The version and level are part of the identifier. A device that offers two versi
 | Method | Description |
 | ------ | ----------- |
 | `IsSameProfileAs(other)` | True when all five bytes match. Returns false if `other` is null |
+| `IsSameProfileIgnoringLevel(other)` | For a standard profile, true when the first four bytes match, whatever the level. For a manufacturer's profile, the last two bytes belong to the manufacturer, so all five must match. Returns false if `other` is null. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 | `ToString()` | (From `IStringable`) The five bytes as pairs of hex digits separated by spaces, in the order they're sent |
 
 ## Static Properties

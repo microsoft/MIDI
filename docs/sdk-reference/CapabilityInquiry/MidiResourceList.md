@@ -8,6 +8,8 @@ description: Everything a device offers through property exchange, from its Reso
 
 Read this before you make a request, so you don't send a request the device will only refuse.
 
+The list never includes `ResourceList` itself, but a device that supports property exchange still answers a request for it. Don't treat its absence from `Entries` as a sign that a device can't send the list. On a PC with the Windows update that adds version 2 of `MidiCapabilityInquiryApiContract`, a virtual device responder follows this rule too, and lists each resource once.
+
 ## Constructors
 
 | Constructor | Description |

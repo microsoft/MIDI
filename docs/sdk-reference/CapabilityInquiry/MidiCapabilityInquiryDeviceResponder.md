@@ -16,6 +16,31 @@ What the device says it can do comes from what you've given it, not from a setti
 
 Identifiers belong to function blocks, not to devices. So a device with several function blocks answers Discovery once for each block, each with its own identifier. A new identifier is picked at random each time the device starts, and it must not be kept after a restart.
 
+## Using the version 2 members
+
+Version 2 of `MidiCapabilityInquiryApiContract` adds members to this class. They let the responder accept requests to turn profiles on and off, accept changes to resources, and send MIDI Message Reports, with your app making the decisions. They need a Windows update to work. Check for them in two steps:
+
+1. Call `ApiInformation.IsApiContractPresent("Windows.Devices.Midi2.CapabilityInquiry.MidiCapabilityInquiryApiContract", 2)`. If it returns false, don't use any member marked as added in version 2.
+2. Read `SupportsRequestHandling` on the responder. If it's false, the PC has version 2 of the contract but not the update. The new methods return false, `GetProfiles` returns an empty list, `GetResourceCanSet` returns `CanSetNone`, `ReceivablePropertySetMaximumSize` reads 0, `NakUnansweredInquiries` stays false, and the new events don't fire.
+
+A true value means this PC can do the work. Your app still has to register profiles, resources, and reports before the responder offers them.
+
+The events that wait for your app's decision are `ProfileChangeRequested`, `PropertySetRequested`, and `MidiMessageReportRequested`. Each one can take a deferral when you need more time. See [How MIDI-CI events wait for your app's decision]({{ site.baseurl }}/kb/midi-ci-app-decisions/).
+
+### Two ways to manage profiles
+
+`SetProfiles` is the first way. It lists the profiles at each address, and the responder only answers questions about them. Requests to turn a profile on or off come to you through `MessageReceived`, and you send the reports yourself.
+
+`AddProfile` is the second way, added in version 2. The responder keeps track of each profile's state, answers requests to turn it on or off, and sends the reports. Your app decides through `ProfileChangeRequested`. You can't mix the two on one responder. Clear the lists you set with `SetProfiles` before your first `AddProfile`, or it fails. To go back to `SetProfiles`, create a new virtual device.
+
+### Changes with the Windows update
+
+When `SupportsRequestHandling` is true, some existing behavior changes, too:
+
+- The `ResourceList` the responder sends lists every resource once, and never lists `ResourceList` itself. Devices can still ask for it.
+- The IDs in the `DeviceInfo` resource come from the identity the device announces in Discovery, so the two always agree.
+- When another device asks about profiles on the whole function block, the responder answers in the order the MIDI-CI specification sets: first the channels that have profiles, then one reply for each group in the block that has group profiles, then exactly one reply for the whole block, even when it's empty.
+
 ## Properties
 
 | Property | Description |
@@ -26,6 +51,9 @@ Identifiers belong to function blocks, not to devices. So a device with several 
 | `DeviceInfo` | The `DeviceInfo` resource this device publishes |
 | `ChannelList` | The `ChannelList` resource this device publishes |
 | `ResourceList` | The `ResourceList` resource. If you don't supply one, it's built from everything else you've set, so you don't have to describe the device twice |
+| `SupportsRequestHandling` | True when this PC has the Windows update that makes the version 2 members work. See [Using the version 2 members](#using-the-version-2-members). Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `NakUnansweredInquiries` | Set to true to have the responder answer, with a NAK, any inquiry sent to it that nothing else answers. `UnansweredInquiryReceived` is raised first, so you can answer it yourself. Off by default. Read it back after you set it, because it stays false if the responder can't turn it on. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `ReceivablePropertySetMaximumSize` | The largest change to a resource, in bytes, the responder accepts. It counts the data as it was sent, across every piece, not the header. Larger changes are refused with status 413. The default is 256 KiB. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 
 ## Methods
 
@@ -48,11 +76,30 @@ Identifiers belong to function blocks, not to devices. So a device with several 
 
 The four `SendProfile` report methods return true if the send succeeded. They don't change the list of profiles you supply with `SetProfiles`.
 
+These methods were added in version 2 of `MidiCapabilityInquiryApiContract`:
+
+| Method | Description |
+| ------ | ----------- |
+| `AddProfile(address, profileId, enabled, channelCount)` | Registers a profile at a [`MidiProfileAddress`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileAddress/). The responder then answers questions about it, and requests to turn it on or off. `channelCount` is how many channels a channel profile uses, and 0 for a group or function block profile. Returns false if the address isn't one this device uses, the profile is already registered there, or the ID isn't valid. Fails while lists set with `SetProfiles` are in place. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `RemoveProfile(address, profileId)` | Removes a registered profile. If it's on, the responder turns it off first and tells everyone. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `SetProfileEnabled(address, profileId, enabled)` | Turns a registered profile on or off from your app, for example from your own user interface, and tells everyone. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `GetProfiles()` | A snapshot of every registered profile, as [`MidiDeviceProfileState`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiDeviceProfileState/). Changing what it returns doesn't change the device. Empty if the call fails. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `SetProfileDetails(address, profileId, inquiryTarget, targetData)` | Sets the answer to a Profile Details inquiry for one target. The profile specification defines the targets and their data. For a profile that can use more than one channel, target `0x00` is the number of channels. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `SetResourceCanSet(resource, canSet)` | Lets other devices change a resource. `canSet` is `MidiResourceListEntry.CanSetNone`, `CanSetFull`, or `CanSetPartial`. `CanSetFull` allows only a whole new value, and `CanSetPartial` allows both whole and partial changes. Every resource starts at `CanSetNone`. `ResourceList` shows the value. Once any resource is settable, changes come through `PropertySetRequested`, not `MessageReceived`. Setting `CanSetNone` again cancels changes still waiting for that resource. Don't make identity or catalog resources settable. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `GetResourceCanSet(resource)` | The value set with `SetResourceCanSet`. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `TrySetReceivablePropertySetMaximumSize(byteCount)` | Changes `ReceivablePropertySetMaximumSize`. Returns false, and keeps the old limit, for 0 or a size the responder can't support. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `SetMidiMessageReportSupport(functionBlockNumber, group, channelsInUse, systemMessages, channelControllerMessages, noteDataMessages)` | Says which kinds of message your app can report for one group of a function block. `channelsInUse` has one bit for each channel, with bit 0 for the first channel. The channel and note kinds apply to every channel you list, so only list kinds you can report on all of them. A new call replaces the old one for that block and group. No channels and every kind set to `None` removes it. Subscribe to `MidiMessageReportRequested` first. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+
 ## Events
 
 | Event | Description |
 | ----- | ----------- |
-| `MessageReceived(source, args)` | Raised with `MidiCapabilityInquiryMessageReceivedEventArgs` for capability inquiry messages this responder didn't handle itself. Use this event to support requests the API doesn't handle |
+| `MessageReceived(source, args)` | Raised with `MidiCapabilityInquiryMessageReceivedEventArgs` for capability inquiry messages this responder didn't handle itself. Use this event to support requests the API doesn't handle. With `NakUnansweredInquiries` on, an inquiry nothing answered is raised here after `UnansweredInquiryReceived`, so you can watch it. Don't send a second reply from here. Once a resource is settable, or a profile is added with `AddProfile`, the requests the responder now handles no longer come through this event |
+| `UnansweredInquiryReceived(source, args)` | Raised with [`MidiUnansweredInquiryReceivedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiUnansweredInquiryReceivedEventArgs/) when `NakUnansweredInquiries` is on and an inquiry sent to this device has no other answer. Set `Handled` to true to answer it yourself. Otherwise the responder sends a NAK. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `MuidInvalidated(source, args)` | Raised once with [`MidiMuidInvalidatedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMuidInvalidatedEventArgs/) when one of this device's identifiers, or the identifier of a device it's talking to, is withdrawn. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `ProfileChangeRequested(source, args)` | Raised with [`MidiProfileChangeRequestedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProfileChangeRequestedEventArgs/) when another device asks to turn a profile added with `AddProfile` on or off. Without a handler, the change is made. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `PropertySetRequested(source, args)` | Raised with [`MidiPropertySetRequestedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySetRequestedEventArgs/) when another device sends a complete, valid change to a settable resource. Without an answer, a resource published with `SetResource` is saved, and any other resource is refused with 405. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `MidiMessageReportRequested(source, args)` | Raised with [`MidiMessageReportRequestedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportRequestedEventArgs/) when another device asks for a MIDI Message Report your app registered with `SetMidiMessageReportSupport`. Added in version 2 of `MidiCapabilityInquiryApiContract` |
 
 ## Examples
 
