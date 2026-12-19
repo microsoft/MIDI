@@ -171,7 +171,7 @@ namespace midipatchbay
 
         // Endpoint node id to endpoint device id. An endpoint that is not here now is left out,
         // and so is everything that only leads to it. OSC connections need no entry: they are
-        // always here, under OscDeviceId.
+        // always here, under OscDeviceId, and MIDI-CI proxies under CiProxyDeviceId.
         std::unordered_map<std::wstring, std::wstring> DeviceIds{};
     };
 
@@ -194,6 +194,24 @@ namespace midipatchbay
         OscConnectionSettings Settings{};
     };
 
+    // A MIDI-CI proxy in a patch that routes. Its device is there whether or not its instrument
+    // is, and its profile is on only while Ready.
+    struct RouteCiProxy
+    {
+        // CiProxyDeviceId of the patch's key and the node's id.
+        std::wstring DeviceId{};
+
+        // Empty when the instrument isn't here now.
+        std::wstring InstrumentDeviceId{};
+
+        std::wstring Name{};
+        CiProxySettings Settings{};
+
+        // The instrument is here, both routes are there, nothing on them is muted or bypassed,
+        // and the mapping steps are what they were when the profile was applied.
+        bool Ready{ false };
+    };
+
     struct RouteGraph
     {
         std::vector<BlockSettings> Settings{};
@@ -210,6 +228,9 @@ namespace midipatchbay
 
         // Every OSC connection in every patch that routes.
         std::vector<RouteOscConnection> OscConnections{};
+
+        // Every MIDI-CI proxy in every patch that routes.
+        std::vector<RouteCiProxy> CiProxies{};
 
         // One for each stateful step. One for each step rather than each path, so the engine can
         // keep it when the graph changes.

@@ -497,6 +497,15 @@ namespace midipatchbay
                     }
                 }
 
+                // So does each MIDI-CI proxy.
+                for (auto& endpoint : copy.Endpoints)
+                {
+                    if (endpoint.CiProxy && !endpoint.CiProxy->FileName.empty())
+                    {
+                        endpoint.CiProxy->Description = CiFileStore::Current().Read(endpoint.CiProxy->FileName).Description;
+                    }
+                }
+
                 RoutePatch input{};
                 input.Key = copy.SessionKey;
                 input.Patch = &copy;

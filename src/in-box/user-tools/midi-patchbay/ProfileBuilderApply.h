@@ -40,11 +40,42 @@ namespace midipatchbay
         std::wstring FromParameters{};
     };
 
-    // group is counted from 0.
+    // The node a line into (or out of) an instrument starts (or ends) at: the connection's far
+    // end, followed back through each step that has only that one way in (or out). A step with
+    // more than one is where it stops.
+    std::wstring LineOrigin(
+        _In_ PatchDocument const& patch,
+        _In_ PatchConnection const& connection,
+        _In_ bool into);
+
+    // group is counted from 0. With an origin, only the lines that start at that node count,
+    // which is how a MIDI-CI proxy's own steps are found. Without one, lines from a MIDI-CI proxy
+    // are left out.
     BuilderSteps FindBuilderSteps(
         _In_ PatchDocument const& patch,
         _In_ std::wstring const& instrumentId,
-        _In_ uint8_t group);
+        _In_ uint8_t group,
+        _In_ std::wstring const& origin = {});
+
+    // The MIDI-CI proxy that stands in for the instrument on the group, or null.
+    PatchEndpoint const* FindCiProxy(
+        _In_ PatchDocument const& patch,
+        _In_ std::wstring const& instrumentId,
+        _In_ uint8_t group) noexcept;
+
+    struct CiProxyRouteCheck
+    {
+        // There's a line from the proxy to the instrument's group and one back.
+        bool Found{ false };
+
+        // Nothing on either line is muted or bypassed.
+        bool Running{ false };
+
+        // What the steps on both lines do. A change to any of them changes it.
+        uint64_t Signature{ 0 };
+    };
+
+    CiProxyRouteCheck CheckCiProxyRoutes(_In_ PatchDocument const& patch, _In_ PatchEndpoint const& proxy) noexcept;
 
     // The routes those steps make now. Rows the Builder can't show, such as an RPN row that
     // matches any bank, are left out.
@@ -87,6 +118,9 @@ namespace midipatchbay
 
         // The responder has no file and no name could be made for one.
         NoFileName,
+
+        // The patch has as many MIDI-CI proxies, or endpoints, as it can hold.
+        ProxyLimit,
     };
 
     struct BuilderApplyResult
@@ -99,6 +133,10 @@ namespace midipatchbay
 
         // Only what changes. Steps that already do what the plan needs aren't listed.
         std::vector<BuilderStepNote> Steps{};
+
+        // With a MIDI-CI proxy: its node, and whether Apply added it.
+        std::wstring ProxyId{};
+        bool ProxyAdded{ false };
     };
 
     // A responder the Builder adds answers as the Patchbay MIDI-CI proxy, with Microsoft's
@@ -111,5 +149,16 @@ namespace midipatchbay
         _Inout_ PatchDocument& patch,
         _In_ std::wstring const& instrumentId,
         _In_ midiapp::ci::builder::ApplyPlan const& plan,
+        _In_ std::function<std::wstring()> const& newFileName);
+
+    // The managed way: a MIDI-CI proxy that apps use in place of the instrument, with a line to
+    // the instrument's group and one back, and the mapping steps on them. No responder step. The
+    // proxy is added when the instrument has none for the group. proxyName is the name apps see
+    // a new one by. Changes the patch only when it returns Applied.
+    BuilderApplyResult ApplyBuilderProxyPlan(
+        _Inout_ PatchDocument& patch,
+        _In_ std::wstring const& instrumentId,
+        _In_ midiapp::ci::builder::ApplyPlan const& plan,
+        _In_ std::wstring const& proxyName,
         _In_ std::function<std::wstring()> const& newFileName);
 }

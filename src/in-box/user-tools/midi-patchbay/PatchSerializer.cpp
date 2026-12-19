@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cwchar>
 
 namespace midipatchbay
 {
@@ -29,6 +30,7 @@ namespace midipatchbay
         constexpr wchar_t KeyWaitForSendComplete[] = L"waitForSendComplete";
         constexpr wchar_t KeyEndpoints[] = L"endpoints";
         constexpr wchar_t KeyOscConnections[] = L"oscConnections";
+        constexpr wchar_t KeyCiProxies[] = L"ciProxies";
         constexpr wchar_t KeyBlocks[] = L"blocks";
         constexpr wchar_t KeyConnections[] = L"connections";
 
@@ -40,6 +42,18 @@ namespace midipatchbay
         constexpr wchar_t KeyCanvasX[] = L"x";
         constexpr wchar_t KeyCanvasY[] = L"y";
         constexpr wchar_t KeyShowAllGroups[] = L"showAllGroups";
+
+        // A MIDI-CI proxy.
+        constexpr wchar_t KeyInstrument[] = L"instrument";
+        constexpr wchar_t KeyGroup[] = L"group";
+        constexpr wchar_t KeyChannel[] = L"channel";
+        constexpr wchar_t KeyProfileLevel[] = L"profileLevel";
+        constexpr wchar_t KeyCiFile[] = L"midiCiFile";
+        constexpr wchar_t KeyProfileWanted[] = L"profileWanted";
+        constexpr wchar_t KeyTurnedOffByApp[] = L"turnedOffByApp";
+        constexpr wchar_t KeyPauseOnOtherPrograms[] = L"pauseOnOtherPrograms";
+        constexpr wchar_t KeyCheckedProgram[] = L"checkedProgram";
+        constexpr wchar_t KeyMappingSignature[] = L"mappingSignature";
 
         constexpr wchar_t KeyType[] = L"type";
         constexpr wchar_t KeyBypassed[] = L"bypassed";
@@ -415,6 +429,143 @@ namespace midipatchbay
                 patch.Endpoints.push_back(std::move(endpoint));
                 count++;
             }
+        }
+
+        uint8_t ReadSmall(
+            _In_ json::JsonObject const& parent,
+            _In_ std::wstring_view key,
+            _In_ uint8_t maximum) noexcept
+        {
+            return static_cast<uint8_t>(std::clamp(ReadNumber(parent, key, 0.0), 0.0, static_cast<double>(maximum)));
+        }
+
+        // 64 bits don't fit in a JSON number, so the signature is written as hex.
+        std::wstring SignatureToString(_In_ uint64_t signature)
+        {
+            wchar_t text[17]{};
+            swprintf_s(text, L"%016llx", static_cast<unsigned long long>(signature));
+            return text;
+        }
+
+        uint64_t SignatureFromString(_In_ std::wstring const& text) noexcept
+        {
+            if (text.empty() || text.size() > 16)
+            {
+                return 0;
+            }
+
+            uint64_t value{ 0 };
+
+            for (auto const c : text)
+            {
+                uint64_t digit{ 0 };
+
+                if (c >= L'0' && c <= L'9') { digit = static_cast<uint64_t>(c - L'0'); }
+                else if (c >= L'a' && c <= L'f') { digit = static_cast<uint64_t>(c - L'a' + 10); }
+                else if (c >= L'A' && c <= L'F') { digit = static_cast<uint64_t>(c - L'A' + 10); }
+                else { return 0; }
+
+                value = (value << 4) | digit;
+            }
+
+            return value;
+        }
+
+        // MIDI-CI proxies live in an array of their own too.
+        void ReadCiProxies(_In_ json::JsonObject const& root, _Inout_ PatchDocument& patch)
+        {
+            auto const entries = ReadArray(root, KeyCiProxies);
+
+            if (entries == nullptr)
+            {
+                return;
+            }
+
+            size_t count{ 0 };
+
+            for (auto const& entry : entries)
+            {
+                if (patch.Endpoints.size() >= MaximumEndpointsPerPatch || count >= MaximumCiProxiesPerPatch)
+                {
+                    break;
+                }
+
+                if (entry == nullptr || entry.ValueType() != json::JsonValueType::Object)
+                {
+                    continue;
+                }
+
+                auto const item = entry.GetObject();
+
+                PatchEndpoint endpoint{};
+
+                endpoint.Id = ReadString(item, KeyId);
+                endpoint.DisplayName = ReadString(item, KeyName);
+                endpoint.CanvasX = ClampCoordinate(ReadNumber(item, KeyCanvasX, 0.0));
+                endpoint.CanvasY = ClampCoordinate(ReadNumber(item, KeyCanvasY, 0.0));
+
+                CiProxySettings proxy{};
+
+                proxy.InstrumentId = ReadString(item, KeyInstrument);
+                proxy.Group = ReadSmall(item, KeyGroup, 15);
+                proxy.Channel = ReadSmall(item, KeyChannel, 15);
+                proxy.Level = ReadSmall(item, KeyProfileLevel, 0x7F);
+
+                auto file = ReadString(item, KeyCiFile);
+                proxy.FileName = IsCiFileName(file) ? std::move(file) : std::wstring{};
+
+                proxy.Wanted = ReadBool(item, KeyProfileWanted, true);
+                proxy.RemoteOff = ReadBool(item, KeyTurnedOffByApp, false);
+                proxy.PauseOnOtherPrograms = ReadBool(item, KeyPauseOnOtherPrograms, false);
+
+                auto const checked = ReadNumber(item, KeyCheckedProgram, -1.0);
+
+                if (checked >= 0.0 && checked <= 127.0)
+                {
+                    proxy.CheckedProgram = static_cast<uint8_t>(checked);
+                }
+
+                proxy.MappingSignature = SignatureFromString(ReadString(item, KeyMappingSignature));
+
+                endpoint.CiProxy = std::move(proxy);
+
+                if (endpoint.Id.empty() || patch.HasNode(endpoint.Id))
+                {
+                    continue;
+                }
+
+                patch.Endpoints.push_back(std::move(endpoint));
+                count++;
+            }
+        }
+
+        json::JsonObject CiProxyToJson(_In_ PatchEndpoint const& endpoint)
+        {
+            auto const& proxy = *endpoint.CiProxy;
+
+            json::JsonObject item{};
+
+            item.SetNamedValue(KeyId, json::JsonValue::CreateStringValue(endpoint.Id));
+            item.SetNamedValue(KeyName, json::JsonValue::CreateStringValue(endpoint.DisplayName));
+            item.SetNamedValue(KeyCanvasX, json::JsonValue::CreateNumberValue(endpoint.CanvasX));
+            item.SetNamedValue(KeyCanvasY, json::JsonValue::CreateNumberValue(endpoint.CanvasY));
+            item.SetNamedValue(KeyInstrument, json::JsonValue::CreateStringValue(proxy.InstrumentId));
+            item.SetNamedValue(KeyGroup, json::JsonValue::CreateNumberValue(proxy.Group));
+            item.SetNamedValue(KeyChannel, json::JsonValue::CreateNumberValue(proxy.Channel));
+            item.SetNamedValue(KeyProfileLevel, json::JsonValue::CreateNumberValue(proxy.Level));
+            item.SetNamedValue(KeyCiFile, json::JsonValue::CreateStringValue(proxy.FileName));
+            item.SetNamedValue(KeyProfileWanted, json::JsonValue::CreateBooleanValue(proxy.Wanted));
+            item.SetNamedValue(KeyTurnedOffByApp, json::JsonValue::CreateBooleanValue(proxy.RemoteOff));
+            item.SetNamedValue(KeyPauseOnOtherPrograms, json::JsonValue::CreateBooleanValue(proxy.PauseOnOtherPrograms));
+
+            if (proxy.CheckedProgram.has_value())
+            {
+                item.SetNamedValue(KeyCheckedProgram, json::JsonValue::CreateNumberValue(*proxy.CheckedProgram));
+            }
+
+            item.SetNamedValue(KeyMappingSignature, json::JsonValue::CreateStringValue(SignatureToString(proxy.MappingSignature)));
+
+            return item;
         }
 
         void ReadBlocks(_In_ json::JsonObject const& root, _Inout_ PatchDocument& patch)
@@ -1100,6 +1251,7 @@ namespace midipatchbay
             else
             {
                 ReadOscConnections(root, patch);
+                ReadCiProxies(root, patch);
                 ReadBlocks(root, patch);
                 ReadConnections(root, patch);
             }
@@ -1122,6 +1274,7 @@ namespace midipatchbay
 
             root.SetNamedValue(KeyComment, json::JsonValue::CreateStringValue(CommentText));
             root.SetNamedValue(KeyFileVersion, json::JsonValue::CreateNumberValue(
+                patch.HasCiProxies() ? CiProxyPatchFileVersion :
                 patch.HasOscConnections() ? OscPatchFileVersion : CurrentPatchFileVersion));
             root.SetNamedValue(KeyName, json::JsonValue::CreateStringValue(patch.Name));
             root.SetNamedValue(KeyDescription, json::JsonValue::CreateStringValue(patch.Description));
@@ -1138,6 +1291,7 @@ namespace midipatchbay
 
             json::JsonArray endpoints{};
             json::JsonArray oscConnections{};
+            json::JsonArray ciProxies{};
 
             for (auto const& endpoint : patch.Endpoints)
             {
@@ -1151,6 +1305,12 @@ namespace midipatchbay
                     item.SetNamedValue(KeyCanvasY, json::JsonValue::CreateNumberValue(endpoint.CanvasY));
 
                     oscConnections.Append(item);
+                    continue;
+                }
+
+                if (endpoint.IsCiProxy())
+                {
+                    ciProxies.Append(CiProxyToJson(endpoint));
                     continue;
                 }
 
@@ -1173,6 +1333,11 @@ namespace midipatchbay
             if (oscConnections.Size() > 0)
             {
                 root.SetNamedValue(KeyOscConnections, oscConnections);
+            }
+
+            if (ciProxies.Size() > 0)
+            {
+                root.SetNamedValue(KeyCiProxies, ciProxies);
             }
 
             json::JsonArray blocks{};

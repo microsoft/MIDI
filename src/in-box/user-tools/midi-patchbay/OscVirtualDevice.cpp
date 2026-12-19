@@ -334,6 +334,12 @@ namespace midipatchbay
     }
 
     _Use_decl_annotations_
+    std::wstring FreshVirtualDeviceProductInstanceId(std::wstring const& id)
+    {
+        return FreshProductInstanceId(id);
+    }
+
+    _Use_decl_annotations_
     OscDeviceShape OscDeviceShapeOf(std::wstring const& deviceId, std::wstring const& name, OscConnectionSettings const& settings)
     {
         OscDeviceShape shape{};

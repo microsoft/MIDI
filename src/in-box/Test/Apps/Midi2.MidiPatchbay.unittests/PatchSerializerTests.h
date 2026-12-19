@@ -32,4 +32,5 @@ public:
     TEST_METHOD(RemovingABlockRemovesItsLinks);
     TEST_METHOD(AnAnnotationKeepsItsTextAndNoLinks);
     TEST_METHOD(APatchKeepsWhoMadeIt);
+    TEST_METHOD(AMidiCiProxySurvivesTheFile);
 };

@@ -14,6 +14,7 @@
 
 #include "BackgroundWork.h"
 #include "CiFileStore.h"
+#include "CiProxyHub.h"
 #include "DockManager.h"
 #include "MessageText.h"
 #include "MidiAppFileIo.h"
@@ -50,8 +51,8 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& endpoint : patch->Endpoints)
             {
-                // An OSC connection has no device to answer for.
-                if (endpoint.IsOsc())
+                // An OSC connection or a MIDI-CI proxy has no device to answer for.
+                if (endpoint.IsHosted())
                 {
                     continue;
                 }
@@ -115,6 +116,14 @@ namespace winrt::midipatchbay::implementation
             {
                 if (block.Kind == patchbay::BlockKind::CiResponder &&
                     _wcsicmp(block.Settings.CiResponder.FileName.c_str(), name.c_str()) == 0)
+                {
+                    return true;
+                }
+            }
+
+            for (auto const& endpoint : patch.Endpoints)
+            {
+                if (endpoint.IsCiProxy() && _wcsicmp(endpoint.CiProxy->FileName.c_str(), name.c_str()) == 0)
                 {
                     return true;
                 }
@@ -201,6 +210,8 @@ namespace winrt::midipatchbay::implementation
                 return resources::GetString(L"StatusStepLimit");
             case patchbay::BuilderApplyStatus::ConnectionLimit:
                 return resources::GetString(L"ProfileBuilderConnectionLimit");
+            case patchbay::BuilderApplyStatus::ProxyLimit:
+                return resources::GetString(L"CiProxyLimit");
             default:
                 return resources::GetString(L"ProfileBuilderNoFileName");
             }
@@ -286,15 +297,28 @@ namespace winrt::midipatchbay::implementation
                     return {};
                 }
 
-                auto const steps = patchbay::FindBuilderSteps(*patch, instrument.Key, group);
-                auto const* responder = patch->FindBlock(steps.Responder);
+                std::wstring fileName{};
 
-                if (responder == nullptr || responder->Settings.CiResponder.FileName.empty())
+                if (auto const* proxy = patchbay::FindCiProxy(*patch, instrument.Key, group); proxy != nullptr)
+                {
+                    fileName = proxy->CiProxy->FileName;
+                }
+                else
+                {
+                    auto const steps = patchbay::FindBuilderSteps(*patch, instrument.Key, group);
+
+                    if (auto const* responder = patch->FindBlock(steps.Responder); responder != nullptr)
+                    {
+                        fileName = responder->Settings.CiResponder.FileName;
+                    }
+                }
+
+                if (fileName.empty())
                 {
                     return {};
                 }
 
-                auto path = patchbay::CiFileStore::Current().PathOf(responder->Settings.CiResponder.FileName);
+                auto path = patchbay::CiFileStore::Current().PathOf(fileName);
                 std::error_code ec{};
 
                 return !path.empty() && std::filesystem::exists(path, ec) ? path : std::wstring{};
@@ -311,7 +335,8 @@ namespace winrt::midipatchbay::implementation
                     return false;
                 }
 
-                auto const steps = patchbay::FindBuilderSteps(*patch, instrument.Key, group);
+                auto const* proxy = patchbay::FindCiProxy(*patch, instrument.Key, group);
+                auto const steps = patchbay::FindBuilderSteps(*patch, instrument.Key, group, proxy != nullptr ? proxy->Id : std::wstring{});
                 patchbay::ReadBuilderRoutes(*patch, steps, fromInstrument, toInstrument);
                 return true;
             };
@@ -328,9 +353,9 @@ namespace winrt::midipatchbay::implementation
                 return window != nullptr ? window->ApplyProfileBuilderPlan(instrument, plan) : builder::ApplyOutcome{};
             };
 
-        // The seam for the later managed proxy, which can turn the claim off and on as programs
-        // change. A responder step can't.
-        host.CanPauseClaim = false;
+        // A MIDI-CI proxy can turn the claim off and on as programs change. A responder step can't,
+        // so without managed profiles the option stays off.
+        host.CanPauseClaim = patchbay::CiProxyHub::ContractPresent() && patchbay::CiProxyHub::Current().ManagedProfilesAvailable();
 
         m_builderPane = builder::BuilderPane::Create(std::move(host));
         THROW_HR_IF(E_OUTOFMEMORY, !m_builderPane);
@@ -477,9 +502,124 @@ namespace winrt::midipatchbay::implementation
                 return;
             }
 
+            // The device list changed. An instrument that couldn't be reached is asked again.
+            std::erase_if(m_builderProbes, [](auto const& entry) { return entry.second == patchbay::CiResponderProbeResult::Unreachable; });
+
+            if (!patchbay::CiProxyHub::Current().ManagedProfilesAvailable())
+            {
+                m_builderPane.SetCanPauseClaim(false);
+            }
+
             m_builderPane.RefreshEndpoints();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the Profile Builder.")
+    }
+
+    _Use_decl_annotations_
+    MainWindow::BuilderTarget MainWindow::ChooseBuilderTarget(builder::BuilderEndpoint const& instrument, uint8_t group) noexcept
+    {
+        try
+        {
+            if (!patchbay::CiProxyHub::ContractPresent() || !patchbay::CiProxyHub::Current().ManagedProfilesAvailable())
+            {
+                return BuilderTarget::ResponderStep;
+            }
+
+            auto const* patch = m_closing ? nullptr : CurrentPatch();
+
+            if (patch == nullptr)
+            {
+                return BuilderTarget::ResponderStep;
+            }
+
+            // A proxy was only put in front of an instrument that didn't answer for itself.
+            if (patchbay::FindCiProxy(*patch, instrument.Key, group) != nullptr)
+            {
+                return BuilderTarget::Proxy;
+            }
+
+            // A responder step the Builder added before is kept, and keeps working the same way.
+            if (!patchbay::FindBuilderSteps(*patch, instrument.Key, group).Responder.empty())
+            {
+                return BuilderTarget::ResponderStep;
+            }
+
+            // An instrument that isn't connected now can't be asked.
+            if (instrument.EndpointDeviceId.empty())
+            {
+                return BuilderTarget::ResponderStep;
+            }
+
+            auto const key = instrument.EndpointDeviceId + L"|" + std::to_wstring(group);
+
+            if (auto const found = m_builderProbes.find(key); found != m_builderProbes.end())
+            {
+                switch (found->second)
+                {
+                case patchbay::CiResponderProbeResult::Found:
+                    return BuilderTarget::FileOnly;
+                case patchbay::CiResponderProbeResult::NoneFound:
+                    return BuilderTarget::Proxy;
+                default:
+                    return BuilderTarget::ResponderStep;
+                }
+            }
+
+            ProbeBuilderInstrumentAsync(instrument.EndpointDeviceId, group);
+            return BuilderTarget::Checking;
+        }
+        catch (...)
+        {
+            return BuilderTarget::ResponderStep;
+        }
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::ProbeBuilderInstrumentAsync(std::wstring endpointDeviceId, uint8_t group)
+    {
+        auto strong = get_strong();
+
+        try
+        {
+            auto const key = endpointDeviceId + L"|" + std::to_wstring(group);
+
+            if (!m_builderProbesRunning.insert(key).second)
+            {
+                co_return;
+            }
+
+            auto result = patchbay::CiResponderProbeResult::Unreachable;
+
+            // A Discovery waits for replies, so it never runs on this thread.
+            co_await patchbay::RunOnBackgroundAsync([&result, endpointDeviceId, group]()
+                {
+                    result = patchbay::ProbeCiResponder(endpointDeviceId, group);
+                });
+
+            m_builderProbesRunning.erase(key);
+
+            if (!m_closing)
+            {
+                m_builderProbes.insert_or_assign(key, result);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check whether an instrument answers MIDI-CI.")
+    }
+
+    void MainWindow::LowerBuilderPauseClaim() noexcept
+    {
+        try
+        {
+            // Not from inside the pane's own Apply, which is where this is noticed.
+            DispatcherQueue().TryEnqueue([weak = get_weak()]()
+                {
+                    if (auto const window = weak.get(); window != nullptr && !window->m_closing && window->m_builderPane)
+                    {
+                        window->m_builderPane.SetCanPauseClaim(false);
+                    }
+                });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn off the Profile Builder's program pause.")
     }
 
     _Use_decl_annotations_
@@ -499,15 +639,55 @@ namespace winrt::midipatchbay::implementation
                 return lines;
             }
 
+            auto const groupText = std::to_wstring(plan.Group + 1);
+            auto const target = ChooseBuilderTarget(instrument, plan.Group);
+
+            switch (target)
+            {
+            case BuilderTarget::Checking:
+                lines.emplace_back(resources::FormatString(L"CiProxyPreviewChecking", instrument.Name, groupText));
+                return lines;
+
+            case BuilderTarget::FileOnly:
+                lines.emplace_back(resources::FormatString(L"CiProxyPreviewFileOnly", instrument.Name, groupText));
+                return lines;
+
+            case BuilderTarget::ResponderStep:
+                if (plan.PauseOnOtherPrograms)
+                {
+                    LowerBuilderPauseClaim();
+                    lines.emplace_back(resources::GetString(L"CiProxyCantPause"));
+                    return lines;
+                }
+                break;
+
+            default:
+                break;
+            }
+
             // A trial run on a copy, so nothing changes until Apply.
             auto trial = *patch;
-            auto const result = patchbay::ApplyBuilderPlan(trial, instrument.Key, plan,
-                [&trial, &instrument]() { return UnusedFileName(trial, instrument.Name); });
+            auto const newFileName = [&trial, &instrument]() { return UnusedFileName(trial, instrument.Name); };
+            auto const proxyName = std::wstring{ resources::FormatString(L"CiProxyName", instrument.Name) };
+
+            auto const result = target == BuilderTarget::Proxy
+                ? patchbay::ApplyBuilderProxyPlan(trial, instrument.Key, plan, proxyName, newFileName)
+                : patchbay::ApplyBuilderPlan(trial, instrument.Key, plan, newFileName);
 
             if (result.Status != patchbay::BuilderApplyStatus::Applied)
             {
                 lines.emplace_back(DescribeStatus(result.Status, instrument.Name, plan.Group));
                 return lines;
+            }
+
+            if (target == BuilderTarget::Proxy)
+            {
+                auto const* proxy = trial.FindEndpoint(result.ProxyId);
+                auto const name = proxy != nullptr ? proxy->DisplayName : proxyName;
+
+                lines.emplace_back(result.ProxyAdded
+                    ? resources::FormatString(L"CiProxyPreviewAdd", name, instrument.Name)
+                    : resources::FormatString(L"CiProxyPreviewKeep", name, instrument.Name));
             }
 
             lines.emplace_back(resources::FormatString(L"ProfileBuilderPreviewFile", result.FileName));
@@ -517,7 +697,7 @@ namespace winrt::midipatchbay::implementation
                 lines.emplace_back(DescribeStepChange(note, instrument.Name));
             }
 
-            if (result.Steps.empty())
+            if (result.Steps.empty() && !result.ProxyAdded)
             {
                 lines.emplace_back(resources::GetString(L"ProfileBuilderPreviewNoSteps"));
             }
@@ -552,9 +732,85 @@ namespace winrt::midipatchbay::implementation
                 return outcome;
             }
 
+            auto const groupText = std::to_wstring(plan.Group + 1);
+            auto const target = ChooseBuilderTarget(instrument, plan.Group);
+
+            // Writes the plan's document. False, with the outcome's message set, when it can't.
+            auto const writeDocument = [&outcome, &plan](std::wstring const& fileName)
+                {
+                    auto const path = patchbay::CiFileStore::Current().PathOf(fileName);
+
+                    if (path.empty())
+                    {
+                        outcome.Message = resources::GetString(L"ProfileBuilderNoFileName");
+                        return false;
+                    }
+
+                    std::string bytes{};
+                    std::vector<::midiapp::ci::CiFileProblem> problems{};
+
+                    if (!::midiapp::ci::WriteCiDocument(plan.Document, bytes, problems))
+                    {
+                        outcome.Message = resources::GetString(L"CiBuilderStatusSaveNotValid");
+                        return false;
+                    }
+
+                    if (!::midiapp::WriteFileBytes(path, bytes).Succeeded())
+                    {
+                        outcome.Message = resources::FormatString(L"CiBuilderStatusSaveFailed", fileName);
+                        return false;
+                    }
+
+                    return true;
+                };
+
+            switch (target)
+            {
+            case BuilderTarget::Checking:
+                outcome.Message = resources::FormatString(L"CiProxyStillChecking", instrument.Name, groupText);
+                return outcome;
+
+            case BuilderTarget::FileOnly:
+            {
+                // The instrument keeps answering for itself. The file is there to look at.
+                auto const fileName = UnusedFileName(*patch, instrument.Name);
+
+                if (fileName.empty())
+                {
+                    outcome.Message = resources::GetString(L"ProfileBuilderNoFileName");
+                    return outcome;
+                }
+
+                if (!writeDocument(fileName))
+                {
+                    return outcome;
+                }
+
+                outcome.Succeeded = true;
+                outcome.Message = resources::FormatString(L"CiProxyFileOnlySaved", instrument.Name, groupText, fileName);
+                return outcome;
+            }
+
+            case BuilderTarget::ResponderStep:
+                if (plan.PauseOnOtherPrograms)
+                {
+                    LowerBuilderPauseClaim();
+                    outcome.Message = resources::GetString(L"CiProxyCantPause");
+                    return outcome;
+                }
+                break;
+
+            default:
+                break;
+            }
+
             auto changed = *patch;
-            auto const result = patchbay::ApplyBuilderPlan(changed, instrument.Key, plan,
-                [&changed, &instrument]() { return UnusedFileName(changed, instrument.Name); });
+            auto const newFileName = [&changed, &instrument]() { return UnusedFileName(changed, instrument.Name); };
+            auto const proxyName = std::wstring{ resources::FormatString(L"CiProxyName", instrument.Name) };
+
+            auto const result = target == BuilderTarget::Proxy
+                ? patchbay::ApplyBuilderProxyPlan(changed, instrument.Key, plan, proxyName, newFileName)
+                : patchbay::ApplyBuilderPlan(changed, instrument.Key, plan, newFileName);
 
             if (result.Status != patchbay::BuilderApplyStatus::Applied)
             {
@@ -562,35 +818,22 @@ namespace winrt::midipatchbay::implementation
                 return outcome;
             }
 
-            auto const path = patchbay::CiFileStore::Current().PathOf(result.FileName);
-
-            if (path.empty())
-            {
-                outcome.Message = resources::GetString(L"ProfileBuilderNoFileName");
-                return outcome;
-            }
-
-            std::string bytes{};
-            std::vector<::midiapp::ci::CiFileProblem> problems{};
-
-            if (!::midiapp::ci::WriteCiDocument(plan.Document, bytes, problems))
-            {
-                outcome.Message = resources::GetString(L"CiBuilderStatusSaveNotValid");
-                return outcome;
-            }
-
             // The file first, so the responder answers from it as soon as the patch routes.
-            if (!::midiapp::WriteFileBytes(path, bytes).Succeeded())
+            if (!writeDocument(result.FileName))
             {
-                outcome.Message = resources::FormatString(L"CiBuilderStatusSaveFailed", result.FileName);
                 return outcome;
             }
 
             *patch = std::move(changed);
 
-            // Built first, so each new step's real size is known before it's moved clear of the
+            // Built first, so each new node's real size is known before it's moved clear of the
             // others, and the move is part of the same undo step.
             RebuildCanvas();
+
+            if (result.ProxyAdded)
+            {
+                m_canvas.MoveClearOfOtherNodes(result.ProxyId);
+            }
 
             for (auto const& note : result.Steps)
             {
@@ -602,6 +845,19 @@ namespace winrt::midipatchbay::implementation
 
             CommitChange(true);
 
+            if (target == BuilderTarget::Proxy)
+            {
+                // Applying again is how the person confirms the profile after another program.
+                patchbay::CiProxyHub::Current().Confirm(patchbay::CiProxyDeviceId(m_patchKey, result.ProxyId));
+
+                auto const* proxy = CurrentPatch() != nullptr ? CurrentPatch()->FindEndpoint(result.ProxyId) : nullptr;
+                auto const name = proxy != nullptr ? proxy->DisplayName : proxyName;
+
+                outcome.Succeeded = true;
+                outcome.Message = resources::FormatString(L"CiProxyApplied", instrument.Name, name, result.FileName);
+                return outcome;
+            }
+
             outcome.Succeeded = true;
             outcome.Message = resources::FormatString(L"ProfileBuilderApplied", instrument.Name, result.FileName);
         }
@@ -609,7 +865,6 @@ namespace winrt::midipatchbay::implementation
 
         return outcome;
     }
-
     _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::StartBuilderLearningAsync(std::wstring endpointDeviceId)
     {

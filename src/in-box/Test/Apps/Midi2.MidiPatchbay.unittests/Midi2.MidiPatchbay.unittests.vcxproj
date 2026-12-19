@@ -106,6 +106,7 @@
     <ClInclude Include="SharedGeneratorTests.h" />
     <ClInclude Include="CapabilityInquiryTests.h" />
     <ClInclude Include="ProfileBuilderTests.h" />
+    <ClInclude Include="CiProxyTests.h" />
     <ClInclude Include="LogicStepTests.h" />
     <ClInclude Include="ControllerStepTests.h" />
     <ClInclude Include="MessageConverterTests.h" />
@@ -149,6 +150,7 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDocument.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiProfileBuilder.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\ProfileBuilderApply.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-patchbay\CiProxyRules.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\SpinGuard.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\TextMatch.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\PatchFolderMove.h" />
@@ -178,6 +180,7 @@
     <ClCompile Include="StatefulBlockTests.cpp" />
     <ClCompile Include="CapabilityInquiryTests.cpp" />
     <ClCompile Include="ProfileBuilderTests.cpp" />
+    <ClCompile Include="CiProxyTests.cpp" />
     <ClCompile Include="LogicStepTests.cpp" />
     <ClCompile Include="ControllerStepTests.cpp" />
     <ClCompile Include="MessageConverterTests.cpp" />
@@ -222,6 +225,7 @@
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDocument.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiProfileBuilder.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\ProfileBuilderApply.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-patchbay\CiProxyRules.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchFolderMove.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\SendQueue.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\CordPath.cpp" />

@@ -1289,4 +1289,27 @@ namespace midiapp::ci::builder
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to stop the Profile Builder's Learn.")
     }
+
+    _Use_decl_annotations_
+    void BuilderPane::SetCanPauseClaim(bool canPause) const noexcept
+    {
+        try
+        {
+            if (m_state == nullptr || m_state->Host.CanPauseClaim == canPause)
+            {
+                return;
+            }
+
+            m_state->Host.CanPauseClaim = canPause;
+
+            if (m_state->ProgramWarning != nullptr)
+            {
+                m_state->ProgramWarning.Message(pane::Text(canPause ? L"CiBuilderProgramPauses" : L"CiBuilderProgramCantPause"));
+            }
+
+            // The check and the plan both depend on it.
+            pane::Changed(*m_state, false);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update whether the Profile Builder can pause its claim.")
+    }
 }

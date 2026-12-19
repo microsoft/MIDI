@@ -1149,3 +1149,175 @@ void ProfileBuilderTests::ApplyLeavesThePatchAloneWhenItCant()
         VERIFY_IS_TRUE(unchanged(before, patch));
     }
 }
+
+namespace
+{
+    PatchEndpoint const& OnlyProxy(PatchDocument const& patch)
+    {
+        PatchEndpoint const* found{ nullptr };
+
+        for (auto const& endpoint : patch.Endpoints)
+        {
+            if (endpoint.IsCiProxy())
+            {
+                VERIFY_IS_NULL(found);
+                found = &endpoint;
+            }
+        }
+
+        VERIFY_IS_NOT_NULL(found);
+        return *found;
+    }
+}
+
+void ProfileBuilderTests::ProxyApplyPutsTheStepsBetweenTheProxyAndTheInstrument()
+{
+    auto patch = SynthPatch();
+    auto const plan = BusyPlan();
+
+    auto const result = ApplyBuilderProxyPlan(patch, L"synth", plan, L"synth (MIDI-CI)", SynthFile);
+    VERIFY_IS_TRUE(result.Status == BuilderApplyStatus::Applied);
+    VERIFY_IS_TRUE(result.ProxyAdded);
+    VERIFY_IS_TRUE(result.FileName == L"Synth.midici");
+    VERIFY_IS_TRUE(result.ResponderId.empty());
+
+    auto const& proxy = OnlyProxy(patch);
+    VERIFY_IS_TRUE(proxy.Id == result.ProxyId);
+    VERIFY_IS_TRUE(proxy.DisplayName == L"synth (MIDI-CI)");
+    VERIFY_IS_TRUE(proxy.IsHosted());
+    VERIFY_IS_TRUE(proxy.CiProxy->InstrumentId == L"synth");
+    VERIFY_ARE_EQUAL(uint8_t{ 0 }, proxy.CiProxy->Group);
+    VERIFY_ARE_EQUAL(plan.Channel, proxy.CiProxy->Channel);
+    VERIFY_ARE_EQUAL(plan.Level, proxy.CiProxy->Level);
+    VERIFY_IS_TRUE(proxy.CiProxy->FileName == L"Synth.midici");
+    VERIFY_IS_TRUE(proxy.CiProxy->Wanted);
+    VERIFY_IS_FALSE(proxy.CiProxy->RemoteOff);
+    VERIFY_IS_TRUE(FindCiProxy(patch, L"synth", 0) == &proxy);
+
+    // No responder step: the proxy answers for itself.
+    VERIFY_IS_TRUE(std::none_of(patch.Blocks.begin(), patch.Blocks.end(), [](PatchBlock const& block)
+    {
+        return block.Kind == BlockKind::CiResponder;
+    }));
+
+    // The app's own line to the instrument is left as it was.
+    VERIFY_ARE_EQUAL(static_cast<size_t>(0), Chain(patch, L"app", L"synth").size());
+    VERIFY_IS_TRUE(FindBuilderSteps(patch, L"synth", 0).ToFilter.empty());
+
+    auto const steps = FindBuilderSteps(patch, L"synth", 0, proxy.Id);
+    VERIFY_IS_TRUE(steps.Responder.empty());
+    VERIFY_IS_FALSE(steps.ToFilter.empty());
+    VERIFY_IS_FALSE(steps.ToMap.empty());
+    VERIFY_IS_FALSE(steps.ToParameters.empty());
+    VERIFY_IS_FALSE(steps.FromMap.empty());
+    VERIFY_IS_FALSE(steps.FromParameters.empty());
+
+    DirectionPlan from{};
+    DirectionPlan to{};
+    ReadBuilderRoutes(patch, steps, from, to);
+    VERIFY_IS_TRUE(SamePlan(plan.FromInstrument, from));
+    VERIFY_IS_TRUE(SamePlan(plan.ToInstrument, to));
+
+    auto const check = CheckCiProxyRoutes(patch, proxy);
+    VERIFY_IS_TRUE(check.Found);
+    VERIFY_IS_TRUE(check.Running);
+    VERIFY_ARE_EQUAL(proxy.CiProxy->MappingSignature, check.Signature);
+}
+
+void ProfileBuilderTests::ProxyApplyingTwiceChangesNothing()
+{
+    auto patch = SynthPatch();
+    auto const plan = BusyPlan();
+    VERIFY_IS_TRUE(ApplyBuilderProxyPlan(patch, L"synth", plan, L"proxy", SynthFile).Status == BuilderApplyStatus::Applied);
+
+    auto const endpoints = patch.Endpoints.size();
+    auto const blocks = patch.Blocks.size();
+    auto const connections = patch.Connections.size();
+    auto const signature = OnlyProxy(patch).CiProxy->MappingSignature;
+
+    auto const again = ApplyBuilderProxyPlan(patch, L"synth", plan, L"proxy", SynthFile);
+    VERIFY_IS_TRUE(again.Status == BuilderApplyStatus::Applied);
+    VERIFY_IS_FALSE(again.ProxyAdded);
+    VERIFY_IS_TRUE(again.Steps.empty());
+    VERIFY_ARE_EQUAL(endpoints, patch.Endpoints.size());
+    VERIFY_ARE_EQUAL(blocks, patch.Blocks.size());
+    VERIFY_ARE_EQUAL(connections, patch.Connections.size());
+    VERIFY_ARE_EQUAL(signature, OnlyProxy(patch).CiProxy->MappingSignature);
+}
+
+void ProfileBuilderTests::AProxyIsReadyOnlyWhileItsStepsRunUnchanged()
+{
+    auto patch = SynthPatch();
+    VERIFY_IS_TRUE(ApplyBuilderProxyPlan(patch, L"synth", BusyPlan(), L"proxy", SynthFile).Status == BuilderApplyStatus::Applied);
+
+    auto const proxyId = OnlyProxy(patch).Id;
+    auto const applied = OnlyProxy(patch).CiProxy->MappingSignature;
+    auto const steps = FindBuilderSteps(patch, L"synth", 0, proxyId);
+
+    // A bypassed step.
+    {
+        auto copy = patch;
+        copy.FindBlock(steps.ToMap)->Bypassed = true;
+        auto const check = CheckCiProxyRoutes(copy, OnlyProxy(copy));
+        VERIFY_IS_TRUE(check.Found);
+        VERIFY_IS_FALSE(check.Running);
+    }
+
+    // A muted line.
+    {
+        auto copy = patch;
+        for (auto& connection : copy.Connections)
+        {
+            if (connection.SourceId == proxyId)
+            {
+                connection.Muted = true;
+            }
+        }
+
+        VERIFY_IS_FALSE(CheckCiProxyRoutes(copy, OnlyProxy(copy)).Running);
+    }
+
+    // A step added to the line changes what the mapping does.
+    {
+        auto copy = patch;
+        std::wstring next{};
+
+        for (auto const& connection : copy.Connections)
+        {
+            if (connection.SourceId == proxyId)
+            {
+                next = connection.DestinationId;
+            }
+        }
+
+        VERIFY_IS_FALSE(next.empty());
+
+        PatchBlock extra{};
+        extra.Id = L"extra";
+        extra.Kind = BlockKind::Transpose;
+        extra.Settings = DefaultBlockSettings(BlockKind::Transpose);
+        copy.Blocks.push_back(extra);
+
+        for (auto& connection : copy.Connections)
+        {
+            if (connection.SourceId == proxyId)
+            {
+                connection.DestinationId = L"extra";
+            }
+        }
+
+        Link(copy, L"extra-link", L"extra", next);
+
+        auto const check = CheckCiProxyRoutes(copy, OnlyProxy(copy));
+        VERIFY_IS_TRUE(check.Found);
+        VERIFY_IS_TRUE(check.Running);
+        VERIFY_ARE_NOT_EQUAL(applied, check.Signature);
+    }
+
+    // Without the line back from the instrument, the routes aren't there.
+    {
+        auto copy = patch;
+        std::erase_if(copy.Connections, [&proxyId](PatchConnection const& connection) { return connection.DestinationId == proxyId; });
+        VERIFY_IS_FALSE(CheckCiProxyRoutes(copy, OnlyProxy(copy)).Found);
+    }
+}

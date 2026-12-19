@@ -99,6 +99,10 @@ namespace winrt::midipatchbay::implementation
 
         static winrt::weak_ref<LibraryWindow> s_instance;
 
+        // An app turned a MIDI-CI proxy's profile off or on. The patch keeps it, so a restart doesn't
+        // undo it.
+        static void KeepCiProxyRemoteOff(_In_ std::wstring const& deviceId, _In_ bool remoteOff) noexcept;
+
         // Each file is copied into the patch folder and none of them routes. The last one opens.
         // False when none of them could be imported.
         bool ImportPatchFiles(_In_ std::vector<std::wstring> const& paths) noexcept;

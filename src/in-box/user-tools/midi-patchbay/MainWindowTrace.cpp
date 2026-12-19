@@ -300,7 +300,7 @@ namespace winrt::midipatchbay::implementation
                 endpointDeviceId = resolved->EndpointDeviceId;
                 imagePath = resolved->ImagePath;
             }
-            else if (!source.IsOsc())
+            else if (!source.IsHosted())
             {
                 endpointDeviceId = source.Match.EndpointDeviceId;
             }

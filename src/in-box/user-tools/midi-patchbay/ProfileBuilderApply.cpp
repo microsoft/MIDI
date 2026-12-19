@@ -54,39 +54,6 @@ namespace midipatchbay
             return groupIndex == AllGroups || groupIndex == static_cast<int32_t>(group);
         }
 
-        // The connection that carries the group into (or out of) the instrument. One that names
-        // the group wins over one for every group, and a muted one is the last choice.
-        PatchConnection const* InstrumentConnection(
-            _In_ PatchDocument const& patch,
-            _In_ std::wstring const& instrumentId,
-            _In_ uint8_t group,
-            _In_ bool into) noexcept
-        {
-            PatchConnection const* best{ nullptr };
-            int bestScore{ -1 };
-
-            for (auto const& connection : patch.Connections)
-            {
-                auto const& end = into ? connection.DestinationId : connection.SourceId;
-                auto const groupIndex = into ? connection.DestinationGroupIndex : connection.SourceGroupIndex;
-
-                if (end != instrumentId || !CarriesGroup(groupIndex, group))
-                {
-                    continue;
-                }
-
-                auto const score = (connection.Muted ? 0 : 2) + (groupIndex == AllGroups ? 0 : 1);
-
-                if (score > bestScore)
-                {
-                    best = &connection;
-                    bestScore = score;
-                }
-            }
-
-            return best;
-        }
-
         // The only connection into (or out of) a node, or null when there are none or several.
         PatchConnection const* OnlyConnection(
             _In_ PatchDocument const& patch,
@@ -111,6 +78,99 @@ namespace midipatchbay
             return found;
         }
 
+        // More than any patch would chain, so a circle of steps can't hold a walk forever.
+        constexpr size_t MaximumLineHops = 64;
+
+        // A line into (or out of) an instrument, from the instrument's end: the connections and
+        // the steps on it, and the node it starts (or ends) at.
+        struct Line
+        {
+            std::wstring Origin{};
+            std::vector<PatchConnection const*> Connections{};
+            std::vector<PatchBlock const*> Blocks{};
+        };
+
+        Line WalkLine(_In_ PatchDocument const& patch, _In_ PatchConnection const& connection, _In_ bool into)
+        {
+            Line line{};
+            line.Connections.push_back(&connection);
+
+            auto node = into ? connection.SourceId : connection.DestinationId;
+
+            for (size_t hops = 0; hops < MaximumLineHops; hops++)
+            {
+                auto const* block = patch.FindBlock(node);
+
+                if (block == nullptr)
+                {
+                    break;
+                }
+
+                line.Blocks.push_back(block);
+
+                auto const* next = OnlyConnection(patch, block->Id, into);
+
+                if (next == nullptr)
+                {
+                    break;
+                }
+
+                line.Connections.push_back(next);
+                node = into ? next->SourceId : next->DestinationId;
+            }
+
+            line.Origin = node;
+            return line;
+        }
+
+        bool IsCiProxyNode(_In_ PatchDocument const& patch, _In_ std::wstring const& nodeId) noexcept
+        {
+            auto const* endpoint = patch.FindEndpoint(nodeId);
+            return endpoint != nullptr && endpoint->IsCiProxy();
+        }
+
+        // The connection that carries the group into (or out of) the instrument. One that names
+        // the group wins over one for every group, and a muted one is the last choice. With an
+        // origin, only a line from it counts. Without one, a line from a MIDI-CI proxy doesn't.
+        PatchConnection const* InstrumentConnection(
+            _In_ PatchDocument const& patch,
+            _In_ std::wstring const& instrumentId,
+            _In_ uint8_t group,
+            _In_ bool into,
+            _In_ std::wstring const& origin)
+        {
+            PatchConnection const* best{ nullptr };
+            int bestScore{ -1 };
+
+            for (auto const& connection : patch.Connections)
+            {
+                auto const& end = into ? connection.DestinationId : connection.SourceId;
+                auto const groupIndex = into ? connection.DestinationGroupIndex : connection.SourceGroupIndex;
+
+                if (end != instrumentId || !CarriesGroup(groupIndex, group))
+                {
+                    continue;
+                }
+
+                auto const from = WalkLine(patch, connection, into).Origin;
+
+                if (origin.empty() ? IsCiProxyNode(patch, from) : from != origin)
+                {
+                    continue;
+                }
+
+                auto const score = (connection.Muted ? 0 : 2) + (groupIndex == AllGroups ? 0 : 1);
+
+                if (score > bestScore)
+                {
+                    best = &connection;
+                    bestScore = score;
+                }
+            }
+
+            return best;
+        }
+
         // The Builder's steps in a single line next to the instrument, nearest first. Each kind
         // once, and only steps with one way in and one way out, so a step that's shared with
         // another route is never changed.
@@ -124,12 +184,13 @@ namespace midipatchbay
             _In_ PatchDocument const& patch,
             _In_ std::wstring const& instrumentId,
             _In_ uint8_t group,
-            _In_ Direction way)
+            _In_ Direction way,
+            _In_ std::wstring const& origin)
         {
             Run run{};
 
             auto const toInstrument = way == Direction::ToInstrument;
-            auto const* connection = InstrumentConnection(patch, instrumentId, group, toInstrument);
+            auto const* connection = InstrumentConnection(patch, instrumentId, group, toInstrument, origin);
 
             if (connection == nullptr)
             {
@@ -411,9 +472,10 @@ namespace midipatchbay
             _In_ Direction way,
             _In_ BlockKind kind,
             _In_ std::optional<BlockSettings> const& wanted,
+            _In_ std::wstring const& origin,
             _Inout_ std::vector<BuilderStepNote>& notes)
         {
-            auto const run = WalkRun(patch, instrumentId, group, way);
+            auto const run = WalkRun(patch, instrumentId, group, way, origin);
             auto const* existing = RunBlock(run, kind);
 
             if (existing != nullptr)
@@ -462,23 +524,154 @@ namespace midipatchbay
             notes.push_back(BuilderStepNote{ kind, way, BuilderStepChange::Added, std::move(id) });
             return true;
         }
+
+        // The filter, map and RPN and NRPN steps on the line to the instrument, and the map and
+        // RPN and NRPN steps on the line back when there is one. false when the patch is full.
+        bool PlaceMappingSteps(
+            _Inout_ PatchDocument& patch,
+            _In_ std::wstring const& instrumentId,
+            _In_ ApplyPlan const& plan,
+            _In_ std::wstring const& origin,
+            _Inout_ std::vector<BuilderStepNote>& notes)
+        {
+            struct Place
+            {
+                Direction Way;
+                BlockKind Kind;
+                DirectionPlan const* Plan;
+            };
+
+            Place const places[]
+            {
+                { Direction::ToInstrument, BlockKind::ControlChangeFilter, &plan.ToInstrument },
+                { Direction::ToInstrument, BlockKind::ControlChangeMap, &plan.ToInstrument },
+                { Direction::ToInstrument, BlockKind::ParameterTransform, &plan.ToInstrument },
+                { Direction::FromInstrument, BlockKind::ControlChangeMap, &plan.FromInstrument },
+                { Direction::FromInstrument, BlockKind::ParameterTransform, &plan.FromInstrument },
+            };
+
+            for (auto const& place : places)
+            {
+                if (place.Way == Direction::FromInstrument && InstrumentConnection(patch, instrumentId, plan.Group, false, origin) == nullptr)
+                {
+                    continue;
+                }
+
+                if (!PlaceStep(patch, instrumentId, plan.Group, place.Way, place.Kind, WantedSettings(place.Kind, *place.Plan), origin, notes))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Where a new proxy goes: to the left of the instrument, level with it.
+        constexpr double ProxyOffsetX = 520.0;
     }
 
     _Use_decl_annotations_
-    BuilderSteps FindBuilderSteps(PatchDocument const& patch, std::wstring const& instrumentId, uint8_t group)
+    std::wstring LineOrigin(PatchDocument const& patch, PatchConnection const& connection, bool into)
+    {
+        return WalkLine(patch, connection, into).Origin;
+    }
+
+    _Use_decl_annotations_
+    PatchEndpoint const* FindCiProxy(PatchDocument const& patch, std::wstring const& instrumentId, uint8_t group) noexcept
+    {
+        for (auto const& endpoint : patch.Endpoints)
+        {
+            if (endpoint.IsCiProxy() && endpoint.CiProxy->InstrumentId == instrumentId && endpoint.CiProxy->Group == group)
+            {
+                return &endpoint;
+            }
+        }
+
+        return nullptr;
+    }
+
+    _Use_decl_annotations_
+    CiProxyRouteCheck CheckCiProxyRoutes(PatchDocument const& patch, PatchEndpoint const& proxy) noexcept
+    {
+        CiProxyRouteCheck check{};
+
+        if (!proxy.IsCiProxy())
+        {
+            return check;
+        }
+
+        try
+        {
+            auto const& settings = *proxy.CiProxy;
+
+            auto const* in = InstrumentConnection(patch, settings.InstrumentId, settings.Group, true, proxy.Id);
+            auto const* out = InstrumentConnection(patch, settings.InstrumentId, settings.Group, false, proxy.Id);
+
+            if (in == nullptr || out == nullptr)
+            {
+                return check;
+            }
+
+            check.Found = true;
+            check.Running = true;
+
+            // FNV-1a, which is stable from one run of the app to the next.
+            uint64_t hash{ 14695981039346656037ull };
+
+            auto const add = [&hash](std::wstring const& text)
+                {
+                    for (auto const character : text)
+                    {
+                        hash ^= static_cast<uint64_t>(static_cast<uint16_t>(character));
+                        hash *= 1099511628211ull;
+                    }
+                };
+
+            for (auto const* start : { in, out })
+            {
+                auto const line = WalkLine(patch, *start, start == in);
+
+                add(start == in ? L"T:" : L"F:");
+
+                for (auto const* connection : line.Connections)
+                {
+                    check.Running = check.Running && !connection->Muted;
+                }
+
+                for (auto const* block : line.Blocks)
+                {
+                    check.Running = check.Running && !block->Bypassed;
+
+                    add(std::to_wstring(static_cast<int32_t>(block->Kind)) + L'=' +
+                        BlockSettingsSignature(block->Kind, block->Settings) + L';');
+                }
+            }
+
+            check.Signature = hash;
+        }
+        catch (...)
+        {
+            check = CiProxyRouteCheck{};
+        }
+
+        return check;
+    }
+
+    _Use_decl_annotations_
+    BuilderSteps FindBuilderSteps(PatchDocument const& patch, std::wstring const& instrumentId, uint8_t group, std::wstring const& origin)
     {
         BuilderSteps steps{};
 
         auto const idOf = [](PatchBlock const* block) { return block == nullptr ? std::wstring{} : block->Id; };
 
-        auto const in = WalkRun(patch, instrumentId, group, Direction::ToInstrument);
+        auto const in = WalkRun(patch, instrumentId, group, Direction::ToInstrument, origin);
         steps.InConnectionId = in.Entry;
         steps.Responder = idOf(RunBlock(in, BlockKind::CiResponder));
         steps.ToFilter = idOf(RunBlock(in, BlockKind::ControlChangeFilter));
         steps.ToMap = idOf(RunBlock(in, BlockKind::ControlChangeMap));
         steps.ToParameters = idOf(RunBlock(in, BlockKind::ParameterTransform));
 
-        auto const out = WalkRun(patch, instrumentId, group, Direction::FromInstrument);
+        auto const out = WalkRun(patch, instrumentId, group, Direction::FromInstrument, origin);
         steps.OutConnectionId = out.Entry;
         steps.FromMap = idOf(RunBlock(out, BlockKind::ControlChangeMap));
         steps.FromParameters = idOf(RunBlock(out, BlockKind::ParameterTransform));
@@ -542,7 +735,7 @@ namespace midipatchbay
 
         auto const* instrument = patch.FindEndpoint(instrumentId);
 
-        if (instrument == nullptr || instrument->IsOsc())
+        if (instrument == nullptr || instrument->IsHosted())
         {
             result.Status = BuilderApplyStatus::NoInstrument;
             return result;
@@ -550,13 +743,13 @@ namespace midipatchbay
 
         auto const group = plan.Group;
 
-        if (InstrumentConnection(patch, instrumentId, group, true) == nullptr)
+        if (InstrumentConnection(patch, instrumentId, group, true, {}) == nullptr)
         {
             result.Status = BuilderApplyStatus::NotConnectedIn;
             return result;
         }
 
-        if (!plan.FromInstrument.IsEmpty() && InstrumentConnection(patch, instrumentId, group, false) == nullptr)
+        if (!plan.FromInstrument.IsEmpty() && InstrumentConnection(patch, instrumentId, group, false, {}) == nullptr)
         {
             result.Status = BuilderApplyStatus::NotConnectedOut;
             return result;
@@ -568,7 +761,7 @@ namespace midipatchbay
 
         // The responder.
         {
-            auto const run = WalkRun(working, instrumentId, group, Direction::ToInstrument);
+            auto const run = WalkRun(working, instrumentId, group, Direction::ToInstrument, {});
             auto const* existing = RunBlock(run, BlockKind::CiResponder);
 
             if (existing != nullptr)
@@ -609,7 +802,7 @@ namespace midipatchbay
                 auto settings = DefaultBlockSettings(BlockKind::CiResponder);
                 settings.CiResponder = BuilderResponderSettings(fileName);
 
-                if (!PlaceStep(working, instrumentId, group, Direction::ToInstrument, BlockKind::CiResponder, settings, notes))
+                if (!PlaceStep(working, instrumentId, group, Direction::ToInstrument, BlockKind::CiResponder, settings, {}, notes))
                 {
                     result.Status = working.Blocks.size() >= MaximumBlocksPerPatch ? BuilderApplyStatus::StepLimit : BuilderApplyStatus::ConnectionLimit;
                     return result;
@@ -626,39 +819,161 @@ namespace midipatchbay
             }
         }
 
-        struct Place
+        if (!PlaceMappingSteps(working, instrumentId, plan, {}, notes))
         {
-            Direction Way;
-            BlockKind Kind;
-            DirectionPlan const* Plan;
-        };
-
-        Place const places[]
-        {
-            { Direction::ToInstrument, BlockKind::ControlChangeFilter, &plan.ToInstrument },
-            { Direction::ToInstrument, BlockKind::ControlChangeMap, &plan.ToInstrument },
-            { Direction::ToInstrument, BlockKind::ParameterTransform, &plan.ToInstrument },
-            { Direction::FromInstrument, BlockKind::ControlChangeMap, &plan.FromInstrument },
-            { Direction::FromInstrument, BlockKind::ParameterTransform, &plan.FromInstrument },
-        };
-
-        for (auto const& place : places)
-        {
-            if (place.Way == Direction::FromInstrument && InstrumentConnection(working, instrumentId, group, false) == nullptr)
-            {
-                continue;
-            }
-
-            if (!PlaceStep(working, instrumentId, group, place.Way, place.Kind, WantedSettings(place.Kind, *place.Plan), notes))
-            {
-                result.Status = working.Blocks.size() >= MaximumBlocksPerPatch ? BuilderApplyStatus::StepLimit : BuilderApplyStatus::ConnectionLimit;
-                return result;
-            }
+            result.Status = working.Blocks.size() >= MaximumBlocksPerPatch ? BuilderApplyStatus::StepLimit : BuilderApplyStatus::ConnectionLimit;
+            return result;
         }
 
         patch = std::move(working);
 
         result.Status = BuilderApplyStatus::Applied;
+        result.Steps = std::move(notes);
+        return result;
+    }
+
+    _Use_decl_annotations_
+    BuilderApplyResult ApplyBuilderProxyPlan(
+        PatchDocument& patch,
+        std::wstring const& instrumentId,
+        ApplyPlan const& plan,
+        std::wstring const& proxyName,
+        std::function<std::wstring()> const& newFileName)
+    {
+        BuilderApplyResult result{};
+
+        auto const* instrument = patch.FindEndpoint(instrumentId);
+
+        if (instrument == nullptr || instrument->IsHosted())
+        {
+            result.Status = BuilderApplyStatus::NoInstrument;
+            return result;
+        }
+
+        auto const group = plan.Group;
+
+        // Worked on a copy, so a patch that fills up partway is left as it was.
+        auto working = patch;
+        std::vector<BuilderStepNote> notes{};
+
+        std::wstring proxyId{};
+
+        if (auto const* existing = FindCiProxy(working, instrumentId, group); existing != nullptr)
+        {
+            proxyId = existing->Id;
+        }
+        else
+        {
+            if (working.CiProxyCount() >= MaximumCiProxiesPerPatch || working.Endpoints.size() >= MaximumEndpointsPerPatch)
+            {
+                result.Status = BuilderApplyStatus::ProxyLimit;
+                return result;
+            }
+
+            PatchEndpoint proxy{};
+            proxy.Id = PatchDocument::NewId();
+            proxy.DisplayName = proxyName;
+            proxy.CanvasX = (std::max)(0.0, instrument->CanvasX - ProxyOffsetX);
+            proxy.CanvasY = instrument->CanvasY;
+
+            CiProxySettings settings{};
+            settings.InstrumentId = instrumentId;
+            settings.Group = group;
+            proxy.CiProxy = std::move(settings);
+
+            proxyId = proxy.Id;
+            working.Endpoints.push_back(std::move(proxy));
+            result.ProxyAdded = true;
+        }
+
+        // The two lines, when they aren't there.
+        for (auto const into : { true, false })
+        {
+            if (InstrumentConnection(working, instrumentId, group, into, proxyId) != nullptr)
+            {
+                continue;
+            }
+
+            if (working.Connections.size() >= MaximumConnectionsPerPatch)
+            {
+                result.Status = BuilderApplyStatus::ConnectionLimit;
+                return result;
+            }
+
+            PatchConnection link{};
+            link.Id = PatchDocument::NewId();
+            link.SourceId = into ? proxyId : instrumentId;
+            link.SourceGroupIndex = into ? 0 : static_cast<int32_t>(group);
+            link.DestinationId = into ? instrumentId : proxyId;
+            link.DestinationGroupIndex = into ? static_cast<int32_t>(group) : 0;
+
+            working.Connections.push_back(std::move(link));
+        }
+
+        // A line that was muted is turned back on, since the profile needs it.
+        for (auto const into : { true, false })
+        {
+            if (auto const* found = InstrumentConnection(working, instrumentId, group, into, proxyId); found != nullptr && found->Muted)
+            {
+                working.FindConnection(found->Id)->Muted = false;
+            }
+        }
+
+        auto* proxy = working.FindEndpoint(proxyId);
+
+        auto fileName = proxy->CiProxy->FileName;
+
+        if (fileName.empty())
+        {
+            fileName = newFileName ? newFileName() : std::wstring{};
+        }
+
+        if (!IsCiFileName(fileName))
+        {
+            result.Status = BuilderApplyStatus::NoFileName;
+            return result;
+        }
+
+        if (!PlaceMappingSteps(working, instrumentId, plan, proxyId, notes))
+        {
+            result.Status = working.Blocks.size() >= MaximumBlocksPerPatch ? BuilderApplyStatus::StepLimit : BuilderApplyStatus::ConnectionLimit;
+            return result;
+        }
+
+        // Steps that are on the line but the plan doesn't place, such as one the person added,
+        // are part of the mapping too, so they're turned back on when bypassed.
+        for (auto const into : { true, false })
+        {
+            if (auto const* found = InstrumentConnection(working, instrumentId, group, into, proxyId); found != nullptr)
+            {
+                for (auto const* block : WalkLine(working, *found, into).Blocks)
+                {
+                    if (block->Bypassed)
+                    {
+                        working.FindBlock(block->Id)->Bypassed = false;
+                        notes.push_back(BuilderStepNote{ block->Kind, into ? Direction::ToInstrument : Direction::FromInstrument, BuilderStepChange::Updated, block->Id });
+                    }
+                }
+            }
+        }
+
+        proxy = working.FindEndpoint(proxyId);
+
+        auto& settings = *proxy->CiProxy;
+        settings.Channel = plan.Channel;
+        settings.Level = plan.Level;
+        settings.FileName = fileName;
+        settings.Wanted = plan.Effective != midiapp::ci::builder::Claim::None;
+        settings.RemoteOff = false;
+        settings.PauseOnOtherPrograms = plan.PauseOnOtherPrograms;
+        settings.CheckedProgram = plan.PauseOnOtherPrograms ? plan.CheckedProgram : std::nullopt;
+        settings.MappingSignature = CheckCiProxyRoutes(working, *proxy).Signature;
+
+        patch = std::move(working);
+
+        result.Status = BuilderApplyStatus::Applied;
+        result.ProxyId = proxyId;
+        result.FileName = fileName;
         result.Steps = std::move(notes);
         return result;
     }

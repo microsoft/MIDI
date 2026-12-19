@@ -16,6 +16,7 @@
 #include "PatchbayAutomation.h"
 #include "ScriptPane.h"
 #include "MidiCiProfileBuilderPane.h"
+#include "CiResponderProbe.h"
 #include "PatchbayDocking.h"
 #include "PatchCanvas.h"
 #include "PatchGraph.h"
@@ -375,6 +376,28 @@ namespace winrt::midipatchbay::implementation
             _In_ ::midiapp::ci::builder::BuilderEndpoint const& instrument,
             _In_ ::midiapp::ci::builder::ApplyPlan const& plan) noexcept;
 
+        // Where Apply puts a plan for the instrument and group.
+        enum class BuilderTarget : uint8_t
+        {
+            // A MIDI-CI responder step on the line into the instrument.
+            ResponderStep,
+
+            // A MIDI-CI proxy that apps use in place of the instrument.
+            Proxy,
+
+            // The instrument hasn't been asked yet whether it answers MIDI-CI itself.
+            Checking,
+
+            // The instrument answers MIDI-CI itself, so only the file is saved.
+            FileOnly,
+        };
+
+        BuilderTarget ChooseBuilderTarget(
+            _In_ ::midiapp::ci::builder::BuilderEndpoint const& instrument,
+            _In_ uint8_t group) noexcept;
+        winrt::fire_and_forget ProbeBuilderInstrumentAsync(_In_ std::wstring endpointDeviceId, _In_ uint8_t group);
+        void LowerBuilderPauseClaim() noexcept;
+
         // ---- floating windows' look, in MainWindowDockingHosts.cpp ----
         std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
         void ApplyHostAppearance() noexcept;
@@ -727,6 +750,11 @@ namespace winrt::midipatchbay::implementation
         // pane, and the session its Learn listens with.
         ::midiapp::ci::builder::BuilderPane m_builderPane{};
         midi2::MidiSession m_builderLearnSession{ nullptr };
+
+        // Whether each instrument answers MIDI-CI itself, by "endpoint device id|group". Asked
+        // once a window, in the background.
+        std::map<std::wstring, ::midipatchbay::CiResponderProbeResult> m_builderProbes{};
+        std::set<std::wstring> m_builderProbesRunning{};
         uint64_t m_builderLearnGeneration{ 0 };
 
         // Where a command that opens a menu shows it, while it runs from a button.

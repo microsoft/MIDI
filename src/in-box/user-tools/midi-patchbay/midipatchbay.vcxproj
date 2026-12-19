@@ -217,6 +217,9 @@
     <ClInclude Include="OscHub.h" />
     <ClInclude Include="OscDiscovery.h" />
     <ClInclude Include="OscVirtualDevice.h" />
+    <ClInclude Include="CiProxyHub.h" />
+    <ClInclude Include="CiProxyRules.h" />
+    <ClInclude Include="CiResponderProbe.h" />
     <ClInclude Include="OscText.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AppFirewall.h" />
     <ClInclude Include="PatchTrace.h" />
@@ -376,6 +379,11 @@
     <ClCompile Include="OscHub.cpp" />
     <ClCompile Include="OscDiscovery.cpp" />
     <ClCompile Include="OscVirtualDevice.cpp" />
+    <ClCompile Include="CiProxyHub.cpp" />
+    <ClCompile Include="CiProxyRules.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="CiResponderProbe.cpp" />
     <ClCompile Include="OscText.cpp" />
     <ClCompile Include="MainWindowOsc.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\AppFirewall.cpp" />

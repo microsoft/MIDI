@@ -39,6 +39,11 @@ namespace midipatchbay
         bool operator==(OscDeviceShape const&) const = default;
     };
 
+    // The product instance id a new virtual device asks for, from the one it would like: the
+    // same, or with a suffix when that one is in use or was asked for already in this process.
+    // Blocks while the endpoints are listed, so never on the UI thread.
+    std::wstring FreshVirtualDeviceProductInstanceId(_In_ std::wstring const& id);
+
     OscDeviceShape OscDeviceShapeOf(
         _In_ std::wstring const& deviceId,
         _In_ std::wstring const& name,

@@ -43,4 +43,7 @@ public:
     TEST_METHOD(ApplyResetsStepsItNoLongerNeeds);
     TEST_METHOD(ApplyKeepsAnExistingResponder);
     TEST_METHOD(ApplyLeavesThePatchAloneWhenItCant);
+    TEST_METHOD(ProxyApplyPutsTheStepsBetweenTheProxyAndTheInstrument);
+    TEST_METHOD(ProxyApplyingTwiceChangesNothing);
+    TEST_METHOD(AProxyIsReadyOnlyWhileItsStepsRunUnchanged);
 };

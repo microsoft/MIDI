@@ -405,13 +405,21 @@ How the claim is decided:
 - **Partial** when every standard function is checked, and some are marked **Not available**.
 - **No claim** while a function isn't checked yet, or while two controls clash. You can still save and apply the mappings without a claim.
 
-**Apply to patch** saves the profile to a MIDI-CI file in the patch folder. It then adds or updates these steps next to the instrument: a MIDI-CI responder, a **Control change filter** that stops other controls from reaching a number that a function was moved to, a **Control change mapper**, and an **(N)RPN transform**. Steps that are already there are reused. A responder you added yourself keeps its identity. **Undo** takes the steps back out, but the file stays.
+**Apply to patch** saves the profile to a MIDI-CI file in the patch folder. What it does next depends on your version of Windows and on the instrument.
+
+- **With a MIDI-CI proxy.** When Windows can manage MIDI-CI profiles for an app, Apply adds a MIDI-CI proxy next to the instrument. The proxy is a virtual device that Windows MIDI Patchbay makes while routing runs. It's named after the instrument, such as "Synth (MIDI-CI)", and other apps see it in their device lists. Connect your apps to the proxy instead of the instrument. Apply connects the proxy both ways to the instrument, and adds the steps between them: a **Control change filter** that stops other controls from reaching a number that a function was moved to, a **Control change mapper**, and an **(N)RPN transform**. The proxy answers MIDI-CI for the instrument, and it says the profile is on only while all of those steps are running as you applied them. Mute or bypass a step, or change it, and the proxy says the profile is off until you select **Apply to patch** again.
+- **When the instrument already answers MIDI-CI.** Windows MIDI Patchbay checks first. If the instrument says it supports MIDI-CI, or answers a MIDI-CI question, Apply only saves the file. It doesn't add a proxy, so nothing hides what the instrument says about itself. You can still open the file to look at it. An instrument that doesn't answer once might still support MIDI-CI, so this isn't a final answer about the device.
+- **With a MIDI-CI responder step.** When Windows can't manage profiles for an app, or the instrument isn't connected, Apply adds or updates these steps next to the instrument instead: a MIDI-CI responder, a **Control change filter**, a **Control change mapper**, and an **(N)RPN transform**.
+
+Steps that are already there are reused. A responder you added yourself keeps its identity. **Undo** takes the proxy and the steps back out, but the file stays.
+
+When an app turns the profile off on the proxy, it stays off, even after routing restarts or the app closes. The patch remembers it. It comes back on when an app turns it on, or when you select **Apply to patch** again.
 
 Some things to know:
 
 - **Learn keeps the full value.** A MIDI 2.0 control keeps its 32-bit value, and a MIDI 1.0 RPN or NRPN is put back together from its parts. An RPN, an NRPN, or a per-note controller is never taken as a control change, because it doesn't prove the synth follows the profile.
 - **The steps change every channel.** They work on every channel that goes through them, not just the one you checked.
-- **Program changes.** On some synths, a program change moves controls around. If yours does, check **Other programs use different controls**. The claim then stays off, because Windows MIDI Patchbay can't turn the claim off and on again when the program changes.
+- **Program changes.** On some synths, a program change moves controls around. If yours does, check **Other programs use different controls**, with the synth on the program you checked. With a MIDI-CI proxy, the proxy turns the profile off when an app sends it a Bank Select or a Program Change on that channel. It turns it back on when an app picks the program you checked again, in the first bank, or when you select **Apply to patch** again. The proxy only sees what apps send through it, so a program you pick on the synth itself isn't noticed. Without a proxy, the claim stays off, because a responder step can't turn the claim off and on again when the program changes.
 - **Only the Default Control Change Mapping profile.** The Builder doesn't make other profiles, such as General MIDI 2 or MPE.
 
 ## Generators

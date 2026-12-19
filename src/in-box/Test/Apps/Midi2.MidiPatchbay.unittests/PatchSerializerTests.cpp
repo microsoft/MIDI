@@ -1019,3 +1019,67 @@ void PatchSerializerTests::APatchKeepsWhoMadeIt()
     // A patch that says nothing about who made it writes no block at all.
     VERIFY_ARE_EQUAL(std::wstring::npos, WritePatchJson(TwoEndpoints()).find(L"provenance"));
 }
+
+void PatchSerializerTests::AMidiCiProxySurvivesTheFile()
+{
+    PatchDocument patch{};
+    patch.Name = L"Proxied";
+    patch.Endpoints.push_back(MakeEndpoint(L"synth"));
+
+    PatchEndpoint proxy{};
+    proxy.Id = L"proxy";
+    proxy.DisplayName = L"Synth (MIDI-CI)";
+    proxy.CanvasX = 40;
+    proxy.CanvasY = 80;
+
+    CiProxySettings settings{};
+    settings.InstrumentId = L"synth";
+    settings.Group = 2;
+    settings.Channel = 9;
+    settings.Level = 1;
+    settings.FileName = L"Synth.midici";
+    settings.Wanted = false;
+    settings.RemoteOff = true;
+    settings.PauseOnOtherPrograms = true;
+    settings.CheckedProgram = uint8_t{ 12 };
+    settings.MappingSignature = 0xFEDCBA9876543210ull;
+    proxy.CiProxy = settings;
+    patch.Endpoints.push_back(proxy);
+
+    patch.Connections.push_back(MakeLink(L"in", L"proxy", L"synth"));
+    patch.Connections.push_back(MakeLink(L"out", L"synth", L"proxy"));
+
+    auto const text = WritePatchJson(patch);
+    VERIFY_IS_TRUE(text.find(L"\"ciProxies\"") != std::wstring::npos);
+
+    auto const back = ReadPatchJson(text, L"fallback");
+    VERIFY_IS_TRUE(back.has_value());
+    VERIFY_ARE_EQUAL(CiProxyPatchFileVersion, back->LoadedFileVersion);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, back->Connections.size());
+
+    auto const* read = back->FindEndpoint(L"proxy");
+    VERIFY_IS_NOT_NULL(read);
+    VERIFY_IS_TRUE(read->IsCiProxy());
+    VERIFY_ARE_EQUAL(proxy.DisplayName, read->DisplayName);
+    VERIFY_ARE_EQUAL(40.0, read->CanvasX);
+    VERIFY_ARE_EQUAL(80.0, read->CanvasY);
+
+    auto const& after = *read->CiProxy;
+    VERIFY_ARE_EQUAL(settings.InstrumentId, after.InstrumentId);
+    VERIFY_ARE_EQUAL(settings.Group, after.Group);
+    VERIFY_ARE_EQUAL(settings.Channel, after.Channel);
+    VERIFY_ARE_EQUAL(settings.Level, after.Level);
+    VERIFY_ARE_EQUAL(settings.FileName, after.FileName);
+    VERIFY_ARE_EQUAL(settings.Wanted, after.Wanted);
+    VERIFY_ARE_EQUAL(settings.RemoteOff, after.RemoteOff);
+    VERIFY_ARE_EQUAL(settings.PauseOnOtherPrograms, after.PauseOnOtherPrograms);
+    VERIFY_IS_TRUE(after.CheckedProgram == settings.CheckedProgram);
+    VERIFY_ARE_EQUAL(settings.MappingSignature, after.MappingSignature);
+
+    // A patch without one is written as before.
+    PatchDocument plain{};
+    plain.Endpoints.push_back(MakeEndpoint(L"synth"));
+    auto const plainText = WritePatchJson(plain);
+    VERIFY_IS_TRUE(plainText.find(L"ciProxies") == std::wstring::npos);
+    VERIFY_ARE_EQUAL(CurrentPatchFileVersion, ReadPatchJson(plainText, L"fallback")->LoadedFileVersion);
+}

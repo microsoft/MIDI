@@ -1128,7 +1128,7 @@ namespace midipatchbay
         NodeVisual node{};
 
         node.NodeId = endpoint.Id;
-        node.IsOffline = live == nullptr && !endpoint.IsOsc();
+        node.IsOffline = live == nullptr && !endpoint.IsHosted();
         node.Width = MinimumNodeWidth;
 
         auto const textPrimary = ThemeBrush(L"TextFillColorPrimaryBrush", Rgb(0xFF, 0xFF, 0xFF));
@@ -1209,6 +1209,10 @@ namespace midipatchbay
         if (endpoint.IsOsc())
         {
             subtitle = OscNodeSubtitle(*endpoint.Osc);
+        }
+        else if (endpoint.IsCiProxy())
+        {
+            subtitle = std::wstring{ resources::GetString(L"CiProxyNodeSubtitle") };
         }
         else if (live != nullptr)
         {

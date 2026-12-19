@@ -65,7 +65,8 @@ namespace midiapp::ci::builder
         std::function<bool(BuilderEndpoint const&, std::vector<uint32_t> const&)> SendOnce{};
 
         // The host can turn the claim off when another program is picked and back on for the
-        // checked one. Neither host can yet.
+        // checked one. Patchbay can when its managed proxy works. Change it later with
+        // BuilderPane::SetCanPauseClaim.
         bool CanPauseClaim{ false };
 
         // Where Open and Save start.
@@ -124,6 +125,10 @@ namespace midiapp::ci::builder
 
         // The host said it would listen, and then couldn't.
         void CouldNotListen() const noexcept;
+
+        // The host learned whether it can turn the claim off when another program is picked,
+        // for example once a managed proxy is known to work or known not to.
+        void SetCanPauseClaim(_In_ bool canPause) const noexcept;
 
     private:
         explicit BuilderPane(_In_ std::shared_ptr<BuilderState> state) noexcept : m_state{ std::move(state) } {}
