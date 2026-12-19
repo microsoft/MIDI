@@ -210,6 +210,10 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 LOG_CAUGHT_EXCEPTION();
             }
         }
+        else
+        {
+            // The media types and encodings start empty.
+        }
     }
 
     json::JsonObject MidiResourceListEntry::GetJson() noexcept

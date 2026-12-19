@@ -1104,46 +1104,48 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 return "[]";
             }
         }
-
-        try
+        else
         {
-            auto list = winrt::make<MidiResourceList>();
-
-            auto addEntry = [&list](std::wstring_view const resource, bool const canPaginate)
+            try
             {
-                auto entry = winrt::make<MidiResourceListEntry>(winrt::hstring{ resource });
+                auto list = winrt::make<MidiResourceList>();
 
-                entry.CanPaginate(canPaginate);
-
-                list.Entries().Append(entry);
-            };
-
-            // ResourceList always describes itself, which is what lets an initiator ask for it
-            // without having been told it exists.
-            addEntry(ResourceResourceList, false);
-
-            {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                if (m_deviceInfo != nullptr) { addEntry(ResourceDeviceInfo, false); }
-                if (m_channelList != nullptr) { addEntry(ResourceChannelList, false); }
-                if (!m_programLists.empty()) { addEntry(ResourceProgramList, true); }
-
-                for (auto const& entry : list.Entries())
+                auto addEntry = [&list](std::wstring_view const resource, bool const canPaginate)
                 {
-                    if (m_subscribableResources.count(std::wstring{ entry.Resource() }) > 0)
+                    auto entry = winrt::make<MidiResourceListEntry>(winrt::hstring{ resource });
+
+                    entry.CanPaginate(canPaginate);
+
+                    list.Entries().Append(entry);
+                };
+
+                // ResourceList always describes itself, which is what lets an initiator ask for it
+                // without having been told it exists.
+                addEntry(ResourceResourceList, false);
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    if (m_deviceInfo != nullptr) { addEntry(ResourceDeviceInfo, false); }
+                    if (m_channelList != nullptr) { addEntry(ResourceChannelList, false); }
+                    if (!m_programLists.empty()) { addEntry(ResourceProgramList, true); }
+
+                    for (auto const& entry : list.Entries())
                     {
-                        entry.CanSubscribe(true);
+                        if (m_subscribableResources.count(std::wstring{ entry.Resource() }) > 0)
+                        {
+                            entry.CanSubscribe(true);
+                        }
                     }
                 }
-            }
 
-            return ToNarrowString(list.GetJson().Stringify());
-        }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-            return "[]";
+                return ToNarrowString(list.GetJson().Stringify());
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return "[]";
+            }
         }
     }
 
@@ -2043,6 +2045,10 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     }
 
                     SendSubscriptionEnd(ended);
+                }
+                else
+                {
+                    // The subscriptions stay as they are.
                 }
 
                 return 0;

@@ -1594,62 +1594,60 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         }
         else
         {
-            // Each chunk gets its own share of the timeout, below.
-        }
-
-        try
-        {
-            std::unique_lock<std::mutex> guard(m_lock);
-
-            uint16_t lastProgress{ 0 };
-
-            for (;;)
+            try
             {
-                auto const timeout = std::chrono::milliseconds(m_responseTimeoutMilliseconds.load());
+                std::unique_lock<std::mutex> guard(m_lock);
 
-                auto const signaled = m_requestCompleted.wait_for(guard, timeout, [this, key, lastProgress]()
+                uint16_t lastProgress{ 0 };
+
+                for (;;)
                 {
-                    if (!m_isOpen)
+                    auto const timeout = std::chrono::milliseconds(m_responseTimeoutMilliseconds.load());
+
+                    auto const signaled = m_requestCompleted.wait_for(guard, timeout, [this, key, lastProgress]()
                     {
-                        return true;
-                    }
+                        if (!m_isOpen)
+                        {
+                            return true;
+                        }
+
+                        auto const entry = m_pendingRequests.find(key);
+
+                        if (entry == m_pendingRequests.end())
+                        {
+                            return true;
+                        }
+
+                        return entry->second.IsComplete || entry->second.ChunksReceived != lastProgress;
+                    });
 
                     auto const entry = m_pendingRequests.find(key);
 
                     if (entry == m_pendingRequests.end())
                     {
+                        return false;
+                    }
+
+                    if (entry->second.IsComplete)
+                    {
                         return true;
                     }
 
-                    return entry->second.IsComplete || entry->second.ChunksReceived != lastProgress;
-                });
+                    if (!signaled)
+                    {
+                        // Nothing arrived within the timeout. A device that is going to answer has had
+                        // its chance, and a chunked transfer gets the same allowance for every chunk.
+                        return false;
+                    }
 
-                auto const entry = m_pendingRequests.find(key);
-
-                if (entry == m_pendingRequests.end())
-                {
-                    return false;
+                    lastProgress = entry->second.ChunksReceived;
                 }
-
-                if (entry->second.IsComplete)
-                {
-                    return true;
-                }
-
-                if (!signaled)
-                {
-                    // Nothing arrived within the timeout. A device that is going to answer has had
-                    // its chance, and a chunked transfer gets the same allowance for every chunk.
-                    return false;
-                }
-
-                lastProgress = entry->second.ChunksReceived;
             }
-        }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-            return false;
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return false;
+            }
         }
     }
 
@@ -2967,22 +2965,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
             else
             {
-                // Checked below.
-            }
-
-            {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                if (!m_propertyExchangeCapabilitiesAsked.insert(destinationValue).second)
                 {
-                    return;
-                }
-            }
+                    std::lock_guard<std::mutex> guard(m_lock);
 
-            // A device which does not answer is still asked only once. Plenty of devices in the
-            // field skip this reply and answer everything else, and refusing to talk to them would
-            // be a worse outcome than a single unanswered inquiry.
-            RequestPropertyExchangeCapabilities(destinationMuid);
+                    if (!m_propertyExchangeCapabilitiesAsked.insert(destinationValue).second)
+                    {
+                        return;
+                    }
+                }
+
+                // A device which does not answer is still asked only once. Plenty of devices in the
+                // field skip this reply and answer everything else, and refusing to talk to them would
+                // be a worse outcome than a single unanswered inquiry.
+                RequestPropertyExchangeCapabilities(destinationMuid);
+            }
         }
         catch (...)
         {
@@ -3237,85 +3233,78 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
             else
             {
-                // Continues below.
-            }
+                EnsurePropertyExchangeCapabilities(destinationMuid);
 
-            EnsurePropertyExchangeCapabilities(destinationMuid);
+                auto const destinationValue = destinationMuid.AsCombined28BitValue();
+                auto const requestId = NextRequestId();
 
-            auto const destinationValue = destinationMuid.AsCombined28BitValue();
-            auto const requestId = NextRequestId();
+                PendingRequest request{};
 
-            PendingRequest request{};
+                request.ExpectedReply = isSet
+                    ? ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiryReply
+                    : ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply;
 
-            request.ExpectedReply = isSet
-                ? ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiryReply
-                : ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply;
+                request.DestinationMuid = destinationValue;
+                request.RequestId = requestId;
 
-            request.DestinationMuid = destinationValue;
-            request.RequestId = requestId;
+                uint64_t key{};
 
-            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
-            {
-                request.Resource = SafeGetNamedString(header, ResourceKey);
-            }
-
-            uint64_t key{};
-
-            {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                key = (static_cast<uint64_t>(destinationValue) << 8) | requestId;
-
-                while (m_pendingRequests.find(key) != m_pendingRequests.end())
                 {
-                    key += 0x100000000ull;
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    key = (static_cast<uint64_t>(destinationValue) << 8) | requestId;
+
+                    while (m_pendingRequests.find(key) != m_pendingRequests.end())
+                    {
+                        key += 0x100000000ull;
+                    }
+
+                    m_pendingRequests[key] = request;
                 }
 
-                m_pendingRequests[key] = request;
-            }
+                auto const messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                    0,
+                    Group(),
+                    isSet
+                        ? ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiry
+                        : ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiry,
+                    m_sourceMuid,
+                    destinationMuid,
+                    requestId,
+                    header,
+                    body,
+                    MaximumSystemExclusiveSizeFor(destinationValue));
 
-            auto const messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
-                0,
-                Group(),
-                isSet
-                    ? ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiry
-                    : ci::MidiCapabilityInquiryMessageType::PropertyGetDataInquiry,
-                m_sourceMuid,
-                destinationMuid,
-                requestId,
-                header,
-                body,
-                MaximumSystemExclusiveSizeFor(destinationValue));
+                if (!Send(messages))
+                {
+                    RemoveRequest(key);
 
-            if (!Send(messages))
-            {
+                    auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
+                    failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                    failed->InternalSetRequestId(requestId);
+
+                    return *failed;
+                }
+
+                auto const answered = WaitForRequest(key);
+
+                PendingRequest completed{};
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    auto const entry = m_pendingRequests.find(key);
+
+                    if (entry != m_pendingRequests.end())
+                    {
+                        completed = entry->second;
+                    }
+                }
+
                 RemoveRequest(key);
 
-                auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
-                failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
-                failed->InternalSetRequestId(requestId);
-
-                return *failed;
+                return BuildPropertyResponse(completed, !answered);
             }
-
-            auto const answered = WaitForRequest(key);
-
-            PendingRequest completed{};
-
-            {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                auto const entry = m_pendingRequests.find(key);
-
-                if (entry != m_pendingRequests.end())
-                {
-                    completed = entry->second;
-                }
-            }
-
-            RemoveRequest(key);
-
-            return BuildPropertyResponse(completed, !answered);
         }
         catch (...)
         {
@@ -3399,80 +3388,73 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
             else
             {
-                // Continues below.
-            }
+                EnsurePropertyExchangeCapabilities(destinationMuid);
 
-            EnsurePropertyExchangeCapabilities(destinationMuid);
+                auto const destinationValue = destinationMuid.AsCombined28BitValue();
+                auto const requestId = NextRequestId();
 
-            auto const destinationValue = destinationMuid.AsCombined28BitValue();
-            auto const requestId = NextRequestId();
+                PendingRequest request{};
 
-            PendingRequest request{};
+                request.ExpectedReply = ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply;
+                request.DestinationMuid = destinationValue;
+                request.RequestId = requestId;
 
-            request.ExpectedReply = ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiryReply;
-            request.DestinationMuid = destinationValue;
-            request.RequestId = requestId;
+                uint64_t key{};
 
-            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
-            {
-                request.Resource = SafeGetNamedString(header, ResourceKey);
-            }
-
-            uint64_t key{};
-
-            {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                key = (static_cast<uint64_t>(destinationValue) << 8) | requestId;
-
-                while (m_pendingRequests.find(key) != m_pendingRequests.end())
                 {
-                    key += 0x100000000ull;
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    key = (static_cast<uint64_t>(destinationValue) << 8) | requestId;
+
+                    while (m_pendingRequests.find(key) != m_pendingRequests.end())
+                    {
+                        key += 0x100000000ull;
+                    }
+
+                    m_pendingRequests[key] = request;
                 }
 
-                m_pendingRequests[key] = request;
-            }
+                auto const messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                    0,
+                    Group(),
+                    ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
+                    m_sourceMuid,
+                    destinationMuid,
+                    requestId,
+                    header,
+                    nullptr,
+                    MaximumSystemExclusiveSizeFor(destinationValue));
 
-            auto const messages = MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
-                0,
-                Group(),
-                ci::MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry,
-                m_sourceMuid,
-                destinationMuid,
-                requestId,
-                header,
-                nullptr,
-                MaximumSystemExclusiveSizeFor(destinationValue));
+                if (!Send(messages))
+                {
+                    RemoveRequest(key);
 
-            if (!Send(messages))
-            {
+                    auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
+                    failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                    failed->InternalSetRequestId(requestId);
+
+                    return *failed;
+                }
+
+                auto const answered = WaitForRequest(key);
+
+                PendingRequest completed{};
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    auto const entry = m_pendingRequests.find(key);
+
+                    if (entry != m_pendingRequests.end())
+                    {
+                        completed = entry->second;
+                    }
+                }
+
                 RemoveRequest(key);
 
-                auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
-                failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
-                failed->InternalSetRequestId(requestId);
-
-                return *failed;
+                return BuildPropertyResponse(completed, !answered);
             }
-
-            auto const answered = WaitForRequest(key);
-
-            PendingRequest completed{};
-
-            {
-                std::lock_guard<std::mutex> guard(m_lock);
-
-                auto const entry = m_pendingRequests.find(key);
-
-                if (entry != m_pendingRequests.end())
-                {
-                    completed = entry->second;
-                }
-            }
-
-            RemoveRequest(key);
-
-            return BuildPropertyResponse(completed, !answered);
         }
         catch (...)
         {
