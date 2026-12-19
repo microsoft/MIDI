@@ -92,6 +92,9 @@ namespace midisequencer
             // No stored default reads as Nothing, so this row is at its default until one is chosen.
             { AppearanceSetting::MiddleCDefault, settingsids::NoteNamesTab, L"MiddleCDefaultHelp", L"MiddleCHeader", L"" },
             { AppearanceSetting::ShowRomanNumerals, settingsids::KeyAndChordsTab, L"RomanNumeralsHelp", nullptr, L"1" },
+            { AppearanceSetting::ChordTheoryTerms, settingsids::KeyAndChordsTab, L"ChordTheoryTermsHelp", nullptr, L"1" },
+            { AppearanceSetting::PlayChordsOnHover, settingsids::KeyAndChordsTab, L"PlayChordsOnHoverHelp", nullptr, L"1" },
+            { AppearanceSetting::KeyAndChordsInNewSequences, settingsids::KeyAndChordsTab, L"KeyAndChordsInNewSequencesHelp", nullptr, L"1" },
             { AppearanceSetting::AutoSave, settingsids::SavingTab, L"AutoSaveHelp", nullptr, L"1" },
             // An empty folder is the usual one, in Documents.
             { AppearanceSetting::PerformanceFolder, settingsids::PerformanceTab, L"PerformanceFolderHelp", nullptr, L"" },

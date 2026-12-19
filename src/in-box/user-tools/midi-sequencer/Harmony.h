@@ -103,6 +103,10 @@ namespace midisequencer
 
     // ---- the row ----
 
+    // A new Key and chords row: showing, with no chords, in C major from the start, so its
+    // chords have numerals and the piano roll has a scale from the first one.
+    HarmonyTrack NewHarmonyTrack();
+
     // The key at a tick: the last that starts at or before it, or the first when none does.
     // Nothing when there are no keys.
     KeyChange const* KeyAt(_In_ HarmonyTrack const& harmony, _In_ int64_t tick) noexcept;

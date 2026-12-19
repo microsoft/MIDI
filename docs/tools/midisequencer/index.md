@@ -639,7 +639,7 @@ Lyrics in a MIDI 2.0 clip file come in too, with their language and ruby, and th
 
 ## Key and chords
 
-A sequence can have a **Key and chords** row, for writing down the song's key and its chords. Select **Sequence**, then **Key and chords**, or right-click **Tempo and meter** and select **Show Key and chords**. The row starts in C major.
+A sequence can have a **Key and chords** row, for writing down the song's key and its chords. New sequences start with the row showing, in C major, so chord tools and the piano roll's scale highlight work right away. To start without it, turn off **Key and chords in new sequences** under **Editing and display** in Settings. To show the row in a sequence that doesn't have it, select **Sequence**, then **Key and chords**, or right-click **Tempo and meter** and select **Show Key and chords**. The row starts in C major.
 
 - **Keys** run along the top of the row, each one until the next. Double-click a key to change its root and scale. To change key part way through the song, right-click the row and select **Add key change**. When you change a key's root, turn on **Transpose chords** to move the chords in that key along with it.
 - **Chords** sit under the keys. Double-click an empty spot to add a chord there, a bar long, on the key's root. Double-click a chord to change its root, its type and its bass note. More types are under **More**. For a chord like C/E, pick the bass note under **Bass**.

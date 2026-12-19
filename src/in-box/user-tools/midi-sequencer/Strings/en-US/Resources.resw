@@ -6082,6 +6082,24 @@
   <data name="RomanNumeralsHelp" xml:space="preserve">
     <value>Shows each chord's place in the key, like ii or V7, under its name on the Key and chords row, when there's room.</value>
   </data>
+  <data name="ChordTheoryTermsName" xml:space="preserve">
+    <value>Theory terms</value>
+  </data>
+  <data name="ChordTheoryTermsHelp" xml:space="preserve">
+    <value>The Chords window names what each chord does with the words a music theory class uses, like Tonic, Dominant and resolves. Turn this off to see plain words instead, like Home, Tension and pulls home.</value>
+  </data>
+  <data name="PlayChordsOnHoverName" xml:space="preserve">
+    <value>Play chords on hover</value>
+  </data>
+  <data name="PlayChordsOnHoverHelp" xml:space="preserve">
+    <value>Plays a chord when you point at it in the Chords window, so you can hear it before you pick it.</value>
+  </data>
+  <data name="KeyAndChordsInNewSequencesName" xml:space="preserve">
+    <value>Key and chords in new sequences</value>
+  </data>
+  <data name="KeyAndChordsInNewSequencesHelp" xml:space="preserve">
+    <value>Starts each new sequence with the Key and chords row showing, in C major, so chord tools and the piano roll's scale highlight work from the start. You can still hide the row in any sequence.</value>
+  </data>
   <data name="NoteSelectButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Select notes</value>
   </data>

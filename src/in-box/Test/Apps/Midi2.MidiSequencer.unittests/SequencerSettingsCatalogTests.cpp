@@ -123,6 +123,9 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
     VERIFY_IS_TRUE(catalog.Find(L"settings.middleCOverride")->defaultValue == Value(L"default"));
     VERIFY_IS_TRUE(catalog.Find(L"settings.middleCDefault")->defaultValue.IsNothing());
     VERIFY_IS_TRUE(catalog.Find(L"settings.showRomanNumerals")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.chordTheoryTerms")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.playChordsOnHover")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.keyAndChordsInNewSequences")->defaultValue == Value(true));
     VERIFY_IS_TRUE(catalog.Find(L"settings.defaultOutput")->defaultValue == Value(L"0:"));
     VERIFY_IS_TRUE(catalog.Find(L"settings.showAssistant")->defaultValue == Value(true));
     VERIFY_IS_TRUE(catalog.Find(L"settings.autoSave")->defaultValue == Value(true));
@@ -142,6 +145,9 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { L"settings.timelineScrollBarPlace", settingsids::TimelineTab },
         { L"settings.middleCDefault", settingsids::NoteNamesTab },
         { L"settings.showRomanNumerals", settingsids::KeyAndChordsTab },
+        { L"settings.chordTheoryTerms", settingsids::KeyAndChordsTab },
+        { L"settings.playChordsOnHover", settingsids::KeyAndChordsTab },
+        { L"settings.keyAndChordsInNewSequences", settingsids::KeyAndChordsTab },
         { L"settings.autoSave", settingsids::SavingTab },
         { L"settings.defaultOutput", settingsids::DefaultOutputTab },
         { L"settings.performanceFolder", settingsids::PerformanceTab },

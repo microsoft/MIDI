@@ -111,6 +111,19 @@ namespace midisequencer
         bool PlayChords() const noexcept { return m_playChords; }
         void PlayChords(_In_ bool value) noexcept;
 
+        // The Chords window's words for what a chord does: theory terms (Tonic, Predominant,
+        // Dominant) when on, the default, and plain words (Home, Away, Tension) when off.
+        bool ChordTheoryTerms() const noexcept { return m_chordTheoryTerms; }
+        void ChordTheoryTerms(_In_ bool value) noexcept;
+
+        // Whether pointing at a chord in the Chords window plays it. On by default.
+        bool PlayChordsOnHover() const noexcept { return m_playChordsOnHover; }
+        void PlayChordsOnHover(_In_ bool value) noexcept;
+
+        // Whether File > New starts with the Key and chords row showing, in C major. On by default.
+        bool KeyAndChordsInNewSequences() const noexcept { return m_keyAndChordsInNewSequences; }
+        void KeyAndChordsInNewSequences(_In_ bool value) noexcept;
+
         // Shows Ask an AI assistant… on the Key and chords row. On by default, as in Windows
         // MIDI Glass and Windows MIDI Patchbay.
         bool ShowAssistant() const noexcept { return m_showAssistant; }
@@ -315,6 +328,9 @@ namespace midisequencer
         bool m_showLauncher{ true };
         bool m_showRomanNumerals{ true };
         bool m_playChords{ false };
+        bool m_chordTheoryTerms{ true };
+        bool m_playChordsOnHover{ true };
+        bool m_keyAndChordsInNewSequences{ true };
         bool m_showAssistant{ true };
         bool m_scaleHighlight{ true };
         bool m_scaleSnap{ false };

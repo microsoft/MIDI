@@ -114,14 +114,8 @@ namespace winrt::midisequencer::implementation
                 return seq::CommandDone();
             }
 
-            auto after = m_doc.Harmony.value_or(seq::HarmonyTrack{});
+            auto after = m_doc.Harmony.value_or(seq::NewHarmonyTrack());
             after.Hidden = false;
-
-            // A new row starts in C major, so its chords have numerals from the start.
-            if (!m_doc.Harmony)
-            {
-                after.Keys.push_back(seq::KeyChange{ 0, 0, seq::ScaleKind::Major });
-            }
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeHarmonyChange(m_doc.Harmony, after));

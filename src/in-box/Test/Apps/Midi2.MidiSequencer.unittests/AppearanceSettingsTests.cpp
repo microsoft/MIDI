@@ -710,7 +710,7 @@ void AppearanceSettingsTests::TokensDoNotSurviveAdapterRecreation()
 void AppearanceSettingsTests::CatalogCoversEveryGearSettingOnce()
 {
     auto const catalog = AppearanceSettingsCatalog();
-    VERIFY_ARE_EQUAL(static_cast<size_t>(AppearanceSetting::PerformanceFormat) + 1, catalog.size());
+    VERIFY_ARE_EQUAL(static_cast<size_t>(AppearanceSetting::KeyAndChordsInNewSequences) + 1, catalog.size());
     for (size_t index = 0; index < catalog.size(); ++index)
     {
         auto const& definition = catalog[index];
@@ -763,6 +763,9 @@ void AppearanceSettingsTests::GearSettingsValidateTheirStoredForms()
                 L"\\\\?\\C:/Takes", L"\\\\?\\C:\\a/b", L"\\\\?\\Takes", L"\\\\?\\UNC\\", L"\\\\?\\UNC\\studio",
                 L"\\\\?\\UNC\\studio\\", L"\\\\?\\UNC/studio/share", L"\\\\?\\\\\\studio\\share" } },
         { AppearanceSetting::PerformanceFormat, { L"0", L"1" }, { L"2", L"" } },
+        { AppearanceSetting::ChordTheoryTerms, { L"0", L"1" }, { L"2", L"" } },
+        { AppearanceSetting::PlayChordsOnHover, { L"0", L"1" }, { L"2", L"" } },
+        { AppearanceSetting::KeyAndChordsInNewSequences, { L"0", L"1" }, { L"2", L"" } },
     };
     for (auto const& test : cases)
     {
@@ -819,6 +822,9 @@ void AppearanceSettingsTests::GearSettingsReplayThroughOneApplyPath()
         { AppearanceSetting::ShowAssistant, L"settings.showAssistant", L"0" },
         { AppearanceSetting::PerformanceFolder, L"settings.performanceFolder", L"D:\\Takes" },
         { AppearanceSetting::PerformanceFormat, L"settings.performanceFormat", L"1" },
+        { AppearanceSetting::ChordTheoryTerms, L"settings.chordTheoryTerms", L"0" },
+        { AppearanceSetting::PlayChordsOnHover, L"settings.playChordsOnHover", L"0" },
+        { AppearanceSetting::KeyAndChordsInNewSequences, L"settings.keyAndChordsInNewSequences", L"0" },
     };
     for (auto const& test : cases)
     {

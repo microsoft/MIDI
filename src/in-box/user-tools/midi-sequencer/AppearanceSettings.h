@@ -45,6 +45,11 @@ namespace midisequencer
         // Record performance: where its files go, and whether they're clip files.
         PerformanceFolder,
         PerformanceFormat,
+        // The Chords window: theory terms or plain words, and whether pointing at a chord plays it.
+        ChordTheoryTerms,
+        PlayChordsOnHover,
+        // Whether File > New starts with the Key and chords row.
+        KeyAndChordsInNewSequences,
     };
 
     struct AppearanceSettingChoice

@@ -224,6 +224,13 @@ namespace midisequencer
 
     // ---- the row ----
 
+    HarmonyTrack NewHarmonyTrack()
+    {
+        HarmonyTrack harmony{};
+        harmony.Keys.push_back(KeyChange{ 0, 0, ScaleKind::Major });
+        return harmony;
+    }
+
     _Use_decl_annotations_
     KeyChange const* KeyAt(HarmonyTrack const& harmony, int64_t tick) noexcept
     {

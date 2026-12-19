@@ -83,6 +83,9 @@ namespace midisequencer
             case AppearanceSetting::AlwaysOnTop: return settings.AlwaysOnTop() ? L"1" : L"0";
             case AppearanceSetting::PerformanceFolder: return PerformanceFolderValue(settings.PerformanceFolder());
             case AppearanceSetting::PerformanceFormat: return settings.PerformanceAsClipFile() ? L"1" : L"0";
+            case AppearanceSetting::ChordTheoryTerms: return settings.ChordTheoryTerms() ? L"1" : L"0";
+            case AppearanceSetting::PlayChordsOnHover: return settings.PlayChordsOnHover() ? L"1" : L"0";
+            case AppearanceSetting::KeyAndChordsInNewSequences: return settings.KeyAndChordsInNewSequences() ? L"1" : L"0";
             default: winrt::throw_hresult(E_INVALIDARG);
             }
         };
@@ -132,6 +135,9 @@ namespace midisequencer
             case AppearanceSetting::ShowAssistant: settings.ShowAssistant(*number != 0); break;
             case AppearanceSetting::AlwaysOnTop: settings.AlwaysOnTop(*number != 0); break;
             case AppearanceSetting::PerformanceFormat: settings.PerformanceAsClipFile(*number != 0); break;
+            case AppearanceSetting::ChordTheoryTerms: settings.ChordTheoryTerms(*number != 0); break;
+            case AppearanceSetting::PlayChordsOnHover: settings.PlayChordsOnHover(*number != 0); break;
+            case AppearanceSetting::KeyAndChordsInNewSequences: settings.KeyAndChordsInNewSequences(*number != 0); break;
             default: winrt::throw_hresult(E_INVALIDARG);
             }
         };

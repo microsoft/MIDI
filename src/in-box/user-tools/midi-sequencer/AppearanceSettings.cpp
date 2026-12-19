@@ -94,6 +94,10 @@ namespace midisequencer
             // old choice back is the whole undo.
             { AppearanceSetting::PerformanceFolder, L"settings.performanceFolder", L"PerformanceFolderTitle", true, {} },
             { AppearanceSetting::PerformanceFormat, L"settings.performanceFormat", L"PerformanceFormatTitle", true, PerformanceFormats },
+            { AppearanceSetting::ChordTheoryTerms, L"settings.chordTheoryTerms", L"ChordTheoryTermsName", true, {} },
+            { AppearanceSetting::PlayChordsOnHover, L"settings.playChordsOnHover", L"PlayChordsOnHoverName", true, {} },
+            // Read only when File > New makes a sequence, so putting the old choice back is the whole undo.
+            { AppearanceSetting::KeyAndChordsInNewSequences, L"settings.keyAndChordsInNewSequences", L"KeyAndChordsInNewSequencesName", true, {} },
         };
 
         class ApplyingScope
@@ -318,6 +322,9 @@ namespace midisequencer
         case AppearanceSetting::ShowAssistant:
         case AppearanceSetting::AlwaysOnTop:
         case AppearanceSetting::PerformanceFormat:
+        case AppearanceSetting::ChordTheoryTerms:
+        case AppearanceSetting::PlayChordsOnHover:
+        case AppearanceSetting::KeyAndChordsInNewSequences:
             return *number <= 1;
         case AppearanceSetting::NoteNames:
             return *number <= 3;
