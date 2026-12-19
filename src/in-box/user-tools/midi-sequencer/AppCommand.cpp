@@ -399,6 +399,8 @@ namespace midisequencer
             // assigned yet.
             CommandInfo{ .Id = L"harmony.chords", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowChords, .NameKey = L"ChordsPaneTitle", .GroupKey = L"CommandGroupView" },
+            CommandInfo{ .Id = L"harmony.key", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowKey, .NameKey = L"KeyPaneTitle", .GroupKey = L"CommandGroupView" },
             CommandInfo{ .Id = L"stage.stageView", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowStageView, .NameKey = L"StageViewName", .GroupKey = L"CommandGroupView",
                 .DefaultKey = { 0x7a, commandkit::None } },
@@ -475,6 +477,7 @@ namespace midisequencer
         case ApplicationCommand::ShowPositionEntry:
         case ApplicationCommand::ShowEventList:
         case ApplicationCommand::ShowChords:
+        case ApplicationCommand::ShowKey:
         case ApplicationCommand::ShowStageView:
         case ApplicationCommand::LoadLayout:
         case ApplicationCommand::ResetLayout:
@@ -501,6 +504,7 @@ namespace midisequencer
         case ApplicationCommand::ShowEventList:
             return ShellCommandHandler::EventList;
         case ApplicationCommand::ShowChords:
+        case ApplicationCommand::ShowKey:
             return ShellCommandHandler::Chords;
         case ApplicationCommand::ShowStageView:
             return ShellCommandHandler::StageView;

@@ -6103,6 +6103,25 @@
   <data name="ChordsPaneTitle" xml:space="preserve">
     <value>Chords</value>
   </data>
+  <data name="KeyPaneTitle" xml:space="preserve">
+    <value>Key</value>
+    <comment>The title of the Key window, a tab beside the Chords window. It edits the key changes on the Key and chords row.</comment>
+  </data>
+  <data name="KeyNoRowText" xml:space="preserve">
+    <value>This window edits the key changes on the Key and chords row. Show the row to start.</value>
+  </data>
+  <data name="KeyCountNone" xml:space="preserve">
+    <value>No key changes yet</value>
+  </data>
+  <data name="KeyNoKey" xml:space="preserve">
+    <value>(No key)</value>
+  </data>
+  <data name="KeyNoKeyCaption" xml:space="preserve">
+    <value>No key yet</value>
+  </data>
+  <data name="KeyNoKeyHelp" xml:space="preserve">
+    <value>Add a key change so the chord pads, the suggestions and the generators know which notes fit the song.</value>
+  </data>
   <data name="ChordsViewsName" xml:space="preserve">
     <value>Views</value>
   </data>
@@ -6203,7 +6222,7 @@
     <value>While the song plays, the window shows the chord that&apos;s playing.</value>
   </data>
   <data name="ChordsKeyLinkHelp" xml:space="preserve">
-    <value>Show the key change this chord is in</value>
+    <value>Show this chord's key in the Key window</value>
   </data>
   <data name="ChordsEntryCaption" xml:space="preserve">
     <value>Entry</value>

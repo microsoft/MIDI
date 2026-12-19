@@ -378,6 +378,7 @@ namespace winrt::midisequencer::implementation
         view.Items().Append(makePaneItem(L"pane.mixer", {}, L"ShellMixerTitle"));
         view.Items().Append(makePaneItem(L"pane.eventList", L"eventlist.eventList", L"EventListTitle"));
         view.Items().Append(makePaneItem(L"pane.chords", L"harmony.chords", L"ChordsPaneTitle"));
+        view.Items().Append(makePaneItem(L"pane.key", L"harmony.key", L"KeyPaneTitle"));
         view.Items().Append(makePaneItem(L"pane.stage", L"stage.stageView", L"StageViewName"));
         addItems(view.Items(), { L"", L"app.alwaysOnTop", L"harmony.romanNumerals" });
         controls::MenuFlyoutSubItem layouts{};

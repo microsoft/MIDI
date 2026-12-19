@@ -54,6 +54,23 @@ void FocusRoutingTests::SpaceTogglesPickedPatternStepsOtherwisePlays()
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::Other, RoutedKeys::Space));
 }
 
+void FocusRoutingTests::TheKeyWindowKeepsItsKeys()
+{
+    // Space and Enter use the focused key, Esc closes, and the arrows move around the wheel.
+    for (uint32_t const key : { RoutedKeys::Space, RoutedKeys::Enter, uint32_t{ 0x1B }, uint32_t{ 0x25 }, RoutedKeys::Down })
+    {
+        VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::KeyPane, FocusedPart::Other, key));
+        VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::KeyPane, FocusedPart::Other, key, true));
+    }
+
+    // Alt+Right moves to the next key change.
+    VerifyRoute(KeyRoute::FocusedPart, RouteKey({ FocusArea::KeyPane, FocusedPart::Other }, KeyChord{ 0x27, false, false, true }));
+
+    // The Chords window's number and letter keys are still shortcuts here.
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::KeyPane, FocusedPart::Other, uint32_t{ '1' }));
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::KeyPane, FocusedPart::Other, uint32_t{ 'C' }));
+}
+
 void FocusRoutingTests::SpaceLaunchesAFocusedStagePad()
 {
     auto const route = Route(FocusArea::StagePane, FocusedPart::StagePad, RoutedKeys::Space);

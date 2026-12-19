@@ -148,13 +148,20 @@ namespace midisequencer
     {
         if (pane != L"bar.toolbar" && pane != L"pane.arrangement" && pane != L"pane.mixer" &&
             pane != L"pane.eventList" && pane != L"pane.stage" && pane != L"pane.script" && pane != L"pane.effects" &&
-            pane != L"pane.chords")
+            pane != L"pane.chords" && pane != L"pane.key")
         {
             throw std::invalid_argument("A fixed Sequencer pane ID is required.");
         }
         if (layout.Contains(pane)) { return layout.Activate(pane); }
+        // The Chords and Key windows open as tabs beside each other, and float on their own when the
+        // other one is closed.
+        if (pane == L"pane.chords" || pane == L"pane.key")
+        {
+            auto const partner = pane == L"pane.chords" ? L"pane.key" : L"pane.chords";
+            if (layout.Contains(partner)) { return layout.OpenBeside(pane, partner, docking::Side::Center); }
+        }
         if (pane == L"pane.eventList" || pane == L"pane.stage" || pane == L"pane.script" || pane == L"pane.effects" ||
-            pane == L"pane.chords")
+            pane == L"pane.chords" || pane == L"pane.key")
         {
             return layout.AddFloatingWindow(docking::Layout::MakeGroup({ pane }), {}) != docking::NoWindow;
         }

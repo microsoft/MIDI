@@ -118,23 +118,35 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- making the window
 
     _Use_decl_annotations_
-    std::function<void()> MainWindow::ChordsHandler(std::function<void(MainWindow&)> action)
+    std::function<void()> MainWindow::ChordsHandler(std::function<void(MainWindow&)> action, ChordsPaneKind kind)
     {
-        auto const generation = m_chords ? m_chords->Generation : 0;
+        auto const& pane = ChordsPaneOf(kind);
+        auto const generation = pane ? pane->Generation : 0;
 
-        return [weak = get_weak(), generation, action = std::move(action)]()
+        return [weak = get_weak(), kind, generation, action = std::move(action)]()
         {
             try
             {
                 auto const window = weak.get();
 
-                if (window && !window->m_closing && window->m_chords && window->m_chords->Generation == generation)
+                if (!window || window->m_closing)
+                {
+                    return;
+                }
+
+                if (auto const& made = window->ChordsPaneOf(kind); made && made->Generation == generation)
                 {
                     action(*window);
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to handle a control in the Chords window.")
         };
+    }
+
+    _Use_decl_annotations_
+    std::shared_ptr<ChordsPane> const& MainWindow::ChordsPaneOf(ChordsPaneKind kind) const noexcept
+    {
+        return kind == ChordsPaneKind::Key ? m_keyPane : m_chords;
     }
 
     xaml::UIElement MainWindow::CreateChordsPane()
@@ -153,7 +165,6 @@ namespace winrt::midisequencer::implementation
             pane->PlayInContext = previous->PlayInContext;
             pane->Picture = previous->Picture;
             pane->FollowPlayback = previous->FollowPlayback;
-            pane->TransposeChords = previous->TransposeChords;
             pane->Family = previous->Family;
             pane->FamilyTick = previous->FamilyTick;
         }
@@ -368,7 +379,7 @@ namespace winrt::midisequencer::implementation
                 {
                     window.m_chords->View = view;
                     seq::AppSettings::Current().WriteNamedValue(ChordsViewSetting, static_cast<uint32_t>(view));
-                    window.ShowChordsView();
+                    window.ShowChordsView(ChordsPaneKind::Chords);
                 }
             })](auto&&, auto&&) { handler(); });
             views.Children().Append(tab);
@@ -395,14 +406,122 @@ namespace winrt::midisequencer::implementation
         pane->Root.Children().Append(pane->Body);
 
         // The wheel grows and shrinks with the window, and with what's above it.
-        pane->Body.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(); })](auto&&, auto&&) { handler(); });
-        pane->Top.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(); })](auto&&, auto&&) { handler(); });
+        pane->Body.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(ChordsPaneKind::Chords); })](auto&&, auto&&) { handler(); });
+        pane->Top.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(ChordsPaneKind::Chords); })](auto&&, auto&&) { handler(); });
 
-        // Several things selected, or no row: a message over everything, and nothing under it can
-        // be picked, typed or played. The pane's title bar still works.
-        pane->Overlay = controls::Grid{};
-        pane->Overlay.Background(media::SolidColorBrush{ m_palette.Light ? seq::Rgba(243, 243, 243, 0.86) : seq::Rgba(38, 38, 38, 0.86) });
-        pane->Overlay.Visibility(xaml::Visibility::Collapsed);
+        BuildChordsOverlay(*pane);
+    }
+
+    // The Key window: the card for the key change, the key view, and the overlay. It plays nothing.
+    xaml::UIElement MainWindow::CreateKeyPane()
+    {
+        auto pane = std::make_shared<ChordsPane>();
+        pane->Kind = ChordsPaneKind::Key;
+
+        if (auto const previous = m_keyPane)
+        {
+            // Made again after docking or floating: the window keeps its choices.
+            pane->Generation = previous->Generation + 1;
+            pane->TransposeChords = previous->TransposeChords;
+            pane->WheelRoom = previous->WheelRoom;
+        }
+
+        m_keyPane = pane;
+
+        pane->Root = controls::Grid{};
+        automation::AutomationProperties::SetAutomationId(pane->Root, L"KeyPane");
+        automation::AutomationProperties::SetName(pane->Root, res::GetString(L"KeyPaneTitle"));
+
+        BuildKeyContent();
+
+        // The window's own keys (FocusRouting.h keeps them from the window's shortcuts while focus
+        // is here): Alt+Left and Alt+Right go to the key change before and after; Esc closes.
+        pane->Root.PreviewKeyDown([weak = get_weak(), generation = pane->Generation](foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
+        {
+            try
+            {
+                auto const window = weak.get();
+
+                if (!window || window->m_closing || !window->m_keyPane || window->m_keyPane->Generation != generation)
+                {
+                    return;
+                }
+
+                auto const key = args.Key();
+
+                if ((key == VirtualKey::Left || key == VirtualKey::Right) && ModifierDown(VirtualKey::Menu) && !ModifierDown(VirtualKey::Control))
+                {
+                    window->StepKeyPane(key == VirtualKey::Right);
+                    args.Handled(true);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to handle a key in the Key window.")
+        });
+
+        pane->Root.KeyDown([weak = get_weak(), generation = pane->Generation](foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
+        {
+            try
+            {
+                auto const window = weak.get();
+
+                if (window && !window->m_closing && window->m_keyPane && window->m_keyPane->Generation == generation && args.Key() == VirtualKey::Escape)
+                {
+                    window->HideShellPane(KeyPaneId);
+                    args.Handled(true);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to handle a key in the Key window.")
+        });
+
+        pane->Root.Loaded([handler = ChordsHandler([](MainWindow& window) { window.QueueChordsPaneUpdate(true); }, ChordsPaneKind::Key)](auto&&, auto&&) { handler(); });
+
+        UpdateKeyPane(true);
+        return pane->Root;
+    }
+
+    // Everything in the Key window, made when the window is, and again when the theme changes.
+    void MainWindow::BuildKeyContent()
+    {
+        auto const pane = m_keyPane;
+        pane->Root.Children().Clear();
+        pane->Focusable.clear();
+        pane->KeyWheel.reset();
+        pane->WheelHost = nullptr;
+        pane->WheelSide = nullptr;
+
+        controls::StackPanel content{};
+        content.Padding(xaml::Thickness{ 12, 10, 12, 12 });
+
+        pane->Top = controls::StackPanel{};
+        content.Children().Append(pane->Top);
+        BuildChordsCard(*pane);
+
+        pane->ViewHost = controls::Border{};
+        pane->ViewHost.Margin(xaml::Thickness{ 0, 10, 0, 0 });
+        content.Children().Append(pane->ViewHost);
+
+        pane->Body = controls::ScrollViewer{};
+        pane->Body.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);
+        pane->Body.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+        pane->Body.IsTabStop(false);
+        pane->Body.Content(content);
+        pane->Root.Children().Append(pane->Body);
+
+        // The wheel grows and shrinks with the window, and with what's above it.
+        pane->Body.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(ChordsPaneKind::Key); }, ChordsPaneKind::Key)](auto&&, auto&&) { handler(); });
+        pane->Top.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(ChordsPaneKind::Key); }, ChordsPaneKind::Key)](auto&&, auto&&) { handler(); });
+
+        BuildChordsOverlay(*pane);
+    }
+
+    // Several things selected, or no row: a message over everything, and nothing under it can be
+    // picked, typed or played. The pane's title bar still works.
+    _Use_decl_annotations_
+    void MainWindow::BuildChordsOverlay(ChordsPane& pane)
+    {
+        pane.Overlay = controls::Grid{};
+        pane.Overlay.Background(media::SolidColorBrush{ m_palette.Light ? seq::Rgba(243, 243, 243, 0.86) : seq::Rgba(38, 38, 38, 0.86) });
+        pane.Overlay.Visibility(xaml::Visibility::Collapsed);
 
         controls::Border message{};
         message.HorizontalAlignment(xaml::HorizontalAlignment::Center);
@@ -425,15 +544,15 @@ namespace winrt::midisequencer::implementation
         icon.Foreground(media::SolidColorBrush{ m_palette.Accent });
         words.Children().Append(icon);
 
-        pane->OverlayTitle = controls::TextBlock{};
-        pane->OverlayTitle.FontSize(16);
-        pane->OverlayTitle.FontWeight(winrt::Windows::UI::Text::FontWeight{ 600 });
-        pane->OverlayTitle.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        pane->OverlayTitle.TextAlignment(xaml::TextAlignment::Center);
-        pane->OverlayTitle.TextWrapping(xaml::TextWrapping::Wrap);
-        words.Children().Append(pane->OverlayTitle);
+        pane.OverlayTitle = controls::TextBlock{};
+        pane.OverlayTitle.FontSize(16);
+        pane.OverlayTitle.FontWeight(winrt::Windows::UI::Text::FontWeight{ 600 });
+        pane.OverlayTitle.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+        pane.OverlayTitle.TextAlignment(xaml::TextAlignment::Center);
+        pane.OverlayTitle.TextWrapping(xaml::TextWrapping::Wrap);
+        words.Children().Append(pane.OverlayTitle);
 
-        for (auto* block : { &pane->OverlayText, &pane->OverlayMore })
+        for (auto* block : { &pane.OverlayText, &pane.OverlayMore })
         {
             *block = controls::TextBlock{};
             block->FontSize(12);
@@ -443,75 +562,160 @@ namespace winrt::midisequencer::implementation
             words.Children().Append(*block);
         }
 
-        pane->OverlayAction = controls::Button{};
-        pane->OverlayAction.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
-        pane->OverlayAction.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        pane->OverlayAction.Margin(xaml::Thickness{ 0, 6, 0, 0 });
-        pane->OverlayAction.Content(winrt::box_value(res::GetString(L"ChordsShowRow")));
-        pane->OverlayAction.Click([handler = ChordsHandler([](MainWindow& window)
+        pane.OverlayAction = controls::Button{};
+        pane.OverlayAction.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
+        pane.OverlayAction.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+        pane.OverlayAction.Margin(xaml::Thickness{ 0, 6, 0, 0 });
+        pane.OverlayAction.Content(winrt::box_value(res::GetString(L"ChordsShowRow")));
+        pane.OverlayAction.Click([handler = ChordsHandler([](MainWindow& window)
         {
             window.InvokeApplicationCommand(L"harmony.keyAndChords", commandkit::Source::Menu, { .On = true });
-        })](auto&&, auto&&) { handler(); });
-        words.Children().Append(pane->OverlayAction);
+        }, pane.Kind)](auto&&, auto&&) { handler(); });
+        words.Children().Append(pane.OverlayAction);
 
         message.Child(words);
-        pane->Overlay.Children().Append(message);
-        pane->Root.Children().Append(pane->Overlay);
+        pane.Overlay.Children().Append(message);
+        pane.Root.Children().Append(pane.Overlay);
     }
 
-    // A new theme: the window made again from a later turn, the way the app's other restyles are.
+    // A new theme: the windows made again from a later turn, the way the app's other restyles are.
     void MainWindow::RestyleChordsPane() noexcept
     {
         try
         {
-            if (!m_chords || !m_chords->Root)
+            for (auto const kind : { ChordsPaneKind::Chords, ChordsPaneKind::Key })
+            {
+                auto const& pane = ChordsPaneOf(kind);
+
+                if (!pane || !pane->Root)
+                {
+                    continue;
+                }
+
+                DispatcherQueue().TryEnqueue(Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak = get_weak(), kind, generation = pane->Generation]()
+                {
+                    try
+                    {
+                        auto const window = weak.get();
+
+                        if (!window || window->m_closing)
+                        {
+                            return;
+                        }
+
+                        auto const made = window->ChordsPaneOf(kind);
+
+                        if (!made || made->Generation != generation || !made->Root)
+                        {
+                            return;
+                        }
+
+                        made->Signature.clear();
+
+                        if (kind == ChordsPaneKind::Key)
+                        {
+                            window->BuildKeyContent();
+                            window->UpdateKeyPane(true);
+                        }
+                        else
+                        {
+                            window->BuildChordsContent();
+                            window->UpdateChordsPane(true);
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to restyle the Chords window.")
+                });
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restyle the Chords window.")
+    }
+
+    namespace
+    {
+        // The one chord or key change selected on the row, and where it starts; NoChord otherwise.
+        std::pair<seq::ChordsShows, int64_t> RowPick(_In_opt_ seq::HarmonyTrack const* harmony, _In_ std::vector<size_t> const& chords, _In_ size_t key)
+        {
+            auto const target = seq::ChordsTargetFor(harmony, chords, key);
+
+            if (target.Shows == seq::ChordsShows::Chord)
+            {
+                return { target.Shows, harmony->Chords[target.Index].Tick };
+            }
+
+            if (target.Shows == seq::ChordsShows::Key)
+            {
+                return { target.Shows, harmony->Keys[target.Index].Tick };
+            }
+
+            return { seq::ChordsShows::NoChord, -1 };
+        }
+    }
+
+    seq::CommandResult MainWindow::OpenChordsPane() noexcept
+    {
+        return OpenHarmonyPane(ChordsPaneKind::Chords);
+    }
+
+    seq::CommandResult MainWindow::OpenKeyPane() noexcept
+    {
+        return OpenHarmonyPane(ChordsPaneKind::Key);
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::OpenHarmonyPane(ChordsPaneKind kind) noexcept
+    {
+        try
+        {
+            std::wstring const id{ kind == ChordsPaneKind::Key ? KeyPaneId : ChordsPaneId };
+            std::wstring const other{ kind == ChordsPaneKind::Key ? ChordsPaneId : KeyPaneId };
+
+            // The window asked for stays in front until the row's selection moves.
+            m_harmonyFront = RowPick(m_doc.Harmony ? &*m_doc.Harmony : nullptr, SelectedChordIndices(), m_selectedKey);
+
+            // With neither open, both open together as tabs, Chords first.
+            auto const result = IsShellPaneOpen(id) || IsShellPaneOpen(other) ? OpenShellPane(id) : OpenShellPanesTogether(ChordsPaneId, KeyPaneId, id);
+            QueueChordsPaneUpdate(true);
+            return result;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Chords or Key window.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Opening the Chords or Key window threw.");
+    }
+
+    void MainWindow::BringHarmonyPaneForward() noexcept
+    {
+        try
+        {
+            auto const pick = RowPick(m_doc.Harmony ? &*m_doc.Harmony : nullptr, SelectedChordIndices(), m_selectedKey);
+
+            if (std::exchange(m_harmonyFront, pick) == pick || (pick.first != seq::ChordsShows::Chord && pick.first != seq::ChordsShows::Key))
             {
                 return;
             }
 
-            DispatcherQueue().TryEnqueue(Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak = get_weak(), generation = m_chords->Generation]()
+            // Only when they're tabs together: another pane in front somewhere else stays there.
+            if (pick.first == seq::ChordsShows::Key)
             {
-                try
-                {
-                    auto const window = weak.get();
-
-                    if (!window || window->m_closing || !window->m_chords || window->m_chords->Generation != generation || !window->m_chords->Root)
-                    {
-                        return;
-                    }
-
-                    window->BuildChordsContent();
-                    window->m_chords->Signature.clear();
-                    window->UpdateChordsPane(true);
-                }
-                MIDIAPP_CATCH_AND_LOG(L"Unable to restyle the Chords window.")
-            });
+                BringShellTabForward(KeyPaneId, ChordsPaneId);
+            }
+            else
+            {
+                BringShellTabForward(ChordsPaneId, KeyPaneId);
+            }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to restyle the Chords window.")
-    }
-    seq::CommandResult MainWindow::OpenChordsPane() noexcept
-    {
-        try
-        {
-            auto const result = OpenShellPane(ChordsPaneId);
-            QueueChordsPaneUpdate(true);
-            return result;
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Chords window.")
-        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Opening the Chords window threw.");
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring the Chords or Key window to the front.")
     }
 
     // ---------------------------------------------------------------- the top
 
-    void MainWindow::BuildChordsTop()
+    // The card at the top: where you are, the name, four labeled fields that never move, and More.
+    // A chord in the Chords window; a key change, with two of the fields, in the Key window.
+    _Use_decl_annotations_
+    void MainWindow::BuildChordsCard(ChordsPane& pane)
     {
-        auto const pane = m_chords;
         auto const& palette = m_palette;
+        auto const kind = pane.Kind;
         auto const subtle = ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
-        auto const small = ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>();
-        auto const smallToggle = ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallToggleStyle")).as<xaml::Style>();
 
-        // ---- the card: where you are, the name, four labeled fields that never move, and More ----
         controls::Grid card{};
         card.ColumnSpacing(14);
         AddColumn(card, 64);
@@ -540,23 +744,27 @@ namespace winrt::midisequencer::implementation
             arrow.Glyph(glyph);
             arrow.FontSize(11);
             button.Content(arrow);
-            button.Click([handler = ChordsHandler([forward](MainWindow& window) { window.StepChordsPane(forward); })](auto&&, auto&&) { handler(); });
+            button.Click([handler = ChordsHandler([forward, kind](MainWindow& window)
+            {
+                if (kind == ChordsPaneKind::Key) { window.StepKeyPane(forward); }
+                else { window.StepChordsPane(forward); }
+            }, kind)](auto&&, auto&&) { handler(); });
             nav.Children().Append(button);
             return button;
         };
 
-        pane->Previous = navButton(L"\uE76B", false);
-        pane->Next = navButton(L"\uE76C", true);
+        pane.Previous = navButton(L"\uE76B", false);
+        pane.Next = navButton(L"\uE76C", true);
         step.Children().Append(nav);
 
-        pane->Count = controls::TextBlock{};
-        pane->Count.FontSize(11);
-        pane->Count.Foreground(media::SolidColorBrush{ palette.Text3 });
-        pane->Count.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        pane->Count.TextAlignment(xaml::TextAlignment::Center);
-        pane->Count.TextWrapping(xaml::TextWrapping::Wrap);
-        pane->Count.MaxWidth(64);
-        step.Children().Append(pane->Count);
+        pane.Count = controls::TextBlock{};
+        pane.Count.FontSize(11);
+        pane.Count.Foreground(media::SolidColorBrush{ palette.Text3 });
+        pane.Count.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+        pane.Count.TextAlignment(xaml::TextAlignment::Center);
+        pane.Count.TextWrapping(xaml::TextWrapping::Wrap);
+        pane.Count.MaxWidth(64);
+        step.Children().Append(pane.Count);
         Place(card, step, 0, 0);
 
         // The name, large, with its numeral under it. A long name gets smaller to fit; it never
@@ -570,25 +778,25 @@ namespace winrt::midisequencer::implementation
         naming.Spacing(4);
         naming.VerticalAlignment(xaml::VerticalAlignment::Center);
 
-        pane->Name = controls::TextBlock{};
-        pane->Name.FontSize(30);
-        pane->Name.FontWeight(winrt::Windows::UI::Text::FontWeight{ 600 });
-        pane->Name.TextWrapping(xaml::TextWrapping::NoWrap);
+        pane.Name = controls::TextBlock{};
+        pane.Name.FontSize(30);
+        pane.Name.FontWeight(winrt::Windows::UI::Text::FontWeight{ 600 });
+        pane.Name.TextWrapping(xaml::TextWrapping::NoWrap);
 
         controls::Viewbox fit{};
         fit.Stretch(media::Stretch::Uniform);
         fit.StretchDirection(controls::StretchDirection::DownOnly);
         fit.HorizontalAlignment(xaml::HorizontalAlignment::Left);
         fit.Height(36);
-        fit.Child(pane->Name);
+        fit.Child(pane.Name);
         naming.Children().Append(fit);
 
-        pane->Numeral = controls::TextBlock{};
-        pane->Numeral.FontSize(13);
-        pane->Numeral.Height(18);
-        pane->Numeral.Foreground(media::SolidColorBrush{ palette.Text2 });
-        pane->Numeral.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-        naming.Children().Append(pane->Numeral);
+        pane.Numeral = controls::TextBlock{};
+        pane.Numeral.FontSize(13);
+        pane.Numeral.Height(18);
+        pane.Numeral.Foreground(media::SolidColorBrush{ palette.Text2 });
+        pane.Numeral.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+        naming.Children().Append(pane.Numeral);
         nameColumn.Child(naming);
         Place(card, nameColumn, 0, 1);
 
@@ -608,13 +816,13 @@ namespace winrt::midisequencer::implementation
         AddRow(fields, 22);
         AddRow(fields, 22);
 
-        for (size_t i = 0; i < pane->Labels.size(); ++i)
+        for (size_t i = 0; i < pane.Labels.size(); ++i)
         {
             controls::TextBlock label{};
             label.FontSize(11);
             label.Foreground(media::SolidColorBrush{ palette.Text3 });
             label.VerticalAlignment(xaml::VerticalAlignment::Center);
-            pane->Labels[i] = label;
+            pane.Labels[i] = label;
             Place(fields, label, static_cast<int32_t>(i / 2), static_cast<int32_t>((i % 2) * 2));
         }
 
@@ -630,62 +838,62 @@ namespace winrt::midisequencer::implementation
         };
 
         // What the chord does, with its shape and color as well as the word.
-        pane->FunctionBadge = controls::Border{};
-        pane->FunctionBadge.Height(20);
-        pane->FunctionBadge.Padding(xaml::Thickness{ 7, 0, 7, 0 });
-        pane->FunctionBadge.CornerRadius(xaml::CornerRadiusHelper::FromUniformRadius(10));
-        pane->FunctionBadge.BorderThickness(xaml::ThicknessHelper::FromUniformLength(1));
-        pane->FunctionBadge.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-        pane->FunctionBadge.VerticalAlignment(xaml::VerticalAlignment::Center);
-        pane->FunctionText = value();
-        pane->FunctionText.FontSize(11);
-        pane->FunctionBadge.Child(pane->FunctionText);
-        Place(fields, pane->FunctionBadge, 0, 1);
+        pane.FunctionBadge = controls::Border{};
+        pane.FunctionBadge.Height(20);
+        pane.FunctionBadge.Padding(xaml::Thickness{ 7, 0, 7, 0 });
+        pane.FunctionBadge.CornerRadius(xaml::CornerRadiusHelper::FromUniformRadius(10));
+        pane.FunctionBadge.BorderThickness(xaml::ThicknessHelper::FromUniformLength(1));
+        pane.FunctionBadge.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+        pane.FunctionBadge.VerticalAlignment(xaml::VerticalAlignment::Center);
+        pane.FunctionText = value();
+        pane.FunctionText.FontSize(11);
+        pane.FunctionBadge.Child(pane.FunctionText);
+        Place(fields, pane.FunctionBadge, 0, 1);
 
-        pane->KeyPositionText = value();
-        Place(fields, pane->KeyPositionText, 0, 1);
+        pane.KeyPositionText = value();
+        Place(fields, pane.KeyPositionText, 0, 1);
 
-        pane->PositionText = value();
-        Place(fields, pane->PositionText, 0, 3);
+        pane.PositionText = value();
+        Place(fields, pane.PositionText, 0, 3);
 
-        pane->NotesText = value();
-        Place(fields, pane->NotesText, 1, 1);
+        pane.NotesText = value();
+        Place(fields, pane.NotesText, 1, 1);
 
-        pane->SignatureText = value();
-        Place(fields, pane->SignatureText, 1, 1);
+        pane.SignatureText = value();
+        Place(fields, pane.SignatureText, 1, 1);
 
-        // The key at this chord. Selecting it shows the key change in the window.
-        pane->KeyLink = controls::HyperlinkButton{};
-        pane->KeyLink.Padding(xaml::Thickness{ 0, 0, 0, 0 });
-        pane->KeyLink.MinHeight(0);
-        pane->KeyLink.VerticalAlignment(xaml::VerticalAlignment::Center);
-        pane->KeyLinkText = value();
-        pane->KeyLinkText.Foreground(media::SolidColorBrush{ palette.Accent });
-        pane->KeyLink.Content(pane->KeyLinkText);
-        controls::ToolTipService::SetToolTip(pane->KeyLink, winrt::box_value(res::GetString(L"ChordsKeyLinkHelp")));
-        automation::AutomationProperties::SetHelpText(pane->KeyLink, res::GetString(L"ChordsKeyLinkHelp"));
-        pane->KeyLink.Click([handler = ChordsHandler([](MainWindow& window) { window.ShowKeyOfChordsPane(); })](auto&&, auto&&) { handler(); });
-        Place(fields, pane->KeyLink, 1, 3);
+        // The key at this chord. It brings the Key window, which shows it, to the front.
+        pane.KeyLink = controls::HyperlinkButton{};
+        pane.KeyLink.Padding(xaml::Thickness{ 0, 0, 0, 0 });
+        pane.KeyLink.MinHeight(0);
+        pane.KeyLink.VerticalAlignment(xaml::VerticalAlignment::Center);
+        pane.KeyLinkText = value();
+        pane.KeyLinkText.Foreground(media::SolidColorBrush{ palette.Accent });
+        pane.KeyLink.Content(pane.KeyLinkText);
+        controls::ToolTipService::SetToolTip(pane.KeyLink, winrt::box_value(res::GetString(L"ChordsKeyLinkHelp")));
+        automation::AutomationProperties::SetHelpText(pane.KeyLink, res::GetString(L"ChordsKeyLinkHelp"));
+        pane.KeyLink.Click([handler = ChordsHandler([](MainWindow& window) { window.OpenKeyPane(); }, kind)](auto&&, auto&&) { handler(); });
+        Place(fields, pane.KeyLink, 1, 3);
 
         fieldsColumn.Child(fields);
         Place(card, fieldsColumn, 0, 2);
 
         // More: delete, split and Follow playback, built each time it opens so it fits what's shown.
-        pane->More = controls::Button{};
-        pane->More.Style(subtle);
-        pane->More.Width(30);
-        pane->More.MinWidth(0);
-        pane->More.Padding(xaml::Thickness{ 0, 0, 0, 0 });
-        pane->More.VerticalAlignment(xaml::VerticalAlignment::Center);
+        pane.More = controls::Button{};
+        pane.More.Style(subtle);
+        pane.More.Width(30);
+        pane.More.MinWidth(0);
+        pane.More.Padding(xaml::Thickness{ 0, 0, 0, 0 });
+        pane.More.VerticalAlignment(xaml::VerticalAlignment::Center);
         controls::FontIcon dots{};
         dots.Glyph(L"\uE712");
         dots.FontSize(12);
-        pane->More.Content(dots);
-        automation::AutomationProperties::SetName(pane->More, res::GetString(L"ChordsMore"));
-        controls::ToolTipService::SetToolTip(pane->More, winrt::box_value(res::GetString(L"ChordsMore")));
+        pane.More.Content(dots);
+        automation::AutomationProperties::SetName(pane.More, res::GetString(L"ChordsMore"));
+        controls::ToolTipService::SetToolTip(pane.More, winrt::box_value(res::GetString(L"ChordsMore")));
 
         controls::MenuFlyout menu{};
-        menu.Opening([weak = get_weak(), generation = pane->Generation](foundation::IInspectable const& sender, auto&&)
+        menu.Opening([weak = get_weak(), kind, generation = pane.Generation](foundation::IInspectable const& sender, auto&&)
         {
             try
             {
@@ -693,13 +901,12 @@ namespace winrt::midisequencer::implementation
                 auto const flyout = sender.as<controls::MenuFlyout>();
                 flyout.Items().Clear();
 
-                if (!window || window->m_closing || !window->m_chords || window->m_chords->Generation != generation)
+                if (!window || window->m_closing || !window->ChordsPaneOf(kind) || window->ChordsPaneOf(kind)->Generation != generation)
                 {
                     return;
                 }
 
-                auto const target = window->ChordsPaneTarget();
-                auto const add = [&flyout, &window](wchar_t const* textKey, wchar_t const* glyph, std::function<void(MainWindow&)> action, bool enabled)
+                auto const add = [&flyout, &window, kind](wchar_t const* textKey, wchar_t const* glyph, std::function<void(MainWindow&)> action, bool enabled)
                 {
                     controls::MenuFlyoutItem item{};
                     item.Text(res::GetString(textKey));
@@ -707,15 +914,25 @@ namespace winrt::midisequencer::implementation
                     icon.Glyph(glyph);
                     item.Icon(icon);
                     item.IsEnabled(enabled);
-                    item.Click([handler = window->ChordsHandler(std::move(action))](auto&&, auto&&) { handler(); });
+                    item.Click([handler = window->ChordsHandler(std::move(action), kind)](auto&&, auto&&) { handler(); });
                     flyout.Items().Append(item);
                 };
 
-                if (target.Shows == seq::ChordsShows::Key)
+                if (kind == ChordsPaneKind::Key)
                 {
-                    add(L"MenuDeleteKey", L"\uE74D", [](MainWindow& w) { w.DeleteFromChordsPane(); }, true);
+                    if (window->KeyPaneTarget().Shows == seq::ChordsShows::Key)
+                    {
+                        add(L"MenuDeleteKey", L"\uE74D", [](MainWindow& w) { w.DeleteKeyFromPane(); }, true);
+                    }
+                    else
+                    {
+                        add(L"MenuAddKey", L"\uE710", [](MainWindow& w) { w.AddKeyAt(0); }, window->KeyPaneTarget().Shows == seq::ChordsShows::NoKey);
+                    }
+
                     return;
                 }
+
+                auto const target = window->ChordsPaneTarget();
 
                 if (target.Shows == seq::ChordsShows::Chord)
                 {
@@ -739,12 +956,23 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to fill the Chords window's More menu.")
         });
-        pane->More.Flyout(menu);
-        Place(card, pane->More, 0, 3);
+        pane.More.Flyout(menu);
+        Place(card, pane.More, 0, 3);
 
         auto cardBox = Box(palette, card);
         cardBox.Padding(xaml::Thickness{ 12, 10, 8, 10 });
-        pane->Top.Children().Append(cardBox);
+        pane.Top.Children().Append(cardBox);
+    }
+
+    void MainWindow::BuildChordsTop()
+    {
+        auto const pane = m_chords;
+        auto const& palette = m_palette;
+        auto const small = ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>();
+        auto const smallToggle = ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallToggleStyle")).as<xaml::Style>();
+
+        BuildChordsCard(*pane);
+
 
         // ---- Entry, for a chord you already know, and Preview, for hearing ----
         pane->Groups = controls::Grid{};
@@ -1103,43 +1331,65 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const pane = m_chords;
-
-            // A closed window catches up when it's loaded again.
-            if (!pane || !pane->Root || m_closing || !pane->Root.IsLoaded())
+            for (auto const kind : { ChordsPaneKind::Chords, ChordsPaneKind::Key })
             {
-                return;
-            }
+                auto const& pane = ChordsPaneOf(kind);
 
-            pane->RebuildQueued = pane->RebuildQueued || rebuild;
-
-            if (pane->UpdateQueued)
-            {
-                return;
-            }
-
-            pane->UpdateQueued = true;
-            auto const queued = DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
-                [weak = get_weak(), generation = pane->Generation]()
+                // A closed window, or a tab behind the other, catches up when it's loaded again.
+                if (!pane || !pane->Root || m_closing || !pane->Root.IsLoaded())
                 {
-                    try
+                    continue;
+                }
+
+                pane->RebuildQueued = pane->RebuildQueued || rebuild;
+
+                if (pane->UpdateQueued)
+                {
+                    continue;
+                }
+
+                pane->UpdateQueued = true;
+                auto const queued = DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
+                    [weak = get_weak(), kind, generation = pane->Generation]()
                     {
-                        auto const window = weak.get();
-
-                        if (!window || window->m_closing || !window->m_chords || window->m_chords->Generation != generation)
+                        try
                         {
-                            return;
+                            auto const window = weak.get();
+
+                            if (!window || window->m_closing)
+                            {
+                                return;
+                            }
+
+                            auto const made = window->ChordsPaneOf(kind);
+
+                            if (!made || made->Generation != generation)
+                            {
+                                return;
+                            }
+
+                            made->UpdateQueued = false;
+                            auto const again = std::exchange(made->RebuildQueued, false);
+
+                            // Before the update, since it can put the other window in front instead.
+                            window->BringHarmonyPaneForward();
+
+                            if (kind == ChordsPaneKind::Key)
+                            {
+                                window->UpdateKeyPane(again);
+                            }
+                            else
+                            {
+                                window->UpdateChordsPane(again);
+                            }
                         }
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to update the Chords window.")
+                    });
 
-                        window->m_chords->UpdateQueued = false;
-                        window->UpdateChordsPane(std::exchange(window->m_chords->RebuildQueued, false));
-                    }
-                    MIDIAPP_CATCH_AND_LOG(L"Unable to update the Chords window.")
-                });
-
-            if (!queued)
-            {
-                pane->UpdateQueued = false;
+                if (!queued)
+                {
+                    pane->UpdateQueued = false;
+                }
             }
         }
         catch (...)
@@ -1151,6 +1401,12 @@ namespace winrt::midisequencer::implementation
     {
         auto const harmony = m_doc.Harmony ? &*m_doc.Harmony : nullptr;
         auto target = seq::ChordsTargetFor(harmony, SelectedChordIndices(), m_selectedKey);
+
+        // A key change alone is the Key window's. Here it's where a picked chord goes.
+        if (target.Shows == seq::ChordsShows::Key)
+        {
+            target = seq::ChordsTarget{ seq::ChordsShows::NoChord };
+        }
 
         // Follow playback: while the song plays, the chord at the playhead, without touching the
         // selection.
@@ -1164,6 +1420,24 @@ namespace winrt::midisequencer::implementation
         return target;
     }
 
+    seq::ChordsTarget MainWindow::KeyPaneTarget() const
+    {
+        auto const harmony = m_doc.Harmony ? &*m_doc.Harmony : nullptr;
+        auto const chords = ChordsPaneTarget();
+        auto const tick = harmony != nullptr && chords.Shows == seq::ChordsShows::Chord ? harmony->Chords[chords.Index].Tick : ChordsPanePlace();
+        return seq::KeyTargetFor(harmony, SelectedChordIndices(), m_selectedKey, tick);
+    }
+
+    int64_t MainWindow::ChordsPanePlace() const
+    {
+        if (m_doc.Harmony && m_selectedKey < m_doc.Harmony->Keys.size() && SelectedChordIndices().empty())
+        {
+            return m_doc.Harmony->Keys[m_selectedKey].Tick;
+        }
+
+        return m_position;
+    }
+
     std::optional<seq::KeyChange> MainWindow::ChordsPaneKey() const
     {
         if (!m_doc.Harmony)
@@ -1173,15 +1447,13 @@ namespace winrt::midisequencer::implementation
 
         auto const& harmony = *m_doc.Harmony;
         auto const target = ChordsPaneTarget();
-        int64_t tick{ m_position };
+        int64_t tick{ ChordsPanePlace() };
 
         switch (target.Shows)
         {
         case seq::ChordsShows::Chord:
             tick = harmony.Chords[target.Index].Tick;
             break;
-        case seq::ChordsShows::Key:
-            return harmony.Keys[target.Index];
         case seq::ChordsShows::NoChord:
             break;
         default:
@@ -1215,9 +1487,9 @@ namespace winrt::midisequencer::implementation
             return std::nullopt;
         }
 
-        // With no chord selected, the chord a pick would add: the key's tonic at the playhead.
+        // With no chord selected, the chord a pick would add: the key's tonic at the window's place.
         seq::ChordEvent chord{};
-        chord.Tick = m_position;
+        chord.Tick = ChordsPanePlace();
 
         if (auto const key = ChordsPaneKey())
         {
@@ -1255,19 +1527,14 @@ namespace winrt::midisequencer::implementation
             }
             else if (chord)
             {
-                // No chord selected: the card shows the playhead's bar, so only a new bar matters.
-                signature += std::format(L"|p{}:{}:{}", seq::ChordSpanOf(m_doc.Meter, m_position, 0).Bar, chord->Root, static_cast<int>(chord->Type));
+                // No chord selected: the card shows the bar of the window's place, so only a new bar
+                // matters.
+                signature += std::format(L"|p{}:{}:{}", seq::ChordSpanOf(m_doc.Meter, ChordsPanePlace(), 0).Bar, chord->Root, static_cast<int>(chord->Type));
             }
 
             if (key)
             {
                 signature += std::format(L"|k{}:{}:{}", key->Tick, key->Root, static_cast<int>(key->Scale));
-            }
-
-            if (target.Shows == seq::ChordsShows::Key && m_doc.Harmony)
-            {
-                auto const span = seq::KeySpanOf(*m_doc.Harmony, m_doc.Meter, target.Index);
-                signature += std::format(L"|s{}:{}:{}", span.Bar, span.UntilBar.value_or(0), span.Chords);
             }
 
             for (auto const& meter : m_doc.Meter)
@@ -1288,8 +1555,8 @@ namespace winrt::midisequencer::implementation
             pane->Signature = std::move(signature);
             pane->Target = target;
 
-            UpdateChordsOverlay(target);
-            UpdateChordsCard(target);
+            UpdateChordsOverlay(*pane, target);
+            UpdateChordsCard(*pane, target);
 
             auto const editsChord = target.Shows == seq::ChordsShows::Chord || target.Shows == seq::ChordsShows::NoChord;
             Show(pane->Groups, editsChord);
@@ -1308,7 +1575,7 @@ namespace winrt::midisequencer::implementation
 
             if (target.Shows != seq::ChordsShows::Several && target.Shows != seq::ChordsShows::NoRow)
             {
-                ShowChordsView();
+                ShowChordsView(ChordsPaneKind::Chords);
             }
 
             // Following the row to another chord says the new one once.
@@ -1327,58 +1594,122 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::UpdateChordsOverlay(seq::ChordsTarget const& target)
+    void MainWindow::UpdateKeyPane(bool rebuild) noexcept
     {
-        auto const pane = m_chords;
+        try
+        {
+            auto const pane = m_keyPane;
+
+            if (!pane || !pane->Root || m_closing || !pane->Root.IsLoaded())
+            {
+                return;
+            }
+
+            auto const target = KeyPaneTarget();
+            auto const& settings = seq::AppSettings::Current();
+
+            // Everything the window shows, so an update that changes none of it does nothing.
+            std::wstring signature = std::format(L"{}:{}:{}|{}", static_cast<int>(target.Shows), target.Index, target.Count,
+                m_doc.Harmony ? m_doc.Harmony->Keys.size() : 0);
+
+            if (target.Shows == seq::ChordsShows::Key && m_doc.Harmony)
+            {
+                auto const& key = m_doc.Harmony->Keys[target.Index];
+                auto const span = seq::KeySpanOf(*m_doc.Harmony, m_doc.Meter, target.Index);
+                signature += std::format(L"|k{}:{}:{}|s{}:{}:{}", key.Tick, key.Root, static_cast<int>(key.Scale), span.Bar, span.UntilBar.value_or(0), span.Chords);
+            }
+
+            for (auto const& meter : m_doc.Meter)
+            {
+                signature += std::format(L"|m{}:{}:{}", meter.Tick, meter.Numerator, meter.Denominator);
+            }
+
+            signature += std::format(L"|t{}{}:{}", settings.ChordTheoryTerms() ? 1 : 0, static_cast<uint32_t>(seq::CurrentNoteSpelling()), m_palette.Light ? 1 : 0);
+
+            if (!rebuild && signature == pane->Signature)
+            {
+                return;
+            }
+
+            auto const moved = !(target == pane->Target);
+            pane->Signature = std::move(signature);
+            pane->Target = target;
+
+            UpdateChordsOverlay(*pane, target);
+            UpdateChordsCard(*pane, target);
+
+            if (target.Shows != seq::ChordsShows::Several && target.Shows != seq::ChordsShows::NoRow)
+            {
+                ShowChordsView(ChordsPaneKind::Key);
+            }
+
+            // Following the row to another key change says the new one once.
+            if (moved && target.Shows == seq::ChordsShows::Key)
+            {
+                auto const said = std::wstring{ pane->Name.Text() } + L", " + std::wstring{ pane->Numeral.Text() };
+
+                if (said != pane->Announced)
+                {
+                    pane->Announced = said;
+                    Announce(pane->Root, winrt::hstring{ said });
+                }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the Key window.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::UpdateChordsOverlay(ChordsPane& pane, seq::ChordsTarget const& target)
+    {
         auto const covered = target.Shows == seq::ChordsShows::Several || target.Shows == seq::ChordsShows::NoRow;
 
-        pane->Body.IsEnabled(!covered);
-        Show(pane->Overlay, covered);
+        pane.Body.IsEnabled(!covered);
+        Show(pane.Overlay, covered);
 
         if (!covered)
         {
-            pane->Announced.clear();
+            pane.Announced.clear();
             return;
         }
 
         if (target.Shows == seq::ChordsShows::Several)
         {
             auto const withKey = m_doc.Harmony && m_selectedKey < m_doc.Harmony->Keys.size();
-            SetText(pane->OverlayTitle, res::GetString(L"ChordsSeveralTitle"));
-            SetText(pane->OverlayText, res::FormatString(withKey ? L"ChordsSeveralMixedFormat" : L"ChordsSeveralFormat", target.Count));
-            SetText(pane->OverlayMore, res::GetString(L"ChordsSeveralMore"));
-            Show(pane->OverlayMore, true);
-            Show(pane->OverlayAction, false);
+            SetText(pane.OverlayTitle, res::GetString(L"ChordsSeveralTitle"));
+            SetText(pane.OverlayText, res::FormatString(withKey ? L"ChordsSeveralMixedFormat" : L"ChordsSeveralFormat", target.Count));
+            SetText(pane.OverlayMore, res::GetString(L"ChordsSeveralMore"));
+            Show(pane.OverlayMore, true);
+            Show(pane.OverlayAction, false);
         }
         else
         {
-            SetText(pane->OverlayTitle, res::GetString(L"ChordsNoRowTitle"));
-            SetText(pane->OverlayText, res::GetString(L"ChordsNoRowText"));
-            Show(pane->OverlayMore, false);
-            Show(pane->OverlayAction, true);
+            SetText(pane.OverlayTitle, res::GetString(L"ChordsNoRowTitle"));
+            SetText(pane.OverlayText, res::GetString(pane.Kind == ChordsPaneKind::Key ? L"KeyNoRowText" : L"ChordsNoRowText"));
+            Show(pane.OverlayMore, false);
+            Show(pane.OverlayAction, true);
         }
 
         // Said once, not each time the selection grows.
-        auto const said = std::wstring{ pane->OverlayTitle.Text() };
+        auto const said = std::wstring{ pane.OverlayTitle.Text() };
 
-        if (said != pane->Announced)
+        if (said != pane.Announced)
         {
-            pane->Announced = said;
-            Announce(pane->Root, winrt::hstring{ said + L". " + std::wstring{ pane->OverlayText.Text() } });
+            pane.Announced = said;
+            Announce(pane.Root, winrt::hstring{ said + L". " + std::wstring{ pane.OverlayText.Text() } });
         }
     }
 
     _Use_decl_annotations_
-    void MainWindow::UpdateChordsCard(seq::ChordsTarget const& target)
+    void MainWindow::UpdateChordsCard(ChordsPane& pane, seq::ChordsTarget const& target)
     {
-        auto const pane = m_chords;
         auto const none = res::GetString(L"ChordsNone");
-        auto const keyCard = target.Shows == seq::ChordsShows::Key;
+        auto const keyCard = pane.Kind == ChordsPaneKind::Key;
         auto const key = ChordsPaneKey();
         auto const keyPointer = key ? &*key : nullptr;
         auto const chords = m_doc.Harmony ? m_doc.Harmony->Chords.size() : 0;
         auto const keys = m_doc.Harmony ? m_doc.Harmony->Keys.size() : 0;
         auto const highContrast = winrt::Windows::UI::ViewManagement::AccessibilitySettings{}.HighContrast();
+        auto const place = ChordsPanePlace();
 
         // Where you are, and whether there's anywhere to go.
         bool before{ false };
@@ -1387,65 +1718,77 @@ namespace winrt::midisequencer::implementation
         switch (target.Shows)
         {
         case seq::ChordsShows::Chord:
-            SetText(pane->Count, res::FormatString(L"ChordsCountFormat", target.Index + 1, chords));
+            SetText(pane.Count, res::FormatString(L"ChordsCountFormat", target.Index + 1, chords));
             before = target.Index > 0;
             after = target.Index + 1 < chords;
             break;
         case seq::ChordsShows::Key:
-            SetText(pane->Count, res::FormatString(L"ChordsCountFormat", target.Index + 1, keys));
+            SetText(pane.Count, res::FormatString(L"ChordsCountFormat", target.Index + 1, keys));
             before = target.Index > 0;
             after = target.Index + 1 < keys;
             break;
         case seq::ChordsShows::NoChord:
-            SetText(pane->Count, chords == 0 ? res::GetString(L"ChordsCountNone") : res::FormatCount(L"ChordsCountTotalOne", L"ChordsCountTotalFormat", static_cast<uint32_t>(chords)));
+            SetText(pane.Count, chords == 0 ? res::GetString(L"ChordsCountNone") : res::FormatCount(L"ChordsCountTotalOne", L"ChordsCountTotalFormat", static_cast<uint32_t>(chords)));
             if (m_doc.Harmony)
             {
                 for (auto const& chord : m_doc.Harmony->Chords)
                 {
-                    before = before || chord.Tick < m_position;
-                    after = after || chord.Tick > m_position;
+                    before = before || chord.Tick < place;
+                    after = after || chord.Tick > place;
                 }
             }
             break;
+        case seq::ChordsShows::NoKey:
+            SetText(pane.Count, res::GetString(L"KeyCountNone"));
+            break;
         default:
-            SetText(pane->Count, {});
+            SetText(pane.Count, {});
             break;
         }
 
-        pane->Previous.IsEnabled(before);
-        pane->Next.IsEnabled(after);
+        pane.Previous.IsEnabled(before);
+        pane.Next.IsEnabled(after);
         auto const what = keyCard ? L"Key" : L"";
-        automation::AutomationProperties::SetName(pane->Previous, res::GetString(std::wstring{ L"ChordsPrevious" } + what));
-        automation::AutomationProperties::SetName(pane->Next, res::GetString(std::wstring{ L"ChordsNext" } + what));
-        controls::ToolTipService::SetToolTip(pane->Previous, winrt::box_value(res::GetString(std::wstring{ L"ChordsPrevious" } + what)));
-        controls::ToolTipService::SetToolTip(pane->Next, winrt::box_value(res::GetString(std::wstring{ L"ChordsNext" } + what)));
+        automation::AutomationProperties::SetName(pane.Previous, res::GetString(std::wstring{ L"ChordsPrevious" } + what));
+        automation::AutomationProperties::SetName(pane.Next, res::GetString(std::wstring{ L"ChordsNext" } + what));
+        controls::ToolTipService::SetToolTip(pane.Previous, winrt::box_value(res::GetString(std::wstring{ L"ChordsPrevious" } + what)));
+        controls::ToolTipService::SetToolTip(pane.Next, winrt::box_value(res::GetString(std::wstring{ L"ChordsNext" } + what)));
 
         // The labels: Function, Position, Notes and Key for a chord; Position and Signature for a key.
-        SetText(pane->Labels[0], res::GetString(keyCard ? L"ChordsPositionLabel" : L"ChordsFunctionLabel"));
-        SetText(pane->Labels[1], res::GetString(L"ChordsPositionLabel"));
-        SetText(pane->Labels[2], res::GetString(keyCard ? L"ChordsSignatureLabel" : L"ChordsNotesLabel"));
-        SetText(pane->Labels[3], res::GetString(L"ChordsKeyLabel"));
-        Show(pane->Labels[1], !keyCard);
-        Show(pane->Labels[3], !keyCard);
-        Show(pane->FunctionBadge, !keyCard);
-        Show(pane->PositionText, !keyCard);
-        Show(pane->NotesText, !keyCard);
-        Show(pane->KeyLink, !keyCard);
-        Show(pane->KeyPositionText, keyCard);
-        Show(pane->SignatureText, keyCard);
+        SetText(pane.Labels[0], res::GetString(keyCard ? L"ChordsPositionLabel" : L"ChordsFunctionLabel"));
+        SetText(pane.Labels[1], res::GetString(L"ChordsPositionLabel"));
+        SetText(pane.Labels[2], res::GetString(keyCard ? L"ChordsSignatureLabel" : L"ChordsNotesLabel"));
+        SetText(pane.Labels[3], res::GetString(L"ChordsKeyLabel"));
+        Show(pane.Labels[1], !keyCard);
+        Show(pane.Labels[3], !keyCard);
+        Show(pane.FunctionBadge, !keyCard);
+        Show(pane.PositionText, !keyCard);
+        Show(pane.NotesText, !keyCard);
+        Show(pane.KeyLink, !keyCard);
+        Show(pane.KeyPositionText, keyCard);
+        Show(pane.SignatureText, keyCard);
 
-        if (keyCard && m_doc.Harmony)
+        if (keyCard)
         {
-            auto const& change = m_doc.Harmony->Keys[target.Index];
-            auto const span = seq::KeySpanOf(*m_doc.Harmony, m_doc.Meter, target.Index);
-            SetText(pane->Name, KeyDisplayName(change));
-            SetText(pane->Numeral, res::GetString(L"ChordsKeyChange"));
-            SetText(pane->KeyPositionText, res::FormatString(L"ChordsSpanFormat", res::FormatString(L"ChordsBarFormat", span.Bar),
-                span.UntilBar ? res::FormatString(L"ChordsKeyUntilFormat", *span.UntilBar) : res::GetString(L"ChordsKeyToEnd")));
+            if (target.Shows == seq::ChordsShows::Key && m_doc.Harmony)
+            {
+                auto const& change = m_doc.Harmony->Keys[target.Index];
+                auto const span = seq::KeySpanOf(*m_doc.Harmony, m_doc.Meter, target.Index);
+                SetText(pane.Name, KeyDisplayName(change));
+                SetText(pane.Numeral, res::GetString(L"ChordsKeyChange"));
+                SetText(pane.KeyPositionText, res::FormatString(L"ChordsSpanFormat", res::FormatString(L"ChordsBarFormat", span.Bar),
+                    span.UntilBar ? res::FormatString(L"ChordsKeyUntilFormat", *span.UntilBar) : res::GetString(L"ChordsKeyToEnd")));
 
-            SetText(pane->SignatureText, KeySignatureWords(seq::MusicKeyOf(change)));
+                SetText(pane.SignatureText, KeySignatureWords(seq::MusicKeyOf(change)));
+            }
+            else
+            {
+                SetText(pane.Name, res::GetString(L"KeyNoKey"));
+                SetText(pane.Numeral, {});
+                SetText(pane.KeyPositionText, none);
+                SetText(pane.SignatureText, none);
+            }
 
-            automation::AutomationProperties::SetName(pane->More, res::GetString(L"ChordsMore"));
             return;
         }
 
@@ -1453,11 +1796,11 @@ namespace winrt::midisequencer::implementation
 
         if (chord)
         {
-            SetText(pane->Name, winrt::hstring{ seq::ChordName(*chord, keyPointer) });
-            SetText(pane->Numeral, key ? winrt::hstring{ seq::RomanNumeral(*chord, *key) } : winrt::hstring{});
+            SetText(pane.Name, winrt::hstring{ seq::ChordName(*chord, keyPointer) });
+            SetText(pane.Numeral, key ? winrt::hstring{ seq::RomanNumeral(*chord, *key) } : winrt::hstring{});
 
             auto const span = seq::ChordSpanOf(m_doc.Meter, chord->Tick, chord->Length);
-            SetText(pane->PositionText, res::FormatString(L"ChordsSpanFormat", BarWords(span), LengthWords(span)));
+            SetText(pane.PositionText, res::FormatString(L"ChordsSpanFormat", BarWords(span), LengthWords(span)));
 
             // The notes low to high, as they're heard, each once.
             std::wstring notes{};
@@ -1474,53 +1817,53 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            SetText(pane->NotesText, winrt::hstring{ notes });
+            SetText(pane.NotesText, winrt::hstring{ notes });
         }
         else
         {
-            SetText(pane->Name, res::GetString(L"ChordsNoChord"));
-            SetText(pane->Numeral, {});
-            SetText(pane->PositionText, BarWords(seq::ChordSpanOf(m_doc.Meter, m_position, 0)));
-            SetText(pane->NotesText, none);
+            SetText(pane.Name, res::GetString(L"ChordsNoChord"));
+            SetText(pane.Numeral, {});
+            SetText(pane.PositionText, BarWords(seq::ChordSpanOf(m_doc.Meter, place, 0)));
+            SetText(pane.NotesText, none);
         }
 
         // What it does: shape, word and color, never color alone. High contrast drops the tint.
         if (chord && key)
         {
             auto const function = midiapp::FunctionOf(seq::ChordSymbolOf(*chord), seq::MusicKeyOf(*key)).Function;
-            SetText(pane->FunctionText, winrt::hstring{ std::wstring{ FunctionShapes[static_cast<size_t>(function)] } + L" " + std::wstring{ ChordFunctionText(function) } });
+            SetText(pane.FunctionText, winrt::hstring{ std::wstring{ FunctionShapes[static_cast<size_t>(function)] } + L" " + std::wstring{ ChordFunctionText(function) } });
 
             if (highContrast)
             {
-                pane->FunctionBadge.Background(nullptr);
-                pane->FunctionBadge.BorderBrush(media::SolidColorBrush{ m_palette.Text3 });
-                pane->FunctionText.Foreground(media::SolidColorBrush{ m_palette.Text });
+                pane.FunctionBadge.Background(nullptr);
+                pane.FunctionBadge.BorderBrush(media::SolidColorBrush{ m_palette.Text3 });
+                pane.FunctionText.Foreground(media::SolidColorBrush{ m_palette.Text });
             }
             else
             {
                 auto const color = FunctionColor(function, m_palette.Light);
-                pane->FunctionBadge.Background(media::SolidColorBrush{ seq::WithAlpha(color, 0.12) });
-                pane->FunctionBadge.BorderBrush(media::SolidColorBrush{ seq::WithAlpha(color, 0.55) });
-                pane->FunctionText.Foreground(media::SolidColorBrush{ color });
+                pane.FunctionBadge.Background(media::SolidColorBrush{ seq::WithAlpha(color, 0.12) });
+                pane.FunctionBadge.BorderBrush(media::SolidColorBrush{ seq::WithAlpha(color, 0.55) });
+                pane.FunctionText.Foreground(media::SolidColorBrush{ color });
             }
         }
         else
         {
-            SetText(pane->FunctionText, none);
-            pane->FunctionBadge.Background(nullptr);
-            pane->FunctionBadge.BorderBrush(media::SolidColorBrush{ seq::Rgba(0, 0, 0, 0) });
-            pane->FunctionBadge.Padding(xaml::Thickness{ 0, 0, 0, 0 });
-            pane->FunctionText.Foreground(media::SolidColorBrush{ m_palette.Text });
+            SetText(pane.FunctionText, none);
+            pane.FunctionBadge.Background(nullptr);
+            pane.FunctionBadge.BorderBrush(media::SolidColorBrush{ seq::Rgba(0, 0, 0, 0) });
+            pane.FunctionBadge.Padding(xaml::Thickness{ 0, 0, 0, 0 });
+            pane.FunctionText.Foreground(media::SolidColorBrush{ m_palette.Text });
         }
 
         if (chord && key)
         {
-            pane->FunctionBadge.Padding(xaml::Thickness{ 7, 0, 7, 0 });
+            pane.FunctionBadge.Padding(xaml::Thickness{ 7, 0, 7, 0 });
         }
 
-        SetText(pane->KeyLinkText, key ? winrt::hstring{ std::wstring{ KeyDisplayName(*key) } + L" \u25BE" } : none);
-        pane->KeyLink.IsEnabled(key.has_value());
-        automation::AutomationProperties::SetName(pane->KeyLink, key ? KeyDisplayName(*key) : none);
+        SetText(pane.KeyLinkText, key ? winrt::hstring{ std::wstring{ KeyDisplayName(*key) } + L" \u25BE" } : none);
+        pane.KeyLink.IsEnabled(key.has_value());
+        automation::AutomationProperties::SetName(pane.KeyLink, key ? KeyDisplayName(*key) : none);
     }
 
     void MainWindow::UpdateChordsPads()
@@ -1572,7 +1915,7 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::ChordEvent padChord{};
-            padChord.Tick = chord ? chord->Tick : m_position;
+            padChord.Tick = chord ? chord->Tick : ChordsPanePlace();
             padChord.Length = chord ? chord->Length : padChord.Length;
             padChord.Root = inKey[i].Root;
             padChord.Type = inKey[i].Type;
@@ -1620,11 +1963,12 @@ namespace winrt::midisequencer::implementation
     // after everything else in the view, so the window doesn't scroll until the wheel is as small
     // as it gets. Neither the rest of the view nor the wheel's neighbor depends on the wheel's
     // size, so this settles on the first pass.
-    void MainWindow::FitChordsWheel() noexcept
+    _Use_decl_annotations_
+    void MainWindow::FitChordsWheel(ChordsPaneKind kind) noexcept
     {
         try
         {
-            auto const pane = m_chords;
+            auto const pane = ChordsPaneOf(kind);
 
             if (!pane || !pane->WheelHost || !pane->Body || pane->Body.ActualHeight() <= 0)
             {
@@ -1661,9 +2005,10 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to size the wheel in the Chords window.")
     }
 
-    void MainWindow::ShowChordsView()
+    _Use_decl_annotations_
+    void MainWindow::ShowChordsView(ChordsPaneKind kind)
     {
-        auto const pane = m_chords;
+        auto const pane = ChordsPaneOf(kind);
         auto const target = pane->Target;
 
         // The control that had focus in the view, to give it back after the view is built again.
@@ -1690,17 +2035,17 @@ namespace winrt::midisequencer::implementation
         pane->KeyWheel.reset();
         pane->WheelHost = nullptr;
         pane->WheelSide = nullptr;
-        pane->Legend.Children().Clear();
 
         xaml::FrameworkElement view{ nullptr };
 
-        if (target.Shows == seq::ChordsShows::Key)
+        if (kind == ChordsPaneKind::Key)
         {
-            view = BuildChordsKeyView();
+            view = target.Shows == seq::ChordsShows::Key ? BuildChordsKeyView() : BuildNoKeyView();
         }
         else
         {
             // The star is the only mark Builder uses.
+            pane->Legend.Children().Clear();
             controls::TextBlock star{};
             star.Text(winrt::hstring{ std::wstring{ OutsideStar } + L" " + std::wstring{ res::GetString(L"ChordsOutsideKey") } });
             star.FontSize(11);
@@ -1714,18 +2059,19 @@ namespace winrt::midisequencer::implementation
         if (!focusedId.empty() && view)
         {
             auto const once = std::make_shared<bool>(false);
-            view.Loaded([weak = get_weak(), generation = pane->Generation, focusedId, focusState, once](auto&&, auto&&)
+            view.Loaded([weak = get_weak(), kind, generation = pane->Generation, focusedId, focusState, once](auto&&, auto&&)
             {
                 try
                 {
                     auto const window = weak.get();
+                    auto const made = window ? window->ChordsPaneOf(kind) : nullptr;
 
-                    if (std::exchange(*once, true) || !window || !window->m_chords || window->m_chords->Generation != generation)
+                    if (std::exchange(*once, true) || !made || made->Generation != generation)
                     {
                         return;
                     }
 
-                    for (auto const& [id, element] : window->m_chords->Focusable)
+                    for (auto const& [id, element] : made->Focusable)
                     {
                         if (id == focusedId)
                         {
@@ -1767,7 +2113,7 @@ namespace winrt::midisequencer::implementation
             {
                 if (!noChord)
                 {
-                    AddChordAt(m_position, use);
+                    AddChordAt(ChordsPanePlace(), use);
                 }
 
                 return;
@@ -1850,23 +2196,7 @@ namespace winrt::midisequencer::implementation
 
             auto const& harmony = *m_doc.Harmony;
             auto const target = ChordsPaneTarget();
-
-            if (target.Shows == seq::ChordsShows::Key)
-            {
-                auto const next = forward ? target.Index + 1 : (target.Index > 0 ? target.Index - 1 : SIZE_MAX);
-
-                if (next < harmony.Keys.size())
-                {
-                    ClearChordSelection();
-                    m_selectedKey = next;
-                    m_harmonyRowActive = true;
-                    ScrollToTick(harmony.Keys[next].Tick);
-                    InvalidateArrange();
-                }
-
-                return;
-            }
-
+            auto const place = ChordsPanePlace();
             size_t next{ SIZE_MAX };
 
             if (target.Shows == seq::ChordsShows::Chord)
@@ -1875,16 +2205,16 @@ namespace winrt::midisequencer::implementation
             }
             else if (target.Shows == seq::ChordsShows::NoChord)
             {
-                // From the playhead, the first chord after it or the last one before it.
+                // From the window's place, the first chord after it or the last one before it.
                 for (size_t i = 0; i < harmony.Chords.size(); ++i)
                 {
-                    if (forward && harmony.Chords[i].Tick > m_position)
+                    if (forward && harmony.Chords[i].Tick > place)
                     {
                         next = i;
                         break;
                     }
 
-                    if (!forward && harmony.Chords[i].Tick < m_position)
+                    if (!forward && harmony.Chords[i].Tick < place)
                     {
                         next = i;
                     }
@@ -1969,49 +2299,9 @@ namespace winrt::midisequencer::implementation
             if (target.Shows == seq::ChordsShows::Chord)
             {
                 UseChordFromPane({}, true);
-                return;
-            }
-
-            if (target.Shows == seq::ChordsShows::Key)
-            {
-                auto const tick = m_doc.Harmony->Keys[target.Index].Tick;
-                m_selectedKey = SIZE_MAX;
-
-                EditHarmony(res::GetString(L"UndoDeleteKey"), [tick](seq::HarmonyTrack& harmony)
-                {
-                    std::erase_if(harmony.Keys, [tick](seq::KeyChange const& key) { return key.Tick == tick; });
-                });
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to delete from the Chords window.")
-    }
-
-    void MainWindow::ShowKeyOfChordsPane() noexcept
-    {
-        try
-        {
-            auto const key = ChordsPaneKey();
-
-            if (!m_doc.Harmony || !key)
-            {
-                return;
-            }
-
-            auto const& keys = m_doc.Harmony->Keys;
-            auto const found = std::find(keys.begin(), keys.end(), *key);
-
-            if (found == keys.end())
-            {
-                return;
-            }
-
-            // The key change is selected on the row too, so the row and the window agree.
-            ClearChordSelection();
-            m_selectedKey = static_cast<size_t>(found - keys.begin());
-            m_harmonyRowActive = true;
-            InvalidateArrange();
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the key in the Chords window.")
     }
 
     // ---------------------------------------------------------------- the type box

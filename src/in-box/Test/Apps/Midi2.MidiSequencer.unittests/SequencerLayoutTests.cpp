@@ -68,7 +68,7 @@ void SequencerLayoutTests::FixedPanesUseTheirDefaultHosts()
 
 void SequencerLayoutTests::ToolsFloatFirstAndRetainTheirDockedPlacement()
 {
-    for (auto const& pane : { L"pane.script", L"pane.effects", L"pane.chords" })
+    for (auto const& pane : { L"pane.script", L"pane.effects", L"pane.chords", L"pane.key" })
     {
         auto layout = MakeDefaultSequencerLayout(false);
         VERIFY_IS_FALSE(layout.Contains(pane));
@@ -88,6 +88,24 @@ void SequencerLayoutTests::ToolsFloatFirstAndRetainTheirDockedPlacement()
         VERIFY_IS_TRUE(saved.Contains(pane));
         VERIFY_IS_TRUE(saved.Open(pane, PlaceFixedSequencerPane));
         VERIFY_IS_TRUE(saved.IsTidy());
+    }
+}
+
+void SequencerLayoutTests::ChordsAndKeyOpenAsTabsTogether()
+{
+    // Whichever opens second goes beside the other as a tab, after it.
+    for (auto const& [first, second] : { std::pair{ L"pane.chords", L"pane.key" }, std::pair{ L"pane.key", L"pane.chords" } })
+    {
+        auto layout = MakeDefaultSequencerLayout(false);
+        VERIFY_IS_TRUE(layout.Open(first, PlaceFixedSequencerPane));
+        VERIFY_IS_TRUE(layout.Open(second, PlaceFixedSequencerPane));
+        auto const one = layout.Find(first);
+        auto const two = layout.Find(second);
+        VERIFY_ARE_EQUAL(one->group, two->group);
+        VERIFY_ARE_NOT_EQUAL(layout.MainWindow()->id, one->window);
+        VERIFY_ARE_EQUAL(one->index + 1, two->index);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+        VERIFY_IS_TRUE(layout.IsTidy());
     }
 }
 

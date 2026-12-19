@@ -122,6 +122,31 @@ void ChordsWindowTests::TargetFollowsTheSelectionWithoutChangingIt()
     VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 1 }, SIZE_MAX).Shows == ChordsShows::NoRow);
 }
 
+void ChordsWindowTests::KeyTargetIsTheKeyAtTheChord()
+{
+    HarmonyTrack harmony{};
+    harmony.Keys = { Key(0, ScaleKind::Major, Bar * 2), Key(7, ScaleKind::Major, Bar * 8) };
+    harmony.Chords = { Chord(0, ChordType::Major), Chord(9, ChordType::Minor, Bar * 9) };
+
+    // A key change selected is the one shown.
+    VERIFY_IS_TRUE((KeyTargetFor(&harmony, {}, 1, 0) == ChordsTarget{ ChordsShows::Key, 1, 0 }));
+
+    // With a chord or nothing selected, the key change in effect at the tick. Before the first
+    // one, that's the first, since it holds from the start.
+    VERIFY_IS_TRUE((KeyTargetFor(&harmony, { 1 }, SIZE_MAX, Bar * 9) == ChordsTarget{ ChordsShows::Key, 1, 0 }));
+    VERIFY_IS_TRUE((KeyTargetFor(&harmony, {}, SIZE_MAX, Bar * 8 - 1) == ChordsTarget{ ChordsShows::Key, 0, 0 }));
+    VERIFY_IS_TRUE((KeyTargetFor(&harmony, { 0 }, SIZE_MAX, 0) == ChordsTarget{ ChordsShows::Key, 0, 0 }));
+
+    // Several, or no row, as the Chords window.
+    VERIFY_IS_TRUE((KeyTargetFor(&harmony, { 0, 1 }, SIZE_MAX, 0) == ChordsTarget{ ChordsShows::Several, SIZE_MAX, 2 }));
+    VERIFY_IS_TRUE((KeyTargetFor(&harmony, { 0 }, 0, 0) == ChordsTarget{ ChordsShows::Several, SIZE_MAX, 2 }));
+    VERIFY_IS_TRUE(KeyTargetFor(nullptr, {}, SIZE_MAX, 0).Shows == ChordsShows::NoRow);
+
+    // No key change on the row.
+    harmony.Keys.clear();
+    VERIFY_IS_TRUE((KeyTargetFor(&harmony, { 0 }, SIZE_MAX, 0) == ChordsTarget{ ChordsShows::NoKey, SIZE_MAX, 0 }));
+}
+
 void ChordsWindowTests::SpanCountsBarsAndBeatsInTheMeterWhereItStarts()
 {
     std::vector<MeterChange> const fourFour{ MeterChange{} };

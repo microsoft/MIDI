@@ -130,8 +130,10 @@ namespace winrt::midisequencer::implementation
     struct EventListState;
     struct StagePanePresentation;
 
-    // The Chords window's controls and what it shows (MainWindowChordsParts.h).
+    // The Chords window's controls and what it shows (MainWindowChordsParts.h). The Key window is
+    // another one, with only the card and the key view.
     struct ChordsPane;
+    enum class ChordsPaneKind : uint8_t { Chords, Key };
     struct ShellClipEditorSlot;
     struct ShellLayoutApplyReceipt;
 
@@ -371,6 +373,14 @@ namespace winrt::midisequencer::implementation
         bool IsShellCommandTargetCurrent(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root) const noexcept;
         bool ShellPanesReady() const noexcept;
         seq::CommandResult OpenShellPane(_In_ std::wstring const& id) noexcept;
+
+        // Opens two closed panes in one step (one undo), each where it would open on its own, with
+        // active in front and focused.
+        seq::CommandResult OpenShellPanesTogether(_In_ std::wstring const& first, _In_ std::wstring const& second, _In_ std::wstring const& active) noexcept;
+
+        // Puts pane in front of its tab group, without focusing it, when partner is a tab in the same
+        // group. Nothing otherwise.
+        void BringShellTabForward(_In_ std::wstring const& pane, _In_ std::wstring const& partner) noexcept;
         seq::CommandResult HideShellPane(_In_ std::wstring const& id) noexcept;
         bool IsShellPaneOpen(_In_ std::wstring const& id) const noexcept;
         void QueueRequiredShellPanes() noexcept;
@@ -1204,29 +1214,48 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult DeleteSelectedHarmony(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         std::vector<winrt::hstring> const& KeyScaleNames();
 
-        // ---- the Chords window (MainWindowChords*.cpp, chord-editor-proposal.md) ----
-        // A floating pane that edits the chord or key change selected on the Key and chords row.
-        // MainWindowChords.cpp: the window, its top and the chords in the key. Builder is in
-        // MainWindowChordsBuilder.cpp, the key view in MainWindowChordsKey.cpp, and hearing chords
-        // in MainWindowChordsHearing.cpp.
+        // ---- the Chords and Key windows (MainWindowChords*.cpp, chord-editor-proposal.md) ----
+        // Two floating panes that open together as tabs: Chords edits the chord selected on the Key
+        // and chords row, and Key the key change. MainWindowChords.cpp: both windows' frames, and
+        // Chords' top and the chords in the key. Builder is in MainWindowChordsBuilder.cpp, the Key
+        // window in MainWindowChordsKey.cpp, and hearing chords in MainWindowChordsHearing.cpp.
         xaml::UIElement CreateChordsPane();
+        xaml::UIElement CreateKeyPane();
         seq::CommandResult OpenChordsPane() noexcept;
+        seq::CommandResult OpenKeyPane() noexcept;
+
+        // Opens one of the two, focused. With neither open, both open together, this one in front.
+        seq::CommandResult OpenHarmonyPane(_In_ ChordsPaneKind kind) noexcept;
+        std::shared_ptr<ChordsPane> const& ChordsPaneOf(_In_ ChordsPaneKind kind) const noexcept;
         void BuildChordsContent();
+        void BuildKeyContent();
         void RestyleChordsPane() noexcept;
 
-        // A handler for one of the Chords window's controls: runs action only while the window it
-        // was made for is still the one shown, and logs anything it throws.
-        std::function<void()> ChordsHandler(_In_ std::function<void(MainWindow&)> action);
+        // A handler for one of the window's controls: runs action only while the window it was made
+        // for is still the one shown, and logs anything it throws.
+        std::function<void()> ChordsHandler(_In_ std::function<void(MainWindow&)> action, _In_ ChordsPaneKind kind = ChordsPaneKind::Chords);
 
-        // Updates the window after the row, the selection, a setting or the theme changes. Queued at
-        // low priority and coalesced, so the many calls while dragging cost one update. rebuild
+        // Updates both windows after the row, the selection, a setting or the theme changes. Queued
+        // at low priority and coalesced, so the many calls while dragging cost one update. rebuild
         // draws the views again even when what they show hasn't changed.
         void QueueChordsPaneUpdate(_In_ bool rebuild = false) noexcept;
         void UpdateChordsPane(_In_ bool rebuild) noexcept;
+        void UpdateKeyPane(_In_ bool rebuild) noexcept;
 
-        // What the window shows: the row's selection, or the chord at the playhead while the song
-        // plays with Follow playback on.
+        // When the row's selection moves to another chord or key change, the window that edits it
+        // comes to the front, if the two are tabs in the same place.
+        void BringHarmonyPaneForward() noexcept;
+
+        // What the Chords window shows: the row's selection, or the chord at the playhead while the
+        // song plays with Follow playback on. A key change alone shows no chord, at the key change.
         seq::ChordsTarget ChordsPaneTarget() const;
+
+        // What the Key window shows: the key change selected, or the one at the Chords window's chord.
+        seq::ChordsTarget KeyPaneTarget() const;
+
+        // Where the Chords window adds a chord when none is selected: at the key change when only
+        // that's selected, or at the playhead.
+        int64_t ChordsPanePlace() const;
 
         // The key at the window's chord or place, if any.
         std::optional<seq::KeyChange> ChordsPaneKey() const;
@@ -1239,22 +1268,26 @@ namespace winrt::midisequencer::implementation
         void UseChordFromPane(_In_ seq::ChordEvent const& chord, _In_ bool noChord = false) noexcept;
         void UseKeyFromPane(_In_ uint8_t root, _In_ seq::ScaleKind scale) noexcept;
         void StepChordsPane(_In_ bool forward) noexcept;
+        void StepKeyPane(_In_ bool forward) noexcept;
         void SplitChordFromPane() noexcept;
         void DeleteFromChordsPane() noexcept;
-        void ShowKeyOfChordsPane() noexcept;
+        void DeleteKeyFromPane() noexcept;
         void UseChordsPad(_In_ size_t pad) noexcept;
         void ReadChordsTypeBox() noexcept;
         void UseChordsTypeBox() noexcept;
         void BuildChordsTop();
+        void BuildChordsCard(_In_ ChordsPane& pane);
+        void BuildChordsOverlay(_In_ ChordsPane& pane);
         void BuildChordsPads();
-        void UpdateChordsCard(_In_ seq::ChordsTarget const& target);
+        void UpdateChordsCard(_In_ ChordsPane& pane, _In_ seq::ChordsTarget const& target);
         void UpdateChordsPads();
-        void UpdateChordsOverlay(_In_ seq::ChordsTarget const& target);
-        void ShowChordsView();
-        void FitChordsWheel() noexcept;
+        void UpdateChordsOverlay(_In_ ChordsPane& pane, _In_ seq::ChordsTarget const& target);
+        void ShowChordsView(_In_ ChordsPaneKind kind);
+        void FitChordsWheel(_In_ ChordsPaneKind kind) noexcept;
         static winrt::hstring KeySignatureWords(_In_ midiapp::MusicKey const& key);
         xaml::FrameworkElement BuildChordsBuilder();
         xaml::FrameworkElement BuildChordsKeyView();
+        xaml::FrameworkElement BuildNoKeyView();
         void FindKeysForChordsPane() noexcept;
         media::Brush ChordsBrush(_In_ wchar_t const* key) const;
         winrt::hstring ChordFunctionText(_In_ midiapp::ChordFunction function) const;
@@ -2601,8 +2634,13 @@ namespace winrt::midisequencer::implementation
         size_t m_lastProgressionRate{ 1 };      // one chord per bar
 
         // The Chords window, while it's been made. Kept across docking and floating, so its
-        // choices last for the session.
+        // choices last for the session. The Key window the same way.
         std::shared_ptr<ChordsPane> m_chords{};
+        std::shared_ptr<ChordsPane> m_keyPane{};
+
+        // The one chord or key change last selected on the row, and where it starts, so the window
+        // that edits it comes to the front only when that changes (BringHarmonyPaneForward).
+        std::pair<seq::ChordsShows, int64_t> m_harmonyFront{ seq::ChordsShows::NoRow, -1 };
         uint64_t m_lyricLinesVersion{ UINT64_MAX };
 
         seq::Palette m_palette{};

@@ -19,6 +19,7 @@ public:
     TEST_METHOD(DefaultLayoutKeepsToolbarArrangementAndBottomEditors);
     TEST_METHOD(FixedPanesUseTheirDefaultHosts);
     TEST_METHOD(ToolsFloatFirstAndRetainTheirDockedPlacement);
+    TEST_METHOD(ChordsAndKeyOpenAsTabsTogether);
     TEST_METHOD(EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout);
     TEST_METHOD(FloatingAndCollapsedGroupsKeepTheirPlacement);
     TEST_METHOD(ReferencesDoNotRetainDocumentIds);

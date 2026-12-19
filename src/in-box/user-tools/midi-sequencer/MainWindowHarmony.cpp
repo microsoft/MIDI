@@ -558,7 +558,7 @@ namespace winrt::midisequencer::implementation
 
             if (hit.KeyBand)
             {
-                // On a key: change it in the Chords window. Before the first key, or with none: add
+                // On a key: change it in the Key window. Before the first key, or with none: add
                 // one, and change that.
                 if (hit.Index != SIZE_MAX)
                 {
@@ -571,7 +571,7 @@ namespace winrt::midisequencer::implementation
                     AddKeyAt(tick);
                 }
 
-                OpenChordsPane();
+                OpenKeyPane();
                 return;
             }
 
@@ -784,7 +784,7 @@ namespace winrt::midisequencer::implementation
                     s->ClearChordSelection();
                     s->m_selectedKey = index;
                     s->InvalidateArrange();
-                    s->OpenChordsPane();
+                    s->OpenKeyPane();
                 }
             });
             add(res::GetString(L"MenuDeleteKey"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });

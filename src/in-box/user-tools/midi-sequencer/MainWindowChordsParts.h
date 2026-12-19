@@ -47,6 +47,7 @@ namespace winrt::midisequencer::implementation
     inline constexpr wchar_t ChordsFollowSetting[] = L"ChordsFollowPlayback";
 
     inline constexpr wchar_t ChordsPaneId[] = L"pane.chords";
+    inline constexpr wchar_t KeyPaneId[] = L"pane.key";
 
     // The wheel never gets smaller than this, however small the window is.
     inline constexpr double ChordsWheelSmallest = 250.0;
@@ -62,8 +63,12 @@ namespace winrt::midisequencer::implementation
         std::optional<seq::ChordEvent> Chord{};
     };
 
+    // The Chords window, or the Key window: the Key window uses the card, the view, the wheel and
+    // the overlay, and leaves the rest empty.
     struct ChordsPane
     {
+        ChordsPaneKind Kind{ ChordsPaneKind::Chords };
+
         // Each time the window is made again (docked, floated, opened after closing). Handlers
         // from an older one do nothing.
         uint64_t Generation{ 0 };
@@ -74,7 +79,7 @@ namespace winrt::midisequencer::implementation
         controls::ScrollViewer Body{ nullptr };
         controls::StackPanel Top{ nullptr };
 
-        // ---- the chord card, and the key card for a key change ----
+        // ---- the card: a chord in the Chords window, a key change in the Key window ----
         controls::Button Previous{ nullptr };
         controls::Button Next{ nullptr };
         controls::TextBlock Count{ nullptr };

@@ -185,12 +185,12 @@ namespace winrt::midisequencer::implementation
                 };
             }
             pane.floatAtDockedSize = id == L"pane.arrangement";
-            // The Chords window first floats at the size its comp was drawn at, so its boxes and
-            // pads fit without scrolling (chord-editor-proposal.md, section 1).
-            if (id == L"pane.chords")
+            // The Chords and Key windows first float big enough for the key view's wheel, nearby-key
+            // pads, scales and Find key without scrolling, with a wheel large enough to read easily.
+            if (id == L"pane.chords" || id == L"pane.key")
             {
-                pane.floatWidth = 780;
-                pane.floatHeight = 720;
+                pane.floatWidth = 830;
+                pane.floatHeight = 850;
             }
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());
@@ -204,6 +204,7 @@ namespace winrt::midisequencer::implementation
         add(L"pane.script", std::wstring{ res::GetString(L"ScriptPaneTitle") }, true, false);
         add(L"pane.effects", std::wstring{ res::GetString(L"EffectsPaneTitle") }, true, false);
         add(L"pane.chords", std::wstring{ res::GetString(L"ChordsPaneTitle") }, true, false);
+        add(L"pane.key", std::wstring{ res::GetString(L"KeyPaneTitle") }, true, false);
     }
 
     _Use_decl_annotations_
@@ -222,6 +223,7 @@ namespace winrt::midisequencer::implementation
         if (id == L"pane.script") { return CreateScriptPane(); }
         if (id == L"pane.effects") { return CreateEffectsPane(); }
         if (id == L"pane.chords") { return CreateChordsPane(); }
+        if (id == L"pane.key") { return CreateKeyPane(); }
         THROW_HR_IF(E_INVALIDARG, id != L"bar.toolbar" && id != L"pane.arrangement");
         auto const panel = id == L"bar.toolbar" ? TransportBar() : ArrangeGrid();
         uint32_t index{};

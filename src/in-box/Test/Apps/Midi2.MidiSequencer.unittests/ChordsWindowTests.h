@@ -20,6 +20,7 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(TargetFollowsTheSelectionWithoutChangingIt);
+    TEST_METHOD(KeyTargetIsTheKeyAtTheChord);
     TEST_METHOD(SpanCountsBarsAndBeatsInTheMeterWhereItStarts);
     TEST_METHOD(KeySpanCountsTheChordsUntilTheNextKey);
     TEST_METHOD(FamilyTypesPutTheKeysOwnFirst);

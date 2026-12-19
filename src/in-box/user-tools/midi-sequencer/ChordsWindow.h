@@ -35,6 +35,7 @@ namespace midisequencer
         Chord,
         Key,            // a key change
         Several,        // more than one thing on the row: the window covers itself and edits nothing
+        NoKey,          // the Key window, with no key change on the row: picking a key adds one
     };
 
     struct ChordsTarget
@@ -57,6 +58,15 @@ namespace midisequencer
         _In_opt_ HarmonyTrack const* harmony,
         _In_ std::vector<size_t> const& selectedChords,
         _In_ size_t selectedKey) noexcept;
+
+    // What the Key window shows: the key change selected on the row, or, with one chord or nothing
+    // selected, the key change in effect at tick (the Chords window's chord, or the playhead).
+    // NoKey when the row has no key changes. NoRow and Several as ChordsTargetFor.
+    ChordsTarget KeyTargetFor(
+        _In_opt_ HarmonyTrack const* harmony,
+        _In_ std::vector<size_t> const& selectedChords,
+        _In_ size_t selectedKey,
+        _In_ int64_t tick) noexcept;
 
     // ---- where things are ----
 

@@ -5,9 +5,10 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The Chords window for a key change (chord-editor-proposal.md, section 6): the wheel in Keys
-// mode, the keys a song usually moves to, the scale, Transpose chords, and Find key. It replaces
-// the key pop-up the row used to open.
+// The Key window (chord-editor-proposal.md, section 6): the wheel in Keys mode, the keys a song
+// usually moves to, the scale, Transpose chords, and Find key, for the key change selected on the
+// row or the one at the Chords window's chord. It replaces the key pop-up the row used to open. Its
+// frame is made in MainWindowChords.cpp, with the Chords window's.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -38,7 +39,7 @@ namespace winrt::midisequencer::implementation
 
     xaml::FrameworkElement MainWindow::BuildChordsKeyView()
     {
-        auto const pane = m_chords;
+        auto const pane = m_keyPane;
         auto const& palette = m_palette;
         auto const target = pane->Target;
 
@@ -65,7 +66,7 @@ namespace winrt::midisequencer::implementation
 
         auto const useKey = [this](uint8_t root, seq::ScaleKind scale)
         {
-            return ChordsHandler([root, scale](MainWindow& window) { window.UseKeyFromPane(root, scale); });
+            return ChordsHandler([root, scale](MainWindow& window) { window.UseKeyFromPane(root, scale); }, ChordsPaneKind::Key);
         };
 
         controls::StackPanel view{};
@@ -98,7 +99,7 @@ namespace winrt::midisequencer::implementation
                 {
                     auto const window = weak.get();
 
-                    if (window && window->m_chords && window->m_chords->Generation == generation)
+                    if (window && window->m_keyPane && window->m_keyPane->Generation == generation)
                     {
                         window->UseKeyFromPane(chosen.Root, chosen.Scale);
                     }
@@ -119,7 +120,7 @@ namespace winrt::midisequencer::implementation
             wheelHost.Height(wheelSize);
             wheelHost.VerticalAlignment(xaml::VerticalAlignment::Top);
             wheelHost.Child(pane->KeyWheel->Root());
-            wheelHost.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(); })](auto&&, auto&&) { handler(); });
+            wheelHost.SizeChanged([handler = ChordsHandler([](MainWindow& window) { window.FitChordsWheel(ChordsPaneKind::Key); }, ChordsPaneKind::Key)](auto&&, auto&&) { handler(); });
             pane->WheelHost = wheelHost;
             Place(row, wheelHost, 0, 0);
 
@@ -316,9 +317,9 @@ namespace winrt::midisequencer::implementation
                 {
                     auto const window = weak.get();
 
-                    if (window && window->m_chords && window->m_chords->Generation == generation)
+                    if (window && window->m_keyPane && window->m_keyPane->Generation == generation)
                     {
-                        window->m_chords->TransposeChords = sender.as<controls::ToggleSwitch>().IsOn();
+                        window->m_keyPane->TransposeChords = sender.as<controls::ToggleSwitch>().IsOn();
                     }
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to change Transpose chords.")
@@ -348,7 +349,7 @@ namespace winrt::midisequencer::implementation
             automation::AutomationProperties::SetName(find, res::GetString(L"ChordsFindKeyButton"));
             automation::AutomationProperties::SetHelpText(find, res::GetString(L"ChordsFindKeyHelp"));
             remember(L"ChordsFindKey", find);
-            find.Click([handler = ChordsHandler([](MainWindow& window) { window.FindKeysForChordsPane(); })](auto&&, auto&&) { handler(); });
+            find.Click([handler = ChordsHandler([](MainWindow& window) { window.FindKeysForChordsPane(); }, ChordsPaneKind::Key)](auto&&, auto&&) { handler(); });
             Place(head, find, 0, 1);
             box.Children().Append(head);
             box.Children().Append(Hint(palette, res::GetString(L"ChordsFindKeyHelp")));
@@ -374,7 +375,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const pane = m_chords;
+            auto const pane = m_keyPane;
 
             if (!pane || !pane->FoundKeys || !m_doc.Harmony)
             {
@@ -416,7 +417,7 @@ namespace winrt::midisequencer::implementation
                 automation::AutomationProperties::SetName(button, text);
                 automation::AutomationProperties::SetAutomationId(button, winrt::hstring{ std::format(L"ChordsFoundKey{}", i) });
                 pane->Focusable.emplace_back(std::format(L"ChordsFoundKey{}", i), winrt::make_weak(button.as<controls::Control>()));
-                button.Click([handler = ChordsHandler([root = key.Root, scale = key.Scale](MainWindow& window) { window.UseKeyFromPane(root, scale); })](auto&&, auto&&) { handler(); });
+                button.Click([handler = ChordsHandler([root = key.Root, scale = key.Scale](MainWindow& window) { window.UseKeyFromPane(root, scale); }, ChordsPaneKind::Key)](auto&&, auto&&) { handler(); });
                 pane->FoundKeys.Children().Append(button);
             }
 
@@ -436,8 +437,8 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const pane = m_chords;
-            auto const target = ChordsPaneTarget();
+            auto const pane = m_keyPane;
+            auto const target = KeyPaneTarget();
 
             if (!pane || !m_doc.Harmony || target.Shows != seq::ChordsShows::Key || target.Index >= m_doc.Harmony->Keys.size())
             {
@@ -486,5 +487,83 @@ namespace winrt::midisequencer::implementation
             Announce(pane->Root, KeyDisplayName(seq::KeyChange{ .Tick = tick, .Root = newRoot, .Scale = scale }));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the key from the Chords window.")
+    }
+
+    // With no key change on the row: what a key is for, and a button that adds one at the start.
+    xaml::FrameworkElement MainWindow::BuildNoKeyView()
+    {
+        controls::StackPanel box{};
+        box.Spacing(8);
+        box.Children().Append(SectionHead(m_palette, res::GetString(L"KeyNoKeyCaption")));
+        box.Children().Append(Hint(m_palette, res::GetString(L"KeyNoKeyHelp")));
+
+        controls::Button add{};
+        add.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
+        add.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+        add.Content(GlyphAndText(L"\uE710", res::GetString(L"MenuAddKey")));
+        automation::AutomationProperties::SetName(add, res::GetString(L"MenuAddKey"));
+        automation::AutomationProperties::SetAutomationId(add, L"KeyAddKey");
+        m_keyPane->Focusable.emplace_back(L"KeyAddKey", winrt::make_weak(add.as<controls::Control>()));
+        add.Click([handler = ChordsHandler([](MainWindow& window) { window.AddKeyAt(0); }, ChordsPaneKind::Key)](auto&&, auto&&) { handler(); });
+        box.Children().Append(add);
+
+        return Box(m_palette, box);
+    }
+
+    // The key change before or after the one shown, selected on the row so the row and the window
+    // agree. With no key change shown, nothing.
+    _Use_decl_annotations_
+    void MainWindow::StepKeyPane(bool forward) noexcept
+    {
+        try
+        {
+            auto const target = KeyPaneTarget();
+
+            if (!m_doc.Harmony || target.Shows != seq::ChordsShows::Key)
+            {
+                return;
+            }
+
+            auto const& keys = m_doc.Harmony->Keys;
+            auto const next = forward ? target.Index + 1 : (target.Index > 0 ? target.Index - 1 : SIZE_MAX);
+
+            if (next >= keys.size())
+            {
+                return;
+            }
+
+            ClearChordSelection();
+            m_selectedKey = next;
+            m_harmonyRowActive = true;
+            ScrollToTick(keys[next].Tick);
+            InvalidateArrange();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to another key change from the Key window.")
+    }
+
+    void MainWindow::DeleteKeyFromPane() noexcept
+    {
+        try
+        {
+            auto const target = KeyPaneTarget();
+
+            if (!m_doc.Harmony || target.Shows != seq::ChordsShows::Key)
+            {
+                return;
+            }
+
+            auto const tick = m_doc.Harmony->Keys[target.Index].Tick;
+
+            if (m_selectedKey == target.Index)
+            {
+                m_selectedKey = SIZE_MAX;
+            }
+
+            EditHarmony(res::GetString(L"UndoDeleteKey"), [tick](seq::HarmonyTrack& harmony)
+            {
+                std::erase_if(harmony.Keys, [tick](seq::KeyChange const& key) { return key.Tick == tick; });
+            });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the key change from the Key window.")
     }
 }

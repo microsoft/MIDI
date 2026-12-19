@@ -132,6 +132,25 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    ChordsTarget KeyTargetFor(HarmonyTrack const* harmony, std::vector<size_t> const& selectedChords, size_t selectedKey, int64_t tick) noexcept
+    {
+        auto target = ChordsTargetFor(harmony, selectedChords, selectedKey);
+
+        if (target.Shows != ChordsShows::Chord && target.Shows != ChordsShows::NoChord)
+        {
+            return target;
+        }
+
+        // KeyAt gives the first key change before it starts, since it holds from the start.
+        if (auto const key = KeyAt(*harmony, tick); key != nullptr)
+        {
+            return ChordsTarget{ ChordsShows::Key, static_cast<size_t>(key - harmony->Keys.data()), 0 };
+        }
+
+        return ChordsTarget{ ChordsShows::NoKey };
+    }
+
+    _Use_decl_annotations_
     ChordSpan ChordSpanOf(std::vector<MeterChange> const& meter, int64_t tick, int64_t length) noexcept
     {
         ChordSpan span{};

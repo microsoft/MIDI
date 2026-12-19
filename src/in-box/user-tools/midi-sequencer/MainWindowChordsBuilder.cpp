@@ -374,7 +374,7 @@ namespace winrt::midisequencer::implementation
                 {
                     // Looking at another family changes nothing until a type is picked.
                     window.m_chords->Family = i;
-                    window.ShowChordsView();
+                    window.ShowChordsView(ChordsPaneKind::Chords);
                 }));
             }
 
@@ -576,7 +576,7 @@ namespace winrt::midisequencer::implementation
                 {
                     window.m_chords->Picture = static_cast<ChordsPicture>(i);
                     seq::AppSettings::Current().WriteNamedValue(ChordsPictureSetting, static_cast<uint32_t>(i));
-                    window.ShowChordsView();
+                    window.ShowChordsView(ChordsPaneKind::Chords);
                 }));
             }
 

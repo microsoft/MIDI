@@ -443,14 +443,17 @@ namespace winrt::midisequencer::implementation
                 return false;
             }
 
-            // Enter opens the Chords window on the one chord or key change selected.
+            // Enter opens the Chords window on the one chord selected, or the Key window on the one
+            // key change.
             if (key == VirtualKey::Enter)
             {
                 auto const chords = SelectedChordIndices().size();
 
                 if (chords == 1 || (chords == 0 && m_selectedKey < m_doc.Harmony->Keys.size()))
                 {
-                    OpenChordsPane();
+                    if (chords == 1) { OpenChordsPane(); }
+                    else { OpenKeyPane(); }
+
                     return true;
                 }
 

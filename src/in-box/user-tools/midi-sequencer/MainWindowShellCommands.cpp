@@ -140,7 +140,7 @@ namespace winrt::midisequencer::implementation
                 complete(OpenShellPane(L"pane.eventList"));
                 return;
             case seq::ShellCommandHandler::Chords:
-                complete(OpenChordsPane());
+                complete(request.Operation == seq::ApplicationCommand::ShowKey ? OpenKeyPane() : OpenChordsPane());
                 return;
             case seq::ShellCommandHandler::StageView:
                 complete(RunStageF11(request.Context.FocusedPane == L"pane.stage"));

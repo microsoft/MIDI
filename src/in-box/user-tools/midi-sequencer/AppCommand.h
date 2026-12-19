@@ -348,6 +348,9 @@ namespace midisequencer
 
         // Opens the Chords window (MainWindowChords.cpp).
         ShowChords,
+
+        // Opens the Key window (MainWindowChordsKey.cpp), a tab beside the Chords window.
+        ShowKey,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;

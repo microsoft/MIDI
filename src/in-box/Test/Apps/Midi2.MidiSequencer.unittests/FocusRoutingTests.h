@@ -29,4 +29,5 @@ public:
     TEST_METHOD(ABoxInTheStageViewStillTypes);
     TEST_METHOD(AnAssignedShortcutComesBeforeTheDefaults);
     TEST_METHOD(TheChordsWindowKeepsItsKeys);
+    TEST_METHOD(TheKeyWindowKeepsItsKeys);
 };
