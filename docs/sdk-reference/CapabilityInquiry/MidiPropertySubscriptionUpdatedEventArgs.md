@@ -8,6 +8,8 @@ description: A device telling a subscriber that a resource it asked about has ch
 
 [`MidiCapabilityInquirySession`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiCapabilityInquirySession/) passes these arguments to `PropertySubscriptionUpdated`. The session handles the reply to a device's update, so you don't need to answer.
 
+If the SDK runs out of memory while creating the `Update` object, it tries to reply with status 500 instead of raising the event with incomplete data.
+
 `Command` says what the device did:
 
 - `full` carries the whole resource. Most devices send this.

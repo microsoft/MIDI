@@ -24,28 +24,51 @@ A subscription belongs to the session that created it. Closing the session marks
 | `Resource` | What was subscribed to |
 | `ResourceId` | Which copy of the resource, or empty for a resource the device publishes only once |
 | `SubscribeId` | The identifier the device gave the subscription. Every update the device sends includes it, and that's how an update is matched to its subscription |
-| `IsActive` | True when the device accepted the request, supplied a subscription id, and the subscription is still active. False if the request failed or the subscription ended. Ask for a new subscription to start again |
+| `IsActive` | True while the session is tracking a subscription the device accepted. False if the request failed, the SDK couldn't save the subscription, or the subscription ended |
 
 ## Examples
 
 ### Subscribe to a device's channel list
 
+Run this example on a background thread. In C++/WinRT, `.get()` blocks until the request finishes. Check for null before you wait and again before you use the result.
+
+This example uses a session with just one subscription. Keep two members in your class: a `MidiPropertySubscription` named `m_subscription` and a `MidiCapabilityInquirySession::PropertySubscriptionUpdated_revoker` named `m_updates`. The revoker removes the event handler if you leave the function without saving it.
+
 ```cpp
-auto const resources = session.GetResourceListAsync(muid).get();
-auto const entry = resources.GetEntry(L"ChannelList");
-
-if (entry != nullptr && entry.CanSubscribe())
+auto const read = session.GetResourceListAsync(muid);
+auto const resources = read == nullptr ? nullptr : read.get();
+if (resources == nullptr)
 {
-    session.PropertySubscriptionUpdated([](auto&&, auto const& args)
-        {
-            // args.Update().BodyAsJson() is the new channel list
-        });
-
-    auto const subscription = session.SubscribeAsync(muid, L"ChannelList", L"").get();
-
-    if (!subscription.IsActive())
-    {
-        // the device refused. ResourceStatus says why
-    }
+    return;
 }
+
+auto const entry = resources.GetEntry(L"ChannelList");
+if (entry == nullptr || !entry.CanSubscribe())
+{
+    return;
+}
+
+auto updates = session.PropertySubscriptionUpdated(winrt::auto_revoke,
+    [](auto&&, auto const& args)
+    {
+        auto const update = args.Update();
+        if (update != nullptr && args.Command() == L"full")
+        {
+            // Read the new channel list from update.BodyAsJson().
+        }
+    });
+
+auto const request = session.SubscribeAsync(muid, L"ChannelList", L"");
+auto const subscription = request == nullptr ? nullptr : request.get();
+if (subscription == nullptr || !subscription.IsActive())
+{
+    return;
+}
+
+m_subscription = subscription;
+m_updates = std::move(updates);
 ```
+
+If the request fails, check `Status` on the subscription if you got one. `NegativeAcknowledgment` means the device said no. `Failed` can mean the device agreed but the SDK couldn't save the subscription. A `ResourceStatus` of 200 alone doesn't tell you you're subscribed.
+
+When you're done, call `m_updates.revoke()` to stop listening and `session.UnsubscribeAsync(m_subscription)` to ask the device to stop sending updates. Removing the handler alone doesn't end the subscription.

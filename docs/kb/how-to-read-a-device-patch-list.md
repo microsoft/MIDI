@@ -28,51 +28,83 @@ A device may publish more than one program list, and point different channels at
 
 ## Asking
 
-Create a session over a connection you have already opened. The session owns an identifier, numbers its own requests, reassembles chunked replies, and gives up on a device that is not going to answer, so none of that is yours to write.
+Create a session over an open connection. The session picks an identifier, numbers its requests, and puts replies back together. These C++/WinRT examples use `.get()` to wait, so run them on a background thread.
+
+Check each operation before you wait for it. A null operation means the SDK couldn't start the request. Check the result too. A request can finish without giving you a usable reply.
 
 ```cpp
 auto session = MidiSession::Create(L"Patch Browser");
+if (session == nullptr)
+{
+    return;
+}
+
 auto connection = session.CreateEndpointConnection(endpointId);
-connection.Open();
+if (connection == nullptr || !connection.Open())
+{
+    return;
+}
 
 auto capabilityInquiry = MidiCapabilityInquirySession::Create(connection);
+if (capabilityInquiry == nullptr)
+{
+    return;
+}
 
-auto responders = capabilityInquiry.DiscoverAsync().get();
+auto const discovery = capabilityInquiry.DiscoverAsync();
+auto const responders = discovery == nullptr ? nullptr : discovery.get();
+if (responders == nullptr || responders.Size() == 0)
+{
+    // Use your usual way to select a sound.
+    return;
+}
 ```
 
-`DiscoverAsync` is the one call that always waits out its whole timeout. There is no way to know how many devices are out there until they have all had a chance to answer, and one endpoint can hold several responders, because an identifier belongs to a function block rather than to a device.
+`DiscoverAsync` normally waits for the full timeout. One endpoint can have several responders, and the first reply doesn't tell you how many more to expect.
 
-Nothing coming back is an ordinary outcome. It means the endpoint does not implement Capability Inquiry, which most MIDI 1.0 hardware does not. Fall back to whatever you do today.
+An empty list doesn't prove that the device lacks MIDI-CI. It may be busy, or the SDK may not have been able to copy the list.
 
 ## Reading the lists
 
-Check what the responder said it can do before asking it anything:
+This example uses the first responder. If you have several, let the user choose. Check what the responder said it can do before asking it anything:
 
 ```cpp
+auto const responder = responders.GetAt(0);
 if (!responder.SupportsPropertyExchange())
 {
-    // Nothing to ask for. Fall back.
+    return;
 }
 ```
 
 Then ask. Each of these is the general request with the header already written and the reply already parsed:
 
 ```cpp
-auto deviceInfo = capabilityInquiry.GetDeviceInfoAsync(responder.Muid()).get();
-auto channels = capabilityInquiry.GetChannelListAsync(responder.Muid()).get();
+auto const infoRequest = capabilityInquiry.GetDeviceInfoAsync(responder.Muid());
+auto const deviceInfo = infoRequest == nullptr ? nullptr : infoRequest.get();
+
+auto const channelRequest = capabilityInquiry.GetChannelListAsync(responder.Muid());
+auto const channels = channelRequest == nullptr ? nullptr : channelRequest.get();
 ```
 
-To reach the programs, follow the links from the channel list. `GetProgramListLinks` returns each distinct list once, so a sixteen channel device is not asked for the same collection sixteen times:
+If you got a channel list, follow its links to the programs. `GetProgramListLinks` returns each distinct link once, so you don't ask for the same list once per channel.
 
 ```cpp
-for (auto const& link : channels.GetProgramListLinks())
+if (channels != nullptr)
 {
-    auto programs = capabilityInquiry.GetProgramListAsync(responder.Muid(), link.ResourceId()).get();
-
-    for (auto const& program : programs.Entries())
+    for (auto const& link : channels.GetProgramListLinks())
     {
-        // program.Title() is what to show.
-        // program.BankMsb(), BankLsb() and ProgramChange() are what to send.
+        auto const request = capabilityInquiry.GetProgramListAsync(responder.Muid(), link.ResourceId());
+        auto const programs = request == nullptr ? nullptr : request.get();
+        if (programs == nullptr)
+        {
+            continue;
+        }
+
+        for (auto const& program : programs.Entries())
+        {
+            // Show program.Title().
+            // Send program.BankMsb(), BankLsb() and ProgramChange().
+        }
     }
 }
 ```
@@ -89,11 +121,11 @@ The three values in a program list entry go on the wire exactly as they appear. 
 
 A workstation's program list can run to several thousand entries, far more than fits in one System Exclusive message. The device splits it and expects the initiator to ask for the rest.
 
-`GetProgramListAsync` asks for pages until the device says there are no more, so what comes back is the whole list. If you would rather drive that yourself, for example to show the first page while the rest arrives, use `GetProgramListPageAsync` and follow `HasMoreEntries` and `NextOffset`.
+`GetProgramListAsync` asks for the pages for you. If a later page doesn't arrive, you can get a partial list. Check `HasMoreEntries` before treating it as complete. To show the first page while the rest arrives, use `GetProgramListPageAsync` and follow `HasMoreEntries` and `NextOffset`.
 
 ## When a device says no
 
-There are two different refusals and they mean different things.
+The list methods can return null for several reasons. For details, use `GetPropertyDataAsync` and check the [`MidiPropertyExchangeResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertyExchangeResponse/) if you got one. A `Status` of `Failed` means the SDK couldn't complete the request. It doesn't mean the device said no.
 
 A **negative acknowledgment** means the transaction failed. `Status` is `NegativeAcknowledgment` and `NakStatusMessage` holds the device's own explanation. The specification asks that you show that text to the person using your application, so show it.
 

@@ -15,6 +15,7 @@
 #include "MidiSystemExclusive7MessageHelper.h"
 
 #include "MidiCiMessage.h"
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include "CapabilityInquiry.MidiCapabilityInquiryMessage.g.cpp"
 
@@ -41,13 +42,21 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
             catch (...)
             {
-                LOG_CAUGHT_EXCEPTION();
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                    return {};
+                }
+                else
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                }
             }
 
             return bytes;
         }
 
-        ci::MidiUniqueId MakeUniqueId(_In_ uint32_t const value) noexcept
+        ci::MidiUniqueId MakeUniqueId(_In_ uint32_t const value)
         {
             try
             {
@@ -55,12 +64,19 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
             catch (...)
             {
-                LOG_CAUGHT_EXCEPTION();
-                return nullptr;
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    throw;
+                }
+                else
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                    return nullptr;
+                }
             }
         }
 
-        ci::MidiProfileId MakeProfileId(_In_reads_(5) uint8_t const* const bytes) noexcept
+        ci::MidiProfileId MakeProfileId(_In_reads_(5) uint8_t const* const bytes)
         {
             try
             {
@@ -69,8 +85,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
             catch (...)
             {
-                LOG_CAUGHT_EXCEPTION();
-                return nullptr;
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    throw;
+                }
+                else
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                    return nullptr;
+                }
             }
         }
     }
@@ -91,7 +114,24 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     ci::MidiCapabilityInquiryMessage MidiCapabilityInquiryMessage::FromSystemExclusiveData(
         foundation::Collections::IIterable<uint8_t> const& data) noexcept
     {
-        auto message = winrt::make_self<implementation::MidiCapabilityInquiryMessage>();
+        winrt::com_ptr<implementation::MidiCapabilityInquiryMessage> message;
+
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                message = winrt::make_self<implementation::MidiCapabilityInquiryMessage>();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return nullptr;
+            }
+        }
+        else
+        {
+            message = winrt::make_self<implementation::MidiCapabilityInquiryMessage>();
+        }
 
         try
         {
@@ -260,6 +300,14 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                return nullptr;
+            }
+            else
+            {
+                return *message;
+            }
         }
 
         return *message;
@@ -283,6 +331,13 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             LOG_CAUGHT_EXCEPTION();
         }
 
-        return winrt::make<implementation::MidiCapabilityInquiryMessage>();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return nullptr;
+        }
+        else
+        {
+            return winrt::make<implementation::MidiCapabilityInquiryMessage>();
+        }
     }
 }

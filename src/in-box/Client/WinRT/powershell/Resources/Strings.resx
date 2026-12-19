@@ -366,7 +366,7 @@
     <comment>{0} identifies the device, as in MIDI Unique Id 262163041. It is always in English. {1} is the function block number.</comment>
   </data>
   <data name="CiChannelListNotSentFormat" xml:space="preserve">
-    <value>MIDI-CI responder {0} did not send a channel list.</value>
+    <value>Couldn't read the channel list from MIDI-CI responder {0}.</value>
     <comment>{0} identifies the device, as in MIDI Unique Id 262163041. It is always in English.</comment>
   </data>
   <data name="CiLookingForDevicesFormat" xml:space="preserve">
@@ -374,7 +374,7 @@
     <comment>{0} is the group number, 1 to 16. {1} is an endpoint device id.</comment>
   </data>
   <data name="CiNamedProgramListNotSentFormat" xml:space="preserve">
-    <value>MIDI-CI responder {0} did not send program list "{1}".</value>
+    <value>Couldn't read program list "{1}" from MIDI-CI responder {0}.</value>
     <comment>{0} identifies the device, as in MIDI Unique Id 262163041. It is always in English. {1} is the name the device uses for one of its program lists.</comment>
   </data>
   <data name="CiNoPropertyExchange" xml:space="preserve">
@@ -382,7 +382,7 @@
     <comment>Discovery and Property Exchange are names of parts of the MIDI-CI standard.</comment>
   </data>
   <data name="CiNoResponderFormat" xml:space="preserve">
-    <value>Nothing answered MIDI-CI Discovery on group {0}, so this endpoint does not support MIDI Capability Inquiry there.</value>
+    <value>MIDI-CI Discovery found no responders on group {0}.</value>
     <comment>{0} is the group number, 1 to 16. Discovery is the name of a part of the MIDI-CI standard.</comment>
   </data>
   <data name="CiProgramListNotOfferedFormat" xml:space="preserve">
@@ -390,12 +390,15 @@
     <comment>{0} identifies the device, as in MIDI Unique Id 262163041. It is always in English.</comment>
   </data>
   <data name="CiProgramListNotSentFormat" xml:space="preserve">
-    <value>MIDI-CI responder {0} did not send its program list.</value>
+    <value>Couldn't read the program list from MIDI-CI responder {0}.</value>
     <comment>{0} identifies the device, as in MIDI Unique Id 262163041. It is always in English.</comment>
   </data>
   <data name="CiProgramsReceivedFormat" xml:space="preserve">
     <value>Received {0} programs.</value>
     <comment>{0} is the number of programs.</comment>
+  </data>
+  <data name="CiRequestStartFailed" xml:space="preserve">
+    <value>The SDK couldn't start the MIDI-CI request.</value>
   </data>
   <data name="CiSessionFailed" xml:space="preserve">
     <value>A MIDI Capability Inquiry session could not be started on the connection.</value>

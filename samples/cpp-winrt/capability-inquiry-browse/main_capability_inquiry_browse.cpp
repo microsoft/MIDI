@@ -48,7 +48,7 @@ void PrintDeviceInfo(MidiDeviceInfo const& info)
 {
     if (info == nullptr)
     {
-        std::wcout << L"  The device did not publish DeviceInfo." << std::endl;
+        std::wcerr << L"GetDeviceInfoAsync: null" << std::endl;
         return;
     }
 
@@ -62,7 +62,7 @@ void PrintResourceList(MidiResourceList const& resources)
 {
     if (resources == nullptr)
     {
-        std::wcout << L"  The device did not publish a ResourceList." << std::endl;
+        std::wcerr << L"GetResourceListAsync: null" << std::endl;
         return;
     }
 
@@ -95,7 +95,7 @@ void PrintChannelList(MidiChannelList const& channels)
 {
     if (channels == nullptr)
     {
-        std::wcout << L"  The device did not publish a ChannelList." << std::endl;
+        std::wcerr << L"GetChannelListAsync: null" << std::endl;
         return;
     }
 
@@ -114,7 +114,7 @@ void PrintProgramList(MidiProgramList const& programs)
 {
     if (programs == nullptr)
     {
-        std::wcout << L"  The device did not publish a ProgramList." << std::endl;
+        std::wcerr << L"GetProgramListAsync: null" << std::endl;
         return;
     }
 
@@ -184,15 +184,25 @@ int main()
 
     std::wcout << L"Looking for devices..." << std::endl;
 
-    // Unlike every other request this waits out the whole timeout, because
-    // there is no way to know how many devices are out there until they have
-    // all had a chance to answer.
-    auto const responders = capabilityInquiry.DiscoverAsync().get();
+    // Check the operation before waiting, and the result before using it.
+    // A request can fail before the SDK creates an operation.
+    auto const waitForReply = [](auto const& operation)
+    {
+        return operation == nullptr ? nullptr : operation.get();
+    };
+
+    // Discovery normally waits for the full timeout. More than one device may answer.
+    auto const responders = waitForReply(capabilityInquiry.DiscoverAsync());
+
+    if (responders == nullptr)
+    {
+        std::wcerr << L"DiscoverAsync: null" << std::endl;
+        return 1;
+    }
 
     if (responders.Size() == 0)
     {
-        std::wcout << L"Nothing answered. This endpoint does not implement capability inquiry."
-            << std::endl;
+        std::wcout << L"Responders: 0" << std::endl;
         return 0;
     }
 
@@ -209,18 +219,26 @@ int main()
         {
             // 0x7F addresses the whole function block. A channel is 0x00 to
             // 0x0F and a group is 0x7E.
-            auto const profiles = capabilityInquiry.GetProfilesAsync(responder.Muid(), 0x7F).get();
+            auto const profiles = waitForReply(capabilityInquiry.GetProfilesAsync(responder.Muid(), 0x7F));
+            auto const status = profiles == nullptr ? MidiCapabilityInquiryStatus::Failed : profiles.Status();
 
             std::wcout << std::endl << L" Profiles" << std::endl;
 
-            for (auto const& profileId : profiles.EnabledProfiles())
+            if (status != MidiCapabilityInquiryStatus::Success)
             {
-                std::wcout << L"  " << profileId.ToString().c_str() << L"  enabled" << std::endl;
+                std::wcerr << L"GetProfilesAsync: MidiCapabilityInquiryStatus=" << static_cast<int>(status) << std::endl;
             }
-
-            for (auto const& profileId : profiles.DisabledProfiles())
+            else
             {
-                std::wcout << L"  " << profileId.ToString().c_str() << L"  available" << std::endl;
+                for (auto const& profileId : profiles.EnabledProfiles())
+                {
+                    std::wcout << L"  " << profileId.ToString().c_str() << L"  enabled" << std::endl;
+                }
+
+                for (auto const& profileId : profiles.DisabledProfiles())
+                {
+                    std::wcout << L"  " << profileId.ToString().c_str() << L"  available" << std::endl;
+                }
             }
         }
 
@@ -231,14 +249,14 @@ int main()
         }
 
         std::wcout << std::endl << L" Resources" << std::endl;
-        PrintResourceList(capabilityInquiry.GetResourceListAsync(responder.Muid()).get());
+        PrintResourceList(waitForReply(capabilityInquiry.GetResourceListAsync(responder.Muid())));
 
         std::wcout << std::endl << L" Device info" << std::endl;
-        PrintDeviceInfo(capabilityInquiry.GetDeviceInfoAsync(responder.Muid()).get());
+        PrintDeviceInfo(waitForReply(capabilityInquiry.GetDeviceInfoAsync(responder.Muid())));
 
         std::wcout << std::endl << L" Channels" << std::endl;
 
-        auto const channels = capabilityInquiry.GetChannelListAsync(responder.Muid()).get();
+        auto const channels = waitForReply(capabilityInquiry.GetChannelListAsync(responder.Muid()));
         PrintChannelList(channels);
 
         std::wcout << std::endl << L" Programs" << std::endl;
@@ -256,10 +274,9 @@ int main()
                 std::wcout << L"  From " << link.Title().c_str()
                     << L" (" << link.ResourceId().c_str() << L")" << std::endl;
 
-                // This asks for pages until the device says there are no more,
-                // so what comes back is the whole list however long it is.
-                PrintProgramList(
-                    capabilityInquiry.GetProgramListAsync(responder.Muid(), link.ResourceId()).get());
+                // If a later page fails, HasMoreEntries tells you the list is incomplete.
+                PrintProgramList(waitForReply(
+                    capabilityInquiry.GetProgramListAsync(responder.Muid(), link.ResourceId())));
 
                 askedForAList = true;
             }
@@ -269,7 +286,7 @@ int main()
         {
             // A device with a single list does not need a channel list to point
             // at it, so ask for it directly rather than deciding it has none.
-            PrintProgramList(capabilityInquiry.GetProgramListAsync(responder.Muid(), L"").get());
+            PrintProgramList(waitForReply(capabilityInquiry.GetProgramListAsync(responder.Muid(), L"")));
         }
     }
 

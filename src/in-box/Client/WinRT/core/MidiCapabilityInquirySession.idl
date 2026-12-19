@@ -84,14 +84,14 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
 
         // Responders found so far, including any which announced themselves rather than being
         // asked. Cleared only by closing the session.
-        Windows.Foundation.Collections.IVectorView<MidiCapabilityInquiryResponder> GetResponders();
+        [noexcept] Windows.Foundation.Collections.IVectorView<MidiCapabilityInquiryResponder> GetResponders();
 
         [noexcept] MidiCapabilityInquiryResponder GetResponder(MidiUniqueId muid);
 
         // Broadcasts Discovery and collects every reply that arrives before the timeout. Unlike the
         // other requests this always waits the whole timeout, because there is no way to know how
         // many devices are out there until they have all had a chance to answer.
-        Windows.Foundation.IAsyncOperation<Windows.Foundation.Collections.IVectorView<MidiCapabilityInquiryResponder> > DiscoverAsync();
+        [noexcept] Windows.Foundation.IAsyncOperation<Windows.Foundation.Collections.IVectorView<MidiCapabilityInquiryResponder> > DiscoverAsync();
 
         // Withdraws this session's identifier. Sent automatically when the session is closed, so an
         // application only needs this if it wants to release the identifier earlier.
@@ -103,37 +103,37 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // Asks the responder how many requests it will take at once, and records the answer on the
         // responder. The session does this by itself before the first property request it makes to
         // a responder, so an application only needs this to ask a second time.
-        Windows.Foundation.IAsyncOperation<MidiCapabilityInquiryStatus> RequestPropertyExchangeCapabilitiesAsync(
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiCapabilityInquiryStatus> RequestPropertyExchangeCapabilitiesAsync(
             MidiUniqueId destinationMuid);
 
         // The general request. The header names the resource and carries any options, and the
         // reply comes back with every chunk already put together.
-        Windows.Foundation.IAsyncOperation<MidiPropertyExchangeResponse> GetPropertyDataAsync(
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiPropertyExchangeResponse> GetPropertyDataAsync(
             MidiUniqueId destinationMuid,
             Windows.Data.Json.JsonObject header);
 
-        Windows.Foundation.IAsyncOperation<MidiPropertyExchangeResponse> SetPropertyDataAsync(
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiPropertyExchangeResponse> SetPropertyDataAsync(
             MidiUniqueId destinationMuid,
             Windows.Data.Json.JsonObject header,
             Windows.Foundation.Collections.IIterable<UInt8> body);
 
         // Named resources. Each is the general request with the header filled in and the reply
         // parsed into the type that resource describes, which is what most applications want.
-        Windows.Foundation.IAsyncOperation<MidiResourceList> GetResourceListAsync(MidiUniqueId destinationMuid);
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiResourceList> GetResourceListAsync(MidiUniqueId destinationMuid);
 
-        Windows.Foundation.IAsyncOperation<MidiDeviceInfo> GetDeviceInfoAsync(MidiUniqueId destinationMuid);
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiDeviceInfo> GetDeviceInfoAsync(MidiUniqueId destinationMuid);
 
-        Windows.Foundation.IAsyncOperation<MidiChannelList> GetChannelListAsync(MidiUniqueId destinationMuid);
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiChannelList> GetChannelListAsync(MidiUniqueId destinationMuid);
 
         // A workstation's program list runs to thousands of entries and arrives a page at a time.
         // This asks for pages until the device says there are no more, so the list which comes back
         // is the whole list. resourceId may be empty for a device with only one program list.
-        Windows.Foundation.IAsyncOperation<MidiProgramList> GetProgramListAsync(
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiProgramList> GetProgramListAsync(
             MidiUniqueId destinationMuid,
             String resourceId);
 
         // One page of the same list, for an application which would rather page itself.
-        Windows.Foundation.IAsyncOperation<MidiProgramList> GetProgramListPageAsync(
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiProgramList> GetProgramListPageAsync(
             MidiUniqueId destinationMuid,
             String resourceId,
             UInt32 offset,
@@ -147,24 +147,24 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // will be refused, and the refusal comes back in ResourceStatus.
         //
         // resourceId may be empty for a resource the device publishes only once.
-        Windows.Foundation.IAsyncOperation<MidiPropertySubscription> SubscribeAsync(
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiPropertySubscription> SubscribeAsync(
             MidiUniqueId destinationMuid,
             String resource,
             String resourceId);
 
         // Ends a subscription. Sent automatically for anything still active when the session is
         // closed, so an application only needs this to stop listening earlier.
-        Windows.Foundation.IAsyncOperation<Boolean> UnsubscribeAsync(MidiPropertySubscription subscription);
+        [noexcept] Windows.Foundation.IAsyncOperation<Boolean> UnsubscribeAsync(MidiPropertySubscription subscription);
 
         // Every subscription this session holds which the device has not ended.
-        Windows.Foundation.Collections.IVectorView<MidiPropertySubscription> GetSubscriptions();
+        [noexcept] Windows.Foundation.Collections.IVectorView<MidiPropertySubscription> GetSubscriptions();
 
 
         // ------------------------------------------------------------------- profiles
 
         // deviceId addresses a channel with 0x00 to 0x0F, a group with 0x7E, or the whole function
         // block with 0x7F.
-        Windows.Foundation.IAsyncOperation<MidiProfileInquiryResponse> GetProfilesAsync(
+        [noexcept] Windows.Foundation.IAsyncOperation<MidiProfileInquiryResponse> GetProfilesAsync(
             MidiUniqueId destinationMuid,
             UInt8 deviceId);
 

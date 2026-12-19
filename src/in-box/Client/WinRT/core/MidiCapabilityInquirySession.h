@@ -50,58 +50,58 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         bool IsOpen() const noexcept { return m_isOpen; }
 
-        foundation::Collections::IVectorView<ci::MidiCapabilityInquiryResponder> GetResponders();
+        foundation::Collections::IVectorView<ci::MidiCapabilityInquiryResponder> GetResponders() noexcept;
         ci::MidiCapabilityInquiryResponder GetResponder(_In_ ci::MidiUniqueId const& muid) noexcept;
 
         foundation::IAsyncOperation<foundation::Collections::IVectorView<ci::MidiCapabilityInquiryResponder>>
-            DiscoverAsync();
+            DiscoverAsync() noexcept;
 
         bool SendInvalidateMuid() noexcept;
 
         foundation::IAsyncOperation<ci::MidiCapabilityInquiryStatus>
-            RequestPropertyExchangeCapabilitiesAsync(_In_ ci::MidiUniqueId destinationMuid);
+            RequestPropertyExchangeCapabilitiesAsync(_In_ ci::MidiUniqueId const& destinationMuid) noexcept;
 
         foundation::IAsyncOperation<ci::MidiPropertyExchangeResponse> GetPropertyDataAsync(
-            _In_ ci::MidiUniqueId destinationMuid,
-            _In_ json::JsonObject header);
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ json::JsonObject const& header) noexcept;
 
         foundation::IAsyncOperation<ci::MidiPropertyExchangeResponse> SetPropertyDataAsync(
-            _In_ ci::MidiUniqueId destinationMuid,
-            _In_ json::JsonObject header,
-            _In_ foundation::Collections::IIterable<uint8_t> body);
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ json::JsonObject const& header,
+            _In_ foundation::Collections::IIterable<uint8_t> const& body) noexcept;
 
         foundation::IAsyncOperation<ci::MidiResourceList> GetResourceListAsync(
-            _In_ ci::MidiUniqueId destinationMuid);
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept;
 
         foundation::IAsyncOperation<ci::MidiDeviceInfo> GetDeviceInfoAsync(
-            _In_ ci::MidiUniqueId destinationMuid);
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept;
 
         foundation::IAsyncOperation<ci::MidiChannelList> GetChannelListAsync(
-            _In_ ci::MidiUniqueId destinationMuid);
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept;
 
         foundation::IAsyncOperation<ci::MidiProgramList> GetProgramListAsync(
-            _In_ ci::MidiUniqueId destinationMuid,
-            _In_ winrt::hstring resourceId);
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ winrt::hstring const& resourceId) noexcept;
 
         foundation::IAsyncOperation<ci::MidiProgramList> GetProgramListPageAsync(
-            _In_ ci::MidiUniqueId destinationMuid,
-            _In_ winrt::hstring resourceId,
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ winrt::hstring const& resourceId,
             _In_ uint32_t offset,
-            _In_ uint32_t limit);
+            _In_ uint32_t limit) noexcept;
 
         foundation::IAsyncOperation<ci::MidiPropertySubscription> SubscribeAsync(
-            _In_ ci::MidiUniqueId destinationMuid,
-            _In_ winrt::hstring resource,
-            _In_ winrt::hstring resourceId);
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ winrt::hstring const& resource,
+            _In_ winrt::hstring const& resourceId) noexcept;
 
         foundation::IAsyncOperation<bool> UnsubscribeAsync(
-            _In_ ci::MidiPropertySubscription subscription);
+            _In_ ci::MidiPropertySubscription const& subscription) noexcept;
 
-        foundation::Collections::IVectorView<ci::MidiPropertySubscription> GetSubscriptions();
+        foundation::Collections::IVectorView<ci::MidiPropertySubscription> GetSubscriptions() noexcept;
 
         foundation::IAsyncOperation<ci::MidiProfileInquiryResponse> GetProfilesAsync(
-            _In_ ci::MidiUniqueId destinationMuid,
-            _In_ uint8_t deviceId);
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ uint8_t deviceId) noexcept;
 
         bool SendSetProfileOn(
             _In_ ci::MidiUniqueId const& destinationMuid,
@@ -139,6 +139,41 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             _In_ midi2enum::MidiDeclaredDeviceIdentity const& identity) noexcept;
 
     private:
+        // The public methods guard argument copies and coroutine allocation. Only these
+        // workers suspend, so they own their arguments and keep the session alive.
+        foundation::IAsyncOperation<foundation::Collections::IVectorView<ci::MidiCapabilityInquiryResponder>>
+            DiscoverInternalAsync();
+        foundation::IAsyncOperation<ci::MidiCapabilityInquiryStatus> RequestPropertyExchangeCapabilitiesInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid);
+        foundation::IAsyncOperation<ci::MidiPropertyExchangeResponse> RequestPropertyInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid,
+            _In_ json::JsonObject header,
+            _In_ foundation::Collections::IIterable<uint8_t> body,
+            _In_ bool isSet);
+        foundation::IAsyncOperation<ci::MidiResourceList> GetResourceListInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid);
+        foundation::IAsyncOperation<ci::MidiDeviceInfo> GetDeviceInfoInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid);
+        foundation::IAsyncOperation<ci::MidiChannelList> GetChannelListInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid);
+        foundation::IAsyncOperation<ci::MidiProgramList> GetProgramListInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid,
+            _In_ winrt::hstring resourceId);
+        foundation::IAsyncOperation<ci::MidiProgramList> GetProgramListPageInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid,
+            _In_ winrt::hstring resourceId,
+            _In_ uint32_t offset,
+            _In_ uint32_t limit);
+        foundation::IAsyncOperation<ci::MidiPropertySubscription> SubscribeInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid,
+            _In_ winrt::hstring resource,
+            _In_ winrt::hstring resourceId);
+        foundation::IAsyncOperation<bool> UnsubscribeInternalAsync(
+            _In_ ci::MidiPropertySubscription subscription);
+        foundation::IAsyncOperation<ci::MidiProfileInquiryResponse> GetProfilesInternalAsync(
+            _In_ ci::MidiUniqueId destinationMuid,
+            _In_ uint8_t deviceId);
+
         // One outstanding request. The waiting coroutine owns it; the receive handler fills it in
         // and signals it.
         struct PendingRequest

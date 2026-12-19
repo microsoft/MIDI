@@ -296,9 +296,9 @@ Receive-MidiMessage -Connection $connection -Path .\take2.mid
 
 MIDI Capability Inquiry (MIDI-CI) is how a device tells you about itself. Many devices that support it publish a list of their channels and a list of their programs (patches) through Property Exchange, which is part of MIDI-CI. These cmdlets ask for those lists. The built-in General MIDI synthesizer answers both, so it's a good one to try them on.
 
-Each cmdlet takes an endpoint device id, or an open connection with `-Connection`, and asks every device on the endpoint that answers. Finding those devices always takes the whole response time, two seconds unless you change it with `-ResponseTimeoutMilliseconds`, because there's no way to know how many will answer. So expect each call to take at least that long. `-GroupIndex` picks the group to ask on. It's the first group unless you say otherwise.
+Each cmdlet takes an endpoint device id, or an open connection with `-Connection`, and asks each responder that offers Property Exchange. Discovery normally waits for the full timeout because the first reply doesn't tell you how many more to expect. The timeout is two seconds unless you change it with `-ResponseTimeoutMilliseconds`. `-GroupIndex` picks the group to ask on. It's the first group unless you say otherwise.
 
-A device that doesn't support MIDI-CI, or doesn't publish the list, gives you an error rather than an empty list, so a script can tell the difference.
+If the device doesn't answer or doesn't offer the list, the cmdlet reports an error instead of returning an empty list. If the SDK can't start a request, the cmdlet stops with `MidiCapabilityInquiryRequestStartFailed`. That error doesn't tell you whether the device supports MIDI-CI.
 
 ### Get-MidiChannelList
 
@@ -310,7 +310,7 @@ Get-MidiChannelList (Get-MidiSynthEndpointDeviceId) | Format-Table -AutoSize
 
 ### Get-MidiProgramList
 
-Returns every program the device offers, with the bank select and program change that choose it. The bank and program numbers start at 0, the way they're sent in MIDI messages. A long list arrives a page at a time, and the cmdlet asks for every page.
+Returns the programs the device sends, with the bank select and program change that choose each one. The bank and program numbers start at 0, the way they're sent in MIDI messages. A long list arrives a page at a time. If a later page doesn't arrive, you get the programs received so far.
 
 When a device has more than one collection, `CollectionTitle` says which one each program belongs to. The synthesizer has two, one for instruments and one for drum kits. `-ResourceId` asks for just one collection, by the id the device gave it.
 

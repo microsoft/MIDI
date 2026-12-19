@@ -34,6 +34,9 @@ public:
     TEST_METHOD(TestPropertyHeaderEscapesTextOutsideSevenBits);
     TEST_METHOD(TestLargePropertyBodyIsChunked);
     TEST_METHOD(TestBuilderRefusesAMessageTypeItCannotBuild);
+    TEST_METHOD(TestPropertyBodyCanBeEmpty);
+    TEST_METHOD(TestBuildersRejectInterruptedInput);
+    TEST_METHOD(TestDecoderRejectsInterruptedInput);
     TEST_METHOD(TestEndpointInquiryAndReplyRoundTrip);
     TEST_METHOD(TestEndpointReplyRefusesAnInvalidProductInstanceId);
     TEST_METHOD(TestResourceListEntryFollowsTheResourcesOwnDefaults);

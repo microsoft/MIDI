@@ -27,6 +27,7 @@
 
 #include "WindowsMidiServicesAppSdkComExtensions.h"
 #include "Feature_Servicing_MIDI2CapabilityInquiryWholeMessageSend.h"
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include "CapabilityInquiry.MidiCapabilityInquirySession.g.cpp"
 
@@ -74,6 +75,69 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         // The status a device puts in a reply header when it answered the request.
         constexpr int32_t ResourceStatusOk = 200;
+
+        // A coroutine's frame and owned arguments are allocated before its first statement.
+        // This call must be synchronous so the caller's references never cross a suspension.
+        template<typename Start>
+        auto StartOperation(_In_ Start const& start) noexcept -> decltype(start())
+        {
+            try
+            {
+                return start();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return nullptr;
+            }
+        }
+
+        template<typename T>
+        foundation::Collections::IVectorView<T> EmptySnapshot() noexcept
+        {
+            try
+            {
+                return winrt::single_threaded_vector<T>().GetView();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return nullptr;
+            }
+        }
+
+        template<typename Key, typename T>
+        foundation::Collections::IVectorView<T> Snapshot(
+            _Inout_ std::mutex& lock,
+            _In_ std::map<Key, T> const& entries)
+        {
+            std::vector<T> items;
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                items.reserve(entries.size());
+                for (auto const& entry : entries)
+                {
+                    items.push_back(entry.second);
+                }
+            }
+
+            return winrt::single_threaded_vector<T>(std::move(items)).GetView();
+        }
+
+        ci::MidiPropertyExchangeResponse FailedPropertyResponse() noexcept
+        {
+            try
+            {
+                auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
+                failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                return *failed;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return nullptr;
+            }
+        }
 
         json::JsonObject MakeResourceHeader(
             _In_ std::wstring_view const resource,
@@ -439,25 +503,40 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     }
 
     foundation::Collections::IVectorView<ci::MidiCapabilityInquiryResponder>
-    MidiCapabilityInquirySession::GetResponders()
+    MidiCapabilityInquirySession::GetResponders() noexcept
     {
-        auto responders = winrt::single_threaded_vector<ci::MidiCapabilityInquiryResponder>();
-
         try
         {
-            std::lock_guard<std::mutex> guard(m_lock);
-
-            for (auto const& entry : m_responders)
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                responders.Append(entry.second);
+                return Snapshot(m_lock, m_responders);
+            }
+            else
+            {
+                auto responders = winrt::single_threaded_vector<ci::MidiCapabilityInquiryResponder>();
+
+                try
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    for (auto const& entry : m_responders)
+                    {
+                        responders.Append(entry.second);
+                    }
+                }
+                catch (...)
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                }
+
+                return responders.GetView();
             }
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
+            return EmptySnapshot<ci::MidiCapabilityInquiryResponder>();
         }
-
-        return responders.GetView();
     }
 
     _Use_decl_annotations_
@@ -1161,11 +1240,12 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
 
             auto const response = BuildPropertyResponse(update, false);
+            bool const receiveFailed = response == nullptr || response.Status() == ci::MidiCapabilityInquiryStatus::Failed;
 
             winrt::hstring command{};
             winrt::hstring subscribeId{};
 
-            if (response.Header() != nullptr)
+            if (!receiveFailed && response.Header() != nullptr)
             {
                 command = response.Header().GetNamedString(winrt::hstring{ CommandKey }, L"");
                 subscribeId = response.Header().GetNamedString(winrt::hstring{ SubscribeIdKey }, L"");
@@ -1195,9 +1275,19 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             {
                 json::JsonObject replyHeader;
 
-                replyHeader.SetNamedValue(
-                    winrt::hstring{ StatusKey },
-                    json::JsonValue::CreateNumberValue(subscription == nullptr ? 404 : 200));
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    // If we couldn't receive the update, don't report an unknown subscription
+                    // or deliver an incomplete update to the app.
+                    auto const status = receiveFailed ? 500 : (subscription == nullptr ? 404 : ResourceStatusOk);
+                    replyHeader.SetNamedValue(winrt::hstring{ StatusKey }, json::JsonValue::CreateNumberValue(status));
+                }
+                else
+                {
+                    replyHeader.SetNamedValue(
+                        winrt::hstring{ StatusKey },
+                        json::JsonValue::CreateNumberValue(subscription == nullptr ? 404 : 200));
+                }
 
                 (void)Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
                     0,
@@ -1334,11 +1424,32 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     }
 
     foundation::IAsyncOperation<foundation::Collections::IVectorView<ci::MidiCapabilityInquiryResponder>>
-    MidiCapabilityInquirySession::DiscoverAsync()
+    MidiCapabilityInquirySession::DiscoverAsync() noexcept
+    {
+        return StartOperation([this] { return DiscoverInternalAsync(); });
+    }
+
+    foundation::IAsyncOperation<foundation::Collections::IVectorView<ci::MidiCapabilityInquiryResponder>>
+    MidiCapabilityInquirySession::DiscoverInternalAsync()
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return EmptySnapshot<ci::MidiCapabilityInquiryResponder>();
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
         try
         {
@@ -1374,11 +1485,34 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiCapabilityInquiryStatus>
     MidiCapabilityInquirySession::RequestPropertyExchangeCapabilitiesAsync(
+        ci::MidiUniqueId const& destinationMuid) noexcept
+    {
+        return StartOperation([&] { return RequestPropertyExchangeCapabilitiesInternalAsync(destinationMuid); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiCapabilityInquiryStatus>
+    MidiCapabilityInquirySession::RequestPropertyExchangeCapabilitiesInternalAsync(
         ci::MidiUniqueId destinationMuid)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return ci::MidiCapabilityInquiryStatus::Failed;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
         co_return RequestPropertyExchangeCapabilities(destinationMuid);
     }
@@ -1518,7 +1652,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         PendingRequest const& request,
         bool const timedOut) noexcept
     {
-        auto response = winrt::make_self<MidiPropertyExchangeResponse>();
+        winrt::com_ptr<MidiPropertyExchangeResponse> response;
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                response = winrt::make_self<MidiPropertyExchangeResponse>();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return FailedPropertyResponse();
+            }
+        }
+        else
+        {
+            response = winrt::make_self<MidiPropertyExchangeResponse>();
+        }
 
         try
         {
@@ -1603,8 +1753,18 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         }
         catch (...)
         {
-            LOG_CAUGHT_EXCEPTION();
-            response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::InvalidResponse);
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                auto const error = LOG_CAUGHT_EXCEPTION();
+                response->InternalSetStatus(error == E_OUTOFMEMORY
+                    ? ci::MidiCapabilityInquiryStatus::Failed
+                    : ci::MidiCapabilityInquiryStatus::InvalidResponse);
+            }
+            else
+            {
+                LOG_CAUGHT_EXCEPTION();
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::InvalidResponse);
+            }
         }
 
         return *response;
@@ -1702,24 +1862,57 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         {
             LOG_CAUGHT_EXCEPTION();
 
-            auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
-            failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                return FailedPropertyResponse();
+            }
+            else
+            {
+                auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
+                failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
 
-            return *failed;
+                return *failed;
+            }
         }
     }
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiPropertyExchangeResponse>
     MidiCapabilityInquirySession::GetPropertyDataAsync(
+        ci::MidiUniqueId const& destinationMuid,
+        json::JsonObject const& header) noexcept
+    {
+        return StartOperation([&] { return RequestPropertyInternalAsync(destinationMuid, header, nullptr, false); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiPropertyExchangeResponse>
+    MidiCapabilityInquirySession::RequestPropertyInternalAsync(
         ci::MidiUniqueId destinationMuid,
-        json::JsonObject header)
+        json::JsonObject header,
+        foundation::Collections::IIterable<uint8_t> body,
+        bool isSet)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return FailedPropertyResponse();
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
-        co_return RequestProperty(destinationMuid, header, nullptr, false);
+        co_return RequestProperty(destinationMuid, header, body, isSet);
     }
 
     _Use_decl_annotations_
@@ -1807,29 +2000,71 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         {
             LOG_CAUGHT_EXCEPTION();
 
-            auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
-            failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                return FailedPropertyResponse();
+            }
+            else
+            {
+                auto failed = winrt::make_self<MidiPropertyExchangeResponse>();
+                failed->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
 
-            return *failed;
+                return *failed;
+            }
         }
     }
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiPropertySubscription>
     MidiCapabilityInquirySession::SubscribeAsync(
+        ci::MidiUniqueId const& destinationMuid,
+        winrt::hstring const& resource,
+        winrt::hstring const& resourceId) noexcept
+    {
+        return StartOperation([&] { return SubscribeInternalAsync(destinationMuid, resource, resourceId); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiPropertySubscription>
+    MidiCapabilityInquirySession::SubscribeInternalAsync(
         ci::MidiUniqueId destinationMuid,
         winrt::hstring resource,
         winrt::hstring resourceId)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        winrt::com_ptr<MidiPropertySubscription> subscription;
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                subscription = winrt::make_self<MidiPropertySubscription>();
+                subscription->InternalSetResponderMuid(destinationMuid);
+                subscription->InternalSetResource(resource);
+                subscription->InternalSetResourceId(resourceId);
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                if (!subscription)
+                {
+                    co_return nullptr;
+                }
+                subscription->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *subscription;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
 
-        auto subscription = winrt::make_self<MidiPropertySubscription>();
+            subscription = winrt::make_self<MidiPropertySubscription>();
 
-        subscription->InternalSetResponderMuid(destinationMuid);
-        subscription->InternalSetResource(resource);
-        subscription->InternalSetResourceId(resourceId);
+            subscription->InternalSetResponderMuid(destinationMuid);
+            subscription->InternalSetResource(resource);
+            subscription->InternalSetResourceId(resourceId);
+        }
 
         try
         {
@@ -1853,6 +2088,12 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 json::JsonValue::CreateStringValue(winrt::hstring{ CommandStart }));
 
             auto const response = SendSubscriptionCommand(destinationMuid, header);
+
+            if (response == nullptr)
+            {
+                subscription->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *subscription;
+            }
 
             subscription->InternalSetStatus(response.Status());
             subscription->InternalSetResourceStatus(response.ResourceStatus());
@@ -1879,13 +2120,25 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
 
             subscription->InternalSetSubscribeId(assigned);
-            subscription->InternalSetIsActive(true);
 
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
+                auto key = SubscriptionKey(destinationMuid.AsCombined28BitValue(), assigned);
                 std::lock_guard<std::mutex> guard(m_lock);
 
-                m_subscriptions.insert_or_assign(
-                    SubscriptionKey(destinationMuid.AsCombined28BitValue(), assigned), *subscription);
+                m_subscriptions.insert_or_assign(std::move(key), *subscription);
+                subscription->InternalSetIsActive(true);
+            }
+            else
+            {
+                subscription->InternalSetIsActive(true);
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    m_subscriptions.insert_or_assign(
+                        SubscriptionKey(destinationMuid.AsCombined28BitValue(), assigned), *subscription);
+                }
             }
         }
         catch (...)
@@ -1899,11 +2152,33 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<bool> MidiCapabilityInquirySession::UnsubscribeAsync(
+        ci::MidiPropertySubscription const& subscription) noexcept
+    {
+        return StartOperation([&] { return UnsubscribeInternalAsync(subscription); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<bool> MidiCapabilityInquirySession::UnsubscribeInternalAsync(
         ci::MidiPropertySubscription subscription)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return false;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
         try
         {
@@ -1938,6 +2213,11 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             auto const response = SendSubscriptionCommand(subscription.ResponderMuid(), header);
 
+            if (response == nullptr)
+            {
+                co_return false;
+            }
+
             co_return response.Status() == ci::MidiCapabilityInquiryStatus::Success;
         }
         catch (...)
@@ -1948,25 +2228,40 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     }
 
     foundation::Collections::IVectorView<ci::MidiPropertySubscription>
-    MidiCapabilityInquirySession::GetSubscriptions()
+    MidiCapabilityInquirySession::GetSubscriptions() noexcept
     {
-        auto results = winrt::single_threaded_vector<ci::MidiPropertySubscription>();
-
         try
         {
-            std::lock_guard<std::mutex> guard(m_lock);
-
-            for (auto const& entry : m_subscriptions)
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
             {
-                results.Append(entry.second);
+                return Snapshot(m_lock, m_subscriptions);
+            }
+            else
+            {
+                auto results = winrt::single_threaded_vector<ci::MidiPropertySubscription>();
+
+                try
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    for (auto const& entry : m_subscriptions)
+                    {
+                        results.Append(entry.second);
+                    }
+                }
+                catch (...)
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                }
+
+                return results.GetView();
             }
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
+            return EmptySnapshot<ci::MidiPropertySubscription>();
         }
-
-        return results.GetView();
     }
 
     void MidiCapabilityInquirySession::EndAllSubscriptions() noexcept
@@ -2024,29 +2319,52 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiPropertyExchangeResponse>
     MidiCapabilityInquirySession::SetPropertyDataAsync(
-        ci::MidiUniqueId destinationMuid,
-        json::JsonObject header,
-        foundation::Collections::IIterable<uint8_t> body)
+        ci::MidiUniqueId const& destinationMuid,
+        json::JsonObject const& header,
+        foundation::Collections::IIterable<uint8_t> const& body) noexcept
     {
-        auto lifetime = get_strong();
-
-        co_await winrt::resume_background();
-
-        co_return RequestProperty(destinationMuid, header, body, true);
+        return StartOperation([&] { return RequestPropertyInternalAsync(destinationMuid, header, body, true); });
     }
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiResourceList> MidiCapabilityInquirySession::GetResourceListAsync(
+        ci::MidiUniqueId const& destinationMuid) noexcept
+    {
+        return StartOperation([&] { return GetResourceListInternalAsync(destinationMuid); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiResourceList> MidiCapabilityInquirySession::GetResourceListInternalAsync(
         ci::MidiUniqueId destinationMuid)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return nullptr;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
         try
         {
             auto const response = RequestProperty(
                 destinationMuid, MakeResourceHeader(ResourceResourceList, L""), nullptr, false);
+
+            if (response == nullptr)
+            {
+                co_return nullptr;
+            }
 
             if (response.Status() != ci::MidiCapabilityInquiryStatus::Success)
             {
@@ -2071,16 +2389,43 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiDeviceInfo> MidiCapabilityInquirySession::GetDeviceInfoAsync(
+        ci::MidiUniqueId const& destinationMuid) noexcept
+    {
+        return StartOperation([&] { return GetDeviceInfoInternalAsync(destinationMuid); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiDeviceInfo> MidiCapabilityInquirySession::GetDeviceInfoInternalAsync(
         ci::MidiUniqueId destinationMuid)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return nullptr;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
         try
         {
             auto const response = RequestProperty(
                 destinationMuid, MakeResourceHeader(ResourceDeviceInfo, L""), nullptr, false);
+
+            if (response == nullptr)
+            {
+                co_return nullptr;
+            }
 
             if (response.Status() != ci::MidiCapabilityInquiryStatus::Success)
             {
@@ -2105,16 +2450,43 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiChannelList> MidiCapabilityInquirySession::GetChannelListAsync(
+        ci::MidiUniqueId const& destinationMuid) noexcept
+    {
+        return StartOperation([&] { return GetChannelListInternalAsync(destinationMuid); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiChannelList> MidiCapabilityInquirySession::GetChannelListInternalAsync(
         ci::MidiUniqueId destinationMuid)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return nullptr;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
         try
         {
             auto const response = RequestProperty(
                 destinationMuid, MakeResourceHeader(ResourceChannelList, L""), nullptr, false);
+
+            if (response == nullptr)
+            {
+                co_return nullptr;
+            }
 
             if (response.Status() != ci::MidiCapabilityInquiryStatus::Success)
             {
@@ -2139,6 +2511,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiProgramList> MidiCapabilityInquirySession::GetProgramListPageAsync(
+        ci::MidiUniqueId const& destinationMuid,
+        winrt::hstring const& resourceId,
+        uint32_t offset,
+        uint32_t limit) noexcept
+    {
+        return StartOperation([&] { return GetProgramListPageInternalAsync(destinationMuid, resourceId, offset, limit); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProgramList> MidiCapabilityInquirySession::GetProgramListPageInternalAsync(
         ci::MidiUniqueId destinationMuid,
         winrt::hstring resourceId,
         uint32_t offset,
@@ -2146,7 +2528,22 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return nullptr;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
         try
         {
@@ -2165,6 +2562,11 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 winrt::hstring{ LimitKey }, json::JsonValue::CreateNumberValue(limit));
 
             auto const response = RequestProperty(destinationMuid, header, nullptr, false);
+
+            if (response == nullptr)
+            {
+                co_return nullptr;
+            }
 
             if (response.Status() != ci::MidiCapabilityInquiryStatus::Success)
             {
@@ -2205,12 +2607,35 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiProgramList> MidiCapabilityInquirySession::GetProgramListAsync(
+        ci::MidiUniqueId const& destinationMuid,
+        winrt::hstring const& resourceId) noexcept
+    {
+        return StartOperation([&] { return GetProgramListInternalAsync(destinationMuid, resourceId); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProgramList> MidiCapabilityInquirySession::GetProgramListInternalAsync(
         ci::MidiUniqueId destinationMuid,
         winrt::hstring resourceId)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                co_return nullptr;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
+        }
 
         try
         {
@@ -2220,7 +2645,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             for (uint32_t page = 0; page < MaximumPages; page++)
             {
-                auto const thisPage = co_await GetProgramListPageAsync(
+                auto const thisPage = co_await GetProgramListPageInternalAsync(
                     destinationMuid, resourceId, offset, DefaultPageSize);
 
                 if (thisPage == nullptr)
@@ -2288,17 +2713,49 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     _Use_decl_annotations_
     foundation::IAsyncOperation<ci::MidiProfileInquiryResponse> MidiCapabilityInquirySession::GetProfilesAsync(
+        ci::MidiUniqueId const& destinationMuid,
+        uint8_t deviceId) noexcept
+    {
+        return StartOperation([&] { return GetProfilesInternalAsync(destinationMuid, deviceId); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProfileInquiryResponse> MidiCapabilityInquirySession::GetProfilesInternalAsync(
         ci::MidiUniqueId destinationMuid,
         uint8_t deviceId)
     {
         auto lifetime = get_strong();
 
-        co_await winrt::resume_background();
+        winrt::com_ptr<MidiProfileInquiryResponse> response;
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            try
+            {
+                response = winrt::make_self<MidiProfileInquiryResponse>();
+                response->InternalSetDeviceId(deviceId);
+                response->InternalSetResponderMuid(destinationMuid);
+                co_await winrt::resume_background();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                if (!response)
+                {
+                    co_return nullptr;
+                }
+                response->InternalSetStatus(ci::MidiCapabilityInquiryStatus::Failed);
+                co_return *response;
+            }
+        }
+        else
+        {
+            co_await winrt::resume_background();
 
-        auto response = winrt::make_self<MidiProfileInquiryResponse>();
+            response = winrt::make_self<MidiProfileInquiryResponse>();
 
-        response->InternalSetDeviceId(deviceId);
-        response->InternalSetResponderMuid(destinationMuid);
+            response->InternalSetDeviceId(deviceId);
+            response->InternalSetResponderMuid(destinationMuid);
+        }
 
         try
         {

@@ -13,8 +13,7 @@ using Windows.Devices.Midi2.CapabilityInquiry;
 namespace WindowsMidiServices
 {
     // Asks a device, over MIDI-CI Property Exchange, for the programs (patches) it can play, with
-    // the bank and program change that selects each one. A long list arrives a page at a time, and
-    // what is returned here is the whole of it.
+    // the bank and program change that selects each one. The SDK combines the pages it receives.
     [Cmdlet(VerbsCommon.Get, "MidiProgramList", DefaultParameterSetName = EndpointDeviceIdParameterSet)]
     [OutputType(typeof(MidiProgramListEntry))]
     public class CommandGetMidiProgramList : MidiCapabilityInquiryCmdletBase
@@ -36,7 +35,7 @@ namespace WindowsMidiServices
 
                 // A device which publishes no resource list is not saying it has nothing. Only a
                 // list which came back can rule a resource out.
-                var resources = session.GetResourceListAsync(responder.Muid).GetAwaiter().GetResult();
+                var resources = WaitForReply(session.GetResourceListAsync(responder.Muid));
 
                 var offersChannelList = true;
 
@@ -60,7 +59,7 @@ namespace WindowsMidiServices
 
                 if (offersChannelList)
                 {
-                    var channels = session.GetChannelListAsync(responder.Muid).GetAwaiter().GetResult();
+                    var channels = WaitForReply(session.GetChannelListAsync(responder.Muid));
 
                     if (channels is not null)
                     {
@@ -94,7 +93,7 @@ namespace WindowsMidiServices
             string resourceId,
             string? collectionTitle)
         {
-            var programs = session.GetProgramListAsync(responder.Muid, resourceId).GetAwaiter().GetResult();
+            var programs = WaitForReply(session.GetProgramListAsync(responder.Muid, resourceId));
 
             if (programs is null)
             {

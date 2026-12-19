@@ -115,10 +115,17 @@ std::vector<MidiProgramListEntry> ReadProgramList(
 
     while (true)
     {
-        auto const page = capabilityInquiry.GetProgramListPageAsync(responder, resourceId, offset, ProgramListPageSize).get();
+        auto const request = capabilityInquiry.GetProgramListPageAsync(responder, resourceId, offset, ProgramListPageSize);
+        auto const page = request == nullptr ? nullptr : request.get();
 
-        // Null when the device did not answer, or turned the request down.
-        if (page == nullptr || page.Entries().Size() == 0)
+        // A missing page can mean the request failed or the device didn't answer.
+        if (page == nullptr)
+        {
+            std::wcerr << L"GetProgramListPageAsync: null, offset=" << offset << std::endl;
+            break;
+        }
+
+        if (page.Entries().Size() == 0)
         {
             break;
         }
@@ -271,7 +278,17 @@ int main()
 
     MidiCapabilityInquiryResponder responder{ nullptr };
 
-    for (auto const& found : capabilityInquiry.DiscoverAsync().get())
+    // An operation can be null if the SDK couldn't start the request.
+    auto const discovery = capabilityInquiry.DiscoverAsync();
+    auto const responders = discovery == nullptr ? nullptr : discovery.get();
+
+    if (responders == nullptr)
+    {
+        std::wcerr << L"DiscoverAsync: null" << std::endl;
+        return 1;
+    }
+
+    for (auto const& found : responders)
     {
         if (found.SupportsPropertyExchange())
         {
@@ -282,7 +299,7 @@ int main()
 
     if (responder == nullptr)
     {
-        std::wcout << L"Nothing on this endpoint publishes lists." << std::endl;
+        std::wcout << L"Property Exchange responders: 0" << std::endl;
         return 0;
     }
 
@@ -293,19 +310,31 @@ int main()
     // Checking the resource list first saves asking for something the device
     // can only refuse. A device that sends no resource list has not said it
     // lacks anything, so only rule a resource out when a list came back.
-    auto const resources = capabilityInquiry.GetResourceListAsync(muid).get();
+    auto const resourceRequest = capabilityInquiry.GetResourceListAsync(muid);
+    if (resourceRequest == nullptr)
+    {
+        std::wcerr << L"GetResourceListAsync: null operation" << std::endl;
+        return 1;
+    }
 
+    auto const resources = resourceRequest.get();
     if (resources != nullptr && !resources.SupportsResource(L"ChannelList"))
     {
         std::wcout << L"This device does not publish a channel list." << std::endl;
         return 0;
     }
 
-    auto const channels = capabilityInquiry.GetChannelListAsync(muid).get();
+    auto const channelRequest = capabilityInquiry.GetChannelListAsync(muid);
+    if (channelRequest == nullptr)
+    {
+        std::wcerr << L"GetChannelListAsync: null operation" << std::endl;
+        return 1;
+    }
 
+    auto const channels = channelRequest.get();
     if (channels == nullptr)
     {
-        std::wcout << L"The device did not send its channel list." << std::endl;
+        std::wcout << L"GetChannelListAsync: null result" << std::endl;
         return 0;
     }
 
@@ -365,7 +394,7 @@ int main()
 
     if (program == nullptr)
     {
-        std::wcout << L"  That list is empty." << std::endl;
+        std::wcout << L"  Programs available: 0" << std::endl;
         return 0;
     }
 
@@ -376,7 +405,8 @@ int main()
 
     // The device handles messages in the order they arrive, so a channel list
     // asked for after the program change already shows it.
-    auto const updated = capabilityInquiry.GetChannelListAsync(muid).get();
+    auto const updateRequest = capabilityInquiry.GetChannelListAsync(muid);
+    auto const updated = updateRequest == nullptr ? nullptr : updateRequest.get();
 
     if (updated != nullptr)
     {
@@ -389,6 +419,11 @@ int main()
     // The synthesizer is shared by every application on the PC, so put the
     // channel back the way it was.
     SendProgram(connection, ChannelToChange, before.BankMsb(), before.BankLsb(), before.ProgramChange());
+
+    if (updated == nullptr)
+    {
+        std::wcerr << L"GetChannelListAsync: null" << std::endl;
+    }
 
     std::wcout << L"  Put channel " << ChannelToChange << L" back to " << before.ProgramTitle().c_str() << std::endl;
 
