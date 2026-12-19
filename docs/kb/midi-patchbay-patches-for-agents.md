@@ -2419,6 +2419,8 @@ What it answers:
 
 One responder is one MIDI-CI device, with one MUID. To answer for two devices, give each device its own responder, on its own path.
 
+When **Apply to patch** in the Profile Builder adds a responder, it uses Microsoft's identity: `"manufacturer": [0, 0, 65]`, `"family": 11` and `"model": 7`. A responder that's already in front of the instrument keeps the identity it has. See [What the Profile Builder writes](#what-the-profile-builder-writes).
+
 For example:
 
 ```json
@@ -2524,6 +2526,26 @@ For example, a device with a profile of its own on channel 1, its names, and two
 ```
 
 In a `ProgramList`, `bankPC` is the bank MSB, the bank LSB, and the program, each counted from 0.
+
+### What the Profile Builder writes
+
+The Profile Builder in Windows MIDI Patchbay checks a synth against the Default Control Change Mapping profile (M2-113-UM), then **Apply to patch** changes the patch and the MIDI-CI file. Windows MIDI Explorer's Profile Builder writes the same file, but doesn't change a patch.
+
+In the MIDI-CI file, for the group and channel it checked:
+
+- **A profile** with `"id": [126, 33, 0, 1, 1]` when the synth has every standard function, or `[126, 33, 0, 1, 0]` when it has only some. The last byte is the profile level: 1 is full support and 0 is partial. It has `"target": "channel"` and the `channel`. With no claim, there's no profile for that channel.
+- **An `AllCtrlList` resource,** as the MIDI Association's M2-117-UM describes it. Each entry is one control, with `title`, `ctrlType` (`cc`, `rpn`, `nrpn`, `pnrc`, or `pnac`), `ctrlIndex`, `channel`, `transmit`, and `recognize`. In this list, `channel` counts from 1, not 0. A control the synth sends has `"transmit": "absolute"` and `"recognize": "none"`, and a control it receives has the opposite. A standard function the synth receives also has `default`, the profile's starting value as a 32-bit number, when the profile gives one. A standard function that isn't confirmed on the synth isn't listed.
+
+The Builder replaces only its own profile and its own channel's entries, and keeps everything else in the file.
+
+In the patch, on the connection between the instrument and the rest of the patch, on the group it checked:
+
+- **On the way in,** from the app's side to the instrument's side: a `ciResponder` with `file` set to the MIDI-CI file, then a `controlChangeFilter` with `"mode": "list"` and `"action": "keepOut"`, then a `controlChangeMap`, then an `rpnTransform`. The filter keeps an app's control off a number that a standard function was moved to.
+- **On the way out,** from the instrument to the app: a `controlChangeMap`, then an `rpnTransform`.
+
+It adds only the steps the plan needs. A step of the same type that's already in that line, with one way in and one way out, is reused. A step the plan no longer needs is set back to changing nothing and stays in the patch. The steps work on every channel that goes through them.
+
+> **For agents:** Don't write a Default Control Change Mapping profile into a MIDI-CI file yourself. The profile tells apps the synth uses the standard numbers, and only a check on the synth shows that. Ask the customer to check the synth in the Profile Builder.
 
 ## Mistakes that are easy to miss
 

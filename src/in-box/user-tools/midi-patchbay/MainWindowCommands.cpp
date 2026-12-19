@@ -215,6 +215,23 @@ namespace winrt::midipatchbay::implementation
                 };
         }
         else if (id == L"script.stop") { action.Run = [this]() { StopScript(); }; }
+        else if (id == L"tools.profileBuilder")
+        {
+            // Queued, like Run script: the key may arrive from inside the docking library.
+            action.Run = [this]()
+                {
+                    if (auto const queue = DispatcherQueue())
+                    {
+                        queue.TryEnqueue([weak = get_weak()]()
+                            {
+                                if (auto strong = weak.get(); strong != nullptr && !strong->m_closing)
+                                {
+                                    strong->OpenProfileBuilderPane();
+                                }
+                            });
+                    }
+                };
+        }
         else if (id == L"settings.open")
         {
             // Queued, like Close window: the key may arrive from inside the docking library.
@@ -263,7 +280,7 @@ namespace winrt::midipatchbay::implementation
                     : std::wstring{ resources::GetString(L"ScriptNotRunning") };
             }
 
-            if (id == L"script.run" && (m_dockManager == nullptr || m_closing))
+            if ((id == L"script.run" || id == L"tools.profileBuilder") && (m_dockManager == nullptr || m_closing))
             {
                 return std::wstring{ resources::GetString(L"CommandWhyNotNoPanes") };
             }

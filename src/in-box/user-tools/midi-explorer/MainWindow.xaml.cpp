@@ -582,6 +582,7 @@ namespace winrt::midiexplorer::implementation
 
         RefreshGroupList();
         OpenLinkForSelection();
+        RefreshProfileBuilder();
         UpdateWindowTitle();
         UpdateCommandStates();
     }
@@ -595,6 +596,7 @@ namespace winrt::midiexplorer::implementation
         }
 
         OpenLinkForSelection();
+        RefreshProfileBuilder();
         UpdateWindowTitle();
         UpdateCommandStates();
     }
@@ -1311,6 +1313,7 @@ namespace winrt::midiexplorer::implementation
             native::AppSettings::Current().AlwaysOnTop(isOn);
 
             m_chrome.ApplyAlwaysOnTop();
+            ApplyProfileBuilderAppearance();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
@@ -1343,6 +1346,7 @@ namespace winrt::midiexplorer::implementation
                     if (auto strong = weak.get())
                     {
                         strong->m_chrome.ApplyTheme();
+                        strong->ApplyProfileBuilderAppearance();
                     }
                 },
                 MakeSettingsExtras(midiapp::MakeMiddleCPanel(

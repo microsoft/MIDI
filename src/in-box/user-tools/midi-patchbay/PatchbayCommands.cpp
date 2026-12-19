@@ -133,6 +133,8 @@ namespace midipatchbay::commands
                     .DescriptionKey = L"CommandDescriptionTest", .GroupKey = L"CommandGroupTools" },
                 { .Id = L"tools.traceMessages", .LineName = L"TraceMessages", .NameKey = L"CommandNameTraceMessages",
                     .DescriptionKey = L"CommandDescriptionTraceMessages", .GroupKey = L"CommandGroupTools" },
+                { .Id = L"tools.profileBuilder", .LineName = L"ProfileBuilder", .NameKey = L"CommandNameProfileBuilder",
+                    .DescriptionKey = L"CommandDescriptionProfileBuilder", .GroupKey = L"CommandGroupTools" },
                 { .Id = L"script.run", .LineName = L"RunScript", .NameKey = L"CommandNameRunScript",
                     .DescriptionKey = L"CommandDescriptionRunScript", .GroupKey = L"CommandGroupTools" },
                 { .Id = L"script.stop", .LineName = L"StopScript", .NameKey = L"CommandNameStopScript",

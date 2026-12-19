@@ -385,6 +385,35 @@ Things a responder can't do:
 - **It stands for one device.** To answer for two devices, put a responder on each path.
 - **It stops answering when routing stops.** An app that found it may still list it until the app looks again.
 
+### The Profile Builder
+
+The Default Control Change Mapping profile is a MIDI-CI profile that says a synth uses the standard controller numbers for its functions. For example, CC 1 is modulation, CC 7 is volume, and CC 64 is the sustain pedal. When a synth claims the profile, an app knows what each control does without a custom map. Many MIDI 1.0 synths use most of these numbers but have no way to say so. The Profile Builder helps you check your synth one control at a time, then adds the steps that answer for it.
+
+To open it, select **Tools** > **MIDI-CI Profile Builder**. It opens beside the details panel. If you've selected a MIDI-CI responder, select **Open in Profile Builder** in its details to open its file in the Builder.
+
+At the top, pick the **Instrument** from the endpoints in the patch, then the **Group** and **Channel** it plays on. **Open…** loads a `.midici` file, and **Save…** saves one. Nothing in the patch changes until you select **Apply to patch**.
+
+The Builder has three tabs.
+
+- **Controls** lists the controls in each direction. **To instrument** lists every standard function in the profile, with the number apps send and the number your synth receives. If your synth uses another number for a function, type it, or select **Learn from output** and move that control on the synth. Then use **Try a value** and **Send once** to send one message to the synth, and answer whether it changed. Set **Synth response** to **Not available** for a function the synth doesn't have. **From instrument** lists what your instrument sends. Turn on **MIDI Learn** and move a control, and it's added to the list as a captured control. Select **Use this mapping** to keep it. You can always type a control in instead with **Add control**.
+- **Profile check** shows what apps will be told, and why. You can pick **Full**, **Partial**, or **Don't claim**, as far as the checks allow.
+- **Patchbay preview** lists each step that **Apply to patch** would add or change.
+
+How the claim is decided:
+
+- **Full** when every standard function is confirmed.
+- **Partial** when every standard function is checked, and some are marked **Not available**.
+- **No claim** while a function isn't checked yet, or while two controls clash. You can still save and apply the mappings without a claim.
+
+**Apply to patch** saves the profile to a MIDI-CI file in the patch folder. It then adds or updates these steps next to the instrument: a MIDI-CI responder, a **Control change filter** that stops other controls from reaching a number that a function was moved to, a **Control change mapper**, and an **(N)RPN transform**. Steps that are already there are reused. A responder you added yourself keeps its identity. **Undo** takes the steps back out, but the file stays.
+
+Some things to know:
+
+- **Learn keeps the full value.** A MIDI 2.0 control keeps its 32-bit value, and a MIDI 1.0 RPN or NRPN is put back together from its parts. An RPN, an NRPN, or a per-note controller is never taken as a control change, because it doesn't prove the synth follows the profile.
+- **The steps change every channel.** They work on every channel that goes through them, not just the one you checked.
+- **Program changes.** On some synths, a program change moves controls around. If yours does, check **Other programs use different controls**. The claim then stays off, because Windows MIDI Patchbay can't turn the claim off and on again when the program changes.
+- **Only the Default Control Change Mapping profile.** The Builder doesn't make other profiles, such as General MIDI 2 or MPE.
+
 ## Generators
 
 Generators make messages of their own. MIDI clock and MIDI Time Code only have an **Out**. An LFO also has an **In**, for a clock to follow. A generator runs for as long as its patch is routing: it starts when you start the patch and stops when you stop it. Connect it to everything that should get what it sends, straight or through other steps.

@@ -14,6 +14,12 @@
 #include "ExplorerLink.h"
 #include "CiPage.h"
 #include "MidiSysEx7Assembler.h"
+#include "MidiCiProfileBuilderPane.h"
+
+namespace midiexplorer
+{
+    class ProfileBuilderWindow;
+}
 
 namespace winrt::midiexplorer::implementation
 {
@@ -121,6 +127,14 @@ namespace winrt::midiexplorer::implementation
         void OpenMonitorForSelection() noexcept;
         xaml::UIElement MakeSettingsExtras(xaml::UIElement const& middleC, xaml::UIElement const& midiCi) noexcept;
 
+        // MainWindowProfileBuilder.cpp: the MIDI-CI Profile Builder's window
+        std::vector<::midiapp::ci::builder::BuilderEndpoint> ProfileBuilderEndpoints() noexcept;
+        void OpenProfileBuilder() noexcept;
+        void RefreshProfileBuilder() noexcept;
+        void FeedProfileBuilder(_In_ std::span<::midiexplorer::ReceivedUmp const> messages) noexcept;
+        void ApplyProfileBuilderAppearance() noexcept;
+        void CloseProfileBuilder() noexcept;
+
         midiapp::WindowChrome m_chrome{};
 
         winrt::Microsoft::UI::Dispatching::DispatcherQueue m_dispatcherQueue{ nullptr };
@@ -147,6 +161,10 @@ namespace winrt::midiexplorer::implementation
         bool m_repliesActive{ false };
         uint64_t m_repliesSince{ 0 };
         ::midiapp::MidiSystemExclusive7Assembler m_repliesAssembler{};
+
+        // Made the first time it's opened, and kept until the window closes, so its draft lasts.
+        std::shared_ptr<::midiexplorer::ProfileBuilderWindow> m_builderWindow{};
+        bool m_builderLearning{ false };
 
         bool m_initialized{ false };
         bool m_suppressSelectionHandling{ false };

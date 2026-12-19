@@ -109,6 +109,7 @@ namespace winrt::midipatchbay::implementation
             else if (paneId == patchbay::MemoriesPaneId) { key = L"PaneMemoriesTitle"; }
             else if (paneId == patchbay::TracePaneId) { key = L"PaneTraceTitle"; }
             else if (paneId == patchbay::ScriptPaneId) { key = L"PaneScriptTitle"; }
+            else if (paneId == patchbay::ProfileBuilderPaneId) { key = L"PaneProfileBuilderTitle"; }
 
             return std::wstring{ resources::GetString(key) };
         }
@@ -390,6 +391,7 @@ namespace winrt::midipatchbay::implementation
                     THROW_HR_IF(RO_E_CLOSED, window == nullptr || window->m_closing);
 
                     if (id == patchbay::ScriptPaneId) { return window->MakeScriptPane(); }
+                    if (id == patchbay::ProfileBuilderPaneId) { return window->MakeProfileBuilderPane(); }
                     return window->MakeTracePane();
                 };
 
@@ -570,6 +572,7 @@ namespace winrt::midipatchbay::implementation
             QueueLayoutSave();
 
             RefreshTracePane(false);
+            RefreshProfileBuilderPane();
 
             // The title bar's pin is the Always on top setting. Written after the library has
             // finished the change, since every window, this one too, follows the setting.

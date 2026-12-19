@@ -183,6 +183,23 @@ void PatchbayDockingTests::TheScriptPaneOpensBesideTheDetails()
     VERIFY_ARE_NOT_EQUAL(bare.Find(ScriptPaneId)->group, bare.Find(PatchPaneId)->group);
 }
 
+void PatchbayDockingTests::TheProfileBuilderOpensBesideTheDetails()
+{
+    auto const editors = PatchbayEditorPaneIds();
+    VERIFY_IS_TRUE(std::find(editors.begin(), editors.end(), ProfileBuilderPaneId) != editors.end());
+
+    auto layout = MakeDefaultPatchbayLayout(0);
+
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(layout, ProfileBuilderPaneId));
+    VERIFY_ARE_EQUAL(layout.Find(ProfileBuilderPaneId)->group, layout.Find(InspectorPaneId)->group);
+    VERIFY_ARE_EQUAL(MainGroups(layout).size(), static_cast<size_t>(3));
+
+    auto bare = MakeDefaultPatchbayLayout(0);
+    VERIFY_IS_TRUE(bare.Close(InspectorPaneId));
+    VERIFY_IS_TRUE(PlacePatchbayEditorPane(bare, ProfileBuilderPaneId));
+    VERIFY_ARE_NOT_EQUAL(bare.Find(ProfileBuilderPaneId)->group, bare.Find(PatchPaneId)->group);
+}
+
 void PatchbayDockingTests::AnEarlierStepEditorPaneIsDroppedFromASavedLayout()
 {
     // Earlier versions edited some steps in a pane of their own, and saved layouts can still have it.

@@ -24,6 +24,7 @@ public:
     TEST_METHOD(ALostPatchPaneIsPutBack);
     TEST_METHOD(TraceOpensInAWindowOfItsOwn);
     TEST_METHOD(TheScriptPaneOpensBesideTheDetails);
+    TEST_METHOD(TheProfileBuilderOpensBesideTheDetails);
     TEST_METHOD(AnEarlierStepEditorPaneIsDroppedFromASavedLayout);
     TEST_METHOD(ATextBoxKeepsItsKeysButF6AndThePaneMenus);
 };

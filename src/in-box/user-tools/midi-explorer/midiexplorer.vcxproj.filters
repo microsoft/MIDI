@@ -87,6 +87,12 @@
     <ClCompile Include="CiPageExport.cpp" />
     <ClCompile Include="CiPatchbayExport.cpp" />
     <ClCompile Include="MainWindowExplorer.cpp" />
+    <ClCompile Include="MainWindowProfileBuilder.cpp" />
+    <ClCompile Include="ProfileBuilderWindow.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilder.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPane.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPaneRows.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPaneCheck.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiCatalog.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiFieldCodec.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiConversation.cpp" />
@@ -110,6 +116,10 @@
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiFieldCodec.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiConversation.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiDocument.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilder.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPane.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPaneState.h" />
+    <ClInclude Include="ProfileBuilderWindow.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiPropertyBody.h" />
     <ClInclude Include="..\app-components\midi-app-shared\Deflate.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiPropertyEditor.h" />

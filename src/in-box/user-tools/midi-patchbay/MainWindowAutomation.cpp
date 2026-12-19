@@ -79,7 +79,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const* paneId : { patchbay::StepsPaneId, patchbay::EndpointsPaneId, patchbay::PatchPaneId,
                 patchbay::InspectorPaneId, patchbay::MemoriesPaneId, patchbay::TracePaneId,
-                patchbay::ScriptPaneId })
+                patchbay::ScriptPaneId, patchbay::ProfileBuilderPaneId })
             {
                 auto const root = DialogRootFor(paneId);
 

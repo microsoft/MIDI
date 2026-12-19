@@ -302,6 +302,7 @@ namespace winrt::midipatchbay::implementation
                         strong->ShutdownCommands();
                         strong->CloseWatchWindows();
                         strong->StopLearning();
+                        strong->StopBuilderLearning();
                         strong->StopControllerLearn();
                         strong->StopCurveEditor();
                         strong->ShowLiveRouting(false);
@@ -457,6 +458,7 @@ namespace winrt::midipatchbay::implementation
                     m_patchKey.clear();
 
                     StopLearning();
+                    StopBuilderLearning();
                     m_canvas.Rebuild(nullptr, {}, {});
 
                     if (auto const queue = DispatcherQueue())
@@ -489,6 +491,7 @@ namespace winrt::midipatchbay::implementation
                     UpdateMessages();
                     UpdateTitle();
                     RefreshTracePane(false);
+                    RefreshProfileBuilderPane();
                 }
                 break;
 
@@ -508,6 +511,7 @@ namespace winrt::midipatchbay::implementation
                 UpdateMessages();
                 RebuildPalette();
                 RefreshTracePane(false);
+                RefreshProfileBuilderPane();
                 break;
 
             case patchbay::LibraryChange::Activity:
@@ -593,6 +597,7 @@ namespace winrt::midipatchbay::implementation
 
         // The trace's choices list the endpoints there are now.
         RefreshTracePane(false);
+        RefreshProfileBuilderPane();
 
         // The endpoints list marks the ones already on the patch.
         if (redraw)
@@ -701,6 +706,7 @@ namespace winrt::midipatchbay::implementation
         UpdateStatusStrip();
         UpdateCommandStates();
         RefreshTracePane(false);
+        RefreshProfileBuilderPane();
     }
 
     void MainWindow::Redo() noexcept
@@ -738,6 +744,7 @@ namespace winrt::midipatchbay::implementation
         UpdateStatusStrip();
         UpdateCommandStates();
         RefreshTracePane(false);
+        RefreshProfileBuilderPane();
     }
 
     void MainWindow::UpdateCommandStates() noexcept

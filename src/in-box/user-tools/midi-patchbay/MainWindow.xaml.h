@@ -15,6 +15,7 @@
 #include "PatchbayCommands.h"
 #include "PatchbayAutomation.h"
 #include "ScriptPane.h"
+#include "MidiCiProfileBuilderPane.h"
 #include "PatchbayDocking.h"
 #include "PatchCanvas.h"
 #include "PatchGraph.h"
@@ -354,6 +355,25 @@ namespace winrt::midipatchbay::implementation
         void StopScript() noexcept;
         bool ScriptRunning() const noexcept { return m_script != nullptr && m_script->Running(); }
         ::midiapp::ScriptConsole& Script();
+
+        // ---- the MIDI-CI Profile Builder pane, in MainWindowProfileBuilder.cpp ----
+        xaml::UIElement MakeProfileBuilderPane();
+        void OpenProfileBuilderPane() noexcept;
+
+        // Opens the pane on the instrument a MIDI-CI responder step answers for, with its file.
+        void OpenProfileBuilderOn(_In_ std::wstring const& blockId) noexcept;
+
+        // The patch or the panes changed. Stops Learn once the pane is closed.
+        void RefreshProfileBuilderPane() noexcept;
+        void StopBuilderLearning() noexcept;
+        winrt::fire_and_forget StartBuilderLearningAsync(_In_ std::wstring endpointDeviceId);
+        winrt::fire_and_forget SendBuilderMessageAsync(_In_ std::wstring endpointDeviceId, _In_ std::vector<uint32_t> words);
+        std::vector<std::wstring> PreviewProfileBuilderPlan(
+            _In_ ::midiapp::ci::builder::BuilderEndpoint const& instrument,
+            _In_ ::midiapp::ci::builder::ApplyPlan const& plan) noexcept;
+        ::midiapp::ci::builder::ApplyOutcome ApplyProfileBuilderPlan(
+            _In_ ::midiapp::ci::builder::BuilderEndpoint const& instrument,
+            _In_ ::midiapp::ci::builder::ApplyPlan const& plan) noexcept;
 
         // ---- floating windows' look, in MainWindowDockingHosts.cpp ----
         std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
@@ -702,6 +722,12 @@ namespace winrt::midipatchbay::implementation
         // The script pane and the script running in it, made the first time they're needed and
         // kept, like the trace pane. After m_commands, so it goes first: it runs them.
         std::unique_ptr<::midiapp::ScriptConsole> m_script{};
+
+        // The Profile Builder pane, made the first time it's needed and kept, like the trace
+        // pane, and the session its Learn listens with.
+        ::midiapp::ci::builder::BuilderPane m_builderPane{};
+        midi2::MidiSession m_builderLearnSession{ nullptr };
+        uint64_t m_builderLearnGeneration{ 0 };
 
         // Where a command that opens a menu shows it, while it runs from a button.
         xaml::FrameworkElement m_commandAnchor{ nullptr };

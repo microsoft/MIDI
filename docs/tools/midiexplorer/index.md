@@ -246,6 +246,16 @@ MIDI Explorer checks the `.midici` file the same way MIDI Patchbay reads it. If 
 
 The file is saved in the **MIDI Patches** folder in Documents, next to your patches. The file format is in [Windows MIDI Patchbay patch files, a guide for AI agents]({{ site.baseurl }}/kb/midi-patchbay-patches-for-agents/).
 
+### Building a profile for a synth
+
+Many MIDI 1.0 synths use the standard controller numbers, such as CC 7 for volume and CC 64 for the sustain pedal, but can't tell an app so. The Default Control Change Mapping profile is how a synth says it uses those numbers. Select **Profile Builder** on the MIDI-CI page to check a synth against the profile, one control at a time. It opens in a window of its own, so you can keep it beside the main window.
+
+The Builder follows the device and group you pick at the top of the main window. Pick the **Channel** the synth plays on. **MIDI Learn** and **Learn from output** listen to that device, and **Send once** sends one message to it, so you can hear whether a control does what it should. **Profile check** tells you whether the synth can claim the whole profile, part of it, or none of it, and why.
+
+**Save…** writes a `.midici` file, in the **MIDI Patches** folder in Documents unless you pick another. In [Windows MIDI Patchbay]({{ site.baseurl }}/tools/midipatchbay/#the-profile-builder), a MIDI-CI responder can use that file to answer for the synth. MIDI Explorer doesn't change any patch. To add the steps that move controls to the right numbers, open the file in Windows MIDI Patchbay's Profile Builder and select **Apply to patch**.
+
+Closing the Builder window hides it. Your changes stay until you close MIDI Explorer.
+
 ### Manufacturer names
 
 MIDI-CI messages name the device's maker by its SysEx ID, a number the MIDI Association gives each manufacturer. MIDI Explorer comes with the list of names, but new IDs are given out every week. To get the newest list, open **Settings** and select **Refresh SysEx ID list**. The app downloads the list from the MIDI Association's web site only when you ask. The first time, Windows may ask whether the app can reach the internet.
