@@ -19,7 +19,7 @@ namespace midipatchbay
         // There is a file by that name in the patch folder.
         bool Found{ false };
 
-        // Null when there is no file, or it isn't a JSON object.
+        // Null when there is no file or it couldn't be read.
         std::shared_ptr<CiDescription const> Description{};
 
         std::vector<CiFileProblem> Problems{};

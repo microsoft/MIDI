@@ -2464,6 +2464,8 @@ A MIDI-CI responder's file describes what MIDI-CI can ask the device about: the 
 
 The file is optional. Without one, a responder still answers Discovery, and MIDI message reports when `processInquiry` is on.
 
+Keep the file at or below 1 MB (1,048,576 bytes). That includes spaces, line breaks and a UTF-8 byte order mark if you use one. Windows MIDI Patchbay skips entries it can't read and lists the problems under **Activity**. Windows MIDI Explorer uses the same checks before saving, so you can fix the file instead of losing those entries.
+
 Hand the file over in the same folder as the patch. Importing the patch copies it into the patches folder.
 
 > **For agents:** Take profile IDs, and what goes in the properties, from the device's manual and the MIDI-CI specifications. Don't make up a profile ID: an app that knows the profile expects the device to behave the way the profile says.
@@ -2478,7 +2480,7 @@ Each profile:
 
 | Key | Values | If left out | What it does |
 | --- | --- | --- | --- |
-| `id` | a list of 5 numbers from 0 to 127, or the same as hex text, such as `"7E 21 00 01 01"` | required | The profile's ID. A profile from the MIDI Association and AMEI starts with 126, which is 0x7E. A manufacturer's own profile starts with the manufacturer's System Exclusive ID. |
+| `id` | a list of 5 whole numbers from 0 to 127, or the same as hex text, such as `"7E 21 00 01 01"` or `"7e21000101"` | required | The profile's ID. A profile from the MIDI Association and AMEI starts with 126, which is 0x7E. A manufacturer's own profile starts with the manufacturer's System Exclusive ID. |
 | `name` | text | none | A note for people reading the file. Windows MIDI Patchbay doesn't send it. |
 | `target` | `channel`, `group`, `functionBlock` | `channel` when there's a `channel`, otherwise `functionBlock` | Where the profile applies: one channel, the group, or the whole device. |
 | `channel` | 0 to 15 | required for `channel` | The channel, counted from 0. For a profile that takes several channels, the first one. |
@@ -2486,7 +2488,7 @@ Each profile:
 | `enabled` | `true`, `false` | `true` | Whether the device follows the profile now. The responder can't change this. When an app turns the profile on or off, it says how the profile already is. |
 | `details` | list, up to 16 | none | What Profile Details Inquiry gets, as `{ "target": 0 to 127, "data": [up to 512 numbers from 0 to 127] }`, one for each target. The profile's specification says what they mean. |
 
-A profile that can't be read is left out, and so is one that repeats another in the same place.
+Use `channel` and `channels` only for a channel profile. A profile that can't be read is left out, and so is one with the same ID, target and first channel as an earlier one.
 
 `deviceInfo`:
 
@@ -2502,7 +2504,7 @@ Each resource:
 | `resId` | up to 64 plain ASCII characters | none | Tells apart two properties with the same name. An app that doesn't give one gets the one without a `resId`. |
 | `data` | any JSON, up to 256 KB | required | What the app gets. A list can be asked for a page at a time, and then the answer says how long the whole list is. |
 
-Windows MIDI Patchbay sends every character that isn't plain ASCII as a `\u` escape, which is what MIDI-CI needs.
+Give each resource a different name or `resId`. The 256 KB limit (262,144 bytes) applies to the `data` value as Windows MIDI Patchbay sends it. It removes extra spaces and line breaks, then writes characters outside ASCII as `\u` escapes. For example, `é` takes six bytes as `\u00E9`.
 
 For example, a device with a profile of its own on channel 1, its names, and two programs:
 

@@ -76,12 +76,21 @@ if (capabilityInquiry == null)
 
 Console.WriteLine("Looking for devices...");
 
-var responders = await capabilityInquiry.DiscoverAsync();
+// An operation can be null if the SDK couldn't start the request.
+var discovery = capabilityInquiry.DiscoverAsync();
+var responders = discovery == null ? null : await discovery;
+
+if (responders == null)
+{
+    Console.Error.WriteLine("DiscoverAsync: null");
+    return 1;
+}
+
 var responder = responders.FirstOrDefault(found => found.SupportsPropertyExchange);
 
 if (responder == null)
 {
-    Console.WriteLine("Nothing on this endpoint publishes lists.");
+    Console.WriteLine("Property Exchange responders: 0");
     return 0;
 }
 
@@ -92,19 +101,31 @@ var muid = responder.Muid;
 // Checking the resource list first saves asking for something the device can
 // only refuse. A device that sends no resource list has not said it lacks
 // anything, so only rule a resource out when a list came back.
-var resources = await capabilityInquiry.GetResourceListAsync(muid);
+var resourceRequest = capabilityInquiry.GetResourceListAsync(muid);
+if (resourceRequest == null)
+{
+    Console.Error.WriteLine("GetResourceListAsync: null operation");
+    return 1;
+}
 
+var resources = await resourceRequest;
 if (resources != null && !resources.SupportsResource("ChannelList"))
 {
     Console.WriteLine("This device does not publish a channel list.");
     return 0;
 }
 
-var channels = await capabilityInquiry.GetChannelListAsync(muid);
+var channelRequest = capabilityInquiry.GetChannelListAsync(muid);
+if (channelRequest == null)
+{
+    Console.Error.WriteLine("GetChannelListAsync: null operation");
+    return 1;
+}
 
+var channels = await channelRequest;
 if (channels == null)
 {
-    Console.WriteLine("The device did not send its channel list.");
+    Console.WriteLine("GetChannelListAsync: null result");
     return 0;
 }
 
@@ -158,7 +179,7 @@ var program = choices.FirstOrDefault(entry => entry.Categories.Contains(Category
 
 if (program == null)
 {
-    Console.WriteLine("  That list is empty.");
+    Console.WriteLine("  Programs available: 0");
     return 0;
 }
 
@@ -169,7 +190,8 @@ SendProgram(connection, ChannelToChange, program.BankMsb, program.BankLsb, progr
 
 // The device handles messages in the order they arrive, so a channel list asked
 // for after the program change already shows it.
-var updated = await capabilityInquiry.GetChannelListAsync(muid);
+var updateRequest = capabilityInquiry.GetChannelListAsync(muid);
+var updated = updateRequest == null ? null : await updateRequest;
 var after = updated?.GetEntryForChannel(ChannelToChange);
 
 if (after != null)
@@ -180,6 +202,11 @@ if (after != null)
 // The synthesizer is shared by every application on the PC, so put the channel
 // back the way it was.
 SendProgram(connection, ChannelToChange, before.BankMsb, before.BankLsb, before.ProgramChange);
+
+if (updated == null)
+{
+    Console.Error.WriteLine("GetChannelListAsync: null");
+}
 
 Console.WriteLine($"  Put channel {ChannelToChange} back to {before.ProgramTitle}");
 
@@ -222,10 +249,17 @@ static async Task<List<MidiProgramListEntry>> ReadProgramList(
 
     while (true)
     {
-        var page = await capabilityInquiry.GetProgramListPageAsync(responder, resourceId, offset, ProgramListPageSize);
+        var request = capabilityInquiry.GetProgramListPageAsync(responder, resourceId, offset, ProgramListPageSize);
+        var page = request == null ? null : await request;
 
-        // Null when the device did not answer, or turned the request down.
-        if (page == null || page.Entries.Count == 0)
+        // A missing page can mean the request failed or the device didn't answer.
+        if (page == null)
+        {
+            Console.Error.WriteLine($"GetProgramListPageAsync: null, offset={offset}");
+            break;
+        }
+
+        if (page.Entries.Count == 0)
         {
             break;
         }

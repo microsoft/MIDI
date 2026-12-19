@@ -220,6 +220,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\AppFirewall.h" />
     <ClInclude Include="PatchTrace.h" />
     <ClInclude Include="CapabilityInquiry.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiDocument.h" />
     <ClInclude Include="CiFileStore.h" />
     <ClInclude Include="RouteEngine.h" />
     <ClInclude Include="SendQueue.h" />
@@ -378,6 +379,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="CapabilityInquiry.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiDocument.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PatchFolderMove.cpp">

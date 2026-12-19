@@ -2227,17 +2227,41 @@
   <data name="CiPacketTooLong" xml:space="preserve">
     <value>The SysEx grew too long at packet {0} and was cut off.</value>
   </data>
+  <data name="CiPatchbayBadDeviceInfo" xml:space="preserve">
+    <value>In deviceInfo, &quot;{0}&quot; must be text of at most {1} characters.</value>
+  </data>
+  <data name="CiPatchbayBadPages" xml:space="preserve">
+    <value>The pages for resource {0} don&apos;t make a complete list. Ask the device for the whole list and save again.</value>
+  </data>
+  <data name="CiPatchbayBadProfile" xml:space="preserve">
+    <value>Check profile {0}. Its ID needs five bytes from 0 to 127. Check the target, channel, enabled setting and details too.</value>
+  </data>
   <data name="CiPatchbayBadResource" xml:space="preserve">
-    <value>Every entry in resources has to be a JSON object.</value>
+    <value>Check resource {0}. Each resource must be a JSON object with a name and data.</value>
+  </data>
+  <data name="CiPatchbayBadResourceId" xml:space="preserve">
+    <value>For resource {0}, use up to {1} printable ASCII characters for resId.</value>
   </data>
   <data name="CiPatchbayBadResourceName" xml:space="preserve">
-    <value>&quot;{0}&quot; can&apos;t be a resource name. Use up to 64 plain ASCII characters.</value>
+    <value>Give resource {0} a name of 1 to {1} printable ASCII characters. MIDI Patchbay makes ResourceList and DeviceInfo itself.</value>
   </data>
   <data name="CiPatchbayDataTooBig" xml:space="preserve">
-    <value>The data for {0} is over 256 KB.</value>
+    <value>The data for resource {0} is over {1} KB after MIDI Patchbay escapes non-ASCII characters.</value>
+  </data>
+  <data name="CiPatchbayDeviceInfoNotObject" xml:space="preserve">
+    <value>deviceInfo must be a JSON object.</value>
+  </data>
+  <data name="CiPatchbayDuplicateProfile" xml:space="preserve">
+    <value>Profile {0} repeats a profile at the same target and channel.</value>
+  </data>
+  <data name="CiPatchbayDuplicateResource" xml:space="preserve">
+    <value>Resource {0} repeats a name and resId already in the list.</value>
   </data>
   <data name="CiPatchbayEditorName" xml:space="preserve">
     <value>MIDI-CI file contents</value>
+  </data>
+  <data name="CiPatchbayFileTooBig" xml:space="preserve">
+    <value>The file is over {0} KB in UTF-8. Spaces and line breaks count too.</value>
   </data>
   <data name="CiPatchbayFileType" xml:space="preserve">
     <value>MIDI Patchbay MIDI-CI file</value>
@@ -2252,13 +2276,10 @@
     <value>MIDI Patchbay can read this.</value>
   </data>
   <data name="CiPatchbayNoData" xml:space="preserve">
-    <value>{0} has no data.</value>
+    <value>Resource {0} needs a JSON value for data.</value>
   </data>
   <data name="CiPatchbayNotJson" xml:space="preserve">
-    <value>This isn&apos;t valid JSON yet.</value>
-  </data>
-  <data name="CiPatchbayReservedResource" xml:space="preserve">
-    <value>MIDI Patchbay makes {0} itself, so the file can&apos;t have it.</value>
+    <value>The file must be a JSON object.</value>
   </data>
   <data name="CiPatchbaySave" xml:space="preserve">
     <value>Save…</value>
@@ -2271,6 +2292,9 @@
   </data>
   <data name="CiPatchbayTooManyResources" xml:space="preserve">
     <value>MIDI Patchbay reads at most {0} resources.</value>
+  </data>
+  <data name="CiPatchbayUnknownKey" xml:space="preserve">
+    <value>MIDI Patchbay doesn&apos;t recognize the key &quot;{0}&quot; here.</value>
   </data>
   <data name="CiProblemChunksOutOfOrder" xml:space="preserve">
     <value>The chunks arrived out of order.</value>
@@ -2845,7 +2869,7 @@
     <value>{0} bytes, 1 SysEx message</value>
   </data>
   <data name="CiPatchbayEmpty" xml:space="preserve">
-    <value>There's nothing to save yet. Ask the device for a resource first, such as ProgramList, then come back.</value>
+    <value>There&apos;s nothing to save yet. Add a profile, deviceInfo or a resource such as ProgramList.</value>
   </data>
   <data name="CiFormResIdPlaceholder" xml:space="preserve">
     <value>Optional</value>

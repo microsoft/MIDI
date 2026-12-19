@@ -8,10 +8,16 @@
 
 
 #include "stdafx.h"
+#include "MidiCiDrumNoteMapQuery.h"
+#include "MidiCiProgramListQuery.h"
+
+#include <future>
 
 using namespace winrt::Windows::Devices::Midi2;
 using namespace winrt::Windows::Devices::Midi2::CapabilityInquiry;
 using namespace winrt::Windows::Devices::Midi2::Diagnostics;
+
+#include "..\LoopbackStressHelpers.h"
 
 namespace json = winrt::Windows::Data::Json;
 
@@ -845,6 +851,99 @@ void MidiCapabilityInquirySessionTests::TestProgramListPagesUntilItIsComplete()
 
     session.Close();
     responder.Stop();
+}
+
+void MidiCapabilityInquirySessionTests::TestSharedQueriesRespectSessionTimeout()
+{
+    using namespace std::chrono_literals;
+    auto const pair = CreateLoopbackPair(L"TAEF CI Shared Queries");
+
+    MidiCapabilityInquiryTestResponder responder{};
+    responder.SetResource("ResourceList", R"([{"resource":"ProgramList"}])");
+    responder.SetResource("ProgramList", MakeLongJsonArray(1));
+    responder.SetProfiles({ MidiProfileId::CreateStandardDefined(0x20, 0x03, 0x01, 0x01) }, {});
+    responder.Start(pair->Device, 0x0123456);
+    VERIFY_IS_TRUE(pair->Initiator.Open());
+    VERIFY_IS_TRUE(pair->Device.Open());
+
+    auto const session = MidiCapabilityInquirySession::Create(pair->Initiator);
+    VERIFY_IS_NOT_NULL(session);
+
+    // Keyboard borrows the same session for both queries. The first query also discovers the device.
+    session.ResponseTimeoutMilliseconds(500);
+    auto const programs = std::make_shared<std::promise<midiapp::ProgramListResult>>();
+    auto programResult = programs->get_future();
+    auto const programQuery = midiapp::MidiCiProgramListQuery::Start(session, 9,
+        [programs](auto result, auto) { programs->set_value(result); }, nullptr);
+
+    VERIFY_IS_NOT_NULL(programQuery.get());
+    VERIFY_ARE_EQUAL(500u, session.ResponseTimeoutMilliseconds());
+    VERIFY_IS_TRUE(programResult.wait_for(8s) == std::future_status::ready);
+    VERIFY_IS_TRUE(programResult.get() == midiapp::ProgramListResult::Success);
+    VERIFY_ARE_EQUAL(500u, session.ResponseTimeoutMilliseconds());
+
+    // The responder lists the profile but doesn't answer the optional Details inquiry. Even
+    // this request, sent by the app rather than the SDK, must allow more than two seconds.
+    session.ResponseTimeoutMilliseconds(3200);
+    auto const drums = std::make_shared<std::promise<midiapp::DrumNoteMap>>();
+    auto drumResult = drums->get_future();
+    auto const start = std::chrono::steady_clock::now();
+    auto const drumQuery = midiapp::MidiCiDrumNoteMapQuery::Start(session, pair->Initiator, 9,
+        [drums](auto map) { drums->set_value(map); });
+
+    VERIFY_IS_NOT_NULL(drumQuery.get());
+    VERIFY_IS_TRUE(drumResult.wait_for(8s) == std::future_status::ready);
+    VERIFY_IS_TRUE(std::chrono::steady_clock::now() - start >= 3150ms);
+    auto const map = drumResult.get();
+    VERIFY_IS_TRUE(map.Offered);
+    VERIFY_IS_FALSE(map.DetailsKnown);
+    VERIFY_IS_TRUE(map.ShowsName(36));
+    VERIFY_ARE_EQUAL(3200u, session.ResponseTimeoutMilliseconds());
+    VERIFY_IS_TRUE(session.IsOpen());
+
+    responder.Stop();
+    session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestSharedDrumQueryCancelsPendingDetails()
+{
+    auto const pair = CreateLoopbackPair(L"TAEF CI Cancel Drum Query");
+
+    MidiCapabilityInquiryTestResponder responder{};
+    responder.SetProfiles({ MidiProfileId::CreateStandardDefined(0x20, 0x03, 0x01, 0x01) }, {});
+    responder.Start(pair->Device, 0x0123456);
+    VERIFY_IS_TRUE(pair->Initiator.Open());
+    VERIFY_IS_TRUE(pair->Device.Open());
+
+    auto const session = MidiCapabilityInquirySession::Create(pair->Initiator);
+    VERIFY_IS_NOT_NULL(session);
+    session.ResponseTimeoutMilliseconds(500);
+    DiscoverOne(session, responder);
+
+    session.ResponseTimeoutMilliseconds(30000);
+    auto const completed = std::make_shared<std::atomic<bool>>(false);
+    auto query = midiapp::MidiCiDrumNoteMapQuery::Start(session, pair->Initiator, 9,
+        [completed](auto) { completed->store(true); });
+    VERIFY_IS_NOT_NULL(query.get());
+
+    auto const asked = LoopbackStress::WaitFor([&]()
+        {
+            auto const log = responder.MessageLog();
+            return std::find(log.begin(), log.end(), MidiCapabilityInquiryMessageType::ProfileDetailsInquiry) != log.end();
+        }, 5000);
+
+    // Cancel must release the worker, not just suppress its callback for the next 30 seconds.
+    std::weak_ptr<midiapp::MidiCiDrumNoteMapQuery> pending = query;
+    query->Cancel();
+    query.reset();
+    VERIFY_IS_TRUE(asked);
+    VERIFY_IS_TRUE(LoopbackStress::WaitFor([&]() { return pending.expired(); }, 1500));
+    VERIFY_IS_FALSE(completed->load());
+    VERIFY_ARE_EQUAL(30000u, session.ResponseTimeoutMilliseconds());
+    VERIFY_IS_TRUE(session.IsOpen());
+
+    responder.Stop();
+    session.Close();
 }
 
 void MidiCapabilityInquirySessionTests::TestProfileInquiryReturnsBothLists()

@@ -23,6 +23,7 @@
 #include "MidiCiCatalog.h"
 #include "MidiCiFieldCodec.h"
 #include "MidiCiConversation.h"
+#include "CiPatchbayExport.h"
 #include "MidiCiPropertyBody.h"
 #include "Deflate.h"
 #include "MidiCiPropertyEditor.h"
@@ -273,6 +274,22 @@ namespace
         sysEx.Payload = std::move(payload);
         sysEx.Complete = true;
         return sysEx;
+    }
+
+    void CaptureProperty(
+        _In_ ci::MidiCapabilityInquiryCatalog const& catalog,
+        _Inout_ ci::MidiCapabilityInquiryConversation& conversation,
+        _In_ uint8_t requestId,
+        _In_ std::string_view request,
+        _In_ std::string_view body,
+        _In_ std::string_view reply = R"({"status":200})")
+    {
+        std::vector<uint32_t> changed{};
+        auto const timestamp = conversation.Messages().size() + 1;
+        conversation.Add(ci::MessageDirection::Sent, 0, timestamp,
+            SysEx(Encode(catalog, L"PropertyGetDataInquiry", PropertyValues(requestId, request), ThisApp, SoundModule)), changed);
+        conversation.Add(ci::MessageDirection::Received, 0, timestamp + 1,
+            SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(requestId, reply, body), SoundModule, ThisApp)), changed);
     }
 
     void AddWords(midiapp::MidiSystemExclusive7Assembler& assembler, std::vector<uint32_t> words, uint64_t timestamp, std::vector<midiapp::AssembledSysEx7>& finished)
@@ -1832,6 +1849,286 @@ void MidiCiCoreTests::ConversationPairsProfileSpecificDataWithItself()
     VERIFY_IS_TRUE(conversation.Row(silent)->State == ci::RowState::NoReply);
     VERIFY_IS_TRUE(conversation.Row(request)->State == ci::RowState::Done);
     VERIFY_IS_TRUE(conversation.Row(unprompted)->State == ci::RowState::Done);
+}
+
+// --------------------------------------------------------------------------- Save for MIDI Patchbay
+
+void MidiCiCoreTests::PatchbayExportUsesTheNewestRepliesAndJoinsPages()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+    auto const profile = [&](uint8_t address, bool enabled)
+    {
+        ci::FieldValues values{};
+        auto& list = values[enabled ? L"enabled" : L"disabled"];
+        list.IsList = true;
+        list.Items.push_back(Bytes({ 0x7E, 0x21, 0x00, 0x01, 0x01 }));
+        conversation.Add(ci::MessageDirection::Received, 0, conversation.Messages().size() + 1,
+            SysEx(Encode(catalog, L"ProfileInquiryReply", values, SoundModule, ThisApp, address)), changed);
+    };
+    profile(15, true);
+    profile(ci::DeviceIdGroup, true);
+    profile(15, false);
+
+    CaptureProperty(catalog, conversation, 1, R"({"resource":"ResourceList"})", "[]");
+    CaptureProperty(catalog, conversation, 2, R"({"resource":"DeviceInfo"})", R"({"model":"Caf\u00e9","modelId":[1,2]})");
+    CaptureProperty(catalog, conversation, 3, R"({"resource":"X-List","resId":"a","offset":0,"limit":1})", "[0]");
+    CaptureProperty(catalog, conversation, 4, R"({"resource":"X-List","resId":"a","offset":1,"limit":1})", "[2]");
+    CaptureProperty(catalog, conversation, 5, R"({"resource":"X-List","resId":"a","offset":0,"limit":1})", "[1]");
+    CaptureProperty(catalog, conversation, 6, R"({"resource":"X-List","resId":"a","offset":0,"limit":1})", "", R"({"status":404})");
+
+    std::vector<ci::CiFileProblem> problems{};
+    std::string bytes{};
+    VERIFY_IS_TRUE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    auto const document = ci::ReadCiDocument(bytes, problems);
+    VERIFY_IS_TRUE(document.has_value());
+    VERIFY_IS_TRUE(problems.empty());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, document->Profiles.size());
+    auto const& channel = document->Profiles[0];
+    VERIFY_IS_TRUE(channel.Target == ci::CiProfileTarget::Channel && channel.Channel == 15 && !channel.Enabled);
+    VERIFY_IS_TRUE(channel.Name == L"Default Control Change Mapping");
+    VERIFY_IS_TRUE(document->Profiles[1].Target == ci::CiProfileTarget::Group && document->Profiles[1].Enabled);
+    VERIFY_IS_TRUE(document->DeviceInfo.has_value() && document->DeviceInfo->Model == "Caf\xC3\xA9");
+    VERIFY_ARE_EQUAL(size_t{ 1 }, document->Resources.size());
+    auto const& resource = document->Resources.front();
+    VERIFY_IS_TRUE(resource.Name == "X-List" && resource.ResourceId == "a" && resource.Json == "[1,2]");
+
+    CaptureProperty(catalog, conversation, 7, R"({"resource":"X-Data"})", "not JSON");
+    VERIFY_IS_FALSE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    VERIFY_IS_TRUE(bytes.empty());
+    VERIFY_IS_TRUE(!problems.empty() && problems.front().Kind == ci::CiFileProblemKind::BadResource);
+}
+
+void MidiCiCoreTests::PatchbayExportFollowsProfileChanges()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+    auto const receive = [&](std::wstring_view message, ci::FieldValues const& values, uint32_t destination)
+    {
+        auto const payload = Encode(catalog, message, values, SoundModule, destination, 3);
+        VerifyNoProblems(ci::DecodeCapabilityInquiryMessage(catalog, payload));
+        conversation.Add(ci::MessageDirection::Received, 0, conversation.Messages().size() + 1, SysEx(payload), changed);
+    };
+
+    // A new list replaces the previous one at this address, including entries no longer offered.
+    auto const profile = Bytes({ 125, 1, 2, 3, 4 });
+    ci::FieldValue list{};
+    list.IsList = true;
+    list.Items = { profile, Bytes({ 125, 1, 2, 3, 5 }) };
+    receive(L"ProfileInquiryReply", { { L"enabled", list } }, ThisApp);
+    list.Items = { profile };
+    receive(L"ProfileInquiryReply", { { L"disabled", list } }, ThisApp);
+    receive(L"ProfileEnabledReport", { { L"profileId", profile }, { L"channelCount", Number(3) } }, ci::BroadcastMuid);
+    for (uint8_t value = 1; value <= 2; ++value)
+    {
+        receive(L"ProfileDetailsInquiryReply",
+            { { L"profileId", profile }, { L"target", Number(64) }, { L"data", Bytes({ value, 127 }) } }, ThisApp);
+    }
+
+    std::vector<ci::CiFileProblem> problems{};
+    std::string bytes{};
+    VERIFY_IS_TRUE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    auto document = ci::ReadCiDocument(bytes, problems);
+    VERIFY_IS_TRUE(document && problems.empty());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, document->Profiles.size());
+    auto const& captured = document->Profiles.front();
+    VERIFY_IS_TRUE(captured.Enabled && captured.Channel == 3 && captured.ChannelCount == 3);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, captured.Details.size());
+    VERIFY_IS_TRUE(captured.Details[0].Target == 64 && captured.Details[0].Data == std::vector<uint8_t>({ 2, 127 }));
+
+    receive(L"ProfileDisabledReport", { { L"profileId", profile }, { L"channelCount", Number(3) } }, ci::BroadcastMuid);
+    VERIFY_IS_TRUE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    document = ci::ReadCiDocument(bytes, problems);
+    VERIFY_IS_TRUE(document && document->Profiles.size() == 1 && !document->Profiles[0].Enabled);
+    VERIFY_IS_TRUE(document->Profiles[0].ChannelCount == 3 && document->Profiles[0].Details.size() == 1);
+
+    receive(L"ProfileRemovedReport", { { L"profileId", profile } }, ci::BroadcastMuid);
+    receive(L"ProfileDetailsInquiryReply",
+        { { L"profileId", profile }, { L"target", Number(64) }, { L"data", Bytes({ 3 }) } }, ThisApp);
+    VERIFY_IS_FALSE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    VERIFY_IS_TRUE(bytes.empty() && !problems.empty() && problems.front().Kind == ci::CiFileProblemKind::Empty);
+    receive(L"ProfileAddedReport", { { L"profileId", profile } }, ci::BroadcastMuid);
+    VERIFY_IS_TRUE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    document = ci::ReadCiDocument(bytes, problems);
+    VERIFY_IS_TRUE(document && document->Profiles.size() == 1);
+    VERIFY_IS_TRUE(!document->Profiles[0].Enabled && document->Profiles[0].Details.empty());
+}
+
+void MidiCiCoreTests::PatchbayExportDoesNotShiftOrRepeatListItems()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<ci::CiFileProblem> problems{};
+    std::string bytes{};
+    auto const save = [&]() { return midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems); };
+    constexpr char reply[] = R"({"status":200,"totalCount":3})";
+    CaptureProperty(catalog, conversation, 1, R"({"resource":"X-List","offset":0,"limit":1})", "[1]", reply);
+    CaptureProperty(catalog, conversation, 2, R"({"resource":"X-List","offset":2,"limit":1})", "[3]", reply);
+    VERIFY_IS_FALSE(save());
+    VERIFY_IS_TRUE(bytes.empty() && !problems.empty() && problems.front().Kind == ci::CiFileProblemKind::BadResource);
+
+    CaptureProperty(catalog, conversation, 3, R"({"resource":"X-List","offset":1,"limit":1})", "[2]", reply);
+    VERIFY_IS_TRUE(save());
+    VERIFY_IS_TRUE(ci::ReadCiDocument(bytes, problems)->Resources.at(0).Json == "[1,2,3]");
+
+    // After a complete reply, no page of the old list belongs in the file.
+    CaptureProperty(catalog, conversation, 4, R"({"resource":"X-List"})", "[4]");
+    VERIFY_IS_TRUE(save());
+    VERIFY_IS_TRUE(ci::ReadCiDocument(bytes, problems)->Resources.at(0).Json == "[4]");
+    CaptureProperty(catalog, conversation, 5, R"({"resource":"X-List","offset":0,"limit":1})", "[5]", reply);
+    VERIFY_IS_FALSE(save());
+    VERIFY_IS_TRUE(bytes.empty() && !problems.empty() && problems.front().Kind == ci::CiFileProblemKind::BadResource);
+
+    // A device that didn't give a total still can't give two items the same position.
+    conversation.Clear();
+    CaptureProperty(catalog, conversation, 1, R"({"resource":"X-List","offset":0,"limit":2})", "[1,2]");
+    CaptureProperty(catalog, conversation, 2, R"({"resource":"X-List","offset":1,"limit":2})", "[2,3]");
+    VERIFY_IS_FALSE(save());
+    VERIFY_IS_TRUE(bytes.empty() && !problems.empty() && problems.front().Key == L"offset");
+}
+
+void MidiCiCoreTests::PatchbayExportDoesNotTruncateLists()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+    std::vector<ci::CiFileProblem> problems{};
+    std::string bytes{};
+    ci::FieldValues values{};
+    auto& list = values[L"enabled"];
+    list.IsList = true;
+    for (uint8_t i = 0; i < 64; ++i) list.Items.push_back(Bytes({ 125, 0, 0, 0, i }));
+    conversation.Add(ci::MessageDirection::Received, 0, 1,
+        SysEx(Encode(catalog, L"ProfileInquiryReply", values, SoundModule, ThisApp)), changed);
+    VERIFY_IS_TRUE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    VERIFY_ARE_EQUAL(size_t{ 64 }, ci::ReadCiDocument(bytes, problems)->Profiles.size());
+
+    list.Items.push_back(Bytes({ 125, 0, 0, 0, 64 }));
+    conversation.Add(ci::MessageDirection::Received, 0, 2,
+        SysEx(Encode(catalog, L"ProfileInquiryReply", values, SoundModule, ThisApp)), changed);
+    VERIFY_IS_FALSE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    VERIFY_IS_TRUE(bytes.empty());
+    VERIFY_IS_TRUE(!problems.empty() && problems.front().Kind == ci::CiFileProblemKind::TooMany &&
+        problems.front().Section == ci::CiFileSection::Profiles);
+
+    // Unlike two replies to repeated inquiries, a duplicate in one reply is a mistake.
+    conversation.Clear();
+    list.Items = { Bytes({ 125, 0, 0, 0, 1 }), Bytes({ 125, 0, 0, 0, 1 }) };
+    conversation.Add(ci::MessageDirection::Received, 0, 1,
+        SysEx(Encode(catalog, L"ProfileInquiryReply", values, SoundModule, ThisApp)), changed);
+    VERIFY_IS_FALSE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    VERIFY_IS_TRUE(bytes.empty() && !problems.empty() && problems.front().Kind == ci::CiFileProblemKind::DuplicateProfile);
+
+    conversation.Clear();
+    for (uint8_t i = 1; i <= 64; ++i)
+    {
+        CaptureProperty(catalog, conversation, i, R"({"resource":"X-List","resId":")" + std::to_string(i) + R"("})", "[]");
+    }
+    VERIFY_IS_TRUE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    VERIFY_ARE_EQUAL(size_t{ 64 }, ci::ReadCiDocument(bytes, problems)->Resources.size());
+    CaptureProperty(catalog, conversation, 65, R"({"resource":"ProgramList"})", "[]");
+    VERIFY_IS_FALSE(midiexplorer::BuildPatchbayFile(conversation, catalog, SoundModule, bytes, problems));
+    VERIFY_IS_TRUE(bytes.empty());
+    VERIFY_IS_TRUE(!problems.empty() && problems.front().Kind == ci::CiFileProblemKind::TooMany &&
+        problems.front().Section == ci::CiFileSection::Resources);
+}
+
+void MidiCiCoreTests::PatchbayEditorRejectsWhatTheReaderWouldSkip()
+{
+    std::vector<ci::CiFileProblem> problems{};
+    std::string bytes{};
+    VERIFY_IS_TRUE(ci::ValidateCiDocument(LR"({ "profiles": [ {"id":"7e00000000"} ] })", bytes, problems));
+    VERIFY_IS_TRUE(bytes == R"({ "profiles": [ {"id":"7e00000000"} ] })");
+    VERIFY_IS_TRUE(ci::ValidateCiDocument(LR"({"resources":[{"resource":"X-Value","data":null}]})", bytes, problems));
+    VERIFY_IS_TRUE(ci::ReadCiDocument(bytes, problems)->Resources.at(0).Json == "null");
+
+    // Each has another usable profile. A partial read is not permission to save.
+    for (auto const* bad : {
+        LR"({"id":[128,0,0,0,0]})",
+        LR"({"id":"80 00 00 00 00"})",
+        LR"({"id":[1,2,3,4,5.5]})",
+        LR"({"id":"7E 00 00 00 00","enabled":false})",
+        LR"({"id":"0102030405","name":123})",
+        LR"({"id":"0102030405","target":"channel"})",
+        LR"({"id":"0102030405","target":"group","channel":1})",
+        LR"({"id":"0102030405","channel":16})",
+        LR"({"id":"0102030405","channel":1,"channels":0})",
+        LR"({"id":"0102030405","channel":1,"channels":17})",
+        LR"({"id":"0102030405","enabled":1})",
+        LR"({"id":"0102030405","enabled":null})",
+        LR"({"id":"0102030405","details":[{"target":0,"data":[128]}]})",
+        LR"({"id":"0102030405","details":[{"target":0,"data":[]},{"target":0,"data":[1]}]})",
+        LR"({"id":"0102030405","extra":true})" })
+    {
+        auto const text = std::wstring{ LR"({"profiles":[{"id":[126,0,0,0,0]},)" } + bad + L"]}";
+        VERIFY_IS_FALSE(ci::ValidateCiDocument(text, bytes, problems));
+        VERIFY_IS_TRUE(bytes.empty() && !problems.empty());
+        VERIFY_IS_TRUE(problems.front().Section == ci::CiFileSection::Profiles && problems.front().Index == 1);
+    }
+
+    for (auto const* text : {
+        LR"({"profiles":[],"resources":[]})",
+        LR"({"deviceInfo":{"model":1,"manufacturer":"Contoso"}})",
+        LR"({"deviceInfo":[]})",
+        LR"({"resources":[{"resource":"DeviceInfo","data":{}}]})",
+        LR"({"resources":[{"resource":"X-List","resId":"\u00E9","data":[]}]})",
+        LR"({"resources":[{"resource":"X-List","resId":3,"data":[]}]})",
+        LR"({"resources":[{"resource":"X-List","data":[]},{"resource":"X-List","resId":"","data":[1]}]})",
+        LR"({"profiles":{},"deviceInfo":{}})",
+        LR"({"resources":{},"deviceInfo":{}})",
+        LR"({"deviceInfo":{},"unknown":0})" })
+    {
+        VERIFY_IS_FALSE(ci::ValidateCiDocument(text, bytes, problems));
+        VERIFY_IS_TRUE(bytes.empty() && !problems.empty());
+    }
+}
+
+void MidiCiCoreTests::PatchbayWriterChecksEditsAtTheLimits()
+{
+    ci::CiDocument document{};
+    auto& profile = document.Profiles.emplace_back();
+    profile.Id = { 127, 1, 0, 0, 0 };
+    for (uint8_t i = 0; i < 16; ++i) profile.Details.push_back({ i, {} });
+    auto& data = profile.Details[0].Data;
+    data.assign(512, 127);
+    auto& info = document.DeviceInfo.emplace();
+    info.Model.assign(128, 'a');
+    auto& resource = document.Resources.emplace_back();
+    resource.Name.assign(64, 'R');
+    resource.ResourceId.assign(64, 'I');
+    resource.Json = R"({"text":"\u00e9"})";
+
+    std::string bytes{};
+    std::vector<ci::CiFileProblem> problems{};
+    VERIFY_IS_TRUE(ci::WriteCiDocument(document, bytes, problems));
+    auto const reject = [&](ci::CiFileProblemKind kind)
+    {
+        VERIFY_IS_FALSE(ci::WriteCiDocument(document, bytes, problems));
+        VERIFY_IS_TRUE(bytes.empty() && !problems.empty() && problems.front().Kind == kind);
+    };
+    profile.Id[0] = 128;
+    reject(ci::CiFileProblemKind::BadProfile);
+    profile.Id[0] = 127;
+    data.push_back(1);
+    reject(ci::CiFileProblemKind::BadProfile);
+    data.pop_back();
+    profile.Details.push_back({ 16, {} });
+    reject(ci::CiFileProblemKind::BadProfile);
+    profile.Details.pop_back();
+    info.Model.push_back('a');
+    reject(ci::CiFileProblemKind::BadDeviceInfo);
+    info.Model.pop_back();
+    resource.ResourceId.push_back('I');
+    reject(ci::CiFileProblemKind::BadResource);
+    resource.ResourceId.pop_back();
+    resource.Json = "not JSON";
+    reject(ci::CiFileProblemKind::BadResource);
+    resource.Json = "\"\xFF\"";
+    reject(ci::CiFileProblemKind::BadResource);
+    resource.Json = "\"" + std::string(ci::MaximumCiResourceBytes - 7, 'a') + "\xC3\xA9\"";
+    reject(ci::CiFileProblemKind::TooLarge);
 }
 
 // --------------------------------------------------------------------------- Property Exchange bodies

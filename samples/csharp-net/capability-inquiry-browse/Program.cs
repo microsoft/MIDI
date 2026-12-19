@@ -73,14 +73,20 @@ namespace capability_inquiry_browse_cs
 
             Console.WriteLine("Looking for devices...");
 
-            // Unlike every other request this waits out the whole timeout,
-            // because there is no way to know how many devices are out there
-            // until they have all had a chance to answer.
-            var responders = capabilityInquiry.DiscoverAsync().GetAwaiter().GetResult();
+            // Discovery normally waits for the full timeout. More than one device may answer.
+            // The SDK can fail to create the operation itself. Use ?. before
+            // GetAwaiter, then check the result before using it.
+            var responders = capabilityInquiry.DiscoverAsync()?.GetAwaiter().GetResult();
+
+            if (responders == null)
+            {
+                Console.Error.WriteLine("DiscoverAsync: null");
+                return;
+            }
 
             if (responders.Count == 0)
             {
-                Console.WriteLine("Nothing answered. This endpoint does not implement capability inquiry.");
+                Console.WriteLine("Responders: 0");
                 return;
             }
 
@@ -94,20 +100,26 @@ namespace capability_inquiry_browse_cs
                 {
                     // 0x7F addresses the whole function block. A channel is
                     // 0x00 to 0x0F and a group is 0x7E.
-                    var profiles = capabilityInquiry.GetProfilesAsync(responder.Muid, 0x7F)
-                        .GetAwaiter().GetResult();
+                    var profiles = capabilityInquiry.GetProfilesAsync(responder.Muid, 0x7F)?.GetAwaiter().GetResult();
 
                     Console.WriteLine();
                     Console.WriteLine(" Profiles");
 
-                    foreach (var profileId in profiles.EnabledProfiles)
+                    if (profiles == null || profiles.Status != MidiCapabilityInquiryStatus.Success)
                     {
-                        Console.WriteLine($"  {profileId}  enabled");
+                        Console.Error.WriteLine($"GetProfilesAsync: {profiles?.Status ?? MidiCapabilityInquiryStatus.Failed}");
                     }
-
-                    foreach (var profileId in profiles.DisabledProfiles)
+                    else
                     {
-                        Console.WriteLine($"  {profileId}  available");
+                        foreach (var profileId in profiles.EnabledProfiles)
+                        {
+                            Console.WriteLine($"  {profileId}  enabled");
+                        }
+
+                        foreach (var profileId in profiles.DisabledProfiles)
+                        {
+                            Console.WriteLine($"  {profileId}  available");
+                        }
                     }
                 }
 
@@ -119,16 +131,16 @@ namespace capability_inquiry_browse_cs
 
                 Console.WriteLine();
                 Console.WriteLine(" Resources");
-                PrintResourceList(capabilityInquiry.GetResourceListAsync(responder.Muid).GetAwaiter().GetResult());
+                PrintResourceList(capabilityInquiry.GetResourceListAsync(responder.Muid)?.GetAwaiter().GetResult());
 
                 Console.WriteLine();
                 Console.WriteLine(" Device info");
-                PrintDeviceInfo(capabilityInquiry.GetDeviceInfoAsync(responder.Muid).GetAwaiter().GetResult());
+                PrintDeviceInfo(capabilityInquiry.GetDeviceInfoAsync(responder.Muid)?.GetAwaiter().GetResult());
 
                 Console.WriteLine();
                 Console.WriteLine(" Channels");
 
-                var channels = capabilityInquiry.GetChannelListAsync(responder.Muid).GetAwaiter().GetResult();
+                var channels = capabilityInquiry.GetChannelListAsync(responder.Muid)?.GetAwaiter().GetResult();
                 PrintChannelList(channels);
 
                 Console.WriteLine();
@@ -147,12 +159,10 @@ namespace capability_inquiry_browse_cs
                     {
                         Console.WriteLine($"  From {link.Title} ({link.ResourceId})");
 
-                        // This asks for pages until the device says there are
-                        // no more, so what comes back is the whole list however
-                        // long it is.
+                        // If a later page fails, HasMoreEntries tells you the list is incomplete.
                         PrintProgramList(
                             capabilityInquiry.GetProgramListAsync(responder.Muid, link.ResourceId)
-                                .GetAwaiter().GetResult());
+                                ?.GetAwaiter().GetResult());
 
                         askedForAList = true;
                     }
@@ -165,7 +175,7 @@ namespace capability_inquiry_browse_cs
                     // deciding it has none.
                     PrintProgramList(
                         capabilityInquiry.GetProgramListAsync(responder.Muid, string.Empty)
-                            .GetAwaiter().GetResult());
+                            ?.GetAwaiter().GetResult());
                 }
             }
 
@@ -177,7 +187,7 @@ namespace capability_inquiry_browse_cs
         {
             if (info == null)
             {
-                Console.WriteLine("  The device did not publish DeviceInfo.");
+                Console.Error.WriteLine("GetDeviceInfoAsync: null");
                 return;
             }
 
@@ -191,7 +201,7 @@ namespace capability_inquiry_browse_cs
         {
             if (resources == null)
             {
-                Console.WriteLine("  The device did not publish a ResourceList.");
+                Console.Error.WriteLine("GetResourceListAsync: null");
                 return;
             }
 
@@ -225,7 +235,7 @@ namespace capability_inquiry_browse_cs
         {
             if (channels == null)
             {
-                Console.WriteLine("  The device did not publish a ChannelList.");
+                Console.Error.WriteLine("GetChannelListAsync: null");
                 return;
             }
 
@@ -242,7 +252,7 @@ namespace capability_inquiry_browse_cs
         {
             if (programs == null)
             {
-                Console.WriteLine("  The device did not publish a ProgramList.");
+                Console.Error.WriteLine("GetProgramListAsync: null");
                 return;
             }
 

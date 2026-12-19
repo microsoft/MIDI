@@ -8,7 +8,9 @@ description: A capability inquiry message that arrived, decoded far enough to ac
 
 You can read any capability inquiry message with this class, even one this API has no special type for. You can still read its type and who it's addressed to, and its data arrives complete, so your application can handle messages the API doesn't.
 
-The properties come in groups. The common ones below always have values. The property exchange, profile, acknowledgment, and endpoint inquiry groups have values only when the matching `Has...` property is true, and that depends on what kind of message arrived.
+Check the result for null first. Null means the SDK couldn't create the message or fill in its fields. If you get a message, check `IsValid` before using its fields. For example, a message that's too short can still give you the bytes in `Data` even though `IsValid` is false.
+
+The property exchange, profile, acknowledgment, and endpoint inquiry groups have values only when the matching `Has...` property is true.
 
 ## Properties
 
@@ -22,7 +24,7 @@ The properties come in groups. The common ones below always have values. The pro
 | `DestinationMuid` | The identifier it's addressed to. This may be the broadcast identifier, which means everyone |
 | `TargetMuid` | Only in an Invalidate MUID message. It's the identifier being withdrawn |
 | `OutputPathId` | Only in Discovery messages. A device that answers must send this back, so the one that asked can tell which of its outputs the reply came from |
-| `Data` | All the message data, starting with the Universal System Exclusive byte, without the start and end markers. It's always filled in, so nothing is lost, even for a message this API has no special type for |
+| `Data` | The bytes you supplied, starting with the Universal System Exclusive byte, without the start and end markers. If reading the bytes fails partway through, `Data` is empty and `IsValid` is false |
 
 ## Property Exchange
 
@@ -74,4 +76,4 @@ The properties come in groups. The common ones below always have values. The pro
 | ------------- | ----------- |
 | `FromSystemExclusiveData(data)` | Decodes a message from its System Exclusive data, put back together, without the `0xF0` and `0xF7` markers |
 | `FromUmpMessages(messages)` | Decodes a message straight from the packets that carried it. Pass every packet of the System Exclusive message, in order |
-| `IsCapabilityInquiryData(data)` | Returns true if the data is a capability inquiry message, without decoding it |
+| `IsCapabilityInquiryData(data)` | Checks for the MIDI-CI markers without decoding the message. Returns false if the SDK can't read the whole input. A true result doesn't mean the rest of the message is valid |

@@ -372,9 +372,9 @@ With **MIDI Message Report** on, a responder tells an app which notes are playin
 
 **Profiles and properties.** A MIDI-CI file tells the responder which profiles the device follows, such as one for drawbar organs, and gives an app properties to read, such as the device's program list. Put the file in the patch folder, then type its name under **MIDI-CI file**, or select **Choose…**. A file from somewhere else is copied into the patch folder first. **Open patch folder** opens the folder in File Explorer. While the patch routes, changes to the file are picked up straight away.
 
-The file is JSON. [Windows MIDI Patchbay patch files, a guide for AI agents]({{ site.baseurl }}/kb/midi-patchbay-patches-for-agents/#the-midi-ci-file) describes it, and an AI assistant can write one for you from the device's manual.
+The `.midici` file is JSON. You can make one from a device's replies with [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/#saving-for-midi-patchbay). [Windows MIDI Patchbay patch files, a guide for AI agents]({{ site.baseurl }}/kb/midi-patchbay-patches-for-agents/#the-midi-ci-file) describes the format, and an AI assistant can write one for you from the device's manual.
 
-Under **Activity**, a responder shows what its file adds, any problems in the file, its MUID, and the last questions it answered.
+Under **Activity**, a responder shows what its file adds, any problems in the file, its MUID, and the last questions it answered. For example, if a profile ID has a byte larger than 127, the responder skips that profile but still uses the others.
 
 Things a responder can't do:
 

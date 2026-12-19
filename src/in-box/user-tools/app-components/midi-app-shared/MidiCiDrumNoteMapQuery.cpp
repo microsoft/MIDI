@@ -35,7 +35,7 @@ namespace midiapp
         struct DetailsReply
         {
             std::mutex Lock{};
-            std::condition_variable Arrived{};
+            std::condition_variable_any Arrived{};
             bool Done{ false };
             bool Answered{ false };
             std::vector<uint8_t> Data{};
@@ -163,17 +163,18 @@ namespace midiapp
                 channel = m_channel;
             }
 
-            if (session == nullptr || connection == nullptr || m_canceled)
+            if (session == nullptr || connection == nullptr || m_stop.stop_requested())
             {
                 Complete(map);
                 return;
             }
 
-            session.ResponseTimeoutMilliseconds(StepTimeoutMilliseconds);
+            auto const responders = session.GetResponders();
+            THROW_HR_IF_NULL(E_FAIL, responders);
 
-            for (auto const& responder : session.GetResponders())
+            for (auto const& responder : responders)
             {
-                if (m_canceled)
+                if (m_stop.stop_requested())
                 {
                     break;
                 }
@@ -184,9 +185,11 @@ namespace midiapp
                 }
 
                 auto const muid = responder.Muid();
-                auto const reply = session.GetProfilesAsync(muid, channel).get();
+                auto const operation = session.GetProfilesAsync(muid, channel);
+                THROW_HR_IF_NULL(E_FAIL, operation);
+                auto const reply = operation.get();
 
-                if (reply == nullptr || reply.Status() != MidiCapabilityInquiryStatus::Success)
+                if (m_stop.stop_requested() || reply == nullptr || reply.Status() != MidiCapabilityInquiryStatus::Success)
                 {
                     continue;
                 }
@@ -241,16 +244,16 @@ namespace midiapp
         MidiProfileId const& profile,
         DrumNoteMap& map) noexcept
     {
-        auto const reply = std::make_shared<DetailsReply>();
-        auto const muidValue = muid.AsCombined28BitValue();
-        auto const ownMuid = session.SourceMuid();
-        auto const ownMuidValue = ownMuid == nullptr ? 0u : ownMuid.AsCombined28BitValue();
-        auto const channel = m_channel;
-
         winrt::event_token token{};
 
         try
         {
+            auto const reply = std::make_shared<DetailsReply>();
+            auto const muidValue = muid.AsCombined28BitValue();
+            auto const ownMuid = session.SourceMuid();
+            auto const ownMuidValue = ownMuid == nullptr ? 0u : ownMuid.AsCombined28BitValue();
+            auto const channel = m_channel;
+
             token = session.MessageReceived(
                 [reply, muidValue, ownMuidValue, channel](auto&&, MidiCapabilityInquiryMessageReceivedEventArgs const& args)
                 {
@@ -328,10 +331,11 @@ namespace midiapp
 
             if (sent)
             {
+                // A caller can set a long timeout. Cancel must wake this wait even if the device is silent.
+                auto const timeout = std::chrono::milliseconds{ session.ResponseTimeoutMilliseconds() };
                 std::unique_lock<std::mutex> lock(reply->Lock);
 
-                reply->Arrived.wait_for(lock, std::chrono::milliseconds(StepTimeoutMilliseconds),
-                    [&]() { return reply->Done || m_canceled.load(); });
+                reply->Arrived.wait_for(lock, m_stop.get_token(), timeout, [&]() { return reply->Done; });
 
                 answered = reply->Answered &&
                     ReadDrumNoteMapFeatures(std::span<uint8_t const>{ reply->Data }, map);
@@ -365,7 +369,7 @@ namespace midiapp
 
     void MidiCiDrumNoteMapQuery::Cancel() noexcept
     {
-        m_canceled = true;
+        m_stop.request_stop();
 
         try
         {
@@ -399,7 +403,7 @@ namespace midiapp
                 m_handler = nullptr;
             }
 
-            if (handler != nullptr && !m_canceled)
+            if (handler != nullptr && !m_stop.stop_requested())
             {
                 handler(map);
             }

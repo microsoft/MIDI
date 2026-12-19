@@ -69,7 +69,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-explorer;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8</AdditionalOptions>
     </ClCompile>
     <Link>
@@ -98,6 +98,8 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiCatalog.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiFieldCodec.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiConversation.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDocument.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-explorer\CiPatchbayExport.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiPropertyBody.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysEx7Assembler.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysExIdList.h" />
@@ -108,6 +110,8 @@
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiCatalog.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiFieldCodec.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiConversation.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDocument.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-explorer\CiPatchbayExport.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiPropertyBody.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiPropertyEditor.cpp" />

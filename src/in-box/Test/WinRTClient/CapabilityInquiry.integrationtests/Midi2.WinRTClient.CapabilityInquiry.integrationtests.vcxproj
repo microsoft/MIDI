@@ -148,14 +148,22 @@
       <AdditionalDependencies>%(AdditionalDependencies);onecoreuap.lib;ksuser.lib;avrt.lib;$(CoreLibraryDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="MidiCapabilityInquiryTestResponder.cpp" />
     <ClCompile Include="MidiCapabilityInquirySessionTests.cpp" />
     <ClCompile Include="MidiVirtualDeviceCapabilityInquiryTests.cpp" />
-    </ItemGroup>
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiProgramListQuery.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDrumNoteMapQuery.cpp" />
+  </ItemGroup>
   <ItemGroup>
     <ClInclude Include="MidiCapabilityInquiryTestResponder.h" />
     <ClInclude Include="MidiCapabilityInquirySessionTests.h" />
+    <ClInclude Include="pch.h" />
     <ClInclude Include="stdafx.h" />
   </ItemGroup>
   <ItemGroup>

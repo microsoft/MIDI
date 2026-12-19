@@ -6,7 +6,9 @@ type: runtimeclass
 description: Builds capability inquiry messages as the UMP packets that carry them
 ---
 
-You can pass what these functions return straight to an endpoint connection. If you give a function something that isn't allowed inside a System Exclusive message, it returns an empty list instead of a half-built message.
+You can send the packets these functions return through an endpoint connection. Check that the list isn't null or empty before sending it. A builder returns an empty list if the input isn't allowed in a System Exclusive message or if it can't read the whole input. If it can't create even an empty list, it returns null.
+
+An empty property body is different from a failed read. For example, if the body contains `42` and the read stops with an error after `4`, `BuildPropertyMessage` returns no packets. It doesn't build a message with `4` or with an empty body.
 
 Nothing here sends anything, and nothing here remembers anything between calls. Your code keeps its own identifier and its own request numbers, and decides what to ask for. Most applications should use [`MidiCapabilityInquirySession`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiCapabilityInquirySession) instead, which does all of that for you. This class is for applications that need something the session doesn't cover.
 
@@ -36,7 +38,7 @@ Nothing here sends anything, and nothing here remembers anything between calls. 
 | `BuildPropertyExchangeCapabilitiesReply(timestamp, group, sourceMuid, destinationMuid, maximumSimultaneousRequests, messageVersion)` | The answer to the same. Pass the version the other device declared, for the same reason |
 | `BuildPropertyGetDataInquiry(timestamp, group, sourceMuid, destinationMuid, requestId, header)` | Asks for a resource. The header names it and holds any options, for example the offset and limit that page through a long list |
 | `BuildPropertyMessage(timestamp, group, messageType, sourceMuid, destinationMuid, requestId, header, body, destinationMaximumSystemExclusiveSize)` | Builds any property exchange message. It's split into as many pieces (chunks) as the destination's size limit needs, and each piece into as many packets as it needs. The whole transfer comes back as one list, in the order it must be sent. The header goes only in the first piece, as the specification requires, so don't try to build the pieces yourself by calling this once for each one |
-| `GetPropertyChunkCount(header, bodyByteCount, destinationMaximumSystemExclusiveSize)` | How many pieces the same call would make, without making them. Use it to decide whether a transfer is worth starting, and to show progress once it has started |
+| `GetPropertyChunkCount(header, bodyByteCount, destinationMaximumSystemExclusiveSize)` | How many pieces the same call would make, without making them. Returns zero if the SDK can't read the header or plan the transfer |
 
 ## Static Methods: Profiles
 

@@ -6,7 +6,7 @@ type: runtimeclass
 description: What a responder said about the profiles at one address
 ---
 
-If both lists are empty, that's still a real answer. It means the responder has no profiles at the address you asked about. That's not the same as having no profiles anywhere, and it's not the same as not answering.
+Check that the response isn't null and `Status` is `Success` before reading the lists. If both lists are empty after a successful request, the responder has no profiles at the address you asked about. Empty lists after a failed request tell you nothing about which profiles the device supports.
 
 ## Properties
 

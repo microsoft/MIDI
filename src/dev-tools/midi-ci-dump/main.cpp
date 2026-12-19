@@ -76,7 +76,8 @@ namespace
         Line();
         Line(L"--- request: " + std::wstring{ header.Stringify() });
 
-        auto const response = session.GetPropertyDataAsync(muid, header).get();
+        auto const request = session.GetPropertyDataAsync(muid, header);
+        auto const response = request == nullptr ? nullptr : request.get();
 
         if (response == nullptr)
         {
@@ -313,11 +314,12 @@ namespace
         Line();
         Line(L"=== Discovery ===");
 
-        auto const responders = session.DiscoverAsync().get();
+        auto const discovery = session.DiscoverAsync();
+        auto const responders = discovery == nullptr ? nullptr : discovery.get();
 
         if (responders == nullptr || responders.Size() == 0)
         {
-            Line(L"Nothing answered Discovery.");
+            Line(responders == nullptr ? L"DiscoverAsync: no response object" : L"Nothing answered Discovery.");
             session.Close();
             midiSession.Close();
             return 7;
@@ -366,10 +368,11 @@ namespace
             Line();
             Line(L"=== Property Exchange Capabilities ===");
 
-            auto const capabilities = session.RequestPropertyExchangeCapabilitiesAsync(muid).get();
+            auto const request = session.RequestPropertyExchangeCapabilitiesAsync(muid);
+            auto const capabilities = request == nullptr ? MidiCapabilityInquiryStatus::Failed : request.get();
 
             Line(L"    status            " + std::to_wstring((int)capabilities) +
-                L"  (0 success, 1 no response, 2 negative acknowledgment)");
+                L"  (0 success, 1 no response, 2 negative acknowledgment, 6 failed)");
             Line(L"    declared limit    " +
                 std::to_wstring(session.GetResponder(muid).MaximumSimultaneousPropertyRequests()));
 

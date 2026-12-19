@@ -31,6 +31,8 @@ public:
     TEST_METHOD(TestDecliningStatusIsReported);
     TEST_METHOD(TestNamedResourcesAreParsed);
     TEST_METHOD(TestProgramListPagesUntilItIsComplete);
+    TEST_METHOD(TestSharedQueriesRespectSessionTimeout);
+    TEST_METHOD(TestSharedDrumQueryCancelsPendingDetails);
     TEST_METHOD(TestProfileInquiryReturnsBothLists);
     TEST_METHOD(TestUnsolicitedProfileReportRaisesAnEvent);
 

@@ -14,6 +14,7 @@
 #include "MidiSystemExclusive7MessageBuilder.h"
 
 #include "MidiCiMessage.h"
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include "CapabilityInquiry.MidiCapabilityInquiryMessageBuilder.g.cpp"
 
@@ -46,8 +47,10 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             return id == nullptr ? 0 : id.AsCombined28BitValue();
         }
 
+        // An empty body can be valid. Let the builder reject a failed read, even if the
+        // bytes already read would make a valid message on their own.
         std::vector<uint8_t> ToByteVector(
-            _In_ foundation::Collections::IIterable<uint8_t> const& source) noexcept
+            _In_ foundation::Collections::IIterable<uint8_t> const& source)
         {
             std::vector<uint8_t> bytes{};
 
@@ -63,7 +66,14 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
             catch (...)
             {
-                LOG_CAUGHT_EXCEPTION();
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    throw;
+                }
+                else
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                }
             }
 
             return bytes;
@@ -73,7 +83,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         // anything above that can only be inside a string, where a six character escape is both
         // valid JSON and within the range a system exclusive message can carry. Escaping each UTF-16
         // unit separately is correct for a surrogate pair too.
-        std::vector<uint8_t> ToHeaderBytes(_In_ json::JsonObject const& header) noexcept
+        std::vector<uint8_t> ToHeaderBytes(_In_ json::JsonObject const& header)
         {
             std::vector<uint8_t> bytes{};
 
@@ -105,8 +115,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             }
             catch (...)
             {
-                LOG_CAUGHT_EXCEPTION();
-                return {};
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    throw;
+                }
+                else
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                    return {};
+                }
             }
 
             return bytes;
@@ -944,16 +961,24 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         uint8_t const inquiryTarget,
         foundation::Collections::IIterable<uint8_t> const& inquiryTargetData) noexcept
     {
-        auto const data = ToByteVector(inquiryTargetData);
-
-        if (data.size() > 0x3FFF)
+        try
         {
+            auto const data = ToByteVector(inquiryTargetData);
+
+            if (data.size() > 0x3FFF)
+            {
+                return EmptyMessageList();
+            }
+
+            return BuildProfileMessageInternal(
+                timestamp, group, native::MessageType::ProfileDetailsInquiryReply, deviceId,
+                sourceMuid, MuidValue(destinationMuid), profileId, 0, inquiryTarget, data);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
             return EmptyMessageList();
         }
-
-        return BuildProfileMessageInternal(
-            timestamp, group, native::MessageType::ProfileDetailsInquiryReply, deviceId,
-            sourceMuid, MuidValue(destinationMuid), profileId, 0, inquiryTarget, data);
     }
 
     _Use_decl_annotations_
@@ -967,9 +992,17 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         ci::MidiProfileId const& profileId,
         foundation::Collections::IIterable<uint8_t> const& data) noexcept
     {
-        return BuildProfileMessageInternal(
-            timestamp, group, native::MessageType::ProfileSpecificData, deviceId,
-            sourceMuid, MuidValue(destinationMuid), profileId, 0, 0, ToByteVector(data));
+        try
+        {
+            return BuildProfileMessageInternal(
+                timestamp, group, native::MessageType::ProfileSpecificData, deviceId,
+                sourceMuid, MuidValue(destinationMuid), profileId, 0, 0, ToByteVector(data));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return EmptyMessageList();
+        }
     }
 
     _Use_decl_annotations_

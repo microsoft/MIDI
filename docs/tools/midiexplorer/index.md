@@ -240,6 +240,10 @@ While a saved conversation is open, nothing can be sent, because what's sent wou
 
 ![The Save for MIDI Patchbay editor, with the MIDI-CI file built from the device's programs]({{ site.baseurl }}/assets/images/midiexplorer-patchbay.png)
 
+For each channel, group or function block, MIDI Explorer uses the last profile list the device sent. It includes later changes, channel counts and profile details the device reported. If you asked for a list in pages, MIDI Explorer puts the pages in order. If pages overlap or it can tell a page is missing, it asks you to get the whole list before saving.
+
+MIDI Explorer checks the `.midici` file the same way MIDI Patchbay reads it. If a profile or property would be left out, **Save** stays off until you fix it. You can have up to 64 profiles and 64 resources. The whole file, including spaces and line breaks, can be up to 1 MB. MIDI Explorer tells you if the device gave it more than the file can hold instead of cutting the list short.
+
 The file is saved in the **MIDI Patches** folder in Documents, next to your patches. The file format is in [Windows MIDI Patchbay patch files, a guide for AI agents]({{ site.baseurl }}/kb/midi-patchbay-patches-for-agents/).
 
 ### Manufacturer names

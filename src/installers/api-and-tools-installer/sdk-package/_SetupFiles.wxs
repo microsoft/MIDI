@@ -45,6 +45,9 @@
       <Component Id="c95CC5CAA7966E059" Guid="6a664332-44a4-51eb-a912-7e6e121a6bc8" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midi2monitor.pri -->
         <File Id="f95CC5CAA7966E059" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midi2monitor.pri" Vital="true" />
       </Component>
+      <Component Id="c69026545125402B4" Guid="c75e5fc4-a510-51c5-8a87-370c087ac3e0" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- MidiAppMcpBridge.exe -->
+        <File Id="f69026545125402B4" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\MidiAppMcpBridge.exe" Vital="true" />
+      </Component>
       <Component Id="cE3FD4F7315BBDD96" Guid="b185d1ee-4cd6-5c99-810e-7568510463f8" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midibluetoothsetup.exe -->
         <File Id="midibluetoothsetupExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midibluetoothsetup.exe" Vital="true" />
       </Component>

@@ -66,6 +66,14 @@ public:
     TEST_METHOD(ConversationGuessesForOldNak);
     TEST_METHOD(ConversationPairsProfileSpecificDataWithItself);
 
+    // ---- Save for MIDI Patchbay ----
+    TEST_METHOD(PatchbayExportUsesTheNewestRepliesAndJoinsPages);
+    TEST_METHOD(PatchbayExportFollowsProfileChanges);
+    TEST_METHOD(PatchbayExportDoesNotShiftOrRepeatListItems);
+    TEST_METHOD(PatchbayExportDoesNotTruncateLists);
+    TEST_METHOD(PatchbayEditorRejectsWhatTheReaderWouldSkip);
+    TEST_METHOD(PatchbayWriterChecksEditsAtTheLimits);
+
     // ---- Property Exchange bodies ----
     TEST_METHOD(Mcoded7RoundTrips);
     TEST_METHOD(AsciiJsonEscapesEverythingElse);

@@ -16,4 +16,4 @@ A device is allowed to ignore a request it doesn't support. So getting no answer
 | `InvalidResponse` | 3 | Something came back, but it couldn't be read as an answer to the request |
 | `NotSupported` | 4 | The device said in Discovery that it doesn't do this at all, so nothing was sent |
 | `Canceled` | 5 | The request was stopped before it finished |
-| `Failed` | 6 | The request couldn't be sent. The session has no connection, or the connection refused the messages |
+| `Failed` | 6 | The SDK couldn't start, send, or finish the request. For example, the session was closed or the SDK couldn't save the reply. This isn't a refusal from the device |

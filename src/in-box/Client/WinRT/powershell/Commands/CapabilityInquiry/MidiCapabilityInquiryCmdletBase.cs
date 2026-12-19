@@ -10,6 +10,7 @@ using System.Management.Automation;
 
 using Windows.Devices.Midi2;
 using Windows.Devices.Midi2.CapabilityInquiry;
+using Windows.Foundation;
 
 namespace WindowsMidiServices
 {
@@ -44,6 +45,22 @@ namespace WindowsMidiServices
         public uint ResponseTimeoutMilliseconds { get; set; } = 2000;
 
         protected string QueriedEndpointDeviceId { get; private set; } = string.Empty;
+
+        // A missing operation is a local failure. A request that ran but returned no resource
+        // can still let the caller try a different request.
+        private protected T? WaitForReply<T>(IAsyncOperation<T>? operation) where T : class
+        {
+            if (operation is null)
+            {
+                ThrowTerminating(
+                    new InvalidOperationException(Strings.CiRequestStartFailed),
+                    "MidiCapabilityInquiryRequestStartFailed",
+                    ErrorCategory.ResourceUnavailable,
+                    QueriedEndpointDeviceId);
+            }
+
+            return operation!.GetAwaiter().GetResult();
+        }
 
         // Runs the query once for every responder on the endpoint which offers Property Exchange.
         // An endpoint may hold several, because a responder is a function block, not a device.
@@ -90,7 +107,7 @@ namespace WindowsMidiServices
 
                 WriteVerbose(Format(Strings.CiLookingForDevicesFormat, GroupIndex + 1, QueriedEndpointDeviceId));
 
-                var responders = session.DiscoverAsync().GetAwaiter().GetResult();
+                var responders = WaitForReply(session.DiscoverAsync());
 
                 if (responders is null || responders.Count == 0)
                 {

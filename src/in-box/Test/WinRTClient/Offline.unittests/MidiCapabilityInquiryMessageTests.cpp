@@ -8,6 +8,7 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include <vector>
 
@@ -16,6 +17,52 @@ namespace json = winrt::Windows::Data::Json;
 
 namespace
 {
+    using ByteInput = winrt::Windows::Foundation::Collections::IIterable<uint8_t>;
+    using ByteCursor = winrt::Windows::Foundation::Collections::IIterator<uint8_t>;
+
+    // A caller changes the collection after the SDK reads a valid prefix.
+    struct InterruptedBytes : winrt::implements<InterruptedBytes, ByteInput, ByteCursor>
+    {
+        InterruptedBytes(
+            _In_ winrt::Windows::Foundation::Collections::IVector<uint8_t> const& bytes,
+            _In_ uint32_t failAfter) : m_bytes(bytes), m_failAfter(failAfter) {}
+
+        ByteCursor First()
+        {
+            m_index = 0;
+            return get_strong().as<ByteCursor>();
+        }
+
+        bool HasCurrent() const { return m_index < m_bytes.Size(); }
+        uint8_t Current() const { return m_bytes.GetAt(m_index); }
+
+        bool MoveNext()
+        {
+            if (++m_index == m_failAfter)
+            {
+                throw winrt::hresult_changed_state();
+            }
+
+            return HasCurrent();
+        }
+
+        uint32_t GetMany(_Out_ winrt::array_view<uint8_t> values)
+        {
+            uint32_t count{};
+            while (count < values.size() && HasCurrent())
+            {
+                values[count++] = Current();
+                MoveNext();
+            }
+            return count;
+        }
+
+    private:
+        winrt::Windows::Foundation::Collections::IVector<uint8_t> m_bytes;
+        uint32_t m_failAfter;
+        uint32_t m_index{};
+    };
+
     // A capability inquiry message travels as a whole system exclusive transfer, and a chunked
     // property exchange reply is several of them one after another. Splitting on the packet status
     // is how a receiver tells where one ends and the next begins.
@@ -532,6 +579,77 @@ void MidiCapabilityInquiryMessageTests::TestBuilderRefusesAMessageTypeItCannotBu
         512);
 
     VERIFY_ARE_EQUAL(messages.Size(), (uint32_t)0);
+}
+
+void MidiCapabilityInquiryMessageTests::TestPropertyBodyCanBeEmpty()
+{
+    auto const header = json::JsonObject::Parse(LR"({"resource":"X-Test"})");
+    auto const decoded = DecodeOne(ci::MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+        0, TestGroup(), ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiry,
+        ci::MidiUniqueId(1000), ci::MidiUniqueId(2000), 1, header, ToByteVector({}), 512));
+
+    VERIFY_IS_TRUE(decoded.IsValid());
+    VERIFY_ARE_EQUAL(decoded.Body().Size(), 0u);
+}
+
+void MidiCapabilityInquiryMessageTests::TestBuildersRejectInterruptedInput()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    using Builder = ci::MidiCapabilityInquiryMessageBuilder;
+    auto const source = ci::MidiUniqueId(1000);
+    auto const destination = ci::MidiUniqueId(2000);
+    auto const header = json::JsonObject::Parse(LR"({"resource":"X-Test"})");
+    auto const profile = ci::MidiProfileId::CreateManufacturerSpecific(0x41, 0, 0, 1, 2);
+    auto const type = ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiry;
+    auto const bytes = ToByteVector({ '4', '2' });
+    auto const interrupted = winrt::make<InterruptedBytes>(bytes, 1u);
+
+    // Both "4" and "42" are valid. Only the caller knows that "4" isn't the whole value.
+    auto const buildSet = [&](ByteInput const& body)
+    {
+        return Builder::BuildPropertyMessage(0, TestGroup(), type, source, destination, 1, header, body, 512);
+    };
+    auto const verifyEmpty = [](auto const& packets)
+    {
+        VERIFY_IS_NOT_NULL(packets);
+        VERIFY_ARE_EQUAL(packets.Size(), 0u);
+    };
+
+    VERIFY_ARE_EQUAL(DecodeOne(buildSet(bytes)).Body().Size(), 2u);
+    verifyEmpty(buildSet(interrupted));
+    verifyEmpty(Builder::BuildEndpointReply(0, TestGroup(), source, destination, 0, interrupted));
+    verifyEmpty(Builder::BuildAck(0, TestGroup(), 0x7F, source, destination, type, 0, 0, interrupted, L""));
+    verifyEmpty(Builder::BuildNak(0, TestGroup(), 0x7F, source, destination, type, 1, 0, interrupted, L""));
+    verifyEmpty(Builder::BuildProfileDetailsReply(0, TestGroup(), 0, source, destination, profile, 1, interrupted));
+    verifyEmpty(Builder::BuildProfileSpecificData(0, TestGroup(), 0, source, destination, profile, interrupted));
+    VERIFY_ARE_EQUAL(DecodeOne(buildSet(bytes)).Body().GetAt(1), (uint8_t)'2');
+}
+
+void MidiCapabilityInquiryMessageTests::TestDecoderRejectsInterruptedInput()
+{
+    if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+    {
+        LOG_OUTPUT(L"Feature_Servicing_MIDICIApiGapClosure is disabled. Skipping.");
+        return;
+    }
+
+    // Even the last MoveNext has to succeed before the decoder can trust a complete-looking message.
+    auto const bytes = DecodeOne(ci::MidiCapabilityInquiryMessageBuilder::BuildEndpointInquiry(
+        0, TestGroup(), ci::MidiUniqueId(1000), ci::MidiUniqueId(2000), 0)).Data();
+    auto const interrupted = winrt::make<InterruptedBytes>(bytes, bytes.Size());
+
+    VERIFY_IS_TRUE(ci::MidiCapabilityInquiryMessage::IsCapabilityInquiryData(bytes));
+    VERIFY_IS_FALSE(ci::MidiCapabilityInquiryMessage::IsCapabilityInquiryData(interrupted));
+    auto const message = ci::MidiCapabilityInquiryMessage::FromSystemExclusiveData(interrupted);
+    VERIFY_IS_NOT_NULL(message);
+    VERIFY_IS_FALSE(message.IsValid());
+    VERIFY_ARE_EQUAL(message.Data().Size(), 0u);
+    VERIFY_IS_TRUE(ci::MidiCapabilityInquiryMessage::FromSystemExclusiveData(bytes).IsValid());
 }
 
 void MidiCapabilityInquiryMessageTests::TestEndpointInquiryAndReplyRoundTrip()

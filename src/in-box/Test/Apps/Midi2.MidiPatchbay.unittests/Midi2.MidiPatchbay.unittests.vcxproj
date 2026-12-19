@@ -145,6 +145,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\OscStream.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\PatchTrace.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\CapabilityInquiry.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDocument.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\SpinGuard.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\TextMatch.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\PatchFolderMove.h" />
@@ -214,6 +215,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\OscStream.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchTrace.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\CapabilityInquiry.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDocument.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\PatchFolderMove.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\SendQueue.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\CordPath.cpp" />

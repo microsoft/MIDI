@@ -10,6 +10,8 @@
 #include <fstream>
 #include "CiPage.h"
 #include "CiPageParts.h"
+#include "CiPatchbayExport.h"
+#include "MidiAppFileIo.h"
 #include "MidiCiPropertyBody.h"
 #include "StringResources.h"
 #include "ThemeBrushes.h"
@@ -24,12 +26,6 @@ namespace midiexplorer
 
         // MIDI Patchbay's own folder for patches and the MIDI-CI files beside them
         constexpr wchar_t PatchbayFolderName[] = L"MIDI Patches";
-
-        // limits from docs/kb/midi-patchbay-patches-for-agents.md, "The MIDI-CI file"
-        constexpr size_t PatchbayMaximumProfiles{ 64 };
-        constexpr size_t PatchbayMaximumResources{ 64 };
-        constexpr size_t PatchbayMaximumResourceBytes{ 256 * 1024 };
-        constexpr size_t PatchbayMaximumNameLength{ 64 };
 
         std::wstring TodayUtc()
         {
@@ -739,290 +735,50 @@ namespace midiexplorer
 
     // ------------------------------------------------------------------------- save for Patchbay
 
-    _Use_decl_annotations_
-    std::wstring CiPage::PatchbayFileJson(uint32_t muid) const
-    {
-        json::JsonArray profiles{};
-        json::JsonObject deviceInfo{ nullptr };
-
-        // the newest reply for each resource, and every page of a paged one, in page order
-        struct Resource { std::wstring Name; std::wstring ResId; std::map<double, json::IJsonValue> Pages; };
-        std::vector<Resource> resources{};
-        std::set<std::wstring> seenProfiles{};
-
-        auto const& rows = m_conversation->Rows();
-
-        for (auto row = rows.rbegin(); row != rows.rend(); ++row)
-        {
-            auto const first = m_conversation->FirstMessage(*row);
-
-            if (first == nullptr || first->Direction != ci::MessageDirection::Received || first->Decoded.SourceMuid != muid || first->Decoded.Definition == nullptr)
-            {
-                continue;
-            }
-
-            auto const& decoded = first->Decoded;
-            auto const& id = decoded.Definition->Id;
-
-            if (id == L"ProfileInquiryReply")
-            {
-                for (auto const& [listId, enabled] : { std::pair{ L"enabled", true }, std::pair{ L"disabled", false } })
-                {
-                    auto const list = decoded.Find(listId);
-
-                    if (list == nullptr)
-                    {
-                        continue;
-                    }
-
-                    for (auto const& item : list->Items)
-                    {
-                        auto const bytes = decoded.BytesOf(item);
-
-                        if (bytes.size() != 5)
-                        {
-                            continue;
-                        }
-
-                        auto const key = ci::HexBytes(bytes) + L"|" + std::to_wstring(decoded.DeviceId);
-
-                        if (!seenProfiles.insert(key).second || profiles.Size() >= PatchbayMaximumProfiles)
-                        {
-                            continue;
-                        }
-
-                        json::JsonObject profile{};
-                        profile.Insert(L"id", json::JsonValue::CreateStringValue(ci::HexBytes(bytes)));
-
-                        if (bytes[0] == ci::UniversalNonRealTime)
-                        {
-                            if (auto const known = m_catalog.FindProfile(bytes[1], bytes[2]))
-                            {
-                                profile.Insert(L"name", json::JsonValue::CreateStringValue(known->Title));
-                            }
-                        }
-
-                        if (decoded.DeviceId <= 0x0F)
-                        {
-                            profile.Insert(L"target", json::JsonValue::CreateStringValue(L"channel"));
-                            profile.Insert(L"channel", json::JsonValue::CreateNumberValue(decoded.DeviceId));
-                        }
-                        else
-                        {
-                            profile.Insert(L"target", json::JsonValue::CreateStringValue(decoded.DeviceId == ci::DeviceIdGroup ? L"group" : L"functionBlock"));
-                        }
-
-                        profile.Insert(L"enabled", json::JsonValue::CreateBooleanValue(enabled));
-                        profiles.Append(profile);
-                    }
-                }
-
-                continue;
-            }
-
-            if (id != L"PropertyGetDataInquiryReply" || row->State != ci::RowState::Done || row->Answers == 0)
-            {
-                continue;
-            }
-
-            auto const request = m_conversation->Row(row->Answers);
-            auto const asked = request == nullptr ? nullptr : m_conversation->Header(*request);
-            auto const header = m_conversation->Header(*row);
-
-            if (asked == nullptr || (header != nullptr && JsonNumber(header, L"status", 200) != 200))
-            {
-                continue;
-            }
-
-            auto const body = ci::DecodePropertyBody(header, m_conversation->JoinedBody(*row));
-
-            if (body.Json == nullptr)
-            {
-                continue;
-            }
-
-            std::wstring const name{ JsonString(asked, L"resource") };
-            std::wstring const resId{ JsonString(asked, L"resId") };
-
-            if (name == L"DeviceInfo")
-            {
-                if (deviceInfo == nullptr && body.Json.ValueType() == json::JsonValueType::Object)
-                {
-                    deviceInfo = json::JsonObject{};
-
-                    for (auto const key : { L"manufacturer", L"family", L"model", L"version" })
-                    {
-                        auto const value = body.Json.GetObject().TryLookup(key);
-
-                        if (value != nullptr && value.ValueType() == json::JsonValueType::String)
-                        {
-                            deviceInfo.Insert(key, json::JsonValue::CreateStringValue(value.GetString()));
-                        }
-                    }
-                }
-
-                continue;
-            }
-
-            // MIDI Patchbay makes these itself
-            if (name.empty() || name == L"ResourceList")
-            {
-                continue;
-            }
-
-            auto existing = std::find_if(resources.begin(), resources.end(), [&](auto const& r) { return r.Name == name && r.ResId == resId; });
-
-            if (existing == resources.end())
-            {
-                if (resources.size() >= PatchbayMaximumResources)
-                {
-                    continue;
-                }
-
-                resources.push_back(Resource{ name, resId, {} });
-                existing = std::prev(resources.end());
-            }
-
-            auto const offset = JsonNumber(asked, L"offset", 0);
-
-            // newest first, so an older page of the same offset is left alone
-            existing->Pages.try_emplace(offset, body.Json);
-        }
-
-        json::JsonArray resourceList{};
-
-        for (auto const& resource : resources)
-        {
-            json::JsonValue data{ nullptr };
-
-            if (resource.Pages.size() == 1)
-            {
-                data = resource.Pages.begin()->second.as<json::JsonValue>();
-            }
-            else
-            {
-                // pages of a list go back together in order
-                json::JsonArray joined{};
-
-                for (auto const& [offset, page] : resource.Pages)
-                {
-                    if (page.ValueType() == json::JsonValueType::Array)
-                    {
-                        for (auto const& item : page.GetArray())
-                        {
-                            joined.Append(item);
-                        }
-                    }
-                }
-
-                data = json::JsonValue::Parse(joined.Stringify());
-            }
-
-            json::JsonObject item{};
-            item.Insert(L"resource", json::JsonValue::CreateStringValue(resource.Name));
-
-            if (!resource.ResId.empty())
-            {
-                item.Insert(L"resId", json::JsonValue::CreateStringValue(resource.ResId));
-            }
-
-            item.Insert(L"data", data);
-            resourceList.Append(item);
-        }
-
-        // written in the order the Patchbay documentation lists the keys
-        std::wstring text{ L"{" };
-
-        if (profiles.Size() > 0)
-        {
-            text += L"\"profiles\":" + std::wstring{ profiles.Stringify() };
-        }
-
-        if (deviceInfo != nullptr && deviceInfo.Size() > 0)
-        {
-            text += (text.size() > 1 ? L"," : L"") + std::wstring{ L"\"deviceInfo\":" } + std::wstring{ deviceInfo.Stringify() };
-        }
-
-        if (resourceList.Size() > 0)
-        {
-            text += (text.size() > 1 ? L"," : L"") + std::wstring{ L"\"resources\":" } + std::wstring{ resourceList.Stringify() };
-        }
-
-        text += L"}";
-        return ci::PrettyJson(text);
-    }
-
     namespace
     {
-        // The checks MIDI Patchbay applies when it reads the file, in words.
-        std::wstring CheckPatchbayFile(std::wstring const& text)
+        winrt::hstring PatchbayProblem(_In_ std::vector<ci::CiFileProblem> const& problems) noexcept
         {
-            json::JsonObject root{ nullptr };
+            if (problems.empty()) return res::GetString(L"CiSaveFailed");
 
-            if (!json::JsonObject::TryParse(winrt::hstring{ text }, root))
+            auto const& problem = problems.front();
+            auto const number = problem.Index + 1;
+            switch (problem.Kind)
             {
-                return std::wstring{ res::GetString(L"CiPatchbayNotJson") };
+            case ci::CiFileProblemKind::Empty:
+                return res::GetString(L"CiPatchbayEmpty");
+            case ci::CiFileProblemKind::UnknownKey:
+                return res::FormatString(L"CiPatchbayUnknownKey", problem.Key);
+            case ci::CiFileProblemKind::BadProfile:
+                return problem.Index < 0
+                    ? res::FormatString(L"CiPatchbayNotList", L"profiles")
+                    : res::FormatString(L"CiPatchbayBadProfile", number);
+            case ci::CiFileProblemKind::DuplicateProfile:
+                return res::FormatString(L"CiPatchbayDuplicateProfile", number);
+            case ci::CiFileProblemKind::BadDeviceInfo:
+                return problem.Key.empty()
+                    ? res::GetString(L"CiPatchbayDeviceInfoNotObject")
+                    : res::FormatString(L"CiPatchbayBadDeviceInfo", problem.Key, ci::MaximumCiDeviceInfoLength);
+            case ci::CiFileProblemKind::BadResource:
+                if (problem.Index < 0) return res::FormatString(L"CiPatchbayNotList", L"resources");
+                if (problem.Key == L"resource") return res::FormatString(L"CiPatchbayBadResourceName", number, ci::MaximumCiNameLength);
+                if (problem.Key == L"resId") return res::FormatString(L"CiPatchbayBadResourceId", number, ci::MaximumCiNameLength);
+                if (problem.Key == L"data") return res::FormatString(L"CiPatchbayNoData", number);
+                if (problem.Key == L"offset" || problem.Key == L"totalCount") return res::FormatString(L"CiPatchbayBadPages", number);
+                return res::FormatString(L"CiPatchbayBadResource", number);
+            case ci::CiFileProblemKind::DuplicateResource:
+                return res::FormatString(L"CiPatchbayDuplicateResource", number);
+            case ci::CiFileProblemKind::TooMany:
+                return problem.Section == ci::CiFileSection::Profiles
+                    ? res::FormatString(L"CiPatchbayTooManyProfiles", ci::MaximumCiProfiles)
+                    : res::FormatString(L"CiPatchbayTooManyResources", ci::MaximumCiResources);
+            case ci::CiFileProblemKind::TooLarge:
+                return problem.Section == ci::CiFileSection::Resources
+                    ? res::FormatString(L"CiPatchbayDataTooBig", number, ci::MaximumCiResourceBytes / 1024)
+                    : res::FormatString(L"CiPatchbayFileTooBig", ci::MaximumCiFileBytes / 1024);
+            default:
+                return res::GetString(L"CiPatchbayNotJson");
             }
-
-            for (auto const key : { L"profiles", L"resources" })
-            {
-                if (root.HasKey(key) && JsonArrayOrNull(root, key) == nullptr)
-                {
-                    return std::wstring{ res::FormatString(L"CiPatchbayNotList", winrt::hstring{ key }) };
-                }
-            }
-
-            // valid, but MIDI Patchbay would have nothing to answer with
-            if (!root.HasKey(L"profiles") && !root.HasKey(L"deviceInfo") && !root.HasKey(L"resources"))
-            {
-                return std::wstring{ res::GetString(L"CiPatchbayEmpty") };
-            }
-
-            auto const profiles = root.HasKey(L"profiles") ? JsonArrayOrNull(root, L"profiles") : json::JsonArray{};
-            auto const resources = root.HasKey(L"resources") ? JsonArrayOrNull(root, L"resources") : json::JsonArray{};
-
-            if (profiles.Size() > PatchbayMaximumProfiles)
-            {
-                return std::wstring{ res::FormatString(L"CiPatchbayTooManyProfiles", static_cast<int32_t>(PatchbayMaximumProfiles)) };
-            }
-
-            if (resources.Size() > PatchbayMaximumResources)
-            {
-                return std::wstring{ res::FormatString(L"CiPatchbayTooManyResources", static_cast<int32_t>(PatchbayMaximumResources)) };
-            }
-
-            for (auto const& value : resources)
-            {
-                if (value.ValueType() != json::JsonValueType::Object)
-                {
-                    return std::wstring{ res::GetString(L"CiPatchbayBadResource") };
-                }
-
-                auto const resource = value.GetObject();
-                std::wstring const name{ JsonString(resource, L"resource") };
-
-                if (name.empty() || name.size() > PatchbayMaximumNameLength || std::any_of(name.begin(), name.end(), [](wchar_t c) { return c < 0x20 || c > 0x7E; }))
-                {
-                    return std::wstring{ res::FormatString(L"CiPatchbayBadResourceName", name) };
-                }
-
-                if (name == L"ResourceList" || name == L"DeviceInfo")
-                {
-                    return std::wstring{ res::FormatString(L"CiPatchbayReservedResource", name) };
-                }
-
-                if (!resource.HasKey(L"data"))
-                {
-                    return std::wstring{ res::FormatString(L"CiPatchbayNoData", name) };
-                }
-
-                if (resource.GetNamedValue(L"data").Stringify().size() > PatchbayMaximumResourceBytes)
-                {
-                    return std::wstring{ res::FormatString(L"CiPatchbayDataTooBig", name) };
-                }
-            }
-
-            return {};
         }
     }
 
@@ -1036,6 +792,19 @@ namespace midiexplorer
             }
 
             auto const muid = FindDevice(m_selectedDeviceMuid) != nullptr ? m_selectedDeviceMuid : m_devices.front().Muid;
+
+            std::string bytes{};
+            std::vector<ci::CiFileProblem> problems{};
+            if (!BuildPatchbayFile(*m_conversation, m_catalog, muid, bytes, problems))
+            {
+                if (problems.empty() || problems.front().Kind != ci::CiFileProblemKind::Empty)
+                {
+                    m_controls.CountText.Text(PatchbayProblem(problems));
+                    co_return;
+                }
+                // Start an empty editor, but don't enable Save until there's something to use.
+                bytes = "{}";
+            }
 
             controls::StackPanel panel{};
             panel.Spacing(10);
@@ -1053,7 +822,7 @@ namespace midiexplorer
             xaml::Automation::AutomationProperties::SetName(editor, res::GetString(L"CiPatchbayEditorName"));
             controls::ScrollViewer::SetHorizontalScrollBarVisibility(editor, controls::ScrollBarVisibility::Auto);
             controls::ScrollViewer::SetVerticalScrollBarVisibility(editor, controls::ScrollBarVisibility::Auto);
-            editor.Text(winrt::hstring{ PatchbayFileJson(muid) });
+            editor.Text(winrt::hstring{ ci::PrettyJson(Utf8ToWide(bytes)) });
             panel.Children().Append(editor);
 
             auto status = MakeLabel(L"", 12, L"TextFillColorSecondaryBrush");
@@ -1084,10 +853,12 @@ namespace midiexplorer
                     return;
                 }
 
-                auto const problem = CheckPatchbayFile(std::wstring{ editor.Text() });
-                status.Text(problem.empty() ? res::GetString(L"CiPatchbayLooksGood") : winrt::hstring{ problem });
-                status.Foreground(::midiapp::ThemeBrushes::Current().Get(problem.empty() ? L"SystemFillColorSuccessBrush" : L"SystemFillColorCriticalBrush"));
-                dialog.IsPrimaryButtonEnabled(problem.empty());
+                std::string checkedBytes{};
+                std::vector<ci::CiFileProblem> issues{};
+                auto const valid = ci::ValidateCiDocument(editor.Text(), checkedBytes, issues);
+                status.Text(valid ? res::GetString(L"CiPatchbayLooksGood") : PatchbayProblem(issues));
+                status.Foreground(::midiapp::ThemeBrushes::Current().Get(valid ? L"SystemFillColorSuccessBrush" : L"SystemFillColorCriticalBrush"));
+                dialog.IsPrimaryButtonEnabled(valid);
             };
 
             editor.TextChanged([check](auto&&, auto&&) { check(); });
@@ -1098,6 +869,13 @@ namespace midiexplorer
 
             if (!*alive || result != controls::ContentDialogResult::Primary || !m_host.WindowHandle)
             {
+                co_return;
+            }
+
+            // Recheck the final edit and write those exact UTF-8 bytes, including whitespace.
+            if (!ci::ValidateCiDocument(editor.Text(), bytes, problems))
+            {
+                m_controls.CountText.Text(PatchbayProblem(problems));
                 co_return;
             }
 
@@ -1112,7 +890,7 @@ namespace midiexplorer
             auto const path = AskWhereToSave(m_host.WindowHandle(), folder, SafeFileName(DeviceName(muid)) + L".midici",
                 std::wstring{ res::GetString(L"CiPatchbayFileType") }, L".midici");
 
-            if (!path.empty() && !WriteUtf8File(path, std::wstring{ editor.Text() }))
+            if (!path.empty() && !midiapp::WriteFileBytes(path.c_str(), bytes).Succeeded())
             {
                 m_controls.CountText.Text(res::GetString(L"CiSaveFailed"));
             }

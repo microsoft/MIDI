@@ -85,10 +85,12 @@
     <ClCompile Include="CiPageProfile.cpp" />
     <ClCompile Include="CiPagePlot.cpp" />
     <ClCompile Include="CiPageExport.cpp" />
+    <ClCompile Include="CiPatchbayExport.cpp" />
     <ClCompile Include="MainWindowExplorer.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiCatalog.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiFieldCodec.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiConversation.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiDocument.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiPropertyBody.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\Deflate.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiPropertyEditor.cpp" />
@@ -103,9 +105,11 @@
     <ClInclude Include="CiPage.h" />
     <ClInclude Include="CiPageForm.h" />
     <ClInclude Include="CiPageParts.h" />
+    <ClInclude Include="CiPatchbayExport.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiCatalog.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiFieldCodec.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiConversation.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiDocument.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiPropertyBody.h" />
     <ClInclude Include="..\app-components\midi-app-shared\Deflate.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiPropertyEditor.h" />

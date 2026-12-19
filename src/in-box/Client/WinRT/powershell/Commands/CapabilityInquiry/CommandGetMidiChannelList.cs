@@ -22,7 +22,7 @@ namespace WindowsMidiServices
         {
             QueryPropertyExchangeResponders((session, responder) =>
             {
-                var channels = session.GetChannelListAsync(responder.Muid).GetAwaiter().GetResult();
+                var channels = WaitForReply(session.GetChannelListAsync(responder.Muid));
 
                 if (channels is null)
                 {

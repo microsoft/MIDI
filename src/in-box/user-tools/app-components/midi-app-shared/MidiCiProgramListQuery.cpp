@@ -74,6 +74,14 @@ namespace midiapp
         constexpr wchar_t ProgramListResourceName[] = L"ProgramList";
         constexpr wchar_t ChannelListResourceName[] = L"ChannelList";
 
+        template<typename T>
+        T WaitForReply(_In_opt_ winrt::Windows::Foundation::IAsyncOperation<T> const& operation)
+        {
+            // A missing operation stops the query. A missing resource can still allow a fallback.
+            THROW_HR_IF_NULL(E_FAIL, operation);
+            return operation.get();
+        }
+
         std::wstring JoinTags(_In_ MidiProgramListEntry const& entry) noexcept
         {
             std::wstring joined{};
@@ -229,8 +237,6 @@ namespace midiapp
                 m_handler = handler;
                 m_changedHandler = changed;
                 m_session = session;
-
-                m_session.ResponseTimeoutMilliseconds(StepTimeoutMilliseconds);
             }
 
             // Held for the length of the exchange, so a caller that drops its reference the moment
@@ -338,7 +344,7 @@ namespace midiapp
                     }
                 });
 
-            auto const responders = session.DiscoverAsync().get();
+            auto const responders = WaitForReply(session.DiscoverAsync());
 
             stopListening.reset();
 
@@ -375,7 +381,6 @@ namespace midiapp
 
             if (!anyAnswered)
             {
-                // Nothing answered Discovery, so this is not a capability inquiry device at all.
                 Complete(ProgramListResult::NoResponse);
                 return;
             }
@@ -393,7 +398,7 @@ namespace midiapp
             // Ask what the device offers before asking for any of it. A device with no ChannelList
             // would otherwise cost a full timeout to find that out, and this is also where the
             // device says whether a program list request has to name which list it wants.
-            auto const resourceList = session.GetResourceListAsync(muid).get();
+            auto const resourceList = WaitForReply(session.GetResourceListAsync(muid));
 
             if (m_canceled)
             {
@@ -428,7 +433,7 @@ namespace midiapp
 
             if (offersChannelList)
             {
-                auto const channelList = session.GetChannelListAsync(muid).get();
+                auto const channelList = WaitForReply(session.GetChannelListAsync(muid));
 
                 if (m_canceled)
                 {
@@ -460,7 +465,7 @@ namespace midiapp
                 // when the device declared that a resource id is required: with no link there is
                 // no id to be had, and a refusal costs one exchange where giving up costs the
                 // customer their program list.
-                auto const programList = session.GetProgramListAsync(muid, L"").get();
+                auto const programList = WaitForReply(session.GetProgramListAsync(muid, L""));
 
                 if (programList != nullptr)
                 {
@@ -479,7 +484,7 @@ namespace midiapp
                         break;
                     }
 
-                    auto const programList = session.GetProgramListAsync(muid, link.ResourceId()).get();
+                    auto const programList = WaitForReply(session.GetProgramListAsync(muid, link.ResourceId()));
 
                     if (programList == nullptr)
                     {
@@ -514,6 +519,8 @@ namespace midiapp
         }
         catch (...)
         {
+            ReportMidiCiError(L"Unable to ask for the program list.", LOG_CAUGHT_EXCEPTION());
+            m_entries.clear();
             Complete(ProgramListResult::NoResponse);
         }
     }
@@ -772,23 +779,30 @@ namespace midiapp
                     handler();
                 });
 
-            auto const subscription = session.SubscribeAsync(muid, ChannelListResourceName, L"").get();
+            auto stopListening = wil::scope_exit([&]() noexcept
+                {
+                    session.PropertySubscriptionUpdated(token);
+                });
 
+            auto const subscription = WaitForReply(session.SubscribeAsync(muid, ChannelListResourceName, L""));
             if (subscription == nullptr || !subscription.IsActive())
             {
-                session.PropertySubscriptionUpdated(token);
                 return;
             }
 
+            std::lock_guard<std::mutex> guard(m_lock);
+            if (m_canceled)
             {
-                std::lock_guard<std::mutex> guard(m_lock);
-                m_subscriptionToken = token;
+                return;
             }
 
+            m_subscriptionToken = token;
             m_watching = true;
+            stopListening.release();
         }
         catch (...)
         {
+            ReportMidiCiError(L"Unable to subscribe to the channel list.", LOG_CAUGHT_EXCEPTION());
         }
     }
 

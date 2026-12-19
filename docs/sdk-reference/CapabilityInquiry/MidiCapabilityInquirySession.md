@@ -13,7 +13,15 @@ The session doesn't take over the connection, and it doesn't close it. Several s
 
 The identifier is picked at random when the session is created. The specification says an identifier must not be kept after a restart, or be based on anything fixed about the PC. So don't store it or expect to see it again later. Closing the session withdraws it.
 
-Methods ending in `Async` return an `IAsyncOperation`. When a reply comes in pieces, each piece gives the transfer more time. The `Send` methods return a Boolean without waiting for a reply.
+Methods ending in `Async` return an `IAsyncOperation` so your app can keep working while the session waits for replies. When a reply comes in pieces, each piece gives the transfer more time. The `Send` methods return a Boolean without waiting for a reply.
+
+## Checking the result
+
+Check the `IAsyncOperation` for null before you use `await`, `co_await`, or `.get()`. Null means the SDK couldn't create the operation. If the result is an object, check it for null too. The operation can finish even if the SDK couldn't create the result.
+
+The SDK reports a failed request in the result instead of throwing an exception. If the result has a [`Status`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiCapabilityInquiryStatus/), check it before using the data. `NoResponse` means the session stopped waiting without an answer. `Failed` means the SDK couldn't complete the request. Neither means the device refused it.
+
+`GetResponders()` and `GetSubscriptions()` take a snapshot. If the SDK can't copy the whole list, it returns an empty list, not the first few entries. This doesn't change the session's list. If the SDK can't create even an empty list, it returns null. `DiscoverAsync()` uses the same kind of snapshot.
 
 ## Properties
 
@@ -36,14 +44,14 @@ Methods ending in `Async` return an `IAsyncOperation`. When a reply comes in pie
 | `DiscoverAsync()` | Sends Discovery and waits for the timeout or for the session to close. Returns the list of known responders, including any found before this call |
 | `SendInvalidateMuid()` | Sends a message to withdraw this session's identifier. Returns true if the send succeeded. This doesn't close the session or pick a new identifier. Closing the session sends the message for you |
 | `RequestPropertyExchangeCapabilitiesAsync(destinationMuid)` | Asks the responder how many requests it will take at once and saves the answer on the responder. Returns a `MidiCapabilityInquiryStatus`. The session does this on its own before its first property request to a responder |
-| `GetPropertyDataAsync(destinationMuid, header)` | The header names the resource and holds any options. Returns a `MidiPropertyExchangeResponse` with the pieces of the reply put together |
-| `SetPropertyDataAsync(destinationMuid, header, body)` | Sends a resource in pieces that fit what the device said it can receive. Returns a `MidiPropertyExchangeResponse` |
+| `GetPropertyDataAsync(destinationMuid, header)` | The header names the resource and holds any options. Returns a [`MidiPropertyExchangeResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertyExchangeResponse/) with the pieces of the reply put together |
+| `SetPropertyDataAsync(destinationMuid, header, body)` | Sends a resource in pieces that fit what the device said it can receive. If the SDK can't read all of `body`, it sends no part of the Set request. Returns a [`MidiPropertyExchangeResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertyExchangeResponse/) |
 | `GetResourceListAsync(destinationMuid)` | Returns a [`MidiResourceList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiResourceList/), or null if the request fails or the reply can't be read |
 | `GetDeviceInfoAsync(destinationMuid)` | Returns a [`MidiDeviceInfo`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiDeviceInfo/), or null if the request fails or the reply can't be read |
 | `GetChannelListAsync(destinationMuid)` | Returns a [`MidiChannelList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiChannelList/), or null if the request fails or the reply can't be read |
 | `GetProgramListAsync(destinationMuid, resourceId)` | Combines pages into a [`MidiProgramList`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProgramList/). The result can be null or incomplete. Pass an empty resource id for a device with only one list |
 | `GetProgramListPageAsync(destinationMuid, resourceId, offset, limit)` | Returns one page as a `MidiProgramList`, or null if the request fails. Use this to control paging yourself |
-| `SubscribeAsync(destinationMuid, resource, resourceId)` | Asks to be told when a resource changes. Check `CanSubscribe` on the resource first. The result is a [`MidiPropertySubscription`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySubscription/) even if the request fails. Check `IsActive` and `Status` |
+| `SubscribeAsync(destinationMuid, resource, resourceId)` | Asks to be told when a resource changes. Check `CanSubscribe` on the resource first. If the device refuses, you still get a [`MidiPropertySubscription`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiPropertySubscription/) with `IsActive` set to false. Check `Status` to find out why a subscription isn't active |
 | `UnsubscribeAsync(subscription)` | Removes the subscription and marks it inactive locally before asking the device to end it. Returns true if the request succeeds. A failed request doesn't reactivate the subscription |
 | `GetSubscriptions()` | A read-only snapshot of the subscriptions this session holds |
 | `GetProfilesAsync(destinationMuid, deviceId)` | Returns a `MidiProfileInquiryResponse` for an address. `deviceId` is `0x00` to `0x0F` for a channel, `0x7E` for a group, or `0x7F` for the whole function block |

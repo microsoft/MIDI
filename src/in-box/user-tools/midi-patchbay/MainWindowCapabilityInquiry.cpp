@@ -744,7 +744,7 @@ namespace winrt::midipatchbay::implementation
                     auto const& description = *state.Description;
 
                     auto const profiles = static_cast<int>(description.Profiles.size());
-                    auto const properties = static_cast<int>(description.Resources.size() + (description.HasDeviceInfo ? 1 : 0));
+                    auto const properties = static_cast<int>(description.Resources.size() + (description.DeviceInfo ? 1 : 0));
 
                     text = resources::FormatString(L"CiFileReadFormat", responder.FileName, profiles, properties);
                 }

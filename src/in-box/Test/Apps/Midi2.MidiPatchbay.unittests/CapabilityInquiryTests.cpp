@@ -9,6 +9,7 @@
 #include "TestMessages.h"
 
 #include "CapabilityInquiry.h"
+#include "MidiAppUtf8.h"
 #include "RouteGraph.h"
 #include "StatefulBlocks.h"
 
@@ -23,6 +24,7 @@ using namespace patchbaytests;
 namespace
 {
     namespace ci = ::WindowsMidiServicesCapabilityInquiry;
+    namespace files = ::midiapp::ci;
 
     constexpr uint8_t NoteOff = 0x8;
     constexpr uint8_t NoteOn = 0x9;
@@ -315,10 +317,10 @@ namespace
         return text.find(part) != std::string::npos;
     }
 
-    std::shared_ptr<CiDescription const> Describe(std::wstring_view text)
+    std::shared_ptr<CiDescription const> Describe(_In_ std::wstring_view text)
     {
         std::vector<CiFileProblem> problems{};
-        return ParseCiDescription(text, problems);
+        return ParseCiDescription(midiapp::WideToUtf8(text), problems);
     }
 
     bool HasProblem(std::vector<CiFileProblem> const& problems, CiFileProblemKind kind, CiFileSection section, int32_t index)
@@ -523,7 +525,7 @@ void CapabilityInquiryTests::TheFileReadsWhatItCan()
     })";
 
     std::vector<CiFileProblem> problems{};
-    auto const description = ParseCiDescription(text, problems);
+    auto const description = ParseCiDescription(midiapp::WideToUtf8(text), problems);
 
     VERIFY_IS_NOT_NULL(description.get());
 
@@ -532,6 +534,7 @@ void CapabilityInquiryTests::TheFileReadsWhatItCan()
 
     auto const& organ = description->Profiles[0];
     VERIFY_IS_TRUE(organ.Id == Organ);
+    VERIFY_IS_TRUE(organ.Name == L"Drawbar organ");
     VERIFY_IS_TRUE(organ.Target == CiProfileTarget::Channel);
     VERIFY_ARE_EQUAL(0, static_cast<int>(organ.Channel));
     VERIFY_IS_TRUE(organ.Enabled);
@@ -548,12 +551,13 @@ void CapabilityInquiryTests::TheFileReadsWhatItCan()
     VERIFY_IS_TRUE(description->Profiles[2].Target == CiProfileTarget::Group);
     VERIFY_IS_TRUE(description->Profiles[3].Target == CiProfileTarget::FunctionBlock);
 
-    VERIFY_IS_TRUE(description->HasDeviceInfo);
-    VERIFY_IS_TRUE(description->Manufacturer == "Contoso");
+    VERIFY_IS_TRUE(description->DeviceInfo.has_value());
+    VERIFY_IS_TRUE(description->DeviceInfo->Manufacturer == "Contoso");
 
     VERIFY_ARE_EQUAL(size_t{ 3 }, description->Resources.size());
-    VERIFY_IS_TRUE(description->Resources[0].IsArray);
-    VERIFY_ARE_EQUAL(size_t{ 2 }, description->Resources[0].Items.size());
+    VERIFY_ARE_EQUAL(description->Resources.size(), description->ResourceItems.size());
+    VERIFY_IS_TRUE(description->ResourceItems[0].has_value());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, description->ResourceItems[0]->size());
 
     // MIDI-CI carries seven bits, so everything else goes as an escape.
     auto const& notes = description->Resources[1].Json;
@@ -581,12 +585,141 @@ void CapabilityInquiryTests::TheFileReadsWhatItCan()
     VERIFY_ARE_NOT_EQUAL(description->Fingerprint, Describe(changed)->Fingerprint);
 
     // Something that isn't a JSON object can't be read at all.
-    for (auto const* bad : { L"[1, 2]", L"{ nope", L"" })
+    for (auto const* bad : { "[1, 2]", "{ nope", "" })
     {
         VERIFY_IS_NULL(ParseCiDescription(bad, problems).get());
         VERIFY_ARE_EQUAL(size_t{ 1 }, problems.size());
         VERIFY_IS_TRUE(problems[0].Kind == CiFileProblemKind::NotJson);
     }
+}
+
+void CapabilityInquiryTests::MidiCiDocumentRoundTripsThroughTheResponder()
+{
+    // The old spellings and omitted defaults must survive an edit, including a name
+    // the responder doesn't send. The same ID at different addresses is intentional.
+    constexpr char input[] = R"({
+        "profiles": [
+            {"id":"7e21000101","channel":0,"channels":16,"enabled":false,"name":"Orgue \u00e0 tuyaux",
+             "details":[{"target":127,"data":[0,1,127]}]},
+            {"id":"7E 21 00 01 01","target":"group"},
+            {"id":[126,33,0,1,1]}
+        ],
+        "deviceInfo":{"manufacturer":"Caf\u00e9","family":"Organs","model":"M2","version":"v1"},
+        "resources":[{"resource":"X-Notes","resId":"a","data":[null,"Gr\u00fc\u00dfe"]},
+                     {"resource":"X-Notes","resId":"b","data":false}]
+    })";
+
+    std::vector<CiFileProblem> problems{};
+    auto document = files::ReadCiDocument(input, problems);
+    VERIFY_IS_TRUE(document.has_value());
+    VERIFY_IS_TRUE(problems.empty());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, document->Profiles.size());
+    VERIFY_IS_TRUE(document->Profiles[0].Name == L"Orgue \u00E0 tuyaux");
+    document->Profiles[0].Name = L"Organ \"A\" \u266B";
+    document->Resources[1].Json = R"({"value":true})";
+
+    std::string bytes{};
+    VERIFY_IS_TRUE(files::WriteCiDocument(*document, bytes, problems));
+    auto const description = ParseCiDescription(bytes, problems);
+    VERIFY_IS_NOT_NULL(description.get());
+    VERIFY_IS_TRUE(problems.empty());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, description->Profiles.size());
+    auto const& profile = description->Profiles[0];
+    VERIFY_IS_TRUE(profile.Id == Organ && profile.Name == L"Organ \"A\" \u266B");
+    VERIFY_IS_TRUE(profile.Target == CiProfileTarget::Channel && profile.Channel == 0 && profile.ChannelCount == 16);
+    VERIFY_IS_FALSE(profile.Enabled);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, profile.Details.size());
+    VERIFY_IS_TRUE(profile.Details[0].Target == 127 && profile.Details[0].Data == std::vector<uint8_t>({ 0, 1, 127 }));
+    VERIFY_IS_TRUE(description->Profiles[1].Target == CiProfileTarget::Group);
+    VERIFY_IS_TRUE(description->Profiles[2].Target == CiProfileTarget::FunctionBlock && description->Profiles[2].Enabled);
+    VERIFY_IS_TRUE(description->DeviceInfo.has_value());
+    auto const& info = *description->DeviceInfo;
+    VERIFY_IS_TRUE(info.Manufacturer == "Caf\xC3\xA9" && info.Family == "Organs" && info.Model == "M2" && info.Version == "v1");
+    VERIFY_ARE_EQUAL(size_t{ 2 }, description->ResourceItems.size());
+    VERIFY_IS_TRUE(description->ResourceItems[0].has_value());
+    VERIFY_IS_TRUE(*description->ResourceItems[0] == std::vector<std::string>({ "null", R"("Gr\u00FC\u00DFe")" }));
+    VERIFY_IS_FALSE(description->ResourceItems[1].has_value());
+    VERIFY_IS_TRUE(description->Resources[1].ResourceId == "b" && description->Resources[1].Json == R"({"value":true})");
+
+    // A note for the reader doesn't change routing. A change to the data does.
+    document->Profiles[0].Name.reset();
+    VERIFY_IS_TRUE(files::WriteCiDocument(*document, bytes, problems));
+    VERIFY_ARE_EQUAL(description->Fingerprint, ParseCiDescription(bytes, problems)->Fingerprint);
+    document->Resources[1].Json = "[]";
+    VERIFY_IS_TRUE(files::WriteCiDocument(*document, bytes, problems));
+    auto const edited = ParseCiDescription(bytes, problems);
+    VERIFY_ARE_NOT_EQUAL(description->Fingerprint, edited->Fingerprint);
+    VERIFY_IS_TRUE(edited->ResourceItems[1].has_value() && edited->ResourceItems[1]->empty());
+}
+
+void CapabilityInquiryTests::MidiCiDocumentCountsUtf8BytesIncludingTheBom()
+{
+    std::vector<CiFileProblem> problems{};
+    std::string file{ "\xEF\xBB\xBF{\"deviceInfo\":{\"model\":\"\xC3\xA9\"}}" };
+    file.resize(MaximumCiFileBytes, ' ');
+    auto const description = ParseCiDescription(file, problems);
+    VERIFY_IS_NOT_NULL(description.get());
+    VERIFY_IS_TRUE(problems.empty());
+    VERIFY_IS_TRUE(description->DeviceInfo->Model == "\xC3\xA9");
+
+    std::string saved{};
+    VERIFY_IS_TRUE(files::ValidateCiDocument(midiapp::Utf8ToWide(file), saved, problems));
+    VERIFY_IS_TRUE(saved == file);
+    file.push_back(' ');
+    VERIFY_IS_NULL(ParseCiDescription(file, problems).get());
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::TooLarge, CiFileSection::File, -1));
+    VERIFY_IS_FALSE(files::ValidateCiDocument(midiapp::Utf8ToWide(file), saved, problems));
+    VERIFY_IS_TRUE(saved.empty());
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::TooLarge, CiFileSection::File, -1));
+
+    VERIFY_IS_NULL(ParseCiDescription("{\"deviceInfo\":{\"model\":\"\xC3\"}}", problems).get());
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::NotJson, CiFileSection::File, -1));
+}
+
+void CapabilityInquiryTests::MidiCiDocumentCountsEscapesBeforePaging()
+{
+    // Two quotes, one six-byte escape and one surrogate pair of escapes.
+    auto const prefix = std::wstring{ LR"({"resources":[{"resource":"X-Large","data":")" } +
+        std::wstring(files::MaximumCiResourceBytes - 20, L'x') + L"\u00E9\U0001F3B9";
+    constexpr wchar_t suffix[] = LR"("},{"resource":"ProgramList","data":[7]}]})";
+    std::vector<CiFileProblem> problems{};
+    std::string bytes{};
+    VERIFY_IS_TRUE(files::ValidateCiDocument(prefix + suffix, bytes, problems));
+    auto const fit = ParseCiDescription(bytes, problems);
+    VERIFY_IS_TRUE(problems.empty());
+    VERIFY_ARE_EQUAL(files::MaximumCiResourceBytes, fit->Resources[0].Json.size());
+
+    auto const over = prefix + L"x" + suffix;
+    VERIFY_IS_FALSE(files::ValidateCiDocument(over, bytes, problems));
+    VERIFY_IS_TRUE(bytes.empty());
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::TooLarge, CiFileSection::Resources, 0));
+    auto const partial = ParseCiDescription(midiapp::WideToUtf8(over), problems);
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::TooLarge, CiFileSection::Resources, 0));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, partial->Resources.size());
+    VERIFY_IS_TRUE(partial->Resources[0].Name == "ProgramList");
+    VERIFY_ARE_EQUAL(size_t{ 1 }, partial->ResourceItems.size());
+    VERIFY_IS_TRUE(partial->ResourceItems[0].has_value() && partial->ResourceItems[0]->at(0) == "7");
+}
+
+void CapabilityInquiryTests::MidiCiDocumentKeepsTheFirst64ValidEntries()
+{
+    std::string profiles{ R"({"profiles":[{"id":"80 00 00 00 00"})" };
+    std::string resources{ R"(],"resources":[{"resource":"ResourceList","data":[]})" };
+    for (int i = 0; i <= 64; ++i)
+    {
+        profiles += R"(,{"id":[125,0,0,0,)" + std::to_string(i) + "]}";
+        resources += R"(,{"resource":"X-Note","resId":")" + std::to_string(i) + R"(","data":[]})";
+    }
+    std::vector<CiFileProblem> problems{};
+    auto const description = ParseCiDescription(profiles + resources + "]}", problems);
+    VERIFY_IS_NOT_NULL(description.get());
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::BadProfile, CiFileSection::Profiles, 0));
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::BadResource, CiFileSection::Resources, 0));
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::TooMany, CiFileSection::Profiles, 65));
+    VERIFY_IS_TRUE(HasProblem(problems, CiFileProblemKind::TooMany, CiFileSection::Resources, 65));
+    VERIFY_ARE_EQUAL(size_t{ 64 }, description->Profiles.size());
+    VERIFY_ARE_EQUAL(size_t{ 64 }, description->Resources.size());
+    VERIFY_IS_TRUE(description->Profiles.back().Id[4] == 63 && description->Resources.back().ResourceId == "63");
 }
 
 void CapabilityInquiryTests::AResponderNeverReadsAPath()
