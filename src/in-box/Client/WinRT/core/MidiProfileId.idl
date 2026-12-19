@@ -63,5 +63,16 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // Two profiles are the same profile when all five bytes agree. Version and level are part
         // of the identity, so a device offering two versions of one profile offers two profiles.
         [noexcept] Boolean IsSameProfileAs(MidiProfileId other);
+
+        // Added after Preview 15, so a new interface rather than a change to the one above
+        [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProfileId2", UUID_IMidiProfileId2)]
+        [contract(MidiCapabilityInquiryApiContract, 2)]
+        {
+            // The comparison for profile change requests and their reports. For a standard defined
+            // profile (first byte 0x7E), the first four bytes must agree and the level is ignored.
+            // For a manufacturer specific profile all five bytes must agree, because the last two
+            // belong to the manufacturer. False when other is null.
+            [noexcept] Boolean IsSameProfileIgnoringLevel(MidiProfileId other);
+        }
     };
 }

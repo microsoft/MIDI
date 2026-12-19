@@ -8,6 +8,7 @@
 
 #pragma once
 #include "CapabilityInquiry.MidiProfileInquiryResponse.g.h"
+#include "MidiCapabilityInquiryValueCopies.h"
 
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 {
@@ -35,6 +36,12 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             m_disabledProfiles = disabled;
         }
 
+        // IMidiProfileInquiryResponse2
+        midi2::MidiGroup Group() const noexcept { return NewGroup(m_groupIndex); }
+
+        // Not projected. The group the reply arrived on.
+        void InternalSetGroup(_In_ midi2::MidiGroup const& value) noexcept { m_groupIndex = GroupIndexOf(value); }
+
     private:
         ci::MidiCapabilityInquiryStatus m_status{ ci::MidiCapabilityInquiryStatus::NoResponse };
 
@@ -46,5 +53,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         foundation::Collections::IVector<ci::MidiProfileId> m_disabledProfiles
             { winrt::single_threaded_vector<ci::MidiProfileId>() };
+
+        std::optional<uint8_t> m_groupIndex{};
     };
 }

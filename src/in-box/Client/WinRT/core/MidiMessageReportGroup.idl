@@ -1,0 +1,37 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiGroup.idl";
+import "MidiMessageReportSystemMessagesEnum.idl";
+import "MidiMessageReportChannelControllerMessagesEnum.idl";
+import "MidiMessageReportNoteDataMessagesEnum.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // What a MIDI Message Report handler should report for one group: the requested families the
+    // application said it supports, on the channels it said are in use.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiMessageReportGroup", UUID_IMidiMessageReportGroup)]
+    runtimeclass MidiMessageReportGroup
+    {
+        // A copy each time it's read.
+        [noexcept] Windows.Devices.Midi2.MidiGroup Group{ get; };
+
+        // Bit 0 is the first channel.
+        [noexcept] UInt16 ChannelMask{ get; };
+
+        [noexcept] MidiMessageReportSystemMessages SystemMessages{ get; };
+        [noexcept] MidiMessageReportChannelControllerMessages ChannelControllerMessages{ get; };
+        [noexcept] MidiMessageReportNoteDataMessages NoteDataMessages{ get; };
+    };
+}

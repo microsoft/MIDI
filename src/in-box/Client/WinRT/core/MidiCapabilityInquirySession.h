@@ -318,6 +318,76 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiCapabilityInquiryResponder>> m_responderFoundEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiPropertySubscriptionUpdatedEventArgs>> m_propertySubscriptionUpdatedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiCapabilityInquiryMessageReceivedEventArgs>> m_messageReceivedEvent;
+
+
+        // ------------------------------------------------------------------ extended transactions
+
+    public:
+        bool SupportsExtendedTransactions() const noexcept;
+
+        bool RespondToDiscovery() const noexcept;
+        void RespondToDiscovery(_In_ bool const value) noexcept;
+
+        bool NakUnansweredInquiries() const noexcept;
+        void NakUnansweredInquiries(_In_ bool const value) noexcept;
+
+        bool HandleUnclaimedSubscriptionsManually() const noexcept;
+        void HandleUnclaimedSubscriptionsManually(_In_ bool const value) noexcept;
+
+        bool AutoRefreshSubscriptions() const noexcept;
+        void AutoRefreshSubscriptions(_In_ bool const value) noexcept;
+
+        winrt::event_token UnansweredInquiryReceived(
+            _In_ foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiUnansweredInquiryReceivedEventArgs> const& handler) noexcept;
+        void UnansweredInquiryReceived(_In_ winrt::event_token const& token) noexcept;
+
+        winrt::event_token MuidInvalidated(
+            _In_ foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiMuidInvalidatedEventArgs> const& handler) noexcept;
+        void MuidInvalidated(_In_ winrt::event_token const& token) noexcept;
+
+        foundation::IAsyncOperation<ci::MidiAllProfilesResponse> GetAllProfilesAsync(
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept;
+
+        foundation::IAsyncOperation<ci::MidiProfileDetailsResponse> GetProfileDetailsAsync(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId,
+            _In_ uint8_t const inquiryTarget) noexcept;
+
+        foundation::IAsyncOperation<ci::MidiEndpointProductInstanceIdResponse> GetEndpointProductInstanceIdAsync(
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept;
+
+        foundation::IAsyncOperation<ci::MidiProfileChangeResponse> SetProfileOnAsync(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId,
+            _In_ uint16_t const channelCount) noexcept;
+
+        foundation::IAsyncOperation<ci::MidiProfileChangeResponse> SetProfileOffAsync(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId) noexcept;
+
+        bool SendProfileSpecificData(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId,
+            _In_ foundation::Collections::IIterable<uint8_t> const& data) noexcept;
+
+        foundation::IAsyncOperation<ci::MidiProcessInquiryCapabilitiesResponse> GetProcessInquiryCapabilitiesAsync(
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept;
+
+        foundation::IAsyncOperation<ci::MidiMessageReportResponse> GetMidiMessageReportAsync(
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ uint8_t const deviceId,
+            _In_ ci::MidiMessageReportDataControl const dataControl,
+            _In_ ci::MidiMessageReportSystemMessages const systemMessages,
+            _In_ ci::MidiMessageReportChannelControllerMessages const channelControllerMessages,
+            _In_ ci::MidiMessageReportNoteDataMessages const noteDataMessages) noexcept;
+
+    private:
+        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiUnansweredInquiryReceivedEventArgs>> m_unansweredInquiryReceivedEvent;
+        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiMuidInvalidatedEventArgs>> m_muidInvalidatedEvent;
     };
 }
 

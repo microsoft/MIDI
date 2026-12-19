@@ -1,0 +1,35 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiCapabilityInquiryMessage.idl";
+import "MidiGroup.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // A directed inquiry nothing else answered. Raised before the NAK is sent.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiUnansweredInquiryReceivedEventArgs", UUID_IMidiUnansweredInquiryReceivedEventArgs)]
+    runtimeclass MidiUnansweredInquiryReceivedEventArgs
+    {
+        [noexcept] MidiCapabilityInquiryMessage Message{ get; };
+
+        // The group the inquiry arrived on. A copy each time it's read.
+        [noexcept] Windows.Devices.Midi2.MidiGroup Group{ get; };
+
+        [noexcept] UInt64 Timestamp{ get; };
+
+        // Set true before the handler returns to send your own reply instead of the NAK. Once true
+        // it stays true.
+        [noexcept] Boolean Handled;
+    };
+}

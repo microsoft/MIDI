@@ -217,6 +217,48 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             _In_ internal::MidiTimestamp const timestamp,
             _In_ midi2::MidiGroup const& group,
             _In_ foundation::Collections::IIterable<uint8_t> const& data) noexcept;
+
+        // IMidiCapabilityInquiryMessageBuilderStatics2
+        static foundation::Collections::IVector<midi2::MidiMessage64> BuildProcessInquiryCapabilities(
+            _In_ internal::MidiTimestamp const timestamp,
+            _In_ midi2::MidiGroup const& group,
+            _In_ ci::MidiUniqueId const& sourceMuid,
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept;
+
+        static foundation::Collections::IVector<midi2::MidiMessage64> BuildProcessInquiryCapabilitiesReply(
+            _In_ internal::MidiTimestamp const timestamp,
+            _In_ midi2::MidiGroup const& group,
+            _In_ ci::MidiUniqueId const& sourceMuid,
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ bool const supportsMidiMessageReport) noexcept;
+
+        static foundation::Collections::IVector<midi2::MidiMessage64> BuildMidiMessageReportInquiry(
+            _In_ internal::MidiTimestamp const timestamp,
+            _In_ midi2::MidiGroup const& group,
+            _In_ uint8_t const deviceId,
+            _In_ ci::MidiUniqueId const& sourceMuid,
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiMessageReportDataControl const dataControl,
+            _In_ ci::MidiMessageReportSystemMessages const systemMessages,
+            _In_ ci::MidiMessageReportChannelControllerMessages const channelControllerMessages,
+            _In_ ci::MidiMessageReportNoteDataMessages const noteDataMessages) noexcept;
+
+        static foundation::Collections::IVector<midi2::MidiMessage64> BuildMidiMessageReportReply(
+            _In_ internal::MidiTimestamp const timestamp,
+            _In_ midi2::MidiGroup const& group,
+            _In_ uint8_t const deviceId,
+            _In_ ci::MidiUniqueId const& sourceMuid,
+            _In_ ci::MidiUniqueId const& destinationMuid,
+            _In_ ci::MidiMessageReportSystemMessages const systemMessages,
+            _In_ ci::MidiMessageReportChannelControllerMessages const channelControllerMessages,
+            _In_ ci::MidiMessageReportNoteDataMessages const noteDataMessages) noexcept;
+
+        static foundation::Collections::IVector<midi2::MidiMessage64> BuildMidiMessageReportEnd(
+            _In_ internal::MidiTimestamp const timestamp,
+            _In_ midi2::MidiGroup const& group,
+            _In_ uint8_t const deviceId,
+            _In_ ci::MidiUniqueId const& sourceMuid,
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept;
     };
 }
 

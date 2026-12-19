@@ -25,6 +25,19 @@ import "MidiProgramList.idl";
 import "MidiDeclaredDeviceIdentity.idl";
 import "MidiEndpointConnection.idl";
 import "MidiGroup.idl";
+import "MidiUnansweredInquiryReceivedEventArgs.idl";
+import "MidiMuidInvalidatedEventArgs.idl";
+import "MidiProfileAddress.idl";
+import "MidiAllProfilesResponse.idl";
+import "MidiProfileDetailsResponse.idl";
+import "MidiEndpointProductInstanceIdResponse.idl";
+import "MidiProfileChangeResponse.idl";
+import "MidiProcessInquiryCapabilitiesResponse.idl";
+import "MidiMessageReportResponse.idl";
+import "MidiMessageReportDataControlEnum.idl";
+import "MidiMessageReportSystemMessagesEnum.idl";
+import "MidiMessageReportChannelControllerMessagesEnum.idl";
+import "MidiMessageReportNoteDataMessagesEnum.idl";
 
 
 
@@ -200,5 +213,94 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // subscription update, a device's own Discovery, and anything this API has no strong type
         // for all arrive here with their payload intact.
         event Windows.Foundation.TypedEventHandler<MidiCapabilityInquirySession, MidiCapabilityInquiryMessageReceivedEventArgs> MessageReceived;
+
+        // Added after Preview 15, so a new interface rather than a change to the one above
+        [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiCapabilityInquirySession2", UUID_IMidiCapabilityInquirySession2)]
+        [contract(MidiCapabilityInquiryApiContract, 2)]
+        {
+            // True when this session can do the work of the members below. Check it before relying
+            // on any of them. When false, the options read back false and the requests fail.
+            [noexcept] Boolean SupportsExtendedTransactions{ get; };
+
+            // The options below are all false by default. Read one back after setting it, because
+            // a session that can't honor an option keeps it false.
+
+            // Answer Discovery from another device with this session's own identity.
+            [noexcept] Boolean RespondToDiscovery;
+
+            // Send a NAK for a directed inquiry nothing else answers, after giving the application
+            // a chance to claim it through UnansweredInquiryReceived.
+            [noexcept] Boolean NakUnansweredInquiries;
+
+            // Deliver subscription messages this session didn't start through MessageReceived,
+            // without an automatic reply, so the application can send its own.
+            [noexcept] Boolean HandleUnclaimedSubscriptionsManually;
+
+            // Ask for a resource again when a device says only that it changed.
+            [noexcept] Boolean AutoRefreshSubscriptions;
+
+            // Raised before the NAK for an inquiry nothing else answers, when
+            // NakUnansweredInquiries is on. Set Handled to send your own reply instead.
+            [noexcept] event Windows.Foundation.TypedEventHandler<MidiCapabilityInquirySession, MidiUnansweredInquiryReceivedEventArgs> UnansweredInquiryReceived;
+
+            // Raised once when an identity this session talks to, or its own, is withdrawn.
+            // Requests to that identity finish as Canceled.
+            [noexcept] event Windows.Foundation.TypedEventHandler<MidiCapabilityInquirySession, MidiMuidInvalidatedEventArgs> MuidInvalidated;
+
+
+            // --------------------------------------------------------------- profiles
+
+            // Asks the whole function block for its profiles and collects every reply, up to and
+            // including the final one for the block.
+            [noexcept] Windows.Foundation.IAsyncOperation<MidiAllProfilesResponse> GetAllProfilesAsync(
+                MidiUniqueId destinationMuid);
+
+            [noexcept] Windows.Foundation.IAsyncOperation<MidiProfileDetailsResponse> GetProfileDetailsAsync(
+                MidiUniqueId destinationMuid,
+                MidiProfileAddress address,
+                MidiProfileId profileId,
+                UInt8 inquiryTarget);
+
+            // The Product Instance ID the responder reports through Inquiry: Endpoint.
+            [noexcept] Windows.Foundation.IAsyncOperation<MidiEndpointProductInstanceIdResponse> GetEndpointProductInstanceIdAsync(
+                MidiUniqueId destinationMuid);
+
+            // These wait for the device's report, a NAK, or the timeout. A report of the opposite
+            // state finishes with Status Success and RequestedStateReached false.
+            [noexcept] Windows.Foundation.IAsyncOperation<MidiProfileChangeResponse> SetProfileOnAsync(
+                MidiUniqueId destinationMuid,
+                MidiProfileAddress address,
+                MidiProfileId profileId,
+                UInt16 channelCount);
+
+            [noexcept] Windows.Foundation.IAsyncOperation<MidiProfileChangeResponse> SetProfileOffAsync(
+                MidiUniqueId destinationMuid,
+                MidiProfileAddress address,
+                MidiProfileId profileId);
+
+            // Sends data a profile specification defines. Returns once it has been sent. The
+            // profile defines any reply.
+            [noexcept] Boolean SendProfileSpecificData(
+                MidiUniqueId destinationMuid,
+                MidiProfileAddress address,
+                MidiProfileId profileId,
+                Windows.Foundation.Collections.IIterable<UInt8> data);
+
+
+            // --------------------------------------------------------------- process inquiry
+
+            [noexcept] Windows.Foundation.IAsyncOperation<MidiProcessInquiryCapabilitiesResponse> GetProcessInquiryCapabilitiesAsync(
+                MidiUniqueId destinationMuid);
+
+            // deviceId is a channel from 0x00 to 0x0F, 0x7E for the group or 0x7F for the function
+            // block, on this session's group. System messages can be asked for only with 0x7F.
+            [noexcept] Windows.Foundation.IAsyncOperation<MidiMessageReportResponse> GetMidiMessageReportAsync(
+                MidiUniqueId destinationMuid,
+                UInt8 deviceId,
+                MidiMessageReportDataControl dataControl,
+                MidiMessageReportSystemMessages systemMessages,
+                MidiMessageReportChannelControllerMessages channelControllerMessages,
+                MidiMessageReportNoteDataMessages noteDataMessages);
+        }
     };
 }

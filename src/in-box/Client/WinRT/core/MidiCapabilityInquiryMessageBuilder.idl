@@ -15,6 +15,10 @@ import "MidiProfileId.idl";
 import "MidiDeclaredDeviceIdentity.idl";
 import "MidiMessage64.idl";
 import "MidiGroup.idl";
+import "MidiMessageReportDataControlEnum.idl";
+import "MidiMessageReportSystemMessagesEnum.idl";
+import "MidiMessageReportChannelControllerMessagesEnum.idl";
+import "MidiMessageReportNoteDataMessagesEnum.idl";
 
 
 
@@ -295,5 +299,63 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
             UInt64 timestamp,
             Windows.Devices.Midi2.MidiGroup group,
             Windows.Foundation.Collections.IIterable<UInt8> data);
+
+        // Added after Preview 15, so a new interface rather than a change to the one above
+        [static_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiCapabilityInquiryMessageBuilderStatics2", UUID_IMidiCapabilityInquiryMessageBuilderStatics2)]
+        [contract(MidiCapabilityInquiryApiContract, 2)]
+        {
+            // -------------------------------------------------------- process inquiry
+
+            // Inquiry: Process Inquiry Capabilities (0x40). Always addressed to the function
+            // block, Device ID 0x7F.
+            [noexcept] static Windows.Foundation.Collections.IVector<Windows.Devices.Midi2.MidiMessage64> BuildProcessInquiryCapabilities(
+                UInt64 timestamp,
+                Windows.Devices.Midi2.MidiGroup group,
+                MidiUniqueId sourceMuid,
+                MidiUniqueId destinationMuid);
+
+            // Reply to Process Inquiry Capabilities (0x41). Device ID 0x7F. Sets feature bit 0 when
+            // supportsMidiMessageReport is true.
+            [noexcept] static Windows.Foundation.Collections.IVector<Windows.Devices.Midi2.MidiMessage64> BuildProcessInquiryCapabilitiesReply(
+                UInt64 timestamp,
+                Windows.Devices.Midi2.MidiGroup group,
+                MidiUniqueId sourceMuid,
+                MidiUniqueId destinationMuid,
+                Boolean supportsMidiMessageReport);
+
+            // Inquiry: MIDI Message Report (0x42). deviceId is a channel from 0x00 to 0x0F, 0x7E
+            // for the group or 0x7F for the function block. System messages can be asked for only
+            // with 0x7F.
+            [noexcept] static Windows.Foundation.Collections.IVector<Windows.Devices.Midi2.MidiMessage64> BuildMidiMessageReportInquiry(
+                UInt64 timestamp,
+                Windows.Devices.Midi2.MidiGroup group,
+                UInt8 deviceId,
+                MidiUniqueId sourceMuid,
+                MidiUniqueId destinationMuid,
+                MidiMessageReportDataControl dataControl,
+                MidiMessageReportSystemMessages systemMessages,
+                MidiMessageReportChannelControllerMessages channelControllerMessages,
+                MidiMessageReportNoteDataMessages noteDataMessages);
+
+            // Reply to MIDI Message Report (0x43), which opens the report. This builds only that
+            // message, not the state messages that follow it.
+            [noexcept] static Windows.Foundation.Collections.IVector<Windows.Devices.Midi2.MidiMessage64> BuildMidiMessageReportReply(
+                UInt64 timestamp,
+                Windows.Devices.Midi2.MidiGroup group,
+                UInt8 deviceId,
+                MidiUniqueId sourceMuid,
+                MidiUniqueId destinationMuid,
+                MidiMessageReportSystemMessages systemMessages,
+                MidiMessageReportChannelControllerMessages channelControllerMessages,
+                MidiMessageReportNoteDataMessages noteDataMessages);
+
+            // End of MIDI Message Report (0x44), which closes the report.
+            [noexcept] static Windows.Foundation.Collections.IVector<Windows.Devices.Midi2.MidiMessage64> BuildMidiMessageReportEnd(
+                UInt64 timestamp,
+                Windows.Devices.Midi2.MidiGroup group,
+                UInt8 deviceId,
+                MidiUniqueId sourceMuid,
+                MidiUniqueId destinationMuid);
+        }
     };
 }

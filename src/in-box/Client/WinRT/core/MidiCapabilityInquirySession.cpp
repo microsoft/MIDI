@@ -22,6 +22,12 @@
 #include "MidiProfileInquiryResponse.h"
 #include "MidiDeclaredDeviceIdentity.h"
 #include "MidiGroup.h"
+#include "MidiAllProfilesResponse.h"
+#include "MidiProfileDetailsResponse.h"
+#include "MidiEndpointProductInstanceIdResponse.h"
+#include "MidiProfileChangeResponse.h"
+#include "MidiProcessInquiryCapabilitiesResponse.h"
+#include "MidiMessageReportResponse.h"
 
 #include "MidiCiMessage.h"
 
@@ -2932,5 +2938,214 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     void MidiCapabilityInquirySession::MessageReceived(winrt::event_token const& token) noexcept
     {
         m_messageReceivedEvent.remove(token);
+    }
+
+
+    // ------------------------------------------------------------------ extended transactions
+
+    namespace
+    {
+        // A request this session can't carry out finishes at once, with Status Failed.
+        template<typename TResponse>
+        foundation::IAsyncOperation<typename TResponse::class_type> FailedResponseAsync()
+        {
+            typename TResponse::class_type response{ nullptr };
+
+            try
+            {
+                response = winrt::make<TResponse>();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+
+            co_return response;
+        }
+    }
+
+    bool MidiCapabilityInquirySession::SupportsExtendedTransactions() const noexcept
+    {
+        return false;
+    }
+
+    // An option this session can't honor stays false, whatever is written to it.
+
+    bool MidiCapabilityInquirySession::RespondToDiscovery() const noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::RespondToDiscovery(bool const /*value*/) noexcept
+    {
+    }
+
+    bool MidiCapabilityInquirySession::NakUnansweredInquiries() const noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::NakUnansweredInquiries(bool const /*value*/) noexcept
+    {
+    }
+
+    bool MidiCapabilityInquirySession::HandleUnclaimedSubscriptionsManually() const noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::HandleUnclaimedSubscriptionsManually(bool const /*value*/) noexcept
+    {
+    }
+
+    bool MidiCapabilityInquirySession::AutoRefreshSubscriptions() const noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::AutoRefreshSubscriptions(bool const /*value*/) noexcept
+    {
+    }
+
+    _Use_decl_annotations_
+    winrt::event_token MidiCapabilityInquirySession::UnansweredInquiryReceived(
+        foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiUnansweredInquiryReceivedEventArgs> const& handler) noexcept
+    {
+        if (handler == nullptr)
+        {
+            return {};
+        }
+
+        try
+        {
+            return m_unansweredInquiryReceivedEvent.add(handler);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return {};
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::UnansweredInquiryReceived(winrt::event_token const& token) noexcept
+    {
+        try
+        {
+            m_unansweredInquiryReceivedEvent.remove(token);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    winrt::event_token MidiCapabilityInquirySession::MuidInvalidated(
+        foundation::TypedEventHandler<ci::MidiCapabilityInquirySession, ci::MidiMuidInvalidatedEventArgs> const& handler) noexcept
+    {
+        if (handler == nullptr)
+        {
+            return {};
+        }
+
+        try
+        {
+            return m_muidInvalidatedEvent.add(handler);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return {};
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquirySession::MuidInvalidated(winrt::event_token const& token) noexcept
+    {
+        try
+        {
+            m_muidInvalidatedEvent.remove(token);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiAllProfilesResponse> MidiCapabilityInquirySession::GetAllProfilesAsync(
+        ci::MidiUniqueId const& /*destinationMuid*/) noexcept
+    {
+        return StartOperation([] { return FailedResponseAsync<MidiAllProfilesResponse>(); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProfileDetailsResponse> MidiCapabilityInquirySession::GetProfileDetailsAsync(
+        ci::MidiUniqueId const& /*destinationMuid*/,
+        ci::MidiProfileAddress const& /*address*/,
+        ci::MidiProfileId const& /*profileId*/,
+        uint8_t const /*inquiryTarget*/) noexcept
+    {
+        return StartOperation([] { return FailedResponseAsync<MidiProfileDetailsResponse>(); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiEndpointProductInstanceIdResponse> MidiCapabilityInquirySession::GetEndpointProductInstanceIdAsync(
+        ci::MidiUniqueId const& /*destinationMuid*/) noexcept
+    {
+        return StartOperation([] { return FailedResponseAsync<MidiEndpointProductInstanceIdResponse>(); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProfileChangeResponse> MidiCapabilityInquirySession::SetProfileOnAsync(
+        ci::MidiUniqueId const& /*destinationMuid*/,
+        ci::MidiProfileAddress const& /*address*/,
+        ci::MidiProfileId const& /*profileId*/,
+        uint16_t const /*channelCount*/) noexcept
+    {
+        return StartOperation([] { return FailedResponseAsync<MidiProfileChangeResponse>(); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProfileChangeResponse> MidiCapabilityInquirySession::SetProfileOffAsync(
+        ci::MidiUniqueId const& /*destinationMuid*/,
+        ci::MidiProfileAddress const& /*address*/,
+        ci::MidiProfileId const& /*profileId*/) noexcept
+    {
+        return StartOperation([] { return FailedResponseAsync<MidiProfileChangeResponse>(); });
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquirySession::SendProfileSpecificData(
+        ci::MidiUniqueId const& /*destinationMuid*/,
+        ci::MidiProfileAddress const& /*address*/,
+        ci::MidiProfileId const& /*profileId*/,
+        foundation::Collections::IIterable<uint8_t> const& /*data*/) noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiProcessInquiryCapabilitiesResponse> MidiCapabilityInquirySession::GetProcessInquiryCapabilitiesAsync(
+        ci::MidiUniqueId const& /*destinationMuid*/) noexcept
+    {
+        return StartOperation([] { return FailedResponseAsync<MidiProcessInquiryCapabilitiesResponse>(); });
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncOperation<ci::MidiMessageReportResponse> MidiCapabilityInquirySession::GetMidiMessageReportAsync(
+        ci::MidiUniqueId const& /*destinationMuid*/,
+        uint8_t const /*deviceId*/,
+        ci::MidiMessageReportDataControl const /*dataControl*/,
+        ci::MidiMessageReportSystemMessages const /*systemMessages*/,
+        ci::MidiMessageReportChannelControllerMessages const /*channelControllerMessages*/,
+        ci::MidiMessageReportNoteDataMessages const /*noteDataMessages*/) noexcept
+    {
+        return StartOperation([] { return FailedResponseAsync<MidiMessageReportResponse>(); });
     }
 }

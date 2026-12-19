@@ -255,6 +255,51 @@
 
 #define UUID_IMidiPropertySubscriptionUpdatedEventArgs                      8087b303-0519-c0de-31d1-dd007001a000
 
+// MidiCapabilityInquiryApiContract 2, added after Preview 15
+
+#define UUID_IMidiCapabilityInquiryMessage2                                 8087b303-0519-c0de-31d1-dd0070010002
+#define UUID_IMidiProfileId2                                                8087b303-0519-c0de-31d1-dd0070011002
+#define UUID_IMidiCapabilityInquiryMessageBuilderStatics2                   8087b303-0519-c0de-31d1-ee0070012002
+#define UUID_IMidiPropertyExchangeResponse2                                 8087b303-0519-c0de-31d1-dd0070014002
+#define UUID_IMidiProfileInquiryResponse2                                   8087b303-0519-c0de-31d1-dd0070015002
+#define UUID_IMidiCapabilityInquirySession2                                 8087b303-0519-c0de-31d1-dd0070017002
+#define UUID_IMidiCapabilityInquiryDeviceResponder2                         8087b303-0519-c0de-31d1-dd0070018002
+
+#define UUID_IMidiProfileAddress                                            8087b303-0519-c0de-31d1-dd007001b000
+#define UUID_IMidiProfileAddressStatics                                     8087b303-0519-c0de-31d1-ee007001b000
+
+#define UUID_IMidiDeviceProfileState                                        8087b303-0519-c0de-31d1-dd007001c000
+
+#define UUID_IMidiProfileChangeRequest                                      8087b303-0519-c0de-31d1-dd007001d000
+
+#define UUID_IMidiProfileChangeRequestedEventArgs                           8087b303-0519-c0de-31d1-dd007001e000
+
+#define UUID_IMidiUnansweredInquiryReceivedEventArgs                        8087b303-0519-c0de-31d1-dd007001f000
+
+#define UUID_IMidiMuidInvalidatedEventArgs                                  8087b303-0519-c0de-31d1-dd0070020000
+
+#define UUID_IMidiPropertyExchangeCodecStatics                              8087b303-0519-c0de-31d1-ee0070021000
+
+#define UUID_IMidiPropertySetRequest                                        8087b303-0519-c0de-31d1-dd0070022000
+
+#define UUID_IMidiPropertySetRequestedEventArgs                             8087b303-0519-c0de-31d1-dd0070023000
+
+#define UUID_IMidiMessageReportGroup                                        8087b303-0519-c0de-31d1-dd0070024000
+
+#define UUID_IMidiMessageReportRequestedEventArgs                           8087b303-0519-c0de-31d1-dd0070025000
+
+#define UUID_IMidiAllProfilesResponse                                       8087b303-0519-c0de-31d1-dd0070026000
+
+#define UUID_IMidiProfileDetailsResponse                                    8087b303-0519-c0de-31d1-dd0070027000
+
+#define UUID_IMidiEndpointProductInstanceIdResponse                         8087b303-0519-c0de-31d1-dd0070028000
+
+#define UUID_IMidiProfileChangeResponse                                     8087b303-0519-c0de-31d1-dd0070029000
+
+#define UUID_IMidiProcessInquiryCapabilitiesResponse                        8087b303-0519-c0de-31d1-dd007002a000
+
+#define UUID_IMidiMessageReportResponse                                     8087b303-0519-c0de-31d1-dd007002b000
+
 
 // ========== Utilities : Interface number 0E ========================================================================
 

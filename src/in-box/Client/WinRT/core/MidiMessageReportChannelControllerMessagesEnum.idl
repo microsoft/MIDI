@@ -1,0 +1,31 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // The channel controller message families in a MIDI Message Report, in the bit positions the
+    // MIDI-CI specification gives them.
+    [flags]
+    enum MidiMessageReportChannelControllerMessages
+    {
+        None =                      0x00000000,
+        PitchBend =                 0x00000001,
+        ControlChange =             0x00000002,
+        RegisteredController =      0x00000004,
+        AssignableController =      0x00000008,
+        ProgramChange =             0x00000010,
+        ChannelPressure =           0x00000020,
+    };
+}

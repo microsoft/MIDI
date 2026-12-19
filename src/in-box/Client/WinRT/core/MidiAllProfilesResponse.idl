@@ -1,0 +1,39 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiCapabilityInquiryStatusEnum.idl";
+import "MidiCapabilityInquiryMessage.idl";
+import "MidiUniqueId.idl";
+import "MidiProfileInquiryResponse.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // The result of GetAllProfilesAsync. Success only when the final reply for the function block
+    // arrived.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiAllProfilesResponse", UUID_IMidiAllProfilesResponse)]
+    runtimeclass MidiAllProfilesResponse
+    {
+        [noexcept] MidiCapabilityInquiryStatus Status{ get; };
+
+        // The identity the reply came from. Null when nothing came back.
+        [noexcept] MidiUniqueId ResponderMuid{ get; };
+
+        // The NAK the device sent. Null unless Status is NegativeAcknowledgment.
+        [noexcept] MidiCapabilityInquiryMessage Nak{ get; };
+
+        // Every Profile Inquiry Reply, in the order they arrived, including the final one for the
+        // function block. Empty unless Status is Success.
+        [noexcept] Windows.Foundation.Collections.IVectorView<MidiProfileInquiryResponse> Replies{ get; };
+    };
+}

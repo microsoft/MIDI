@@ -56,5 +56,18 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // specification asks that the message be shown to the person using the application.
         [noexcept] UInt8 NakStatusCode{ get; };
         String NakStatusMessage{ get; };
+
+        // Added after Preview 15, so a new interface rather than a change to the one above
+        [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiPropertyExchangeResponse2", UUID_IMidiPropertyExchangeResponse2)]
+        [contract(MidiCapabilityInquiryApiContract, 2)]
+        {
+            // The media type the reply header declared, or the default that applies when it
+            // declared none. Empty when there is no reply.
+            [noexcept] String MediaType{ get; };
+
+            // How many seconds the device says the data may be reused. Null when the header
+            // didn't say, and zero means don't reuse it. Nothing is cached automatically.
+            [noexcept] Windows.Foundation.IReference<UInt64> CacheTime{ get; };
+        }
     };
 }

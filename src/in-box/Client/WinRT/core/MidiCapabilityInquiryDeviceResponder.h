@@ -182,5 +182,81 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         bool m_incomingIsOpen{ false };
 
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiCapabilityInquiryMessageReceivedEventArgs>> m_messageReceivedEvent;
+
+
+        // ------------------------------------------------------------------ request handling
+
+    public:
+        bool SupportsRequestHandling() const noexcept;
+
+        bool NakUnansweredInquiries() const noexcept;
+        void NakUnansweredInquiries(_In_ bool const value) noexcept;
+
+        winrt::event_token UnansweredInquiryReceived(
+            _In_ foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiUnansweredInquiryReceivedEventArgs> const& handler) noexcept;
+        void UnansweredInquiryReceived(_In_ winrt::event_token const& token) noexcept;
+
+        winrt::event_token MuidInvalidated(
+            _In_ foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMuidInvalidatedEventArgs> const& handler) noexcept;
+        void MuidInvalidated(_In_ winrt::event_token const& token) noexcept;
+
+        winrt::event_token ProfileChangeRequested(
+            _In_ foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs> const& handler) noexcept;
+        void ProfileChangeRequested(_In_ winrt::event_token const& token) noexcept;
+
+        winrt::event_token PropertySetRequested(
+            _In_ foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs> const& handler) noexcept;
+        void PropertySetRequested(_In_ winrt::event_token const& token) noexcept;
+
+        winrt::event_token MidiMessageReportRequested(
+            _In_ foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMessageReportRequestedEventArgs> const& handler) noexcept;
+        void MidiMessageReportRequested(_In_ winrt::event_token const& token) noexcept;
+
+        bool AddProfile(
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId,
+            _In_ bool const enabled,
+            _In_ uint16_t const channelCount) noexcept;
+
+        bool RemoveProfile(
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId) noexcept;
+
+        bool SetProfileEnabled(
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId,
+            _In_ bool const enabled) noexcept;
+
+        foundation::Collections::IVectorView<ci::MidiDeviceProfileState> GetProfiles() noexcept;
+
+        bool SetProfileDetails(
+            _In_ ci::MidiProfileAddress const& address,
+            _In_ ci::MidiProfileId const& profileId,
+            _In_ uint8_t const inquiryTarget,
+            _In_ foundation::Collections::IIterable<uint8_t> const& targetData) noexcept;
+
+        bool SetResourceCanSet(
+            _In_ winrt::hstring const& resource,
+            _In_ winrt::hstring const& canSet) noexcept;
+
+        winrt::hstring GetResourceCanSet(_In_ winrt::hstring const& resource) noexcept;
+
+        uint32_t ReceivablePropertySetMaximumSize() const noexcept;
+        bool TrySetReceivablePropertySetMaximumSize(_In_ uint32_t const byteCount) noexcept;
+
+        bool SetMidiMessageReportSupport(
+            _In_ uint8_t const functionBlockNumber,
+            _In_ midi2::MidiGroup const& group,
+            _In_ uint16_t const channelsInUse,
+            _In_ ci::MidiMessageReportSystemMessages const systemMessages,
+            _In_ ci::MidiMessageReportChannelControllerMessages const channelControllerMessages,
+            _In_ ci::MidiMessageReportNoteDataMessages const noteDataMessages) noexcept;
+
+    private:
+        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiUnansweredInquiryReceivedEventArgs>> m_unansweredInquiryReceivedEvent;
+        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMuidInvalidatedEventArgs>> m_muidInvalidatedEvent;
+        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs>> m_profileChangeRequestedEvent;
+        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs>> m_propertySetRequestedEvent;
+        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMessageReportRequestedEventArgs>> m_midiMessageReportRequestedEvent;
     };
 }

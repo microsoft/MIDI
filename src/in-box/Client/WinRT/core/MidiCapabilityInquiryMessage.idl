@@ -12,6 +12,10 @@ import "MidiCapabilityInquiryMessageTypeEnum.idl";
 import "MidiUniqueId.idl";
 import "MidiProfileId.idl";
 import "MidiMessage64.idl";
+import "MidiMessageReportDataControlEnum.idl";
+import "MidiMessageReportSystemMessagesEnum.idl";
+import "MidiMessageReportChannelControllerMessagesEnum.idl";
+import "MidiMessageReportNoteDataMessagesEnum.idl";
 
 
 
@@ -132,5 +136,23 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // True when the payload is a capability inquiry message at all, without decoding it.
         [noexcept] static Boolean IsCapabilityInquiryData(
             Windows.Foundation.Collections.IIterable<UInt8> data);
+
+        // Added after Preview 15, so a new interface rather than a change to the one above
+        [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiCapabilityInquiryMessage2", UUID_IMidiCapabilityInquiryMessage2)]
+        [contract(MidiCapabilityInquiryApiContract, 2)]
+        {
+            // Reply to Inquiry: Process Inquiry Capabilities (0x41). Bit 0 of the features byte
+            // means the responder supports MIDI Message Reports.
+            [noexcept] Boolean HasProcessInquiryFeatures{ get; };
+            [noexcept] UInt8 ProcessInquiryFeatures{ get; };
+
+            // Inquiry: MIDI Message Report (0x42) and Reply to MIDI Message Report (0x43). Only the
+            // inquiry carries a data control value. Check the message type before reading it.
+            [noexcept] Boolean HasMidiMessageReportFields{ get; };
+            [noexcept] MidiMessageReportDataControl MessageReportDataControl{ get; };
+            [noexcept] MidiMessageReportSystemMessages SystemMessages{ get; };
+            [noexcept] MidiMessageReportChannelControllerMessages ChannelControllerMessages{ get; };
+            [noexcept] MidiMessageReportNoteDataMessages NoteDataMessages{ get; };
+        }
     };
 }

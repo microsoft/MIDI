@@ -1023,4 +1023,294 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             return EmptyMessageList();
         }
     }
+
+
+    // ------------------------------------------------------------------------------------ process inquiry
+
+    namespace
+    {
+        constexpr uint32_t SystemMessageBits{ 0x07 };
+        constexpr uint32_t ChannelControllerMessageBits{ 0x3F };
+        constexpr uint32_t NoteDataMessageBits{ 0x1F };
+
+        constexpr uint8_t DeviceIdGroup{ 0x7E };
+        constexpr uint8_t DeviceIdHighestChannel{ 0x0F };
+
+        bool IsUsableMuid(_In_ ci::MidiUniqueId const& id) noexcept
+        {
+            if (id == nullptr)
+            {
+                return false;
+            }
+
+            try
+            {
+                return id.AsCombined28BitValue() <= native::MuidMaxValue;
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return false;
+            }
+        }
+
+        bool AreUsableAddresses(
+            _In_ midi2::MidiGroup const& group,
+            _In_ ci::MidiUniqueId const& sourceMuid,
+            _In_ ci::MidiUniqueId const& destinationMuid) noexcept
+        {
+            return group != nullptr && IsUsableMuid(sourceMuid) && IsUsableMuid(destinationMuid);
+        }
+
+        bool IsMidiMessageReportDeviceId(_In_ uint8_t const deviceId) noexcept
+        {
+            return deviceId <= DeviceIdHighestChannel ||
+                deviceId == DeviceIdGroup ||
+                deviceId == native::DeviceIdFunctionBlock;
+        }
+
+        // Every bit has to be one the specification defines, and system messages belong to the
+        // whole function block rather than a channel or group.
+        bool TryGetMidiMessageReportFields(
+            _In_ uint8_t const deviceId,
+            _In_ ci::MidiMessageReportSystemMessages const systemMessages,
+            _In_ ci::MidiMessageReportChannelControllerMessages const channelControllerMessages,
+            _In_ ci::MidiMessageReportNoteDataMessages const noteDataMessages,
+            _Out_ native::MidiMessageReportFields& fields) noexcept
+        {
+            fields = {};
+
+            auto const system = static_cast<uint32_t>(systemMessages);
+            auto const channelController = static_cast<uint32_t>(channelControllerMessages);
+            auto const noteData = static_cast<uint32_t>(noteDataMessages);
+
+            if (!IsMidiMessageReportDeviceId(deviceId) ||
+                (system & ~SystemMessageBits) != 0 ||
+                (channelController & ~ChannelControllerMessageBits) != 0 ||
+                (noteData & ~NoteDataMessageBits) != 0)
+            {
+                return false;
+            }
+
+            if (system != 0 && deviceId != native::DeviceIdFunctionBlock)
+            {
+                return false;
+            }
+
+            fields.SystemMessages = static_cast<uint8_t>(system);
+            fields.ChannelControllerMessages = static_cast<uint8_t>(channelController);
+            fields.NoteDataMessages = static_cast<uint8_t>(noteData);
+
+            return true;
+        }
+    }
+
+    _Use_decl_annotations_
+    foundation::Collections::IVector<midi2::MidiMessage64>
+    MidiCapabilityInquiryMessageBuilder::BuildProcessInquiryCapabilities(
+        internal::MidiTimestamp const timestamp,
+        midi2::MidiGroup const& group,
+        ci::MidiUniqueId const& sourceMuid,
+        ci::MidiUniqueId const& destinationMuid) noexcept
+    {
+        try
+        {
+            if (!AreUsableAddresses(group, sourceMuid, destinationMuid))
+            {
+                return EmptyMessageList();
+            }
+
+            uint8_t buffer[native::ProcessInquiryCapabilitiesByteCount]{};
+
+            auto const written = native::BuildProcessInquiryCapabilities(
+                MuidValue(sourceMuid), MuidValue(destinationMuid), buffer, sizeof(buffer));
+
+            if (written != sizeof(buffer))
+            {
+                return EmptyMessageList();
+            }
+
+            return ToUmpMessages(timestamp, group, buffer, written);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return EmptyMessageList();
+        }
+    }
+
+    _Use_decl_annotations_
+    foundation::Collections::IVector<midi2::MidiMessage64>
+    MidiCapabilityInquiryMessageBuilder::BuildProcessInquiryCapabilitiesReply(
+        internal::MidiTimestamp const timestamp,
+        midi2::MidiGroup const& group,
+        ci::MidiUniqueId const& sourceMuid,
+        ci::MidiUniqueId const& destinationMuid,
+        bool const supportsMidiMessageReport) noexcept
+    {
+        try
+        {
+            if (!AreUsableAddresses(group, sourceMuid, destinationMuid))
+            {
+                return EmptyMessageList();
+            }
+
+            uint8_t buffer[native::ProcessInquiryCapabilitiesReplyByteCount]{};
+
+            auto const features = supportsMidiMessageReport ?
+                native::ProcessInquiryFeatureMidiMessageReport :
+                static_cast<uint8_t>(0);
+
+            auto const written = native::BuildProcessInquiryCapabilitiesReply(
+                MuidValue(sourceMuid), MuidValue(destinationMuid), features, buffer, sizeof(buffer));
+
+            if (written != sizeof(buffer))
+            {
+                return EmptyMessageList();
+            }
+
+            return ToUmpMessages(timestamp, group, buffer, written);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return EmptyMessageList();
+        }
+    }
+
+    _Use_decl_annotations_
+    foundation::Collections::IVector<midi2::MidiMessage64>
+    MidiCapabilityInquiryMessageBuilder::BuildMidiMessageReportInquiry(
+        internal::MidiTimestamp const timestamp,
+        midi2::MidiGroup const& group,
+        uint8_t const deviceId,
+        ci::MidiUniqueId const& sourceMuid,
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiMessageReportDataControl const dataControl,
+        ci::MidiMessageReportSystemMessages const systemMessages,
+        ci::MidiMessageReportChannelControllerMessages const channelControllerMessages,
+        ci::MidiMessageReportNoteDataMessages const noteDataMessages) noexcept
+    {
+        try
+        {
+            if (!AreUsableAddresses(group, sourceMuid, destinationMuid))
+            {
+                return EmptyMessageList();
+            }
+
+            if (dataControl != ci::MidiMessageReportDataControl::NoData &&
+                dataControl != ci::MidiMessageReportDataControl::NonDefaultValuesOnly &&
+                dataControl != ci::MidiMessageReportDataControl::Full)
+            {
+                return EmptyMessageList();
+            }
+
+            native::MidiMessageReportFields fields{};
+
+            if (!TryGetMidiMessageReportFields(deviceId, systemMessages, channelControllerMessages, noteDataMessages, fields))
+            {
+                return EmptyMessageList();
+            }
+
+            fields.MessageDataControl = static_cast<uint8_t>(dataControl);
+
+            uint8_t buffer[native::MidiMessageReportByteCount]{};
+
+            auto const written = native::BuildMidiMessageReport(
+                deviceId, MuidValue(sourceMuid), MuidValue(destinationMuid), fields, buffer, sizeof(buffer));
+
+            if (written != sizeof(buffer))
+            {
+                return EmptyMessageList();
+            }
+
+            return ToUmpMessages(timestamp, group, buffer, written);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return EmptyMessageList();
+        }
+    }
+
+    _Use_decl_annotations_
+    foundation::Collections::IVector<midi2::MidiMessage64>
+    MidiCapabilityInquiryMessageBuilder::BuildMidiMessageReportReply(
+        internal::MidiTimestamp const timestamp,
+        midi2::MidiGroup const& group,
+        uint8_t const deviceId,
+        ci::MidiUniqueId const& sourceMuid,
+        ci::MidiUniqueId const& destinationMuid,
+        ci::MidiMessageReportSystemMessages const systemMessages,
+        ci::MidiMessageReportChannelControllerMessages const channelControllerMessages,
+        ci::MidiMessageReportNoteDataMessages const noteDataMessages) noexcept
+    {
+        try
+        {
+            if (!AreUsableAddresses(group, sourceMuid, destinationMuid))
+            {
+                return EmptyMessageList();
+            }
+
+            native::MidiMessageReportFields fields{};
+
+            if (!TryGetMidiMessageReportFields(deviceId, systemMessages, channelControllerMessages, noteDataMessages, fields))
+            {
+                return EmptyMessageList();
+            }
+
+            uint8_t buffer[native::MidiMessageReportReplyByteCount]{};
+
+            auto const written = native::BuildMidiMessageReportReply(
+                deviceId, MuidValue(sourceMuid), MuidValue(destinationMuid), fields, buffer, sizeof(buffer));
+
+            if (written != sizeof(buffer))
+            {
+                return EmptyMessageList();
+            }
+
+            return ToUmpMessages(timestamp, group, buffer, written);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return EmptyMessageList();
+        }
+    }
+
+    _Use_decl_annotations_
+    foundation::Collections::IVector<midi2::MidiMessage64>
+    MidiCapabilityInquiryMessageBuilder::BuildMidiMessageReportEnd(
+        internal::MidiTimestamp const timestamp,
+        midi2::MidiGroup const& group,
+        uint8_t const deviceId,
+        ci::MidiUniqueId const& sourceMuid,
+        ci::MidiUniqueId const& destinationMuid) noexcept
+    {
+        try
+        {
+            if (!AreUsableAddresses(group, sourceMuid, destinationMuid) ||
+                !IsMidiMessageReportDeviceId(deviceId))
+            {
+                return EmptyMessageList();
+            }
+
+            uint8_t buffer[native::MidiMessageReportEndByteCount]{};
+
+            auto const written = native::BuildMidiMessageReportEnd(
+                deviceId, MuidValue(sourceMuid), MuidValue(destinationMuid), buffer, sizeof(buffer));
+
+            if (written != sizeof(buffer))
+            {
+                return EmptyMessageList();
+            }
+
+            return ToUmpMessages(timestamp, group, buffer, written);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return EmptyMessageList();
+        }
+    }
 }

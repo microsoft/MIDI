@@ -1,0 +1,35 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiCapabilityInquiryStatusEnum.idl";
+import "MidiCapabilityInquiryMessage.idl";
+import "MidiUniqueId.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // The result of GetProcessInquiryCapabilitiesAsync.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProcessInquiryCapabilitiesResponse", UUID_IMidiProcessInquiryCapabilitiesResponse)]
+    runtimeclass MidiProcessInquiryCapabilitiesResponse
+    {
+        [noexcept] MidiCapabilityInquiryStatus Status{ get; };
+
+        // The identity the reply came from. Null when nothing came back.
+        [noexcept] MidiUniqueId ResponderMuid{ get; };
+
+        // The NAK the device sent. Null unless Status is NegativeAcknowledgment.
+        [noexcept] MidiCapabilityInquiryMessage Nak{ get; };
+
+        [noexcept] Boolean SupportsMidiMessageReport{ get; };
+    };
+}

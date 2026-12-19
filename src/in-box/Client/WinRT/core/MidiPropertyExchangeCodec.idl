@@ -1,0 +1,37 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // Converts Property Exchange data to and from Mcoded7, which carries eight bit data in seven
+    // bit bytes. Encode once before sending and decode once after every chunk has arrived.
+    [static_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiPropertyExchangeCodecStatics", UUID_IMidiPropertyExchangeCodecStatics)]
+    static runtimeclass MidiPropertyExchangeCodec
+    {
+        // Each group of up to seven bytes follows one byte holding their high bits, the first
+        // byte's in bit 6. 80 01 FF becomes 50 00 01 7F. An empty input gives an empty output.
+        // False, with an empty output, when data is null or can't be read.
+        [noexcept] static Boolean TryEncodeMcoded7(
+            Windows.Foundation.Collections.IIterable<UInt8> data,
+            out Windows.Foundation.Collections.IVectorView<UInt8> encoded);
+
+        // False, with an empty output, when encoded is null or isn't valid Mcoded7: a byte with
+        // its high bit set, a high bits byte with no data after it, or high bits set for bytes a
+        // short final group doesn't have.
+        [noexcept] static Boolean TryDecodeMcoded7(
+            Windows.Foundation.Collections.IIterable<UInt8> encoded,
+            out Windows.Foundation.Collections.IVectorView<UInt8> data);
+    };
+}

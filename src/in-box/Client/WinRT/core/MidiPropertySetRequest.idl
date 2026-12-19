@@ -1,0 +1,57 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiUniqueId.idl";
+import "MidiGroup.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // A complete, valid Set Property Data request, reassembled from all of its chunks.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiPropertySetRequest", UUID_IMidiPropertySetRequest)]
+    runtimeclass MidiPropertySetRequest
+    {
+        [noexcept] String Resource{ get; };
+
+        // Empty when the request has no resource ID.
+        [noexcept] String ResourceId{ get; };
+
+        // True when the request carries a JSON Merge Patch rather than a whole value.
+        [noexcept] Boolean IsPartial{ get; };
+
+        // The header exactly as it arrived.
+        [noexcept] String HeaderText{ get; };
+
+        // The parsed header. A copy each time it's read. Null when it isn't a JSON object.
+        [noexcept] Windows.Data.Json.JsonObject Header{ get; };
+
+        [noexcept] String MediaType{ get; };
+
+        // The mutual encoding the request named. The body below has already been decoded from it.
+        [noexcept] String MutualEncoding{ get; };
+
+        // The decoded body.
+        [noexcept] Windows.Foundation.Collections.IVectorView<UInt8> Body{ get; };
+
+        // The body as text. Empty when it isn't valid text.
+        [noexcept] String BodyAsText{ get; };
+
+        // The body as JSON. A copy each time it's read. Null when it isn't JSON.
+        [noexcept] Windows.Data.Json.IJsonValue BodyAsJson{ get; };
+
+        [noexcept] MidiUniqueId InitiatorMuid{ get; };
+        [noexcept] MidiUniqueId DestinationMuid{ get; };
+        [noexcept] Windows.Devices.Midi2.MidiGroup Group{ get; };
+        [noexcept] UInt8 RequestId{ get; };
+    };
+}

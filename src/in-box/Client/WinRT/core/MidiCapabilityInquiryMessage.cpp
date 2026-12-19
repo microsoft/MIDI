@@ -162,6 +162,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 message->m_targetMuid = MakeUniqueId(parsed.TargetMuid);
             }
 
+            if (parsed.HasProcessInquiryFeatures)
+            {
+                message->m_hasProcessInquiryFeatures = true;
+                message->m_processInquiryFeatures = parsed.ProcessInquiryFeatures;
+            }
+
+            if (parsed.HasMidiMessageReportFields)
+            {
+                auto const& report = parsed.MidiMessageReport;
+
+                message->m_hasMidiMessageReportFields = true;
+                message->m_messageReportDataControl = static_cast<ci::MidiMessageReportDataControl>(report.MessageDataControl);
+                message->m_systemMessages = static_cast<ci::MidiMessageReportSystemMessages>(report.SystemMessages);
+                message->m_channelControllerMessages = static_cast<ci::MidiMessageReportChannelControllerMessages>(report.ChannelControllerMessages);
+                message->m_noteDataMessages = static_cast<ci::MidiMessageReportNoteDataMessages>(report.NoteDataMessages);
+            }
+
             if (parsed.HasEndpointFields)
             {
                 message->m_hasEndpointFields = true;

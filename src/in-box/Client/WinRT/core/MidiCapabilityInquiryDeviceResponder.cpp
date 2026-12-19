@@ -1409,4 +1409,210 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         return Send(MidiCapabilityInquiryMessageBuilder::BuildProfileRemovedReport(
             0, midi2::MidiGroup((uint8_t)0), deviceId, GetMuid(functionBlockNumber), profileId));
     }
+
+
+    // ------------------------------------------------------------------ request handling
+
+    namespace
+    {
+        template<typename TEvent, typename THandler>
+        winrt::event_token AddHandler(_Inout_ TEvent& source, _In_ THandler const& handler) noexcept
+        {
+            if (handler == nullptr)
+            {
+                return {};
+            }
+
+            try
+            {
+                return source.add(handler);
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return {};
+            }
+        }
+
+        template<typename TEvent>
+        void RemoveHandler(_Inout_ TEvent& source, _In_ winrt::event_token const& token) noexcept
+        {
+            try
+            {
+                source.remove(token);
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+    }
+
+    bool MidiCapabilityInquiryDeviceResponder::SupportsRequestHandling() const noexcept
+    {
+        return false;
+    }
+
+    // An option this responder can't honor stays false, whatever is written to it.
+    bool MidiCapabilityInquiryDeviceResponder::NakUnansweredInquiries() const noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::NakUnansweredInquiries(bool const /*value*/) noexcept
+    {
+    }
+
+    _Use_decl_annotations_
+    winrt::event_token MidiCapabilityInquiryDeviceResponder::UnansweredInquiryReceived(
+        foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiUnansweredInquiryReceivedEventArgs> const& handler) noexcept
+    {
+        return AddHandler(m_unansweredInquiryReceivedEvent, handler);
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::UnansweredInquiryReceived(winrt::event_token const& token) noexcept
+    {
+        RemoveHandler(m_unansweredInquiryReceivedEvent, token);
+    }
+
+    _Use_decl_annotations_
+    winrt::event_token MidiCapabilityInquiryDeviceResponder::MuidInvalidated(
+        foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMuidInvalidatedEventArgs> const& handler) noexcept
+    {
+        return AddHandler(m_muidInvalidatedEvent, handler);
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::MuidInvalidated(winrt::event_token const& token) noexcept
+    {
+        RemoveHandler(m_muidInvalidatedEvent, token);
+    }
+
+    _Use_decl_annotations_
+    winrt::event_token MidiCapabilityInquiryDeviceResponder::ProfileChangeRequested(
+        foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs> const& handler) noexcept
+    {
+        return AddHandler(m_profileChangeRequestedEvent, handler);
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::ProfileChangeRequested(winrt::event_token const& token) noexcept
+    {
+        RemoveHandler(m_profileChangeRequestedEvent, token);
+    }
+
+    _Use_decl_annotations_
+    winrt::event_token MidiCapabilityInquiryDeviceResponder::PropertySetRequested(
+        foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs> const& handler) noexcept
+    {
+        return AddHandler(m_propertySetRequestedEvent, handler);
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::PropertySetRequested(winrt::event_token const& token) noexcept
+    {
+        RemoveHandler(m_propertySetRequestedEvent, token);
+    }
+
+    _Use_decl_annotations_
+    winrt::event_token MidiCapabilityInquiryDeviceResponder::MidiMessageReportRequested(
+        foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMessageReportRequestedEventArgs> const& handler) noexcept
+    {
+        return AddHandler(m_midiMessageReportRequestedEvent, handler);
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::MidiMessageReportRequested(winrt::event_token const& token) noexcept
+    {
+        RemoveHandler(m_midiMessageReportRequestedEvent, token);
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::AddProfile(
+        ci::MidiProfileAddress const& /*address*/,
+        ci::MidiProfileId const& /*profileId*/,
+        bool const /*enabled*/,
+        uint16_t const /*channelCount*/) noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::RemoveProfile(
+        ci::MidiProfileAddress const& /*address*/,
+        ci::MidiProfileId const& /*profileId*/) noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::SetProfileEnabled(
+        ci::MidiProfileAddress const& /*address*/,
+        ci::MidiProfileId const& /*profileId*/,
+        bool const /*enabled*/) noexcept
+    {
+        return false;
+    }
+
+    foundation::Collections::IVectorView<ci::MidiDeviceProfileState> MidiCapabilityInquiryDeviceResponder::GetProfiles() noexcept
+    {
+        try
+        {
+            return winrt::single_threaded_vector<ci::MidiDeviceProfileState>().GetView();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return nullptr;
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::SetProfileDetails(
+        ci::MidiProfileAddress const& /*address*/,
+        ci::MidiProfileId const& /*profileId*/,
+        uint8_t const /*inquiryTarget*/,
+        foundation::Collections::IIterable<uint8_t> const& /*targetData*/) noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::SetResourceCanSet(
+        winrt::hstring const& /*resource*/,
+        winrt::hstring const& /*canSet*/) noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    winrt::hstring MidiCapabilityInquiryDeviceResponder::GetResourceCanSet(winrt::hstring const& /*resource*/) noexcept
+    {
+        return MidiResourceListEntry::CanSetNone();
+    }
+
+    uint32_t MidiCapabilityInquiryDeviceResponder::ReceivablePropertySetMaximumSize() const noexcept
+    {
+        return 0;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::TrySetReceivablePropertySetMaximumSize(uint32_t const /*byteCount*/) noexcept
+    {
+        return false;
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::SetMidiMessageReportSupport(
+        uint8_t const /*functionBlockNumber*/,
+        midi2::MidiGroup const& /*group*/,
+        uint16_t const /*channelsInUse*/,
+        ci::MidiMessageReportSystemMessages const /*systemMessages*/,
+        ci::MidiMessageReportChannelControllerMessages const /*channelControllerMessages*/,
+        ci::MidiMessageReportNoteDataMessages const /*noteDataMessages*/) noexcept
+    {
+        return false;
+    }
 }

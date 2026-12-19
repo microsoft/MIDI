@@ -1,0 +1,55 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiCapabilityInquiryMessage.idl";
+import "MidiGroup.idl";
+import "IMidiUniversalPacket.idl";
+import "MidiMessageReportGroup.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // Raised when an initiator asks for a MIDI Message Report the application has registered
+    // support for. The handler supplies the state messages. The responder sends the report around
+    // them.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiMessageReportRequestedEventArgs", UUID_IMidiMessageReportRequestedEventArgs)]
+    runtimeclass MidiMessageReportRequestedEventArgs
+    {
+        // The Inquiry: MIDI Message Report as it arrived.
+        [noexcept] MidiCapabilityInquiryMessage Request{ get; };
+
+        // The group the inquiry arrived on. A copy each time it's read.
+        [noexcept] Windows.Devices.Midi2.MidiGroup InquiryGroup{ get; };
+
+        [noexcept] UInt8 FunctionBlockNumber{ get; };
+
+        // What to report, one entry for each group the request covers.
+        [noexcept] Windows.Foundation.Collections.IVectorView<MidiMessageReportGroup> ReportGroups{ get; };
+
+        // The most messages TrySetMessages accepts.
+        [noexcept] UInt32 MaximumMessageCount{ get; };
+
+        // Supplies every state message for the report at once, in the order they should be sent.
+        // The messages are copied before this returns. False for a second submission, a late one,
+        // or messages that aren't valid for the request.
+        [noexcept] Boolean TrySetMessages(Windows.Foundation.Collections.IIterable<Windows.Devices.Midi2.IMidiUniversalPacket> messages);
+
+        // Ends the report without state messages, even after TrySetMessages, as long as sending
+        // hasn't started. False when the report can no longer be changed.
+        [noexcept] Boolean Abort();
+
+        // Take a deferral when the messages need more time than the handler has. Null when the
+        // decision can no longer be deferred. Complete it exactly once.
+        [noexcept] Windows.Foundation.Deferral GetDeferral();
+    };
+}

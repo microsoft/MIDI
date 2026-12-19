@@ -1,0 +1,28 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // The system message families in a MIDI Message Report, in the bit positions the MIDI-CI
+    // specification gives them.
+    [flags]
+    enum MidiMessageReportSystemMessages
+    {
+        None =                      0x00000000,
+        MtcQuarterFrame =           0x00000001,
+        SongPosition =              0x00000002,
+        SongSelect =                0x00000004,
+    };
+}

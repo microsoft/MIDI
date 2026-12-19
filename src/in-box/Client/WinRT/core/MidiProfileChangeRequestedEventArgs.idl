@@ -1,0 +1,32 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiProfileChangeRequest.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // Raised when an initiator asks to turn a registered profile on or off.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProfileChangeRequestedEventArgs", UUID_IMidiProfileChangeRequestedEventArgs)]
+    runtimeclass MidiProfileChangeRequestedEventArgs
+    {
+        [noexcept] MidiProfileChangeRequest Request{ get; };
+
+        // Starts true. Set it false to refuse the change. Once false it stays false.
+        [noexcept] Boolean Accept;
+
+        // Take a deferral when the decision needs more time than the handler has. Null when the
+        // decision can no longer be deferred. Complete it exactly once.
+        [noexcept] Windows.Foundation.Deferral GetDeferral();
+    };
+}

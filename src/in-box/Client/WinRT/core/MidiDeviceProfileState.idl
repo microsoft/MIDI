@@ -1,0 +1,32 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiProfileAddress.idl";
+import "MidiProfileId.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // A snapshot of one profile registered with a device responder. Changing a value read from it
+    // doesn't change the registration.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiDeviceProfileState", UUID_IMidiDeviceProfileState)]
+    runtimeclass MidiDeviceProfileState
+    {
+        [noexcept] MidiProfileAddress Address{ get; };
+        [noexcept] MidiProfileId ProfileId{ get; };
+        [noexcept] Boolean IsEnabled{ get; };
+
+        // The number of channels a channel profile covers. Zero for a group or function block.
+        [noexcept] UInt16 ChannelCount{ get; };
+    };
+}

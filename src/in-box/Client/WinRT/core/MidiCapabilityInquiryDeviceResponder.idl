@@ -16,6 +16,17 @@ import "MidiDeviceInfo.idl";
 import "MidiResourceList.idl";
 import "MidiChannelList.idl";
 import "MidiProgramList.idl";
+import "MidiGroup.idl";
+import "MidiUnansweredInquiryReceivedEventArgs.idl";
+import "MidiMuidInvalidatedEventArgs.idl";
+import "MidiProfileChangeRequestedEventArgs.idl";
+import "MidiPropertySetRequestedEventArgs.idl";
+import "MidiMessageReportRequestedEventArgs.idl";
+import "MidiProfileAddress.idl";
+import "MidiDeviceProfileState.idl";
+import "MidiMessageReportSystemMessagesEnum.idl";
+import "MidiMessageReportChannelControllerMessagesEnum.idl";
+import "MidiMessageReportNoteDataMessagesEnum.idl";
 
 
 
@@ -100,5 +111,81 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // intact. An application that wants to implement something the API does not, or to watch
         // what it is being asked, handles this.
         event Windows.Foundation.TypedEventHandler<MidiCapabilityInquiryDeviceResponder, MidiCapabilityInquiryMessageReceivedEventArgs> MessageReceived;
+
+        // Added after Preview 15, so a new interface rather than a change to the one above
+        [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiCapabilityInquiryDeviceResponder2", UUID_IMidiCapabilityInquiryDeviceResponder2)]
+        [contract(MidiCapabilityInquiryApiContract, 2)]
+        {
+            // True when this responder can do the work of the members below. Check it before
+            // relying on any of them. When false, the options read back false and the calls fail.
+            [noexcept] Boolean SupportsRequestHandling{ get; };
+
+            // Send a NAK for a directed inquiry nothing else answers, after giving the application
+            // a chance to claim it through UnansweredInquiryReceived. False by default. Read it
+            // back after setting it.
+            [noexcept] Boolean NakUnansweredInquiries;
+
+            // Raised before the NAK for an inquiry nothing else answers, when
+            // NakUnansweredInquiries is on. Set Handled to send your own reply instead.
+            [noexcept] event Windows.Foundation.TypedEventHandler<MidiCapabilityInquiryDeviceResponder, MidiUnansweredInquiryReceivedEventArgs> UnansweredInquiryReceived;
+
+            // Raised once when one of this responder's identities, or an initiator's, is withdrawn.
+            [noexcept] event Windows.Foundation.TypedEventHandler<MidiCapabilityInquiryDeviceResponder, MidiMuidInvalidatedEventArgs> MuidInvalidated;
+
+            // Raised when an initiator asks to turn a registered profile on or off. Accept starts
+            // true. Set it false to refuse.
+            [noexcept] event Windows.Foundation.TypedEventHandler<MidiCapabilityInquiryDeviceResponder, MidiProfileChangeRequestedEventArgs> ProfileChangeRequested;
+
+            // Raised when an initiator sends a complete, valid Set Property Data request for a
+            // resource this responder allows to be set.
+            [noexcept] event Windows.Foundation.TypedEventHandler<MidiCapabilityInquiryDeviceResponder, MidiPropertySetRequestedEventArgs> PropertySetRequested;
+
+            // Raised when an initiator asks for a MIDI Message Report that needs state from the
+            // application. The responder sends the report around the messages the handler supplies.
+            [noexcept] event Windows.Foundation.TypedEventHandler<MidiCapabilityInquiryDeviceResponder, MidiMessageReportRequestedEventArgs> MidiMessageReportRequested;
+
+
+            // --------------------------------------------------------------- managed profiles
+
+            // Registers a profile at an address, and answers inquiries, change requests and details
+            // for it. channelCount is the width of a channel profile, and zero for a group or
+            // function block profile.
+            [noexcept] Boolean AddProfile(MidiProfileAddress address, MidiProfileId profileId, Boolean enabled, UInt16 channelCount);
+            [noexcept] Boolean RemoveProfile(MidiProfileAddress address, MidiProfileId profileId);
+            [noexcept] Boolean SetProfileEnabled(MidiProfileAddress address, MidiProfileId profileId, Boolean enabled);
+
+            // A copy of the registered profiles. Empty when there are none.
+            [noexcept] Windows.Foundation.Collections.IVectorView<MidiDeviceProfileState> GetProfiles();
+
+            // The answer to a Profile Details Inquiry for one registered profile and inquiry target.
+            [noexcept] Boolean SetProfileDetails(MidiProfileAddress address, MidiProfileId profileId, UInt8 inquiryTarget, Windows.Foundation.Collections.IIterable<UInt8> targetData);
+
+
+            // --------------------------------------------------------------- writable resources
+
+            // The canSet value a resource has in ResourceList. MidiResourceListEntry.CanSetNone
+            // when a resource can't be set.
+            [noexcept] Boolean SetResourceCanSet(String resource, String canSet);
+            [noexcept] String GetResourceCanSet(String resource);
+
+            // The largest Set Property Data request, in bytes after reassembly, this responder
+            // accepts.
+            [noexcept] UInt32 ReceivablePropertySetMaximumSize{ get; };
+            [noexcept] Boolean TrySetReceivablePropertySetMaximumSize(UInt32 byteCount);
+
+
+            // --------------------------------------------------------------- process inquiry
+
+            // What the application can report for one function block and group. Bit 0 of
+            // channelsInUse is the first channel. Zero channels and no message families remove the
+            // registration.
+            [noexcept] Boolean SetMidiMessageReportSupport(
+                UInt8 functionBlockNumber,
+                Windows.Devices.Midi2.MidiGroup group,
+                UInt16 channelsInUse,
+                MidiMessageReportSystemMessages systemMessages,
+                MidiMessageReportChannelControllerMessages channelControllerMessages,
+                MidiMessageReportNoteDataMessages noteDataMessages);
+        }
     };
 }
