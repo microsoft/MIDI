@@ -149,6 +149,51 @@ void MidiCiPropertyDataTests::TestJsonTextEscapesToSevenBit()
     VERIFY_ARE_EQUAL(length, (size_t)0);
 }
 
+void MidiCiPropertyDataTests::TestJsonStringSevenBitByteCount()
+{
+    auto const count = [](std::u16string const& text)
+    {
+        size_t result{ 99 };
+        VERIFY_IS_TRUE(native::JsonStringSevenBitByteCount(text.data(), text.size(), result));
+        return result;
+    };
+
+    // What the SDK sends: the JSON serializer's string escaping, then seven bit escaping. The two
+    // quotes around the value aren't part of the message.
+    auto const sent = [](std::u16string const& text)
+    {
+        winrt::hstring const value{ reinterpret_cast<wchar_t const*>(text.data()), static_cast<winrt::hstring::size_type>(text.size()) };
+        auto const stringified = json::JsonValue::CreateStringValue(value).Stringify();
+        std::u16string const quoted{ reinterpret_cast<char16_t const*>(stringified.c_str()), stringified.size() };
+        VERIFY_IS_TRUE(quoted.size() >= 2);
+        return EscapeJson(quoted).size() - 2;
+    };
+
+    VERIFY_ARE_EQUAL(count(std::u16string(512, u'a')), (size_t)512);
+    VERIFY_ARE_EQUAL(count(std::u16string(511, u'a') + u"\u00E9"), (size_t)517);
+    VERIFY_ARE_EQUAL(count(std::u16string(300, u'"')), (size_t)600);
+    VERIFY_ARE_EQUAL(count(u""), (size_t)0);
+
+    std::u16string const samples[]
+    {
+        std::u16string(512, u'a'),
+        std::u16string(511, u'a') + u"\u00E9",
+        std::u16string(300, u'"'),
+        u"\\/\b\f\n\r\t",
+        std::u16string{ u'\x01', u'\x1F', u'\x7F' },
+        u"Caf\u00E9 \U0001F3B9",
+    };
+
+    for (auto const& sample : samples)
+    {
+        VERIFY_ARE_EQUAL(count(sample), sent(sample));
+    }
+
+    size_t unused{ 99 };
+    VERIFY_IS_FALSE(native::JsonStringSevenBitByteCount(nullptr, 1, unused));
+    VERIFY_ARE_EQUAL(unused, (size_t)0);
+}
+
 void MidiCiPropertyDataTests::TestAcknowledgmentTextEscapes()
 {
     // M2-101-UM section 5.10.4.

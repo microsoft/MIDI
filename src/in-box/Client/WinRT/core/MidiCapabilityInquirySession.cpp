@@ -407,12 +407,19 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             return false;
         }
 
+        bool IsJsonMediaType(_In_ std::wstring_view const mediaType) noexcept
+        {
+            return native::MediaTypesMatch(mediaType.data(), mediaType.size(), MediaTypeJson.data(), MediaTypeJson.size());
+        }
+
+        // Media types ignore case (RFC 6838 section 4.2).
         bool IsTextMediaType(_In_ std::wstring_view const mediaType) noexcept
         {
             constexpr std::wstring_view textPrefix{ L"text/" };
 
-            return mediaType == MediaTypeJson ||
-                (mediaType.size() >= textPrefix.size() && mediaType.substr(0, textPrefix.size()) == textPrefix);
+            return IsJsonMediaType(mediaType) ||
+                (mediaType.size() >= textPrefix.size() &&
+                    native::MediaTypesMatch(mediaType.data(), textPrefix.size(), textPrefix.data(), textPrefix.size()));
         }
 
         winrt::hstring SafeGetNamedString(
@@ -4088,7 +4095,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                     response->InternalSetBodyAsText(bodyText);
 
-                    if (mediaType == MediaTypeJson)
+                    if (IsJsonMediaType(mediaType))
                     {
                         json::JsonValue parsed{ nullptr };
 
@@ -5697,7 +5704,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     bool MidiCapabilityInquirySession::SupportsExtendedTransactions() const noexcept
     {
-        return false;
+        return Feature_Servicing_MIDICIApiGapClosure::IsEnabled();
     }
 
     // An option this session can't honor stays false, whatever is written to it.

@@ -1189,6 +1189,55 @@ void MidiCapabilityInquirySessionTests::TestMcoded7ReplyIsDecoded()
     responder.Stop();
 }
 
+void MidiCapabilityInquirySessionTests::TestMixedCaseMediaTypeIsText()
+{
+    if (!GapClosureIsEnabled()) return;
+
+    auto const pair = CreateLoopbackPair(L"TAEF CI Mixed Case Media Type");
+
+    MidiCapabilityInquiryTestResponder responder{};
+    responder.SetResource("X-Patch", "{\"a\":1}");
+    responder.Start(pair->Device, 0x0123456);
+
+    pair->Initiator.Open();
+    pair->Device.Open();
+
+    auto session = MidiCapabilityInquirySession::Create(pair->Initiator);
+    session.ResponseTimeoutMilliseconds(2000);
+    auto const found = DiscoverOne(session, responder);
+
+    // Media types ignore case (RFC 6838 section 4.2), so these are still JSON and text.
+    auto const json = GetWithReplyHeader(session, responder, found.Muid(),
+        "{\"status\":200,\"mediaType\":\"Application/JSON\"}");
+
+    VERIFY_ARE_EQUAL((int)json.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    VERIFY_ARE_EQUAL(json.MediaType(), winrt::hstring{ L"Application/JSON" });
+    VERIFY_ARE_EQUAL(json.BodyAsText(), winrt::hstring{ L"{\"a\":1}" });
+    VERIFY_IS_NOT_NULL(json.BodyAsJson());
+
+    auto const text = GetWithReplyHeader(session, responder, found.Muid(),
+        "{\"status\":200,\"mediaType\":\"Text/Plain\"}");
+
+    VERIFY_ARE_EQUAL(text.BodyAsText(), winrt::hstring{ L"{\"a\":1}" });
+    VERIFY_IS_NULL(text.BodyAsJson());
+
+    session.Close();
+    responder.Stop();
+}
+
+void MidiCapabilityInquirySessionTests::TestSessionReportsExtendedTransactions()
+{
+    auto const pair = CreateLoopbackPair(L"TAEF CI Extended Transactions");
+    pair->Initiator.Open();
+
+    auto session = MidiCapabilityInquirySession::Create(pair->Initiator);
+
+    // Supported exactly when the servicing gate is on.
+    VERIFY_ARE_EQUAL(session.SupportsExtendedTransactions(), Feature_Servicing_MIDICIApiGapClosure::IsEnabled());
+
+    session.Close();
+}
+
 void MidiCapabilityInquirySessionTests::TestSubscriptionHeadersPutCommandFirst()
 {
     if (!GapClosureIsEnabled()) return;

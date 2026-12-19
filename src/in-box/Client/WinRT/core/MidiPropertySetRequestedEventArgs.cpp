@@ -13,6 +13,7 @@
 #include "MidiProfileChangeRequestedEventArgs.h"
 
 #include "Feature_Servicing_MIDICIApiGapClosure.h"
+#include "MidiCiPropertyData.h"
 
 #include <atomic>
 #include <chrono>
@@ -23,8 +24,20 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     {
         namespace native = ::WindowsMidiServicesCapabilityInquiry;
 
-        // Longest status message a handler can put in a reply.
-        constexpr size_t MaximumStatusMessageLength{ 512 };
+        // Longest status message a handler can put in a reply, in bytes after escaping (M2-103-UM
+        // Table 14).
+        constexpr size_t MaximumStatusMessageByteCount{ 512 };
+
+        bool StatusMessageFits(_In_ winrt::hstring const& statusMessage) noexcept
+        {
+            size_t byteCount{ 0 };
+
+            return native::JsonStringSevenBitByteCount(
+                    reinterpret_cast<char16_t const*>(statusMessage.c_str()),
+                    statusMessage.size(),
+                    byteCount) &&
+                byteCount <= MaximumStatusMessageByteCount;
+        }
     }
 
     _Use_decl_annotations_
@@ -52,7 +65,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             auto const result = hold->Decision.Propose(
                 status,
                 applyToResource,
-                statusMessage.size() <= MaximumStatusMessageLength,
+                StatusMessageFits(statusMessage),
                 hold->CanApply);
 
             if (result != native::PropertySetProposalResult::Selected)

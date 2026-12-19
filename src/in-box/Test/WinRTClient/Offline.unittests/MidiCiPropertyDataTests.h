@@ -24,6 +24,7 @@ public:
 
     TEST_METHOD(TestNativeMcoded7MatchesSpecExample);
     TEST_METHOD(TestJsonTextEscapesToSevenBit);
+    TEST_METHOD(TestJsonStringSevenBitByteCount);
     TEST_METHOD(TestAcknowledgmentTextEscapes);
     TEST_METHOD(TestAcknowledgmentTextTruncatesWholeCharacters);
     TEST_METHOD(TestAcknowledgmentTextDecodes);

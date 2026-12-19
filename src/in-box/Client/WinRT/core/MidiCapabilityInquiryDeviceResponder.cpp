@@ -3688,7 +3688,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     bool MidiCapabilityInquiryDeviceResponder::SupportsRequestHandling() const noexcept
     {
-        return false;
+        return Feature_Servicing_MIDICIApiGapClosure::IsEnabled();
     }
 
     bool MidiCapabilityInquiryDeviceResponder::NakUnansweredInquiries() const noexcept
@@ -4643,12 +4643,22 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             auto const target = message.ProfileInquiryTarget();
 
+            bool inUse{ false };
             bool found{ false };
             bool hasData{ false };
             std::vector<uint8_t> data{};
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
+
+                for (auto const& profile : m_managedProfiles)
+                {
+                    if (profile.Location.Key() == location.Key())
+                    {
+                        inUse = true;
+                        break;
+                    }
+                }
 
                 auto const entry = FindManagedProfileLocked(location, id);
 
@@ -4677,6 +4687,13 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         }
                     }
                 }
+            }
+
+            // The address is checked before the profile, as for Set Profile On and Off.
+            if (!inUse)
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusNotInUse);
+                return;
             }
 
             if (!found)

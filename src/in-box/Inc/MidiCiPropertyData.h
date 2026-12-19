@@ -286,6 +286,52 @@ namespace WindowsMidiServicesCapabilityInquiry
         return true;
     }
 
+    // How many bytes text takes as a JSON string value in a Property Exchange header, without the
+    // surrounding quotes: JSON string escaping first (quote, backslash and control characters, as
+    // Windows.Data.Json writes them), then every code unit outside seven bit ASCII as a six byte
+    // "\u" escape (M2-103-UM section 7.6). Returns false if the count doesn't fit in a size_t.
+    inline bool JsonStringSevenBitByteCount(
+        _In_reads_opt_(textLength) char16_t const* const text,
+        _In_ size_t const textLength,
+        _Out_ size_t& count
+    ) noexcept
+    {
+        count = 0;
+
+        if (text == nullptr && textLength > 0)
+        {
+            return false;
+        }
+
+        size_t required{ 0 };
+
+        for (size_t i = 0; i < textLength; i++)
+        {
+            auto const value = text[i];
+            size_t add{ 1 };
+
+            if (value == u'"' || value == u'\\' ||
+                value == u'\b' || value == u'\f' || value == u'\n' || value == u'\r' || value == u'\t')
+            {
+                add = 2;
+            }
+            else if (value < 0x20 || value >= 0x80)
+            {
+                add = 6;
+            }
+
+            if (required > SIZE_MAX - add)
+            {
+                return false;
+            }
+
+            required += add;
+        }
+
+        count = required;
+        return true;
+    }
+
     // The message text of an ACK or NAK (M2-101-UM section 5.10.4). A backslash is escaped as in
     // JSON, characters outside seven bit ASCII become UTF-16 "\u" escapes, and control characters
     // other than line feed are left out. Stops before the first character that won't fit in

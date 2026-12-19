@@ -31,6 +31,8 @@ public:
     TEST_METHOD(TestDecliningStatusIsReported);
     TEST_METHOD(TestReplyStatusClassesAreReported);
     TEST_METHOD(TestMcoded7ReplyIsDecoded);
+    TEST_METHOD(TestMixedCaseMediaTypeIsText);
+    TEST_METHOD(TestSessionReportsExtendedTransactions);
     TEST_METHOD(TestNamedResourcesAreParsed);
     TEST_METHOD(TestProgramListPagesUntilItIsComplete);
     TEST_METHOD(TestSharedQueriesRespectSessionTimeout);
@@ -102,6 +104,7 @@ public:
     TEST_METHOD(TestVirtualDeviceManagedProfileInquiryOrder);
     TEST_METHOD(TestVirtualDeviceProfileChangeFollowsTheApplication);
     TEST_METHOD(TestVirtualDeviceAnswersProfileDetails);
+    TEST_METHOD(TestVirtualDeviceReportsRequestHandling);
     TEST_METHOD(TestVirtualDeviceManagedProfileRouteSequence);
     TEST_METHOD(TestVirtualDeviceLegacyAndManagedProfilesDontMix);
     TEST_METHOD(TestSessionManagesProfilesOnAVirtualDevice);
@@ -113,6 +116,7 @@ public:
     TEST_METHOD(TestVirtualDeviceSetPermissionAndLimits);
     TEST_METHOD(TestVirtualDeviceSetRefusesBadRequests);
     TEST_METHOD(TestVirtualDeviceSetFollowsTheApplication);
+    TEST_METHOD(TestVirtualDeviceSetResponseMessageLimit);
     TEST_METHOD(TestVirtualDeviceSetDecisionTime);
     TEST_METHOD(TestVirtualDeviceSetBeforeOptInIsTheApplications);
     TEST_METHOD(TestVirtualDeviceProfileChangeHandlerThatThrowsRefuses);

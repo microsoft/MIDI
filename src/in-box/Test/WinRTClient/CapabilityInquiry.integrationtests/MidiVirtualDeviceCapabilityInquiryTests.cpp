@@ -2173,11 +2173,11 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceAnswersProfileDetails()
     VERIFY_IS_FALSE(responder.SetProfileDetails(address, ProfileIdOf(multiChannel), 0x00, winrt::single_threaded_vector<uint8_t>({ 0x02, 0x00, 0x01, 0x00 })));
     VERIFY_IS_FALSE(responder.SetProfileDetails(address, ProfileIdOf(multiChannel), 0x05, winrt::single_threaded_vector<uint8_t>({ 0x80 })));
 
-    auto const inquire = [&](std::vector<uint8_t> const& id, uint8_t const target)
+    auto const inquire = [&](std::vector<uint8_t> const& id, uint8_t const target, uint8_t const deviceId = 0x02)
     {
         auto tail = id;
         tail.push_back(target);
-        fake.Endpoint.SendRawSystemExclusive(ProfileMessage(0x02, 0x28, rig->FakeMuid, rig->BlockMuid, tail), 0);
+        fake.Endpoint.SendRawSystemExclusive(ProfileMessage(deviceId, 0x28, rig->FakeMuid, rig->BlockMuid, tail), 0);
     };
 
     inquire(multiChannel, 0x00);
@@ -2207,6 +2207,22 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceAnswersProfileDetails()
     VERIFY_ARE_EQUAL(naks.size(), (size_t)2);
     VERIFY_ARE_EQUAL(naks[0].Message.StatusCode(), (uint8_t)0x00);
     VERIFY_ARE_EQUAL(naks[1].Message.StatusCode(), (uint8_t)0x04, L"Details looks the profile up exactly");
+
+    // An address with no profiles at all is NAK 03, as for Set Profile On and Off.
+    inquire(multiChannel, 0x00, 0x05);
+
+    auto const unused = WaitForMessages(fake, MidiCapabilityInquiryMessageType::Nak, rig->FakeMuid, 3);
+    VERIFY_ARE_EQUAL(unused.size(), (size_t)3);
+    VERIFY_ARE_EQUAL(unused[2].Message.DeviceId(), (uint8_t)0x05);
+    VERIFY_ARE_EQUAL(unused[2].Message.StatusCode(), (uint8_t)0x03, L"channel 5 is not in use");
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportsRequestHandling()
+{
+    auto const device = CreateVirtualDevice(L"CI Request Handling Device");
+
+    // Supported exactly when the servicing gate is on.
+    VERIFY_ARE_EQUAL(device->Device.CapabilityInquiry().SupportsRequestHandling(), Feature_Servicing_MIDICIApiGapClosure::IsEnabled());
 }
 
 void MidiCapabilityInquirySessionTests::TestVirtualDeviceManagedProfileRouteSequence()
@@ -2827,6 +2843,68 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetFollowsTheApplicatio
 
     rig->Responder.PropertySetRequested(first);
     rig->Responder.PropertySetRequested(second);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetResponseMessageLimit()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateSetRig(L"CI Set Message Limit Device", 0x0123403);
+
+    // A 512 byte message makes a header longer than the smallest receivable size, so the
+    // initiator says it takes more.
+    auto discovery = DiscoveryPayload(0x0123403);
+    discovery[discovery.size() - 4] = 0x10;
+    rig->Fake->Endpoint.SendRawSystemExclusive(discovery);
+    VERIFY_IS_TRUE(WaitFor([&]() { return !MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::DiscoveryReply).empty(); }, 3000));
+
+    std::mutex lock{};
+    std::vector<bool> returns{};
+    std::wstring message{};
+
+    auto const token = rig->Responder.PropertySetRequested([&](auto&&, MidiPropertySetRequestedEventArgs const& args)
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        returns.push_back(args.TrySetResponse(405, winrt::hstring{ message }, false));
+    });
+
+    // M2-103-UM Table 14: at most 512 bytes after escaping. Too long is refused, and the reply is 500.
+    struct Case
+    {
+        std::wstring Message;
+        bool Accepted;
+    };
+
+    Case const cases[]
+    {
+        { std::wstring(512, L'a'), true },
+        { std::wstring(511, L'a') + L"\u00E9", false },
+        { std::wstring(300, L'"'), false },
+    };
+
+    uint8_t requestId{ 1 };
+
+    for (auto const& item : cases)
+    {
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            message = item.Message;
+            returns.clear();
+        }
+
+        VERIFY_ARE_EQUAL(SendSet(*rig, requestId, "{\"resource\":\"X-Patch\"}", "{\"volume\":20}"), item.Accepted ? 405 : 500);
+
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            VERIFY_IS_TRUE(returns == std::vector<bool>({ item.Accepted }));
+        }
+
+        requestId++;
+    }
+
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, requestId));
+
+    rig->Responder.PropertySetRequested(token);
 }
 
 void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetDecisionTime()
