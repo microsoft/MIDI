@@ -2,7 +2,8 @@
 # rewrites the 0x0A low byte of a UTF-16 LF into a raw CRLF, which misaligns the
 # rest of the file and silently corrupts it on checkout. Marking them -text
 # disables that conversion while keeping the UTF-16LE diff driver so they still
-# produce readable diffs.
+# produce readable diffs. The in-box user tools are the exception; see
+# src/in-box/.gitattributes.
 *.rc -text diff=UTF-16LE
 *.rc2 -text diff=UTF-16LE
 
