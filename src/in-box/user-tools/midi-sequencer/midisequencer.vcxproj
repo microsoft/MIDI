@@ -317,6 +317,7 @@
     <ClInclude Include="PixelSnap.h" />
     <ClInclude Include="..\app-components\midi-app-shared\FrameTicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordSuggest.h" />
     <ClInclude Include="..\app-components\midi-app-shared\LfoWave.h" />
     <ClInclude Include="SequenceProvenance.h" />
     <ClInclude Include="StringResources.h" />
@@ -443,6 +444,9 @@
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\FrameTicker.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\ChordTheory.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordSuggest.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\LfoWave.cpp">

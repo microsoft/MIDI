@@ -95,6 +95,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="CalculatorMathTests.h" />
+    <ClInclude Include="ChordSuggestTests.h" />
     <!-- shared by source with the calculator app, so the math is tested exactly as it ships -->
     <ClInclude Include="..\..\..\user-tools\midi-multitool\CalcTempo.h" />
     <ClInclude Include="..\..\..\user-tools\midi-multitool\CalcPitch.h" />
@@ -105,11 +106,13 @@
     <ClInclude Include="..\..\..\user-tools\midi-multitool\UmpFieldCatalog.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChordSuggest.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\TapTempo.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
     <ClCompile Include="CalculatorMathTests.cpp" />
+    <ClCompile Include="ChordSuggestTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcTempo.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcPitch.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcMidi2.cpp" />
@@ -133,6 +136,7 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChannelVoiceWords.h" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChordSuggest.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\TapTempo.cpp" />
   </ItemGroup>  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
