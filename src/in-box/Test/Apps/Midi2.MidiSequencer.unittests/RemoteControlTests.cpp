@@ -458,3 +458,23 @@ void RemoteControlTests::ABigSequenceSpreadsOverPages()
     VERIFY_ARE_EQUAL(GlassScenesPerPage, big.second);
     VERIFY_ARE_EQUAL(GlassMaximumPages, CheckLayout(MakeGlassLayout(sequence, LayoutText()), L"MIDI Sequencer"));
 }
+
+void RemoteControlTests::TheEndpointTakesTheFirstFreeSlot()
+{
+    VERIFY_IS_TRUE(RemoteEndpointInstanceId(0) == L"midi-sequencer");
+    VERIFY_IS_TRUE(RemoteEndpointInstanceId(1) == L"midi-sequencer-001");
+    VERIFY_IS_TRUE(RemoteEndpointInstanceId(42) == L"midi-sequencer-042");
+    VERIFY_IS_TRUE(RemoteEndpointInstanceId(RemoteEndpointSlots - 1) == L"midi-sequencer-999");
+
+    // Slots 0, 1 and 3 belong to other copies of the app, so this one gets 2, and slot 0 again once it's free.
+    std::set<uint32_t> taken{ 0, 1, 3 };
+    std::vector<uint32_t> asked{};
+    auto const claim = [&](uint32_t slot) { asked.push_back(slot); return !taken.contains(slot); };
+    VERIFY_IS_TRUE(ClaimRemoteEndpointSlot(claim) == std::optional<uint32_t>{ 2 });
+    VERIFY_IS_TRUE((asked == std::vector<uint32_t>{ 0, 1, 2 }));
+    taken.erase(0);
+    VERIFY_IS_TRUE(ClaimRemoteEndpointSlot(claim) == std::optional<uint32_t>{ 0 });
+
+    VERIFY_IS_FALSE(ClaimRemoteEndpointSlot([](uint32_t) { return false; }).has_value());
+    VERIFY_IS_FALSE(ClaimRemoteEndpointSlot({}).has_value());
+}

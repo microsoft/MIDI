@@ -75,6 +75,10 @@ namespace midisequencer
         Handler m_handler{};
         std::function<void()> m_connected{};
 
+        // This copy of the app's claim on its product instance id (ClaimRemoteEndpointSlot), held
+        // while the endpoint is open and let go after the endpoint is gone.
+        wil::unique_handle m_slot{};
+
         // Never held with m_lock. Held across each raw send, so Close can't disconnect mid-call.
         std::mutex m_sendLock{};
         RawSink m_sink{};

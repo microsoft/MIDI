@@ -46,6 +46,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -208,4 +209,14 @@ namespace midisequencer
 
     // Where a track's messages go on the map: its group and channel.
     std::pair<uint8_t, uint8_t> RemoteTrackAddress(_In_ size_t track) noexcept;
+
+    // The product instance id the sequencer's endpoint declares: "midi-sequencer" in slot 0 (the
+    // first copy of the app with an endpoint open), then "midi-sequencer-001", "midi-sequencer-002"
+    // and so on. The same id every time lets Windows find the device it already knows. A new id
+    // each time would leave another device behind in the registry every time the app runs.
+    inline constexpr uint32_t RemoteEndpointSlots = 1000;
+    std::wstring RemoteEndpointInstanceId(_In_ uint32_t slot);
+
+    // The lowest slot that claim takes, trying each from 0 in turn, or nothing when it takes none.
+    std::optional<uint32_t> ClaimRemoteEndpointSlot(_In_ std::function<bool(uint32_t)> const& claim);
 }

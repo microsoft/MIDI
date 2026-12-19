@@ -1041,6 +1041,8 @@ Each choice takes effect as soon as you make it. A time code start you type is k
 
 **Remote control…** on the **Sequence** menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), set [Intensity and Variation](#intensity-and-variation), and step through a [setlist](#play-a-setlist). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
+The endpoint is the same device each time you turn on remote control, so other apps and MIDI Settings know it from last time. If you run more than one copy of Windows MIDI Sequencer with remote control on, each copy gets its own endpoint. Each copy takes the first one no other copy is using.
+
 ## Importing and exporting
 
 **File**, then **Import**, brings in:
