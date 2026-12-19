@@ -7,14 +7,20 @@
 
 #include "pch.h"
 #include "ChordPictures.h"
-#include "ThemeBrushes.h"
 
-namespace automation = ::winrt::Microsoft::UI::Xaml::Automation;
+#include <algorithm>
+#include <array>
 
-namespace midimultitool::ui
+namespace midiapp
 {
     namespace
     {
+        namespace xaml = winrt::Microsoft::UI::Xaml;
+        namespace controls = xaml::Controls;
+        namespace shapes = xaml::Shapes;
+        namespace media = xaml::Media;
+        namespace automation = xaml::Automation;
+
         constexpr double BoxLeft = 14.0;
         constexpr double BoxTop = 20.0;
         constexpr double StringGap = 14.0;
@@ -24,14 +30,9 @@ namespace midimultitool::ui
         constexpr double WhiteWidth = 12.0;
         constexpr double KeyHeight = 44.0;
 
-        media::Brush Brush(_In_ wchar_t const* key)
+        shapes::Line MakeLine(_In_ double x1, _In_ double y1, _In_ double x2, _In_ double y2, _In_ double thickness, _In_ media::Brush const& brush)
         {
-            return ::midiapp::ThemeBrushes::Current().Get(key);
-        }
-
-        xaml::Shapes::Line MakeLine(_In_ double x1, _In_ double y1, _In_ double x2, _In_ double y2, _In_ double thickness, _In_ media::Brush const& brush)
-        {
-            xaml::Shapes::Line line{};
+            shapes::Line line{};
             line.X1(x1);
             line.Y1(y1);
             line.X2(x2);
@@ -67,7 +68,7 @@ namespace midimultitool::ui
     }
 
     _Use_decl_annotations_
-    std::wstring ShapeText(::midiapp::Voicing const& voicing)
+    std::wstring ShapeText(Voicing const& voicing)
     {
         auto const wide = voicing.HighestFret() >= 10;
         std::wstring text{};
@@ -86,34 +87,34 @@ namespace midimultitool::ui
     }
 
     _Use_decl_annotations_
-    xaml::FrameworkElement MakeChordBox(::midiapp::StringTuningInfo const& tuning, ::midiapp::Voicing const& voicing, winrt::hstring const& name)
+    xaml::FrameworkElement MakeChordBox(StringTuningInfo const& tuning, Voicing const& voicing, winrt::hstring const& name, BrushByKey const& brush)
     {
         auto const strings = static_cast<int32_t>(tuning.Count);
         auto const right = BoxLeft + StringGap * (strings - 1);
         auto const bottom = BoxTop + FretGap * BoxFrets;
 
-        controls::Canvas canvas{};
-        canvas.Width(right + 28.0);
-        canvas.Height(bottom + 6.0);
-        automation::AutomationProperties::SetName(canvas, name);
+        controls::Canvas drawing{};
+        drawing.Width(right + 28.0);
+        drawing.Height(bottom + 6.0);
+        automation::AutomationProperties::SetName(drawing, name);
 
-        auto const line = Brush(L"TextFillColorSecondaryBrush");
-        auto const ink = Brush(L"TextFillColorPrimaryBrush");
+        auto const line = brush(L"TextFillColorSecondaryBrush");
+        auto const ink = brush(L"TextFillColorPrimaryBrush");
 
         // from the nut, or from the lowest fret with its number beside it
         auto const highest = voicing.HighestFret();
         auto const first = highest <= BoxFrets ? 1 : voicing.LowestFret();
 
-        canvas.Children().Append(MakeLine(BoxLeft, BoxTop, right, BoxTop, first == 1 ? 4.0 : 1.0, ink));
+        drawing.Children().Append(MakeLine(BoxLeft, BoxTop, right, BoxTop, first == 1 ? 4.0 : 1.0, ink));
 
         for (int32_t fret = 1; fret <= BoxFrets; ++fret)
         {
-            canvas.Children().Append(MakeLine(BoxLeft, BoxTop + FretGap * fret, right, BoxTop + FretGap * fret, 1.0, line));
+            drawing.Children().Append(MakeLine(BoxLeft, BoxTop + FretGap * fret, right, BoxTop + FretGap * fret, 1.0, line));
         }
 
         if (first > 1)
         {
-            canvas.Children().Append(SmallText(std::to_wstring(first) + L"fr", right + 4.0, BoxTop + 2.0, line));
+            drawing.Children().Append(SmallText(std::to_wstring(first) + L"fr", right + 4.0, BoxTop + 2.0, line));
         }
 
         for (int32_t s = 0; s < strings; ++s)
@@ -121,35 +122,35 @@ namespace midimultitool::ui
             // low string on the left
             auto const column = strings - 1 - s;
             auto const x = BoxLeft + StringGap * column;
-            canvas.Children().Append(MakeLine(x, BoxTop, x, bottom, 1.0, line));
+            drawing.Children().Append(MakeLine(x, BoxTop, x, bottom, 1.0, line));
 
             auto const fret = s < voicing.Count ? voicing.Frets[s] : -1;
 
             if (fret < 0)
             {
-                canvas.Children().Append(SmallText(L"\u00D7", x - 3.5, 2.0, line));
+                drawing.Children().Append(SmallText(L"\u00D7", x - 3.5, 2.0, line));
             }
             else if (fret == 0)
             {
-                canvas.Children().Append(SmallText(L"\u25CB", x - 4.0, 2.0, line));
+                drawing.Children().Append(SmallText(L"\u25CB", x - 4.0, 2.0, line));
             }
             else
             {
-                xaml::Shapes::Ellipse dot{};
+                shapes::Ellipse dot{};
                 dot.Width(11);
                 dot.Height(11);
                 dot.Fill(ink);
                 controls::Canvas::SetLeft(dot, x - 5.5);
                 controls::Canvas::SetTop(dot, BoxTop + FretGap * (fret - first) + FretGap / 2.0 - 5.5);
-                canvas.Children().Append(dot);
+                drawing.Children().Append(dot);
             }
         }
 
-        return canvas;
+        return drawing;
     }
 
     _Use_decl_annotations_
-    xaml::FrameworkElement MakeMiniKeyboard(std::vector<uint8_t> const& notes, winrt::hstring const& name)
+    xaml::FrameworkElement MakeMiniKeyboard(std::vector<uint8_t> const& notes, winrt::hstring const& name, BrushByKey const& brush)
     {
         auto const lowest = notes.empty() ? 48 : static_cast<int32_t>(*std::min_element(notes.begin(), notes.end()));
         auto const highest = notes.empty() ? 71 : static_cast<int32_t>(*std::max_element(notes.begin(), notes.end()));
@@ -157,12 +158,12 @@ namespace midimultitool::ui
         auto const octaves = std::clamp((highest - from) / 12 + 1, 2, 4);
         auto const whites = octaves * 7;
 
-        controls::Canvas canvas{};
-        canvas.Width(WhiteWidth * whites + 1.0);
-        canvas.Height(KeyHeight + 1.0);
-        automation::AutomationProperties::SetName(canvas, name);
+        controls::Canvas drawing{};
+        drawing.Width(WhiteWidth * whites + 1.0);
+        drawing.Height(KeyHeight + 1.0);
+        automation::AutomationProperties::SetName(drawing, name);
 
-        auto const lit = Brush(L"AccentFillColorDefaultBrush");
+        auto const lit = brush(L"AccentFillColorDefaultBrush");
         media::SolidColorBrush const bass{ winrt::Windows::UI::Color{ 0xFF, 0xFF, 0xCF, 0x8A } };
         // a keyboard looks like one in either theme
         media::SolidColorBrush const white{ winrt::Windows::UI::Color{ 0xFF, 0xF4, 0xF4, 0xF4 } };
@@ -191,7 +192,7 @@ namespace midimultitool::ui
                     continue;
                 }
 
-                xaml::Shapes::Rectangle key{};
+                shapes::Rectangle key{};
                 auto const octave = (note - from) / 12;
                 auto const whiteX = WhiteWidth * (octave * 7 + WhiteIndex(note % 12));
 
@@ -214,10 +215,10 @@ namespace midimultitool::ui
                 key.StrokeThickness(0.5);
                 key.RadiusX(1.5);
                 key.RadiusY(1.5);
-                canvas.Children().Append(key);
+                drawing.Children().Append(key);
             }
         }
 
-        return canvas;
+        return drawing;
     }
 }

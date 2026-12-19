@@ -337,3 +337,32 @@ void ChordSuggestTests::ProgressionsThatFitTheChordsSoFar()
     VERIFY_IS_TRUE((chords[1].Role == ChordRole{ Dominant, false }));
     VERIFY_IS_TRUE((chords[2].Role == ChordRole{ Tonic, false }));
 }
+
+void ChordSuggestTests::CirclePlacesGoByFifths()
+{
+    VERIFY_IS_TRUE(ChordAtPlace({ 0, CircleRing::Major }) == Chord(C, ChordType::Major));
+    VERIFY_IS_TRUE(ChordAtPlace({ 1, CircleRing::Major }) == Chord(G, ChordType::Major));
+    VERIFY_IS_TRUE(ChordAtPlace({ 11, CircleRing::Major }) == Chord(F, ChordType::Major));
+    VERIFY_IS_TRUE(ChordAtPlace({ 6, CircleRing::Major }) == Chord(FSharp, ChordType::Major));
+    VERIFY_IS_TRUE(ChordAtPlace({ 0, CircleRing::Minor }) == Chord(A, ChordType::Minor));
+    VERIFY_IS_TRUE(ChordAtPlace({ 11, CircleRing::Minor }) == Chord(D, ChordType::Minor));
+    VERIFY_IS_TRUE(ChordAtPlace({ 0, CircleRing::Diminished }) == Chord(B, ChordType::Diminished));
+    VERIFY_IS_TRUE(ChordAtPlace({ 1, CircleRing::Diminished }) == Chord(FSharp, ChordType::Diminished));
+
+    // Every place leads back to itself.
+    for (auto const ring : { CircleRing::Major, CircleRing::Minor, CircleRing::Diminished })
+    {
+        for (int32_t position = 0; position < 12; ++position)
+        {
+            CirclePlace const place{ position, ring };
+            VERIFY_IS_TRUE(PlaceOfChord(ChordAtPlace(place)) == place);
+        }
+    }
+
+    // A chord goes where its triad is.
+    VERIFY_IS_TRUE((PlaceOfChord(Chord(G, ChordType::Seventh)) == CirclePlace{ 1, CircleRing::Major }));
+    VERIFY_IS_TRUE((PlaceOfChord(Chord(D, ChordType::Minor7, F)) == CirclePlace{ 11, CircleRing::Minor }));
+    VERIFY_IS_TRUE((PlaceOfChord(Chord(B, ChordType::HalfDiminished)) == CirclePlace{ 0, CircleRing::Diminished }));
+    VERIFY_IS_TRUE((PlaceOfChord(Chord(G, ChordType::Sus4)) == CirclePlace{ 1, CircleRing::Major }));
+    VERIFY_IS_TRUE((PlaceOfChord(Chord(EFlat, ChordType::Major)) == CirclePlace{ 9, CircleRing::Major }));
+}

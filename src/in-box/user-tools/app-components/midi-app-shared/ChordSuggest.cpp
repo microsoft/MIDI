@@ -1024,4 +1024,39 @@ namespace midiapp
         std::stable_sort(result.begin(), result.end(), [](ProgressionFit const& a, ProgressionFit const& b) { return a.Matched > b.Matched; });
         return result;
     }
+
+    _Use_decl_annotations_
+    ChordSymbol ChordAtPlace(CirclePlace const& place) noexcept
+    {
+        auto const position = ((place.Position % 12) + 12) % 12;
+        auto const major = static_cast<uint8_t>((position * 7) % 12);
+
+        switch (place.Ring)
+        {
+        case CircleRing::Minor:
+            return Plain(static_cast<uint8_t>(major + 9), ChordType::Minor);
+        case CircleRing::Diminished:
+            return Plain(static_cast<uint8_t>(major + 11), ChordType::Diminished);
+        default:
+            return Plain(major, ChordType::Major);
+        }
+    }
+
+    // A fifth up is 7 semitones, and 7 × 7 is 49, one more than 48, so multiplying by 7 also
+    // turns a root back into its place.
+    _Use_decl_annotations_
+    CirclePlace PlaceOfChord(ChordSymbol const& chord) noexcept
+    {
+        int32_t const root = chord.Root % 12;
+
+        switch (QualityOf(chord.Type))
+        {
+        case ChordQuality::Minor:
+            return { ((root + 3) * 7) % 12, CircleRing::Minor };
+        case ChordQuality::Diminished:
+            return { ((root + 1) * 7) % 12, CircleRing::Diminished };
+        default:
+            return { (root * 7) % 12, CircleRing::Major };
+        }
+    }
 }

@@ -318,6 +318,9 @@
     <ClInclude Include="..\app-components\midi-app-shared\FrameTicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordSuggest.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWheel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordPictures.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\StringInstruments.h" />
     <ClInclude Include="..\app-components\midi-app-shared\LfoWave.h" />
     <ClInclude Include="SequenceProvenance.h" />
     <ClInclude Include="StringResources.h" />
@@ -447,6 +450,11 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\ChordSuggest.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordWheel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ChordPictures.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\StringInstruments.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\LfoWave.cpp">

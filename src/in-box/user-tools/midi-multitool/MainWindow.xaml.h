@@ -12,7 +12,7 @@
 #include "AppSettings.h"
 #include "CardBuilder.h"
 #include "ChordTheory.h"
-#include "FifthsWheel.h"
+#include "ChordWheel.h"
 #include "FretboardView.h"
 #include "MessagePanel.h"
 #include "NavIcons.h"
@@ -347,7 +347,7 @@ namespace winrt::midimultitool::implementation
         std::array<controls::TextBlock, 12> m_fretDistances{};
 
         // ---- Circle of fifths ----
-        std::shared_ptr<::midimultitool::ui::FifthsWheel> m_fifths{};
+        std::shared_ptr<::midiapp::ChordWheel> m_fifths{};
         ::midiapp::MusicKey m_fifthsKey{ 0, ::midiapp::ScaleKind::Major };
         controls::TextBlock m_fifthsName{ nullptr };
         controls::TextBlock m_fifthsSignature{ nullptr };

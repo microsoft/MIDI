@@ -30,4 +30,5 @@ public:
     TEST_METHOD(BoldWithNoChordAfterLeadsHome);
     TEST_METHOD(VariationsOfATriadAndASlashChord);
     TEST_METHOD(ProgressionsThatFitTheChordsSoFar);
+    TEST_METHOD(CirclePlacesGoByFifths);
 };

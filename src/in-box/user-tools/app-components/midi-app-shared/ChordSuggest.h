@@ -237,4 +237,32 @@ namespace midiapp
     std::vector<ProgressionFit> ProgressionsThatFit(
         _In_ std::span<ChordSymbol const> soFar,
         _In_ MusicKey const& key);
+
+    // ---- the circle of fifths ----
+
+    // The rings of the chord wheel, outside in: major triads, their relative minors, and the
+    // diminished triads, each the vii° of the major key at the same place.
+    enum class CircleRing : uint8_t
+    {
+        Major = 0,
+        Minor,
+        Diminished,
+    };
+
+    // A place on the circle: 0 at the top for C (and Am and B°), then clockwise by fifths, so 1 is
+    // G and 11 is F.
+    struct CirclePlace
+    {
+        int32_t Position{ 0 };
+        CircleRing Ring{ CircleRing::Major };
+
+        bool operator==(CirclePlace const&) const = default;
+    };
+
+    // The triad at a place: C at Major 0, Am at Minor 0, B° at Diminished 0.
+    ChordSymbol ChordAtPlace(_In_ CirclePlace const& place) noexcept;
+
+    // Where a chord sits, by its root and the sound of its triad: G7 at Major 1, Dm7 at Minor 11,
+    // Bm7♭5 at Diminished 0. Suspended, augmented and power chords go on the major ring.
+    CirclePlace PlaceOfChord(_In_ ChordSymbol const& chord) noexcept;
 }

@@ -12084,4 +12084,15 @@ Other events it plays: {2}</value>
   <data name="MidiScriptCheckPassed" xml:space="preserve"><value>No errors on the sample messages: note on, note off, and sustain in MIDI 1.0 and MIDI 2.0, plus a timing clock. Other messages may take different paths through your script.</value></data>
   <data name="MidiScriptCheckFailed" xml:space="preserve"><value>The check stopped with this error: {0}</value></data>
   <data name="MidiScriptReviewUnavailable" xml:space="preserve"><value>Couldn't read or save the MIDI script choices.</value></data>
+  <data name="FifthsWheelKeysHelp" xml:space="preserve"><value>The left and right arrow keys go around the circle. Up chooses the major key and down the minor key.</value></data>
+  <data name="FifthsWheelStatus" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="FifthsKeyMajor" xml:space="preserve"><value>{0} major</value></data>
+  <data name="FifthsKeyMinor" xml:space="preserve"><value>{0} minor</value></data>
+  <data name="FifthsNoAccidentals" xml:space="preserve"><value>No sharps or flats</value></data>
+  <data name="FifthsOneSharp" xml:space="preserve"><value>1 sharp</value></data>
+  <data name="FifthsSharps" xml:space="preserve"><value>{0} sharps</value></data>
+  <data name="FifthsOneFlat" xml:space="preserve"><value>1 flat</value></data>
+  <data name="FifthsFlats" xml:space="preserve"><value>{0} flats</value></data>
+  <data name="FifthsSixEither" xml:space="preserve"><value>6 sharps or 6 flats</value></data>
+  <data name="ChordWheelChordsHelp" xml:space="preserve"><value>The left and right arrow keys go around the circle. Up and down move between the major, minor and diminished chords. Enter uses the chord, and holding Space plays it.</value></data>
 </root>

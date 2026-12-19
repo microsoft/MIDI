@@ -165,9 +165,9 @@
     <ClInclude Include="..\app-components\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\app-components\midi-app-shared\NavIcons.h" />
     <ClInclude Include="..\app-components\midi-app-shared\NavIconPictures.h" />
-    <ClInclude Include="FifthsWheel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWheel.h" />
     <ClInclude Include="FretboardView.h" />
-    <ClInclude Include="ChordPictures.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordPictures.h" />
     <ClInclude Include="..\app-components\midi-app-shared\StringInstruments.h" />
     <ClInclude Include="MidiOutput.h" />
     <ClInclude Include="OutputPicker.h" />
@@ -300,7 +300,7 @@
     <ClCompile Include="MainWindowFifths.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
-    <ClCompile Include="FifthsWheel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ChordWheel.cpp" />
     <ClCompile Include="FretboardView.cpp" />
     <ClCompile Include="MainWindowNav.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
@@ -311,7 +311,7 @@
     <ClCompile Include="MainWindowChart.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
-    <ClCompile Include="ChordPictures.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ChordPictures.cpp" />
     <ClCompile Include="MainWindowStrings.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>

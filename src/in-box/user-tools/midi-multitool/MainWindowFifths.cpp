@@ -13,7 +13,7 @@
 #include "pch.h"
 #include "ThemeBrushes.h"
 #include "MainWindow.xaml.h"
-#include "FifthsWheel.h"
+#include "ChordWheel.h"
 #include "StringResources.h"
 
 namespace native = ::midimultitool;
@@ -79,15 +79,18 @@ namespace winrt::midimultitool::implementation
             auto card = ui::MakeCard(res::GetString(L"FifthsWheelTitle"), L"\uE7F7");
             card.Body.Children().Append(ui::MakeHelp(res::GetString(L"FifthsWheelHelp")));
 
-            m_fifths = std::make_shared<ui::FifthsWheel>(res::GetString(L"FifthsWheelName"),
-                [weak = get_weak()](theory::MusicKey const& key)
+            ::midiapp::ChordWheelColors colors{};
+            colors.Brush = &Brush;
+
+            m_fifths = ::midiapp::ChordWheel::Create(res::GetString(L"FifthsWheelName"), colors, ::midiapp::ChordWheelMode::Keys);
+            m_fifths->KeyChosen = [weak = get_weak()](theory::MusicKey const& key)
                 {
                     if (auto s = weak.get())
                     {
                         s->m_fifthsKey = key;
                         s->UpdateFifths();
                     }
-                });
+                };
 
             card.Body.Children().Append(m_fifths->Root());
             columns->Add(card, 0);
