@@ -168,8 +168,9 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
             [noexcept] Boolean SetResourceCanSet(String resource, String canSet);
             [noexcept] String GetResourceCanSet(String resource);
 
-            // The largest Set Property Data request, in bytes after reassembly, this responder
-            // accepts.
+            // The largest Set Property Data body this responder accepts, counted as encoded body
+            // bytes across every chunk, not headers. Larger Sets get status 413. The default is
+            // 256 KiB.
             [noexcept] UInt32 ReceivablePropertySetMaximumSize{ get; };
             [noexcept] Boolean TrySetReceivablePropertySetMaximumSize(UInt32 byteCount);
 

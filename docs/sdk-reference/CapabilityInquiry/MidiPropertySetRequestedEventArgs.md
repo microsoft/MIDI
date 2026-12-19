@@ -17,7 +17,7 @@ The responder checks the request before it raises the event. It refuses these on
 | The data is bigger than `ReceivablePropertySetMaximumSize` | 413 |
 | A required header field is missing or wrong | 400 |
 | The resource or resource id doesn't exist | 404 |
-| The resource can't be set, or only partial Sets are allowed and this one is full, or the reverse | 405 |
+| The resource can't be set, or it allows only full Sets and this one is partial | 405 |
 | The encoding or media type isn't supported for this resource | 415 |
 | A partial Set points to a value that doesn't exist, or its changes conflict | 400 |
 | The data ended without all its pieces | 342 |

@@ -550,4 +550,135 @@ namespace WindowsMidiServicesCapabilityInquiry
     {
         return IsDefinedPropertyExchangeReplyStatus(status) && status >= 200 && status <= 299;
     }
+
+    // Media types are case-insensitive (RFC 6838 section 4.2), so "Application/JSON" is
+    // "application/json".
+    inline bool MediaTypesMatch(
+        _In_reads_(firstLength) wchar_t const* const first,
+        _In_ size_t const firstLength,
+        _In_reads_(secondLength) wchar_t const* const second,
+        _In_ size_t const secondLength
+    ) noexcept
+    {
+        if (firstLength != secondLength || (firstLength > 0 && (first == nullptr || second == nullptr)))
+        {
+            return false;
+        }
+
+        for (size_t i = 0; i < firstLength; i++)
+        {
+            auto a = first[i];
+            auto b = second[i];
+
+            if (a >= L'A' && a <= L'Z') { a = static_cast<wchar_t>(a - L'A' + L'a'); }
+            if (b >= L'A' && b <= L'Z') { b = static_cast<wchar_t>(b - L'A' + L'a'); }
+
+            if (a != b)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // One reference token of a JSON Pointer (RFC 6901 section 4), with ~1 turned back into / and
+    // ~0 into ~. False for any other use of ~, or if the result doesn't fit. A decoded token is
+    // never longer than the encoded one.
+    inline bool DecodeJsonPointerToken(
+        _In_reads_(length) wchar_t const* const token,
+        _In_ size_t const length,
+        _Out_writes_to_(capacity, *written) wchar_t* const decoded,
+        _In_ size_t const capacity,
+        _Out_ size_t* const written
+    ) noexcept
+    {
+        if (written == nullptr)
+        {
+            return false;
+        }
+
+        *written = 0;
+
+        if ((length > 0 && token == nullptr) || decoded == nullptr)
+        {
+            return false;
+        }
+
+        size_t count{ 0 };
+
+        for (size_t i = 0; i < length; i++)
+        {
+            auto value = token[i];
+
+            if (value == L'~')
+            {
+                if (i + 1 >= length)
+                {
+                    return false;
+                }
+
+                auto const next = token[++i];
+
+                if (next == L'0')
+                {
+                    value = L'~';
+                }
+                else if (next == L'1')
+                {
+                    value = L'/';
+                }
+                else
+                {
+                    return false;
+                }
+            }
+
+            if (count >= capacity)
+            {
+                return false;
+            }
+
+            decoded[count++] = value;
+        }
+
+        *written = count;
+        return true;
+    }
+
+    // A decoded JSON Pointer token used as an array index: decimal digits with no leading zero
+    // (RFC 6901 section 4). "-" names the element after the last one, which a Set can't change.
+    inline bool TryParseJsonPointerArrayIndex(
+        _In_reads_(length) wchar_t const* const token,
+        _In_ size_t const length,
+        _Out_ uint32_t* const index
+    ) noexcept
+    {
+        if (index == nullptr)
+        {
+            return false;
+        }
+
+        *index = 0;
+
+        if (token == nullptr || length == 0 || length > 9 || (length > 1 && token[0] == L'0'))
+        {
+            return false;
+        }
+
+        uint32_t value{ 0 };
+
+        for (size_t i = 0; i < length; i++)
+        {
+            if (token[i] < L'0' || token[i] > L'9')
+            {
+                return false;
+            }
+
+            value = value * 10 + static_cast<uint32_t>(token[i] - L'0');
+        }
+
+        *index = value;
+        return true;
+    }
 }

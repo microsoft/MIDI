@@ -12,6 +12,7 @@
 #include "MidiCiTransaction.h"
 
 #include <array>
+#include <atomic>
 #include <condition_variable>
 #include <deque>
 #include <map>
@@ -22,6 +23,8 @@
 
 namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 {
+    struct MidiPropertySetRequestedEventArgs;
+
     struct MidiCapabilityInquiryDeviceResponder : MidiCapabilityInquiryDeviceResponderT<MidiCapabilityInquiryDeviceResponder>
     {
         MidiCapabilityInquiryDeviceResponder() = default;
@@ -408,7 +411,11 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiUnansweredInquiryReceivedEventArgs>> m_unansweredInquiryReceivedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMuidInvalidatedEventArgs>> m_muidInvalidatedEvent;
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiProfileChangeRequestedEventArgs>> m_profileChangeRequestedEvent;
-        winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs>> m_propertySetRequestedEvent;
+        // Kept by hand rather than in winrt::event, which swallows a handler's exception. A failing
+        // handler has to refuse the Set.
+        std::mutex m_propertySetHandlersLock{};
+        std::vector<std::pair<int64_t, foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs>>> m_propertySetHandlers{};
+        int64_t m_nextPropertySetHandlerToken{ 1 };
         winrt::event<foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiMessageReportRequestedEventArgs>> m_midiMessageReportRequestedEvent;
 
 
@@ -512,5 +519,113 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         // Locations with a Set Profile On or Off being decided. One at a time per location.
         std::set<uint32_t> m_busyProfileLocations{};
         std::condition_variable m_profileLocationFreed{};
+
+
+        // ------------------------------------------------------------------ managed Sets
+
+        // One incoming Property Exchange Set, from its first chunk until the reply.
+        struct IncomingSet
+        {
+            uint32_t Peer{ 0 };
+            uint32_t Local{ 0 };
+            uint8_t RequestId{ 0 };
+            uint64_t Generation{ 0 };
+
+            WindowsMidiServicesCapabilityInquiry::ChunkSequence Sequence{};
+            winrt::hstring HeaderText{};
+            json::JsonObject Header{ nullptr };
+            std::vector<uint8_t> Body{};
+            uint8_t Format{ 0 };
+
+            // The receivable size when the first chunk arrived.
+            size_t Limit{ 0 };
+
+            uint64_t LastChunk{ 0 };
+
+            // Answered or abandoned. Later chunks of the same request are ignored until it expires.
+            bool Finished{ false };
+
+            // Complete, and waiting for the application's decision.
+            bool Deciding{ false };
+        };
+
+        // A complete, valid Set on its way to the application.
+        struct PendingSet
+        {
+            uint64_t Key{ 0 };
+            uint64_t Generation{ 0 };
+            ci::MidiUniqueId Peer{ nullptr };
+            ci::MidiUniqueId Local{ nullptr };
+            midi2::MidiGroup Group{ nullptr };
+            uint8_t RequestId{ 0 };
+            uint16_t LastChunk{ 0 };
+            uint64_t Arrived{ 0 };
+            bool TimeoutWaitAllowed{ false };
+
+            winrt::hstring Resource{};
+            winrt::hstring ResourceId{};
+            bool IsPartial{ false };
+
+            // The value an SDK write would store, and the revision of the data it was made from.
+            bool CanApply{ false };
+            std::string NewValue{};
+            uint64_t Revision{ 0 };
+
+            ci::MidiPropertySetRequest Request{ nullptr };
+        };
+
+        static uint64_t IncomingSetKey(_In_ uint32_t const peer, _In_ uint32_t const local, _In_ uint8_t const requestId) noexcept;
+
+        // Drops collectors that stopped receiving chunks. The caller must hold m_lock.
+        void ExpireIncomingSetsLocked(_In_ uint64_t const now);
+
+        // The canSet in force for a resource. The caller must hold m_lock.
+        std::wstring EffectiveCanSetLocked(_In_ std::wstring const& resource) const;
+
+        // Collects one chunk of a Set once the responder has opted in, and checks a complete one.
+        void HandleManagedPropertySet(_In_ ci::MidiCapabilityInquiryMessage const& message, _In_ midi2::MidiGroup const& group, _In_ LocalBlock const& block) noexcept;
+
+        // Checks a complete Set. Returns 0 when it goes to the application, or the reply status.
+        int32_t CheckPropertySet(
+            _In_ IncomingSet const& incoming,
+            _In_ ci::MidiCapabilityInquiryMessage const& message,
+            _In_ midi2::MidiGroup const& group,
+            _In_ LocalBlock const& block,
+            _Inout_ PendingSet& pending) noexcept;
+
+        // Ends a pending Set because its initiator sent a NAK for it. Returns true when one ended.
+        bool RetireIncomingSetForNak(_In_ ci::MidiCapabilityInquiryMessage const& message) noexcept;
+
+        void SendPropertySetReply(
+            _In_ midi2::MidiGroup const& group,
+            _In_ ci::MidiUniqueId const& local,
+            _In_ ci::MidiUniqueId const& peer,
+            _In_ uint8_t const requestId,
+            _In_ int32_t const status,
+            _In_ winrt::hstring const& statusMessage) noexcept;
+
+        // Decides one Set off the receive thread, and replies.
+        winrt::fire_and_forget DecidePropertySet(_In_ PendingSet pending);
+
+        // Raises PropertySetRequested off the decision thread, so Timeout Wait still goes out
+        // while a handler runs.
+        winrt::fire_and_forget RaisePropertySetRequested(_In_ winrt::com_ptr<MidiPropertySetRequestedEventArgs> args);
+
+        bool m_setsAreManaged{ false };
+
+        // canSet by resource name. A resource that isn't here can't be set.
+        std::map<std::wstring, std::wstring> m_canSet{};
+
+        std::atomic<uint32_t> m_receivablePropertySetMaximumSize{ 256 * 1024 };
+
+        std::map<uint64_t, IncomingSet> m_incomingSets{};
+        uint64_t m_nextIncomingSetGeneration{ 1 };
+
+        // The revision of each stored resource, by ResourceKey. Changed on every local write.
+        std::map<std::string, uint64_t> m_resourceRevisions{};
+        uint64_t m_resourceRevisionCounter{ 0 };
+
+        // The message format each peer used in its most recent Discovery.
+        std::map<uint32_t, uint8_t> m_peerDiscoveryFormats{};
     };
 }

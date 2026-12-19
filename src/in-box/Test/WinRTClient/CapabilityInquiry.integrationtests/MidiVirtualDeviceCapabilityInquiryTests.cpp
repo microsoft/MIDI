@@ -2412,3 +2412,502 @@ void MidiCapabilityInquirySessionTests::TestSessionManagesProfilesOnAVirtualDevi
     responder.ProfileChangeRequested(token);
     session.Close();
 }
+
+namespace
+{
+    // The value every Set test starts from.
+    constexpr wchar_t SetTestPatch[] = L"{\"volume\":10,\"name\":\"a\",\"list\":[1,2,3],\"nested\":{\"x\":1,\"y\":2}}";
+
+    // A virtual device with one stored resource that allows partial Sets, and an initiator that
+    // records what the device sends. The initiator goes first when this is destroyed.
+    struct SetRig
+    {
+        std::unique_ptr<VirtualDeviceUnderTest> Device{};
+        MidiCapabilityInquiryDeviceResponder Responder{ nullptr };
+        MidiUniqueId DeviceMuid{ nullptr };
+        std::unique_ptr<FakeInitiator> Fake{};
+    };
+
+    std::unique_ptr<SetRig> CreateSetRig(std::wstring const& name, uint32_t const fakeMuid)
+    {
+        auto rig = std::make_unique<SetRig>();
+
+        rig->Device = CreateVirtualDevice(name);
+        rig->Responder = rig->Device->Device.CapabilityInquiry();
+
+        rig->Responder.SetResource(L"X-Patch", L"", SetTestPatch);
+        rig->Responder.SetResourceSubscribable(L"X-Patch", true);
+        VERIFY_IS_TRUE(rig->Responder.SetResourceCanSet(L"X-Patch", MidiResourceListEntry::CanSetPartial()));
+        rig->Responder.IsEnabled(true);
+
+        rig->DeviceMuid = rig->Responder.GetMuid(0);
+        rig->Fake = std::make_unique<FakeInitiator>(rig->Device->ClientConnection, fakeMuid);
+
+        return rig;
+    }
+
+    MidiCapabilityInquiryMessage WaitForSetReply(FakeInitiator const& fake, uint8_t const requestId, uint32_t const milliseconds = 3000)
+    {
+        MidiCapabilityInquiryMessage found{ nullptr };
+
+        WaitFor([&]()
+        {
+            for (auto const& message : MessagesTo(fake, MidiCapabilityInquiryMessageType::PropertySetDataInquiryReply))
+            {
+                if (message.RequestId() == requestId)
+                {
+                    found = message;
+                    return true;
+                }
+            }
+
+            return false;
+        }, milliseconds);
+
+        return found;
+    }
+
+    int32_t SetReplyStatus(FakeInitiator& fake, uint8_t const requestId, uint32_t const milliseconds = 3000)
+    {
+        auto const reply = WaitForSetReply(fake, requestId, milliseconds);
+
+        if (reply == nullptr || reply.Header() == nullptr)
+        {
+            return 0;
+        }
+
+        return static_cast<int32_t>(reply.Header().GetNamedNumber(L"status", 0));
+    }
+
+    int32_t SendSet(
+        SetRig& rig,
+        uint8_t const requestId,
+        std::string const& header,
+        std::string const& body,
+        uint8_t const version = 0x02)
+    {
+        rig.Fake->Endpoint.SendPropertyChunk(0x36, rig.DeviceMuid, requestId, header, 1, 1, body, 0x7F, version);
+        return SetReplyStatus(*rig.Fake, requestId);
+    }
+
+    // What the device holds now, through a Get.
+    json::JsonObject StoredPatch(SetRig& rig, uint8_t const requestId)
+    {
+        rig.Fake->Endpoint.SendPropertyChunk(0x34, rig.DeviceMuid, requestId, "{\"resource\":\"X-Patch\"}", 1, 1, "");
+
+        MidiCapabilityInquiryMessage reply{ nullptr };
+
+        WaitFor([&]()
+        {
+            for (auto const& message : MessagesTo(*rig.Fake, MidiCapabilityInquiryMessageType::PropertyGetDataInquiryReply))
+            {
+                if (message.RequestId() == requestId)
+                {
+                    reply = message;
+                    return true;
+                }
+            }
+
+            return false;
+        }, 3000);
+
+        VERIFY_IS_NOT_NULL(reply);
+
+        std::string text{};
+
+        for (auto const value : reply.Body())
+        {
+            text.push_back(static_cast<char>(value));
+        }
+
+        json::JsonObject value{ nullptr };
+        VERIFY_IS_TRUE(json::JsonObject::TryParse(winrt::to_hstring(text), value));
+
+        return value;
+    }
+
+    bool StoredPatchIsUnchanged(SetRig& rig, uint8_t const requestId)
+    {
+        auto const value = StoredPatch(rig, requestId);
+        return value.GetNamedNumber(L"volume", 0) == 10 && value.GetNamedString(L"name", L"") == L"a";
+    }
+
+    size_t AcknowledgmentsTo(FakeInitiator const& fake)
+    {
+        return MessagesTo(fake, MidiCapabilityInquiryMessageType::Ack).size();
+    }
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetPermissionAndLimits()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Set Permission Device");
+    auto responder = device->Device.CapabilityInquiry();
+
+    VERIFY_ARE_EQUAL(responder.GetResourceCanSet(L"X-Patch"), MidiResourceListEntry::CanSetNone());
+    VERIFY_ARE_EQUAL(responder.ReceivablePropertySetMaximumSize(), (uint32_t)(256 * 1024));
+
+    VERIFY_IS_FALSE(responder.TrySetReceivablePropertySetMaximumSize(0));
+    VERIFY_IS_FALSE(responder.TrySetReceivablePropertySetMaximumSize(4 * 1024 * 1024 + 1));
+    VERIFY_ARE_EQUAL(responder.ReceivablePropertySetMaximumSize(), (uint32_t)(256 * 1024));
+    VERIFY_IS_TRUE(responder.TrySetReceivablePropertySetMaximumSize(1000));
+    VERIFY_ARE_EQUAL(responder.ReceivablePropertySetMaximumSize(), (uint32_t)1000);
+
+    // Identity and catalog resources are never writable, and the value has to be one M2-103-UM names.
+    VERIFY_IS_FALSE(responder.SetResourceCanSet(L"DeviceInfo", MidiResourceListEntry::CanSetFull()));
+    VERIFY_IS_FALSE(responder.SetResourceCanSet(L"ResourceList", MidiResourceListEntry::CanSetFull()));
+    VERIFY_IS_FALSE(responder.SetResourceCanSet(L"ChannelList", MidiResourceListEntry::CanSetFull()));
+    VERIFY_IS_FALSE(responder.SetResourceCanSet(L"", MidiResourceListEntry::CanSetFull()));
+    VERIFY_IS_FALSE(responder.SetResourceCanSet(L"X-Patch", L"sometimes"));
+    VERIFY_ARE_EQUAL(responder.GetResourceCanSet(L"DeviceInfo"), MidiResourceListEntry::CanSetNone());
+
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":1}");
+    VERIFY_IS_TRUE(responder.SetResourceCanSet(L"X-Patch", MidiResourceListEntry::CanSetFull()));
+    VERIFY_IS_TRUE(responder.SetResourceCanSet(L"X-Later", MidiResourceListEntry::CanSetPartial()));
+    VERIFY_ARE_EQUAL(responder.GetResourceCanSet(L"X-Patch"), MidiResourceListEntry::CanSetFull());
+
+    responder.IsEnabled(true);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    session.ResponseTimeoutMilliseconds(3000);
+
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+
+    auto const list = session.GetResourceListAsync(found.GetAt(0).Muid()).get();
+    VERIFY_IS_NOT_NULL(list);
+
+    auto const patch = list.GetEntry(L"X-Patch");
+    VERIFY_IS_NOT_NULL(patch);
+    VERIFY_ARE_EQUAL(patch.CanSet(), MidiResourceListEntry::CanSetFull());
+
+    // Writable with no data yet: listed, so an initiator can find it.
+    auto const later = list.GetEntry(L"X-Later");
+    VERIFY_IS_NOT_NULL(later);
+    VERIFY_ARE_EQUAL(later.CanSet(), MidiResourceListEntry::CanSetPartial());
+
+    VERIFY_IS_TRUE(responder.SetResourceCanSet(L"X-Patch", MidiResourceListEntry::CanSetNone()));
+    VERIFY_ARE_EQUAL(responder.GetResourceCanSet(L"X-Patch"), MidiResourceListEntry::CanSetNone());
+
+    auto const after = session.GetResourceListAsync(found.GetAt(0).Muid()).get();
+    VERIFY_IS_NOT_NULL(after);
+    VERIFY_ARE_EQUAL(after.GetEntry(L"X-Patch").CanSet(), MidiResourceListEntry::CanSetNone());
+
+    session.Close();
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetRefusesBadRequests()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateSetRig(L"CI Set Refusal Device", 0x0123401);
+
+    std::atomic<uint32_t> raised{ 0 };
+    auto const token = rig->Responder.PropertySetRequested([&](auto&&, MidiPropertySetRequestedEventArgs const&) { raised++; });
+
+    VERIFY_IS_TRUE(rig->Responder.SetResourceCanSet(L"X-Full", MidiResourceListEntry::CanSetFull()));
+    rig->Responder.SetResource(L"X-Full", L"", L"{\"a\":1}");
+    rig->Responder.SetResource(L"X-Fixed", L"", L"{\"a\":1}");
+
+    VERIFY_ARE_EQUAL(SendSet(*rig, 1, "{\"resource\":\"X-Unknown\"}", "{\"a\":2}"), 404, L"unknown resource");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 2, "{\"resource\":\"X-Patch\",\"resId\":\"other\"}", "{\"a\":2}"), 404, L"unknown resId");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 3, "{\"resource\":\"X-Fixed\"}", "{\"a\":2}"), 405, L"not writable");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 4, "{\"resource\":\"X-Full\",\"setPartial\":true}", "{\"/a\":2}"), 405, L"full Sets only");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 5, "{\"resource\":\"DeviceInfo\"}", "{}"), 405, L"never writable");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 6, "{\"resource\":\"X-Patch\",\"mediaType\":\"application/octet-stream\"}", "{}"), 415);
+    VERIFY_ARE_EQUAL(SendSet(*rig, 7, "{\"resource\":\"X-Patch\",\"mutualEncoding\":\"Mcoded7\"}", "{}"), 415);
+    VERIFY_ARE_EQUAL(SendSet(*rig, 8, "{\"setPartial\":true}", "{}"), 400, L"no resource");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 9, "{\"resource\":\"X-Patch\",\"setPartial\":1}", "{}"), 400, L"setPartial isn't a Boolean");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 10, "{\"resource\":\"X-Patch\"}", "{\"volume\":"), 400, L"not JSON");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 11, "{\"resource\":\"X-Patch\",\"setPartial\":true}", "{\"/missing\":1}"), 400, L"path doesn't exist");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 12, "{\"resource\":\"X-Patch\",\"setPartial\":true}", "{\"/nested\":1,\"/nested/x\":2}"), 400, L"paths overlap");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 13, "{\"resource\":\"X-Patch\",\"setPartial\":true}", "{\"/volume\":{\"a\":1}}"), 400, L"not a string, number or Boolean");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 14, "{\"resource\":\"X-Patch\",\"setPartial\":true}", "{\"/list/3\":1}"), 400, L"index out of range");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 15, "{\"resource\":\"X-Patch\",\"setPartial\":true}", "{\"/list/01\":1}"), 400, L"leading zero");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 16, "{\"resource\":\"X-Patch\",\"setPartial\":true}", "{\"/na~2me\":1}"), 400, L"bad escape");
+    VERIFY_ARE_EQUAL(SendSet(*rig, 17, "{\"resource\":\"X-Patch\",\"setPartial\":true}", "[1]"), 400, L"not an object");
+
+    VERIFY_IS_TRUE(rig->Responder.TrySetReceivablePropertySetMaximumSize(16));
+    VERIFY_ARE_EQUAL(SendSet(*rig, 18, "{\"resource\":\"X-Patch\"}", "{\"volume\":12345678901234}"), 413);
+    VERIFY_IS_TRUE(rig->Responder.TrySetReceivablePropertySetMaximumSize(256 * 1024));
+
+    // The data ended early.
+    rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, 19, "{\"resource\":\"X-Patch\"}", 2, 1, "{\"volume\":");
+    rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, 19, "", 2, 0, "11}");
+    VERIFY_ARE_EQUAL(SetReplyStatus(*rig->Fake, 19), 342);
+    VERIFY_ARE_EQUAL(MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::Nak).size(), (size_t)0, L"chunk 0 isn't out of sequence");
+
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)0, L"the application never sees a refused Set");
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, 20));
+
+    // Media types ignore case. Accepted, and with no handler answering, the responder stores it.
+    VERIFY_ARE_EQUAL(SendSet(*rig, 21, "{\"resource\":\"X-Patch\",\"mediaType\":\"Application/JSON\",\"mutualEncoding\":\"ASCII\"}", "{\"volume\":11}"), 200);
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)1);
+    VERIFY_ARE_EQUAL(StoredPatch(*rig, 22).GetNamedNumber(L"volume", 0), 11.0);
+
+    rig->Responder.PropertySetRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetFollowsTheApplication()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateSetRig(L"CI Set Decision Device", 0x0123402);
+
+    std::mutex lock{};
+    std::vector<MidiPropertySetRequest> requests{};
+    std::vector<bool> returns{};
+    std::atomic<int> mode{ 0 };
+
+    auto const record = [&](bool const returned)
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        returns.push_back(returned);
+    };
+
+    auto const first = rig->Responder.PropertySetRequested([&](auto&&, MidiPropertySetRequestedEventArgs const& args)
+    {
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            requests.push_back(args.Request());
+        }
+
+        switch (mode.load())
+        {
+        case 1: record(args.TrySetResponse(200, L"", true)); break;
+        case 2: record(args.TrySetResponse(405, L"Busy", false)); break;
+        case 3: record(args.TrySetResponse(201, L"", false)); break;
+        case 4: record(args.TrySetResponse(200, L"", false)); break;
+        case 5: record(args.TrySetResponse(200, L"", true)); break;
+        case 6: throw winrt::hresult_error(E_FAIL);
+        default: break;
+        }
+    });
+
+    auto const second = rig->Responder.PropertySetRequested([&](auto&&, MidiPropertySetRequestedEventArgs const& args)
+    {
+        switch (mode.load())
+        {
+        case 1: record(args.TrySetResponse(200, L"", false)); break;
+        case 5: record(args.TrySetResponse(200, L"", true)); break;
+        default: break;
+        }
+    });
+
+    auto const takeReturns = [&]()
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        auto result = returns;
+        returns.clear();
+        return result;
+    };
+
+    auto const requestCount = [&]()
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        return requests.size();
+    };
+
+    auto const subscribeId = StartSubscription(*rig->Fake, rig->DeviceMuid, 100, "X-Patch");
+    VERIFY_IS_FALSE(subscribeId.empty());
+
+    auto const updates = [&]() { return MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::PropertySubscriptionInquiry).size(); };
+
+    // Two handlers disagree about who writes the value: 500, nothing stored, nobody told.
+    mode = 1;
+    VERIFY_ARE_EQUAL(SendSet(*rig, 1, "{\"resource\":\"X-Patch\"}", "{\"volume\":20}"), 500);
+    VERIFY_IS_TRUE(takeReturns() == std::vector<bool>({ true, false }));
+    VERIFY_ARE_EQUAL(requestCount(), (size_t)1, L"raised once for the request");
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, 2));
+
+    // A refusal keeps its own message.
+    mode = 2;
+    rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, 3, "{\"resource\":\"X-Patch\"}", 1, 1, "{\"volume\":20}");
+    auto const refused = WaitForSetReply(*rig->Fake, 3);
+    VERIFY_IS_NOT_NULL(refused);
+    VERIFY_ARE_EQUAL(refused.Header().GetNamedNumber(L"status", 0), 405.0);
+    VERIFY_ARE_EQUAL(refused.Header().GetNamedString(L"message", L""), winrt::hstring{ L"Busy" });
+    takeReturns();
+
+    // Accepted but not applied, and applied by the application itself: nothing stored either way.
+    mode = 3;
+    VERIFY_ARE_EQUAL(SendSet(*rig, 4, "{\"resource\":\"X-Patch\"}", "{\"volume\":20}"), 201);
+    mode = 4;
+    VERIFY_ARE_EQUAL(SendSet(*rig, 5, "{\"resource\":\"X-Patch\"}", "{\"volume\":20}"), 200);
+    takeReturns();
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, 6));
+
+    // A failing handler gives 500.
+    mode = 6;
+    VERIFY_ARE_EQUAL(SendSet(*rig, 7, "{\"resource\":\"X-Patch\"}", "{\"volume\":20}"), 500);
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, 8));
+
+    VERIFY_ARE_EQUAL(updates(), (size_t)0, L"no automatic update without an SDK write");
+
+    // Two handlers agree on 200/true: one write, one update to the subscriber.
+    mode = 5;
+    auto const beforeRequests = requestCount();
+    VERIFY_ARE_EQUAL(SendSet(*rig, 9, "{\"resource\":\"X-Patch\",\"setPartial\":true}", "{\"/volume\":30,\"/nested/x\":5,\"/list/1\":\"two\",\"/name\":true}"), 200);
+    VERIFY_IS_TRUE(takeReturns() == std::vector<bool>({ true, false }));
+
+    auto const patched = StoredPatch(*rig, 10);
+    VERIFY_ARE_EQUAL(patched.GetNamedNumber(L"volume", 0), 30.0);
+    VERIFY_ARE_EQUAL(patched.GetNamedObject(L"nested").GetNamedNumber(L"x", 0), 5.0);
+    VERIFY_ARE_EQUAL(patched.GetNamedObject(L"nested").GetNamedNumber(L"y", 0), 2.0);
+    VERIFY_ARE_EQUAL(patched.GetNamedArray(L"list").GetStringAt(1), winrt::hstring{ L"two" });
+    VERIFY_IS_TRUE(patched.GetNamedBoolean(L"name", false));
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return updates() == 1; }, 3000));
+    Sleep(300);
+    VERIFY_ARE_EQUAL(updates(), (size_t)1, L"subscribers are told once");
+
+    // The request the application saw, as it arrived.
+    MidiPropertySetRequest seen{ nullptr };
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        VERIFY_ARE_EQUAL(requests.size(), beforeRequests + 1);
+        seen = requests.back();
+    }
+
+    VERIFY_ARE_EQUAL(seen.Resource(), winrt::hstring{ L"X-Patch" });
+    VERIFY_IS_TRUE(seen.IsPartial());
+    VERIFY_ARE_EQUAL(seen.MediaType(), winrt::hstring{ L"application/json" });
+    VERIFY_ARE_EQUAL(seen.MutualEncoding(), winrt::hstring{ L"ASCII" });
+    VERIFY_ARE_EQUAL(seen.RequestId(), (uint8_t)9);
+    VERIFY_ARE_EQUAL(seen.InitiatorMuid().AsCombined28BitValue(), (uint32_t)0x0123402);
+
+    std::string body{};
+    for (auto const value : seen.Body())
+    {
+        body.push_back(static_cast<char>(value));
+    }
+    VERIFY_ARE_EQUAL(body, std::string{ "{\"/volume\":30,\"/nested/x\":5,\"/list/1\":\"two\",\"/name\":true}" });
+
+    rig->Responder.PropertySetRequested(first);
+    rig->Responder.PropertySetRequested(second);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetDecisionTime()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const rig = CreateSetRig(L"CI Set Timing Device", 0x0123403);
+
+    std::mutex lock{};
+    std::vector<winrt::Windows::Foundation::Deferral> deferrals{};
+    std::vector<MidiPropertySetRequestedEventArgs> held{};
+
+    auto const token = rig->Responder.PropertySetRequested([&](auto&&, MidiPropertySetRequestedEventArgs const& args)
+    {
+        auto deferral = args.GetDeferral();
+        std::lock_guard<std::mutex> guard(lock);
+        deferrals.push_back(deferral);
+        held.push_back(args);
+    });
+
+    // A MIDI-CI 1.1 peer: no Timeout Wait, and 341 after 2 seconds.
+    auto started = std::chrono::steady_clock::now();
+    rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, 1, "{\"resource\":\"X-Patch\"}", 1, 1, "{\"volume\":20}", 0x7F, 0x01);
+    VERIFY_ARE_EQUAL(SetReplyStatus(*rig->Fake, 1, 5000), 341);
+    auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+    LOG_OUTPUT(L"341 after %lld ms", static_cast<long long>(elapsed));
+    VERIFY_IS_TRUE(elapsed >= 1800 && elapsed < 4000);
+    VERIFY_ARE_EQUAL(AcknowledgmentsTo(*rig->Fake), (size_t)0);
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        VERIFY_IS_NOT_NULL(deferrals.back());
+
+        // Too late now.
+        VERIFY_IS_FALSE(held.back().TrySetResponse(200, L"", true));
+        VERIFY_IS_TRUE(held.back().GetDeferral() == nullptr);
+        deferrals.back().Complete();
+    }
+
+    VERIFY_IS_TRUE(StoredPatchIsUnchanged(*rig, 2));
+
+    // A MIDI-CI 1.2 peer: Timeout Wait at 1 second, so the decision outlives 2 seconds.
+    started = std::chrono::steady_clock::now();
+    rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, 3, "{\"resource\":\"X-Patch\"}", 1, 1, "{\"volume\":20}");
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return AcknowledgmentsTo(*rig->Fake) == 1; }, 3000));
+    elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+    LOG_OUTPUT(L"Timeout Wait after %lld ms", static_cast<long long>(elapsed));
+    VERIFY_IS_TRUE(elapsed >= 800 && elapsed < 2000);
+
+    auto const ack = MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::Ack).front();
+    VERIFY_ARE_EQUAL((int)ack.OriginalMessageType(), 0x36);
+    VERIFY_ARE_EQUAL(ack.StatusCode(), (uint8_t)0x10);
+    VERIFY_ARE_EQUAL(ack.StatusData(), (uint8_t)0x64);
+    VERIFY_ARE_EQUAL(ack.StatusDetails().GetAt(0), (uint8_t)3, L"the Request ID");
+    VERIFY_ARE_EQUAL(ack.SourceVersion(), (uint8_t)0x02);
+
+    Sleep(2500);
+    VERIFY_IS_TRUE(WaitForSetReply(*rig->Fake, 3, 0) == nullptr, L"still deciding after 3 seconds");
+
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        VERIFY_IS_TRUE(held.back().TrySetResponse(200, L"", true));
+        deferrals.back().Complete();
+    }
+
+    VERIFY_ARE_EQUAL(SetReplyStatus(*rig->Fake, 3), 200);
+    VERIFY_ARE_EQUAL(StoredPatch(*rig, 4).GetNamedNumber(L"volume", 0), 20.0);
+
+    // The same peer says in Discovery that it uses MIDI-CI 1.1, then sends a 1.2 Set. That isn't
+    // evidence of Timeout Wait support.
+    auto discovery = DiscoveryPayload(0x0123403);
+    discovery[4] = 0x01;
+    discovery.pop_back();
+    rig->Fake->Endpoint.SendRawSystemExclusive(discovery);
+    VERIFY_IS_TRUE(WaitFor([&]() { return !MessagesTo(*rig->Fake, MidiCapabilityInquiryMessageType::DiscoveryReply).empty(); }, 3000));
+
+    rig->Fake->Endpoint.SendPropertyChunk(0x36, rig->DeviceMuid, 5, "{\"resource\":\"X-Patch\"}", 1, 1, "{\"volume\":40}");
+    VERIFY_ARE_EQUAL(SetReplyStatus(*rig->Fake, 5, 5000), 341);
+    VERIFY_ARE_EQUAL(AcknowledgmentsTo(*rig->Fake), (size_t)1, L"no new Timeout Wait");
+
+    {
+        // The first two were completed above. A Deferral can't be completed twice.
+        std::lock_guard<std::mutex> guard(lock);
+        VERIFY_ARE_EQUAL(deferrals.size(), (size_t)3);
+        deferrals.back().Complete();
+    }
+
+    rig->Responder.PropertySetRequested(token);
+}
+
+void MidiCapabilityInquirySessionTests::TestVirtualDeviceSetBeforeOptInIsTheApplications()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Set Before Opt In Device");
+    auto responder = device->Device.CapabilityInquiry();
+    responder.SetResource(L"X-Patch", L"", L"{\"a\":1}");
+    responder.IsEnabled(true);
+
+    std::atomic<uint32_t> received{ 0 };
+    std::atomic<uint32_t> raised{ 0 };
+
+    auto const messageToken = responder.MessageReceived([&](auto&&, MidiCapabilityInquiryMessageReceivedEventArgs const& args)
+    {
+        if (args.Message().MessageType() == MidiCapabilityInquiryMessageType::PropertySetDataInquiry)
+        {
+            received++;
+        }
+    });
+
+    auto const setToken = responder.PropertySetRequested([&](auto&&, MidiPropertySetRequestedEventArgs const&) { raised++; });
+
+    FakeInitiator fake(device->ClientConnection, 0x0123404);
+
+    fake.Endpoint.SendPropertyChunk(0x36, responder.GetMuid(0), 1, "{\"resource\":\"X-Patch\"}", 1, 1, "{\"a\":2}");
+
+    VERIFY_IS_TRUE(WaitFor([&]() { return received.load() == 1; }, 3000));
+    Sleep(500);
+    VERIFY_ARE_EQUAL(raised.load(), (uint32_t)0);
+    VERIFY_ARE_EQUAL(MessagesTo(fake, MidiCapabilityInquiryMessageType::PropertySetDataInquiryReply).size(), (size_t)0);
+
+    responder.MessageReceived(messageToken);
+    responder.PropertySetRequested(setToken);
+}

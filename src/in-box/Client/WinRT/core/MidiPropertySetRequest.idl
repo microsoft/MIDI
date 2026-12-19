@@ -26,7 +26,9 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // Empty when the request has no resource ID.
         [noexcept] String ResourceId{ get; };
 
-        // True when the request carries a JSON Merge Patch rather than a whole value.
+        // True for a partial Set. The body is then a JSON object whose keys are JSON Pointers
+        // (RFC 6901) to values in the resource, and whose values are the new strings, numbers or
+        // Booleans.
         [noexcept] Boolean IsPartial{ get; };
 
         // The header exactly as it arrived.
@@ -35,18 +37,21 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // The parsed header. A copy each time it's read. Null when it isn't a JSON object.
         [noexcept] Windows.Data.Json.JsonObject Header{ get; };
 
+        // The media type that applies to the body: the one the header named, or the default
+        // for the resource when it named none.
         [noexcept] String MediaType{ get; };
 
-        // The mutual encoding the request named. The body below has already been decoded from it.
+        // The mutual encoding that applies to the body: the one the header named, or the default
+        // for the resource when it named none.
         [noexcept] String MutualEncoding{ get; };
 
-        // The decoded body.
+        // The body exactly as it was sent, joined from every chunk and still in MutualEncoding.
         [noexcept] Windows.Foundation.Collections.IVectorView<UInt8> Body{ get; };
 
-        // The body as text. Empty when it isn't valid text.
+        // The body decoded, as text. Empty when it isn't valid text.
         [noexcept] String BodyAsText{ get; };
 
-        // The body as JSON. A copy each time it's read. Null when it isn't JSON.
+        // The body decoded, as JSON. A copy each time it's read. Null when it isn't JSON.
         [noexcept] Windows.Data.Json.IJsonValue BodyAsJson{ get; };
 
         [noexcept] MidiUniqueId InitiatorMuid{ get; };

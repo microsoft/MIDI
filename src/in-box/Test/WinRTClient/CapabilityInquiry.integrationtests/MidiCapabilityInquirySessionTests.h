@@ -110,6 +110,11 @@ public:
     TEST_METHOD(TestSessionProfileChangeWaitsForTheReport);
     TEST_METHOD(TestSessionGetsProfileDetails);
     TEST_METHOD(TestSessionProfileSpecificDataRespectsSizeLimits);
+    TEST_METHOD(TestVirtualDeviceSetPermissionAndLimits);
+    TEST_METHOD(TestVirtualDeviceSetRefusesBadRequests);
+    TEST_METHOD(TestVirtualDeviceSetFollowsTheApplication);
+    TEST_METHOD(TestVirtualDeviceSetDecisionTime);
+    TEST_METHOD(TestVirtualDeviceSetBeforeOptInIsTheApplications);
 
 private:
 

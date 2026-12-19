@@ -11,6 +11,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include "MidiCiMessage.h"
+
 // The rules a MIDI-CI transaction follows while it waits: deadlines and the extensions a device
 // can ask for, the order Property Exchange chunks must arrive in, which acknowledgment belongs to
 // which request, and the identifiers a request or a subscription can use. Nothing here reads a
@@ -339,4 +341,215 @@ namespace WindowsMidiServicesCapabilityInquiry
 
         return length;
     }
+
+    // A Property Exchange Set the responder decides on (M2-103-UM section 12.2, and the SDK budget
+    // for an app's decision). Every time is milliseconds after the final chunk of the request.
+    inline constexpr uint64_t PropertySetDecisionMilliseconds{ 2000 };
+    inline constexpr uint64_t PropertySetFirstTimeoutWaitMilliseconds{ 1000 };
+    inline constexpr uint64_t PropertySetTimeoutWaitIntervalMilliseconds{ 10000 };
+    inline constexpr uint32_t PropertySetTimeoutWaitMaximumCount{ 3 };
+    inline constexpr uint64_t PropertySetCutoffMilliseconds{ 30000 };
+
+    // Status Data on each Timeout Wait the responder sends: 100 units of 100 ms.
+    inline constexpr uint8_t PropertySetTimeoutWaitUnits{ 0x64 };
+
+    // A Property Exchange reply status that means the responder ran out of time.
+    inline constexpr int32_t PropertyStatusTimeout{ 341 };
+
+    // When the next Timeout Wait for a pending Set is due, after attemptedCount earlier attempts.
+    // UINT64_MAX once every extension has been tried.
+    inline uint64_t PropertySetNextTimeoutWait(
+        _In_ uint64_t const start,
+        _In_ uint32_t const attemptedCount
+    ) noexcept
+    {
+        if (attemptedCount >= PropertySetTimeoutWaitMaximumCount)
+        {
+            return UINT64_MAX;
+        }
+
+        return AddMillisecondsSaturating(start,
+            PropertySetFirstTimeoutWaitMilliseconds + PropertySetTimeoutWaitIntervalMilliseconds * attemptedCount);
+    }
+
+    // When the decision on a pending Set ends. Only a Timeout Wait that was actually sent buys
+    // time, and never past the cutoff.
+    inline uint64_t PropertySetDecisionDeadline(
+        _In_ uint64_t const start,
+        _In_ bool const timeoutWaitAllowed,
+        _In_ uint32_t const sentTimeoutWaitCount
+    ) noexcept
+    {
+        if (!timeoutWaitAllowed || sentTimeoutWaitCount == 0)
+        {
+            return AddMillisecondsSaturating(start, PropertySetDecisionMilliseconds);
+        }
+
+        auto const count = sentTimeoutWaitCount < PropertySetTimeoutWaitMaximumCount ? sentTimeoutWaitCount : PropertySetTimeoutWaitMaximumCount;
+        auto const extended = PropertySetDecisionMilliseconds + PropertySetTimeoutWaitIntervalMilliseconds * count;
+
+        return AddMillisecondsSaturating(start, extended < PropertySetCutoffMilliseconds ? extended : PropertySetCutoffMilliseconds);
+    }
+
+    enum class PropertySetTimeoutWaitPolicy
+    {
+        // Not a usable Set. Don't hand it to the app.
+        Invalid,
+
+        // Decide within the 2 second budget.
+        NotAllowed,
+
+        // Send Timeout Wait while the decision is pending.
+        Allowed,
+    };
+
+    // Whether a peer understands Timeout Wait, from the message format of its Set. A cached
+    // Discovery format from the same peer MUID that disagrees with the Set means nothing is known.
+    inline PropertySetTimeoutWaitPolicy PropertySetTimeoutWaitPolicyFor(
+        _In_ uint8_t const setFormat,
+        _In_ bool const formatChangedBetweenChunks,
+        _In_ bool const hasDiscoveryFormat,
+        _In_ uint8_t const discoveryFormat
+    ) noexcept
+    {
+        if (setFormat == 0 || VersionFormatHasReservedBits(setFormat) || formatChangedBetweenChunks)
+        {
+            return PropertySetTimeoutWaitPolicy::Invalid;
+        }
+
+        if (hasDiscoveryFormat && discoveryFormat != setFormat)
+        {
+            return PropertySetTimeoutWaitPolicy::NotAllowed;
+        }
+
+        if (setFormat >= MessageVersion12)
+        {
+            return PropertySetTimeoutWaitPolicy::Allowed;
+        }
+
+        return PropertySetTimeoutWaitPolicy::NotAllowed;
+    }
+
+    // The reply statuses an app may choose for a Set.
+    inline bool IsPropertySetResponseStatus(_In_ int32_t const status) noexcept
+    {
+        switch (status)
+        {
+        case 200: case 201:
+        case 400: case 403: case 404: case 405: case 413: case 415:
+        case 500:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    enum class PropertySetProposalResult
+    {
+        // This proposal is now the reply.
+        Selected,
+
+        // A duplicate, or lower priority than the reply already chosen.
+        NotSelected,
+
+        // The proposal isn't valid. The reply is now 500.
+        Invalid,
+
+        // The proposal disagrees with an earlier 200 about who applies the value. The reply is now 500.
+        Conflict,
+
+        // The decision is over, or a refusal already won.
+        Closed,
+    };
+
+    // Why the SDK itself chose 500.
+    enum class PropertySetSdkRefusal
+    {
+        None,
+        InvalidResponse,
+        ConflictingResponses,
+        HandlerFailed,
+    };
+
+    // Combines the answers every handler gives to one Set. The first refusal is final. Two 200
+    // answers that disagree about applying the value give 500, even with a 201 between them.
+    // Otherwise 201 beats 200, and for equal answers the first one stands.
+    struct PropertySetDecision
+    {
+        bool Closed{ false };
+        bool HasSelection{ false };
+        int32_t Status{ 0 };
+        bool Apply{ false };
+        PropertySetSdkRefusal SdkRefusal{ PropertySetSdkRefusal::None };
+
+        bool HasExplicitSuccess{ false };
+        bool ExplicitSuccessApply{ false };
+
+        bool IsRefused() const noexcept
+        {
+            return HasSelection && Status != 200 && Status != 201;
+        }
+
+        PropertySetProposalResult Propose(
+            _In_ int32_t const status,
+            _In_ bool const apply,
+            _In_ bool const messageIsValid,
+            _In_ bool const resourceCanBeApplied
+        ) noexcept
+        {
+            if (Closed || IsRefused())
+            {
+                return PropertySetProposalResult::Closed;
+            }
+
+            if (!IsPropertySetResponseStatus(status) || !messageIsValid || (apply && (status != 200 || !resourceCanBeApplied)))
+            {
+                Refuse(PropertySetSdkRefusal::InvalidResponse);
+                return PropertySetProposalResult::Invalid;
+            }
+
+            if (status == 200)
+            {
+                if (!HasExplicitSuccess)
+                {
+                    HasExplicitSuccess = true;
+                    ExplicitSuccessApply = apply;
+                }
+                else if (ExplicitSuccessApply != apply)
+                {
+                    Refuse(PropertySetSdkRefusal::ConflictingResponses);
+                    return PropertySetProposalResult::Conflict;
+                }
+            }
+
+            if ((status != 200 && status != 201) ||
+                !HasSelection ||
+                (status == 201 && Status == 200))
+            {
+                HasSelection = true;
+                Status = status;
+                Apply = apply;
+                return PropertySetProposalResult::Selected;
+            }
+
+            return PropertySetProposalResult::NotSelected;
+        }
+
+        void RecordHandlerFailure() noexcept
+        {
+            if (!Closed && !IsRefused())
+            {
+                Refuse(PropertySetSdkRefusal::HandlerFailed);
+            }
+        }
+
+    private:
+        void Refuse(_In_ PropertySetSdkRefusal const reason) noexcept
+        {
+            HasSelection = true;
+            Status = 500;
+            Apply = false;
+            SdkRefusal = reason;
+        }
+    };
 }

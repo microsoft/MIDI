@@ -34,6 +34,10 @@ public:
     TEST_METHOD(TestMidiCiRequestIdPoolUsesAllIdsOnce);
     TEST_METHOD(TestMidiCiAssignedSubscribeIdValidation);
     TEST_METHOD(TestMidiCiGeneratedSubscribeIds);
+    TEST_METHOD(TestMidiCiPropertySetTimeoutWaitSchedule);
+    TEST_METHOD(TestMidiCiPropertySetTimeoutWaitPolicy);
+    TEST_METHOD(TestMidiCiPropertySetDecisionTable);
+    TEST_METHOD(TestMidiCiPropertySetDecisionValidation);
 
 private:
 

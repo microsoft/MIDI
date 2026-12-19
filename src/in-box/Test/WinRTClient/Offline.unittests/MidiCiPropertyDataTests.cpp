@@ -408,3 +408,72 @@ void MidiCiPropertyDataTests::TestDeviceInfoAlwaysWritesStrings()
     VERIFY_ARE_EQUAL(filled.GetNamedString(L"family"), winrt::hstring{});
     VERIFY_ARE_EQUAL(filled.GetNamedString(L"version"), winrt::hstring{ L"1.0" });
 }
+
+void MidiCiPropertyDataTests::TestMediaTypesMatchIgnoresCase()
+{
+    auto const match = [](std::wstring const& first, std::wstring const& second)
+    {
+        return native::MediaTypesMatch(first.c_str(), first.size(), second.c_str(), second.size());
+    };
+
+    VERIFY_IS_TRUE(match(L"application/json", L"application/json"));
+    VERIFY_IS_TRUE(match(L"Application/JSON", L"application/json"));
+    VERIFY_IS_TRUE(match(L"application/json", L"APPLICATION/JSON"));
+    VERIFY_IS_FALSE(match(L"application/json", L"application/jsonx"));
+    VERIFY_IS_FALSE(match(L"application/json", L"application/octet-stream"));
+    VERIFY_IS_FALSE(match(L"", L"application/json"));
+    VERIFY_IS_TRUE(match(L"", L""));
+}
+
+void MidiCiPropertyDataTests::TestJsonPointerTokens()
+{
+    auto const decode = [](std::wstring const& token, std::wstring& decoded)
+    {
+        decoded.assign(token.size() + 1, L'\0');
+        size_t written{ 0 };
+
+        if (!native::DecodeJsonPointerToken(token.c_str(), token.size(), decoded.data(), decoded.size(), &written))
+        {
+            return false;
+        }
+
+        decoded.resize(written);
+        return true;
+    };
+
+    std::wstring decoded{};
+
+    VERIFY_IS_TRUE(decode(L"volume", decoded));
+    VERIFY_ARE_EQUAL(decoded, std::wstring{ L"volume" });
+    VERIFY_IS_TRUE(decode(L"a~1b", decoded));
+    VERIFY_ARE_EQUAL(decoded, std::wstring{ L"a/b" });
+    VERIFY_IS_TRUE(decode(L"m~0n", decoded));
+    VERIFY_ARE_EQUAL(decoded, std::wstring{ L"m~n" });
+
+    // ~01 is ~ then 1, not /.
+    VERIFY_IS_TRUE(decode(L"~01", decoded));
+    VERIFY_ARE_EQUAL(decoded, std::wstring{ L"~1" });
+
+    VERIFY_IS_TRUE(decode(L"", decoded));
+    VERIFY_ARE_EQUAL(decoded, std::wstring{});
+
+    VERIFY_IS_FALSE(decode(L"a~", decoded));
+    VERIFY_IS_FALSE(decode(L"a~2", decoded));
+
+    auto const index = [](std::wstring const& token, uint32_t& value)
+    {
+        return native::TryParseJsonPointerArrayIndex(token.c_str(), token.size(), &value);
+    };
+
+    uint32_t value{ 0 };
+
+    VERIFY_IS_TRUE(index(L"0", value));
+    VERIFY_ARE_EQUAL(value, 0u);
+    VERIFY_IS_TRUE(index(L"12", value));
+    VERIFY_ARE_EQUAL(value, 12u);
+    VERIFY_IS_FALSE(index(L"01", value));
+    VERIFY_IS_FALSE(index(L"-", value));
+    VERIFY_IS_FALSE(index(L"", value));
+    VERIFY_IS_FALSE(index(L"1a", value));
+    VERIFY_IS_FALSE(index(L"1234567890", value));
+}

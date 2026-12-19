@@ -228,3 +228,190 @@ void MidiCiTransactionTests::TestMidiCiGeneratedSubscribeIds()
     wchar_t tiny[4]{};
     VERIFY_ARE_EQUAL(native::FormatSubscribeId(1, tiny, _countof(tiny)), static_cast<size_t>(0));
 }
+
+void MidiCiTransactionTests::TestMidiCiPropertySetTimeoutWaitSchedule()
+{
+    // The final chunk arrived at 5000 ms. Timeout Wait goes out at 1, 11 and 21 seconds.
+    uint64_t const start = 5000;
+
+    VERIFY_ARE_EQUAL(native::PropertySetNextTimeoutWait(start, 0), 6000ull);
+    VERIFY_ARE_EQUAL(native::PropertySetNextTimeoutWait(start, 1), 16000ull);
+    VERIFY_ARE_EQUAL(native::PropertySetNextTimeoutWait(start, 2), 26000ull);
+    VERIFY_ARE_EQUAL(native::PropertySetNextTimeoutWait(start, 3), UINT64_MAX);
+
+    // With no extension, or before the first one is sent, the decision has 2 seconds.
+    VERIFY_ARE_EQUAL(native::PropertySetDecisionDeadline(start, false, 0), 7000ull);
+    VERIFY_ARE_EQUAL(native::PropertySetDecisionDeadline(start, false, 3), 7000ull);
+    VERIFY_ARE_EQUAL(native::PropertySetDecisionDeadline(start, true, 0), 7000ull);
+
+    // Each sent extension adds 10 seconds, and the decision ends at 30 seconds whatever happens.
+    VERIFY_ARE_EQUAL(native::PropertySetDecisionDeadline(start, true, 1), 17000ull);
+    VERIFY_ARE_EQUAL(native::PropertySetDecisionDeadline(start, true, 2), 27000ull);
+    VERIFY_ARE_EQUAL(native::PropertySetDecisionDeadline(start, true, 3), 35000ull);
+    VERIFY_ARE_EQUAL(native::PropertySetDecisionDeadline(start, true, 9), 35000ull);
+
+    // A failed send at 1 second buys nothing: the next attempt would be at 11 seconds, which is
+    // after the unextended deadline.
+    VERIFY_IS_TRUE(native::PropertySetNextTimeoutWait(start, 1) > native::PropertySetDecisionDeadline(start, true, 0));
+
+    VERIFY_ARE_EQUAL(native::PropertySetDecisionDeadline(UINT64_MAX - 5, true, 2), UINT64_MAX);
+}
+
+void MidiCiTransactionTests::TestMidiCiPropertySetTimeoutWaitPolicy()
+{
+    using policy = native::PropertySetTimeoutWaitPolicy;
+
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x02, false, false, 0) == policy::Allowed);
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x03, false, false, 0) == policy::Allowed);
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x02, false, true, 0x02) == policy::Allowed);
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x01, false, false, 0) == policy::NotAllowed);
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x01, false, true, 0x01) == policy::NotAllowed);
+
+    // The Set disagrees with what the same peer said in Discovery.
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x02, false, true, 0x01) == policy::NotAllowed);
+
+    // Not a usable Set: no format, reserved bits, or a format change between chunks.
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x00, false, false, 0) == policy::Invalid);
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x12, false, false, 0) == policy::Invalid);
+    VERIFY_IS_TRUE(native::PropertySetTimeoutWaitPolicyFor(0x02, true, true, 0x02) == policy::Invalid);
+}
+
+namespace
+{
+    struct SetProposal
+    {
+        int32_t Status;
+        bool Apply;
+    };
+
+    // Runs proposals in order and returns what each call returned.
+    std::wstring RunSetProposals(
+        _In_ native::PropertySetDecision& decision,
+        _In_ std::initializer_list<SetProposal> const proposals)
+    {
+        std::wstring results{};
+
+        for (auto const& proposal : proposals)
+        {
+            auto const result = decision.Propose(proposal.Status, proposal.Apply, true, true);
+            results += (result == native::PropertySetProposalResult::Selected) ? L'T' : L'F';
+        }
+
+        return results;
+    }
+}
+
+void MidiCiTransactionTests::TestMidiCiPropertySetDecisionTable()
+{
+    using refusal = native::PropertySetSdkRefusal;
+
+    struct Row
+    {
+        std::initializer_list<SetProposal> Proposals;
+        wchar_t const* Returns;
+        int32_t Status;
+        bool Apply;
+        refusal Refusal;
+    };
+
+    // The rows of the decision table, in order.
+    Row const rows[] =
+    {
+        { { { 200, true }, { 200, false } }, L"TF", 500, false, refusal::ConflictingResponses },
+        { { { 200, false }, { 200, true } }, L"TF", 500, false, refusal::ConflictingResponses },
+        { { { 200, true }, { 200, true } }, L"TF", 200, true, refusal::None },
+        { { { 200, false }, { 200, false } }, L"TF", 200, false, refusal::None },
+        { { { 200, true }, { 201, false } }, L"TT", 201, false, refusal::None },
+        { { { 201, false }, { 200, true } }, L"TF", 201, false, refusal::None },
+        { { { 200, true }, { 201, false }, { 200, false } }, L"TTF", 500, false, refusal::ConflictingResponses },
+        { { { 201, false }, { 200, false }, { 200, true } }, L"TFF", 500, false, refusal::ConflictingResponses },
+        { { { 200, true }, { 405, false }, { 200, false } }, L"TTF", 405, false, refusal::None },
+    };
+
+    for (auto const& row : rows)
+    {
+        native::PropertySetDecision decision{};
+
+        VERIFY_ARE_EQUAL(RunSetProposals(decision, row.Proposals), std::wstring{ row.Returns });
+        VERIFY_IS_TRUE(decision.HasSelection);
+        VERIFY_ARE_EQUAL(decision.Status, row.Status);
+        VERIFY_ARE_EQUAL(decision.Apply, row.Apply);
+        VERIFY_IS_TRUE(decision.SdkRefusal == row.Refusal);
+    }
+
+    // The first refusal keeps its place. A second refusal and a failing handler don't replace it.
+    {
+        native::PropertySetDecision decision{};
+        VERIFY_ARE_EQUAL(RunSetProposals(decision, { { 403, false }, { 400, false } }), std::wstring{ L"TF" });
+        decision.RecordHandlerFailure();
+        VERIFY_ARE_EQUAL(decision.Status, 403);
+        VERIFY_IS_TRUE(decision.SdkRefusal == refusal::None);
+    }
+
+    // A handler that fails before any refusal gives 500, which then can't be replaced.
+    {
+        native::PropertySetDecision decision{};
+        VERIFY_ARE_EQUAL(RunSetProposals(decision, { { 200, true } }), std::wstring{ L"T" });
+        decision.RecordHandlerFailure();
+        VERIFY_ARE_EQUAL(decision.Status, 500);
+        VERIFY_IS_TRUE(decision.SdkRefusal == refusal::HandlerFailed);
+        VERIFY_ARE_EQUAL(RunSetProposals(decision, { { 405, false } }), std::wstring{ L"F" });
+        VERIFY_ARE_EQUAL(decision.Status, 500);
+    }
+
+    // Nothing is accepted once the decision is closed.
+    {
+        native::PropertySetDecision decision{};
+        decision.Closed = true;
+        VERIFY_IS_TRUE(decision.Propose(200, false, true, true) == native::PropertySetProposalResult::Closed);
+        VERIFY_IS_FALSE(decision.HasSelection);
+    }
+}
+
+void MidiCiTransactionTests::TestMidiCiPropertySetDecisionValidation()
+{
+    using result = native::PropertySetProposalResult;
+    using refusal = native::PropertySetSdkRefusal;
+
+    struct Case
+    {
+        int32_t Status;
+        bool Apply;
+        bool MessageIsValid;
+        bool ResourceCanBeApplied;
+    };
+
+    Case const invalid[] =
+    {
+        { 201, true, true, true },      // only 200 can apply
+        { 405, true, true, true },
+        { 200, true, true, false },     // nothing in the store to apply to
+        { 200, false, false, true },    // the message can't be sent
+        { 342, false, true, true },     // not a status an app chooses
+        { 341, false, true, true },
+        { 0, false, true, true },
+        { 999, false, true, true },
+    };
+
+    for (auto const& entry : invalid)
+    {
+        native::PropertySetDecision decision{};
+        VERIFY_IS_TRUE(decision.Propose(entry.Status, entry.Apply, entry.MessageIsValid, entry.ResourceCanBeApplied) == result::Invalid);
+        VERIFY_ARE_EQUAL(decision.Status, 500);
+        VERIFY_IS_FALSE(decision.Apply);
+        VERIFY_IS_TRUE(decision.SdkRefusal == refusal::InvalidResponse);
+
+        // The 500 is a refusal, so it's final.
+        VERIFY_IS_TRUE(decision.Propose(200, false, true, true) == result::Closed);
+    }
+
+    int32_t const valid[] = { 200, 201, 400, 403, 404, 405, 413, 415, 500 };
+
+    for (auto const status : valid)
+    {
+        native::PropertySetDecision decision{};
+        VERIFY_IS_TRUE(decision.Propose(status, false, true, false) == result::Selected);
+        VERIFY_ARE_EQUAL(decision.Status, status);
+        VERIFY_IS_TRUE(decision.SdkRefusal == refusal::None);
+    }
+}

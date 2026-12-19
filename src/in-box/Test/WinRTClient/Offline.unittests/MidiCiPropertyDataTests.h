@@ -35,6 +35,8 @@ public:
     TEST_METHOD(TestResourceListEntryReadsDefaultsWhenAbsent);
     TEST_METHOD(TestResourceListEntryOmitsDefaultOnlyArrays);
     TEST_METHOD(TestDeviceInfoAlwaysWritesStrings);
+    TEST_METHOD(TestMediaTypesMatchIgnoresCase);
+    TEST_METHOD(TestJsonPointerTokens);
 
 private:
 

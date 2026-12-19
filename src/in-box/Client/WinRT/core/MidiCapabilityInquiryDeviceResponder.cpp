@@ -27,6 +27,8 @@
 #include "MidiDeviceProfileState.h"
 #include "MidiProfileChangeRequest.h"
 #include "MidiProfileChangeRequestedEventArgs.h"
+#include "MidiPropertySetRequest.h"
+#include "MidiPropertySetRequestedEventArgs.h"
 
 #include "MidiCiMessage.h"
 #include "MidiCiPropertyData.h"
@@ -85,6 +87,133 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         constexpr std::wstring_view ResourceResourceList{ L"ResourceList" };
         constexpr std::wstring_view ResourceChannelList{ L"ChannelList" };
         constexpr std::wstring_view ResourceProgramList{ L"ProgramList" };
+
+        // Identity and catalog resources the responder serves itself. They can never be set.
+        bool IsBuiltInResource(_In_ std::wstring_view const resource) noexcept
+        {
+            return resource.empty() ||
+                resource == ResourceDeviceInfo ||
+                resource == ResourceResourceList ||
+                resource == ResourceChannelList ||
+                resource == ResourceProgramList;
+        }
+
+        constexpr std::wstring_view SetPartialKey{ L"setPartial" };
+        constexpr std::wstring_view MediaTypeKey{ L"mediaType" };
+        constexpr std::wstring_view MutualEncodingKey{ L"mutualEncoding" };
+        constexpr std::wstring_view MessageKey{ L"message" };
+
+        constexpr std::wstring_view JsonMediaType{ L"application/json" };
+        constexpr std::wstring_view AsciiEncoding{ L"ASCII" };
+
+        // Collectors waiting for a next chunk longer than this are dropped.
+        constexpr uint64_t IncomingSetChunkWaitMilliseconds{ 5000 };
+
+        // Incoming Sets kept at once across every peer, including ones being decided.
+        constexpr size_t MaximumIncomingSetCount{ 16 };
+
+        // Protocol text for a 500 the SDK chose itself. Not shown in any UI.
+        constexpr wchar_t SetRefusalInvalidResponse[]{ L"Invalid response" };
+        constexpr wchar_t SetRefusalConflictingResponses[]{ L"Conflicting responses" };
+        constexpr wchar_t SetRefusalHandlerFailed[]{ L"Handler failed" };
+
+        // Replaces the value a JSON Pointer names, in place. False when any step of the path
+        // doesn't exist.
+        bool TrySetJsonPointerValue(
+            _In_ json::IJsonValue const& node,
+            _In_ std::vector<std::wstring> const& tokens,
+            _In_ size_t const position,
+            _In_ json::IJsonValue const& value)
+        {
+            if (node == nullptr || position >= tokens.size())
+            {
+                return false;
+            }
+
+            auto const& token = tokens[position];
+            bool const last = position + 1 == tokens.size();
+
+            if (node.ValueType() == json::JsonValueType::Object)
+            {
+                auto const object = node.GetObject();
+                winrt::hstring const name{ token };
+
+                if (!object.HasKey(name))
+                {
+                    return false;
+                }
+
+                if (last)
+                {
+                    object.SetNamedValue(name, value);
+                    return true;
+                }
+
+                return TrySetJsonPointerValue(object.Lookup(name), tokens, position + 1, value);
+            }
+
+            if (node.ValueType() == json::JsonValueType::Array)
+            {
+                auto const array = node.GetArray();
+                uint32_t index{ 0 };
+
+                if (!native::TryParseJsonPointerArrayIndex(token.c_str(), token.size(), &index) ||
+                    index >= array.Size())
+                {
+                    return false;
+                }
+
+                if (last)
+                {
+                    array.SetAt(index, value);
+                    return true;
+                }
+
+                return TrySetJsonPointerValue(array.GetAt(index), tokens, position + 1, value);
+            }
+
+            return false;
+        }
+
+        // The decoded reference tokens of a JSON Pointer. False unless it starts with / and every
+        // escape is ~0 or ~1. The empty pointer, which names the whole value, isn't allowed.
+        bool TryParseJsonPointer(
+            _In_ std::wstring_view const pointer,
+            _Out_ std::vector<std::wstring>& tokens)
+        {
+            tokens.clear();
+
+            if (pointer.empty() || pointer[0] != L'/')
+            {
+                return false;
+            }
+
+            size_t start{ 1 };
+
+            while (true)
+            {
+                auto const end = pointer.find(L'/', start);
+                auto const raw = pointer.substr(start, end == std::wstring_view::npos ? std::wstring_view::npos : end - start);
+
+                std::wstring decoded(raw.size(), L'\0');
+                size_t written{ 0 };
+
+                if (!native::DecodeJsonPointerToken(raw.data(), raw.size(), decoded.data(), decoded.size(), &written))
+                {
+                    return false;
+                }
+
+                decoded.resize(written);
+                tokens.push_back(std::move(decoded));
+
+                if (end == std::wstring_view::npos)
+                {
+                    return true;
+                }
+
+                start = end + 1;
+            }
+        }
 
         std::string ToNarrowString(_In_ winrt::hstring const& text) noexcept
         {
@@ -655,6 +784,14 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         // A reply sent under the old identity can't be an echo of anything this device says now.
         m_sentDiscoveryReplies.clear();
+
+        // Sets addressed to the old identity end without a reply.
+        for (auto entry = m_incomingSets.begin(); entry != m_incomingSets.end(); )
+        {
+            entry = entry->second.Local == localMuid
+                ? m_incomingSets.erase(entry)
+                : std::next(entry);
+        }
     }
 
     _Use_decl_annotations_
@@ -753,6 +890,21 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
             known = (m_outstandingUpdates.erase(muid) > 0) || known;
             known = (m_initiatorMaximumSystemExclusiveSizes.erase(muid) > 0) || known;
+            known = (m_peerDiscoveryFormats.erase(muid) > 0) || known;
+
+            // Sets from the peer end without a reply.
+            for (auto entry = m_incomingSets.begin(); entry != m_incomingSets.end(); )
+            {
+                if (entry->second.Peer == muid)
+                {
+                    entry = m_incomingSets.erase(entry);
+                    known = true;
+                }
+                else
+                {
+                    ++entry;
+                }
+            }
 
             return known;
         }
@@ -1031,6 +1183,25 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 handled = true;
                 break;
 
+            case messageType::PropertySetDataInquiry:
+                // Before the first SetResourceCanSet, Sets stay with the application.
+                if (isDirected)
+                {
+                    bool managed{ false };
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+                        managed = m_setsAreManaged;
+                    }
+
+                    if (managed)
+                    {
+                        HandleManagedPropertySet(message, group, block);
+                        handled = true;
+                    }
+                }
+                break;
+
             case messageType::InvalidateMuid:
                 // Acts on the Target MUID, and is never answered.
                 if (message.TargetMuid() != nullptr)
@@ -1050,8 +1221,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 break;
 
             case messageType::PropertySubscriptionInquiryReply:
-            case messageType::Nak:
                 handled = HandleSubscriptionAnswer(message);
+                break;
+
+            case messageType::Nak:
+                {
+                    // An initiator's NAK can end its own pending Set as well as a subscription message.
+                    bool const retired = isDirected && RetireIncomingSetForNak(message);
+                    handled = HandleSubscriptionAnswer(message) || retired;
+                }
                 break;
 
             case messageType::ProfileInquiry:
@@ -1469,7 +1647,11 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                 std::lock_guard<std::mutex> guard(m_lock);
 
-                m_resources.insert_or_assign(ResourceKey(resource, resourceId), std::move(stored));
+                auto key = ResourceKey(resource, resourceId);
+
+                // A Set decided against the old data must not overwrite this write.
+                m_resourceRevisions.insert_or_assign(key, ++m_resourceRevisionCounter);
+                m_resources.insert_or_assign(std::move(key), std::move(stored));
             }
             else
             {
@@ -1503,6 +1685,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                     if (removed)
                     {
+                        m_resourceRevisions.erase(ResourceKey(resource, resourceId));
                         ended = TakeSubscribersLocked(std::wstring{ resource }, std::wstring{ resourceId }, true);
                     }
                 }
@@ -1861,6 +2044,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         message.SourceMuid().AsCombined28BitValue(), declared);
                 }
 
+                // The format a peer used in Discovery is evidence about which version of
+                // MIDI-CI it understands, so a later Set in a different format gets no Timeout Wait.
+                if (message.SourceMuid() != nullptr)
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    m_peerDiscoveryFormats.insert_or_assign(
+                        message.SourceMuid().AsCombined28BitValue(), message.SourceVersion());
+                }
+
                 midi2enum::MidiDeclaredDeviceIdentity identity{ nullptr };
 
                 {
@@ -2064,11 +2257,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
     bool MidiCapabilityInquiryDeviceResponder::HasPropertyExchangeLocked() const noexcept
     {
-        return m_deviceInfo != nullptr ||
-            m_channelList != nullptr ||
-            m_resourceList != nullptr ||
-            !m_programLists.empty() ||
-            !m_resources.empty();
+        if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return m_deviceInfo != nullptr ||
+                m_channelList != nullptr ||
+                m_resourceList != nullptr ||
+                !m_programLists.empty() ||
+                !m_resources.empty() ||
+                !m_canSet.empty();
+        }
+        else
+        {
+            return m_deviceInfo != nullptr ||
+                m_channelList != nullptr ||
+                m_resourceList != nullptr ||
+                !m_programLists.empty() ||
+                !m_resources.empty();
+        }
     }
 
     std::string MidiCapabilityInquiryDeviceResponder::BuildResourceListJson() noexcept
@@ -2083,6 +2288,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     bool CanPaginate{ false };
                     bool IsStoredJson{ false };
                     bool CanSubscribe{ false };
+                    std::wstring CanSet{};
                 };
 
                 std::vector<Listed> listed{};
@@ -2122,9 +2328,22 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                         }
                     }
 
+                    // A resource the application lets initiators set is listed before it has data.
+                    for (auto const& settable : m_canSet)
+                    {
+                        auto const already = std::find_if(listed.begin(), listed.end(),
+                            [&settable](Listed const& item) { return item.Resource == settable.first; });
+
+                        if (already == listed.end())
+                        {
+                            listed.push_back({ settable.first, false, true, false });
+                        }
+                    }
+
                     for (auto& item : listed)
                     {
                         item.CanSubscribe = m_subscribableResources.count(item.Resource) > 0;
+                        item.CanSet = EffectiveCanSetLocked(item.Resource);
                     }
                 }
 
@@ -2136,6 +2355,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
                     entry.CanPaginate(item.CanPaginate);
                     entry.CanSubscribe(item.CanSubscribe);
+                    entry.CanSet(winrt::hstring{ item.CanSet });
 
                     // A stored resource is served as JSON text, whatever its name's own defaults say.
                     if (item.IsStoredJson)
@@ -2239,6 +2459,31 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                                 SafeGetNamedString(value.GetObject(), ResourceNameKey) == winrt::hstring{ ResourceResourceList })
                             {
                                 served.RemoveAt(i - 1);
+                            }
+                        }
+
+                        // Once the SDK decides Sets, canSet in the list says what it will accept.
+                        {
+                            std::lock_guard<std::mutex> guard(m_lock);
+
+                            if (m_setsAreManaged)
+                            {
+                                for (auto const& value : served)
+                                {
+                                    if (value.ValueType() != json::JsonValueType::Object)
+                                    {
+                                        continue;
+                                    }
+
+                                    auto const object = value.GetObject();
+                                    auto const name = SafeGetNamedString(object, ResourceNameKey);
+                                    auto const canSet = EffectiveCanSetLocked(std::wstring{ name });
+
+                                    if (canSet != std::wstring_view{ MidiResourceListEntry::CanSetNone() } || object.HasKey(L"canSet"))
+                                    {
+                                        object.SetNamedValue(L"canSet", json::JsonValue::CreateStringValue(canSet));
+                                    }
+                                }
                             }
                         }
 
@@ -3431,13 +3676,40 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     winrt::event_token MidiCapabilityInquiryDeviceResponder::PropertySetRequested(
         foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs> const& handler) noexcept
     {
-        return AddHandler(m_propertySetRequestedEvent, handler);
+        if (handler == nullptr)
+        {
+            return {};
+        }
+
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_propertySetHandlersLock);
+
+            auto const token = m_nextPropertySetHandlerToken++;
+            m_propertySetHandlers.emplace_back(token, handler);
+
+            return winrt::event_token{ token };
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return {};
+        }
     }
 
     _Use_decl_annotations_
     void MidiCapabilityInquiryDeviceResponder::PropertySetRequested(winrt::event_token const& token) noexcept
     {
-        RemoveHandler(m_propertySetRequestedEvent, token);
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_propertySetHandlersLock);
+
+            std::erase_if(m_propertySetHandlers, [&](auto const& entry) { return entry.first == token.value; });
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
     }
 
     _Use_decl_annotations_
@@ -4701,28 +4973,914 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
     }
 
     _Use_decl_annotations_
-    bool MidiCapabilityInquiryDeviceResponder::SetResourceCanSet(
-        winrt::hstring const& /*resource*/,
-        winrt::hstring const& /*canSet*/) noexcept
+    uint64_t MidiCapabilityInquiryDeviceResponder::IncomingSetKey(
+        uint32_t const peer,
+        uint32_t const local,
+        uint8_t const requestId) noexcept
     {
-        return false;
+        return (static_cast<uint64_t>(peer & 0x0FFFFFFF) << 36) |
+            (static_cast<uint64_t>(local & 0x0FFFFFFF) << 8) |
+            requestId;
     }
 
     _Use_decl_annotations_
-    winrt::hstring MidiCapabilityInquiryDeviceResponder::GetResourceCanSet(winrt::hstring const& /*resource*/) noexcept
+    void MidiCapabilityInquiryDeviceResponder::ExpireIncomingSetsLocked(uint64_t const now)
     {
-        return MidiResourceListEntry::CanSetNone();
+        for (auto entry = m_incomingSets.begin(); entry != m_incomingSets.end(); )
+        {
+            bool const stale = !entry->second.Deciding &&
+                now >= entry->second.LastChunk &&
+                now - entry->second.LastChunk >= IncomingSetChunkWaitMilliseconds;
+
+            entry = stale ? m_incomingSets.erase(entry) : std::next(entry);
+        }
+    }
+
+    _Use_decl_annotations_
+    std::wstring MidiCapabilityInquiryDeviceResponder::EffectiveCanSetLocked(std::wstring const& resource) const
+    {
+        if (!IsBuiltInResource(resource))
+        {
+            auto const entry = m_canSet.find(resource);
+
+            if (entry != m_canSet.end())
+            {
+                return entry->second;
+            }
+        }
+
+        return std::wstring{ MidiResourceListEntry::CanSetNone() };
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::SendPropertySetReply(
+        midi2::MidiGroup const& group,
+        ci::MidiUniqueId const& local,
+        ci::MidiUniqueId const& peer,
+        uint8_t const requestId,
+        int32_t const status,
+        winrt::hstring const& statusMessage) noexcept
+    {
+        try
+        {
+            if (local == nullptr || peer == nullptr)
+            {
+                return;
+            }
+
+            json::JsonObject header{};
+
+            header.SetNamedValue(winrt::hstring{ StatusKey }, json::JsonValue::CreateNumberValue(status));
+
+            if (!statusMessage.empty())
+            {
+                header.SetNamedValue(winrt::hstring{ MessageKey }, json::JsonValue::CreateStringValue(statusMessage));
+            }
+
+            Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(
+                0,
+                group,
+                ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiryReply,
+                local,
+                peer,
+                requestId,
+                header,
+                nullptr,
+                MaximumSystemExclusiveSizeFor(peer.AsCombined28BitValue())));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::RetireIncomingSetForNak(
+        ci::MidiCapabilityInquiryMessage const& message) noexcept
+    {
+        try
+        {
+            if (message.OriginalMessageType() != ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiry ||
+                message.SourceMuid() == nullptr ||
+                message.DestinationMuid() == nullptr)
+            {
+                return false;
+            }
+
+            auto const details = message.StatusDetails();
+
+            if (details == nullptr || details.Size() < 1)
+            {
+                return false;
+            }
+
+            auto const key = IncomingSetKey(
+                message.SourceMuid().AsCombined28BitValue(),
+                message.DestinationMuid().AsCombined28BitValue(),
+                details.GetAt(0));
+
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            // A Set being decided ends with no reply: the decision finds it gone.
+            return m_incomingSets.erase(key) > 0;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCapabilityInquiryDeviceResponder::HandleManagedPropertySet(
+        ci::MidiCapabilityInquiryMessage const& message,
+        midi2::MidiGroup const& group,
+        LocalBlock const& block) noexcept
+    {
+        try
+        {
+            auto const peer = message.SourceMuid();
+
+            if (peer == nullptr || block.Muid == nullptr || !message.HasPropertyExchangeFields())
+            {
+                return;
+            }
+
+            auto const requestId = message.RequestId();
+            auto const key = IncomingSetKey(peer.AsCombined28BitValue(), block.Muid.AsCombined28BitValue(), requestId);
+            auto const now = MidiProfileChangeRequestedEventArgs::InternalNowMilliseconds();
+            auto const format = message.SourceVersion();
+
+            std::vector<uint8_t> chunk{};
+
+            if (auto const body = message.Body(); body != nullptr && body.Size() > 0)
+            {
+                chunk.resize(body.Size());
+                body.GetMany(0, chunk);
+            }
+
+            int32_t replyStatus{ 0 };
+            bool outOfSequence{ false };
+            bool complete{ false };
+            IncomingSet completed{};
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                ExpireIncomingSetsLocked(now);
+
+                auto entry = m_incomingSets.find(key);
+
+                if (entry == m_incomingSets.end())
+                {
+                    if (m_incomingSets.size() >= MaximumIncomingSetCount)
+                    {
+                        replyStatus = 500;
+                    }
+                    else
+                    {
+                        IncomingSet created{};
+                        created.Peer = peer.AsCombined28BitValue();
+                        created.Local = block.Muid.AsCombined28BitValue();
+                        created.RequestId = requestId;
+                        created.Generation = m_nextIncomingSetGeneration++;
+                        created.Format = format;
+                        created.Limit = m_receivablePropertySetMaximumSize.load();
+                        created.HeaderText = message.HeaderText();
+                        created.Header = message.Header();
+                        created.LastChunk = now;
+
+                        entry = m_incomingSets.emplace(key, std::move(created)).first;
+                    }
+                }
+                else if (entry->second.Finished || entry->second.Deciding)
+                {
+                    // Answered already, or still being decided. Only one reply goes out.
+                    return;
+                }
+
+                if (replyStatus == 0)
+                {
+                    auto& incoming = entry->second;
+
+                    if (incoming.Format != format)
+                    {
+                        // One request can't change format between chunks. It's dropped unanswered.
+                        m_incomingSets.erase(entry);
+                        return;
+                    }
+
+                    incoming.LastChunk = now;
+
+                    switch (incoming.Sequence.Accept(message.ChunkNumber(), message.ChunkCount(), chunk.size(), incoming.Limit))
+                    {
+                    case native::ChunkAcceptance::More:
+                        incoming.Body.insert(incoming.Body.end(), chunk.begin(), chunk.end());
+                        break;
+
+                    case native::ChunkAcceptance::Complete:
+                        incoming.Body.insert(incoming.Body.end(), chunk.begin(), chunk.end());
+                        incoming.Deciding = true;
+                        complete = true;
+                        completed = incoming;
+                        break;
+
+                    case native::ChunkAcceptance::TooLarge:
+                        replyStatus = 413;
+                        incoming.Finished = true;
+                        incoming.Body.clear();
+                        break;
+
+                    case native::ChunkAcceptance::Incomplete:
+                        replyStatus = native::PropertyStatusIncompleteData;
+                        m_incomingSets.erase(entry);
+                        break;
+
+                    case native::ChunkAcceptance::OutOfSequence:
+                    default:
+                        outOfSequence = true;
+                        incoming.Finished = true;
+                        incoming.Body.clear();
+                        break;
+                    }
+                }
+            }
+
+            if (replyStatus != 0)
+            {
+                SendPropertySetReply(group, block.Muid, peer, requestId, replyStatus, winrt::hstring{});
+                return;
+            }
+
+            if (outOfSequence)
+            {
+                SendNegativeAcknowledgment(message, group, block.Muid, native::NakStatusChunksOutOfSequence);
+                return;
+            }
+
+            if (!complete)
+            {
+                return;
+            }
+
+            PendingSet pending{};
+            pending.Key = key;
+            pending.Generation = completed.Generation;
+            pending.Peer = peer;
+            pending.Local = block.Muid;
+            pending.Group = group;
+            pending.RequestId = requestId;
+            pending.LastChunk = message.ChunkNumber();
+            pending.Arrived = now;
+
+            auto const status = CheckPropertySet(completed, message, group, block, pending);
+
+            if (status != 0)
+            {
+                bool owned{ false };
+
+                {
+                    std::lock_guard<std::mutex> guard(m_lock);
+
+                    auto const entry = m_incomingSets.find(key);
+
+                    if (entry != m_incomingSets.end() && entry->second.Generation == completed.Generation)
+                    {
+                        m_incomingSets.erase(entry);
+                        owned = true;
+                    }
+                }
+
+                // A negative status is a request the responder drops without a reply.
+                if (owned && status > 0)
+                {
+                    SendPropertySetReply(group, block.Muid, peer, requestId, status, winrt::hstring{});
+                }
+
+                return;
+            }
+
+            DecidePropertySet(std::move(pending));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+    }
+
+    _Use_decl_annotations_
+    int32_t MidiCapabilityInquiryDeviceResponder::CheckPropertySet(
+        IncomingSet const& incoming,
+        ci::MidiCapabilityInquiryMessage const& /*message*/,
+        midi2::MidiGroup const& group,
+        LocalBlock const& /*block*/,
+        PendingSet& pending) noexcept
+    {
+        try
+        {
+            auto const header = incoming.Header;
+
+            if (header == nullptr)
+            {
+                return 400;
+            }
+
+            auto const isType = [&header](std::wstring_view const name, json::JsonValueType const type)
+            {
+                return header.GetNamedValue(winrt::hstring{ name }).ValueType() == type;
+            };
+
+            // 400: the header doesn't say what to set, or says it with the wrong types.
+            if (!header.HasKey(winrt::hstring{ ResourceNameKey }) || !isType(ResourceNameKey, json::JsonValueType::String))
+            {
+                return 400;
+            }
+
+            for (auto const name : { ResourceIdKey, MediaTypeKey, MutualEncodingKey })
+            {
+                if (header.HasKey(winrt::hstring{ name }) && !isType(name, json::JsonValueType::String))
+                {
+                    return 400;
+                }
+            }
+
+            if (header.HasKey(winrt::hstring{ SetPartialKey }) && !isType(SetPartialKey, json::JsonValueType::Boolean))
+            {
+                return 400;
+            }
+
+            auto const resource = header.GetNamedString(winrt::hstring{ ResourceNameKey });
+            auto const resourceId = header.GetNamedString(winrt::hstring{ ResourceIdKey }, L"");
+            auto const isPartial = header.GetNamedBoolean(winrt::hstring{ SetPartialKey }, false);
+            auto const mediaType = header.GetNamedString(winrt::hstring{ MediaTypeKey }, winrt::hstring{ JsonMediaType });
+            auto const encoding = header.GetNamedString(winrt::hstring{ MutualEncodingKey }, winrt::hstring{ AsciiEncoding });
+
+            if (resource.empty())
+            {
+                return 400;
+            }
+
+            // 405: identity and catalog resources are the responder's own.
+            if (IsBuiltInResource(resource))
+            {
+                return 405;
+            }
+
+            auto const storageKey = ResourceKey(resource, resourceId);
+
+            bool hasData{ false };
+            std::string stored{};
+            std::wstring canSet{};
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const data = m_resources.find(storageKey);
+
+                if (data != m_resources.end())
+                {
+                    hasData = true;
+                    stored = data->second;
+
+                    auto const revision = m_resourceRevisions.find(storageKey);
+                    pending.Revision = revision != m_resourceRevisions.end() ? revision->second : 0;
+                }
+
+                canSet = EffectiveCanSetLocked(std::wstring{ resource });
+            }
+
+            bool const writable = canSet != std::wstring_view{ MidiResourceListEntry::CanSetNone() };
+
+            // 404: nothing by that name. A writable resource with no data yet exists when no resId is named.
+            if (!hasData && !(writable && resourceId.empty()))
+            {
+                return 404;
+            }
+
+            // 405: not writable, or only whole values can be written.
+            if (!writable || (isPartial && canSet != std::wstring_view{ MidiResourceListEntry::CanSetPartial() }))
+            {
+                return 405;
+            }
+
+            // 415: the responder stores JSON text only.
+            if (!native::MediaTypesMatch(mediaType.c_str(), mediaType.size(), JsonMediaType.data(), JsonMediaType.size()) ||
+                encoding != winrt::hstring{ AsciiEncoding })
+            {
+                return 415;
+            }
+
+            std::string bodyText(incoming.Body.begin(), incoming.Body.end());
+            auto const text = winrt::to_hstring(bodyText);
+
+            json::JsonValue parsed{ nullptr };
+
+            if (!json::JsonValue::TryParse(text, parsed) || parsed == nullptr)
+            {
+                return 400;
+            }
+
+            json::IJsonValue newValue{ nullptr };
+
+            if (isPartial)
+            {
+                if (parsed.ValueType() != json::JsonValueType::Object)
+                {
+                    return 400;
+                }
+
+                std::vector<std::pair<std::vector<std::wstring>, json::IJsonValue>> changes{};
+
+                for (auto const& pair : parsed.GetObject())
+                {
+                    std::vector<std::wstring> tokens{};
+
+                    if (!TryParseJsonPointer(pair.Key(), tokens))
+                    {
+                        return 400;
+                    }
+
+                    auto const type = pair.Value().ValueType();
+
+                    if (type != json::JsonValueType::String &&
+                        type != json::JsonValueType::Number &&
+                        type != json::JsonValueType::Boolean)
+                    {
+                        return 400;
+                    }
+
+                    // Two paths where one is inside the other leave the result undefined.
+                    for (auto const& earlier : changes)
+                    {
+                        auto const shorter = (std::min)(earlier.first.size(), tokens.size());
+
+                        if (std::equal(tokens.begin(), tokens.begin() + shorter, earlier.first.begin()))
+                        {
+                            return 400;
+                        }
+                    }
+
+                    changes.emplace_back(std::move(tokens), pair.Value());
+                }
+
+                if (hasData)
+                {
+                    json::JsonValue target{ nullptr };
+
+                    if (json::JsonValue::TryParse(winrt::to_hstring(stored), target) && target != nullptr)
+                    {
+                        for (auto const& change : changes)
+                        {
+                            if (!TrySetJsonPointerValue(target, change.first, 0, change.second))
+                            {
+                                return 400;
+                            }
+                        }
+
+                        newValue = target;
+                    }
+                }
+            }
+            else
+            {
+                newValue = parsed;
+            }
+
+            pending.Resource = resource;
+            pending.ResourceId = resourceId;
+            pending.IsPartial = isPartial;
+            pending.CanApply = hasData && newValue != nullptr;
+
+            if (pending.CanApply)
+            {
+                pending.NewValue = ToSevenBitJson(newValue.Stringify());
+            }
+
+            auto request = winrt::make_self<MidiPropertySetRequest>();
+            request->InternalSetResource(resource, resourceId, isPartial);
+            request->InternalSetHeader(incoming.HeaderText, header);
+            request->InternalSetEncoding(winrt::hstring{ JsonMediaType }, winrt::hstring{ AsciiEncoding });
+            request->InternalSetBody(incoming.Body, text, parsed);
+            request->InternalSetAddressing(pending.Peer, pending.Local, group, incoming.RequestId);
+            pending.Request = *request;
+
+            // How long the application can take depends on what the initiator understands.
+            bool hasDiscoveryFormat{ false };
+            uint8_t discoveryFormat{ 0 };
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const known = m_peerDiscoveryFormats.find(incoming.Peer);
+
+                if (known != m_peerDiscoveryFormats.end())
+                {
+                    hasDiscoveryFormat = true;
+                    discoveryFormat = known->second;
+                }
+            }
+
+            auto const policy = native::PropertySetTimeoutWaitPolicyFor(incoming.Format, false, hasDiscoveryFormat, discoveryFormat);
+
+            if (policy == native::PropertySetTimeoutWaitPolicy::Invalid)
+            {
+                return -1;
+            }
+
+            pending.TimeoutWaitAllowed = policy == native::PropertySetTimeoutWaitPolicy::Allowed;
+
+            return 0;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return 500;
+        }
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MidiCapabilityInquiryDeviceResponder::RaisePropertySetRequested(
+        winrt::com_ptr<MidiPropertySetRequestedEventArgs> args)
+    {
+        auto strongThis{ get_strong() };
+
+        bool threw{ false };
+
+        try
+        {
+            co_await winrt::resume_background();
+
+            std::vector<std::pair<int64_t, foundation::TypedEventHandler<ci::MidiCapabilityInquiryDeviceResponder, ci::MidiPropertySetRequestedEventArgs>>> handlers{};
+
+            {
+                std::lock_guard<std::mutex> guard(m_propertySetHandlersLock);
+                handlers = m_propertySetHandlers;
+            }
+
+            std::vector<int64_t> gone{};
+
+            for (auto const& [token, handler] : handlers)
+            {
+                try
+                {
+                    handler(*this, *args);
+                }
+                catch (winrt::hresult_error const& error)
+                {
+                    // A handler in a process that has gone away isn't a refusal. It's removed, as
+                    // winrt::event removes it.
+                    auto const code = error.code();
+
+                    if (code == RPC_E_DISCONNECTED ||
+                        code == HRESULT_FROM_WIN32(RPC_S_SERVER_UNAVAILABLE) ||
+                        code == static_cast<HRESULT>(0x89020001)) // JSCRIPT_E_CANTEXECUTE
+                    {
+                        gone.push_back(token);
+                    }
+                    else
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        threw = true;
+                    }
+                }
+                catch (...)
+                {
+                    LOG_CAUGHT_EXCEPTION();
+                    threw = true;
+                }
+            }
+
+            if (!gone.empty())
+            {
+                std::lock_guard<std::mutex> guard(m_propertySetHandlersLock);
+
+                std::erase_if(m_propertySetHandlers, [&](auto const& entry)
+                {
+                    return std::find(gone.begin(), gone.end(), entry.first) != gone.end();
+                });
+            }
+        }
+        catch (...)
+        {
+            // A handler that fails refuses the Set.
+            LOG_CAUGHT_EXCEPTION();
+            threw = true;
+        }
+
+        args->InternalEndDispatch(threw);
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MidiCapabilityInquiryDeviceResponder::DecidePropertySet(PendingSet pending)
+    {
+        auto strongThis{ get_strong() };
+
+        // Ends the Set if it's still this one's to end. False when a NAK, a MUID change or
+        // the peer leaving retired it, in which case nothing is sent.
+        auto const takeOwnership = [&]()
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            auto const entry = m_incomingSets.find(pending.Key);
+
+            if (entry == m_incomingSets.end() || entry->second.Generation != pending.Generation)
+            {
+                return false;
+            }
+
+            m_incomingSets.erase(entry);
+            return true;
+        };
+
+        try
+        {
+            co_await winrt::resume_background();
+
+            auto args = winrt::make_self<MidiPropertySetRequestedEventArgs>();
+            args->InternalInitialize(pending.Request);
+            args->InternalSetCanApply(pending.CanApply);
+
+            // Held until every handler returns, so a deferral taken in a handler is counted in time.
+            args->InternalBeginDispatch();
+            RaisePropertySetRequested(args);
+
+            uint32_t attempted{ 0 };
+            uint32_t sent{ 0 };
+
+            while (true)
+            {
+                auto const deadline = native::PropertySetDecisionDeadline(pending.Arrived, pending.TimeoutWaitAllowed, sent);
+                auto const next = pending.TimeoutWaitAllowed
+                    ? native::PropertySetNextTimeoutWait(pending.Arrived, attempted)
+                    : UINT64_MAX;
+
+                if (args->InternalWaitUntil((std::min)(next, deadline)))
+                {
+                    break;
+                }
+
+                auto const now = MidiProfileChangeRequestedEventArgs::InternalNowMilliseconds();
+
+                if (now >= deadline)
+                {
+                    break;
+                }
+
+                if (now >= next)
+                {
+                    attempted++;
+
+                    bool live{ false };
+
+                    {
+                        std::lock_guard<std::mutex> guard(m_lock);
+
+                        auto const entry = m_incomingSets.find(pending.Key);
+                        live = entry != m_incomingSets.end() && entry->second.Generation == pending.Generation;
+                    }
+
+                    if (!live)
+                    {
+                        break;
+                    }
+
+                    // Timeout Wait: the decision needs another 10 seconds.
+                    auto details = winrt::single_threaded_vector<uint8_t>({
+                        pending.RequestId,
+                        static_cast<uint8_t>(pending.LastChunk & 0x7F),
+                        static_cast<uint8_t>((pending.LastChunk >> 7) & 0x7F),
+                        0,
+                        0 });
+
+                    if (Send(MidiCapabilityInquiryMessageBuilder::InternalBuildAcknowledgmentForReceiver(
+                        0,
+                        pending.Group,
+                        false,
+                        native::DeviceIdFunctionBlock,
+                        pending.Local,
+                        pending.Peer,
+                        ci::MidiCapabilityInquiryMessageType::PropertySetDataInquiry,
+                        native::AcknowledgmentStatusTimeoutWait,
+                        native::PropertySetTimeoutWaitUnits,
+                        details,
+                        winrt::hstring{},
+                        MaximumSystemExclusiveSizeFor(pending.Peer.AsCombined28BitValue()))))
+                    {
+                        sent++;
+                    }
+                }
+            }
+
+            auto const outcome = args->InternalFinish();
+            auto const& decision = outcome.Decision;
+
+            int32_t status{ 0 };
+            winrt::hstring statusMessage{};
+            bool commit{ false };
+            bool notify{ false };
+
+            if (decision.IsRefused())
+            {
+                status = decision.Status;
+
+                switch (decision.SdkRefusal)
+                {
+                case native::PropertySetSdkRefusal::InvalidResponse: statusMessage = SetRefusalInvalidResponse; break;
+                case native::PropertySetSdkRefusal::ConflictingResponses: statusMessage = SetRefusalConflictingResponses; break;
+                case native::PropertySetSdkRefusal::HandlerFailed: statusMessage = SetRefusalHandlerFailed; break;
+                default: statusMessage = outcome.Message; break;
+                }
+            }
+            else if (outcome.Unsettled)
+            {
+                status = native::PropertyStatusTimeout;
+            }
+            else if (!decision.HasSelection)
+            {
+                // Nobody answered. The SDK writes the value when it holds the data.
+                commit = pending.CanApply;
+                status = commit ? 0 : 405;
+            }
+            else if (decision.Status == 201)
+            {
+                status = 201;
+                statusMessage = outcome.Message;
+            }
+            else if (!decision.Apply)
+            {
+                status = 200;
+                statusMessage = outcome.Message;
+            }
+            else
+            {
+                commit = true;
+                statusMessage = outcome.Message;
+            }
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                auto const entry = m_incomingSets.find(pending.Key);
+
+                if (entry == m_incomingSets.end() || entry->second.Generation != pending.Generation)
+                {
+                    // Retired while the application decided. Nothing is sent and nothing applied.
+                    co_return;
+                }
+
+                m_incomingSets.erase(entry);
+
+                if (commit)
+                {
+                    auto const canSet = EffectiveCanSetLocked(std::wstring{ pending.Resource });
+                    auto const storageKey = ResourceKey(pending.Resource, pending.ResourceId);
+                    auto const data = m_resources.find(storageKey);
+                    auto const revision = m_resourceRevisions.find(storageKey);
+                    auto const current = revision != m_resourceRevisions.end() ? revision->second : 0;
+
+                    if (canSet == std::wstring_view{ MidiResourceListEntry::CanSetNone() } ||
+                        (pending.IsPartial && canSet != std::wstring_view{ MidiResourceListEntry::CanSetPartial() }))
+                    {
+                        // Write permission was taken away while the application decided.
+                        status = 405;
+                        statusMessage = winrt::hstring{};
+                    }
+                    else if (data == m_resources.end() || current != pending.Revision)
+                    {
+                        // The data changed while the application decided, so the value is stale.
+                        status = 500;
+                        statusMessage = winrt::hstring{};
+                    }
+                    else
+                    {
+                        data->second = pending.NewValue;
+                        m_resourceRevisions.insert_or_assign(storageKey, ++m_resourceRevisionCounter);
+                        status = 200;
+                        notify = true;
+                    }
+                }
+            }
+
+            SendPropertySetReply(pending.Group, pending.Local, pending.Peer, pending.RequestId, status, statusMessage);
+
+            if (notify)
+            {
+                NotifyResourceChanged(pending.Resource, pending.ResourceId);
+            }
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                if (takeOwnership())
+                {
+                    SendPropertySetReply(pending.Group, pending.Local, pending.Peer, pending.RequestId, 500, winrt::hstring{});
+                }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    bool MidiCapabilityInquiryDeviceResponder::SetResourceCanSet(
+        winrt::hstring const& resource,
+        winrt::hstring const& canSet) noexcept
+    {
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return false;
+        }
+
+        try
+        {
+            if (IsBuiltInResource(resource))
+            {
+                return false;
+            }
+
+            auto const none = MidiResourceListEntry::CanSetNone();
+            auto const full = MidiResourceListEntry::CanSetFull();
+            auto const partial = MidiResourceListEntry::CanSetPartial();
+
+            if (canSet != none && canSet != full && canSet != partial)
+            {
+                return false;
+            }
+
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            if (canSet == none)
+            {
+                // Pending writes to the resource are refused when their decision ends.
+                m_canSet.erase(std::wstring{ resource });
+            }
+            else
+            {
+                m_canSet.insert_or_assign(std::wstring{ resource }, std::wstring{ canSet });
+                m_setsAreManaged = true;
+            }
+
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    winrt::hstring MidiCapabilityInquiryDeviceResponder::GetResourceCanSet(winrt::hstring const& resource) noexcept
+    {
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return MidiResourceListEntry::CanSetNone();
+        }
+
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+
+            return winrt::hstring{ EffectiveCanSetLocked(std::wstring{ resource }) };
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return MidiResourceListEntry::CanSetNone();
+        }
     }
 
     uint32_t MidiCapabilityInquiryDeviceResponder::ReceivablePropertySetMaximumSize() const noexcept
     {
-        return 0;
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return 0;
+        }
+
+        return m_receivablePropertySetMaximumSize.load();
     }
 
     _Use_decl_annotations_
-    bool MidiCapabilityInquiryDeviceResponder::TrySetReceivablePropertySetMaximumSize(uint32_t const /*byteCount*/) noexcept
+    bool MidiCapabilityInquiryDeviceResponder::TrySetReceivablePropertySetMaximumSize(uint32_t const byteCount) noexcept
     {
-        return false;
+        if (!Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+        {
+            return false;
+        }
+
+        if (byteCount == 0 || byteCount > native::MaximumPropertyTransferByteCount)
+        {
+            return false;
+        }
+
+        m_receivablePropertySetMaximumSize = byteCount;
+
+        return true;
     }
 
     _Use_decl_annotations_
