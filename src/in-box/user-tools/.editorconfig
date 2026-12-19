@@ -1,0 +1,6 @@
+# The in-box user tools store their resource scripts as UTF-8 with
+# #pragma code_page(65001) at the top. Don't let an editor save them as UTF-16.
+# See src/in-box/.gitattributes.
+[*.rc]
+charset = utf-8
+end_of_line = crlf
