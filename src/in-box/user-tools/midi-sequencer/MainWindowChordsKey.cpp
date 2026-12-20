@@ -80,17 +80,7 @@ namespace winrt::midisequencer::implementation
             AddColumn(row, 0);
             AddColumn(row, -1);
 
-            midiapp::ChordWheelColors colors{};
-            colors.Brush = [weak = get_weak()](wchar_t const* brushKey) -> media::Brush
-            {
-                auto const window = weak.get();
-                return window ? window->ChordsBrush(brushKey) : media::Brush{ nullptr };
-            };
-            colors.Functions = { FunctionColor(midiapp::ChordFunction::Tonic, palette.Light), FunctionColor(midiapp::ChordFunction::Predominant, palette.Light),
-                FunctionColor(midiapp::ChordFunction::Dominant, palette.Light) };
-            colors.Star = palette.Caution;
-            colors.Playing = palette.Play;
-
+            auto const colors = ChordsWheelColors();
             pane->KeyWheel = midiapp::ChordWheel::Create(res::GetString(L"ChordsKeyWheelName"), colors, midiapp::ChordWheelMode::Keys, 250);
             pane->KeyWheel->Select(seq::MusicKeyOf(key));
             pane->KeyWheel->KeyChosen = [weak = get_weak(), generation = pane->Generation](midiapp::MusicKey const& chosen)

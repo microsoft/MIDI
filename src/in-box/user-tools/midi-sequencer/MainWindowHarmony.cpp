@@ -606,10 +606,9 @@ namespace winrt::midisequencer::implementation
             auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
             auto const bar = seq::TicksPerBar(meter);
 
-            // From the bar it's in, a bar long, and on the key's root: a place to start from.
-            seq::ChordEvent chord{};
-            chord.Tick = std::max<int64_t>(0, (std::max<int64_t>(0, tick) / std::max<int64_t>(1, bar)) * bar);
-            chord.Length = std::max<int64_t>(grid, bar);
+            // In the bar it's in, a bar long, after any chord ending partway through that bar,
+            // and on the key's root: a place to start from.
+            auto chord = seq::NewChordAt(*m_doc.Harmony, tick, bar, std::max<int64_t>(grid, bar));
 
             if (use)
             {
@@ -622,15 +621,6 @@ namespace winrt::midisequencer::implementation
             {
                 chord.Root = key->Root;
                 chord.Type = seq::TonicChordType(key->Scale);
-            }
-
-            // Up to the next chord, never over it.
-            for (auto const& other : m_doc.Harmony->Chords)
-            {
-                if (other.Tick > chord.Tick && other.Tick < chord.Tick + chord.Length)
-                {
-                    chord.Length = other.Tick - chord.Tick;
-                }
             }
 
             size_t index{ SIZE_MAX };

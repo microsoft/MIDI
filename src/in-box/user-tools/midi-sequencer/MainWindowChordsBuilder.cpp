@@ -432,7 +432,7 @@ namespace winrt::midisequencer::implementation
                     }
 
                     chip.Content(content);
-                    automation::AutomationProperties::SetName(chip, outside ? winrt::hstring{ std::wstring{ name } + L", " + std::wstring{ res::GetString(L"ChordsOutsideKey") } } : name);
+                    automation::AutomationProperties::SetName(chip, outside ? winrt::hstring{ std::wstring{ name } + L", " + std::wstring{ ChordOutsideKeyText() } } : name);
                     Remember(*pane, std::format(L"ChordsType{}", static_cast<int>(type)), chip);
                     hear(chip, [type](seq::ChordEvent const& now) { return WithType(now, type); });
                     chip.Click([selected, handler = pick([type](seq::ChordEvent const& now) { return WithType(now, type); })](foundation::IInspectable const& sender, auto&&)

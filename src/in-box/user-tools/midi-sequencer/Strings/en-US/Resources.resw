@@ -6234,6 +6234,9 @@
   <data name="ChordsViewsName" xml:space="preserve">
     <value>Views</value>
   </data>
+  <data name="ChordsViewMap" xml:space="preserve">
+    <value>Map</value>
+  </data>
   <data name="ChordsViewBuilder" xml:space="preserve">
     <value>Builder</value>
   </data>
@@ -6423,7 +6426,454 @@
   <data name="ChordFunctionDominantPlain" xml:space="preserve">
     <value>Tension</value>
   </data>
+  <data name="ChordSentenceTonic" xml:space="preserve">
+    <value>tonic</value>
+    <comment>A chord's job, inside a sentence. Theory terms.</comment>
+  </data>
+  <data name="ChordSentencePredominant" xml:space="preserve">
+    <value>predominant</value>
+  </data>
+  <data name="ChordSentenceWeakPredominant" xml:space="preserve">
+    <value>weak predominant</value>
+  </data>
+  <data name="ChordSentenceDominant" xml:space="preserve">
+    <value>dominant</value>
+  </data>
+  <data name="ChordSentenceTonicPlain" xml:space="preserve">
+    <value>home</value>
+    <comment>A chord's job, inside a sentence. Plain words.</comment>
+  </data>
+  <data name="ChordSentencePredominantPlain" xml:space="preserve">
+    <value>away</value>
+  </data>
+  <data name="ChordSentenceDominantPlain" xml:space="preserve">
+    <value>tension</value>
+  </data>
+  <data name="ChordReasonOpening" xml:space="preserve">
+    <value>a usual start</value>
+    <comment>The few words on a suggested chord's card that say why it's there. Theory terms; the ones ending in Plain are plain words.</comment>
+  </data>
+  <data name="ChordReasonCommonTones" xml:space="preserve">
+    <value>{0} common tones</value>
+  </data>
+  <data name="ChordReasonTwoFive" xml:space="preserve">
+    <value>ii–V</value>
+  </data>
+  <data name="ChordReasonTwoFiveInto" xml:space="preserve">
+    <value>ii–V into {0}</value>
+  </data>
+  <data name="ChordReasonProlongation" xml:space="preserve">
+    <value>prolongs {0}</value>
+  </data>
+  <data name="ChordReasonBackToTonic" xml:space="preserve">
+    <value>back to tonic</value>
+  </data>
+  <data name="ChordReasonResolves" xml:space="preserve">
+    <value>resolves to {0}</value>
+  </data>
+  <data name="ChordReasonLeadingTone" xml:space="preserve">
+    <value>leading-tone chord</value>
+  </data>
+  <data name="ChordReasonSameFunction" xml:space="preserve">
+    <value>same function</value>
+  </data>
+  <data name="ChordReasonRetrogression" xml:space="preserve">
+    <value>retrogression</value>
+  </data>
+  <data name="ChordReasonMovesOn" xml:space="preserve">
+    <value>next function</value>
+  </data>
+  <data name="ChordReasonCadence" xml:space="preserve">
+    <value>cadence</value>
+  </data>
+  <data name="ChordReasonModalMixture" xml:space="preserve">
+    <value>modal mixture</value>
+  </data>
+  <data name="ChordReasonSecondaryDominant" xml:space="preserve">
+    <value>secondary dominant</value>
+  </data>
+  <data name="ChordReasonTritoneSubstitute" xml:space="preserve">
+    <value>tritone substitute</value>
+  </data>
+  <data name="ChordReasonChromaticMediant" xml:space="preserve">
+    <value>chromatic mediant</value>
+  </data>
+  <data name="ChordReasonSuspendedSecond" xml:space="preserve">
+    <value>suspended 2nd</value>
+  </data>
+  <data name="ChordReasonSuspendedFourth" xml:space="preserve">
+    <value>suspended 4th</value>
+  </data>
+  <data name="ChordReasonExtension" xml:space="preserve">
+    <value>extension</value>
+  </data>
+  <data name="ChordReasonTriad" xml:space="preserve">
+    <value>triad</value>
+  </data>
+  <data name="ChordReasonSeventh" xml:space="preserve">
+    <value>seventh chord</value>
+  </data>
+  <data name="ChordReasonRootPosition" xml:space="preserve">
+    <value>root position</value>
+  </data>
+  <data name="ChordReasonFirstInversion" xml:space="preserve">
+    <value>1st inversion</value>
+  </data>
+  <data name="ChordReasonSecondInversion" xml:space="preserve">
+    <value>2nd inversion</value>
+  </data>
+  <data name="ChordReasonThirdInversion" xml:space="preserve">
+    <value>3rd inversion</value>
+  </data>
+  <data name="ChordReasonInTheBass" xml:space="preserve">
+    <value>{0} in the bass</value>
+  </data>
+  <data name="ChordReasonMajor" xml:space="preserve">
+    <value>major</value>
+  </data>
+  <data name="ChordReasonMinor" xml:space="preserve">
+    <value>minor</value>
+  </data>
+  <data name="ChordReasonDiminished" xml:space="preserve">
+    <value>diminished</value>
+  </data>
+  <data name="ChordReasonAugmented" xml:space="preserve">
+    <value>augmented</value>
+  </data>
+  <data name="ChordReasonHalfDiminished" xml:space="preserve">
+    <value>half-diminished</value>
+  </data>
+  <data name="ChordReasonOtherQuality" xml:space="preserve">
+    <value>other quality</value>
+  </data>
+  <data name="ChordReasonOpeningPlain" xml:space="preserve">
+    <value>a good start</value>
+  </data>
+  <data name="ChordReasonCommonTonesPlain" xml:space="preserve">
+    <value>shares {0} notes</value>
+  </data>
+  <data name="ChordReasonTwoFivePlain" xml:space="preserve">
+    <value>builds tension</value>
+  </data>
+  <data name="ChordReasonTwoFiveIntoPlain" xml:space="preserve">
+    <value>sets up {0}</value>
+  </data>
+  <data name="ChordReasonProlongationPlain" xml:space="preserve">
+    <value>holds {0} longer</value>
+  </data>
+  <data name="ChordReasonBackToTonicPlain" xml:space="preserve">
+    <value>back home</value>
+  </data>
+  <data name="ChordReasonResolvesPlain" xml:space="preserve">
+    <value>settles the tension</value>
+  </data>
+  <data name="ChordReasonResolvesHomePlain" xml:space="preserve">
+    <value>pulls home</value>
+  </data>
+  <data name="ChordReasonLeadingTonePlain" xml:space="preserve">
+    <value>builds tension</value>
+  </data>
+  <data name="ChordReasonSameFunctionPlain" xml:space="preserve">
+    <value>same feeling</value>
+  </data>
+  <data name="ChordReasonRetrogressionPlain" xml:space="preserve">
+    <value>steps back</value>
+  </data>
+  <data name="ChordReasonMovesOnPlain" xml:space="preserve">
+    <value>moves on</value>
+  </data>
+  <data name="ChordReasonCadencePlain" xml:space="preserve">
+    <value>ends the phrase</value>
+  </data>
+  <data name="ChordReasonModalMixturePlain" xml:space="preserve">
+    <value>borrowed</value>
+  </data>
+  <data name="ChordReasonSecondaryDominantPlain" xml:space="preserve">
+    <value>builds tension</value>
+  </data>
+  <data name="ChordReasonLeadsToPlain" xml:space="preserve">
+    <value>leads to {0}</value>
+  </data>
+  <data name="ChordReasonTritoneSubstitutePlain" xml:space="preserve">
+    <value>slides in</value>
+  </data>
+  <data name="ChordReasonSlidesToPlain" xml:space="preserve">
+    <value>slides to {0}</value>
+  </data>
+  <data name="ChordReasonChromaticMediantPlain" xml:space="preserve">
+    <value>surprise</value>
+  </data>
+  <data name="ChordReasonSuspendedSecondPlain" xml:space="preserve">
+    <value>open</value>
+  </data>
+  <data name="ChordReasonSuspendedFourthPlain" xml:space="preserve">
+    <value>holds back</value>
+  </data>
+  <data name="ChordReasonExtensionPlain" xml:space="preserve">
+    <value>richer</value>
+  </data>
+  <data name="ChordReasonTriadPlain" xml:space="preserve">
+    <value>simpler</value>
+  </data>
+  <data name="ChordReasonSeventhPlain" xml:space="preserve">
+    <value>fuller</value>
+  </data>
+  <data name="ChordReasonInTheBassPlain" xml:space="preserve">
+    <value>{0} in the bass</value>
+  </data>
+  <data name="ChordReasonBrighterPlain" xml:space="preserve">
+    <value>brighter</value>
+  </data>
+  <data name="ChordReasonDarkerPlain" xml:space="preserve">
+    <value>darker</value>
+  </data>
+  <data name="ChordReasonOtherColorPlain" xml:space="preserve">
+    <value>a new color</value>
+  </data>
+  <data name="ChordWhyOpening" xml:space="preserve">
+    <value>It's a usual chord to start with.</value>
+    <comment>One sentence on why a suggested chord fits. Theory terms; the ones ending in Plain are plain words.</comment>
+  </data>
+  <data name="ChordWhyCommonTones" xml:space="preserve">
+    <value>It has {0} common tones with {1}, so the change sounds smooth.</value>
+    <comment>{0} is how many notes the two chords share, {1} the chord before.</comment>
+  </data>
+  <data name="ChordWhyTwoFive" xml:space="preserve">
+    <value>It finishes the ii–V that {0} starts, and wants to resolve next.</value>
+  </data>
+  <data name="ChordWhyTwoFiveInto" xml:space="preserve">
+    <value>It makes a ii–V into the {0} after it, a strong way to reach a dominant.</value>
+  </data>
+  <data name="ChordWhyProlongation" xml:space="preserve">
+    <value>It's the same chord as the {0} after it, so it prolongs that chord.</value>
+  </data>
+  <data name="ChordWhyBackToTonic" xml:space="preserve">
+    <value>It goes back to the tonic, where the key sounds settled.</value>
+  </data>
+  <data name="ChordWhyResolves" xml:space="preserve">
+    <value>It resolves the tension in {0}.</value>
+  </data>
+  <data name="ChordWhyLeadingTone" xml:space="preserve">
+    <value>It's a leading-tone chord: its root is a half step below the chord it leads to.</value>
+  </data>
+  <data name="ChordWhySameFunction" xml:space="preserve">
+    <value>It has the same function as {0}, so the music stays where it is.</value>
+  </data>
+  <data name="ChordWhyRetrogression" xml:space="preserve">
+    <value>It's a retrogression: it steps back from {0} to an earlier function.</value>
+  </data>
+  <data name="ChordWhyMovesOn" xml:space="preserve">
+    <value>It moves on from {0} to the next function.</value>
+  </data>
+  <data name="ChordWhyCadence" xml:space="preserve">
+    <value>It makes a cadence at the end of the phrase.</value>
+  </data>
+  <data name="ChordWhyModalMixture" xml:space="preserve">
+    <value>It's modal mixture: a chord borrowed from the parallel key, for a new color.</value>
+  </data>
+  <data name="ChordWhySecondaryDominant" xml:space="preserve">
+    <value>It's a secondary dominant: the V7 of {0}, so it leads strongly into it.</value>
+  </data>
+  <data name="ChordWhySecondaryDominantAlone" xml:space="preserve">
+    <value>It's a secondary dominant: the V7 of a chord other than the tonic.</value>
+  </data>
+  <data name="ChordWhyTritoneSubstitute" xml:space="preserve">
+    <value>It's a tritone substitute: it slides down a half step into {0}.</value>
+  </data>
+  <data name="ChordWhyTritoneSubstituteAlone" xml:space="preserve">
+    <value>It's a tritone substitute: it stands in for a dominant a tritone away.</value>
+  </data>
+  <data name="ChordWhyChromaticMediant" xml:space="preserve">
+    <value>It's a chromatic mediant: a third away and outside the key, for a bold change of color.</value>
+  </data>
+  <data name="ChordWhySuspendedSecond" xml:space="preserve">
+    <value>The 2nd takes the place of the 3rd, so it's neither major nor minor.</value>
+  </data>
+  <data name="ChordWhySuspendedFourth" xml:space="preserve">
+    <value>The 4th takes the place of the 3rd, and wants to fall back to it.</value>
+  </data>
+  <data name="ChordWhyExtension" xml:space="preserve">
+    <value>Notes above the 7th give the same chord a richer sound.</value>
+  </data>
+  <data name="ChordWhyTriad" xml:space="preserve">
+    <value>Just the triad: the same chord with fewer notes.</value>
+  </data>
+  <data name="ChordWhySeventh" xml:space="preserve">
+    <value>Adding the 7th gives the same chord a fuller sound.</value>
+  </data>
+  <data name="ChordWhyInversion" xml:space="preserve">
+    <value>The same chord with {0} in the bass, which can make the bass line smoother.</value>
+  </data>
+  <data name="ChordWhyRootPosition" xml:space="preserve">
+    <value>The same chord in root position, with {0} in the bass.</value>
+  </data>
+  <data name="ChordWhyBrighter" xml:space="preserve">
+    <value>The same root with a different quality, which sounds brighter.</value>
+  </data>
+  <data name="ChordWhyDarker" xml:space="preserve">
+    <value>The same root with a different quality, which sounds darker.</value>
+  </data>
+  <data name="ChordWhyOtherColor" xml:space="preserve">
+    <value>The same root with a different quality.</value>
+  </data>
+  <data name="ChordWhyOpeningPlain" xml:space="preserve">
+    <value>It's a good chord to start with.</value>
+  </data>
+  <data name="ChordWhyCommonTonesPlain" xml:space="preserve">
+    <value>It shares {0} notes with {1}, so the change sounds smooth.</value>
+    <comment>{0} is how many notes the two chords share, {1} the chord before.</comment>
+  </data>
+  <data name="ChordWhyTwoFivePlain" xml:space="preserve">
+    <value>It follows {0} the way songs often do, and builds tension that wants to settle.</value>
+  </data>
+  <data name="ChordWhyTwoFiveIntoPlain" xml:space="preserve">
+    <value>It sets up the {0} after it, so that chord lands strongly.</value>
+  </data>
+  <data name="ChordWhyProlongationPlain" xml:space="preserve">
+    <value>It's the same chord as the {0} after it, so that sound lasts longer.</value>
+  </data>
+  <data name="ChordWhyBackToTonicPlain" xml:space="preserve">
+    <value>It goes back home, where the song sounds settled.</value>
+  </data>
+  <data name="ChordWhyResolvesPlain" xml:space="preserve">
+    <value>It settles the tension in {0}.</value>
+  </data>
+  <data name="ChordWhyResolvesHomePlain" xml:space="preserve">
+    <value>It settles the tension in {0} by going home.</value>
+  </data>
+  <data name="ChordWhyLeadingTonePlain" xml:space="preserve">
+    <value>It builds tension that pulls up a half step, into the next chord.</value>
+  </data>
+  <data name="ChordWhySameFunctionPlain" xml:space="preserve">
+    <value>It has the same feeling as {0}, so the music stays where it is.</value>
+  </data>
+  <data name="ChordWhyRetrogressionPlain" xml:space="preserve">
+    <value>It steps back from {0} instead of moving forward, which can sound fresh.</value>
+  </data>
+  <data name="ChordWhyMovesOnPlain" xml:space="preserve">
+    <value>It moves the music on from {0}.</value>
+  </data>
+  <data name="ChordWhyCadencePlain" xml:space="preserve">
+    <value>It ends the phrase.</value>
+  </data>
+  <data name="ChordWhyModalMixturePlain" xml:space="preserve">
+    <value>It's borrowed from a key with the same home note, so it adds a new color.</value>
+  </data>
+  <data name="ChordWhySecondaryDominantPlain" xml:space="preserve">
+    <value>It builds tension that leads strongly into {0}.</value>
+  </data>
+  <data name="ChordWhySecondaryDominantAlonePlain" xml:space="preserve">
+    <value>It builds tension that leads strongly into another chord.</value>
+  </data>
+  <data name="ChordWhyTritoneSubstitutePlain" xml:space="preserve">
+    <value>It slides down a half step into {0}, a jazzy way in.</value>
+  </data>
+  <data name="ChordWhyTritoneSubstituteAlonePlain" xml:space="preserve">
+    <value>It slides down a half step into the next chord, a jazzy way in.</value>
+  </data>
+  <data name="ChordWhyChromaticMediantPlain" xml:space="preserve">
+    <value>It's a surprise: a jump to a chord outside the key that still works.</value>
+  </data>
+  <data name="ChordWhySuspendedSecondPlain" xml:space="preserve">
+    <value>It leaves out the note that makes it major or minor, so it sounds open.</value>
+  </data>
+  <data name="ChordWhySuspendedFourthPlain" xml:space="preserve">
+    <value>It holds back the note that makes it major or minor, so it wants to move.</value>
+  </data>
+  <data name="ChordWhyExtensionPlain" xml:space="preserve">
+    <value>Extra notes give the same chord a richer sound.</value>
+  </data>
+  <data name="ChordWhyTriadPlain" xml:space="preserve">
+    <value>Fewer notes give the same chord a simpler sound.</value>
+  </data>
+  <data name="ChordWhySeventhPlain" xml:space="preserve">
+    <value>One more note gives the same chord a fuller sound.</value>
+  </data>
+  <data name="ChordWhyInversionPlain" xml:space="preserve">
+    <value>The same chord with {0} as the lowest note, which can make the bass line smoother.</value>
+  </data>
+  <data name="ChordWhyRootPositionPlain" xml:space="preserve">
+    <value>The same chord with {0} back as the lowest note.</value>
+  </data>
+  <data name="ChordWhyBrighterPlain" xml:space="preserve">
+    <value>The same chord with a brighter sound.</value>
+  </data>
+  <data name="ChordWhyDarkerPlain" xml:space="preserve">
+    <value>The same chord with a darker sound.</value>
+  </data>
+  <data name="ChordWhyOtherColorPlain" xml:space="preserve">
+    <value>The same chord with a different sound.</value>
+  </data>
+  <data name="ChordsMapWheelName" xml:space="preserve">
+    <value>Chords on the circle of fifths</value>
+  </data>
+  <data name="ChordsMapCenterDetail" xml:space="preserve">
+    <value>key</value>
+    <comment>Under the key's name in the middle of the wheel, such as "C major".</comment>
+  </data>
+  <data name="ChordsMapNoKey" xml:space="preserve">
+    <value>Add a key change to see which chords fit here, and why.</value>
+  </data>
+  <data name="ChordsMapHint" xml:space="preserve">
+    <value>Point at a chord to hear it and read why it fits. Click it to use it.</value>
+  </data>
+  <data name="ChordsMapExpected" xml:space="preserve">
+    <value>Expected</value>
+  </data>
+  <data name="ChordsMapExpectedAfterFormat" xml:space="preserve">
+    <value>what usually follows {0}</value>
+  </data>
+  <data name="ChordsMapExpectedStart" xml:space="preserve">
+    <value>good places to start</value>
+  </data>
+  <data name="ChordsMapColorful" xml:space="preserve">
+    <value>Colorful</value>
+  </data>
+  <data name="ChordsMapColorfulDetail" xml:space="preserve">
+    <value>a note or two from outside the key</value>
+  </data>
+  <data name="ChordsMapBold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
+  <data name="ChordsMapBoldIntoFormat" xml:space="preserve">
+    <value>a bigger change, into the {0} after it</value>
+  </data>
+  <data name="ChordsMapBoldDetail" xml:space="preserve">
+    <value>a bigger change that still works</value>
+  </data>
+  <data name="ChordsMapVariations" xml:space="preserve">
+    <value>Variations</value>
+  </data>
+  <data name="ChordsMapVariationsDetail" xml:space="preserve">
+    <value>this spot, a different color</value>
+  </data>
+  <data name="ChordsMapExplainFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}. {3}</value>
+    <comment>The line under the wheel: the chord's name, its numeral, its job, then why it fits, such as "Fmaj7, IVmaj7, predominant. It has 3 common tones with Am, so the change sounds smooth."</comment>
+  </data>
+  <data name="ChordsMapInKeyFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}. It's a diatonic chord in {3}: all its notes are in the key.</value>
+    <comment>With Theory terms on. "Diatonic" is the music theory word for a chord made only of notes in the key.</comment>
+  </data>
+  <data name="ChordsMapInKeyFormatPlain" xml:space="preserve">
+    <value>{0}, {1}, {2}. It's one of the chords in {3}.</value>
+  </data>
+  <data name="ChordsMapOutsideKeyFormat" xml:space="preserve">
+    <value>{0}, {1}. It's a chromatic chord in {2}: it has notes from outside the key, so it adds color.</value>
+    <comment>With Theory terms on. "Chromatic" is the music theory word for a chord with notes from outside the key.</comment>
+  </data>
+  <data name="ChordsMapOutsideKeyFormatPlain" xml:space="preserve">
+    <value>{0}, {1}. It's outside {2}, so it adds color.</value>
+  </data>
+  <data name="ChordsMapCardNameFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}, {3}</value>
+    <comment>What a screen reader says for a suggested chord: its name, numeral, job and the reason, such as "Dm7, ii7, Predominant, ii–V into G7".</comment>
+  </data>
   <data name="ChordsOutsideKey" xml:space="preserve">
+    <value>Chromatic</value>
+    <comment>With Theory terms on: the music theory word for a chord with notes from outside the key. Not "accidental", which is the sign on a single note.</comment>
+  </data>
+  <data name="ChordsOutsideKeyPlain" xml:space="preserve">
     <value>Outside the key</value>
   </data>
   <data name="ChordsSeveralTitle" xml:space="preserve">

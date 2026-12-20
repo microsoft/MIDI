@@ -28,6 +28,7 @@ namespace winrt::midisequencer::implementation
     // The views under the top of the window. The value is saved (ChordsView), so only add.
     enum class ChordsView : uint32_t
     {
+        Map = 0,
         Builder = 1,
     };
 
@@ -51,6 +52,10 @@ namespace winrt::midisequencer::implementation
 
     // The wheel never gets smaller than this, however small the window is.
     inline constexpr double ChordsWheelSmallest = 250.0;
+
+    // The wheel only grows when there's at least this much more room, so a size that rounding
+    // moves by a pixel can't make it flip back and forth (FitChordsWheel).
+    inline constexpr double ChordsWheelGrowStep = 2.0;
 
     struct ChordsPad
     {
@@ -135,6 +140,9 @@ namespace winrt::midisequencer::implementation
         double WheelRoom{ 0 };
         controls::StackPanel FoundKeys{ nullptr };
 
+        // The Map's line under the wheel, which says why the chord pointed at fits.
+        controls::TextBlock MapExplain{ nullptr };
+
         // What Find key found, and for which key change, so it's still there after a pick.
         std::optional<std::vector<seq::KeyChange>> Found{};
         int64_t FoundFor{ -1 };
@@ -154,7 +162,7 @@ namespace winrt::midisequencer::implementation
         std::wstring Announced{};
 
         // Choices, kept while the app runs; the saved ones are read when the window is first made.
-        ChordsView View{ ChordsView::Builder };
+        ChordsView View{ ChordsView::Map };
         bool UseSevenths{ false };
         bool PlayInContext{ false };
         ChordsPicture Picture{ ChordsPicture::Keys };

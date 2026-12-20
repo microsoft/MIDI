@@ -411,6 +411,43 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    ChordEvent NewChordAt(HarmonyTrack const& harmony, int64_t tick, int64_t barTicks, int64_t length) noexcept
+    {
+        auto const bar = std::max<int64_t>(1, barTicks);
+        auto const at = std::max<int64_t>(0, tick);
+        auto const barStart = (at / bar) * bar;
+
+        ChordEvent chord{};
+        chord.Tick = barStart;
+        chord.Length = std::max<int64_t>(1, length);
+
+        for (auto const& other : harmony.Chords)
+        {
+            auto const otherEnd = other.Tick + other.Length;
+
+            if (otherEnd <= at && otherEnd > chord.Tick)
+            {
+                chord.Tick = otherEnd;
+            }
+        }
+
+        if (chord.Tick > barStart && barStart + bar - chord.Tick >= TicksPerQuarterNote)
+        {
+            chord.Length = barStart + bar - chord.Tick;
+        }
+
+        for (auto const& other : harmony.Chords)
+        {
+            if (other.Tick > chord.Tick && other.Tick < chord.Tick + chord.Length)
+            {
+                chord.Length = other.Tick - chord.Tick;
+            }
+        }
+
+        return chord;
+    }
+
+    _Use_decl_annotations_
     void TransposeChords(HarmonyTrack& harmony, int64_t fromTick, int64_t toTick, int semitones)
     {
         auto const shift = ((semitones % 12) + 12) % 12;

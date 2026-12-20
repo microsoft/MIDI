@@ -20,6 +20,7 @@
 #include "MainWindowChordsParts.h"
 
 #include "Harmony.h"
+#include "ChordWords.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -167,10 +168,12 @@ namespace winrt::midisequencer::implementation
             pane->FollowPlayback = previous->FollowPlayback;
             pane->Family = previous->Family;
             pane->FamilyTick = previous->FamilyTick;
+            pane->WheelRoom = previous->WheelRoom;
         }
         else
         {
-            pane->View = ChordsView::Builder;
+            auto const view = settings.ReadNamedValue(ChordsViewSetting, static_cast<uint32_t>(ChordsView::Map));
+            pane->View = view <= static_cast<uint32_t>(ChordsView::Builder) ? static_cast<ChordsView>(view) : ChordsView::Map;
             pane->UseSevenths = settings.ReadNamedValue(ChordsSeventhsSetting, 0) != 0;
             pane->PlayInContext = settings.ReadNamedValue(ChordsInContextSetting, 0) != 0;
             pane->FollowPlayback = settings.ReadNamedValue(ChordsFollowSetting, 0) != 0;
@@ -331,6 +334,7 @@ namespace winrt::midisequencer::implementation
         pane->KeyWheel.reset();
         pane->WheelHost = nullptr;
         pane->WheelSide = nullptr;
+        pane->MapExplain = nullptr;
 
         controls::StackPanel content{};
         content.Padding(xaml::Thickness{ 12, 10, 12, 12 });
@@ -356,8 +360,9 @@ namespace winrt::midisequencer::implementation
         views.TabFocusNavigation(input::KeyboardNavigationMode::Once);
         views.XYFocusKeyboardNavigation(xaml::Input::XYFocusKeyboardNavigationMode::Enabled);
 
-        // The views there are so far. Map and Progressions join Builder here.
+        // The views there are so far. Progressions joins them here.
         std::pair<ChordsView, wchar_t const*> const viewNames[]{
+            { ChordsView::Map, L"ChordsViewMap" },
             { ChordsView::Builder, L"ChordsViewBuilder" },
         };
 
@@ -488,6 +493,7 @@ namespace winrt::midisequencer::implementation
         pane->KeyWheel.reset();
         pane->WheelHost = nullptr;
         pane->WheelSide = nullptr;
+        pane->MapExplain = nullptr;
 
         controls::StackPanel content{};
         content.Padding(xaml::Thickness{ 12, 10, 12, 12 });
@@ -1180,6 +1186,12 @@ namespace winrt::midisequencer::implementation
                     window.m_chords->UseSevenths = sevenths;
                     seq::AppSettings::Current().WriteNamedValue(ChordsSeventhsSetting, sevenths ? 1 : 0);
                     window.UpdateChordsPads();
+
+                    // The Map suggests the key's seventh chords too.
+                    if (window.m_chords->View == ChordsView::Map)
+                    {
+                        window.ShowChordsView(ChordsPaneKind::Chords);
+                    }
                 }
             })](auto&&, auto&&) { handler(); });
             (sevenths ? pane->Sevenths : pane->Triads) = choice;
@@ -1424,18 +1436,45 @@ namespace winrt::midisequencer::implementation
     {
         auto const harmony = m_doc.Harmony ? &*m_doc.Harmony : nullptr;
         auto const chords = ChordsPaneTarget();
-        auto const tick = harmony != nullptr && chords.Shows == seq::ChordsShows::Chord ? harmony->Chords[chords.Index].Tick : ChordsPanePlace();
+
+        // The Key window looks at the Chords window's chord, the selected key change, or the playhead.
+        int64_t tick{ m_position };
+
+        if (harmony != nullptr && chords.Shows == seq::ChordsShows::Chord)
+        {
+            tick = harmony->Chords[chords.Index].Tick;
+        }
+        else if (harmony != nullptr && m_selectedKey < harmony->Keys.size() && SelectedChordIndices().empty())
+        {
+            tick = harmony->Keys[m_selectedKey].Tick;
+        }
+
         return seq::KeyTargetFor(harmony, SelectedChordIndices(), m_selectedKey, tick);
     }
 
     int64_t MainWindow::ChordsPanePlace() const
     {
-        if (m_doc.Harmony && m_selectedKey < m_doc.Harmony->Keys.size() && SelectedChordIndices().empty())
+        if (!m_doc.Harmony)
         {
-            return m_doc.Harmony->Keys[m_selectedKey].Tick;
+            return 0;
         }
 
-        return m_position;
+        auto const& harmony = *m_doc.Harmony;
+
+        if (m_selectedKey < harmony.Keys.size() && SelectedChordIndices().empty())
+        {
+            return harmony.Keys[m_selectedKey].Tick;
+        }
+
+        // Right after the last chord, so a pick adds to the song instead of replacing a chord.
+        int64_t end{ 0 };
+
+        for (auto const& chord : harmony.Chords)
+        {
+            end = std::max(end, chord.Tick + chord.Length);
+        }
+
+        return end;
     }
 
     std::optional<seq::KeyChange> MainWindow::ChordsPaneKey() const
@@ -1535,6 +1574,17 @@ namespace winrt::midisequencer::implementation
             if (key)
             {
                 signature += std::format(L"|k{}:{}:{}", key->Tick, key->Root, static_cast<int>(key->Scale));
+            }
+
+            // The chords either side, which the Map's suggestions follow from.
+            {
+                auto const place = ChordsMapPlace();
+                auto const chordText = [](std::optional<midiapp::ChordSymbol> const& around)
+                {
+                    return around ? std::format(L"{}:{}:{}", around->Root, static_cast<int>(around->Type), around->Bass.value_or(0xFF)) : std::wstring{ L"-" };
+                };
+
+                signature += std::format(L"|n{}/{}", chordText(place.Previous), chordText(place.Next));
             }
 
             for (auto const& meter : m_doc.Meter)
@@ -1961,8 +2011,11 @@ namespace winrt::midisequencer::implementation
 
     // The wheel takes the width the window leaves beside it, and the height the window leaves
     // after everything else in the view, so the window doesn't scroll until the wheel is as small
-    // as it gets. Neither the rest of the view nor the wheel's neighbor depends on the wheel's
-    // size, so this settles on the first pass.
+    // as it gets. XAML rounds a size that falls between two device pixels when it lays it out,
+    // and the rounded size changes the room measured next. A wheel that followed that exactly
+    // flipped between two sizes until XAML gave up ("layout cycle detected"), which stops layout
+    // in every window of the app. So the size is in whole device pixels, it shrinks at once, and
+    // it only grows when there's ChordsWheelGrowStep more room.
     _Use_decl_annotations_
     void MainWindow::FitChordsWheel(ChordsPaneKind kind) noexcept
     {
@@ -1993,9 +2046,16 @@ namespace winrt::midisequencer::implementation
             // window; its actual height would be stretched to fill the window.
             auto const rest = content.DesiredSize().Height - (row ? row.ActualHeight() : pane->WheelHost.ActualHeight());
             auto const tall = pane->Body.ActualHeight() - rest - 1;
-            auto const room = std::max(ChordsWheelSmallest, std::floor(std::min(wide, tall)));
+            auto const root = pane->Body.XamlRoot();
+            auto const rasterization = root ? root.RasterizationScale() : 1.0;
+            auto const scale = rasterization > 0 ? rasterization : 1.0;
+            auto const room = std::max(ChordsWheelSmallest, std::floor(std::min(wide, tall) * scale) / scale);
 
-            if (std::abs(room - pane->WheelRoom) >= 1 || std::abs(pane->WheelHost.Width() - room) >= 1)
+            auto const now = pane->WheelHost.Width();
+            auto const shrinks = std::isnan(now) || room < now - 0.01;
+            auto const grows = !std::isnan(now) && room >= now + ChordsWheelGrowStep;
+
+            if (shrinks || grows)
             {
                 pane->WheelRoom = room;
                 pane->WheelHost.Width(room);
@@ -2035,6 +2095,7 @@ namespace winrt::midisequencer::implementation
         pane->KeyWheel.reset();
         pane->WheelHost = nullptr;
         pane->WheelSide = nullptr;
+        pane->MapExplain = nullptr;
 
         xaml::FrameworkElement view{ nullptr };
 
@@ -2044,14 +2105,30 @@ namespace winrt::midisequencer::implementation
         }
         else
         {
-            // The star is the only mark Builder uses.
+            // The Map marks each chord's job with a shape and a color; both views star the chords
+            // from outside the key.
             pane->Legend.Children().Clear();
+
+            if (pane->View == ChordsView::Map)
+            {
+                auto const highContrast = winrt::Windows::UI::ViewManagement::AccessibilitySettings{}.HighContrast();
+
+                for (auto const function : { midiapp::ChordFunction::Tonic, midiapp::ChordFunction::Predominant, midiapp::ChordFunction::Dominant })
+                {
+                    controls::TextBlock item{};
+                    item.Text(winrt::hstring{ std::wstring{ FunctionShapes[static_cast<size_t>(function)] } + L" " + std::wstring{ ChordFunctionText(function) } });
+                    item.FontSize(11);
+                    item.Foreground(media::SolidColorBrush{ highContrast ? m_palette.Text2 : FunctionColor(function, m_palette.Light) });
+                    pane->Legend.Children().Append(item);
+                }
+            }
+
             controls::TextBlock star{};
-            star.Text(winrt::hstring{ std::wstring{ OutsideStar } + L" " + std::wstring{ res::GetString(L"ChordsOutsideKey") } });
+            star.Text(winrt::hstring{ std::wstring{ OutsideStar } + L" " + std::wstring{ ChordOutsideKeyText() } });
             star.FontSize(11);
             star.Foreground(media::SolidColorBrush{ m_palette.Caution });
             pane->Legend.Children().Append(star);
-            view = BuildChordsBuilder();
+            view = pane->View == ChordsView::Map ? BuildChordsMap() : BuildChordsBuilder();
         }
 
         pane->ViewHost.Child(view);
@@ -2391,14 +2468,14 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     winrt::hstring MainWindow::ChordFunctionText(midiapp::ChordFunction function) const
     {
-        auto const theory = seq::AppSettings::Current().ChordTheoryTerms();
+        return res::GetString(midiapp::ChordFunctionKey(function, seq::AppSettings::Current().ChordTheoryTerms()));
+    }
 
-        switch (function)
-        {
-        case midiapp::ChordFunction::Tonic: return res::GetString(theory ? L"ChordFunctionTonic" : L"ChordFunctionTonicPlain");
-        case midiapp::ChordFunction::Predominant: return res::GetString(theory ? L"ChordFunctionPredominant" : L"ChordFunctionPredominantPlain");
-        default: return res::GetString(theory ? L"ChordFunctionDominant" : L"ChordFunctionDominantPlain");
-        }
+    // "Chromatic" with Theory terms on, "Outside the key" with it off. Not "accidental": that's the
+    // sign on one note, not a word for a chord.
+    winrt::hstring MainWindow::ChordOutsideKeyText() const
+    {
+        return res::GetString(seq::AppSettings::Current().ChordTheoryTerms() ? L"ChordsOutsideKey" : L"ChordsOutsideKeyPlain");
     }
 
     // The theme brushes the shared wheel and chord pictures ask for, from the window's own theme,

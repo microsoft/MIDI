@@ -320,6 +320,8 @@
     <ClInclude Include="..\app-components\midi-app-shared\FrameTicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordSuggest.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWords.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWordsText.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordWheel.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordPictures.h" />
     <ClInclude Include="..\app-components\midi-app-shared\StringInstruments.h" />
@@ -452,6 +454,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\ChordSuggest.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordWords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\ChordWheel.cpp" />
@@ -594,6 +599,7 @@
     <ClCompile Include="MainWindowChordsBuilder.cpp" />
     <ClCompile Include="MainWindowChordsKey.cpp" />
     <ClCompile Include="MainWindowChordsHearing.cpp" />
+    <ClCompile Include="MainWindowChordsMap.cpp" />
     <ClCompile Include="HooktheoryPaste.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

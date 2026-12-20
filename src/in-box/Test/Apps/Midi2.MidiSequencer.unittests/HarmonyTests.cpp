@@ -373,6 +373,53 @@ void HarmonyTests::PlacingAChordCutsWhatItCovers()
     }
 }
 
+void HarmonyTests::NewChordNeverCoversAnEarlierOne()
+{
+    auto const beat = TicksPerQuarterNote;
+    auto const spanIs = [](ChordEvent const& chord, int64_t tick, int64_t length) { return chord.Tick == tick && chord.Length == length; };
+
+    // In an empty bar: the bar, a bar long.
+    {
+        HarmonyTrack harmony{};
+        harmony.Chords = { Chord(C, ChordType::Major, std::nullopt, 0, Bar) };
+        VERIFY_IS_TRUE(spanIs(NewChordAt(harmony, Bar + beat, Bar, Bar), Bar, Bar));
+    }
+
+    // After a chord that ends partway through the bar: from where it ends to the bar line, so
+    // placing it leaves that chord alone.
+    {
+        HarmonyTrack harmony{};
+        harmony.Chords = { Chord(C, ChordType::Major, std::nullopt, 0, beat * 2) };
+        auto const added = NewChordAt(harmony, beat * 2, Bar, Bar);
+        VERIFY_IS_TRUE(spanIs(added, beat * 2, beat * 2));
+
+        PlaceChord(harmony, added);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, harmony.Chords.size());
+        VERIFY_IS_TRUE(Chord(C, ChordType::Major, std::nullopt, 0, beat * 2) == harmony.Chords[0]);
+    }
+
+    // Less than a beat left in the bar: a full length, over the bar line.
+    {
+        HarmonyTrack harmony{};
+        harmony.Chords = { Chord(C, ChordType::Major, std::nullopt, 0, Bar - beat / 2) };
+        VERIFY_IS_TRUE(spanIs(NewChordAt(harmony, Bar - beat / 2, Bar, Bar), Bar - beat / 2, Bar));
+    }
+
+    // Stops at the next chord.
+    {
+        HarmonyTrack harmony{};
+        harmony.Chords = { Chord(G, ChordType::Major, std::nullopt, Bar + beat * 2, Bar) };
+        VERIFY_IS_TRUE(spanIs(NewChordAt(harmony, Bar, Bar, Bar), Bar, beat * 2));
+    }
+
+    // A tick inside a chord still starts at the bar: that chord is the one replaced.
+    {
+        HarmonyTrack harmony{};
+        harmony.Chords = { Chord(C, ChordType::Major, std::nullopt, 0, Bar * 2) };
+        VERIFY_IS_TRUE(spanIs(NewChordAt(harmony, Bar + beat, Bar, Bar), Bar, Bar));
+    }
+}
+
 void HarmonyTests::NormalizeSortsAndCleans()
 {
     HarmonyTrack harmony{};

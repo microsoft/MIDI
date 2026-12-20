@@ -128,6 +128,12 @@ namespace midisequencer
     // so the row stays without overlaps. Returns its index after.
     size_t PlaceChord(_Inout_ HarmonyTrack& harmony, _In_ ChordEvent chord);
 
+    // Where a chord added at a tick goes: from the start of the bar the tick is in, length long.
+    // It never covers a chord that ends at or before the tick: after one that ends partway
+    // through the bar, it starts there and runs to the bar line (or is length long, if that
+    // leaves less than a beat). It stops at the next chord. Only Tick and Length are set.
+    ChordEvent NewChordAt(_In_ HarmonyTrack const& harmony, _In_ int64_t tick, _In_ int64_t barTicks, _In_ int64_t length) noexcept;
+
     // Moves the roots and basses of the chords that start in [fromTick, toTick) by semitones.
     void TransposeChords(_Inout_ HarmonyTrack& harmony, _In_ int64_t fromTick, _In_ int64_t toTick, _In_ int semitones);
 

@@ -359,6 +359,7 @@ namespace winrt::midisequencer::implementation
             {
                 pane->PlayingIndex = playing;
                 UpdateChordsPads();
+                ShowChordsMapPlaying();
 
                 if (pane->FollowPlayback)
                 {

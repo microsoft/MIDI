@@ -111,6 +111,11 @@ namespace settingskit::ui
     class CustomTab;
 }
 
+namespace midiapp
+{
+    struct ChordWheelColors;
+}
+
 namespace midisequencer
 {
     class SequencerShortcutStore;
@@ -1208,7 +1213,9 @@ namespace winrt::midisequencer::implementation
         void OnHarmonyDoubleTapped(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ foundation::Point point, _In_ int64_t tick);
         void AddHarmonyMenuItems(_In_ controls::MenuFlyout const& menu, _In_ seq::ArrangeRow const& row, _In_ bool pinned, _In_ foundation::Point point, _In_ int64_t tick);
         // Adds a chord in the bar a tick is in, a bar long, and selects it: the key's tonic chord, or
-        // the root, type and bass of use. One undo step either way.
+        // the root, type and bass of use. It never covers a chord that ends at or before the tick:
+        // after one that ends partway through the bar, it starts there and runs to the bar line.
+        // One undo step either way.
         void AddChordAt(_In_ int64_t tick, _In_ std::optional<seq::ChordEvent> const& use = std::nullopt) noexcept;
         void AddKeyAt(_In_ int64_t tick) noexcept;
         seq::CommandResult DeleteSelectedHarmony(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
@@ -1217,8 +1224,9 @@ namespace winrt::midisequencer::implementation
         // ---- the Chords and Key windows (MainWindowChords*.cpp, chord-editor-proposal.md) ----
         // Two floating panes that open together as tabs: Chords edits the chord selected on the Key
         // and chords row, and Key the key change. MainWindowChords.cpp: both windows' frames, and
-        // Chords' top and the chords in the key. Builder is in MainWindowChordsBuilder.cpp, the Key
-        // window in MainWindowChordsKey.cpp, and hearing chords in MainWindowChordsHearing.cpp.
+        // Chords' top and the chords in the key. Builder is in MainWindowChordsBuilder.cpp, the Map in
+        // MainWindowChordsMap.cpp, the Key window in MainWindowChordsKey.cpp, and hearing chords in
+        // MainWindowChordsHearing.cpp.
         xaml::UIElement CreateChordsPane();
         xaml::UIElement CreateKeyPane();
         seq::CommandResult OpenChordsPane() noexcept;
@@ -1254,7 +1262,7 @@ namespace winrt::midisequencer::implementation
         seq::ChordsTarget KeyPaneTarget() const;
 
         // Where the Chords window adds a chord when none is selected: at the key change when only
-        // that's selected, or at the playhead.
+        // that's selected, or right after the last chord.
         int64_t ChordsPanePlace() const;
 
         // The key at the window's chord or place, if any.
@@ -1288,9 +1296,25 @@ namespace winrt::midisequencer::implementation
         xaml::FrameworkElement BuildChordsBuilder();
         xaml::FrameworkElement BuildChordsKeyView();
         xaml::FrameworkElement BuildNoKeyView();
+
+        // The Map view (MainWindowChordsMap.cpp): the wheel in Chords mode, and the chords that
+        // could go at the window's place, from safe to adventurous, each with why it fits.
+        xaml::FrameworkElement BuildChordsMap();
+
+        // Where the Chords window's chord goes, for the suggestions: the key, the chords either
+        // side, the chord there now, and its bar.
+        midiapp::ChordPlace ChordsMapPlace() const;
+
+        // The ring on the Map's wheel around the chord the song is playing.
+        void ShowChordsMapPlaying() noexcept;
+
+        // The colors both windows' wheels use, from the window's own theme.
+        midiapp::ChordWheelColors ChordsWheelColors();
+
         void FindKeysForChordsPane() noexcept;
         media::Brush ChordsBrush(_In_ wchar_t const* key) const;
         winrt::hstring ChordFunctionText(_In_ midiapp::ChordFunction function) const;
+        winrt::hstring ChordOutsideKeyText() const;
 
         // Hearing chords in the window (section 7 of the proposal), on Default output, softer than
         // the tracks. Nothing plays while the song plays or records.
