@@ -152,6 +152,7 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="AppSettings.h" />
     <ClInclude Include="SequencerAutomation.h" />
+    <ClInclude Include="ControllerNames.h" />
     <ClInclude Include="ArrangeLayout.h" />
     <ClInclude Include="ArrangeRenderer.h" />
     <ClInclude Include="GeneratorView.h" />
@@ -516,6 +517,10 @@
     </ClCompile>
     <ClCompile Include="MainWindowArrange.cpp" />
     <ClCompile Include="MainWindowAutomation.cpp" />
+    <ClCompile Include="MainWindowControllerNames.cpp" />
+    <ClCompile Include="ControllerNames.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MainWindowLaneShapes.cpp" />
     <ClCompile Include="MainWindowClock.cpp" />
     <ClCompile Include="MainWindowSettingsStatePages.cpp" />

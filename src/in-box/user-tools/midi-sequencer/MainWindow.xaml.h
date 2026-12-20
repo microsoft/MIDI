@@ -32,6 +32,7 @@
 #include "DeviceProperties.h"
 #include "MidiCiAppPresence.h"
 #include "MidiCiProgramListQuery.h"
+#include "ControllerNames.h"
 #include "RecentSequences.h"
 #include "Setlist.h"
 #include "SongSwitch.h"
@@ -1090,7 +1091,8 @@ namespace winrt::midisequencer::implementation
         // ---- automation and the tempo map (MainWindowAutomation.cpp) ----
         // The lane functions take the id of the track or the clip the lanes belong to.
         std::vector<seq::AutomationLane>* LanesOwnedBy(_In_ std::wstring const& ownerId) noexcept;
-        std::wstring LaneName(_In_ seq::AutomationLane const& lane) const;
+        seq::Track const* LanePlayer(_In_ std::wstring const& ownerId) const;
+        std::wstring LaneName(_In_ seq::AutomationLane const& lane, _In_opt_ seq::Track const* player) const;
         std::wstring LaneDescription(_In_ seq::Track const& track, _In_ seq::AutomationLane const& lane) const;
         std::wstring LaneValueText(_In_ seq::AutomationLane const& lane, _In_ uint32_t value) const;
         std::optional<uint32_t> PlayingLaneValue(_In_ seq::Track const& track, _In_ seq::AutomationLane const& lane, _In_ int64_t tick) const;
@@ -1926,6 +1928,8 @@ namespace winrt::midisequencer::implementation
         void ShowSoundNumbers(_Inout_ SoundDialogState& state);
         void TrySound(_Inout_ SoundDialogState& state);
         winrt::fire_and_forget AskDeviceForSounds(_In_ std::shared_ptr<SoundDialogState> state);
+        winrt::fire_and_forget AskDeviceForControllerNames(_In_ std::wstring trackId);
+        void RefreshControllerNames();
         void OnDeviceSounds(_In_ std::wstring const& key, _In_ midiapp::ProgramListResult result, _In_ std::vector<midiapp::ProgramListEntry> entries) noexcept;
 
         // This app's MIDI-CI presence on a device, made the first time it's asked anything. Blocks
@@ -2915,7 +2919,7 @@ namespace winrt::midisequencer::implementation
         xaml::DispatcherTimer m_remoteTimer{ nullptr };
         uint32_t m_remoteTicks{ 0 };
 
-        // MIDI-CI: a connection and presence for each device asked for its sounds, kept until
+        // MIDI-CI: a connection and presence for each device asked for names, kept until
         // the window closes so the device sees one identifier. The lists it shared are kept by
         // device, group and channel, on the UI thread.
         struct CiLink
@@ -2926,6 +2930,9 @@ namespace winrt::midisequencer::implementation
 
         std::mutex m_ciLock{};
         std::map<std::wstring, CiLink> m_ciLinks{};
+        std::atomic<bool> m_ciClosing{};
+        bool m_ciAsking{};
+        std::map<std::pair<std::wstring, uint8_t>, seq::ControllerNames> m_controllerNames{};
         std::shared_ptr<midiapp::MidiCiProgramListQuery> m_soundQuery{};
         std::map<std::wstring, std::vector<midiapp::ProgramListEntry>> m_deviceSounds{};
         std::weak_ptr<SoundDialogState> m_soundDialog{};

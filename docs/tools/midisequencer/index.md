@@ -575,6 +575,10 @@ To choose where the files go and what kind of file they are, use the **Performan
 
 Automation lanes change a controller, pitch bend, pressure or program over time. Right-click a track and select **Add automation…**, then draw on the new lane. Drag a point to move it, and double-click a point to delete it. Hold Shift while you drag a point to keep its value, so it moves only in time.
 
+Right-click a track and select **Ask device for controller names** to use the names its output device shares over MIDI-CI (`AllCtrlList`). This also works with a virtual device that MIDI Patchbay creates from a Profile Builder file. For example, the device might call CC 74 **Filter cutoff**. The name follows the output group and channel, including when a clip plays on different tracks.
+
+Names you type take priority. Sequencer doesn't save names from the device in your song or ask for them automatically. Ask again if you change sounds or reconnect the device.
+
 A notes clip can have lanes of its own, too, which go with it wherever it plays. See [Automation inside a clip](#automation-inside-a-clip).
 
 A ramp goes to a device in small steps, no more often than the automation interval set for that device in MIDI Settings, or every 10 ms when it has none. That keeps a slow device, or an old MIDI cable, from falling behind. When a device has its own interval, its lanes say so.

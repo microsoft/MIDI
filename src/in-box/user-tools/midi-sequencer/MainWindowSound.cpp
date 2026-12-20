@@ -950,46 +950,60 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     midi2ci::MidiCapabilityInquirySession MainWindow::CiSessionFor(midi2::MidiSession const& midiSession, std::wstring const& endpointId, uint8_t group)
     {
-        // Off the UI thread: opening a connection waits for the service.
-        std::scoped_lock guard{ m_ciLock };
-
+        // Only one query starts at a time. Take its link out while calling the service so
+        // shutdown never has to wait for the service under the map lock.
+        if (m_ciClosing || !midiSession) { return nullptr; }
         auto const key = Lowercase(endpointId);
-        auto found = m_ciLinks.find(key);
-
-        if (found == m_ciLinks.end())
+        CiLink link{};
         {
-            if (midiSession == nullptr)
-            {
-                return nullptr;
-            }
+            std::scoped_lock guard{ m_ciLock };
+            if (auto node = m_ciLinks.extract(key); !node.empty()) { link = std::move(node.mapped()); }
+        }
 
+        auto const disconnect = [&]() noexcept
+        {
+            try
+            {
+                if (link.Presence) { link.Presence->Close(); }
+                if (link.Connection)
+                {
+                    midiSession.DisconnectEndpointConnection(link.Connection.ConnectionId());
+                    link.Connection = nullptr;
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to release a MIDI-CI connection.")
+        };
+        auto cleanup = wil::scope_exit([&]() noexcept { disconnect(); });
+        if (m_ciClosing) { return nullptr; }
+
+        if (!link.Connection || !link.Connection.IsOpen())
+        {
+            disconnect();
             // A connection of its own, so the questions and answers stay apart from what plays.
-            auto connection = midiSession.CreateEndpointConnection(winrt::hstring{ endpointId });
+            link.Connection = midiSession.CreateEndpointConnection(winrt::hstring{ endpointId });
+            if (!link.Connection || !link.Connection.Open()) { return nullptr; }
 
-            if (connection == nullptr || !connection.Open())
-            {
-                return nullptr;
-            }
-
-            CiLink link{};
-            link.Connection = connection;
             link.Presence = std::make_unique<midiapp::MidiCiPresence>(MIDI_DEVICE_FAMILY_MODEL_NUMBER_MIDI_SEQUENCER);
-
-            // Nothing asks again by itself when a device turns up: the sequencer only asks when
-            // the person selects Ask.
-            link.Presence->Open(connection, group, nullptr);
-            found = m_ciLinks.emplace(key, std::move(link)).first;
+            link.Presence->Open(link.Connection, group, nullptr);
         }
         else
         {
-            found->second.Presence->Group(group);
+            link.Presence->Group(group);
         }
 
-        return found->second.Presence->Session();
+        auto session = link.Presence->Session();
+        if (!session) { return nullptr; }
+        {
+            std::scoped_lock guard{ m_ciLock };
+            if (m_ciClosing || !m_ciLinks.try_emplace(key, std::move(link)).second) { return nullptr; }
+        }
+        cleanup.release();
+        return session;
     }
 
     void MainWindow::CloseCiLinks() noexcept
     {
+        m_ciClosing = true;
         try
         {
             if (m_soundQuery != nullptr)
@@ -1033,18 +1047,21 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            // Changing a shared session's group while another request is pending would
+            // send the rest of that exchange to a different destination.
+            if (m_ciAsking || m_soundQuery)
+            {
+                state->Status.Text(res::GetString(L"CiAskBusy"));
+                co_return;
+            }
+            m_ciAsking = true;
+            auto release = wil::scope_exit([this]() noexcept { m_ciAsking = false; });
             state->Asking = true;
             state->Ask.IsEnabled(false);
             state->Status.Text(res::FormatString(L"SoundAskingFormat", state->DeviceName));
 
             // The answer goes under the Ask button, which can be at the bottom of what shows.
             state->Status.StartBringIntoView();
-
-            if (m_soundQuery != nullptr)
-            {
-                m_soundQuery->Cancel();
-                m_soundQuery = nullptr;
-            }
 
             auto const id = state->DeviceId;
             auto const group = state->Destination.Group;

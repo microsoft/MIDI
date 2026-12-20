@@ -9,6 +9,7 @@
 #include "SequenceTestData.h"
 
 #include "ArrangeLayout.h"
+#include "ControllerNames.h"
 #include "MessageTranslation.h"
 #include "SequenceEdits.h"
 #include "SequenceRender.h"
@@ -71,6 +72,63 @@ namespace
     {
         return ScaleDown(message.Words[1], 32, 7);
     }
+}
+
+void AutomationTests::ControllerNamesFollowTheOutputChannelAndDirection()
+{
+    auto const names = ControllerNames::Read(winrt::Windows::Data::Json::JsonArray::Parse(LR"([
+        {"title":"Other group","ctrlType":"cc","ctrlIndex":[74],"channel":1},
+        {"title":"Input knob","ctrlType":"cc","ctrlIndex":[74],"channel":17,"recognize":"none"},
+        {"title":"Filter cutoff","ctrlType":"cc","ctrlIndex":[74],"channel":17,"transmit":"none"},
+        {"title":"Brightness","ctrlType":"cc","ctrlIndex":[74],"channel":32,"recognize":"both"}
+    ])"), 4, 3);
+    auto lane = MakeLane(LaneTarget::Controller, 74, 15);
+    VERIFY_IS_FALSE(names.HasInvalidEntries());
+    VERIFY_IS_TRUE(names.Name(lane, -1) == L"Brightness");
+    VERIFY_IS_TRUE(names.Name(lane, 0) == L"Filter cutoff");
+    VERIFY_IS_TRUE(names.Name(lane, 1).empty());
+    VERIFY_IS_TRUE(lane.Name.empty());
+    lane.Name = L"My sweep";
+    VERIFY_IS_TRUE(names.Name(lane, 0) == L"My sweep");
+}
+
+void AutomationTests::ControllerNamesMatchTheMessageActuallySent()
+{
+    auto const names = ControllerNames::Read(winrt::Windows::Data::Json::JsonArray::Parse(LR"([
+        {"title":"Depth","ctrlType":"nrpn","ctrlIndex":[1,8],"channel":256},
+        {"title":"Range","ctrlType":"rpn","ctrlIndex":[1,8],"channel":256},
+        {"title":"Level","ctrlType":"cc","ctrlIndex":[7,39],"channel":256},
+        {"title":"Bend","ctrlType":"pBend","channel":256},
+        {"title":"Pressure","ctrlType":"chPress","channel":256}
+    ])"), 15, 0);
+    VERIFY_IS_FALSE(names.HasInvalidEntries());
+    VERIFY_IS_TRUE(names.Name(MakeLane(LaneTarget::Assignable, 136, 15), -1) == L"Depth");
+    VERIFY_IS_TRUE(names.Name(MakeLane(LaneTarget::Registered, 136, 15), -1) == L"Range");
+    VERIFY_IS_TRUE(names.Name(MakeLane(LaneTarget::Controller, 7, 15), -1) == L"Level");
+    VERIFY_IS_TRUE(names.Name(MakeLane(LaneTarget::Controller, 39, 15), -1).empty());
+    VERIFY_IS_TRUE(names.Name(MakeLane(LaneTarget::PitchBend, 0, 15), -1) == L"Bend");
+    VERIFY_IS_TRUE(names.Name(MakeLane(LaneTarget::ChannelPressure, 0, 15), -1) == L"Pressure");
+}
+
+void AutomationTests::InvalidOrAmbiguousControllerNamesFallBack()
+{
+    auto const names = ControllerNames::Read(winrt::Windows::Data::Json::JsonArray::Parse(LR"([
+        {"title":"A","ctrlType":"cc","ctrlIndex":[1],"channel":1},
+        {"title":"B","ctrlType":"cc","ctrlIndex":[1],"channel":1},
+        {"title":"A","ctrlType":"cc","ctrlIndex":[1],"channel":1},
+        {"title":"Bad pair","ctrlType":"cc","ctrlIndex":[7,38],"channel":1},
+        {"title":"Fraction","ctrlType":"cc","ctrlIndex":[5.5],"channel":1},
+        {"title":"Missing bank","ctrlType":"rpn","ctrlIndex":[1],"channel":1},
+        {"title":"Too big","ctrlType":"nrpn","ctrlIndex":[128,3],"channel":1},
+        {"title":"Input","ctrlType":"cc","ctrlIndex":[2],"channel":1,"recognize":"none"},
+        {"title":"Relative","ctrlType":"nrpn","ctrlIndex":[2,4],"channel":1,"recognize":"relative"},
+        {"title":"Hidden","ctrlType":"cc","ctrlIndex":[3],"channel":1,"priority":5},
+        {"title":"Wrong type","ctrlType":"cc","ctrlIndex":[4],"channel":"1"},
+        {"title":"Two\nlines","ctrlType":"cc","ctrlIndex":[5],"channel":1},
+        null
+    ])"), 6, 6);
+    VERIFY_IS_TRUE(names.Empty());
+    VERIFY_IS_TRUE(names.HasInvalidEntries());
 }
 
 void AutomationTests::LaneValuesFollowThePoints()

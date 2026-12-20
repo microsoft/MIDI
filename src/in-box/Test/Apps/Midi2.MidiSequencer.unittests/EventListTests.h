@@ -20,6 +20,7 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(NotesAreListedForEachPassOfALoop);
+    TEST_METHOD(SharedClipLaneNamesFollowEachPlayingTrack);
     TEST_METHOD(SongRowsOnlyForTheWholeSong);
     TEST_METHOD(GeneratedClipsPlayAsRenderedAndAreReadOnly);
     TEST_METHOD(FiltersAndFollowFindTheRightRows);

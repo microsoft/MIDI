@@ -17,6 +17,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,6 +35,12 @@ namespace midiapp
     // before the first query, or those errors are dropped.
     void SetMidiCiErrorHandler(_In_ std::function<void(std::wstring_view message, winrt::hresult code)> handler) noexcept;
     void ReportMidiCiError(_In_ std::wstring_view message, _In_ winrt::hresult code) noexcept;
+
+    // Blocks on Discovery. Only return devices that answered this app, not other traffic
+    // overheard by the session. For an implicit block, the group identifies the block.
+    std::vector<winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryResponder> DiscoverForPropertyExchange(
+        _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquirySession const& session,
+        _In_ std::optional<uint8_t> group = std::nullopt);
 
     // One selectable program on the device, as declared in a MIDI-CI ProgramList Resource.
     struct ProgramListEntry

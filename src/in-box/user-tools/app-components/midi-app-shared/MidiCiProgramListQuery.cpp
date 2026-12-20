@@ -290,6 +290,77 @@ namespace midiapp
         // go with it.
     }
 
+    _Use_decl_annotations_
+    std::vector<MidiCapabilityInquiryResponder> DiscoverForPropertyExchange(
+        MidiCapabilityInquirySession const& session, std::optional<uint8_t> group)
+    {
+        auto const answeredUs = std::make_shared<AnsweredDiscovery>();
+        auto const ownMuid = session.SourceMuid();
+        THROW_HR_IF_NULL(E_FAIL, ownMuid);
+        auto const ownMuidValue = ownMuid.AsCombined28BitValue();
+
+        auto const replyToken = session.MessageReceived(
+            [answeredUs, ownMuidValue, group](auto&&, MidiCapabilityInquiryMessageReceivedEventArgs const& args)
+            {
+                try
+                {
+                    auto const message = args == nullptr ? nullptr : args.Message();
+                    if (message == nullptr || message.MessageType() != MidiCapabilityInquiryMessageType::DiscoveryReply ||
+                        (group && (!args.Group() || args.Group().Index() != *group)))
+                    {
+                        return;
+                    }
+
+                    auto const destination = message.DestinationMuid();
+                    auto const source = message.SourceMuid();
+                    if (destination && source && destination.AsCombined28BitValue() == ownMuidValue)
+                    {
+                        auto const value = source.AsCombined28BitValue();
+                        std::scoped_lock guard{ answeredUs->Lock };
+                        answeredUs->Muids.insert(value);
+                    }
+                }
+                catch (...)
+                {
+                    ReportMidiCiError(L"Unable to read a Discovery reply.", winrt::to_hresult());
+                }
+            });
+
+        auto stopListening = wil::scope_exit([&]() noexcept
+        {
+            try
+            {
+                session.MessageReceived(replyToken);
+            }
+            catch (...)
+            {
+                ReportMidiCiError(L"Unable to stop listening for Discovery replies.", winrt::to_hresult());
+            }
+        });
+
+        auto const responders = WaitForReply(session.DiscoverAsync());
+        stopListening.reset();
+
+        std::set<uint32_t> replies{};
+        {
+            std::scoped_lock guard{ answeredUs->Lock };
+            replies.swap(answeredUs->Muids);
+        }
+
+        std::vector<MidiCapabilityInquiryResponder> result{};
+        if (responders != nullptr)
+        {
+            for (auto const& candidate : responders)
+            {
+                if (candidate && candidate.Muid() && replies.contains(candidate.Muid().AsCombined28BitValue()))
+                {
+                    result.push_back(candidate);
+                }
+            }
+        }
+        return result;
+    }
+
     void MidiCiProgramListQuery::Run() noexcept
     {
         try
@@ -307,95 +378,21 @@ namespace midiapp
                 return;
             }
 
-            // The session also lists anything it merely overheard, such as another app sending a
-            // Discovery of its own. Only a device that replied to this app's Discovery is asked
-            // anything, so a second copy of this app on the same loopback doesn't start a chain
-            // of questions and answers. Replies still reach this handler when Windows answers
-            // Discovery for the session, so this works with or without that.
-            auto const answeredUs = std::make_shared<AnsweredDiscovery>();
-            auto const ownMuid = session.SourceMuid();
-            auto const ownMuidValue = ownMuid == nullptr ? 0u : ownMuid.AsCombined28BitValue();
-
-            auto const replyToken = session.MessageReceived(
-                [answeredUs, ownMuidValue](auto&&, MidiCapabilityInquiryMessageReceivedEventArgs const& args)
-                {
-                    try
-                    {
-                        auto const message = args == nullptr ? nullptr : args.Message();
-
-                        if (message == nullptr ||
-                            message.MessageType() != MidiCapabilityInquiryMessageType::DiscoveryReply)
-                        {
-                            return;
-                        }
-
-                        auto const destination = message.DestinationMuid();
-                        auto const source = message.SourceMuid();
-
-                        if (destination == nullptr || source == nullptr ||
-                            destination.AsCombined28BitValue() != ownMuidValue)
-                        {
-                            return;
-                        }
-
-                        std::lock_guard<std::mutex> guard(answeredUs->Lock);
-                        answeredUs->Muids.insert(source.AsCombined28BitValue());
-                    }
-                    catch (...)
-                    {
-                    }
-                });
-
-            auto stopListening = wil::scope_exit([&]() noexcept
-                {
-                    try
-                    {
-                        session.MessageReceived(replyToken);
-                    }
-                    catch (...)
-                    {
-                    }
-                });
-
-            auto const responders = WaitForReply(session.DiscoverAsync());
-
-            stopListening.reset();
-
-            if (m_canceled)
+            auto const responders = DiscoverForPropertyExchange(session);
+            if (m_canceled || responders.empty())
             {
                 Complete(ProgramListResult::NoResponse);
                 return;
             }
 
             MidiCapabilityInquiryResponder responder{ nullptr };
-            bool anyAnswered{ false };
-
-            if (responders != nullptr)
+            for (auto const& candidate : responders)
             {
-                std::lock_guard<std::mutex> guard(answeredUs->Lock);
-
-                for (auto const& candidate : responders)
+                if (candidate.SupportsPropertyExchange())
                 {
-                    if (candidate == nullptr || candidate.Muid() == nullptr ||
-                        answeredUs->Muids.count(candidate.Muid().AsCombined28BitValue()) == 0)
-                    {
-                        continue;
-                    }
-
-                    anyAnswered = true;
-
-                    if (candidate.SupportsPropertyExchange())
-                    {
-                        responder = candidate;
-                        break;
-                    }
+                    responder = candidate;
+                    break;
                 }
-            }
-
-            if (!anyAnswered)
-            {
-                Complete(ProgramListResult::NoResponse);
-                return;
             }
 
             if (responder == nullptr)

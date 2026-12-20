@@ -162,7 +162,7 @@ namespace winrt::midisequencer::implementation
 
         for (auto const& lane : clip->Lanes)
         {
-            labels.push_back(seq::ClipLaneLabel{ winrt::hstring{ App().LaneName(lane) }, ShortTarget(lane) });
+            labels.push_back(seq::ClipLaneLabel{ winrt::hstring{ App().LaneName(lane, track) }, ShortTarget(lane) });
         }
 
         m_clipLanes.SetClip(clip, color);
@@ -382,7 +382,7 @@ namespace winrt::midisequencer::implementation
 
         if (point >= found.Points.size())
         {
-            App().ShowMessage(res::FormatString(L"ClipLaneNoPointsFormat", App().LaneName(found)));
+            App().ShowMessage(res::FormatString(L"ClipLaneNoPointsFormat", App().LaneName(found, EditorTrack())));
             return;
         }
 
@@ -391,11 +391,11 @@ namespace winrt::midisequencer::implementation
 
         if (position.TicksIntoBeat > 0)
         {
-            App().ShowMessage(res::FormatString(L"ClipLanePointTicksFormat", App().LaneName(found), position.Bar, position.Beat, position.TicksIntoBeat, App().LaneValueText(found, at.Value)));
+            App().ShowMessage(res::FormatString(L"ClipLanePointTicksFormat", App().LaneName(found, EditorTrack()), position.Bar, position.Beat, position.TicksIntoBeat, App().LaneValueText(found, at.Value)));
             return;
         }
 
-        App().ShowMessage(res::FormatString(L"ClipLanePointFormat", App().LaneName(found), position.Bar, position.Beat, App().LaneValueText(found, at.Value)));
+        App().ShowMessage(res::FormatString(L"ClipLanePointFormat", App().LaneName(found, EditorTrack()), position.Bar, position.Beat, App().LaneValueText(found, at.Value)));
     }
 
     _Use_decl_annotations_

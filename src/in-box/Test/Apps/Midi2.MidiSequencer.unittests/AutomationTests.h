@@ -19,6 +19,9 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(LaneValuesFollowThePoints);
+    TEST_METHOD(ControllerNamesFollowTheOutputChannelAndDirection);
+    TEST_METHOD(ControllerNamesMatchTheMessageActuallySent);
+    TEST_METHOD(InvalidOrAmbiguousControllerNamesFallBack);
     TEST_METHOD(ARampSendsOnlyWhatTheDestinationCanTell);
     TEST_METHOD(APieceAtATimeMatchesTheWhole);
     TEST_METHOD(AClipLaneWinsInsideItsPlacement);

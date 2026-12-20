@@ -328,7 +328,12 @@ namespace winrt::midisequencer::implementation
                         }
                     }
 
-                    strong->RebuildHeaders();
+                    auto const removed = std::erase_if(strong->m_controllerNames, [&directory](auto const& entry)
+                    {
+                        return directory->ResolveId(seq::EndpointRef{ L"", entry.first.first }).empty();
+                    });
+                    if (removed != 0) { strong->RefreshControllerNames(); }
+                    else { strong->RebuildHeaders(); }
                     strong->RefreshInspector();
                     if (auto const settingsWindow = strong->m_settingsWindow)
                     {

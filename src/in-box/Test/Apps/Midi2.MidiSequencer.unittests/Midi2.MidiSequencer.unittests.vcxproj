@@ -116,6 +116,7 @@
     <ClInclude Include="PlaybackEngineTests.h" />
     <ClInclude Include="AppModelTests.h" />
     <ClInclude Include="AutomationTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\ControllerNames.h" />
     <ClInclude Include="LaneShapesTests.h" />
     <ClInclude Include="PatternTests.h" />
     <ClInclude Include="UmpBatchTests.h" />
@@ -315,6 +316,7 @@
     <ClCompile Include="PlaybackEngineTests.cpp" />
     <ClCompile Include="AppModelTests.cpp" />
     <ClCompile Include="AutomationTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ControllerNames.cpp" />
     <ClCompile Include="LaneShapesTests.cpp" />
     <ClCompile Include="PatternTests.cpp" />
     <ClCompile Include="UmpBatchTests.cpp" />

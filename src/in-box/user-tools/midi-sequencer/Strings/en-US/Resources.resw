@@ -1770,6 +1770,33 @@
   <data name="MenuAddLane" xml:space="preserve">
     <value>Add automation…</value>
   </data>
+  <data name="MenuAskControllerNames" xml:space="preserve">
+    <value>Ask device for controller names</value>
+  </data>
+  <data name="CiAskBusy" xml:space="preserve">
+    <value>Wait for the current MIDI-CI request to finish, then try again.</value>
+  </data>
+  <data name="ControllerNamesOffline" xml:space="preserve">
+    <value>Connect the track's output device and turn on its group in Studio setup.</value>
+  </data>
+  <data name="ControllerNamesFound" xml:space="preserve">
+    <value>Using controller names from {0} for this group.</value>
+  </data>
+  <data name="ControllerNamesFailed" xml:space="preserve">
+    <value>Couldn't read controller names from {0}. Check the connection and try again.</value>
+  </data>
+  <data name="ControllerNamesUnavailable" xml:space="preserve">
+    <value>{0} didn't offer controller names for this group.</value>
+  </data>
+  <data name="ControllerNamesAmbiguous" xml:space="preserve">
+    <value>More than one possible source for controller names on {0}. Check the track's output group.</value>
+  </data>
+  <data name="ControllerNamesInvalid" xml:space="preserve">
+    <value>{0} sent a controller list that Sequencer couldn't read.</value>
+  </data>
+  <data name="ControllerNamesPartial" xml:space="preserve">
+    <value>Using controller names from {0}. Sequencer skipped invalid or conflicting entries.</value>
+  </data>
   <data name="MenuShowAutomation" xml:space="preserve">
     <value>Show automation</value>
   </data>
