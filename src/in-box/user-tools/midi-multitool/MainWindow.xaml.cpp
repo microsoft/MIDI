@@ -104,6 +104,9 @@ namespace winrt::midimultitool::implementation
 
                         if (strong->m_output)
                         {
+                            // a Play or a chord still sounding stops before the connection closes
+                            strong->StopPlayback();
+                            strong->SoundChord(std::nullopt, 0);
                             strong->m_output->Close();
                         }
 

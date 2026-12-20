@@ -42,6 +42,7 @@ namespace midimultitool
         constexpr wchar_t ValueStringTuning[] = L"StringTuning";
         constexpr wchar_t ValueCapo[] = L"Capo";
         constexpr wchar_t ValueScaleLength[] = L"ScaleLength";
+        constexpr wchar_t ValueChordTheoryTerms[] = L"ChordTheoryTerms";
     }
 
     AppSettings::AppSettings() noexcept :
@@ -192,6 +193,7 @@ namespace midimultitool
         m_stringTuning = tuning < static_cast<uint32_t>(::midiapp::StringTuningCount) ? static_cast<int32_t>(tuning) : 0;
         m_capo = static_cast<int32_t>((std::min)(ReadDword(ValueCapo, 0), 12u));
         m_scaleLength = ReadDouble(ValueScaleLength, DefaultScaleLength, 100.0, 2000.0);
+        m_chordTheoryTerms = ReadDword(ValueChordTheoryTerms, 1) != 0;
     }
 
     _Use_decl_annotations_
@@ -279,6 +281,13 @@ namespace midimultitool
     {
         m_velocity = std::clamp<uint8_t>(value, 1, 127);
         WriteDword(ValueVelocity, m_velocity);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::ChordTheoryTerms(bool value) noexcept
+    {
+        m_chordTheoryTerms = value;
+        WriteDword(ValueChordTheoryTerms, value ? 1 : 0);
     }
 
     _Use_decl_annotations_

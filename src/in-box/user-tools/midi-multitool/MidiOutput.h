@@ -50,13 +50,15 @@ namespace midimultitool
         // Listeners are kept until the returned token is dropped.
         std::shared_ptr<std::function<void()>> Listen(_In_ std::function<void()> const& changed);
 
-        // Sends each set of words that many milliseconds from now, by timestamp, so notes end
-        // without a timer here. The service calls run on the thread pool, one request after
-        // another in the order they were made. Completes on the calling thread with an empty
+        // Sends each set of words that many milliseconds after start, a MIDI clock timestamp, by
+        // timestamp, so notes end without a timer here. With no start, the first set goes at once
+        // and the rest are timed from now. The service calls run on the thread pool, one request
+        // after another in the order they were made. Completes on the calling thread with an empty
         // string on success, or the resource key of what went wrong. Call it on the UI thread.
         winrt::Windows::Foundation::IAsyncOperation<winrt::hstring> SendScheduleAsync(
             _In_ std::wstring endpointId,
-            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule);
+            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule,
+            _In_ uint64_t start = 0);
 
         // Closes the connection and stops watching, before the window goes.
         void Close() noexcept;
@@ -105,7 +107,8 @@ namespace midimultitool
         static std::wstring SendNow(
             _Inout_ ServiceState& service,
             _In_ std::wstring const& endpointId,
-            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule) noexcept;
+            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule,
+            _In_ uint64_t start) noexcept;
 
         winrt::Microsoft::UI::Dispatching::DispatcherQueue m_queue{ nullptr };
         State m_state{ State::NotStarted };

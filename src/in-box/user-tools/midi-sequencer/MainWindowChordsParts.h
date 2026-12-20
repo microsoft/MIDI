@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "ChordWheel.h"
+#include "ChordWords.h"
 #include "ChordsWindow.h"
 #include "PreviewVoices.h"
 #include "ThemePalette.h"
@@ -209,9 +210,10 @@ namespace winrt::midisequencer::implementation
 
     namespace chordsparts
     {
-        // The shapes beside each function's name, so color is never the only mark.
-        inline constexpr wchar_t const* FunctionShapes[]{ L"\u25CF", L"\u25C6", L"\u25B2" };
-        inline constexpr wchar_t OutsideStar[] = L"\u2605";
+        // The shapes beside each function's name, so color is never the only mark, and the star on
+        // a chord from outside the key: the shared ones, so Windows MIDI Multitool uses the same.
+        inline constexpr auto& FunctionShapes = midiapp::ChordFunctionShapes;
+        inline constexpr auto& OutsideStar = midiapp::ChordOutsideStar;
 
         inline seq::Color FunctionColor(_In_ midiapp::ChordFunction function, _In_ bool light) noexcept
         {

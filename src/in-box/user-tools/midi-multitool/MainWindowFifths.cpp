@@ -8,11 +8,16 @@
 // Circle of fifths: the wheel on the left, and on the right what's in the chosen key: its key
 // signature, relative key, notes, neighbors on the circle, and chords, which open on the Chords
 // and scales page. Its MIDI messages are the key as a MIDI 2.0 Set Key Signature, and its tonic
-// chord.
+// chord. The wheel shows keys or chords. Under it, What comes next suggests the chords that
+// could follow one you pick (MainWindowFifthsChords.cpp), and across the page Progressions has
+// well-known progressions in the key (MainWindowProgressions.cpp). The music for both comes from
+// midi-app-shared's ChordSuggest, the same rules the Windows MIDI Sequencer's Chords window uses.
 
 #include "pch.h"
 #include "ThemeBrushes.h"
 #include "MainWindow.xaml.h"
+#include "ChordLook.h"
+#include "ChordPictures.h"
 #include "ChordWheel.h"
 #include "StringResources.h"
 
@@ -74,38 +79,115 @@ namespace winrt::midimultitool::implementation
         auto const copy = CopyFor(page);
         auto columns = std::make_shared<ui::CardColumns>();
 
+        // ---- where it all plays, over both columns ----
+        columns->AddAbove(MakeOutputCard(res::GetString(L"FifthsOutputHelp")));
+
         // ---- the wheel (left) ----
         {
             auto card = ui::MakeCard(res::GetString(L"FifthsWheelTitle"), L"\uE7F7");
-            card.Body.Children().Append(ui::MakeHelp(res::GetString(L"FifthsWheelHelp")));
 
-            ::midiapp::ChordWheelColors colors{};
-            colors.Brush = &Brush;
+            m_fifthsMode = std::make_shared<ui::Segmented>(
+                std::vector<winrt::hstring>{ res::GetString(L"FifthsModeKeys"), res::GetString(L"FifthsModeChords") }, 0, res::GetString(L"FifthsModeName"));
+            m_fifthsMode->Changed([weak = get_weak()](int32_t selected)
+                {
+                    if (auto s = weak.get())
+                    {
+                        s->ShowFifthsMode(selected == 1 ? theory::ChordWheelMode::Chords : theory::ChordWheelMode::Keys);
+                    }
+                });
+            card.Body.Children().Append(m_fifthsMode->Root());
 
-            m_fifths = ::midiapp::ChordWheel::Create(res::GetString(L"FifthsWheelName"), colors, ::midiapp::ChordWheelMode::Keys);
+            m_fifthsWheelHelp = ui::MakeHelp(res::GetString(L"FifthsWheelHelp"));
+            winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetLiveSetting(m_fifthsWheelHelp, winrt::Microsoft::UI::Xaml::Automation::Peers::AutomationLiveSetting::Polite);
+            card.Body.Children().Append(m_fifthsWheelHelp);
+
+            m_fifths = ::midiapp::ChordWheel::Create(res::GetString(L"FifthsWheelName"), FifthsWheelColors(), ::midiapp::ChordWheelMode::Keys);
             m_fifths->KeyChosen = [weak = get_weak()](theory::MusicKey const& key)
                 {
                     if (auto s = weak.get())
                     {
-                        s->m_fifthsKey = key;
-                        s->UpdateFifths();
+                        s->ChooseFifthsKey(key);
+                    }
+                };
+
+            // Chords mode: pointing plays a chord and says why it fits, and picking it moves What
+            // comes next on to it.
+            m_fifths->ChordPointed = [weak = get_weak()](std::optional<theory::ChordSymbol> const& pointed)
+                {
+                    if (auto s = weak.get())
+                    {
+                        s->SoundChord(pointed, PointHoldMilliseconds);
+
+                        if (s->m_fifthsExplain)
+                        {
+                            s->m_fifthsExplain.Text(pointed ? s->ExplainFifthsChord(*pointed) : res::GetString(L"FifthsChordsHint"));
+                        }
+                    }
+                };
+
+            m_fifths->ChordPicked = [weak = get_weak()](theory::ChordSymbol const& picked)
+                {
+                    if (auto s = weak.get())
+                    {
+                        s->SoundChord(picked, PickHoldMilliseconds);
+                        s->PickFifthsChord(picked);
+                    }
+                };
+
+            // Pressed, it sounds as long as it's held; let go, it rings a moment.
+            m_fifths->ChordHeld = [weak = get_weak()](theory::ChordSymbol const& held, bool down)
+                {
+                    if (auto s = weak.get())
+                    {
+                        s->SoundChord(held, down ? HeldHoldMilliseconds : PickHoldMilliseconds);
                     }
                 };
 
             card.Body.Children().Append(m_fifths->Root());
+
+            m_fifthsLegend = controls::StackPanel{};
+            m_fifthsLegend.Orientation(controls::Orientation::Horizontal);
+            m_fifthsLegend.Spacing(14);
+            m_fifthsLegend.Visibility(xaml::Visibility::Collapsed);
+            winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(m_fifthsLegend, res::GetString(L"FifthsLegendName"));
+            card.Body.Children().Append(m_fifthsLegend);
+
+            m_fifthsExplain = controls::TextBlock{};
+            m_fifthsExplain.Text(res::GetString(L"FifthsChordsHint"));
+            m_fifthsExplain.FontSize(12);
+            m_fifthsExplain.TextWrapping(xaml::TextWrapping::Wrap);
+            m_fifthsExplain.MinHeight(34);
+            m_fifthsExplain.Foreground(Brush(L"TextFillColorSecondaryBrush"));
+            m_fifthsExplain.Visibility(xaml::Visibility::Collapsed);
+            card.Body.Children().Append(m_fifthsExplain);
+
             columns->Add(card, 0);
         }
+
+        // ---- what could come next (left, under the wheel) ----
+        columns->Add(BuildNextChordsCard(), 0);
 
         // ---- what's in the key (right) ----
         {
             auto card = ui::MakeCard(res::GetString(L"FifthsInfoTitle"), L"\uE8FD");
 
+            // the key's name, with its key signature on a staff beside it
+            controls::StackPanel heading{};
+            heading.Orientation(controls::Orientation::Horizontal);
+            heading.Spacing(18);
+
             m_fifthsName = controls::TextBlock{};
             m_fifthsName.FontSize(28);
             m_fifthsName.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
             m_fifthsName.IsTextSelectionEnabled(true);
+            m_fifthsName.VerticalAlignment(xaml::VerticalAlignment::Center);
             winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetLiveSetting(m_fifthsName, winrt::Microsoft::UI::Xaml::Automation::Peers::AutomationLiveSetting::Polite);
-            card.Body.Children().Append(m_fifthsName);
+            heading.Children().Append(m_fifthsName);
+
+            m_fifthsStaff = controls::Border{};
+            m_fifthsStaff.VerticalAlignment(xaml::VerticalAlignment::Center);
+            heading.Children().Append(m_fifthsStaff);
+            card.Body.Children().Append(heading);
 
             ui::ResultList rows{};
             m_fifthsSignature = rows.Add(res::GetString(L"FifthsSignatureLabel"), copy);
@@ -139,14 +221,28 @@ namespace winrt::midimultitool::implementation
                 {
                     auto s = weak.get();
                     return s ? s->KeyMessages(s->m_fifthsKey, format) : std::vector<::midicalc::MidiMessage>{};
-                });
+                }, true);
             card.Body.Children().Append(m_fifthsMessages->Root());
 
             columns->Add(card, 1);
         }
 
+        // ---- well-known progressions in the key (both columns) ----
+        columns->Add(BuildProgressionsCard(), 0, true);
+
         FifthsPage().Children().Append(columns->Root());
         m_columns.push_back(columns);
+
+        // The jobs' colors are darker on a light background, so the wheel and the cards are
+        // colored again when the theme changes.
+        FifthsPage().ActualThemeChanged([weak = get_weak()](auto&&, auto&&)
+            {
+                if (auto s = weak.get(); s && s->m_fifths)
+                {
+                    s->m_fifths->SetColors(s->FifthsWheelColors());
+                    s->UpdateFifths();
+                }
+            });
 
         m_fifths->Select(m_fifthsKey);
         UpdateFifths();
@@ -192,6 +288,7 @@ namespace winrt::midimultitool::implementation
             auto const accidentals = theory::KeySignatureAccidentals(key).value_or(0);
 
             m_fifthsName.Text(name);
+            m_fifthsStaff.Child(::midiapp::MakeKeySignatureStaff(accidentals, res::FormatString(L"FifthsStaffName", std::wstring_view{ name }), &Brush));
             m_fifthsSignature.Text(accidentals == 0 ? res::GetString(L"FifthsSignatureNone") : winrt::hstring{ SignatureNotes(accidentals) });
             m_fifthsRelative.Text(KeyName(Relative(key)));
 
@@ -205,13 +302,15 @@ namespace winrt::midimultitool::implementation
             m_fifthsNotes.Text(notes);
             m_fifthsNeighbors.Text(res::FormatString(L"FifthsNeighborsValue", std::wstring_view{ KeyName(Neighbor(key, -1)) }, std::wstring_view{ KeyName(Neighbor(key, 1)) }));
 
-            // the chords, each opening on the Chords and scales page
+            // the chords, each opening on the Chords and scales page, with the mark of its job
             m_fifthsChords.Children().Clear();
+            auto const light = LightTheme();
 
             for (auto const& chord : theory::ChordsInKey(key, false))
             {
                 auto const chordName = theory::ChordName(chord, &key);
                 auto const numeral = theory::RomanNumeral(chord, key);
+                auto const function = theory::FunctionOf(chord, key).Function;
 
                 controls::Button button{};
                 button.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
@@ -227,16 +326,29 @@ namespace winrt::midimultitool::implementation
                 big.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
                 big.HorizontalAlignment(xaml::HorizontalAlignment::Center);
 
-                controls::TextBlock small{};
-                small.Text(numeral);
-                small.FontSize(11);
-                small.Foreground(Brush(L"TextFillColorTertiaryBrush"));
+                controls::StackPanel small{};
+                small.Orientation(controls::Orientation::Horizontal);
+                small.Spacing(3);
                 small.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+
+                controls::TextBlock shape{};
+                shape.Text(ui::FunctionShape(function));
+                shape.FontSize(9);
+                shape.VerticalAlignment(xaml::VerticalAlignment::Center);
+                shape.Foreground(media::SolidColorBrush{ ui::FunctionColor(function, light) });
+                small.Children().Append(shape);
+
+                controls::TextBlock numeralText{};
+                numeralText.Text(numeral);
+                numeralText.FontSize(11);
+                numeralText.Foreground(Brush(L"TextFillColorTertiaryBrush"));
+                small.Children().Append(numeralText);
 
                 words.Children().Append(big);
                 words.Children().Append(small);
                 button.Content(words);
                 winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(button, res::FormatString(L"KeyChordName", std::wstring_view{ chordName }, std::wstring_view{ numeral }));
+                winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetHelpText(button, res::GetString(theory::ChordFunctionKey(function, native::AppSettings::Current().ChordTheoryTerms())));
 
                 button.Click([weak = get_weak(), chord](auto&&, auto&&)
                     {
@@ -255,6 +367,34 @@ namespace winrt::midimultitool::implementation
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the key.")
+
+        UpdateNextChords();
+        UpdateProgressions();
+    }
+
+    _Use_decl_annotations_
+    winrt::hstring MainWindow::FifthsKeyName(theory::MusicKey const& key)
+    {
+        return KeyName(key);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ChooseFifthsKey(theory::MusicKey const& key) noexcept
+    {
+        try
+        {
+            m_fifthsKey = key;
+            m_fifthsChord.reset();
+            SoundChord(std::nullopt, 0);
+
+            if (m_fifths)
+            {
+                m_fifths->Select(key);
+            }
+
+            UpdateFifths();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the key on the circle of fifths.")
     }
 
     _Use_decl_annotations_

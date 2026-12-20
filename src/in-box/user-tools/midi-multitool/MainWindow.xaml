@@ -39,11 +39,13 @@
             <Border x:Name="CardBackgroundFillColorDefaultBrush" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
             <Border x:Name="CardStrokeColorDefaultBrush" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
             <Border x:Name="ControlFillColorDefaultBrush" Background="{ThemeResource ControlFillColorDefaultBrush}" />
+            <Border x:Name="ControlFillColorSecondaryBrush" Background="{ThemeResource ControlFillColorSecondaryBrush}" />
             <Border x:Name="ControlStrongFillColorDisabledBrush" Background="{ThemeResource ControlStrongFillColorDisabledBrush}" />
             <Border x:Name="ControlStrongStrokeColorDisabledBrush" Background="{ThemeResource ControlStrongStrokeColorDisabledBrush}" />
             <Border x:Name="DividerStrokeColorDefaultBrush" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
             <Border x:Name="LayerFillColorDefaultBrush" Background="{ThemeResource LayerFillColorDefaultBrush}" />
             <Border x:Name="SolidBackgroundFillColorBaseBrush" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+            <Border x:Name="SystemFillColorCautionBrush" Background="{ThemeResource SystemFillColorCautionBrush}" />
             <Border x:Name="SystemFillColorCriticalBrush" Background="{ThemeResource SystemFillColorCriticalBrush}" />
             <Border x:Name="TextFillColorPrimaryBrush" Background="{ThemeResource TextFillColorPrimaryBrush}" />
             <Border x:Name="TextFillColorSecondaryBrush" Background="{ThemeResource TextFillColorSecondaryBrush}" />

@@ -34,8 +34,9 @@ namespace midimultitool::ui
         void Show(_In_ std::vector<midicalc::MidiMessage> const& messages, _In_ winrt::hstring const& copyLabel);
 
         // Shows Play, which calls play. Its drop-down holds picker, to choose where Play sends.
-        // Without it there's no Play.
-        void SetPlay(_In_ std::function<void()> const& play, _In_ std::shared_ptr<OutputPicker> const& picker);
+        // Without play there's no Play; without picker Play has no drop-down, for a page that
+        // picks the device itself.
+        void SetPlay(_In_ std::function<void()> const& play, _In_opt_ std::shared_ptr<OutputPicker> const& picker);
 
         // After another panel changed the format, or the session changed.
         void SyncFormat();
@@ -47,6 +48,7 @@ namespace midimultitool::ui
         controls::Button m_copy{ nullptr };
         controls::Button m_scratchPad{ nullptr };
         controls::SplitButton m_play{ nullptr };
+        controls::Button m_playPlain{ nullptr };
         std::shared_ptr<OutputPicker> m_picker{};
         std::shared_ptr<Segmented> m_format{};
         std::vector<midicalc::MidiMessage> m_messages{};

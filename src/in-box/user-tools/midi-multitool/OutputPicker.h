@@ -19,7 +19,8 @@ namespace midimultitool::ui
     public:
         // changed is called after the customer picks something, so the shown messages can follow.
         // With forInput, it's only a device to listen to, with a first choice of not listening.
-        OutputPicker(_In_ std::shared_ptr<MidiOutput> const& output, _In_ std::function<void()> const& changed, _In_ bool forInput = false);
+        // With oneRow, everything is on one line, for the top of a page rather than a flyout.
+        OutputPicker(_In_ std::shared_ptr<MidiOutput> const& output, _In_ std::function<void()> const& changed, _In_ bool forInput = false, _In_ bool oneRow = false);
         OutputPicker(OutputPicker const&) = delete;
         OutputPicker& operator=(OutputPicker const&) = delete;
 

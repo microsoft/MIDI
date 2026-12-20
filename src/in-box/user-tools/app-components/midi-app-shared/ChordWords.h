@@ -73,4 +73,11 @@ namespace midiapp
 
     // A kind of progression, for the filters: ProgressionGroupPop, ProgressionGroupJazz and so on.
     std::wstring_view ProgressionGroupKey(_In_ ProgressionGroup group) noexcept;
+
+    // Beside each function's color, its shape, so color is never the only sign: a circle for the
+    // tonic, a diamond for a predominant and a triangle for a dominant. In ChordFunction order.
+    inline constexpr wchar_t const* ChordFunctionShapes[]{ L"\u25CF", L"\u25C6", L"\u25B2" };
+
+    // The mark on a chord with notes from outside the key. It's never shown as a mistake.
+    inline constexpr wchar_t ChordOutsideStar[] = L"\u2605";
 }

@@ -988,6 +988,24 @@ namespace midiapp
     }
 
     _Use_decl_annotations_
+    std::wstring ProgressionText(ProgressionId id, MusicKey const& key)
+    {
+        std::wstring text{};
+
+        for (auto const& chord : ProgressionChords(id, key))
+        {
+            if (!text.empty())
+            {
+                text += L" | ";
+            }
+
+            text += ChordName(chord.Chord, &key);
+        }
+
+        return text;
+    }
+
+    _Use_decl_annotations_
     std::vector<ProgressionFit> ProgressionsThatFit(std::span<ChordSymbol const> soFar, MusicKey const& key)
     {
         auto const matches = [](ChordSymbol const& played, ChordSymbol const& expected)

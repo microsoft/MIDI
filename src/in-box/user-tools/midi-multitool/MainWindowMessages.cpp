@@ -28,9 +28,14 @@ namespace winrt::midimultitool::implementation
     {
         // how long Play holds the notes before their Note Offs
         constexpr uint32_t PlayHoldMilliseconds = 1200;
+
+        // Play hands the service what's due this far ahead, checking this often, so the timing
+        // stays exact while a stop takes effect within about a tenth of a second.
+        constexpr double PlayLookaheadMilliseconds = 100.0;
+        constexpr std::chrono::milliseconds PlayCheckInterval{ 25 };
     }
     _Use_decl_annotations_
-    std::shared_ptr<ui::MessagePanel> MainWindow::MakeMessagePanel(winrt::hstring const& page, winrt::hstring const& name, MessageBuilder const& build)
+    std::shared_ptr<ui::MessagePanel> MainWindow::MakeMessagePanel(winrt::hstring const& page, winrt::hstring const& name, MessageBuilder const& build, bool pagePicksDevice)
     {
         auto panel = std::make_shared<ui::MessagePanel>(name, CopyFor(page),
             [weak = get_weak()]()
@@ -49,14 +54,15 @@ namespace winrt::midimultitool::implementation
                     {
                         s->Play(build);
                     }
-                }, MakeOutputPicker());
+                }, pagePicksDevice ? nullptr : MakeOutputPicker());
         }
 
         m_messagePanels.push_back(panel);
         return panel;
     }
 
-    std::shared_ptr<ui::OutputPicker> MainWindow::MakeOutputPicker()
+    _Use_decl_annotations_
+    std::shared_ptr<ui::OutputPicker> MainWindow::MakeOutputPicker(bool oneRow)
     {
         auto picker = std::make_shared<ui::OutputPicker>(m_output,
             [weak = get_weak()]()
@@ -66,10 +72,19 @@ namespace winrt::midimultitool::implementation
                     // the group, channel and velocity are in the messages showing
                     s->MessageFormatChanged();
                 }
-            });
+            }, false, oneRow);
 
         m_outputPickers.push_back(picker);
         return picker;
+    }
+
+    _Use_decl_annotations_
+    ui::Card MainWindow::MakeOutputCard(winrt::hstring const& help)
+    {
+        auto card = ui::MakeCard(res::GetString(L"OutputCardTitle"), L"\uE767");
+        card.Body.Children().Append(ui::MakeHelp(help));
+        card.Body.Children().Append(MakeOutputPicker(true)->Root());
+        return card;
     }
 
     _Use_decl_annotations_
@@ -84,14 +99,24 @@ namespace winrt::midimultitool::implementation
                 ? ::midicalc::MessageFormat::Midi2
                 : ::midicalc::MessageFormat::Midi1Ump;
 
+            // A new Play ends the one before it, and any chord sounding from being pointed at.
+            StopPlayback();
+            SoundChord(std::nullopt, 0);
+
             // each message at its own time, or now, or after the hold when it ends the notes
-            std::map<uint32_t, std::vector<uint32_t>> times{};
+            std::map<uint32_t, PlaybackStep> times{};
 
             for (auto const& message : build(format))
             {
                 auto const at = message.AtMilliseconds.value_or(message.Release ? PlayHoldMilliseconds : 0u);
-                auto& into = times[at];
-                into.insert(into.end(), message.Words.begin(), message.Words.end());
+                auto& step = times[at];
+                step.At = at;
+                step.Words.insert(step.Words.end(), message.Words.begin(), message.Words.end());
+
+                if (message.Release)
+                {
+                    step.Releases.insert(step.Releases.end(), message.Words.begin(), message.Words.end());
+                }
             }
 
             if (times.empty())
@@ -105,32 +130,170 @@ namespace winrt::midimultitool::implementation
                 return;
             }
 
-            std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule(times.begin(), times.end());
+            Playback playback{};
+            playback.EndpointId = settings.OutputEndpointId();
+            playback.EndpointName = settings.OutputEndpointName();
+            playback.Start = NextSoundStart();
 
-            SendAndReportAsync(settings.OutputEndpointId(), settings.OutputEndpointName(), std::move(schedule));
+            for (auto& [at, step] : times)
+            {
+                playback.Steps.push_back(std::move(step));
+            }
+
+            m_playback = std::move(playback);
+            SendDuePlayback();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to play the notes.")
+    }
+
+    void MainWindow::SendDuePlayback() noexcept
+    {
+        try
+        {
+            if (!m_playback)
+            {
+                if (m_playbackTimer)
+                {
+                    m_playbackTimer.Stop();
+                }
+
+                return;
+            }
+
+            auto& playback = *m_playback;
+            auto const now = midi2::MidiClock::Now();
+            auto const elapsed = now > playback.Start ? midi2::MidiClock::ConvertTimestampTicksToMilliseconds(now - playback.Start) : 0.0;
+            auto const due = elapsed + PlayLookaheadMilliseconds;
+
+            std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule{};
+
+            while (playback.Next < playback.Steps.size() && playback.Steps[playback.Next].At <= due)
+            {
+                auto& step = playback.Steps[playback.Next++];
+                playback.SentThrough = step.At;
+                schedule.emplace_back(step.At, std::move(step.Words));
+            }
+
+            if (!schedule.empty())
+            {
+                SendAndReportAsync(playback.EndpointId, playback.EndpointName, std::move(schedule), playback.Start, !playback.Reported);
+                playback.Reported = true;
+            }
+
+            // Once the service has everything, it ends the notes itself.
+            if (playback.Next >= playback.Steps.size())
+            {
+                m_playback.reset();
+
+                if (m_playbackTimer)
+                {
+                    m_playbackTimer.Stop();
+                }
+
+                return;
+            }
+
+            if (!m_playbackTimer && m_dispatcherQueue)
+            {
+                m_playbackTimer = m_dispatcherQueue.CreateTimer();
+                m_playbackTimer.Interval(PlayCheckInterval);
+                m_playbackTimer.IsRepeating(true);
+                m_playbackTimer.Tick([weak = get_weak()](auto&&, auto&&)
+                    {
+                        if (auto s = weak.get())
+                        {
+                            s->SendDuePlayback();
+                        }
+                    });
+            }
+
+            if (m_playbackTimer && !m_playbackTimer.IsRunning())
+            {
+                m_playbackTimer.Start();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play the notes.")
+    }
+
+    void MainWindow::StopPlayback() noexcept
+    {
+        try
+        {
+            if (m_playbackTimer)
+            {
+                m_playbackTimer.Stop();
+            }
+
+            if (!m_playback)
+            {
+                return;
+            }
+
+            auto const playback = std::move(*m_playback);
+            m_playback.reset();
+
+            std::vector<uint32_t> releases{};
+
+            for (auto i = playback.Next; i < playback.Steps.size(); ++i)
+            {
+                auto const& step = playback.Steps[i];
+                releases.insert(releases.end(), step.Releases.begin(), step.Releases.end());
+            }
+
+            if (releases.empty())
+            {
+                return;
+            }
+
+            // The Note Offs go just after the last notes the service has, which can be a moment
+            // ahead of now, so none is left sounding. New sounds start after them.
+            auto const at = playback.SentThrough + 1;
+            std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule{};
+            schedule.emplace_back(at, std::move(releases));
+            SendAndReportAsync(playback.EndpointId, playback.EndpointName, std::move(schedule), playback.Start, false);
+
+            m_quietAt = midi2::MidiClock::OffsetTimestampByMilliseconds(playback.Start, static_cast<int64_t>(at) + 1);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop playing.")
+    }
+
+    uint64_t MainWindow::NextSoundStart() const noexcept
+    {
+        auto const now = midi2::MidiClock::Now();
+        return m_quietAt > now ? m_quietAt : now;
     }
 
     _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::SendAndReportAsync(
         std::wstring endpointId,
         std::wstring endpointName,
-        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule)
+        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule,
+        uint64_t start,
+        bool report)
     {
         auto lifetime = get_strong();
 
         try
         {
-            auto const problem = co_await m_output->SendScheduleAsync(std::move(endpointId), std::move(schedule));
+            auto const problem = co_await m_output->SendScheduleAsync(endpointId, std::move(schedule), start);
 
             if (!problem.empty())
             {
+                // The rest of that Play would fail the same way.
+                if (m_playback && m_playback->EndpointId == endpointId)
+                {
+                    m_playback.reset();
+                    SendDuePlayback();
+                }
+
                 ShowStatus(res::GetString(std::wstring{ problem }));
                 co_return;
             }
 
-            ShowStatus(res::FormatString(L"PlaySent", endpointName));
+            if (report)
+            {
+                ShowStatus(res::FormatString(L"PlaySent", endpointName));
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to play the notes.")
     }

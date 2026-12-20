@@ -231,6 +231,11 @@ namespace midiapp
     // circle of fifths have a minor form of their own. Nothing for an unknown id.
     std::vector<ChordSuggestion> ProgressionChords(_In_ ProgressionId id, _In_ MusicKey const& key);
 
+    // A progression as a line of a chord chart, its chords spelled in the key: "Am | F | C | G".
+    // Windows MIDI Sequencer pastes this onto the Key and chords row, a chord a bar. Empty for an
+    // unknown id.
+    std::wstring ProgressionText(_In_ ProgressionId id, _In_ MusicKey const& key);
+
     // A progression the chords so far are the start of.
     struct ProgressionFit
     {

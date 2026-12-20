@@ -18,7 +18,7 @@ namespace automation = ::winrt::Microsoft::UI::Xaml::Automation;
 namespace midimultitool::ui
 {
     _Use_decl_annotations_
-    OutputPicker::OutputPicker(std::shared_ptr<MidiOutput> const& output, std::function<void()> const& changed, bool forInput) :
+    OutputPicker::OutputPicker(std::shared_ptr<MidiOutput> const& output, std::function<void()> const& changed, bool forInput, bool oneRow) :
         m_output(output),
         m_changed(changed),
         m_forInput(forInput)
@@ -43,6 +43,10 @@ namespace midimultitool::ui
         {
             m_root = MakeFieldRow({ m_device });
         }
+        else if (oneRow)
+        {
+            m_root = MakeFieldRow({ m_device, m_group, m_channel, m_velocity });
+        }
         else
         {
             controls::StackPanel stacked{};
@@ -52,14 +56,19 @@ namespace midimultitool::ui
             m_root = stacked;
         }
 
-        // the service is only asked for the list once someone wants it
-        m_device.DropDownOpened([this](auto&&, auto&&)
+        // The service is only asked for the list once someone wants it. Pointing at the box or
+        // tabbing to it asks, so the list is usually ready by the time the box opens.
+        auto const start = [this](auto&&, auto&&)
             {
                 if (m_output)
                 {
                     m_output->Start();
                 }
-            });
+            };
+
+        m_device.PointerEntered(start);
+        m_device.GotFocus(start);
+        m_device.DropDownOpened(start);
 
         m_device.SelectionChanged([this](auto&&, auto&&)
             {
@@ -159,15 +168,14 @@ namespace midimultitool::ui
 
         m_updating = true;
 
-        m_device.Items().Clear();
-
         auto const state = m_output ? m_output->CurrentState() : MidiOutput::State::NotStarted;
         int32_t selected{ -1 };
+        std::vector<winrt::Windows::Foundation::IInspectable> wanted{};
 
         // a device to listen to can be none at all
         if (m_forInput)
         {
-            ::midiapp::AppendChoice(m_device.Items(), res::GetString(L"InputDeviceNone"));
+            wanted.push_back(::midiapp::MakeChoice(res::GetString(L"InputDeviceNone"), 0));
             selected = savedId.empty() ? 0 : -1;
         }
 
@@ -177,17 +185,43 @@ namespace midimultitool::ui
             {
                 if (midiapp::EndpointIdsMatch(endpoint.Id, winrt::hstring{ savedId }))
                 {
-                    selected = static_cast<int32_t>(m_device.Items().Size());
+                    selected = static_cast<int32_t>(wanted.size());
                 }
 
-                ::midiapp::AppendEndpointChoice(m_device.Items(), endpoint.Name, endpoint.Id);
+                wanted.push_back(::midiapp::MakeEndpointChoice(endpoint.Name, endpoint.Id));
             }
         }
         else if (!savedId.empty() && !savedName.empty())
         {
             // before the list is read, the saved device by the name it had
-            selected = static_cast<int32_t>(m_device.Items().Size());
-            ::midiapp::AppendEndpointChoice(m_device.Items(), winrt::hstring{ savedName }, winrt::hstring{ savedId });
+            selected = static_cast<int32_t>(wanted.size());
+            wanted.push_back(::midiapp::MakeEndpointChoice(savedName, savedId));
+        }
+
+        // The list changes in place, keeping the entries already there, so the list arriving
+        // while the box is open doesn't close it.
+        auto const same = [](winrt::Windows::Foundation::IInspectable const& left, winrt::Windows::Foundation::IInspectable const& right)
+            {
+                return static_cast<bool>(left.try_as<appshared::EndpointChoice>()) == static_cast<bool>(right.try_as<appshared::EndpointChoice>())
+                    && ::midiapp::ChoiceEndpointIdsMatch(::midiapp::ChoiceKey(left), ::midiapp::ChoiceKey(right))
+                    && ::midiapp::ChoiceDisplayName(left) == ::midiapp::ChoiceDisplayName(right);
+            };
+
+        auto items = m_device.Items();
+
+        for (uint32_t i = 0; i < wanted.size(); ++i)
+        {
+            if (i < items.Size() && same(items.GetAt(i), wanted[i]))
+            {
+                continue;
+            }
+
+            items.InsertAt(i, wanted[i]);
+        }
+
+        while (items.Size() > wanted.size())
+        {
+            items.RemoveAtEnd();
         }
 
         switch (state)

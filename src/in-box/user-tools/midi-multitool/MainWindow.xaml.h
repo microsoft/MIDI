@@ -13,6 +13,7 @@
 #include "CardBuilder.h"
 #include "ChordTheory.h"
 #include "ChordWheel.h"
+#include "ChordWords.h"
 #include "FretboardView.h"
 #include "MessagePanel.h"
 #include "NavIcons.h"
@@ -136,6 +137,54 @@ namespace winrt::midimultitool::implementation
         std::vector<::midicalc::MidiMessage> KeyMessages(_In_ ::midiapp::MusicKey const& key, _In_ std::optional<::midicalc::MessageFormat> format);
         // Chooses the key in Chords in a key and, with a chord, puts it in Chord to notes.
         void ShowKeyOnChordsPage(_In_ ::midiapp::MusicKey const& key, _In_ std::optional<::midiapp::ChordSymbol> const& chord) noexcept;
+        // Another key on the circle: the wheel, the key's card, What comes next from the start,
+        // and Progressions.
+        void ChooseFifthsKey(_In_ ::midiapp::MusicKey const& key) noexcept;
+        // "C major" or "A minor".
+        static winrt::hstring FifthsKeyName(_In_ ::midiapp::MusicKey const& key);
+
+        // ---- the wheel's chords and What comes next (MainWindowFifthsChords.cpp) ----
+        ::midimultitool::ui::Card BuildNextChordsCard();
+        // Keys or chords on the wheel, and the help, key and sentence that go with them.
+        void ShowFifthsMode(_In_ ::midiapp::ChordWheelMode mode) noexcept;
+        // The chords after m_fifthsChord in m_fifthsKey: the wheel's marks in Chords mode, and
+        // What comes next.
+        void UpdateNextChords() noexcept;
+        // The chord What comes next follows, or nothing for the start.
+        void PickFifthsChord(_In_ std::optional<::midiapp::ChordSymbol> const& chord) noexcept;
+        ::midiapp::ChordWheelColors FifthsWheelColors();
+        // How the Circle of fifths page names chords: spelled in the key, in theory or plain words.
+        ::midiapp::ChordWording FifthsWording() const;
+        // Why a chord fits after m_fifthsChord, or whether it's in the key.
+        winrt::hstring ExplainFifthsChord(_In_ ::midiapp::ChordSymbol const& chord) const;
+        // After the Theory terms switch on the What comes next card changes.
+        void TheoryTermsChanged() noexcept;
+        bool LightTheme() noexcept;
+
+        // Sounds a chord on Play's output: the notes it shares with the chord before keep
+        // sounding, and the rest change. A chord ends whatever Play is playing. It stops after
+        // holdMilliseconds, or with nothing. Silent with no output chosen, so pointing at chords
+        // never reports an error.
+        void SoundChord(_In_ std::optional<::midiapp::ChordSymbol> const& chord, _In_ uint32_t holdMilliseconds) noexcept;
+        winrt::fire_and_forget SendChordSoundAsync(_In_ std::wstring endpointId, _In_ std::vector<uint32_t> words, _In_ uint64_t start);
+
+        // How long a chord sounds: while it's pointed at (in case the pointer leaves unnoticed),
+        // after it's picked, and while it's pressed.
+        static constexpr uint32_t PointHoldMilliseconds = 4000;
+        static constexpr uint32_t PickHoldMilliseconds = 1200;
+        static constexpr uint32_t HeldHoldMilliseconds = 10000;
+
+        // ---- Progressions (MainWindowProgressions.cpp) ----
+        ::midimultitool::ui::Card BuildProgressionsCard();
+        void UpdateProgressions() noexcept;
+        // The selected progression's messages, under the list.
+        void ShowProgressionMessages() noexcept;
+        // A progression in a key, a chord a beat at the session's tempo: each chord's Set Chord
+        // Name and its notes.
+        std::vector<::midicalc::MidiMessage> ProgressionMessages(
+            _In_ ::midiapp::ProgressionId id,
+            _In_ ::midiapp::MusicKey const& key,
+            _In_ std::optional<::midicalc::MessageFormat> format);
 
         // ---- Translation (MainWindowTranslate.cpp) ----
         void BuildTranslatePage();
@@ -166,16 +215,52 @@ namespace winrt::midimultitool::implementation
         using MessageBuilder = std::function<std::vector<::midicalc::MidiMessage>(::midicalc::MessageFormat format)>;
 
         // With build, the panel has Play, which sends what build gives for the format Play uses.
+        // With pagePicksDevice, Play has no drop-down, as the page has its own device picker.
         std::shared_ptr<::midimultitool::ui::MessagePanel> MakeMessagePanel(
             _In_ winrt::hstring const& page,
             _In_ winrt::hstring const& name,
-            _In_ MessageBuilder const& build = {});
-        std::shared_ptr<::midimultitool::ui::OutputPicker> MakeOutputPicker();
+            _In_ MessageBuilder const& build = {},
+            _In_ bool pagePicksDevice = false);
+        std::shared_ptr<::midimultitool::ui::OutputPicker> MakeOutputPicker(_In_ bool oneRow = false);
+
+        // The card at the top of a page that picks where every Play on it sends. help says
+        // what plays there.
+        ::midimultitool::ui::Card MakeOutputCard(_In_ winrt::hstring const& help);
         void Play(_In_ MessageBuilder const& build) noexcept;
         winrt::fire_and_forget SendAndReportAsync(
             _In_ std::wstring endpointId,
             _In_ std::wstring endpointName,
-            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule);
+            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule,
+            _In_ uint64_t start,
+            _In_ bool report);
+
+        // Play hands the service only what's due in the next moment and keeps the rest, so it can
+        // stop: pressing Play again, or pointing at a chord, ends what's playing.
+        struct PlaybackStep
+        {
+            uint32_t At{ 0 };
+            std::vector<uint32_t> Words{};
+            // the Note Offs among the words, sent at once if Play stops before they're due
+            std::vector<uint32_t> Releases{};
+        };
+
+        struct Playback
+        {
+            std::wstring EndpointId{};
+            std::wstring EndpointName{};
+            uint64_t Start{ 0 };
+            std::vector<PlaybackStep> Steps{};
+            size_t Next{ 0 };
+            uint32_t SentThrough{ 0 };
+            bool Reported{ false };
+        };
+
+        void SendDuePlayback() noexcept;
+        void StopPlayback() noexcept;
+
+        // When a new sound can start, as a MIDI clock timestamp: now, or just after the Note Offs
+        // of a Play that stopped, which can be a moment ahead.
+        uint64_t NextSoundStart() const noexcept;
 
         // notes going on then off, low to high, after the chord's Set Chord Name when there is one,
         // in the format chosen, or this one
@@ -296,6 +381,9 @@ namespace winrt::midimultitool::implementation
         std::vector<std::weak_ptr<::midimultitool::ui::MessagePanel>> m_messagePanels{};
         std::shared_ptr<::midimultitool::MidiOutput> m_output{};
         std::vector<std::shared_ptr<::midimultitool::ui::OutputPicker>> m_outputPickers{};
+        std::optional<Playback> m_playback{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_playbackTimer{ nullptr };
+        uint64_t m_quietAt{ 0 };
         std::shared_ptr<::midimultitool::MidiOutput::InputHandler> m_inputHandler{};
 
         // ---- listening ----
@@ -350,12 +438,43 @@ namespace winrt::midimultitool::implementation
         std::shared_ptr<::midiapp::ChordWheel> m_fifths{};
         ::midiapp::MusicKey m_fifthsKey{ 0, ::midiapp::ScaleKind::Major };
         controls::TextBlock m_fifthsName{ nullptr };
+        controls::Border m_fifthsStaff{ nullptr };
         controls::TextBlock m_fifthsSignature{ nullptr };
         controls::TextBlock m_fifthsRelative{ nullptr };
         controls::TextBlock m_fifthsNotes{ nullptr };
         controls::TextBlock m_fifthsNeighbors{ nullptr };
         controls::VariableSizedWrapGrid m_fifthsChords{ nullptr };
         std::shared_ptr<::midimultitool::ui::MessagePanel> m_fifthsMessages{};
+
+        // the wheel's Keys and Chords, the help for each, and in Chords mode the legend and the
+        // line that says why a chord fits
+        std::shared_ptr<::midimultitool::ui::Segmented> m_fifthsMode{};
+        controls::TextBlock m_fifthsWheelHelp{ nullptr };
+        controls::StackPanel m_fifthsLegend{ nullptr };
+        controls::TextBlock m_fifthsExplain{ nullptr };
+
+        // What comes next: the chord picked, and nothing at the start
+        std::optional<::midiapp::ChordSymbol> m_fifthsChord{};
+        controls::TextBlock m_nextAfter{ nullptr };
+        controls::ToggleSwitch m_nextTheoryTerms{ nullptr };
+        controls::Button m_nextStartOver{ nullptr };
+        controls::StackPanel m_nextLanes{ nullptr };
+        controls::TextBlock m_nextExplain{ nullptr };
+        // a chord was picked from the keyboard, so the first new card gets the focus
+        bool m_nextFocusFirst{ false };
+
+        // Progressions
+        std::shared_ptr<::midimultitool::ui::Segmented> m_progressionFilter{};
+        controls::TextBlock m_progressionsHelp{ nullptr };
+        controls::StackPanel m_progressionList{ nullptr };
+        ::midiapp::ProgressionId m_progression{ ::midiapp::ProgressionId::PopOneFiveSixFour };
+        controls::Button m_progressionCopy{ nullptr };
+        std::shared_ptr<::midimultitool::ui::MessagePanel> m_progressionMessages{};
+
+        // a chord sounding from pointing at it, where it's sounding, and when it stops
+        std::vector<uint8_t> m_chordSounding{};
+        std::wstring m_chordSoundingEndpoint{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_chordSoundTimer{ nullptr };
 
         // ---- Translation ----
         controls::TextBox m_trBytes{ nullptr };

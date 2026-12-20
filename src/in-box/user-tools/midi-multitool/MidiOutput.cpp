@@ -217,7 +217,8 @@ namespace midimultitool
     _Use_decl_annotations_
     winrt::Windows::Foundation::IAsyncOperation<winrt::hstring> MidiOutput::SendScheduleAsync(
         std::wstring endpointId,
-        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule)
+        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule,
+        uint64_t start)
     {
         if (endpointId.empty())
         {
@@ -226,9 +227,9 @@ namespace midimultitool
 
         auto const problem = std::make_shared<std::wstring>(L"PlayErrorSendFailed");
 
-        co_await QueueServiceWork([endpointId, schedule = std::move(schedule), problem](ServiceState& service)
+        co_await QueueServiceWork([endpointId, schedule = std::move(schedule), start, problem](ServiceState& service)
             {
-                *problem = SendNow(service, endpointId, schedule);
+                *problem = SendNow(service, endpointId, schedule, start);
             });
 
         co_return winrt::hstring{ *problem };
@@ -238,7 +239,8 @@ namespace midimultitool
     std::wstring MidiOutput::SendNow(
         ServiceState& service,
         std::wstring const& endpointId,
-        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule) noexcept
+        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule,
+        uint64_t start) noexcept
     {
         try
         {
@@ -272,8 +274,9 @@ namespace midimultitool
                 service.ConnectionEndpointId = endpointId;
             }
 
-            // one start time for the whole schedule, so the gaps between are exact
-            auto const start = midi2::MidiClock::Now();
+            // one start time for the whole schedule, so the gaps between are exact; a start that
+            // has already passed sends at once
+            auto const from = start != 0 ? start : midi2::MidiClock::Now();
 
             for (auto const& [at, words] : schedule)
             {
@@ -282,9 +285,9 @@ namespace midimultitool
                     continue;
                 }
 
-                auto const when = at == 0
+                auto const when = start == 0 && at == 0
                     ? midi2::MidiClock::TimestampConstantSendImmediately()
-                    : midi2::MidiClock::OffsetTimestampByMilliseconds(start, at);
+                    : midi2::MidiClock::OffsetTimestampByMilliseconds(from, at);
 
                 auto const result = service.Connection.SendMultipleMessagesWordList(when, words);
 

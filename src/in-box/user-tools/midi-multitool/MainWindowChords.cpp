@@ -164,6 +164,9 @@ namespace winrt::midimultitool::implementation
         auto const page = res::GetString(L"PageChords");
         auto columns = std::make_shared<ui::CardColumns>();
 
+        // ---- where it all plays, over both columns ----
+        columns->AddAbove(MakeOutputCard(res::GetString(L"ChordsOutputHelp")));
+
         auto const namer = [](uint8_t note, bool label) -> winrt::hstring
             {
                 auto const name = NoteWithOctave(note, nullptr);
@@ -253,7 +256,7 @@ namespace winrt::midimultitool::implementation
                     return s && s->m_chord
                         ? s->NoteMessages(theory::ChordNotes(*s->m_chord), s->m_chord, format)
                         : std::vector<::midicalc::MidiMessage>{};
-                });
+                }, true);
             card.Body.Children().Append(m_chordMessages->Root());
 
             m_chordText.TextChanged([weak = get_weak()](auto&&, auto&&)
@@ -355,9 +358,6 @@ namespace winrt::midimultitool::implementation
             winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(m_nameResults, res::GetString(L"NameChordResultsName"));
             card.Body.Children().Append(m_nameResults);
 
-            // where Play sends, shared with every other Play button
-            card.Body.Children().Append(HeaderOver(res::GetString(L"OutputPlayOn"), MakeOutputPicker()->Root()));
-
             m_nameMessages = MakeMessagePanel(page, res::GetString(L"NameChordMessagesName"),
                 [weak = get_weak()](::midicalc::MessageFormat format)
                 {
@@ -374,7 +374,7 @@ namespace winrt::midimultitool::implementation
                     auto const names = theory::NameChords(sorted);
                     auto const named = names.empty() ? std::optional<theory::ChordSymbol>{} : std::optional<theory::ChordSymbol>{ names.front() };
                     return s->NoteMessages(sorted, named, format);
-                });
+                }, true);
             card.Body.Children().Append(m_nameMessages->Root());
 
             // the comp's example: C E G A with C lowest
@@ -466,8 +466,7 @@ namespace winrt::midimultitool::implementation
                         scale == theory::ScaleKind::Phrygian || scale == theory::ScaleKind::HarmonicMinor ||
                         scale == theory::ScaleKind::MinorPentatonic || scale == theory::ScaleKind::Blues;
 
-                    s->m_fifthsKey = theory::MusicKey{ static_cast<uint8_t>(s->m_keyRoot.SelectedIndex() % 12), minor ? theory::ScaleKind::NaturalMinor : theory::ScaleKind::Major };
-                    s->UpdateFifths();
+                    s->ChooseFifthsKey(theory::MusicKey{ static_cast<uint8_t>(s->m_keyRoot.SelectedIndex() % 12), minor ? theory::ScaleKind::NaturalMinor : theory::ScaleKind::Major });
                     s->ShowPage(native::MultitoolPage::Fifths);
                 });
             card.Body.Children().Append(showOnWheel);

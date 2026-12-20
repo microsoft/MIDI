@@ -199,6 +199,9 @@
     <ClInclude Include="..\app-components\midi-app-shared\TapTempo.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordSuggest.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWords.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWordsText.h" />
+    <ClInclude Include="ChordLook.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ThemeBrushes.h" />
     <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
   </ItemGroup>
@@ -300,6 +303,12 @@
     <ClCompile Include="MainWindowFifths.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="MainWindowFifthsChords.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MainWindowProgressions.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\ChordWheel.cpp" />
     <ClCompile Include="FretboardView.cpp" />
     <ClCompile Include="MainWindowNav.cpp">
@@ -332,6 +341,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\ChordSuggest.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordWords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
