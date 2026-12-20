@@ -115,11 +115,18 @@ void ChordsWindowTests::TargetFollowsTheSelectionWithoutChangingIt()
     VERIFY_IS_TRUE((ChordsTargetFor(&harmony, { 0, 2 }, SIZE_MAX) == ChordsTarget{ ChordsShows::Several, SIZE_MAX, 2 }));
     VERIFY_IS_TRUE((ChordsTargetFor(&harmony, { 0, 1, 2 }, 0) == ChordsTarget{ ChordsShows::Several, SIZE_MAX, 4 }));
 
+    // Previews stop with the overlay, but are available again for a single chord or a new one.
+    VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 0, 2 }, SIZE_MAX).Covered());
+    VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 0 }, 1).Covered());
+    VERIFY_IS_FALSE(ChordsTargetFor(&harmony, { 0 }, SIZE_MAX).Covered());
+    VERIFY_IS_FALSE(ChordsTargetFor(&harmony, {}, SIZE_MAX).Covered());
+
     // An index past the end, left by an edit that took chords out, isn't counted.
     VERIFY_IS_TRUE((ChordsTargetFor(&harmony, { 2, 7 }, 5) == ChordsTarget{ ChordsShows::Chord, 2, 0 }));
 
     harmony.Hidden = true;
     VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 1 }, SIZE_MAX).Shows == ChordsShows::NoRow);
+    VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 1 }, SIZE_MAX).Covered());
 }
 
 void ChordsWindowTests::KeyTargetIsTheKeyAtTheChord()

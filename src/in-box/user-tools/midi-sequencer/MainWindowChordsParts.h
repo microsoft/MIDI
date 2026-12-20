@@ -47,7 +47,6 @@ namespace winrt::midisequencer::implementation
     inline constexpr wchar_t ChordsSeventhsSetting[] = L"ChordsSevenths";
     inline constexpr wchar_t ChordsInContextSetting[] = L"ChordsInContext";
     inline constexpr wchar_t ChordsPictureSetting[] = L"ChordsNotesPicture";
-    inline constexpr wchar_t ChordsFollowSetting[] = L"ChordsFollowPlayback";
 
     inline constexpr wchar_t ChordsPaneId[] = L"pane.chords";
     inline constexpr wchar_t KeyPaneId[] = L"pane.key";
@@ -175,7 +174,6 @@ namespace winrt::midisequencer::implementation
         bool UseSevenths{ false };
         bool PlayInContext{ false };
         ChordsPicture Picture{ ChordsPicture::Keys };
-        bool FollowPlayback{ false };
         bool TransposeChords{ false };
 
         // Step entry and MIDI input, kept while the app runs but not saved: MIDI input opens every

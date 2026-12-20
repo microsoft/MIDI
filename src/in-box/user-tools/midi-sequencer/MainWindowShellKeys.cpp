@@ -239,7 +239,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    docking::ui::HostAppearanceCleanup MainWindow::AttachShellHostInput(controls::Grid const& root)
+    docking::ui::HostAppearanceCleanup MainWindow::AttachShellHostInput(controls::Grid const& root, xaml::Window const& host)
     {
         auto const source = winrt::make_weak(root);
         auto const observe = [weak = get_weak(), source]()
@@ -253,6 +253,7 @@ namespace winrt::midisequencer::implementation
         };
         winrt::event_token loaded{};
         winrt::event_token keyDown{};
+        winrt::event_token activated{};
         docking::ui::HostAppearanceCleanup cleanup{};
         // Tokens are plain values: dropping the terminal cleanup must not make new XAML calls.
         auto rollback = wil::scope_exit([&]() noexcept
@@ -261,6 +262,8 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_CATCH_AND_LOG(L"Unable to unwind a shell host's load handler.")
             try { if (keyDown) { root.PreviewKeyDown(keyDown); } }
             MIDIAPP_CATCH_AND_LOG(L"Unable to unwind a shell host's Escape handler.")
+            try { if (activated) { host.Activated(activated); } }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to unwind a shell host's activation handler.")
         });
         loaded = root.Loaded([observe](auto const&, auto const&) noexcept
         {
@@ -278,8 +281,33 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to handle a shell pane's Escape key.")
         });
-        cleanup = [source, loaded, keyDown]() noexcept
+        // Any host can be the last one active. Wait for the new foreground window before
+        // deciding whether the user switched apps or just moved between Sequencer windows.
+        activated = host.Activated([weak = get_weak()](auto const&, xaml::WindowActivatedEventArgs const& args) noexcept
         {
+            try
+            {
+                auto const window = weak.get();
+                if (!window || window->m_closing || !window->m_chords ||
+                    args.WindowActivationState() != xaml::WindowActivationState::Deactivated) { return; }
+
+                if (!window->DispatcherQueue().TryEnqueue([weak]() noexcept
+                {
+                    if (auto current = weak.get(); current && !current->m_closing && !current->ChordsMayPlay())
+                    {
+                        current->StopChordsPreview();
+                    }
+                }))
+                {
+                    window->StopChordsPreview();
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to check chord previews after switching windows.")
+        });
+        cleanup = [source, loaded, keyDown, owner = winrt::make_weak(host), activated]() noexcept
+        {
+            try { if (auto window = owner.get()) { window.Activated(activated); } }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to detach a shell host's activation handler.")
             try
             {
                 auto const content = source.get();

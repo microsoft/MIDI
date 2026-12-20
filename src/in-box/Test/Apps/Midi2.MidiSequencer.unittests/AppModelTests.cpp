@@ -528,6 +528,33 @@ void AppModelTests::RowsAreFoundByPosition()
     VERIFY_IS_TRUE(layout.PinnedRowAt(1)->Kind == ArrangeRowKind::Tempo);
 }
 
+void AppModelTests::AddChordFollowsTheLastChordNotTheLastKey()
+{
+    HarmonyTrack harmony{};
+    harmony.Keys.push_back(KeyChange{ .Tick = Bar * 8 });
+    VERIFY_IS_FALSE(AddChordBlockAfter(harmony, 80, 0).has_value());
+
+    harmony.Chords.push_back(ChordEvent{ .Tick = Bar, .Length = Bar / 2 });
+    auto const block = AddChordBlockAfter(harmony, 80, 40);
+    VERIFY_IS_TRUE(block.has_value());
+    if (!block) { return; }
+
+    // The chord ends at x = 80. Neither its resize edge nor the key band opens the picker.
+    VERIFY_IS_FALSE(block->Contains(79, 30));
+    VERIFY_IS_FALSE(block->Contains(90, 16));
+    VERIFY_IS_TRUE(block->Contains(90, 30));
+    VERIFY_IS_FALSE(block->Contains(200, 30));
+    VERIFY_IS_FALSE(block->Contains(90, 58));
+
+    // Zooming moves the target with the chord. Scrolling past it leaves empty space.
+    auto const zoomed = AddChordBlockAfter(harmony, 160, 40);
+    VERIFY_IS_TRUE(zoomed && zoomed->Contains(210, 30) && !zoomed->Contains(90, 30));
+    VERIFY_IS_FALSE(AddChordBlockAfter(harmony, 80, 121).has_value());
+
+    harmony.Chords.back().Tick = SequenceLimits{}.MaximumTick - Bar / 2;
+    VERIFY_IS_FALSE(AddChordBlockAfter(harmony, 80, 0).has_value());
+}
+
 void AppModelTests::RowsUseTheirOwnHeights()
 {
     auto sequence = FolderSequence();

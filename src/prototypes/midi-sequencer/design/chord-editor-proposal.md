@@ -22,7 +22,7 @@ Found while building, and kept unless Pete decides otherwise.
 **Sequencer**
 
 - **Two windows, not one.** **Chords** and **Key** are separate panes. They open as tabs in one floating window called **Key and Chords**, and each can be closed, moved or docked on its own. The key on the chord card opens the **Key** tab.
-- **Not built yet:** the **+ Add chord** block, **Smooth voice leading**, the **Saved** filter and **Save chords as progression…**, and placing the window under the row the first time it opens. Nothing stops playing when the app loses focus; closing the window does.
+- **Not built yet:** **Smooth voice leading**, the **Saved** filter, **Save chords as progression…**, and placing the window under the row the first time it opens.
 - **Wording.** The type box says "Reads as Dm7, ii7", not "Reads as D minor 7". **Find key** is a button called **Find**. With **Theory terms** on, the star is labeled **Chromatic**. The line at the bottom of **Map** leaves out the list of shared notes and the "In context" part. Slash chord numerals are written in full. Blues numerals are joined with spaces. Both Pop progressions are called **Pop**.
 - **The Key window** offers **Add key change** under **More options** when the row has no key.
 - **Progressions** play one chord a beat. **Suggest** sits beside **Fill**, not on its own.
@@ -85,7 +85,7 @@ The ideas Pete pointed to are the circle of fifths and "proximity", meaning how 
 
 - Double-click a chord on the row.
 - Double-click empty space on the chord band. That adds a chord there, as it does today, and opens the window on it.
-- Click the **+ Add chord** block after the last chord (revision 2 promised this block; it isn't built yet).
+- Click **+ Add chord** after the last chord. It opens the window with no chord selected, ready to try suggestions. The first pick adds a chord. Dragging from the block still selects chords.
 - Right-click a chord and select **Edit chord**, or press Enter with a chord selected on the row.
 - Select **View**, then **Chords**. Ctrl+K is reserved for this (decision 8).
 

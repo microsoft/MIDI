@@ -13,6 +13,7 @@
 #include <sal.h>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -48,6 +49,23 @@ namespace midisequencer
     // The Key and chords row: a band for the keys on top, the chord blocks under it.
     inline constexpr double HarmonyRowHeight = 58.0;
     inline constexpr double HarmonyKeyBandHeight = 17.0;
+
+    // The placeholder after the last chord. Coordinates are relative to the row.
+    struct AddChordBlock
+    {
+        float Left{};
+        static constexpr float Width = 96.0f;
+        static constexpr float Top = static_cast<float>(HarmonyKeyBandHeight) + 2.0f;
+        static constexpr float Height = static_cast<float>(HarmonyRowHeight) - Top - 3.0f;
+
+        bool Contains(_In_ float x, _In_ float y) const noexcept
+        {
+            return x >= Left && x < Left + Width && y >= Top && y < Top + Height;
+        }
+    };
+
+    std::optional<AddChordBlock> AddChordBlockAfter(_In_ HarmonyTrack const& harmony, _In_ double barWidth, _In_ double scrollX) noexcept;
+
     inline constexpr double TrackRowHeight = 46.0;
     inline constexpr double FolderRowHeight = 30.0;
     inline constexpr double AddTrackRowHeight = 40.0;

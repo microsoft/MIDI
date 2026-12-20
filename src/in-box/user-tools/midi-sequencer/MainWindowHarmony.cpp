@@ -334,8 +334,13 @@ namespace winrt::midisequencer::implementation
             {
                 hit.Index = i;
                 hit.OnRightEdge = right - x <= HarmonyResizeEdge && right - left > HarmonyResizeEdge * 2;
-                break;
+                return hit;
             }
+        }
+
+        if (auto const add = ChordPlaceholder())
+        {
+            hit.OnAddChord = add->Contains(point.X, point.Y - top);
         }
 
         return hit;
@@ -574,6 +579,9 @@ namespace winrt::midisequencer::implementation
                 OpenKeyPane();
                 return;
             }
+
+            // A second click on the picker isn't a request to insert at the tick under its label.
+            if (hit.OnAddChord) { return; }
 
             // On a chord: just that one, in the Chords window. In a gap: a new chord there.
             if (hit.Index != SIZE_MAX)

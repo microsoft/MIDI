@@ -165,6 +165,8 @@ namespace midisequencer
         std::vector<winrt::hstring> const* ScaleNames{ nullptr };
         bool ShowNumerals{ true };
         winrt::hstring EmptyHarmonyHint{};
+        std::optional<AddChordBlock> AddChord{};
+        winrt::hstring AddChordLabel{};
         winrt::hstring NoKeyHint{};
 
         // The Meter row: the selected change, and one being dragged, drawn where it would go.

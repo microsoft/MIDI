@@ -5700,6 +5700,9 @@
   <data name="HarmonyEmptyHint" xml:space="preserve">
     <value>Double-click to add a chord</value>
   </data>
+  <data name="HarmonyAddChordBlock" xml:space="preserve">
+    <value>+ Add chord</value>
+  </data>
   <data name="HarmonyNoKeyHint" xml:space="preserve">
     <value>Double-click to set the key</value>
   </data>

@@ -48,6 +48,7 @@ namespace midisequencer
         // Several: how many things are selected, chords and key changes together.
         size_t Count{ 0 };
 
+        bool Covered() const noexcept { return Shows == ChordsShows::Several || Shows == ChordsShows::NoRow; }
         bool operator==(ChordsTarget const&) const = default;
     };
 

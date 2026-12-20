@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "ArrangeLayout.h"
+#include "Harmony.h"
 
 #include <algorithm>
 
@@ -113,6 +114,23 @@ namespace midisequencer
         }
 
         return std::clamp(static_cast<double>(track.Height), static_cast<double>(MinimumTrackRowHeight), static_cast<double>(MaximumTrackRowHeight));
+    }
+
+    _Use_decl_annotations_
+    std::optional<AddChordBlock> AddChordBlockAfter(HarmonyTrack const& harmony, double barWidth, double scrollX) noexcept
+    {
+        if (harmony.Hidden || harmony.Chords.empty() || harmony.Chords.size() >= MaximumHarmonyEvents)
+        {
+            return std::nullopt;
+        }
+
+        auto const& last = harmony.Chords.back();
+        if (last.Length >= SequenceLimits{}.MaximumTick - last.Tick) { return std::nullopt; }
+
+        auto const end = static_cast<double>(last.Tick + last.Length) * (barWidth / (TicksPerQuarterNote * 4)) - scrollX;
+        if (end < 0) { return std::nullopt; }
+
+        return AddChordBlock{ static_cast<float>(end) + 4.0f };
     }
 
     _Use_decl_annotations_

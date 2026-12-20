@@ -75,9 +75,16 @@ namespace winrt::midisequencer::implementation
             }
             else if (!harmony.KeyBand)
             {
+                if (harmony.OnAddChord && !context.Alt)
+                {
+                    hints.push_back(Gesture(L"ActionHintClick", L"MenuAddChord"));
+                }
                 hints.push_back(Gesture(L"ActionHintDrag", L"ActionHintBoxChords"));
             }
-            hints.push_back(Gesture(L"ActionHintDoubleClick", harmony.KeyBand ? L"ActionHintEditKey" : L"ActionHintEditChord"));
+            if (!harmony.OnAddChord)
+            {
+                hints.push_back(Gesture(L"ActionHintDoubleClick", harmony.KeyBand ? L"ActionHintEditKey" : L"ActionHintEditChord"));
+            }
         }
         else if (row.Kind == seq::ArrangeRowKind::Meter)
         {
