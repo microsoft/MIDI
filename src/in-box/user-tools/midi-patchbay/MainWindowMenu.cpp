@@ -55,7 +55,7 @@ namespace winrt::midipatchbay::implementation
                       L"patch.autoArrange", nullptr, L"view.zoomIn", L"view.zoomOut", L"view.zoomToFit", nullptr,
                       L"patch.watch", L"patch.showLoop" } },
                 { L"MenuBarTools", L"MenuBarToolsAccessKey",
-                    { L"view.liveRouting", nullptr, TestEndpointSubmenu, L"tools.traceMessages", nullptr,
+                    { L"view.liveRouting", nullptr, TestEndpointSubmenu, L"tools.traceMessages", L"tools.profileBuilder", nullptr,
                       L"script.run", L"script.stop" } },
                 { L"MenuBarWindow", L"MenuBarWindowAccessKey",
                     { L"app.commandPalette", nullptr,

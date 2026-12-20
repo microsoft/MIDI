@@ -1,0 +1,42 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiCapabilityInquiryStatusEnum.idl";
+import "MidiCapabilityInquiryMessage.idl";
+import "MidiUniqueId.idl";
+import "MidiProfileAddress.idl";
+import "MidiProfileId.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // The result of GetProfileDetailsAsync.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProfileDetailsResponse", UUID_IMidiProfileDetailsResponse)]
+    runtimeclass MidiProfileDetailsResponse
+    {
+        [noexcept] MidiCapabilityInquiryStatus Status{ get; };
+
+        // The identity the reply came from. Null when nothing came back.
+        [noexcept] MidiUniqueId ResponderMuid{ get; };
+
+        // The NAK the device sent. Null unless Status is NegativeAcknowledgment.
+        [noexcept] MidiCapabilityInquiryMessage Nak{ get; };
+
+        [noexcept] MidiProfileAddress Address{ get; };
+        [noexcept] MidiProfileId ProfileId{ get; };
+        [noexcept] UInt8 InquiryTarget{ get; };
+
+        // The data for the inquiry target, as the profile specification defines it.
+        [noexcept] Windows.Foundation.Collections.IVectorView<UInt8> TargetData{ get; };
+    };
+}

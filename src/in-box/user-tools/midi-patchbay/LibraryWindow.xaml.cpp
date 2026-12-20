@@ -13,6 +13,7 @@
 
 #include "App.xaml.h"
 #include "BackgroundWork.h"
+#include "CiProxyHub.h"
 #include "DialogColors.h"
 #include "DocumentHandoff.h"
 #include "MidiServiceAvailability.h"
@@ -219,6 +220,20 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
 
+            patchbay::CiProxyHub::Current().OnUnavailable([queue, weak]()
+                {
+                    if (queue != nullptr)
+                    {
+                        queue.TryEnqueue([weak]()
+                            {
+                                if (auto strong = weak.get())
+                                {
+                                    strong->ShowStatus(resources::GetString(L"CiProxyUnavailable"), controls::InfoBarSeverity::Warning);
+                                }
+                            });
+                    }
+                });
+
             auto& library = patchbay::PatchLibrary::Current();
 
             library.Load();
@@ -359,6 +374,8 @@ namespace winrt::midipatchbay::implementation
 
                     patchbay::EndpointCatalog::Current().SetChangedHandler(nullptr);
                     patchbay::EndpointCatalog::Current().Stop();
+
+                    patchbay::CiProxyHub::Current().OnUnavailable(nullptr);
 
                     // The engine holds service connections, so it is torn down off the UI thread
                     // and the window waits for nothing. wWinMain waits for it before exiting.

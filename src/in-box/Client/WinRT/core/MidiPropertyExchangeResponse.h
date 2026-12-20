@@ -46,6 +46,31 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         void InternalSetNakStatusCode(_In_ uint8_t const value) noexcept { m_nakStatusCode = value; }
         void InternalSetNakStatusMessage(_In_ winrt::hstring const& value) noexcept { m_nakStatusMessage = value; }
 
+        // IMidiPropertyExchangeResponse2
+        winrt::hstring MediaType() const noexcept { return m_mediaType; }
+
+        foundation::IReference<uint64_t> CacheTime() const noexcept
+        {
+            if (!m_cacheTime.has_value())
+            {
+                return nullptr;
+            }
+
+            try
+            {
+                return winrt::box_value(m_cacheTime.value()).as<foundation::IReference<uint64_t>>();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return nullptr;
+            }
+        }
+
+        // Not projected. The mediaType and cacheTime header fields of the reply.
+        void InternalSetMediaType(_In_ winrt::hstring const& value) noexcept { m_mediaType = value; }
+        void InternalSetCacheTime(_In_ std::optional<uint64_t> const value) noexcept { m_cacheTime = value; }
+
     private:
         ci::MidiCapabilityInquiryStatus m_status{ ci::MidiCapabilityInquiryStatus::NoResponse };
 
@@ -66,5 +91,8 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         uint8_t m_nakStatusCode{ 0 };
         winrt::hstring m_nakStatusMessage{};
+
+        winrt::hstring m_mediaType{};
+        std::optional<uint64_t> m_cacheTime{};
     };
 }

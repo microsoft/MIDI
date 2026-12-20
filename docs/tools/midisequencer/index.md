@@ -26,7 +26,7 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 
 The picture shows an earlier layout, with a **File** button on the transport. That button is gone. Everything it held is in the menus at the top of the main window. **Undo** and **Redo** have moved up there too, and the clock button next to the tempo is gone.
 
-1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** shows or hides the arrangement, MIDI Mixer, event list and stage view, and opens the **Command palette**. **Help** opens this guide.
+1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** shows or hides the arrangement, MIDI Mixer, event list, stage view and the Chords and Key windows, and opens the **Command palette**. **Help** opens this guide.
 2. **The transport buttons** go to the start, go back a bar, play, stop, go forward a bar, go to the end, record, record a performance, loop and play the metronome. The tip of each button that has a key shows it, and follows any change you make in the keyboard shortcuts. The Record performance, Metronome and Speed buttons don't show one. Space plays and stops. The **Speed** button next to **Tap** plays the whole song faster or slower. To set where the loop goes, drag along the ruler above the timeline.
 3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Tap** beside it sets the tempo by tapping: select it, or press T, on each beat, at least four times. It shows the tempo as you tap, and two seconds after your last tap it sets the tempo at the playhead. To follow another device's clock or send MIDI Time Code, use **Studio** &rsaquo; **Clock and sync…**.
 4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
@@ -104,7 +104,7 @@ The toolbar starts above **Arrangement**, with the clip editors below it. Each c
 - **Show or hide a single tab.** A pane on its own, including Stage view, fills its floating window without changing the window size. To show its tab, open the pane menu in the title bar and select **Restore layout**. Select **Fill window** to hide the tab again. The layout remembers your choice for that pane. Adding another tab shows the tab row.
 - **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes. If you change your mind while a window follows the pointer, press Esc before you let go. Everything goes back where it was.
 - **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. This works from a text box too. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
-- **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list** and **Stage view**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
+- **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list**, **Stage view**, **Chords** and **Key**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
 - **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.
 - **Get a lost window back.** If a window is off the screen or you can't reach it, select **View**, then **Layouts**, then **Reset window positions and sizes**. You can also open the command palette, type *reset window*, and press Enter. Every window comes back onto your main screen at its usual size, including Settings and the main window. Your panes stay where they are, docked or floating. The sequencer also forgets where the windows were, so they don't go back there the next time you start it, and a pane you float again opens at its usual size. It has no shortcut, but you can give it one in **Settings > Keyboard shortcuts**.
 
@@ -575,6 +575,10 @@ To choose where the files go and what kind of file they are, use the **Performan
 
 Automation lanes change a controller, pitch bend, pressure or program over time. Right-click a track and select **Add automation…**, then draw on the new lane. Drag a point to move it, and double-click a point to delete it. Hold Shift while you drag a point to keep its value, so it moves only in time.
 
+Right-click a track and select **Ask device for controller names** to use the names its output device shares over MIDI-CI (`AllCtrlList`). This also works with a virtual device that MIDI Patchbay creates from a Profile Builder file. For example, the device might call CC 74 **Filter cutoff**. The name follows the output group and channel, including when a clip plays on different tracks.
+
+Names you type take priority. Sequencer doesn't save names from the device in your song or ask for them automatically. Ask again if you change sounds or reconnect the device.
+
 A notes clip can have lanes of its own, too, which go with it wherever it plays. See [Automation inside a clip](#automation-inside-a-clip).
 
 A ramp goes to a device in small steps, no more often than the automation interval set for that device in MIDI Settings, or every 10 ms when it has none. That keeps a slow device, or an old MIDI cable, from falling behind. When a device has its own interval, its lanes say so.
@@ -639,10 +643,10 @@ Lyrics in a MIDI 2.0 clip file come in too, with their language and ruby, and th
 
 ## Key and chords
 
-A sequence can have a **Key and chords** row, for writing down the song's key and its chords. Select **Sequence**, then **Key and chords**, or right-click **Tempo and meter** and select **Show Key and chords**. The row starts in C major.
+A sequence can have a **Key and chords** row, for writing down the song's key and its chords. New sequences start with the row showing, in C major, so chord tools and the piano roll's scale highlight work right away. To start without it, turn off **Key and chords in new sequences** under **Editing and display** in Settings. To show the row in a sequence that doesn't have it, select **Sequence**, then **Key and chords**, or right-click **Tempo and meter** and select **Show Key and chords**. The row starts in C major.
 
-- **Keys** run along the top of the row, each one until the next. Double-click a key to change its root and scale. To change key part way through the song, right-click the row and select **Add key change**. When you change a key's root, turn on **Transpose chords** to move the chords in that key along with it.
-- **Chords** sit under the keys. Double-click an empty spot to add a chord there, a bar long, on the key's root. Double-click a chord to change its root, its type and its bass note. More types are under **More**. For a chord like C/E, pick the bass note under **Bass**.
+- **Keys** run along the top of the row, each one until the next. Double-click a key to change it in the [Key window](#the-key-window). To change key part way through the song, right-click the row and select **Add key change**.
+- **Chords** sit under the keys. Double-click an empty spot to add a chord there, a bar long, on the key's root, and open the [Chords window](#the-chords-window) on it. Double-click a chord, or pick it and press Enter, to change it in the Chords window.
 - **Chords work like clips.** Drag one to move it, and drag its right end to make it longer or shorter. The pointer turns into a two-way arrow over a chord's right end. Chords and keys snap to the **Snap** grid. Hold Alt as you drag to place one off the grid. A chord dropped over others shortens them, or splits one it lands inside. Press Delete to remove the selected chord or key. Everything can be undone.
 - **To pick several chords**, Shift+click to pick every chord from the first one to the one you click, or Ctrl+click to add or remove one. You can also drag along empty space on the row to pick every chord you drag across. Left and Right move the pick, Shift+Left and Shift+Right add to it, and Escape lets go. Drag any picked chord to move them all, or press Delete to remove them all.
 - **Under each chord's name** is its place in the key, as a Roman numeral, like ii7 or V7, when there's room. A chord with notes from outside the key has a star and a warm outline. That isn't a mistake, just something worth seeing. To hide the numerals, turn off **Roman numerals** in the **View** menu or the row's right-click menu.
@@ -662,16 +666,45 @@ Click the Key and chords row, pick the chords you want, and press Ctrl+C to copy
 
 Copied chords go on the clipboard as chord names, such as "Am | F | C | G", and in a MIDI 2.0 form other apps can read. You can paste chord names like that from a message, too. A chord the sequencer doesn't have becomes the nearest one it does, and the status line says how many changed. For the details, see [MIDI clipboard formats for copy and paste]({{ site.baseurl }}/kb/midi-clipboard-formats/).
 
-### Help picking chords
+### The Chords window
 
-Not sure what comes next? The row can help. Its suggestions come from simple music theory rules, not AI, so the same chord always gets the same suggestions.
+The **Chords** window is where you pick and change chords. It floats over the song and stays open while you work, so you can try one chord after another. To open it, double-click a chord on the row, pick a chord and press Enter, right-click a chord and select **Edit chord…**, or select **View**, then **Chords**. The [Key window](#the-key-window) opens as a tab beside it, in a window called **Key and Chords**. You can move it, or dock it like any other pane.
 
-- **Next chord.** Double-click a chord. The top of the picker shows four or five chords that often come after the one before it, most likely first. Select one to use it. Near the end of a four or eight-bar phrase, the chords that sound like an ending move to the front.
-- **More chords.** Under those are a few chords with more color, like chords borrowed from the minor key when you're in a major key. A star means a chord has notes from outside the key. That's fine; it adds color.
-- **Progressions.** Pick a well-known progression, like I–V–vi–IV or a 12-bar blues, pick how many chords go in a bar, and select **Fill**. It goes on the row from the chord you double-clicked, in the key there, and replaces the chords it covers.
-- **Suggest.** Select the light bulb on the row's header, or right-click the row and select **Suggest chords**. It fills the empty bars after the selected chord, or from the playhead, up to the next chord. When there's no chord after, it fills to the end of the four-bar phrase. Select it again to keep going.
+<!-- screenshot needed: the Chords window on Dm7 in C major, with the Map view showing the wheel and the Expected, Colorful, Bold and Variations rows -->
 
-Each of these is one step to undo.
+- **It follows the row.** The window shows the chord that's picked on the row. Pick another chord, and it shows that one. **‹** and **›**, or Alt+Left and Alt+Right, go to the chord before and after. With no chord picked, it shows **(No chord)**, and picking a chord adds one after the last chord. A new chord never covers the one before it: after a chord that ends partway through a bar, it starts there and runs to the bar line. With more than one chord picked, it says **Multiple chords selected** and doesn't let you change anything, so you can't change chords by accident.
+- **Changes happen right away.** Each pick changes the song, and each one is a step you can undo. There's no OK button. Press Esc or select × to close the window.
+- **The card at the top** shows the chord's name and Roman numeral, what it does (its **Function**), where it is, its notes and the key. Select the key to see it in the Key window. **More options** (…) has **Delete chord**, **Split chord** and **Follow playback**. With Follow playback on, the window shows the chord that's playing while the song plays.
+- **Type a chord** you already know, like Dm7, F#m7b5 or G/B, and press Enter. The line under the box says what it read, such as "Reads as Dm7, ii7", and offers the nearest chord when there's a typo. Typing a letter from A to G anywhere in the window starts typing in the box. N.C. takes the chord away.
+- **MIDI input.** Turn it on and play a chord on a MIDI keyboard. Its name shows up in the box, with any other names it could have beside it. Press Enter to use it. The keys still play as usual.
+- **Step entry.** Turn it on, and each pick moves on to the next chord. After the last chord, it adds one the same length. Type C, Enter, Am, Enter, F, Enter, G, Enter, and you have four chords.
+- **Hear a chord before you pick it.** Point at any chord in the window to hear it, or press and hold to keep it sounding. **Play** plays the chord on the card. Turn off **On hover** if you'd rather hear chords only when you ask. **In context** plays the chord before, this chord and the chord after, a beat each, so you hear how it fits. Chords play a little softer than your tracks, on **Default output** in Settings, and the line under the buttons names that device. Nothing plays when you point while the song is playing or recording.
+- **The chords in the key** are under the top of the window, as seven large pads with their numerals. Each of them sounds good in the key, so they're a safe place to start. Press 1 to 7 to use one. **Triads** and **Sevenths** switch all seven, and the suggestions follow.
+- **Theory terms**, the switch beside the pads, picks the words the window uses. When it's on, chords are called **Tonic**, **Predominant** and **Dominant**, the names a music theory class uses, and reasons say things like "resolves to C". A chord with notes from outside the key is **Chromatic**, and the line at the bottom of **Map** calls a chord with all its notes in the key diatonic. When it's off, you see plain words: **Home**, **Away** and **Tension**, reasons like "pulls home", and **Outside the key**. Each function also has a shape (● for tonic, ◆ for predominant and ▲ for dominant) and a color, so you never have to go by color alone. Only the words change. The suggestions stay the same.
+
+The window has three views. Pick one under the pads.
+
+- **Map** is a circle of fifths with the chords of the key colored by what they do. Chords next to each other share the most notes, so a short step on the wheel sounds smooth and a long jump sounds bold. Beside it are four rows of chords that could go here, from safe to adventurous: **Expected** is what usually follows the chord before. **Colorful** has a note or two from outside the key. **Bold** is a bigger change that still works, often into the chord after this one. **Variations** keeps the same spot with a different color, like Dm9 or Dsus2 in place of Dm7. Each card says why the chord fits in a few words. Point at a chord to hear it and read why it fits on the line at the bottom, and click it to use it.
+- **Builder** builds any chord in a few steps. Pick the **Root** on one octave of keys, where dots mark the notes in the key. Pick the **Type**: the 37 chord types come in families, and each family lists the types that stay in the key first, then the ones with notes from outside it. For a chord like C/E, pick the **Bass**. The chord's own notes come first, and any other note is under **Other note**. **Notes** shows the chord on a keyboard, a guitar or a ukulele, with a line that names the notes the way a player of that instrument would.
+- **Progressions** shows well-known progressions, like Pop, Jazz ii–V–I and the 12-bar blues, in the song's key, as rows of colored blocks. Pick a kind at the top, such as **Jazz**, to see fewer. Point at a progression to hear it. To put one in, select it, pick how many chords go in a bar under **Rate**, and select **Fill**. It goes on the row from the chord you're on, in the key there, and replaces the chords it covers. **Suggest** fills the empty bars from here with suggested chords, one a bar. When the chords before this one start a progression the sequencer knows, a line says so, such as "C – Am – Dm7 so far fits Jazz turnaround. Next would be G7.", and **Use G7** puts it in.
+
+The suggestions come from simple music theory rules, not AI, so the same chord always gets the same suggestions. Near the end of a four or eight-bar phrase, the chords that sound like an ending move to the front.
+
+You can also fill empty bars without opening the window. Select the light bulb on the row's header, or right-click the row and select **Suggest chords**. It fills the empty bars after the selected chord, or from the playhead, up to the next chord. When there's no chord after, it fills to the end of the four-bar phrase. Select it again to keep going. It's one step to undo.
+
+**Theory terms** and **Play chords on hover** (the window's **On hover**) are also in Settings, under **Editing and display**, on the **Key and chords** tab.
+
+### The Key window
+
+The **Key** window changes a key on the row. To open it, double-click a key, pick a key change and press Enter, right-click a key and select **Edit key…**, or select **View**, then **Key**. It opens as a tab beside the Chords window.
+
+- **The card at the top** shows the key, where it starts and how long it lasts, and its key signature. **‹** and **›**, or Alt+Left and Alt+Right, go to the key change before and after. **More options** (…) has **Delete key change**. When the row has no key yet, it has **Add key change** instead.
+- **Pick a key** on the circle of fifths, with major keys outside and minor keys inside. **Scale** has the 11 scales the generators use, such as Dorian or minor pentatonic.
+- **Nearby keys** are the keys songs most often change to, each with its key signature. The relative key has the same notes with a new home note. The parallel key has the same home note with a new mood. The keys a fifth up and a fifth down change only one note, and sound a little brighter or darker.
+- **Transpose chords.** When it's on, changing the key moves the chords after this key change into the new key.
+- **Find** listens to the notes in the song's clips and suggests the keys they most likely use. Nothing changes until you pick one.
+
+Each change is one step to undo.
 
 ### Hearing the chords
 
@@ -1039,7 +1072,9 @@ Each choice takes effect as soon as you make it. A time code start you type is k
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the playhead is at the end, or past it, and you press Play, playback starts again from the beginning, so it doesn't run on past the end. With the setting off, Play always starts from the playhead, even past the end. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing. While you follow another device's clock, Play leaves the playhead where it is, because that device starts playback.
 
-**Remote control…** on the **Sequence** menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), set [Intensity and Variation](#intensity-and-variation), and step through a [setlist](#play-a-setlist). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
+**Remote control** is a page of its own in Settings. **Remote control…** on the **Sequence** menu opens Settings at that page. Turn on **Remote control endpoint** there, and the sequencer makes a MIDI endpoint called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), set [Intensity and Variation](#intensity-and-variation), and step through a [setlist](#play-a-setlist). The sequencer sends back what's playing, so a surface can light up. The page can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence, and it lists what each note and controller does: one table for the tracks, and one for the whole sequence.
+
+The endpoint is the same device each time you turn on remote control, so other apps and MIDI Settings know it from last time. If you run more than one copy of Windows MIDI Sequencer with remote control on, each copy gets its own endpoint. Each copy takes the first one no other copy is using.
 
 ## Importing and exporting
 
@@ -1336,6 +1371,13 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Ctrl+click a chord | Add the chord to what's picked, or take it out | Key and chords row |
 | Ctrl+Shift+click a chord | Add every chord from the first one picked to this one, and keep the others | Key and chords row |
 | Alt+drag a chord or a key | Move it, or change its length, off the Snap grid | Key and chords row |
+| Enter | Open the picked chord in the Chords window, or the picked key change in the Key window | Key and chords row |
+| Alt+Left arrow or Alt+Right arrow | Go to the chord, or the key change, before or after | Chords and Key windows |
+| Esc | Close the window | Chords and Key windows |
+| 1 to 7 | Use one of the chords in the key | Chords window |
+| A to G | Start typing a chord name | Chords window |
+| Enter | Use the chord typed in the box | Chords window |
+| Hold Space on a chord | Hear the chord while you hold it, then use it | Chords window |
 | Ctrl+F | Go to the Find box | Event list |
 | Enter | Start typing in the row's value. On a row you can't change, move the playhead to it | Event list |
 | F2 | Start typing in the row's value | Event list |

@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "RouteEngine.h"
+#include "CiProxyHub.h"
 #include "OscHub.h"
 #include "StringResources.h"
 #include "TextMatch.h"
@@ -1534,6 +1535,9 @@ namespace midipatchbay
             // shows up while the patch is being set up. Each is ready before a link can open it.
             OscHub::Current().Configure(graph.OscConnections);
 
+            // MIDI-CI proxies too: apps can open a proxy's device before the instrument is here.
+            CiProxyHub::Current().Configure(graph.CiProxies);
+
             if (graph.Roots.empty() && graph.Generators.empty())
             {
                 TearDownLocked();
@@ -1675,10 +1679,10 @@ namespace midipatchbay
 
                 auto const& [id, waitForSendComplete] = key;
 
-                // An OSC connection isn't the service's: the OSC hub has it ready.
-                if (IsOscDeviceId(id))
+                // An OSC connection or a MIDI-CI proxy isn't the service's: its hub has it ready.
+                if (IsHostedDeviceId(id))
                 {
-                    auto raw = OscHub::Current().Endpoint(id);
+                    auto raw = IsOscDeviceId(id) ? OscHub::Current().Endpoint(id) : CiProxyHub::Current().Endpoint(id);
 
                     if (raw == nullptr)
                     {
@@ -1968,8 +1972,8 @@ namespace midipatchbay
                     connection.Hub->Plan(plan->second);
                 }
 
-                // An OSC connection is already listening and sending.
-                if (connection.Endpoint == nullptr && IsOscDeviceId(key.first))
+                // An OSC connection or a MIDI-CI proxy is already listening and sending.
+                if (connection.Endpoint == nullptr && IsHostedDeviceId(key.first))
                 {
                     connection.Opened = true;
                     continue;
@@ -2108,6 +2112,7 @@ namespace midipatchbay
 
             // After the engine has let go of them, so nothing it runs can reach a closed one.
             OscHub::Current().Shutdown();
+            CiProxyHub::Current().Shutdown();
 
             if (m_session != nullptr)
             {
@@ -2400,9 +2405,9 @@ namespace midipatchbay
 
             if (raw == nullptr)
             {
-                // An OSC connection that isn't routing has nothing to open here. Its own test
-                // sends through a socket of its own.
-                if (IsOscDeviceId(LowerCopy(endpointDeviceId)))
+                // An OSC connection or a MIDI-CI proxy that isn't routing has nothing to open
+                // here. An OSC connection's own test sends through a socket of its own.
+                if (IsHostedDeviceId(LowerCopy(endpointDeviceId)))
                 {
                     return false;
                 }

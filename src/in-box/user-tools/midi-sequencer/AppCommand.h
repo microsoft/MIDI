@@ -345,6 +345,12 @@ namespace midisequencer
         // The selected automation lane's shape tools (MainWindowLaneShapes.cpp).
         DrawLaneLine,
         FillLaneWithShape,
+
+        // Opens the Chords window (MainWindowChords.cpp).
+        ShowChords,
+
+        // Opens the Key window (MainWindowChordsKey.cpp), a tab beside the Chords window.
+        ShowKey,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
@@ -359,6 +365,7 @@ namespace midisequencer
         None,
         CloseWindow,
         EventList,
+        Chords,
         StageView,
         Layout,
         Dialog,
@@ -505,7 +512,6 @@ namespace midisequencer
     {
         DocumentVersion,
         Document,
-        Host,
     };
 
     StaleReason CheckDialogDocumentContext(

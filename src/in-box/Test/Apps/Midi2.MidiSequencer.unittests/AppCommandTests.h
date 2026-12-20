@@ -65,7 +65,7 @@ public:
     TEST_METHOD(McpRequiresVerifiedUndoAndLeavesTypingAlone);
     TEST_METHOD(SequenceInspectionUsesSharedRequestResults);
     TEST_METHOD(AboutKeepsItsCapturedHost);
-    TEST_METHOD(RemoteDialogAllowsSongChangesAfterOpening);
+    TEST_METHOD(DialogContextChecksTheSongAndItsVersion);
     TEST_METHOD(SequenceInfoKeepsTypedEditsAcrossVersionChanges);
     TEST_METHOD(ClipboardFailureKeepsTheSongAndHistory);
     TEST_METHOD(ClipboardFailureAfterPublicationDoesNotClaimNothingWasCut);

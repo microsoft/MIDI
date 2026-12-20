@@ -134,6 +134,14 @@ namespace midimultitool
         uint8_t Velocity() const noexcept { return m_velocity; }
         void Velocity(uint8_t value) noexcept;
 
+        // ---- chords ----
+
+        // What a chord does, in the words a music theory class uses (Tonic, Dominant, resolves),
+        // or in plain words (Home, Tension, pulls home). The same setting as Windows MIDI
+        // Sequencer's, kept for each app.
+        bool ChordTheoryTerms() const noexcept { return m_chordTheoryTerms; }
+        void ChordTheoryTerms(_In_ bool value) noexcept;
+
         static constexpr double DefaultTempo = 120.0;
         static constexpr double DefaultScaleLength = 648.0;
         static constexpr double DefaultSampleRate = 48000.0;
@@ -175,5 +183,6 @@ namespace midimultitool
         int32_t m_stringTuning{ 0 };
         int32_t m_capo{ 0 };
         double m_scaleLength{ DefaultScaleLength };
+        bool m_chordTheoryTerms{ true };
     };
 }

@@ -34,6 +34,11 @@ packages.config text eol=crlf
 *.rc -text diff=UTF-16LE
 *.rc2 -text diff=UTF-16LE
 
+# Except the in-box user tools: their resource scripts are UTF-8 with
+# #pragma code_page(65001) at the top, so they get normal diffs. -text keeps
+# their CRLF line endings exactly as stored.
+user-tools/**/*.rc -text !diff
+
 # Denote all files that are truly binary and should not be modified.
 *.png binary
 *.jpg binary

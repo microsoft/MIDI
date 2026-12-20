@@ -437,8 +437,26 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            if (!m_harmonyRowActive || !m_doc.Harmony || (key != VirtualKey::Left && key != VirtualKey::Right && key != VirtualKey::Escape))
+            if (!m_harmonyRowActive || !m_doc.Harmony ||
+                (key != VirtualKey::Left && key != VirtualKey::Right && key != VirtualKey::Escape && key != VirtualKey::Enter))
             {
+                return false;
+            }
+
+            // Enter opens the Chords window on the one chord selected, or the Key window on the one
+            // key change.
+            if (key == VirtualKey::Enter)
+            {
+                auto const chords = SelectedChordIndices().size();
+
+                if (chords == 1 || (chords == 0 && m_selectedKey < m_doc.Harmony->Keys.size()))
+                {
+                    if (chords == 1) { OpenChordsPane(); }
+                    else { OpenKeyPane(); }
+
+                    return true;
+                }
+
                 return false;
             }
 

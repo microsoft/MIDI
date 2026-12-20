@@ -94,6 +94,8 @@ The equivalent of a MIDI 1.0 Port in WinMM, in this case, would be the `Endpoint
 
 The unique identifiers for these are specified at creation time. As long as the user or application is consistent in those values, the devices will have the same `EndpointDeviceId` each time, even across PCs.
 
+An app that creates a virtual device should store its product instance id and use it every time. A new id on each run leaves abandoned entries in the registry, which slow down finding MIDI endpoints for every app. See [Choosing a product instance id]({{ site.baseurl }}/sdk-reference/Transports/Virtual/MidiVirtualDeviceCreationConfig/#choosing-a-product-instance-id).
+
 For third-party loopback or virtual devices using their own drivers, we do not control how those devices are created or what information they provide, and so can offer no guidance there.
 
 ## Future transports

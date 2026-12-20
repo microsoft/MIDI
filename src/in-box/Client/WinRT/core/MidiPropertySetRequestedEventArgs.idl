@@ -1,0 +1,36 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiPropertySetRequest.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // Raised when an initiator sends a Set Property Data request this responder accepts for a
+    // decision. A handler which sets no response gets the responder's default answer.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiPropertySetRequestedEventArgs", UUID_IMidiPropertySetRequestedEventArgs)]
+    runtimeclass MidiPropertySetRequestedEventArgs
+    {
+        [noexcept] MidiPropertySetRequest Request{ get; };
+
+        // Proposes the reply. applyToResource stores the new value as the resource's data, and
+        // needs status 200. True when this proposal became the selected reply. False when the
+        // request is closed or already refused, when the proposal isn't valid, or when it conflicts
+        // with another handler's choice. The reply is sent after every handler and deferral is done.
+        [noexcept] Boolean TrySetResponse(Int32 status, String statusMessage, Boolean applyToResource);
+
+        // Take a deferral when the decision needs more time than the handler has. Null when the
+        // decision can no longer be deferred. Complete it exactly once.
+        [noexcept] Windows.Foundation.Deferral GetDeferral();
+    };
+}

@@ -63,7 +63,8 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         areaIds.push_back(area.id);
     }
     VERIFY_IS_TRUE(areaIds == (std::vector<std::wstring>{
-        settingsids::AppearanceArea, settingsids::EditingArea, settingsids::FilesArea, settingsids::MidiArea, settingsids::AssistanceArea }));
+        settingsids::AppearanceArea, settingsids::EditingArea, settingsids::FilesArea, settingsids::MidiArea, settingsids::RemoteArea,
+        settingsids::AssistanceArea }));
 
     for (auto const& [id, area, custom] : std::initializer_list<std::tuple<wchar_t const*, wchar_t const*, wchar_t const*>>{
         { settingsids::StyleTab, settingsids::AppearanceArea, settingsids::StylePage },
@@ -76,6 +77,7 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { settingsids::DefaultOutputTab, settingsids::MidiArea, settingsids::DefaultOutputPage },
         { settingsids::StudioSetupTab, settingsids::MidiArea, settingsids::StudioSetupPage },
         { settingsids::ClockTab, settingsids::MidiArea, settingsids::ClockPage },
+        { settingsids::RemoteControlTab, settingsids::RemoteArea, settingsids::RemoteControlPage },
         { settingsids::AssistantTab, settingsids::AssistanceArea, L"" },
         { settingsids::McpTab, settingsids::AssistanceArea, settingsids::McpPage },
     })
@@ -123,6 +125,9 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
     VERIFY_IS_TRUE(catalog.Find(L"settings.middleCOverride")->defaultValue == Value(L"default"));
     VERIFY_IS_TRUE(catalog.Find(L"settings.middleCDefault")->defaultValue.IsNothing());
     VERIFY_IS_TRUE(catalog.Find(L"settings.showRomanNumerals")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.chordTheoryTerms")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.playChordsOnHover")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.keyAndChordsInNewSequences")->defaultValue == Value(true));
     VERIFY_IS_TRUE(catalog.Find(L"settings.defaultOutput")->defaultValue == Value(L"0:"));
     VERIFY_IS_TRUE(catalog.Find(L"settings.showAssistant")->defaultValue == Value(true));
     VERIFY_IS_TRUE(catalog.Find(L"settings.autoSave")->defaultValue == Value(true));
@@ -142,6 +147,9 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { L"settings.timelineScrollBarPlace", settingsids::TimelineTab },
         { L"settings.middleCDefault", settingsids::NoteNamesTab },
         { L"settings.showRomanNumerals", settingsids::KeyAndChordsTab },
+        { L"settings.chordTheoryTerms", settingsids::KeyAndChordsTab },
+        { L"settings.playChordsOnHover", settingsids::KeyAndChordsTab },
+        { L"settings.keyAndChordsInNewSequences", settingsids::KeyAndChordsTab },
         { L"settings.autoSave", settingsids::SavingTab },
         { L"settings.defaultOutput", settingsids::DefaultOutputTab },
         { L"settings.performanceFolder", settingsids::PerformanceTab },
@@ -156,7 +164,7 @@ void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
 {
     for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"SettingsTabWindow", L"AlwaysOnTopName", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom",
         L"StudioDialogTitle", L"ClockDialogTitle", L"PerformanceSettingsTitle", L"PerformanceFolderTitle", L"PerformanceFormatClip",
-        L"SettingsTabMcp" })
+        L"SettingsTabMcp", L"SettingsAreaRemote", L"RemoteDialogTitle" })
     {
         settingskit::Catalog catalog{};
         auto const localize = [missing](std::wstring_view key)
@@ -184,10 +192,10 @@ void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
     VERIFY_IS_TRUE(catalog.AddArea({ settingsids::AppearanceArea, L"Existing", L"", L"" }));
     VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
     VERIFY_ARE_EQUAL(std::wstring{ L"Existing" }, catalog.FindArea(settingsids::AppearanceArea)->title);
-    VERIFY_ARE_EQUAL(size_t{ 5 }, catalog.Areas().size());
+    VERIFY_ARE_EQUAL(size_t{ 6 }, catalog.Areas().size());
     auto const settings = SettingCount(catalog);
     VERIFY_IS_FALSE(AddSequencerSettings(catalog, EchoKey));
-    VERIFY_ARE_EQUAL(size_t{ 5 }, catalog.Areas().size());
+    VERIFY_ARE_EQUAL(size_t{ 6 }, catalog.Areas().size());
     VERIFY_ARE_EQUAL(settings, SettingCount(catalog));
 
     settingskit::Catalog empty{};
@@ -200,9 +208,10 @@ void SequencerSettingsCatalogTests::StudioSetupAndClockOpenAsSettingsPages()
     settingskit::Catalog catalog{};
     VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
 
-    // Their menu items and keys open Settings at their pages. Studio setup and Clock and sync are
-    // the app's own, with no rows, so nothing else can claim them. Performance recording, once a
-    // dialog box, draws its own page for its two rows.
+    // Their menu items and keys open Settings at their pages. Studio setup, Clock and sync, and
+    // Remote control are the app's own, with no rows, so nothing else can claim them. Performance
+    // recording, once a dialog box, draws its own page for its two rows. Remote control was a dialog
+    // box too.
     struct Page
     {
         ApplicationCommand Operation;
@@ -216,7 +225,8 @@ void SequencerSettingsCatalogTests::StudioSetupAndClockOpenAsSettingsPages()
         { ApplicationCommand::ShowStudioSetup, settingsids::StudioSetupTab, settingsids::MidiArea, settingsids::StudioSetupPage, L"StudioDialogTitle", {} },
         { ApplicationCommand::ShowClock, settingsids::ClockTab, settingsids::MidiArea, settingsids::ClockPage, L"ClockDialogTitle", {} },
         { ApplicationCommand::ShowPerformanceSettings, settingsids::PerformanceTab, settingsids::FilesArea, settingsids::PerformancePage,
-            L"PerformanceSettingsTitle", { L"settings.performanceFolder", L"settings.performanceFormat" } } })
+            L"PerformanceSettingsTitle", { L"settings.performanceFolder", L"settings.performanceFormat" } },
+        { ApplicationCommand::ShowRemoteControl, settingsids::RemoteControlTab, settingsids::RemoteArea, settingsids::RemoteControlPage, L"RemoteDialogTitle", {} } })
     {
         VERIFY_IS_TRUE(ShellHandlerFor(page.Operation) == ShellCommandHandler::SettingsTab);
         VERIFY_IS_NOT_NULL(SettingsTabForCommand(page.Operation));
@@ -241,7 +251,7 @@ void SequencerSettingsCatalogTests::StudioSetupAndClockOpenAsSettingsPages()
         auto const page = SettingsTabForCommand(info.Operation) != nullptr;
         VERIFY_ARE_EQUAL(page, ShellHandlerFor(info.Operation) == ShellCommandHandler::SettingsTab);
         VERIFY_ARE_EQUAL(page, info.Operation == ApplicationCommand::ShowStudioSetup || info.Operation == ApplicationCommand::ShowClock ||
-            info.Operation == ApplicationCommand::ShowPerformanceSettings);
+            info.Operation == ApplicationCommand::ShowPerformanceSettings || info.Operation == ApplicationCommand::ShowRemoteControl);
     }
 }
 

@@ -400,7 +400,7 @@ namespace midisequencer
                     Add(row, EventSource{ EventSourceKind::Startup, UINT32_MAX, static_cast<uint32_t>(i), 0 });
                 }
 
-                AddLanes(track.Lanes, UINT32_MAX, 0, INT64_MAX, trackIndex, group);
+                AddLanes(track.Lanes, UINT32_MAX, 0, INT64_MAX, trackIndex, track);
 
                 for (auto const& placement : track.Timeline)
                 {
@@ -420,7 +420,7 @@ namespace midisequencer
 
                     if (clip.Kind == ClipKind::Notes)
                     {
-                        AddNotesClip(clip, found->second, placement, trackIndex, group);
+                        AddNotesClip(clip, found->second, placement, trackIndex, track);
                     }
                     else
                     {
@@ -550,13 +550,13 @@ namespace midisequencer
                 _In_ int64_t offset,
                 _In_ int64_t endTick,
                 _In_ uint16_t trackIndex,
-                _In_ uint8_t group)
+                _In_ Track const& track)
             {
                 auto& snapshot = m_list.Snapshot;
 
                 for (auto const& lane : lanes)
                 {
-                    auto const name = m_words.LaneName ? m_words.LaneName(lane) : lane.Name;
+                    auto const name = m_words.LaneName ? m_words.LaneName(lane, track) : lane.Name;
                     auto const bits = LaneResolutionBits(lane.Target, false);
 
                     for (size_t i = 0; i < lane.Points.size() && !Full(); ++i)
@@ -572,7 +572,7 @@ namespace midisequencer
                         EventListRow row{};
                         row.Tick = tick;
                         row.Track = trackIndex;
-                        row.Group = group;
+                        row.Group = track.Destination.Group;
                         row.Channel = lane.Channel;
                         row.Kind = LaneKind(lane.Target);
                         row.TypeText = m_automationType;
@@ -587,8 +587,9 @@ namespace midisequencer
                 _In_ uint32_t clipIndex,
                 _In_ Placement const& placement,
                 _In_ uint16_t trackIndex,
-                _In_ uint8_t group)
+                _In_ Track const& track)
             {
+                auto const group = track.Destination.Group;
                 auto const length = placement.Length > 0 ? placement.Length : clip.Length;
 
                 if (length <= 0 || clip.Length <= 0)
@@ -644,7 +645,7 @@ namespace midisequencer
                         Add(row, EventSource{ EventSourceKind::ClipEvent, clipIndex, static_cast<uint32_t>(i), offset });
                     }
 
-                    AddLanes(clip.Lanes, clipIndex, offset, passEnd, trackIndex, group);
+                    AddLanes(clip.Lanes, clipIndex, offset, passEnd, trackIndex, track);
                 }
             }
 
@@ -741,7 +742,7 @@ namespace midisequencer
                     }
                 }
 
-                AddLanes(clip.Lanes, clipIndex, placement.Tick, placement.Tick + length, trackIndex, group);
+                AddLanes(clip.Lanes, clipIndex, placement.Tick, placement.Tick + length, trackIndex, track);
             }
 
             void AddHarmony(_In_ HarmonyTrack const& harmony)

@@ -16,4 +16,4 @@ Protocol negotiation is on the list even though MIDI-CI version 1.2 dropped it, 
 | `ProtocolNegotiation` | 0x00000002 | Dropped in MIDI-CI version 1.2. Older devices still list it |
 | `ProfileConfiguration` | 0x00000004 | The device answers questions about profiles, and responds to Set Profile On and Set Profile Off |
 | `PropertyExchange` | 0x00000008 | The device publishes resources such as DeviceInfo, ChannelList, and ProgramList |
-| `ProcessInquiry` | 0x00000010 | The device supports process inquiry. This API doesn't have types for process inquiry yet |
+| `ProcessInquiry` | 0x00000010 | The device supports process inquiry. To find out which Process Inquiry features it has, use `GetProcessInquiryCapabilitiesAsync` on the session, which returns a [`MidiProcessInquiryCapabilitiesResponse`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiProcessInquiryCapabilitiesResponse/). Types for process inquiry were added in version 2 of `MidiCapabilityInquiryApiContract` |

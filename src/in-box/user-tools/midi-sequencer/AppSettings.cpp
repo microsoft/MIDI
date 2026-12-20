@@ -33,6 +33,9 @@ namespace midisequencer
         constexpr wchar_t ValueShowLauncher[] = L"ShowLauncher";
     constexpr wchar_t ValueShowRomanNumerals[] = L"ShowRomanNumerals";
     constexpr wchar_t ValuePlayChords[] = L"PlayChords";
+    constexpr wchar_t ValueChordTheoryTerms[] = L"ChordTheoryTerms";
+    constexpr wchar_t ValuePlayChordsOnHover[] = L"PlayChordsOnHover";
+    constexpr wchar_t ValueKeyAndChordsInNewSequences[] = L"KeyAndChordsInNewSequences";
     constexpr wchar_t ValueShowAssistant[] = L"ShowAssistant";
     constexpr wchar_t ValueScaleHighlight[] = L"ScaleHighlight";
     constexpr wchar_t ValueScaleSnap[] = L"ScaleSnap";
@@ -496,6 +499,9 @@ namespace midisequencer
         m_showLauncher = ReadDword(ValueShowLauncher, 1) != 0;
         m_showRomanNumerals = ReadDword(ValueShowRomanNumerals, 1) != 0;
         m_playChords = ReadDword(ValuePlayChords, 0) != 0;
+        m_chordTheoryTerms = ReadDword(ValueChordTheoryTerms, 1) != 0;
+        m_playChordsOnHover = ReadDword(ValuePlayChordsOnHover, 1) != 0;
+        m_keyAndChordsInNewSequences = ReadDword(ValueKeyAndChordsInNewSequences, 1) != 0;
         m_showAssistant = ReadDword(ValueShowAssistant, 1) != 0;
         m_scaleHighlight = ReadDword(ValueScaleHighlight, 1) != 0;
         m_scaleSnap = ReadDword(ValueScaleSnap, 0) != 0;
@@ -642,6 +648,27 @@ namespace midisequencer
     {
         m_playChords = value;
         WriteDword(ValuePlayChords, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::ChordTheoryTerms(bool value) noexcept
+    {
+        m_chordTheoryTerms = value;
+        WriteDword(ValueChordTheoryTerms, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::PlayChordsOnHover(bool value) noexcept
+    {
+        m_playChordsOnHover = value;
+        WriteDword(ValuePlayChordsOnHover, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::KeyAndChordsInNewSequences(bool value) noexcept
+    {
+        m_keyAndChordsInNewSequences = value;
+        WriteDword(ValueKeyAndChordsInNewSequences, value ? 1 : 0);
     }
 
     _Use_decl_annotations_

@@ -8,6 +8,7 @@
 #include "pch.h"
 
 #include "MidiCiAppPresence.h"
+#include "MidiCiApiAvailability.h"
 #include "MidiCiProgramListQuery.h"
 
 #include <MidiDefs.h>
@@ -76,7 +77,9 @@ namespace midiapp
                 if (m_session != nullptr && m_connection == connection)
                 {
                     m_session.Group(MidiGroup(group));
-                    m_responderAppeared = responderAppeared;
+
+                    std::lock_guard<std::mutex> watchGuard(m_watch->Lock);
+                    m_watch->Appeared = responderAppeared;
                     return;
                 }
             }
@@ -97,19 +100,67 @@ namespace midiapp
             // it should. Declaring property exchange would invite requests it cannot serve.
             session.SupportedCategories(MidiCapabilityInquiryCategories::None);
 
+            if (m_receivableMaximumSystemExclusiveSize != 0)
+            {
+                session.ReceivableMaximumSystemExclusiveSize(m_receivableMaximumSystemExclusiveSize);
+            }
+
             {
                 std::lock_guard<std::mutex> guard(m_lock);
 
                 m_connection = connection;
                 m_session = session;
-                m_responderAppeared = responderAppeared;
-                m_knownResponders.clear();
             }
 
-            AnswerDiscovery();
+            {
+                std::lock_guard<std::mutex> watchGuard(m_watch->Lock);
+
+                m_watch->Appeared = responderAppeared;
+                m_watch->KnownResponders.clear();
+            }
+
+            // One Discovery answerer, never two: the session's own when Windows has it, and this
+            // class's otherwise.
+            m_automaticDiscoveryReply = UseSessionOptions(session);
+
+            if (!m_automaticDiscoveryReply)
+            {
+                AnswerDiscovery();
+            }
+
             WatchForNewResponders();
+            WatchForInvalidatedMuids();
         }
         MIDI_CI_CATCH_AND_REPORT(L"Unable to start answering capability inquiry.")
+    }
+
+    _Use_decl_annotations_
+    bool MidiCiPresence::UseSessionOptions(MidiCapabilityInquirySession const& session) noexcept
+    {
+        try
+        {
+            if (!ci::SupportsExtendedTransactions(session))
+            {
+                return false;
+            }
+
+            // The app owns every refresh: a query asks again when its own watcher says so. A
+            // second owner in the session would fetch the same thing twice.
+            session.AutoRefreshSubscriptions(false);
+
+            if (m_answerSubscriptionsManually)
+            {
+                session.HandleUnclaimedSubscriptionsManually(true);
+            }
+
+            // Read back, because a session that can't answer keeps it off, and then this class
+            // has to.
+            session.RespondToDiscovery(true);
+            return session.RespondToDiscovery();
+        }
+        MIDI_CI_CATCH_AND_REPORT(L"Unable to set how capability inquiry is answered.")
+
+        return false;
     }
 
     void MidiCiPresence::Close() noexcept
@@ -119,6 +170,7 @@ namespace midiapp
             MidiCapabilityInquirySession session{ nullptr };
             winrt::event_token discoveryToken{};
             winrt::event_token responderToken{};
+            winrt::event_token invalidatedToken{};
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
@@ -126,14 +178,23 @@ namespace midiapp
                 session = m_session;
                 discoveryToken = m_discoveryToken;
                 responderToken = m_responderFoundToken;
+                invalidatedToken = m_muidInvalidatedToken;
 
                 m_session = nullptr;
                 m_connection = nullptr;
                 m_discoveryToken = {};
                 m_responderFoundToken = {};
-                m_responderAppeared = nullptr;
-                m_knownResponders.clear();
+                m_muidInvalidatedToken = {};
             }
+
+            {
+                // The invalidated handler is the app's, and is kept for the next Open.
+                std::lock_guard<std::mutex> watchGuard(m_watch->Lock);
+                m_watch->Appeared = nullptr;
+                m_watch->KnownResponders.clear();
+            }
+
+            m_automaticDiscoveryReply = false;
 
             if (session != nullptr)
             {
@@ -145,6 +206,11 @@ namespace midiapp
                 if (responderToken.value != 0)
                 {
                     session.MessageReceived(responderToken);
+                }
+
+                if (invalidatedToken.value != 0)
+                {
+                    session.MuidInvalidated(invalidatedToken);
                 }
 
                 // Withdraws the identifier, which is what tells everything else this app has gone.
@@ -206,13 +272,13 @@ namespace midiapp
                 return;
             }
 
-            std::lock_guard<std::mutex> guard(m_lock);
+            std::lock_guard<std::mutex> guard(m_watch->Lock);
 
             for (auto const& responder : responders)
             {
                 if (responder != nullptr && responder.Muid() != nullptr)
                 {
-                    m_knownResponders.insert(responder.Muid().AsCombined28BitValue());
+                    m_watch->KnownResponders.insert(responder.Muid().AsCombined28BitValue());
                 }
             }
         }
@@ -222,7 +288,32 @@ namespace midiapp
     _Use_decl_annotations_
     void MidiCiPresence::SuppressAppeared(bool value) noexcept
     {
-        m_suppressAppeared = value;
+        m_watch->SuppressAppeared = value;
+    }
+
+    _Use_decl_annotations_
+    void MidiCiPresence::OnMuidInvalidated(MuidInvalidatedHandler handler) noexcept
+    {
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_watch->Lock);
+            m_watch->Invalidated = std::move(handler);
+        }
+        catch (...)
+        {
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiCiPresence::ReceivableMaximumSystemExclusiveSize(uint32_t bytes) noexcept
+    {
+        m_receivableMaximumSystemExclusiveSize = bytes;
+    }
+
+    _Use_decl_annotations_
+    void MidiCiPresence::AnswerSubscriptionsManually(bool value) noexcept
+    {
+        m_answerSubscriptionsManually = value;
     }
 
     void MidiCiPresence::AnswerDiscovery() noexcept
@@ -342,9 +433,16 @@ namespace midiapp
             // Only a reply addressed to this app counts. The session also hears other apps'
             // Discoveries and replies meant for someone else, and acting on those is what turned
             // two copies of this app on one loopback into a chain of overlapping SysEx.
+            //
+            // A reply to this app's own Discovery still arrives here when Windows answers
+            // Discovery itself: Windows records the device from it, and then raises it like any
+            // other message. Only a second device using the same identifier is dropped, and that
+            // one isn't a device this app could talk to anyway.
+            auto const watch = m_watch;
+
             auto const token = session.MessageReceived(
-                [this](MidiCapabilityInquirySession const& sender,
-                       MidiCapabilityInquiryMessageReceivedEventArgs const& args)
+                [watch](MidiCapabilityInquirySession const& sender,
+                        MidiCapabilityInquiryMessageReceivedEventArgs const& args)
                 {
                     try
                     {
@@ -369,16 +467,16 @@ namespace midiapp
                         ResponderAppearedHandler handler{};
 
                         {
-                            std::lock_guard<std::mutex> guard(m_lock);
+                            std::lock_guard<std::mutex> guard(watch->Lock);
 
                             // A device that was already here is not news, and acting on it would
                             // start a query again for nothing.
-                            if (!m_knownResponders.insert(source.AsCombined28BitValue()).second)
+                            if (!watch->KnownResponders.insert(source.AsCombined28BitValue()).second)
                             {
                                 return;
                             }
 
-                            handler = m_responderAppeared;
+                            handler = watch->Appeared;
                         }
 
                         // A device with no property exchange, such as another copy of this app,
@@ -392,7 +490,7 @@ namespace midiapp
 
                         // Recorded either way above, so that when the query finishes this device
                         // is already known and does not look like an arrival later.
-                        if (handler != nullptr && !m_suppressAppeared)
+                        if (handler != nullptr && !watch->SuppressAppeared)
                         {
                             handler();
                         }
@@ -406,5 +504,67 @@ namespace midiapp
             m_responderFoundToken = token;
         }
         MIDI_CI_CATCH_AND_REPORT(L"Unable to watch for devices arriving.")
+    }
+
+    void MidiCiPresence::WatchForInvalidatedMuids() noexcept
+    {
+        try
+        {
+            auto const session = Session();
+
+            if (!ci::SupportsExtendedTransactions(session))
+            {
+                return;
+            }
+
+            auto const watch = m_watch;
+
+            auto const token = session.MuidInvalidated(
+                [watch](MidiCapabilityInquirySession const&, MidiMuidInvalidatedEventArgs const& args)
+                {
+                    try
+                    {
+                        if (args == nullptr || args.InvalidatedMuid() == nullptr)
+                        {
+                            return;
+                        }
+
+                        auto const invalidated = args.InvalidatedMuid().AsCombined28BitValue();
+                        auto const replacement = args.ReplacementMuid() == nullptr ? 0 : args.ReplacementMuid().AsCombined28BitValue();
+                        auto const isLocal = args.IsLocal();
+
+                        MuidInvalidatedHandler handler{};
+
+                        {
+                            std::lock_guard<std::mutex> guard(watch->Lock);
+
+                            // With a new identifier of its own, every device that answered the old
+                            // one is unknown again, and its reply to the next Discovery is news.
+                            if (isLocal)
+                            {
+                                watch->KnownResponders.clear();
+                            }
+                            else
+                            {
+                                watch->KnownResponders.erase(invalidated);
+                            }
+
+                            handler = watch->Invalidated;
+                        }
+
+                        if (handler != nullptr)
+                        {
+                            handler(invalidated, replacement, isLocal);
+                        }
+                    }
+                    catch (...)
+                    {
+                    }
+                });
+
+            std::lock_guard<std::mutex> guard(m_lock);
+            m_muidInvalidatedToken = token;
+        }
+        MIDI_CI_CATCH_AND_REPORT(L"Unable to watch for identifier changes.")
     }
 }

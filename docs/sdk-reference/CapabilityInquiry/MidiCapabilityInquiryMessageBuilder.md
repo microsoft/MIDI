@@ -58,6 +58,18 @@ Profile messages can be sent to one channel with `0x00` to `0x0F`, a whole group
 | `BuildProfileDetailsReply(timestamp, group, deviceId, sourceMuid, destinationMuid, profileId, inquiryTarget, inquiryTargetData)` | Answers a details inquiry |
 | `BuildProfileSpecificData(timestamp, group, deviceId, sourceMuid, destinationMuid, profileId, data)` | Carries whatever a profile's specification says it carries. This API doesn't read it |
 
+## Static Methods: Process Inquiry
+
+These methods were added in version 2 of `MidiCapabilityInquiryApiContract`. Each returns an empty list when an input isn't valid. To answer a MIDI Message Report from a virtual device, it's easier to let the responder do it. See [`MidiMessageReportRequestedEventArgs`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportRequestedEventArgs/).
+
+| Static Method | Description |
+| ------------- | ----------- |
+| `BuildProcessInquiryCapabilities(timestamp, group, sourceMuid, destinationMuid)` | Asks which Process Inquiry features a device supports (`0x40`). Always sent to the whole function block. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `BuildProcessInquiryCapabilitiesReply(timestamp, group, sourceMuid, destinationMuid, supportsMidiMessageReport)` | Answers that question (`0x41`). Set `supportsMidiMessageReport` to true to say the device can send MIDI Message Reports. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `BuildMidiMessageReportInquiry(timestamp, group, deviceId, sourceMuid, destinationMuid, dataControl, systemMessages, channelControllerMessages, noteDataMessages)` | Asks a device to report its current state (`0x42`). `deviceId` is a channel from `0x00` to `0x0F`, `0x7E` for the group, or `0x7F` for the function block. You can ask for system messages only with `0x7F`. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `BuildMidiMessageReportReply(timestamp, group, deviceId, sourceMuid, destinationMuid, systemMessages, channelControllerMessages, noteDataMessages)` | Builds the message that starts a report (`0x43`). It doesn't build the state messages that come after it. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `BuildMidiMessageReportEnd(timestamp, group, deviceId, sourceMuid, destinationMuid)` | Builds the message that ends a report (`0x44`). Added in version 2 of `MidiCapabilityInquiryApiContract` |
+
 ## Static Methods: Raw
 
 | Static Method | Description |

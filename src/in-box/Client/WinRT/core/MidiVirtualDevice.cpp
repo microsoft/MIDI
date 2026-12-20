@@ -16,6 +16,8 @@
 #include "MidiStreamConfigRequestReceivedEventArgs.h"
 #include "MidiVirtualDeviceClientEndpointInUseChangedEventArgs.h"
 
+#include "Feature_Servicing_MIDICIApiGapClosure.h"
+
 namespace winrt::Windows::Devices::Midi2::Transports::Virtual::implementation
 {
     _Use_decl_annotations_
@@ -124,6 +126,15 @@ namespace winrt::Windows::Devices::Midi2::Transports::Virtual::implementation
                 }
 
                 m_functionBlocks.Insert(updatedBlock.Number(), updatedBlock);
+
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                {
+                    PushFunctionBlocksToResponder();
+                }
+                else
+                {
+                    // The responder doesn't track function blocks.
+                }
             }
             else
             {
@@ -185,6 +196,16 @@ namespace winrt::Windows::Devices::Midi2::Transports::Virtual::implementation
                 else
                 {
                     m_declaredEndpointInfo.Name(cleanedName);
+
+                    if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+                    {
+                        winrt::get_self<ci::implementation::MidiCapabilityInquiryDeviceResponder>(m_capabilityInquiry)
+                            ->InternalSetEndpointName(cleanedName);
+                    }
+                    else
+                    {
+                        // The responder doesn't use the endpoint name.
+                    }
                 }
             }
 
@@ -214,6 +235,18 @@ namespace winrt::Windows::Devices::Midi2::Transports::Virtual::implementation
             // device declares through endpoint discovery, so the two cannot disagree.
             winrt::get_self<ci::implementation::MidiCapabilityInquiryDeviceResponder>(m_capabilityInquiry)
                 ->InternalAttach(m_endpointConnection, m_declaredDeviceIdentity, m_declaredEndpointInfo.ProductInstanceId());
+
+            if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
+            {
+                winrt::get_self<ci::implementation::MidiCapabilityInquiryDeviceResponder>(m_capabilityInquiry)
+                    ->InternalSetEndpointName(m_declaredEndpointInfo.Name());
+
+                PushFunctionBlocksToResponder();
+            }
+            else
+            {
+                // The responder answers for group-wide blocks only.
+            }
         }
         catch (winrt::hresult_error const& ex)
         {
@@ -222,6 +255,35 @@ namespace winrt::Windows::Devices::Midi2::Transports::Virtual::implementation
         catch (...)
         {
             MIDI_SDK_LOG_GENERAL_EXCEPTION(this, L"General exception initializing virtual device connection.");
+        }
+    }
+
+    void MidiVirtualDevice::PushFunctionBlocksToResponder() noexcept
+    {
+        try
+        {
+            std::vector<ci::implementation::MidiCapabilityInquiryDeviceResponder::InternalFunctionBlock> blocks{};
+
+            for (auto const& entry : m_functionBlocks)
+            {
+                auto const& fb = entry.Value();
+
+                ci::implementation::MidiCapabilityInquiryDeviceResponder::InternalFunctionBlock block{};
+                block.Number = fb.Number();
+                block.FirstGroup = fb.FirstGroup() == nullptr ? (uint8_t)0 : fb.FirstGroup().Index();
+                block.GroupCount = fb.GroupCount();
+                block.IsActive = fb.IsActive();
+                block.CiVersionFormat = fb.MidiCIMessageVersionFormat();
+
+                blocks.push_back(block);
+            }
+
+            winrt::get_self<ci::implementation::MidiCapabilityInquiryDeviceResponder>(m_capabilityInquiry)
+                ->InternalSetFunctionBlocks(blocks);
+        }
+        catch (...)
+        {
+            MIDI_SDK_LOG_GENERAL_EXCEPTION(this, L"General exception passing function blocks to the capability inquiry responder.");
         }
     }
 

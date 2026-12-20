@@ -77,6 +77,7 @@
         @{ Stem = '^(MainWindow(Automation|MeterRow)|ArrangeRendererMeter)$'; Family = 'F12'; Owner = 'C'; Pane = 'Arrangement: tempo, meter and automation rows' }
         @{ Stem = '^(MainWindowLaneShapes|LaneShapes)$';                    Family = 'F12'; Owner = 'C'; Pane = 'Arrangement: tempo, meter and automation rows' }
         @{ Stem = '^(MainWindow(Harmony|ChordAssistant|ChordFollow|ChordPlayback|ChordSuggest|Hooktheory|LiveChords)|Harmony(Follow|Song|Suggest)?|HooktheoryPaste|LiveChords|ArrangeRendererHarmony)$'; Family = 'F11'; Owner = 'C'; Pane = 'Arrangement: Key and chords row' }
+        @{ Stem = '^MainWindowChords(Builder|Hearing|Key|Map|MidiInput|Parts|Progressions)?$'; Family = 'F11'; Owner = 'C'; Pane = 'Floating window: Key and Chords' }
         @{ Stem = '^(MainWindowChordClipboard|ChordClipboard)$';            Family = 'F25'; Owner = 'C'; Pane = 'Arrangement: Key and chords row' }
         @{ Stem = '^(MainWindow(Devices|Sound)|Device(Choice|ListChoices|Properties)|EndpointDirectory|TrackSound|PreviewVoices|SessionEngineOutput|SourceMonitor|UmpBatch|InputQueue)$'; Family = 'F16'; Owner = 'C'; Pane = 'Arrangement: track setup' }
         @{ Stem = '^(MainWindowRemote|Remote(Control|Endpoint)|GlassLayoutWriter)$'; Family = 'F19'; Owner = 'C'; Pane = 'Main menu: File' }
@@ -199,6 +200,7 @@
         @{ Match = '^Metronome\w*$';                                                                        Page = 'Playback and performance'; Family = 'F12' }
         @{ Match = '^(StopAtSongEnd|RecallStatesAtNextBar)$';                                               Page = 'Playback and performance'; Family = 'F20' }
         @{ Match = '^(PlayChords|ShowAssistant)$';                                                          Page = 'Assistance';            Family = 'F11' }
+        @{ Match = '^(ChordTheoryTerms|PlayChordsOnHover|KeyAndChordsInNewSequences)$';                     Page = 'Editing and display';   Family = 'F11' }
     )
 
     # A stored value whose name is not the name of the function that reads it.
@@ -275,7 +277,7 @@
         'clipboard.pastePatternSteps' = 'MainWindow::PastePatternLaneSteps uses the captured lane and internal copy through EditPattern and seq::PasteLaneSteps'
         'clipboard.pasteAsNewPatternLane' = 'MainWindow::RunEditCommand uses PastePatternLaneSteps with the captured pattern: add a drum lane if there is room, or preserve the melodic single-lane paste fallback'
         'harmony.keyAndChords' = 'MainWindow::ShowHarmonyRow shows or creates the Key and chords row, and MainWindow::HideHarmonyRow hides it without removing its keys and chords, in one undo step; On picks a side, otherwise it toggles'
-        'remote.remoteControl' = 'MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged'
+        'remote.remoteControl' = 'ApplicationCommandShell::Run(ShowRemoteControl) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the remote.control Settings tab (SettingsTabForCommand); the wire map stays unchanged'
         'record.recordPerformance' = 'MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder'
         'provenance.sequenceInfo' = 'MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message'
         'clock.clock' = 'ApplicationCommandShell::Run(ShowClock) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.clock Settings tab (SettingsTabForCommand)'
@@ -287,6 +289,8 @@
         'settings.alwaysOnTop' = 'RunSettingsCommand(SetAlwaysOnTop) calls AppearanceSettingsAdapter::Change without a journal entry; the active shell applies the main pin through DockManager::SetPinned'
         'app.alwaysOnTop' = 'Alias of settings.alwaysOnTop through RunSettingsCommand(SetAlwaysOnTop)'
         'harmony.romanNumerals' = 'RunSettingsCommand(SetRomanNumerals) calls AppearanceSettingsAdapter::Change with settings.showRomanNumerals, creating a Settings entry rather than a song edit'
+        'harmony.chords' = 'MainWindow::OpenChordsPane calls OpenHarmonyPane(Chords): OpenShellPane(pane.chords), or OpenShellPanesTogether(pane.chords, pane.key) when neither is open; the row''s selection and the song do not change'
+        'harmony.key' = 'MainWindow::OpenKeyPane calls OpenHarmonyPane(Key): OpenShellPane(pane.key), or OpenShellPanesTogether(pane.chords, pane.key) when neither is open; the row''s selection and the song do not change'
         'settings.open' = 'ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window'
         'transport.goToStart' = 'MainWindow::SetPosition(0) moves without scrolling; the Go-to-start button scrolls after success'
         'transport.goToSongEnd' = 'MainWindow::GoToSongEnd uses the existing song-end calculation and GoToTick visibility rule'

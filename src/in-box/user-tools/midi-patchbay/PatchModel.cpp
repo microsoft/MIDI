@@ -40,8 +40,9 @@ namespace midipatchbay
     _Use_decl_annotations_
     std::optional<LiveEndpoint> ResolveEndpoint(PatchEndpoint const& endpoint) noexcept
     {
-        // An OSC connection has no device behind it, so nothing a device's name matches is it.
-        if (endpoint.IsOsc())
+        // An OSC connection or a MIDI-CI proxy has no device behind it, so nothing a device's
+        // name matches is it.
+        if (endpoint.IsHosted())
         {
             return std::nullopt;
         }
@@ -52,7 +53,7 @@ namespace midipatchbay
     _Use_decl_annotations_
     std::optional<LiveEndpoint> SuggestReplacementFor(PatchEndpoint const& endpoint) noexcept
     {
-        if (endpoint.IsOsc())
+        if (endpoint.IsHosted())
         {
             return std::nullopt;
         }
@@ -63,7 +64,7 @@ namespace midipatchbay
     _Use_decl_annotations_
     bool IsEndpointMissing(PatchEndpoint const& endpoint) noexcept
     {
-        return !endpoint.IsOsc() && !ResolveEndpoint(endpoint).has_value();
+        return !endpoint.IsHosted() && !ResolveEndpoint(endpoint).has_value();
     }
 
     namespace
@@ -81,10 +82,10 @@ namespace midipatchbay
     {
         try
         {
-            // An OSC connection is only ever itself.
-            if (left.IsOsc() || right.IsOsc())
+            // An OSC connection or a MIDI-CI proxy is only ever itself.
+            if (left.IsHosted() || right.IsHosted())
             {
-                return left.IsOsc() && right.IsOsc() && left.Id == right.Id;
+                return left.IsOsc() == right.IsOsc() && left.IsHosted() && right.IsHosted() && left.Id == right.Id;
             }
 
             auto const liveLeft = ResolveEndpoint(left);
@@ -117,7 +118,7 @@ namespace midipatchbay
     {
         try
         {
-            if (endpointDeviceId.empty() || endpoint.IsOsc())
+            if (endpointDeviceId.empty() || endpoint.IsHosted())
             {
                 return false;
             }

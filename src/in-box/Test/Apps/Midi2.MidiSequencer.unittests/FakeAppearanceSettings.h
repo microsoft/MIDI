@@ -41,6 +41,9 @@ struct FakeAppearance
         { midisequencer::AppearanceSetting::AlwaysOnTop, L"0" },
         { midisequencer::AppearanceSetting::PerformanceFolder, L"" },
         { midisequencer::AppearanceSetting::PerformanceFormat, L"0" },
+        { midisequencer::AppearanceSetting::ChordTheoryTerms, L"1" },
+        { midisequencer::AppearanceSetting::PlayChordsOnHover, L"1" },
+        { midisequencer::AppearanceSetting::KeyAndChordsInNewSequences, L"1" },
     };
     size_t Writes{ 0 };
     size_t Refreshes{ 0 };

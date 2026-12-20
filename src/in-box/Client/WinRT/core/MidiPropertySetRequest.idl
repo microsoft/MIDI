@@ -1,0 +1,62 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiUniqueId.idl";
+import "MidiGroup.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // A complete, valid Set Property Data request, reassembled from all of its chunks.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiPropertySetRequest", UUID_IMidiPropertySetRequest)]
+    runtimeclass MidiPropertySetRequest
+    {
+        [noexcept] String Resource{ get; };
+
+        // Empty when the request has no resource ID.
+        [noexcept] String ResourceId{ get; };
+
+        // True for a partial Set. The body is then a JSON object whose keys are JSON Pointers
+        // (RFC 6901) to values in the resource, and whose values are the new strings, numbers or
+        // Booleans.
+        [noexcept] Boolean IsPartial{ get; };
+
+        // The header exactly as it arrived.
+        [noexcept] String HeaderText{ get; };
+
+        // The parsed header. A copy each time it's read. Null when it isn't a JSON object.
+        [noexcept] Windows.Data.Json.JsonObject Header{ get; };
+
+        // The media type that applies to the body: the one the header named, or the default
+        // for the resource when it named none.
+        [noexcept] String MediaType{ get; };
+
+        // The mutual encoding that applies to the body: the one the header named, or the default
+        // for the resource when it named none.
+        [noexcept] String MutualEncoding{ get; };
+
+        // The body exactly as it was sent, joined from every chunk and still in MutualEncoding.
+        [noexcept] Windows.Foundation.Collections.IVectorView<UInt8> Body{ get; };
+
+        // The body decoded, as text. Empty when it isn't valid text.
+        [noexcept] String BodyAsText{ get; };
+
+        // The body decoded, as JSON. A copy each time it's read. Null when it isn't JSON.
+        [noexcept] Windows.Data.Json.IJsonValue BodyAsJson{ get; };
+
+        [noexcept] MidiUniqueId InitiatorMuid{ get; };
+        [noexcept] MidiUniqueId DestinationMuid{ get; };
+        [noexcept] Windows.Devices.Midi2.MidiGroup Group{ get; };
+        [noexcept] UInt8 RequestId{ get; };
+    };
+}

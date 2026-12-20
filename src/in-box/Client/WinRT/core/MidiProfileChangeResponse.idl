@@ -1,0 +1,45 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiCapabilityInquiryStatusEnum.idl";
+import "MidiCapabilityInquiryMessage.idl";
+import "MidiUniqueId.idl";
+import "MidiProfileAddress.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // The result of SetProfileOnAsync and SetProfileOffAsync. It reports the state the device said
+    // it's in, not who caused it.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProfileChangeResponse", UUID_IMidiProfileChangeResponse)]
+    runtimeclass MidiProfileChangeResponse
+    {
+        [noexcept] MidiCapabilityInquiryStatus Status{ get; };
+
+        // The identity the reply came from. Null when nothing came back.
+        [noexcept] MidiUniqueId ResponderMuid{ get; };
+
+        // The NAK the device sent. Null unless Status is NegativeAcknowledgment.
+        [noexcept] MidiCapabilityInquiryMessage Nak{ get; };
+
+        [noexcept] MidiProfileAddress Address{ get; };
+
+        // True when the device reported the state that was asked for. A report of the opposite
+        // state is Status Success with this false.
+        [noexcept] Boolean RequestedStateReached{ get; };
+
+        // The Profile Enabled or Profile Disabled Report the device sent. Null when nothing came
+        // back or the device sent a NAK.
+        [noexcept] MidiCapabilityInquiryMessage Report{ get; };
+    };
+}

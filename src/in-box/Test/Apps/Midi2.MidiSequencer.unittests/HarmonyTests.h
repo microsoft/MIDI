@@ -28,6 +28,7 @@ public:
     TEST_METHOD(ChordNotesAndPitchClasses);
     TEST_METHOD(KeyAndChordAtATick);
     TEST_METHOD(PlacingAChordCutsWhatItCovers);
+    TEST_METHOD(NewChordNeverCoversAnEarlierOne);
     TEST_METHOD(NormalizeSortsAndCleans);
     TEST_METHOD(TransposeMovesOnlyTheRange);
     TEST_METHOD(UndoPutsTheRowBack);

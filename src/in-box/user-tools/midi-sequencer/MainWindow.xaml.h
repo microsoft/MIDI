@@ -32,6 +32,7 @@
 #include "DeviceProperties.h"
 #include "MidiCiAppPresence.h"
 #include "MidiCiProgramListQuery.h"
+#include "ControllerNames.h"
 #include "RecentSequences.h"
 #include "Setlist.h"
 #include "SongSwitch.h"
@@ -44,6 +45,8 @@
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
 #include "HarmonySong.h"
+#include "ChordsWindow.h"
+#include "ChordSuggest.h"
 #include "FocusRouting.h"
 #include "MuteGroups.h"
 #include "PerformanceStates.h"
@@ -109,6 +112,11 @@ namespace settingskit::ui
     class CustomTab;
 }
 
+namespace midiapp
+{
+    struct ChordWheelColors;
+}
+
 namespace midisequencer
 {
     class SequencerShortcutStore;
@@ -127,6 +135,11 @@ namespace winrt::midisequencer::implementation
     // The event list window and what it was built from (MainWindowEventList.cpp).
     struct EventListState;
     struct StagePanePresentation;
+
+    // The Chords window's controls and what it shows (MainWindowChordsParts.h). The Key window is
+    // another one, with only the card and the key view.
+    struct ChordsPane;
+    enum class ChordsPaneKind : uint8_t { Chords, Key };
     struct ShellClipEditorSlot;
     struct ShellLayoutApplyReceipt;
 
@@ -366,6 +379,14 @@ namespace winrt::midisequencer::implementation
         bool IsShellCommandTargetCurrent(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root) const noexcept;
         bool ShellPanesReady() const noexcept;
         seq::CommandResult OpenShellPane(_In_ std::wstring const& id) noexcept;
+
+        // Opens two closed panes in one step (one undo), each where it would open on its own, with
+        // active in front and focused.
+        seq::CommandResult OpenShellPanesTogether(_In_ std::wstring const& first, _In_ std::wstring const& second, _In_ std::wstring const& active) noexcept;
+
+        // Puts pane in front of its tab group, without focusing it, when partner is a tab in the same
+        // group. Nothing otherwise.
+        void BringShellTabForward(_In_ std::wstring const& pane, _In_ std::wstring const& partner) noexcept;
         seq::CommandResult HideShellPane(_In_ std::wstring const& id) noexcept;
         bool IsShellPaneOpen(_In_ std::wstring const& id) const noexcept;
         void QueueRequiredShellPanes() noexcept;
@@ -468,8 +489,8 @@ namespace winrt::midisequencer::implementation
         // Opens the Settings window at one of its tabs, or brings it forward there with the tab's
         // pane focused (MainWindowSettingsStatePages.cpp).
         seq::CommandResult OpenShellSettingsTab(_In_z_ wchar_t const* tab) noexcept;
-        // Studio setup and Clock and sync: Settings pages drawn from the window's own state. Null
-        // for any other tab.
+        // Studio setup, Clock and sync, and Remote control: Settings pages drawn from the window's
+        // own state. Null for any other tab.
         std::shared_ptr<settingskit::ui::CustomTab> MakeSettingsStatePage(_Inout_ settingskit::ui::SettingsPage& page);
         // What those pages show may have changed: the devices, the sequence or the colors.
         void CheckSettingsStatePages() noexcept;
@@ -1070,7 +1091,8 @@ namespace winrt::midisequencer::implementation
         // ---- automation and the tempo map (MainWindowAutomation.cpp) ----
         // The lane functions take the id of the track or the clip the lanes belong to.
         std::vector<seq::AutomationLane>* LanesOwnedBy(_In_ std::wstring const& ownerId) noexcept;
-        std::wstring LaneName(_In_ seq::AutomationLane const& lane) const;
+        seq::Track const* LanePlayer(_In_ std::wstring const& ownerId) const;
+        std::wstring LaneName(_In_ seq::AutomationLane const& lane, _In_opt_ seq::Track const* player) const;
         std::wstring LaneDescription(_In_ seq::Track const& track, _In_ seq::AutomationLane const& lane) const;
         std::wstring LaneValueText(_In_ seq::AutomationLane const& lane, _In_ uint32_t value) const;
         std::optional<uint32_t> PlayingLaneValue(_In_ seq::Track const& track, _In_ seq::AutomationLane const& lane, _In_ int64_t tick) const;
@@ -1192,12 +1214,146 @@ namespace winrt::midisequencer::implementation
         void OnHarmonyDragReleased();
         void OnHarmonyDoubleTapped(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ foundation::Point point, _In_ int64_t tick);
         void AddHarmonyMenuItems(_In_ controls::MenuFlyout const& menu, _In_ seq::ArrangeRow const& row, _In_ bool pinned, _In_ foundation::Point point, _In_ int64_t tick);
-        void AddChordAt(_In_ int64_t tick) noexcept;
+        // Adds a chord in the bar a tick is in, a bar long, and selects it: the key's tonic chord, or
+        // the root, type and bass of use. It never covers a chord that ends at or before the tick:
+        // after one that ends partway through the bar, it starts there and runs to the bar line.
+        // With a length, it's exactly at the tick and that long instead (Step entry). Either way it
+        // stops at the next chord. One undo step either way.
+        void AddChordAt(_In_ int64_t tick, _In_ std::optional<seq::ChordEvent> const& use = std::nullopt, _In_ std::optional<int64_t> length = std::nullopt) noexcept;
         void AddKeyAt(_In_ int64_t tick) noexcept;
         seq::CommandResult DeleteSelectedHarmony(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
-        void ShowChordPicker(_In_ size_t chord, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
-        void ShowKeyPicker(_In_ size_t key, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         std::vector<winrt::hstring> const& KeyScaleNames();
+
+        // ---- the Chords and Key windows (MainWindowChords*.cpp, chord-editor-proposal.md) ----
+        // Two floating panes that open together as tabs: Chords edits the chord selected on the Key
+        // and chords row, and Key the key change. MainWindowChords.cpp: both windows' frames, and
+        // Chords' top and the chords in the key. Builder is in MainWindowChordsBuilder.cpp, the Map in
+        // MainWindowChordsMap.cpp, Progressions in MainWindowChordsProgressions.cpp, the Key window
+        // in MainWindowChordsKey.cpp, hearing chords in MainWindowChordsHearing.cpp, and MIDI input
+        // in MainWindowChordsMidiInput.cpp.
+        xaml::UIElement CreateChordsPane();
+        xaml::UIElement CreateKeyPane();
+        seq::CommandResult OpenChordsPane() noexcept;
+        seq::CommandResult OpenKeyPane() noexcept;
+
+        // Opens one of the two, focused. With neither open, both open together, this one in front.
+        seq::CommandResult OpenHarmonyPane(_In_ ChordsPaneKind kind) noexcept;
+        std::shared_ptr<ChordsPane> const& ChordsPaneOf(_In_ ChordsPaneKind kind) const noexcept;
+        void BuildChordsContent();
+        void BuildKeyContent();
+        void RestyleChordsPane() noexcept;
+
+        // A handler for one of the window's controls: runs action only while the window it was made
+        // for is still the one shown, and logs anything it throws.
+        std::function<void()> ChordsHandler(_In_ std::function<void(MainWindow&)> action, _In_ ChordsPaneKind kind = ChordsPaneKind::Chords);
+
+        // Updates both windows after the row, the selection, a setting or the theme changes. Queued
+        // at low priority and coalesced, so the many calls while dragging cost one update. rebuild
+        // draws the views again even when what they show hasn't changed.
+        void QueueChordsPaneUpdate(_In_ bool rebuild = false) noexcept;
+        void UpdateChordsPane(_In_ bool rebuild) noexcept;
+        void UpdateKeyPane(_In_ bool rebuild) noexcept;
+
+        // When the row's selection moves to another chord or key change, the window that edits it
+        // comes to the front, if the two are tabs in the same place.
+        void BringHarmonyPaneForward() noexcept;
+
+        // What the Chords window shows: the row's selection, or the chord at the playhead while the
+        // song plays with Follow playback on. A key change alone shows no chord, at the key change.
+        seq::ChordsTarget ChordsPaneTarget() const;
+
+        // What the Key window shows: the key change selected, or the one at the Chords window's chord.
+        seq::ChordsTarget KeyPaneTarget() const;
+
+        // Where the Chords window adds a chord when none is selected: at the key change when only
+        // that's selected, or right after the last chord.
+        int64_t ChordsPanePlace() const;
+
+        // The key at the window's chord or place, if any.
+        std::optional<seq::KeyChange> ChordsPaneKey() const;
+
+        // The window's chord, or the chord a pick would add when no chord is selected.
+        std::optional<seq::ChordEvent> ChordsPaneChord() const;
+
+        // Puts a chord's root, type and bass in the window's chord, or adds it after the last chord
+        // when no chord is selected. "N.C." (noChord) removes the chord. One undo step. With Step
+        // entry on, a whole chord (not Builder's root, type or bass alone) then moves the window on
+        // to the next chord (MoveChordsPaneOn).
+        void UseChordFromPane(_In_ seq::ChordEvent const& chord, _In_ bool noChord = false, _In_ bool wholeChord = true) noexcept;
+
+        // Step entry: the next chord, or, after the last one, no chord, so the next pick adds one
+        // the same length after it.
+        void MoveChordsPaneOn() noexcept;
+
+        // What fits' Use: puts a chord in the place after the window's chord, in the chord there or
+        // a new one the same length, and moves the window to it. With no chord selected, it's added
+        // as a pick would be.
+        void UseNextChordFromPane(_In_ seq::ChordEvent const& chord) noexcept;
+        void UseKeyFromPane(_In_ uint8_t root, _In_ seq::ScaleKind scale) noexcept;
+        void StepChordsPane(_In_ bool forward) noexcept;
+        void StepKeyPane(_In_ bool forward) noexcept;
+        void SplitChordFromPane() noexcept;
+        void DeleteFromChordsPane() noexcept;
+        void DeleteKeyFromPane() noexcept;
+        void UseChordsPad(_In_ size_t pad) noexcept;
+        void ReadChordsTypeBox() noexcept;
+        void UseChordsTypeBox() noexcept;
+        void BuildChordsTop();
+        void BuildChordsCard(_In_ ChordsPane& pane);
+        void BuildChordsOverlay(_In_ ChordsPane& pane);
+        void BuildChordsPads();
+        void UpdateChordsCard(_In_ ChordsPane& pane, _In_ seq::ChordsTarget const& target);
+        void UpdateChordsPads();
+        void UpdateChordsOverlay(_In_ ChordsPane& pane, _In_ seq::ChordsTarget const& target);
+        void ShowChordsView(_In_ ChordsPaneKind kind);
+        void FitChordsWheel(_In_ ChordsPaneKind kind) noexcept;
+        static winrt::hstring KeySignatureWords(_In_ midiapp::MusicKey const& key);
+        xaml::FrameworkElement BuildChordsBuilder();
+        xaml::FrameworkElement BuildChordsKeyView();
+        xaml::FrameworkElement BuildNoKeyView();
+
+        // The Map view (MainWindowChordsMap.cpp): the wheel in Chords mode, and the chords that
+        // could go at the window's place, from safe to adventurous, each with why it fits.
+        xaml::FrameworkElement BuildChordsMap();
+
+        // Where the Chords window's chord goes, for the suggestions: the key, the chords either
+        // side, the chord there now, and its bar.
+        midiapp::ChordPlace ChordsMapPlace() const;
+
+        // The ring on the Map's wheel around the chord the song is playing.
+        void ShowChordsMapPlaying() noexcept;
+
+        // The Progressions view (MainWindowChordsProgressions.cpp): the progression the chords so
+        // far start, the known progressions drawn in the key, and Fill and Suggest.
+        xaml::FrameworkElement BuildChordsProgressions();
+
+        // The song's chords up to the window's chord, or before where a pick would add one, the
+        // last 12 at most: what What fits reads.
+        std::vector<seq::ChordEvent> ChordsSoFar() const;
+
+        // The colors both windows' wheels use, from the window's own theme.
+        midiapp::ChordWheelColors ChordsWheelColors();
+
+        void FindKeysForChordsPane() noexcept;
+        media::Brush ChordsBrush(_In_ wchar_t const* key) const;
+        winrt::hstring ChordFunctionText(_In_ midiapp::ChordFunction function) const;
+        winrt::hstring ChordOutsideKeyText() const;
+
+        // Hearing chords in the window (section 7 of the proposal), on Default output, softer than
+        // the tracks. Nothing plays while the song plays or records.
+        bool ChordsMayPlay() const noexcept;
+        void SoundChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
+        void HearChord(_In_ seq::ChordEvent const& chord) noexcept;
+        void PlayChordSteps(_In_ std::vector<seq::ChordEvent> steps, _In_ std::chrono::milliseconds length) noexcept;
+
+        // A progression, one chord a beat at the song's tempo.
+        void HearProgression(_In_ std::vector<seq::ChordEvent> const& chords) noexcept;
+        void HoldChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
+        void PointAtChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
+        void PointAtProgression(_In_ std::vector<seq::ChordEvent> const& chords) noexcept;
+        void StopChordsPreview() noexcept;
+        void WireChordHearing(_In_ controls::Control const& control, _In_ std::function<std::optional<seq::ChordEvent>()> const& chordOf);
+        void ShowChordsPlaying(_In_ int64_t tick) noexcept;
 
         // "A minor", spelled the way the key is.
         winrt::hstring KeyDisplayName(_In_ seq::KeyChange const& key);
@@ -1208,17 +1364,17 @@ namespace winrt::midisequencer::implementation
         void SuggestChords(_In_ int64_t from) noexcept;
         int64_t SuggestStartTick() const noexcept;
 
-        // Fill in the chord picker: a progression (HarmonySuggest.h's ProgressionId) from a tick,
-        // at a rate (ProgressionRate). One undo step.
+        // A progression (HarmonySuggest.h's ProgressionId) from a tick, at a rate
+        // (ProgressionRate): Fill in the Chords window's Progressions view. One undo step.
         void FillProgression(_In_ int64_t tick, _In_ size_t progression, _In_ size_t rate) noexcept;
 
-        // The chord picker's Next chord, More chords and Progression sections, for the chord at
-        // tick. choose changes that chord; close closes the picker.
-        void AddChordSuggestionSections(
-            _In_ controls::StackPanel const& panel,
-            _In_ int64_t tick,
-            _In_ std::function<void(uint8_t root, seq::ChordType type)> const& choose,
-            _In_ std::function<void()> const& close);
+        // MIDI input in the Chords window (MainWindowChordsMidiInput.cpp): while it's on and the
+        // window is open, the keys held on any MIDI source are named in the type box.
+        void StartChordListen() noexcept;
+        void StopChordListen() noexcept;
+        std::vector<std::wstring> ChordListenSources();
+        void HearChordListen(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        void ChordListenHeard(_In_ uint64_t token, _In_ std::vector<uint8_t> const& keys) noexcept;
 
         // Default output in Settings: the device the Key and chords row plays on. Its own setting,
         // or the General MIDI Synth when there's none. Empty when neither is there.
@@ -1772,6 +1928,8 @@ namespace winrt::midisequencer::implementation
         void ShowSoundNumbers(_Inout_ SoundDialogState& state);
         void TrySound(_Inout_ SoundDialogState& state);
         winrt::fire_and_forget AskDeviceForSounds(_In_ std::shared_ptr<SoundDialogState> state);
+        winrt::fire_and_forget AskDeviceForControllerNames(_In_ std::wstring trackId);
+        void RefreshControllerNames();
         void OnDeviceSounds(_In_ std::wstring const& key, _In_ midiapp::ProgramListResult result, _In_ std::vector<midiapp::ProgramListEntry> entries) noexcept;
 
         // This app's MIDI-CI presence on a device, made the first time it's asked anything. Blocks
@@ -1788,9 +1946,11 @@ namespace winrt::midisequencer::implementation
         void OnRemoteMessage(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
         seq::RemoteState CurrentRemoteState();
         void UpdateRemoteFeedback() noexcept;
-        void ShowRemoteControlDialog();
-        void ShowRemoteControlDialog(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
-        void ShowRemoteControlDialogImpl(_In_ xaml::XamlRoot const& root, _In_ std::optional<seq::CommandContext> context, _In_ seq::CommandCompletion complete);
+
+        // Remote control, a page in Settings: the switch, a MIDI Glass layout, and what each note
+        // and controller does.
+        std::shared_ptr<seq::SettingsStateContent> BuildRemoteSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
+        std::wstring RemoteSettingsShows();
         winrt::fire_and_forget MakeGlassLayoutAsync();
 
         // Another tool installed beside this one, or empty when it isn't.
@@ -1899,9 +2059,10 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<settingskit::ui::SettingsWindow> m_settingsWindow{};
         std::unique_ptr<seq::SequencerSettingsPages> m_sequencerSettingsPages{};
         int m_settingsWindowListener{};
-        // Studio setup and Clock and sync, once Settings has drawn them.
+        // Studio setup, Clock and sync, and Remote control, once Settings has drawn them.
         std::weak_ptr<seq::SettingsStatePage> m_studioSettingsPage{};
         std::weak_ptr<seq::SettingsStatePage> m_clockSettingsPage{};
+        std::weak_ptr<seq::SettingsStatePage> m_remoteSettingsPage{};
         bool m_syncingAlwaysOnTop{ false };
         seq::Sequence& m_doc{ m_document.Song };
         std::wstring& m_path{ m_document.Path };
@@ -2528,6 +2689,15 @@ namespace winrt::midisequencer::implementation
         // The chord picker's last progression and rate, so Fill can be used again quickly.
         size_t m_lastProgression{ 0 };
         size_t m_lastProgressionRate{ 1 };      // one chord per bar
+
+        // The Chords window, while it's been made. Kept across docking and floating, so its
+        // choices last for the session. The Key window the same way.
+        std::shared_ptr<ChordsPane> m_chords{};
+        std::shared_ptr<ChordsPane> m_keyPane{};
+
+        // The one chord or key change last selected on the row, and where it starts, so the window
+        // that edits it comes to the front only when that changes (BringHarmonyPaneForward).
+        std::pair<seq::ChordsShows, int64_t> m_harmonyFront{ seq::ChordsShows::NoRow, -1 };
         uint64_t m_lyricLinesVersion{ UINT64_MAX };
 
         seq::Palette m_palette{};
@@ -2656,6 +2826,12 @@ namespace winrt::midisequencer::implementation
         std::function<void(uint8_t)> m_noteListenHeard{};
         std::function<void()> m_noteListenEnded{};
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_noteListenTimer{ nullptr };
+
+        // The Chords window's MIDI input (MainWindowChordsMidiInput.cpp): the sources it names
+        // chords from, the keys held on them, and its token, all under m_inputLock.
+        std::vector<std::wstring> m_chordListenIds{};
+        std::vector<uint8_t> m_chordListenHeld{};
+        uint64_t m_chordListenToken{ 0 };
         std::vector<seq::DrumName> m_drumNames{};
 
         // Notes echoed and not let go yet, under m_inputLock: by track, then by group, channel and
@@ -2743,7 +2919,7 @@ namespace winrt::midisequencer::implementation
         xaml::DispatcherTimer m_remoteTimer{ nullptr };
         uint32_t m_remoteTicks{ 0 };
 
-        // MIDI-CI: a connection and presence for each device asked for its sounds, kept until
+        // MIDI-CI: a connection and presence for each device asked for names, kept until
         // the window closes so the device sees one identifier. The lists it shared are kept by
         // device, group and channel, on the UI thread.
         struct CiLink
@@ -2754,6 +2930,9 @@ namespace winrt::midisequencer::implementation
 
         std::mutex m_ciLock{};
         std::map<std::wstring, CiLink> m_ciLinks{};
+        std::atomic<bool> m_ciClosing{};
+        bool m_ciAsking{};
+        std::map<std::pair<std::wstring, uint8_t>, seq::ControllerNames> m_controllerNames{};
         std::shared_ptr<midiapp::MidiCiProgramListQuery> m_soundQuery{};
         std::map<std::wstring, std::vector<midiapp::ProgramListEntry>> m_deviceSounds{};
         std::weak_ptr<SoundDialogState> m_soundDialog{};

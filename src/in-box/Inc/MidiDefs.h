@@ -803,6 +803,10 @@ DEFINE_MIDIDEVPROPKEY(PKEY_MIDI_NamingPortNameInputs, 961);            // DEVPRO
 // The Windows MIDI Explorer app, when it sends and answers MIDI-CI messages.
 #define MIDI_DEVICE_FAMILY_MODEL_NUMBER_MIDI_EXPLORER       ((uint16_t)6)
 
+// Windows MIDI Patchbay answering MIDI-CI for a MIDI 1.0 device, with a profile made in the
+// Profile Builder.
+#define MIDI_DEVICE_FAMILY_MODEL_NUMBER_PATCHBAY_MIDI_CI_PROXY ((uint16_t)7)
+
 
 // for PKEY_MIDI_DeviceIdentification
 struct MidiDeviceIdentityProperty

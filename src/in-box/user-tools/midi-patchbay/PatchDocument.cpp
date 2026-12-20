@@ -118,6 +118,42 @@ namespace midipatchbay
         return deviceId.starts_with(OscDeviceIdPrefix);
     }
 
+    bool PatchDocument::HasCiProxies() const noexcept
+    {
+        return CiProxyCount() > 0;
+    }
+
+    size_t PatchDocument::CiProxyCount() const noexcept
+    {
+        return static_cast<size_t>(std::count_if(Endpoints.begin(), Endpoints.end(),
+            [](PatchEndpoint const& endpoint) { return endpoint.IsCiProxy(); }));
+    }
+
+    _Use_decl_annotations_
+    std::wstring CiProxyDeviceId(std::wstring const& patchKey, std::wstring const& nodeId)
+    {
+        std::wstring id{ CiProxyDeviceIdPrefix };
+        id += patchKey;
+        id += L'|';
+        id += nodeId;
+
+        std::transform(id.begin(), id.end(), id.begin(), [](wchar_t c) { return static_cast<wchar_t>(::towlower(c)); });
+
+        return id;
+    }
+
+    _Use_decl_annotations_
+    bool IsCiProxyDeviceId(std::wstring_view deviceId) noexcept
+    {
+        return deviceId.starts_with(CiProxyDeviceIdPrefix);
+    }
+
+    _Use_decl_annotations_
+    bool IsHostedDeviceId(std::wstring_view deviceId) noexcept
+    {
+        return IsOscDeviceId(deviceId) || IsCiProxyDeviceId(deviceId);
+    }
+
     _Use_decl_annotations_
     bool PatchDocument::HasConnection(
         std::wstring const& sourceId,

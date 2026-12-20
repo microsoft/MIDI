@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "RemoteEndpoint.h"
+#include "RemoteControl.h"
 #include "UmpMessageFacts.h"
 
 namespace midisequencer
@@ -37,8 +38,39 @@ namespace midisequencer
             midi2enum::MidiDeclaredEndpointInfo info{};
             info.Name(winrt::hstring{ name });
 
-            // Unique to this process, so two sequencer windows make two endpoints.
-            info.ProductInstanceId(winrt::hstring{ std::format(L"MIDI-SEQUENCER-{}", ::GetCurrentProcessId()) });
+            // The same id each run, so Windows finds the device it already knows: the lowest slot no
+            // other copy of the app holds. Virtual devices are for the whole PC, so the claim is too.
+            wil::unique_handle slot{};
+            auto const claimed = ClaimRemoteEndpointSlot([&slot](uint32_t index)
+            {
+                auto const claimName = std::format(L"Global\\Microsoft.Midi.Sequencer.RemoteEndpoint.{}", index);
+                ::SetLastError(ERROR_SUCCESS);
+                wil::unique_handle created{ ::CreateMutexExW(nullptr, claimName.c_str(), 0, SYNCHRONIZE) };
+                auto const error = ::GetLastError();
+
+                if (created && error != ERROR_ALREADY_EXISTS)
+                {
+                    slot = std::move(created);
+                    return true;
+                }
+
+                // Access denied is another user's copy holding it. Any other failure means copies
+                // can't be counted here, so this one uses the slot without a claim.
+                if (!created && error != ERROR_ACCESS_DENIED)
+                {
+                    LOG_WIN32_MSG(error, "The remote control endpoint couldn't claim slot %u.", index);
+                    return true;
+                }
+
+                return false;
+            });
+
+            if (!claimed)
+            {
+                return false;
+            }
+
+            info.ProductInstanceId(winrt::hstring{ RemoteEndpointInstanceId(*claimed) });
             info.SupportsMidi10Protocol(true);
             info.SupportsMidi20Protocol(true);
             info.SupportsReceivingJitterReductionTimestamps(false);
@@ -147,6 +179,7 @@ namespace midisequencer
                 m_connection = connection;
                 m_token = token;
                 m_inUseToken = inUse;
+                m_slot = std::move(slot);
             }
 
             if (maxWords >= UmpBatcher::LargestMessageWords)
@@ -169,6 +202,8 @@ namespace midisequencer
 
     void RemoteEndpoint::Close() noexcept
     {
+        // Let go last, when this function returns, so no other copy takes the id while the device is here.
+        wil::unique_handle slot{};
         midi2virtual::MidiVirtualDevice device{ nullptr };
         midi2::MidiEndpointConnection connection{ nullptr };
         winrt::event_token token{};
@@ -176,6 +211,7 @@ namespace midisequencer
 
         {
             std::scoped_lock guard{ m_lock };
+            slot = std::move(m_slot);
             device = std::exchange(m_device, nullptr);
             connection = std::exchange(m_connection, nullptr);
             token = std::exchange(m_token, {});

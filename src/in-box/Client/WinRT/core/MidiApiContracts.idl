@@ -15,7 +15,9 @@ namespace Windows.Devices.Midi2
 
     namespace CapabilityInquiry
     {
-        [contractversion(1)]
+        // 2: managed profiles, writable Property Exchange resources, Process Inquiry, MUID
+        // changes and unanswered inquiries, added after Preview 15
+        [contractversion(2)]
         apicontract MidiCapabilityInquiryApiContract { };
     }
 

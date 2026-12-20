@@ -289,6 +289,35 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::optional<HeardNote> NoteOffIn(uint32_t const* words, uint8_t wordCount) noexcept
+    {
+        if (words == nullptr || wordCount == 0)
+        {
+            return std::nullopt;
+        }
+
+        auto const first = words[0];
+        auto const type = first >> 28;
+        auto const status = (first >> 20) & 0x0F;
+
+        if ((type != 0x2 && !(type == 0x4 && wordCount >= 2)) || (status != 0x8 && status != 0x9))
+        {
+            return std::nullopt;
+        }
+
+        if (status == 0x9 && !(type == 0x2 && (first & 0x7F) == 0))
+        {
+            return std::nullopt;
+        }
+
+        HeardNote heard{};
+        heard.Group = static_cast<uint8_t>((first >> 24) & 0x0F);
+        heard.Channel = static_cast<uint8_t>((first >> 16) & 0x0F);
+        heard.Number = static_cast<uint8_t>((first >> 8) & 0x7F);
+        return heard;
+    }
+
+    _Use_decl_annotations_
     uint8_t PickerFirstNote(uint8_t note) noexcept
     {
         return static_cast<uint8_t>(std::min<int32_t>(note, 127) / 12 * 12);

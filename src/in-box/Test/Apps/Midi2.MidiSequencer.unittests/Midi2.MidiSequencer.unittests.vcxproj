@@ -116,6 +116,7 @@
     <ClInclude Include="PlaybackEngineTests.h" />
     <ClInclude Include="AppModelTests.h" />
     <ClInclude Include="AutomationTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\ControllerNames.h" />
     <ClInclude Include="LaneShapesTests.h" />
     <ClInclude Include="PatternTests.h" />
     <ClInclude Include="UmpBatchTests.h" />
@@ -147,6 +148,7 @@
     <ClInclude Include="LyricsTests.h" />
     <ClInclude Include="HarmonyTests.h" />
     <ClInclude Include="HarmonySuggestTests.h" />
+    <ClInclude Include="ChordsWindowTests.h" />
     <ClInclude Include="HarmonyFollowTests.h" />
     <ClInclude Include="HarmonySongTests.h" />
     <ClInclude Include="SequenceProvenanceTests.h" />
@@ -296,6 +298,7 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ClockFollower.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ChordSuggest.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.h" />
@@ -313,6 +316,7 @@
     <ClCompile Include="PlaybackEngineTests.cpp" />
     <ClCompile Include="AppModelTests.cpp" />
     <ClCompile Include="AutomationTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ControllerNames.cpp" />
     <ClCompile Include="LaneShapesTests.cpp" />
     <ClCompile Include="PatternTests.cpp" />
     <ClCompile Include="UmpBatchTests.cpp" />
@@ -344,6 +348,7 @@
     <ClCompile Include="LyricsTests.cpp" />
     <ClCompile Include="HarmonyTests.cpp" />
     <ClCompile Include="HarmonySuggestTests.cpp" />
+    <ClCompile Include="ChordsWindowTests.cpp" />
     <ClCompile Include="HarmonyFollowTests.cpp" />
     <ClCompile Include="HarmonySongTests.cpp" />
     <ClCompile Include="SequenceProvenanceTests.cpp" />
@@ -484,6 +489,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LyricStreams.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Harmony.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySuggest.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ChordsWindow.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonyFollow.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySong.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceProvenance.cpp" />
@@ -565,6 +571,7 @@
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ClockFollower.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiTimeCode.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChordTheory.cpp" />
+    <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ChordSuggest.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\LfoWave.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\ZipArchive.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\Deflate.cpp" />

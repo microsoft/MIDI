@@ -5,6 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
+#pragma code_page(65001)
+
 #include <windows.h>
 #include <ntverp.h>
 #include "resource.h"

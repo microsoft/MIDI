@@ -395,6 +395,7 @@ namespace winrt::midisequencer::implementation
 
         // The strips take their colors from the theme when they're built.
         RebuildMixer();
+        RestyleChordsPane();
         m_chrome.ApplyBackdrop();
     }
 

@@ -72,6 +72,16 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
         static bool IsCapabilityInquiryData(
             _In_ foundation::Collections::IIterable<uint8_t> const& data) noexcept;
 
+        // IMidiCapabilityInquiryMessage2
+        bool HasProcessInquiryFeatures() const noexcept { return m_hasProcessInquiryFeatures; }
+        uint8_t ProcessInquiryFeatures() const noexcept { return m_processInquiryFeatures; }
+
+        bool HasMidiMessageReportFields() const noexcept { return m_hasMidiMessageReportFields; }
+        ci::MidiMessageReportDataControl MessageReportDataControl() const noexcept { return m_messageReportDataControl; }
+        ci::MidiMessageReportSystemMessages SystemMessages() const noexcept { return m_systemMessages; }
+        ci::MidiMessageReportChannelControllerMessages ChannelControllerMessages() const noexcept { return m_channelControllerMessages; }
+        ci::MidiMessageReportNoteDataMessages NoteDataMessages() const noexcept { return m_noteDataMessages; }
+
     private:
         bool m_isValid{ false };
 
@@ -134,6 +144,15 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         foundation::Collections::IVector<uint8_t> m_endpointInformation
             { winrt::single_threaded_vector<uint8_t>() };
+
+        bool m_hasProcessInquiryFeatures{ false };
+        uint8_t m_processInquiryFeatures{ 0 };
+
+        bool m_hasMidiMessageReportFields{ false };
+        ci::MidiMessageReportDataControl m_messageReportDataControl{ ci::MidiMessageReportDataControl::NoData };
+        ci::MidiMessageReportSystemMessages m_systemMessages{ ci::MidiMessageReportSystemMessages::None };
+        ci::MidiMessageReportChannelControllerMessages m_channelControllerMessages{ ci::MidiMessageReportChannelControllerMessages::None };
+        ci::MidiMessageReportNoteDataMessages m_noteDataMessages{ ci::MidiMessageReportNoteDataMessages::None };
     };
 }
 

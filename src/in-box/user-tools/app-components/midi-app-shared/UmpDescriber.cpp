@@ -486,8 +486,12 @@ namespace midiapp
             }
 
             case 0x10: // Function Block Discovery
-            case 0x11: // Function Block Info Notification
                 AppendField(result, labels.FunctionBlock, std::format(L"{}", raw[2]));
+                break;
+
+            case 0x11: // Function Block Info Notification
+                // the top bit of this byte is the block's active flag, not part of its number
+                AppendField(result, labels.FunctionBlock, std::format(L"{}", raw[2] & 0x7F));
                 break;
 
             default:

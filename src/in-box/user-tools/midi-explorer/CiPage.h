@@ -111,6 +111,11 @@ namespace midiexplorer
         // Called twice a second, to time out requests nobody answered.
         void Tick() noexcept;
 
+        // Windows gave this app a new MUID on its own, because another device was using the old
+        // one. The conversation stays as it happened; messages to the old MUID still show as
+        // this app's. UI thread.
+        void MuidReplaced(_In_ uint32_t oldMuid) noexcept;
+
         // One line about a MIDI-CI SysEx payload, for the Messages page's Replies, or empty when
         // it isn't MIDI-CI.
         std::wstring Describe(_In_ std::span<uint8_t const> payload) const noexcept;

@@ -170,7 +170,7 @@ namespace winrt::midimultitool::implementation
                     keys.Height(40);
                     keys.Stretch(media::Stretch::Uniform);
                     keys.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-                    keys.Child(ui::MakeMiniKeyboard(notes, res::FormatString(L"ChartKeysName", name)));
+                    keys.Child(theory::MakeMiniKeyboard(notes, res::FormatString(L"ChartKeysName", name), &Brush));
                     content.Children().Append(keys);
 
                     auto const pitchClasses = theory::ChordPitchClasses(chord);
@@ -186,8 +186,8 @@ namespace winrt::midimultitool::implementation
                     }
                     else
                     {
-                        auto const shapeName = res::FormatString(L"StringsShapeName", name, ui::ShapeText(shapes.front()));
-                        auto box = ui::MakeChordBox(tuning, shapes.front(), shapeName);
+                        auto const shapeName = res::FormatString(L"StringsShapeName", name, theory::ShapeText(shapes.front()));
+                        auto box = theory::MakeChordBox(tuning, shapes.front(), shapeName, &Brush);
                         box.HorizontalAlignment(xaml::HorizontalAlignment::Left);
                         content.Children().Append(box);
                     }

@@ -95,6 +95,9 @@
   <ItemGroup>
     <!-- shared by source with MIDI Explorer, so the MIDI-CI core is tested exactly as it ships -->
     <ClInclude Include="MidiCiCoreTests.h" />
+    <ClInclude Include="MidiCiAppSupportTests.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiApiSupport.h" />
+    <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiSubscriptionShare.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiCatalog.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiFieldCodec.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiConversation.h" />
@@ -107,6 +110,7 @@
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
     <ClCompile Include="MidiCiCoreTests.cpp" />
+    <ClCompile Include="MidiCiAppSupportTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiCatalog.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiFieldCodec.cpp" />
     <ClCompile Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiConversation.cpp" />

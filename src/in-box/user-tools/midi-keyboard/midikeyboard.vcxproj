@@ -171,6 +171,9 @@
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
     <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiAppPresence.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiAvailability.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiSupport.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiSubscriptionShare.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiProgramListQuery.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiDrumNoteMapQuery.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiServiceAvailability.h" />

@@ -49,6 +49,29 @@ namespace midiexplorer
         }
     }
 
+    ExplorerLink::ExplorerLink() noexcept
+    {
+        // Explorer answers subscription messages itself, when its setting says to, and says
+        // nothing when it doesn't. Windows mustn't answer for it either way.
+        m_presence.ReceivableMaximumSystemExclusiveSize(ExplorerReceivableSysExSize);
+        m_presence.AnswerSubscriptionsManually(true);
+    }
+
+    _Use_decl_annotations_
+    void ExplorerLink::OnMuidReplaced(MuidReplacedHandler handler) noexcept
+    {
+        try
+        {
+            m_muidReplaced = std::move(handler);
+
+            if (m_inbox)
+            {
+                m_inbox->MuidReplaced = m_muidReplaced;
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to watch for a new MUID.")
+    }
+
     _Use_decl_annotations_
     bool ExplorerLink::Open(
         midi2::MidiSession const& session,
@@ -82,6 +105,7 @@ namespace midiexplorer
             auto inbox = std::make_shared<Inbox>();
             inbox->Dispatcher = dispatcher;
             inbox->Received = std::move(received);
+            inbox->MuidReplaced = m_muidReplaced;
 
             m_receivedToken = connection.MessageReceived([inbox](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
             {
@@ -101,6 +125,26 @@ namespace midiexplorer
             m_endpointDeviceId = endpointDeviceId;
 
             m_group = groupIndex;
+
+            // the inbox rather than the link, because a handler already running outlives Close
+            m_presence.OnMuidInvalidated([weakInbox = std::weak_ptr<Inbox>{ m_inbox }](uint32_t invalidated, uint32_t, bool isLocal)
+            {
+                auto const inbox = weakInbox.lock();
+
+                if (!isLocal || inbox == nullptr || inbox->Dispatcher == nullptr)
+                {
+                    return;
+                }
+
+                inbox->Dispatcher.TryEnqueue([inbox, invalidated]()
+                {
+                    if (inbox->MuidReplaced)
+                    {
+                        inbox->MuidReplaced(invalidated);
+                    }
+                });
+            });
+
             m_presence.Open(m_connection, groupIndex, nullptr);
 
             MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"Opened the device.", endpointDeviceId.c_str());
@@ -133,6 +177,7 @@ namespace midiexplorer
         {
             // a hop already queued must not call back into a window that has moved on
             m_inbox->Received = nullptr;
+            m_inbox->MuidReplaced = nullptr;
         }
 
         m_connection = nullptr;

@@ -379,9 +379,10 @@ namespace winrt::midisequencer::implementation
                 panel.MinWidth(LaneShapeDialogWidth);
 
                 // Where the shape goes, which the person can't change here: the loop range or the clip.
+                auto const label = strong->LaneName(*lane, strong->LanePlayer(ownerId));
                 auto const where = span->WholeClip ?
-                    res::FormatString(L"LaneShapeSpanClipFormat", strong->LaneName(*lane)) :
-                    res::FormatString(L"LaneShapeSpanFormat", strong->LaneName(*lane),
+                    res::FormatString(L"LaneShapeSpanClipFormat", label) :
+                    res::FormatString(L"LaneShapeSpanFormat", label,
                         seq::FormatBarsBeatsTicks(strong->m_doc.Meter, span->From), seq::FormatBarsBeatsTicks(strong->m_doc.Meter, span->To));
                 panel.Children().Append(MakeCaption(where));
 

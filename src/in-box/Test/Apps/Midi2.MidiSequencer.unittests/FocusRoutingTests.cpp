@@ -54,6 +54,23 @@ void FocusRoutingTests::SpaceTogglesPickedPatternStepsOtherwisePlays()
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::Other, RoutedKeys::Space));
 }
 
+void FocusRoutingTests::TheKeyWindowKeepsItsKeys()
+{
+    // Space and Enter use the focused key, Esc closes, and the arrows move around the wheel.
+    for (uint32_t const key : { RoutedKeys::Space, RoutedKeys::Enter, uint32_t{ 0x1B }, uint32_t{ 0x25 }, RoutedKeys::Down })
+    {
+        VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::KeyPane, FocusedPart::Other, key));
+        VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::KeyPane, FocusedPart::Other, key, true));
+    }
+
+    // Alt+Right moves to the next key change.
+    VerifyRoute(KeyRoute::FocusedPart, RouteKey({ FocusArea::KeyPane, FocusedPart::Other }, KeyChord{ 0x27, false, false, true }));
+
+    // The Chords window's number and letter keys are still shortcuts here.
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::KeyPane, FocusedPart::Other, uint32_t{ '1' }));
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::KeyPane, FocusedPart::Other, uint32_t{ 'C' }));
+}
+
 void FocusRoutingTests::SpaceLaunchesAFocusedStagePad()
 {
     auto const route = Route(FocusArea::StagePane, FocusedPart::StagePad, RoutedKeys::Space);
@@ -143,4 +160,25 @@ void FocusRoutingTests::AnAssignedShortcutComesBeforeTheDefaults()
     VERIFY_ARE_EQUAL(static_cast<int>(ShortcutLayer::Sequencer), static_cast<int>(PickShortcutLayer(false, true, true)));
     VERIFY_ARE_EQUAL(static_cast<int>(ShortcutLayer::Docking), static_cast<int>(PickShortcutLayer(false, false, true)));
     VERIFY_ARE_EQUAL(static_cast<int>(ShortcutLayer::None), static_cast<int>(PickShortcutLayer(false, false, false)));
+}
+
+void FocusRoutingTests::TheChordsWindowKeepsItsKeys()
+{
+    // Space holds a chord rather than playing the song, A to G start typing a chord, and 1 to 7
+    // use the key's chords.
+    for (uint32_t const key : { RoutedKeys::Space, RoutedKeys::Enter, uint32_t{ 0x1B }, uint32_t{ '1' }, uint32_t{ '7' },
+        uint32_t{ 'A' }, uint32_t{ 'G' }, uint32_t{ 0x25 }, RoutedKeys::Down })
+    {
+        VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::ChordsPane, FocusedPart::Other, key));
+        VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::ChordsPane, FocusedPart::Other, key, true));
+    }
+
+    // Alt+Left and Alt+Right move between chords; Alt with a letter is still a menu's access key.
+    VerifyRoute(KeyRoute::FocusedPart, RouteKey({ FocusArea::ChordsPane, FocusedPart::Other }, KeyChord{ 0x27, false, false, true }));
+    VerifyRoute(KeyRoute::Shortcut, RouteKey({ FocusArea::ChordsPane, FocusedPart::Other }, KeyChord{ 'E', false, false, true }));
+
+    // Other keys are still shortcuts, and the window's keys are shortcuts everywhere else.
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::ChordsPane, FocusedPart::Other, RoutedKeys::T));
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::ChordsPane, FocusedPart::Other, uint32_t{ '8' }));
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::Other, RoutedKeys::Space));
 }

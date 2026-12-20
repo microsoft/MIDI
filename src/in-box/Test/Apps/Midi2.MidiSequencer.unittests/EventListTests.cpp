@@ -118,6 +118,32 @@ void EventListTests::NotesAreListedForEachPassOfALoop()
     VERIFY_ARE_EQUAL(2 * Bar, secondPass.Offset);
 }
 
+void EventListTests::SharedClipLaneNamesFollowEachPlayingTrack()
+{
+    auto sequence = LoopingNotes({});
+    auto lane = MakeLane(LaneTarget::Controller, 74, 0);
+    lane.Points.push_back(LanePoint{});
+    sequence.Clips.front().Lanes.push_back(lane);
+    auto other = sequence.Tracks.front();
+    other.Id = L"t2";
+    other.Destination.Group = 5;
+    sequence.Tracks.push_back(other);
+    auto words = Words();
+    words.LaneName = [](AutomationLane const&, Track const& player)
+    {
+        return player.Destination.Group == 2 ? L"Cutoff" : L"Brightness";
+    };
+    auto const list = BuildEventList(sequence, {}, words);
+    size_t points{};
+    for (auto const& row : list.Snapshot.Rows)
+    {
+        if (list.Sources[row.Source].Kind != EventSourceKind::LanePoint) { continue; }
+        VERIFY_IS_TRUE(TextOf(list, row.Text).starts_with(row.Group == 2 ? L"Cutoff:" : L"Brightness:"));
+        ++points;
+    }
+    VERIFY_ARE_EQUAL(size_t{ 4 }, points);
+}
+
 void EventListTests::SongRowsOnlyForTheWholeSong()
 {
     auto sequence = LoopingNotes({ MakeNote(0, Beat, 60) });

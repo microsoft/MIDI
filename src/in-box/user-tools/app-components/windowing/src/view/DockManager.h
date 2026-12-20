@@ -246,6 +246,14 @@ namespace docking::ui
         // window can put its search box and Undo and Redo there). Return null for none.
         std::function<winrt::Microsoft::UI::Xaml::UIElement(DockWindow const&)> floatingTitleContent;
 
+        // Names for floating windows that hold exactly these panes and no others (two panes that work
+        // together as tabs, say). Such a window that nobody has named shows the name alone as its
+        // title, as a name someone gave it would, and menus and announcements call it "<name>
+        // window". The name isn't saved with the layout: once a pane leaves the window or another
+        // joins it, the window goes back to the usual name, the front tab of each group. The first
+        // entry that matches wins.
+        std::vector<PaneSetName> floatingWindowNames;
+
         // The app's command registry. The manager registers its own commands (F6, Ctrl+Tab,
         // Alt+Minus and so on) in it and sends every key press in its windows to it.
         commandkit::CommandRegistry* commands = nullptr;

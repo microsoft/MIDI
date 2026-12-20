@@ -157,6 +157,55 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
+    seq::CommandResult MainWindow::OpenShellPanesTogether(std::wstring const& first, std::wstring const& second, std::wstring const& active) noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const manager = m_dockManager.get();
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            auto const firstSpec = manager ? manager->Pane(first) : nullptr;
+            auto const secondSpec = manager ? manager->Pane(second) : nullptr;
+            if (!firstSpec || !secondSpec || (active != first && active != second)) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            ShellTransitionOperation operation{ *this };
+            // Each opens where it would on its own, so the second can go beside the first.
+            auto const opened = manager->ChangeLayout([&](docking::Layout& layout)
+            {
+                return layout.Open(first, firstSpec->defaultPlace, firstSpec->preferDefaultPlace) &&
+                    layout.Open(second, secondSpec->defaultPlace, secondSpec->preferDefaultPlace) && layout.Activate(active);
+            }, docking::ui::text::Format(L"PaneOpened", { manager->PaneTitle(active) }), active);
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (manager != m_dockManager.get()) { return seq::CommandCanceled(seq::CanceledReason::Superseded); }
+            if (!m_shellTransitionResult.IsDone()) { return m_shellTransitionResult; }
+            if (!opened || !docking::IsPaneShown(manager->Current(), manager->SlidOutPane(), active))
+            {
+                return seq::CommandNotAvailable(L"ShellHostUnavailable");
+            }
+            return seq::CommandDone();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open two shell panes.")
+        return PaneOperationFailed();
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::BringShellTabForward(std::wstring const& pane, std::wstring const& partner) noexcept
+    {
+        try
+        {
+            auto const manager = m_dockManager.get();
+            if (!manager || m_closing || !ShellPanesReady()) { return; }
+            auto const& layout = manager->Current();
+            auto const wanted = layout.Find(pane);
+            auto const other = layout.Find(partner);
+            if (!wanted || !other || wanted->group != other->group) { return; }
+            // Activating the tab in front already would take its content out and put it back.
+            auto const group = layout.FindNode(wanted->group);
+            if (group && group->active != wanted->index) { manager->ActivatePane(pane); }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring a shell tab to the front.")
+    }
+
+    _Use_decl_annotations_
     seq::CommandResult MainWindow::HideShellPane(std::wstring const& id) noexcept
     {
         try

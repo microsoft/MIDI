@@ -28,4 +28,5 @@ public:
     TEST_METHOD(FeedbackSendsOnlyWhatChanged);
     TEST_METHOD(TheGlassLayoutFollowsTheLayoutRules);
     TEST_METHOD(ABigSequenceSpreadsOverPages);
+    TEST_METHOD(TheEndpointTakesTheFirstFreeSlot);
 };

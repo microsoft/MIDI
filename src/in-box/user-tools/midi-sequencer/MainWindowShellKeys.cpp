@@ -109,7 +109,9 @@ namespace winrt::midisequencer::implementation
                 auto const editor = window->FocusedClipEditor(root);
                 seq::FocusState const focus{
                     context.FocusedPane == L"pane.stage" ? seq::FocusArea::StagePane :
-                        context.FocusedPane == L"pane.eventList" ? seq::FocusArea::EventList : seq::FocusArea::Main,
+                        context.FocusedPane == L"pane.eventList" ? seq::FocusArea::EventList :
+                        context.FocusedPane == L"pane.chords" ? seq::FocusArea::ChordsPane :
+                        context.FocusedPane == L"pane.key" ? seq::FocusArea::KeyPane : seq::FocusArea::Main,
                     context.Focus,
                     editor ? editor->m_patternStepByKeys && editor->m_pattern.HasAnySelection() :
                         window->m_patternStepByKeys && window->m_pattern.HasAnySelection() };
@@ -167,11 +169,13 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::ConfigureShellPaneEscape(docking::ui::PaneSpec& pane)
     {
-        pane.usesEscape = [weak = get_weak(), prior = std::move(pane.usesEscape), stage = pane.id == L"pane.stage"]()
+        // The stage uses Esc to leave full screen, and the Chords and Key windows to close themselves.
+        pane.usesEscape = [weak = get_weak(), prior = std::move(pane.usesEscape),
+            ownsEscape = pane.id == L"pane.stage" || pane.id == L"pane.chords" || pane.id == L"pane.key"]()
         {
             if (prior && prior()) { return true; }
             auto const window = weak.get();
-            return window && !window->m_closing && (stage || !window->m_controlLearnTarget.empty());
+            return window && !window->m_closing && (ownsEscape || !window->m_controlLearnTarget.empty());
         };
     }
 

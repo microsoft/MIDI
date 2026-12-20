@@ -180,6 +180,22 @@ namespace winrt::midiexplorer::implementation
             m_ciPage->Initialize(controls, std::move(host));
             FillCiInsertChoices();
 
+            m_link.OnMuidReplaced([weak](uint32_t oldMuid)
+            {
+                if (auto strong = weak.get(); strong != nullptr && strong->m_ciPage)
+                {
+                    strong->m_ciPage->MuidReplaced(oldMuid);
+                }
+            });
+
+            CiBuilderButton().Click([weak](auto&&, auto&&)
+            {
+                if (auto strong = weak.get())
+                {
+                    strong->OpenProfileBuilder();
+                }
+            });
+
             m_ciTimer = m_dispatcherQueue.CreateTimer();
             m_ciTimer.Interval(std::chrono::milliseconds{ 500 });
             m_ciTimer.Tick([weak](auto&&, auto&&)
@@ -206,6 +222,9 @@ namespace winrt::midiexplorer::implementation
 
     void MainWindow::ShutdownExplorer() noexcept
     {
+        // First, because a hidden window would keep MIDI Explorer running.
+        CloseProfileBuilder();
+
         try
         {
             if (m_ciTimer != nullptr)
@@ -289,6 +308,8 @@ namespace winrt::midiexplorer::implementation
             {
                 m_ciPage->Received(messages);
             }
+
+            FeedProfileBuilder(messages);
 
             if (m_repliesActive)
             {

@@ -78,6 +78,7 @@ namespace winrt::midisequencer::implementation
             return ShellPanesReady() && m_shellLayoutStore && m_defaultShellLayout && !m_shellLayoutFinalized ?
                 seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
         case seq::ShellCommandHandler::EventList:
+        case seq::ShellCommandHandler::Chords:
         case seq::ShellCommandHandler::StageView:
             return ShellPanesReady() ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
         case seq::ShellCommandHandler::Settings:
@@ -137,6 +138,9 @@ namespace winrt::midisequencer::implementation
                 return;
             case seq::ShellCommandHandler::EventList:
                 complete(OpenShellPane(L"pane.eventList"));
+                return;
+            case seq::ShellCommandHandler::Chords:
+                complete(request.Operation == seq::ApplicationCommand::ShowKey ? OpenKeyPane() : OpenChordsPane());
                 return;
             case seq::ShellCommandHandler::StageView:
                 complete(RunStageF11(request.Context.FocusedPane == L"pane.stage"));
@@ -199,8 +203,7 @@ namespace winrt::midisequencer::implementation
                     MIDIAPP_CATCH_AND_LOG(L"Unable to report a shell command completion failure.")
                 }
             } };
-            if (request.Operation == seq::ApplicationCommand::ShowRemoteControl) { ShowRemoteControlDialog(root, request.Context, finished); }
-            else if (request.Operation == seq::ApplicationCommand::ShowSequenceInfo) { ShowSequenceInfo(root, request.Context, finished); }
+            if (request.Operation == seq::ApplicationCommand::ShowSequenceInfo) { ShowSequenceInfo(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowPositionEntry) { ShowPositionEntry(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowSetlist) { ShowSetlist(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowLyrics) { ShowLyricsEditor(root, request.Context, finished); }

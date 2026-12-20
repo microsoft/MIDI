@@ -292,7 +292,7 @@ Multitool's keys are in `docs\tools\midimultitool\index.md`, lines 23 and 42.
 | --- | --- | --- | --- | --- |
 | Tap the tempo | T, or Space, on the Tempo page | T | T matches. Space is Play or stop in the family, but Multitool has no transport: keep, app-specific. | MainWindow.xaml.cpp:121-142 |
 | Switch to the compact view | Ctrl+Shift+O | None. Ctrl+Shift+O is Open recent | Conflict. Multitool opens no files, so keep it and say why in its docs. Sequencer's Always on top has no key to match. | MainWindow.xaml.cpp:146-160 |
-| Move around the circle of fifths | Arrow keys | The control's own keys | Matches. | FifthsWheel.cpp:202-205 |
+| Move around the circle of fifths | Arrow keys | The control's own keys | Matches. | midi-app-shared\ChordWheel.cpp:518-521 |
 | Apply the meter, check the timecode answer | Enter | Enter | Matches. | MainWindowSession.cpp:181-188, MainWindowTimecode.cpp:348 |
 
 No clash with the shared window keys.

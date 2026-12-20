@@ -57,6 +57,7 @@ namespace midisequencer
             { settingsids::EditingArea, L"SettingsAreaEditing", L"\uE70F" },
             { settingsids::FilesArea, L"SettingsAreaFiles", L"\uE8B7" },
             { settingsids::MidiArea, L"SettingsAreaMidi", L"\uEC4F" },
+            { settingsids::RemoteArea, L"SettingsAreaRemote", L"\uE8AF" },
             { settingsids::AssistanceArea, L"SettingsAreaAssistance", L"\uE897" },
         };
 
@@ -71,6 +72,7 @@ namespace midisequencer
             { settingsids::DefaultOutputTab, settingsids::MidiArea, L"DefaultOutputHeader", settingsids::DefaultOutputPage },
             { settingsids::StudioSetupTab, settingsids::MidiArea, L"StudioDialogTitle", settingsids::StudioSetupPage },
             { settingsids::ClockTab, settingsids::MidiArea, L"ClockDialogTitle", settingsids::ClockPage },
+            { settingsids::RemoteControlTab, settingsids::RemoteArea, L"RemoteDialogTitle", settingsids::RemoteControlPage },
             { settingsids::AssistantTab, settingsids::AssistanceArea, L"AssistantSettingHeader", L"" },
             { settingsids::McpTab, settingsids::AssistanceArea, L"SettingsTabMcp", settingsids::McpPage },
         };
@@ -92,6 +94,9 @@ namespace midisequencer
             // No stored default reads as Nothing, so this row is at its default until one is chosen.
             { AppearanceSetting::MiddleCDefault, settingsids::NoteNamesTab, L"MiddleCDefaultHelp", L"MiddleCHeader", L"" },
             { AppearanceSetting::ShowRomanNumerals, settingsids::KeyAndChordsTab, L"RomanNumeralsHelp", nullptr, L"1" },
+            { AppearanceSetting::ChordTheoryTerms, settingsids::KeyAndChordsTab, L"ChordTheoryTermsHelp", nullptr, L"1" },
+            { AppearanceSetting::PlayChordsOnHover, settingsids::KeyAndChordsTab, L"PlayChordsOnHoverHelp", nullptr, L"1" },
+            { AppearanceSetting::KeyAndChordsInNewSequences, settingsids::KeyAndChordsTab, L"KeyAndChordsInNewSequencesHelp", nullptr, L"1" },
             { AppearanceSetting::AutoSave, settingsids::SavingTab, L"AutoSaveHelp", nullptr, L"1" },
             // An empty folder is the usual one, in Documents.
             { AppearanceSetting::PerformanceFolder, settingsids::PerformanceTab, L"PerformanceFolderHelp", nullptr, L"" },
@@ -233,6 +238,8 @@ namespace midisequencer
             return settingsids::ClockTab;
         case ApplicationCommand::ShowPerformanceSettings:
             return settingsids::PerformanceTab;
+        case ApplicationCommand::ShowRemoteControl:
+            return settingsids::RemoteControlTab;
         default:
             return nullptr;
         }

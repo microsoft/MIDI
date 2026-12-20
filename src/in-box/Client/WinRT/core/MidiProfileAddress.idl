@@ -1,0 +1,59 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiProfileAddressKindEnum.idl";
+import "MidiGroup.idl";
+import "MidiChannel.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // Where a profile lives: a channel, a group, or a whole function block. An address keeps its
+    // own copy of the group and channel it was created with, so changing those objects later
+    // doesn't change the address. Indexes start at zero.
+    //
+    // Function block numbers are 0x00 to 0x1F. A device which declares no function blocks treats
+    // each group as its own block, numbered 0x7F, and every address on such a block carries the
+    // group. The factories return null for anything that isn't a valid address. They don't check
+    // that the device actually has the block, group or channel.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProfileAddress", UUID_IMidiProfileAddress)]
+    [static_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProfileAddressStatics", UUID_IMidiProfileAddressStatics)]
+    runtimeclass MidiProfileAddress : Windows.Foundation.IStringable
+    {
+        // functionBlockNumber is 0x00 to 0x1F, or 0x7F for the implicit block of the group.
+        [noexcept] static MidiProfileAddress CreateChannel(UInt8 functionBlockNumber, Windows.Devices.Midi2.MidiGroup group, Windows.Devices.Midi2.MidiChannel channel);
+        [noexcept] static MidiProfileAddress CreateGroup(UInt8 functionBlockNumber, Windows.Devices.Midi2.MidiGroup group);
+
+        // A numbered function block, 0x00 to 0x1F. Use CreateImplicitFunctionBlock for 0x7F.
+        [noexcept] static MidiProfileAddress CreateFunctionBlock(UInt8 functionBlockNumber);
+
+        // The implicit block of a device which declares no function blocks.
+        [noexcept] static MidiProfileAddress CreateImplicitFunctionBlock(Windows.Devices.Midi2.MidiGroup group);
+
+        [noexcept] MidiProfileAddressKind Kind{ get; };
+        [noexcept] UInt8 FunctionBlockNumber{ get; };
+
+        // Null for a numbered function block. A copy each time it's read.
+        [noexcept] Windows.Devices.Midi2.MidiGroup Group{ get; };
+
+        // Null unless Kind is Channel. A copy each time it's read.
+        [noexcept] Windows.Devices.Midi2.MidiChannel Channel{ get; };
+
+        // The Device ID a message to this address carries: the channel index 0x00 to 0x0F, 0x7E for
+        // a group, or 0x7F for a function block.
+        [noexcept] UInt8 DeviceId{ get; };
+
+        // True when both addresses point at the same place. False when other is null.
+        [noexcept] Boolean IsSameAddressAs(MidiProfileAddress other);
+    };
+}

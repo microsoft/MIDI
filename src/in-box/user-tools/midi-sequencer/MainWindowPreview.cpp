@@ -158,6 +158,7 @@ namespace winrt::midisequencer::implementation
         StopEditorPreview();
         for (auto const& pane : m_editorPanes) { pane->StopEditorPreview(); }
         StopSongPreview();
+        StopChordsPreview();
     }
 
     // ---------------------------------------------------------------- hearing notes as they're picked

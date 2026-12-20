@@ -72,6 +72,10 @@ namespace midisequencer
 
     std::optional<HeardNote> NoteOnIn(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
 
+    // A key let go on a source: a note-off in either protocol, or a MIDI 1.0 note-on with no
+    // velocity.
+    std::optional<HeardNote> NoteOffIn(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+
     // The picker's two octaves start at the C at or below the note.
     uint8_t PickerFirstNote(_In_ uint8_t note) noexcept;
     uint8_t PickerLastNote(_In_ uint8_t first) noexcept;

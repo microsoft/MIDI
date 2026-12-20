@@ -32,7 +32,7 @@ The session values are saved, so they're the same the next time you open the Mul
 Answers that are notes, chords or keys show the MIDI messages for them underneath. Choose how to see them: MIDI 2.0, MIDI 1.0 in a Universal MIDI Packet (UMP), or MIDI 1.0 bytes. For a chord, the MIDI 2.0 messages include a Set Chord Name message, which tells another device or app the name of the chord, not just its notes.
 
 - **Copy messages** copies them as text.
-- **Play** sends them to a MIDI device. Use the arrow beside it to choose the device, group and channel. The Multitool doesn't connect to the MIDI service until you choose a device or play something.
+- **Play** sends them to a MIDI device. Use the arrow beside it to choose the device, group and channel. On **Chords and scales** and **Circle of fifths**, choose them once in **Plays on**, at the top of the page, and Play has no arrow. Every Play in the Multitool uses the same device. A new Play stops the one before it. The Multitool doesn't connect to the MIDI service until you choose a device or play something.
 - **Open in MIDI Explorer** opens [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) with the messages already in it, so you can change them and send them.
 
 ## Compact view
@@ -64,8 +64,12 @@ This is the page in the quick start.
 
 ![The Chords and scales page]({{ site.baseurl }}/assets/images/midimultitool-chords.png)
 
+<!-- screenshot needed: the Chords and scales page with the Plays on card at the top -->
+
+**Plays on**, at the top of the page, picks the MIDI device, group, channel and velocity for every Play on the page.
+
 - **Chord to notes.** Type a chord, such as `Dm7/G`, `B♭maj7`, `F#m7b5` or `C/E`, or choose its root, type and bass from the lists. The keyboard and the boxes under it show its notes, voiced the way the Windows MIDI Sequencer plays a chord: close together from middle C up, with the bass an octave lower. **Copy notes** copies their names.
-- **Name a chord** works the other way. Click keys on the keyboard, or choose a MIDI keyboard under **Listen to** and play the notes on it, and you get every chord name those notes make, best first. The lowest key is the bass, so C, E, G and A with C lowest is C6, and the same notes with A lowest are Am7. **Play on** sends the chord to a MIDI device.
+- **Name a chord** works the other way. Click keys on the keyboard, or choose a MIDI keyboard under **Listen to** and play the notes on it, and you get every chord name those notes make, best first. The lowest key is the bass, so C, E, G and A with C lowest is C6, and the same notes with A lowest are Am7. **Play** sends the chord to the device in **Plays on**.
 - **Chords in a key** lists the chord built on each note of a key, with its Roman numeral. Choose triads or sevenths. Select a chord to see its notes in Chord to notes. **Scale notes** lists the key's notes, and for a mode, which major key has the same notes. **Show this key on the circle of fifths** opens it there.
 
 The Multitool knows 37 chord types, from triads and power chords to 13ths, including 6/9, m(maj7), 7♭5 and aug7. You can type a flat as `b` or `♭` and a sharp as `#` or `♯`. Note names are spelled the way the chord is written, so B♭maj7 shows D and F, not C♯ and E♯. Each one can be sent in a MIDI 2.0 Set Chord Name message.
@@ -82,9 +86,20 @@ The Multitool and the Windows MIDI Sequencer read and name chords with the same 
 
 ![The Circle of fifths page, with C major selected on the wheel and its notes, chords and MIDI messages beside it]({{ site.baseurl }}/assets/images/midimultitool-fifths.png)
 
+<!-- screenshot needed: the Circle of fifths page with Plays on at the top, the wheel showing Chords, What comes next after Am, and the Progressions card -->
+
+**Plays on**, at the top of the page, picks the MIDI device, group, channel and velocity that chords on the page play on. When you've picked a device, pointing at a chord plays it, so you can explore by ear.
+
 Select a key on the circle. The keys beside it share all but one of its notes, and the key just inside or outside it is its relative, with the same notes. **In this key** shows the key signature, the notes, the neighboring keys and the chord on each note. Select a chord to see its notes on the Chords and scales page. Under it are the MIDI 2.0 Set Key Signature message and the messages for the key's home chord, so **Play** lets you hear the key.
 
 With the keyboard, the left and right arrow keys go around the circle. Up chooses the major key and down the minor key.
+
+- **Keys or Chords.** Switch the wheel to **Chords** to see the chords around the key you picked, with major chords outside, minor chords in the middle and diminished chords inside. The key's own chords are colored by what they do. Chords next to each other share the most notes, so a short step on the wheel sounds smooth and a long jump sounds bold. Point at a chord to hear it and read why it fits, and select it to see what could come next.
+- **What comes next** shows chords that sound good after the one you picked. **Expected** is what usually follows it, and **Colorful** has a note or two from outside the key, which adds color. Each card says why it fits in a few words. Point at one to hear it, and select it to move on and see what could follow it. That way you can build a whole progression one chord at a time. **Start over** goes back to good places to start.
+- **Theory terms**, the switch on the What comes next card, picks the words. When it's on, chords are called **Tonic**, **Predominant** and **Dominant**, the names a music theory class uses, and reasons say things like "resolves to C". When it's off, you see plain words: **Home**, **Away** and **Tension**, and reasons like "pulls home". Each function also has a shape and a color, so you never have to go by color alone. Only the words change. The suggestions stay the same.
+- **Progressions** lists chord progressions that songs use again and again, like Pop, Jazz ii–V–I and the 12-bar blues, in the key you picked, as rows of colored blocks. Pick a kind at the top, such as **Jazz**, to see fewer. Select a progression to see its MIDI messages. Its play button plays it a chord a beat at the session's tempo. **Copy chords** copies it as text, like Am | F | C | G, so you can paste it onto the Key and chords row in [Windows MIDI Sequencer]({{ site.baseurl }}/tools/midisequencer/), a chord a bar, or into any document.
+
+The Multitool and the Windows MIDI Sequencer's Chords window suggest chords with the same rules, so both apps give the same suggestions and the same reasons.
 
 ## Guitar and strings
 

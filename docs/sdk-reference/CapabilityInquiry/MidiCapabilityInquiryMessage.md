@@ -10,7 +10,7 @@ You can read any capability inquiry message with this class, even one this API h
 
 Check the result for null first. Null means the SDK couldn't create the message or fill in its fields. If you get a message, check `IsValid` before using its fields. For example, a message that's too short can still give you the bytes in `Data` even though `IsValid` is false.
 
-The property exchange, profile, acknowledgment, and endpoint inquiry groups have values only when the matching `Has...` property is true.
+The property exchange, profile, acknowledgment, endpoint inquiry, and Process Inquiry groups have values only when the matching `Has...` property is true.
 
 ## Properties
 
@@ -34,7 +34,7 @@ The property exchange, profile, acknowledgment, and endpoint inquiry groups have
 | `RequestId` | The request this message belongs to |
 | `HeaderText` | The header as it arrived |
 | `Header` | The header, read as JSON. It's null when the device sent something that isn't a JSON object. `HeaderText` still holds what it sent, so you can see what went wrong |
-| `ChunkNumber` | Which piece of the reply this is, counting from 1, the way the specification counts. There's no chunk 0: a device sends 0 here to say the data it was sending is no longer good |
+| `ChunkNumber` | Which piece of the data this is, counting from 1, the way the specification counts. A device sends 0 here to say this is its last piece, but the data may be incomplete. Don't use data that ends that way as a value |
 | `ChunkCount` | How many pieces the whole message takes. 0 when the sender doesn't know ahead of time |
 | `Body` | This piece of the property data. It's the whole resource only when the reply fits in one piece |
 
@@ -69,6 +69,20 @@ The property exchange, profile, acknowledgment, and endpoint inquiry groups have
 | `HasEndpointFields` | True for an endpoint inquiry and the reply to it |
 | `EndpointStatus` | Which piece of endpoint information is asked for or given. `0x00` is the product instance ID, and it's the only one defined so far |
 | `EndpointInformation` | What a reply carries. For status `0x00`, it's the product instance ID as ASCII text |
+
+## Process Inquiry
+
+These properties were added in version 2 of `MidiCapabilityInquiryApiContract`.
+
+| Property | Description |
+| -------- | ----------- |
+| `HasProcessInquiryFeatures` | True for a Reply to Process Inquiry Capabilities (`0x41`). Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `ProcessInquiryFeatures` | The features byte from that reply. Bit 0 means the device supports MIDI Message Reports. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `HasMidiMessageReportFields` | True for an Inquiry: MIDI Message Report (`0x42`) and the Reply to it (`0x43`). Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `MessageReportDataControl` | What kind of report was asked for, as a [`MidiMessageReportDataControl`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportDataControl/). Only the inquiry (`0x42`) carries this, so check `MessageType` before reading it. Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `SystemMessages` | The system message kinds asked for or supported, as [`MidiMessageReportSystemMessages`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportSystemMessages/). Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `ChannelControllerMessages` | The channel controller message kinds asked for or supported, as [`MidiMessageReportChannelControllerMessages`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportChannelControllerMessages/). Added in version 2 of `MidiCapabilityInquiryApiContract` |
+| `NoteDataMessages` | The note message kinds asked for or supported, as [`MidiMessageReportNoteDataMessages`]({{ site.baseurl }}/sdk-reference/CapabilityInquiry/MidiMessageReportNoteDataMessages/). Added in version 2 of `MidiCapabilityInquiryApiContract` |
 
 ## Static Methods
 

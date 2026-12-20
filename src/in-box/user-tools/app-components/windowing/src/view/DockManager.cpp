@@ -228,6 +228,11 @@ namespace docking::ui
             return text::Format(L"NamedWindow", { w->name });
         }
 
+        if (auto given = m_layout.PaneSetNameFor(window, m_options.floatingWindowNames); !given.empty())
+        {
+            return text::Format(L"NamedWindow", { given });
+        }
+
         std::wstring name;
 
         for (auto g : m_layout.Groups(window))
@@ -741,7 +746,8 @@ namespace docking::ui
 
             if (wasMoved)
             {
-                moved.push_back(w->isMain ? text::Get(L"MovedMainWindow") : (w->name.empty() ? text::Get(L"MovedFloatingWindow") : text::Format(L"MovedNamedWindow", { w->name })));
+                auto const given = w->name.empty() ? layout.PaneSetNameFor(w->id, m_options.floatingWindowNames) : w->name;
+                moved.push_back(w->isMain ? text::Get(L"MovedMainWindow") : (given.empty() ? text::Get(L"MovedFloatingWindow") : text::Format(L"MovedNamedWindow", { given })));
             }
         }
 

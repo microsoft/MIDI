@@ -165,9 +165,9 @@
     <ClInclude Include="..\app-components\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\app-components\midi-app-shared\NavIcons.h" />
     <ClInclude Include="..\app-components\midi-app-shared\NavIconPictures.h" />
-    <ClInclude Include="FifthsWheel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWheel.h" />
     <ClInclude Include="FretboardView.h" />
-    <ClInclude Include="ChordPictures.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordPictures.h" />
     <ClInclude Include="..\app-components\midi-app-shared\StringInstruments.h" />
     <ClInclude Include="MidiOutput.h" />
     <ClInclude Include="OutputPicker.h" />
@@ -198,6 +198,10 @@
     <ClInclude Include="..\app-components\midi-app-shared\UmpDescriber.h" />
     <ClInclude Include="..\app-components\midi-app-shared\TapTempo.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordSuggest.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWords.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWordsText.h" />
+    <ClInclude Include="ChordLook.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ThemeBrushes.h" />
     <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
   </ItemGroup>
@@ -299,7 +303,13 @@
     <ClCompile Include="MainWindowFifths.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
-    <ClCompile Include="FifthsWheel.cpp" />
+    <ClCompile Include="MainWindowFifthsChords.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MainWindowProgressions.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordWheel.cpp" />
     <ClCompile Include="FretboardView.cpp" />
     <ClCompile Include="MainWindowNav.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
@@ -310,7 +320,7 @@
     <ClCompile Include="MainWindowChart.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
-    <ClCompile Include="ChordPictures.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ChordPictures.cpp" />
     <ClCompile Include="MainWindowStrings.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
@@ -328,6 +338,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\ChordTheory.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordSuggest.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordWords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />

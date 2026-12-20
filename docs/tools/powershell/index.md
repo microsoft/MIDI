@@ -296,7 +296,7 @@ Receive-MidiMessage -Connection $connection -Path .\take2.mid
 
 MIDI Capability Inquiry (MIDI-CI) is how a device tells you about itself. Many devices that support it publish a list of their channels and a list of their programs (patches) through Property Exchange, which is part of MIDI-CI. These cmdlets ask for those lists. The built-in General MIDI synthesizer answers both, so it's a good one to try them on.
 
-Each cmdlet takes an endpoint device id, or an open connection with `-Connection`, and asks each responder that offers Property Exchange. Discovery normally waits for the full timeout because the first reply doesn't tell you how many more to expect. The timeout is two seconds unless you change it with `-ResponseTimeoutMilliseconds`. `-GroupIndex` picks the group to ask on. It's the first group unless you say otherwise.
+Each cmdlet takes an endpoint device id, or an open connection with `-Connection`, and asks each responder that offers Property Exchange. Discovery normally waits for the full timeout because the first reply doesn't tell you how many more to expect. Unless you set `-ResponseTimeoutMilliseconds`, the cmdlets use the timeout Windows picks. That's 3.5 seconds on a version of Windows that has the newer MIDI-CI support, and 2 seconds on one that doesn't. `-GroupIndex` picks the group to ask on. It's the first group unless you say otherwise.
 
 If the device doesn't answer or doesn't offer the list, the cmdlet reports an error instead of returning an empty list. If the SDK can't start a request, the cmdlet stops with `MidiCapabilityInquiryRequestStartFailed`. That error doesn't tell you whether the device supports MIDI-CI.
 

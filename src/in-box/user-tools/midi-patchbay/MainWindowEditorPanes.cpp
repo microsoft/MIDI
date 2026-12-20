@@ -287,6 +287,7 @@ namespace winrt::midipatchbay::implementation
             {
                 if (paneId == patchbay::TracePaneId) { element = m_tracePane; }
                 else if (paneId == patchbay::ScriptPaneId && m_script != nullptr) { element = m_script->BuiltPane(); }
+                else if (paneId == patchbay::ProfileBuilderPaneId && m_builderPane) { element = m_builderPane.Root(); }
                 else if (paneId == patchbay::PatchPaneId) { element = PatchPanePanel(); }
                 else if (paneId == patchbay::InspectorPaneId) { element = InspectorPanel(); }
                 else if (paneId == patchbay::StepsPaneId) { element = StepsPanel(); }

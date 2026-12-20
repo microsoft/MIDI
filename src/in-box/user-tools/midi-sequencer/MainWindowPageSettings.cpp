@@ -295,7 +295,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            for (auto const& weak : { m_studioSettingsPage, m_clockSettingsPage })
+            for (auto const& weak : { m_studioSettingsPage, m_clockSettingsPage, m_remoteSettingsPage })
             {
                 if (auto const page = weak.lock())
                 {
@@ -303,7 +303,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to keep what the Studio setup and Clock and sync pages were showing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep what the Settings pages drawn from the window's state were showing.")
     }
 
     bool MainWindow::SettingsStatePagesHaveUnkept() const noexcept
@@ -315,7 +315,7 @@ namespace winrt::midisequencer::implementation
                 return false;
             }
 
-            for (auto const& weak : { m_studioSettingsPage, m_clockSettingsPage })
+            for (auto const& weak : { m_studioSettingsPage, m_clockSettingsPage, m_remoteSettingsPage })
             {
                 if (auto const page = weak.lock(); page && page->HasUnkept())
                 {
@@ -323,7 +323,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to check the Studio setup and Clock and sync pages for changes waiting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the Settings pages drawn from the window's state for changes waiting.")
 
         return false;
     }

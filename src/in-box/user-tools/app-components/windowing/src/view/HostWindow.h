@@ -142,6 +142,13 @@ namespace docking::ui
         xaml::Window m_window{ nullptr };
         uiwin::AppWindow m_appWindow{ nullptr };
         HWND m_hwnd = nullptr;
+
+        // A window the manager makes gets the executable's own icon, as the app's main window
+        // has. WinUI leaves it blank otherwise, so Alt+Tab and the taskbar show a generic one.
+        // Freed with the host, after the window is closed.
+        wil::unique_hicon m_largeIcon;
+        wil::unique_hicon m_smallIcon;
+        void SetAppIcon() noexcept;
         controls::Grid m_root{ nullptr };
         controls::Grid m_titleBar{ nullptr };
         controls::TextBlock m_title{ nullptr };

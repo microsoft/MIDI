@@ -66,10 +66,12 @@ namespace docking::ui
             return;
         }
 
-        // A named floating window shows its name alone ("Settings"), on screen and to Windows.
+        // A named floating window shows its name alone ("Settings"), on screen and to Windows. So does
+        // one named for the panes in it (DockOptions::floatingWindowNames).
+        std::wstring const given = w.name.empty() ? m_layout.PaneSetNameFor(w.id, m_options.floatingWindowNames) : w.name;
         std::wstring appTitle = m_mainTitle.empty() ? m_options.appName : m_mainTitle;
-        std::wstring title = w.isMain ? appTitle : (w.name.empty() ? WindowName(w.id) : w.name);
-        std::wstring spoken = w.isMain ? (m_mainSpoken.empty() ? text::Format(L"AppMainWindow", { m_options.appName }) : m_mainSpoken) : (w.name.empty() ? WindowName(w.id) : w.name);
+        std::wstring title = w.isMain ? appTitle : (given.empty() ? WindowName(w.id) : given);
+        std::wstring spoken = w.isMain ? (m_mainSpoken.empty() ? text::Format(L"AppMainWindow", { m_options.appName }) : m_mainSpoken) : (given.empty() ? WindowName(w.id) : given);
 
         if (w.pinned)
         {
@@ -80,7 +82,7 @@ namespace docking::ui
         {
             auto place = m_layout.Find(filled);
             std::wstring what = place ? GroupName(place->group) : PaneTitle(filled);
-            if (!w.filled.empty() || w.name.empty())
+            if (!w.filled.empty() || given.empty())
             {
                 title = w.isMain ? text::Format(L"MainTitleFilled", { appTitle, what }) : what;
             }

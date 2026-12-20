@@ -689,6 +689,58 @@
     <ClInclude Include="MidiProfileId.h">
       <DependentUpon>MidiProfileId.idl</DependentUpon>
     </ClInclude>
+    <ClInclude Include="MidiProfileAddress.h">
+      <DependentUpon>MidiProfileAddress.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiDeviceProfileState.h">
+      <DependentUpon>MidiDeviceProfileState.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiProfileChangeRequest.h">
+      <DependentUpon>MidiProfileChangeRequest.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiProfileChangeRequestedEventArgs.h">
+      <DependentUpon>MidiProfileChangeRequestedEventArgs.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiUnansweredInquiryReceivedEventArgs.h">
+      <DependentUpon>MidiUnansweredInquiryReceivedEventArgs.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiMuidInvalidatedEventArgs.h">
+      <DependentUpon>MidiMuidInvalidatedEventArgs.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiPropertyExchangeCodec.h">
+      <DependentUpon>MidiPropertyExchangeCodec.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiPropertySetRequest.h">
+      <DependentUpon>MidiPropertySetRequest.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiCiDecisionHandlers.h" />
+    <ClInclude Include="MidiPropertySetRequestedEventArgs.h">
+      <DependentUpon>MidiPropertySetRequestedEventArgs.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiMessageReportGroup.h">
+      <DependentUpon>MidiMessageReportGroup.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiMessageReportRequestedEventArgs.h">
+      <DependentUpon>MidiMessageReportRequestedEventArgs.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiAllProfilesResponse.h">
+      <DependentUpon>MidiAllProfilesResponse.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiProfileDetailsResponse.h">
+      <DependentUpon>MidiProfileDetailsResponse.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiEndpointProductInstanceIdResponse.h">
+      <DependentUpon>MidiEndpointProductInstanceIdResponse.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiProfileChangeResponse.h">
+      <DependentUpon>MidiProfileChangeResponse.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiProcessInquiryCapabilitiesResponse.h">
+      <DependentUpon>MidiProcessInquiryCapabilitiesResponse.idl</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MidiMessageReportResponse.h">
+      <DependentUpon>MidiMessageReportResponse.idl</DependentUpon>
+    </ClInclude>
     <ClInclude Include="MidiCapabilityInquiryMessageBuilder.h">
       <DependentUpon>MidiCapabilityInquiryMessageBuilder.idl</DependentUpon>
     </ClInclude>
@@ -716,6 +768,7 @@
     <ClInclude Include="MidiCapabilityInquiryDeviceResponder.h">
       <DependentUpon>MidiCapabilityInquiryDeviceResponder.idl</DependentUpon>
     </ClInclude>
+    <ClInclude Include="MidiCapabilityInquiryValueCopies.h" />
     <ClInclude Include="MidiSystemExclusiveSendProgress.h">
       <DependentUpon>MidiSystemExclusiveSendProgress.idl</DependentUpon>
     </ClInclude>
@@ -1332,6 +1385,57 @@
     <ClCompile Include="MidiProfileId.cpp">
       <DependentUpon>MidiProfileId.idl</DependentUpon>
     </ClCompile>
+    <ClCompile Include="MidiProfileAddress.cpp">
+      <DependentUpon>MidiProfileAddress.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiDeviceProfileState.cpp">
+      <DependentUpon>MidiDeviceProfileState.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiProfileChangeRequest.cpp">
+      <DependentUpon>MidiProfileChangeRequest.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiProfileChangeRequestedEventArgs.cpp">
+      <DependentUpon>MidiProfileChangeRequestedEventArgs.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiUnansweredInquiryReceivedEventArgs.cpp">
+      <DependentUpon>MidiUnansweredInquiryReceivedEventArgs.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiMuidInvalidatedEventArgs.cpp">
+      <DependentUpon>MidiMuidInvalidatedEventArgs.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiPropertyExchangeCodec.cpp">
+      <DependentUpon>MidiPropertyExchangeCodec.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiPropertySetRequest.cpp">
+      <DependentUpon>MidiPropertySetRequest.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiPropertySetRequestedEventArgs.cpp">
+      <DependentUpon>MidiPropertySetRequestedEventArgs.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiMessageReportGroup.cpp">
+      <DependentUpon>MidiMessageReportGroup.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiMessageReportRequestedEventArgs.cpp">
+      <DependentUpon>MidiMessageReportRequestedEventArgs.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiAllProfilesResponse.cpp">
+      <DependentUpon>MidiAllProfilesResponse.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiProfileDetailsResponse.cpp">
+      <DependentUpon>MidiProfileDetailsResponse.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiEndpointProductInstanceIdResponse.cpp">
+      <DependentUpon>MidiEndpointProductInstanceIdResponse.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiProfileChangeResponse.cpp">
+      <DependentUpon>MidiProfileChangeResponse.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiProcessInquiryCapabilitiesResponse.cpp">
+      <DependentUpon>MidiProcessInquiryCapabilitiesResponse.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiMessageReportResponse.cpp">
+      <DependentUpon>MidiMessageReportResponse.idl</DependentUpon>
+    </ClCompile>
     <ClCompile Include="MidiCapabilityInquiryMessageBuilder.cpp">
       <DependentUpon>MidiCapabilityInquiryMessageBuilder.idl</DependentUpon>
     </ClCompile>
@@ -1358,6 +1462,12 @@
     </ClCompile>
     <ClCompile Include="MidiCapabilityInquiryDeviceResponder.cpp">
       <DependentUpon>MidiCapabilityInquiryDeviceResponder.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiCapabilityInquiryDeviceResponderReports.cpp">
+      <DependentUpon>MidiCapabilityInquiryDeviceResponder.idl</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MidiCapabilityInquirySessionReports.cpp">
+      <DependentUpon>MidiCapabilityInquirySession.idl</DependentUpon>
     </ClCompile>
     <ClCompile Include="MidiSystemExclusiveSendProgress.cpp">
       <DependentUpon>MidiSystemExclusiveSendProgress.idl</DependentUpon>
@@ -1784,6 +1894,28 @@
     <Midl Include="MidiCapabilityInquirySession.idl" />
     <Midl Include="MidiCapabilityInquiryDeviceResponder.idl" />
     <Midl Include="MidiProfileId.idl" />
+    <Midl Include="MidiProfileAddressKindEnum.idl" />
+    <Midl Include="MidiMessageReportSystemMessagesEnum.idl" />
+    <Midl Include="MidiMessageReportChannelControllerMessagesEnum.idl" />
+    <Midl Include="MidiMessageReportNoteDataMessagesEnum.idl" />
+    <Midl Include="MidiMessageReportDataControlEnum.idl" />
+    <Midl Include="MidiProfileAddress.idl" />
+    <Midl Include="MidiDeviceProfileState.idl" />
+    <Midl Include="MidiProfileChangeRequest.idl" />
+    <Midl Include="MidiProfileChangeRequestedEventArgs.idl" />
+    <Midl Include="MidiUnansweredInquiryReceivedEventArgs.idl" />
+    <Midl Include="MidiMuidInvalidatedEventArgs.idl" />
+    <Midl Include="MidiPropertyExchangeCodec.idl" />
+    <Midl Include="MidiPropertySetRequest.idl" />
+    <Midl Include="MidiPropertySetRequestedEventArgs.idl" />
+    <Midl Include="MidiMessageReportGroup.idl" />
+    <Midl Include="MidiMessageReportRequestedEventArgs.idl" />
+    <Midl Include="MidiAllProfilesResponse.idl" />
+    <Midl Include="MidiProfileDetailsResponse.idl" />
+    <Midl Include="MidiEndpointProductInstanceIdResponse.idl" />
+    <Midl Include="MidiProfileChangeResponse.idl" />
+    <Midl Include="MidiProcessInquiryCapabilitiesResponse.idl" />
+    <Midl Include="MidiMessageReportResponse.idl" />
     <Midl Include="MidiNetworkAdvertisedHost.idl" />
     <Midl Include="MidiNetworkAdvertisedHostAddedEventArgs.idl" />
     <Midl Include="MidiNetworkAdvertisedHostRemovedEventArgs.idl" />

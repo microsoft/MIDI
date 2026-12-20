@@ -49,6 +49,7 @@ void MidiCapabilityInquiryTestResponder::Start(
 {
     m_connection = connection;
     m_muid = MidiUniqueId(muid);
+    m_stopped = false;
 
     m_token = m_connection.MessageReceived(
         { this, &MidiCapabilityInquiryTestResponder::OnMessageReceived });
@@ -56,19 +57,174 @@ void MidiCapabilityInquiryTestResponder::Start(
 
 void MidiCapabilityInquiryTestResponder::Stop()
 {
+    m_stopped = true;
+
     if (m_connection != nullptr && m_token.value != 0)
     {
         m_connection.MessageReceived(m_token);
         m_token = {};
     }
 
+    while (m_callbacksInFlight > 0)
+    {
+        Sleep(1);
+    }
+
+    std::vector<std::thread> deferred{};
+
+    {
+        std::lock_guard<std::mutex> guard(m_deferredLock);
+        deferred.swap(m_deferred);
+    }
+
+    for (auto& thread : deferred)
+    {
+        if (thread.joinable())
+        {
+            thread.join();
+        }
+    }
+
     m_connection = nullptr;
+}
+
+void MidiCapabilityInquiryTestResponder::SetMessageHook(MessageHook const& hook)
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    m_messageHook = hook;
+}
+
+std::vector<MidiCapabilityInquiryMessage> MidiCapabilityInquiryTestResponder::ReceivedMessages() const
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    return m_receivedMessages;
+}
+
+std::vector<uint8_t> MidiCapabilityInquiryTestResponder::ReceivedGroups() const
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    return m_receivedGroups;
+}
+
+void MidiCapabilityInquiryTestResponder::Defer(uint32_t delayMilliseconds, std::function<void()> const& action)
+{
+    std::lock_guard<std::mutex> guard(m_deferredLock);
+
+    m_deferred.emplace_back([this, delayMilliseconds, action]()
+    {
+        Sleep(delayMilliseconds);
+
+        if (!m_stopped)
+        {
+            action();
+        }
+    });
+}
+
+void MidiCapabilityInquiryTestResponder::SendPropertyChunk(
+    uint8_t messageType,
+    MidiUniqueId const& destination,
+    uint8_t requestId,
+    std::string const& headerJson,
+    uint16_t chunkCount,
+    uint16_t thisChunk,
+    std::string const& data,
+    uint8_t deviceId,
+    uint8_t messageVersion)
+{
+    SendRawSystemExclusive(PropertyChunkPayload(
+        messageType, destination, requestId, headerJson, chunkCount, thisChunk, data, deviceId, messageVersion));
+}
+
+std::vector<uint8_t> MidiCapabilityInquiryTestResponder::PropertyChunkPayload(
+    uint8_t messageType,
+    MidiUniqueId const& destination,
+    uint8_t requestId,
+    std::string const& headerJson,
+    uint16_t chunkCount,
+    uint16_t thisChunk,
+    std::string const& data,
+    uint8_t deviceId,
+    uint8_t messageVersion) const
+{
+    std::vector<uint8_t> payload{ 0x7E, static_cast<uint8_t>(deviceId & 0x7F), 0x0D, messageType, static_cast<uint8_t>(messageVersion & 0x7F) };
+
+    auto const appendMuid = [&payload](uint32_t muid)
+    {
+        payload.push_back(static_cast<uint8_t>(muid & 0x7F));
+        payload.push_back(static_cast<uint8_t>((muid >> 7) & 0x7F));
+        payload.push_back(static_cast<uint8_t>((muid >> 14) & 0x7F));
+        payload.push_back(static_cast<uint8_t>((muid >> 21) & 0x7F));
+    };
+
+    auto const append14 = [&payload](size_t value)
+    {
+        payload.push_back(static_cast<uint8_t>(value & 0x7F));
+        payload.push_back(static_cast<uint8_t>((value >> 7) & 0x7F));
+    };
+
+    appendMuid(m_muid == nullptr ? 0 : m_muid.AsCombined28BitValue());
+    appendMuid(destination == nullptr ? 0 : destination.AsCombined28BitValue());
+
+    payload.push_back(requestId & 0x7F);
+
+    append14(headerJson.size());
+    for (auto const character : headerJson) { payload.push_back(static_cast<uint8_t>(character) & 0x7F); }
+
+    append14(chunkCount);
+    append14(thisChunk);
+
+    append14(data.size());
+    for (auto const character : data) { payload.push_back(static_cast<uint8_t>(character) & 0x7F); }
+
+    return payload;
+}
+
+void MidiCapabilityInquiryTestResponder::SendAcknowledgment(
+    bool negative,
+    MidiUniqueId const& destination,
+    MidiCapabilityInquiryMessageType originalType,
+    uint8_t statusCode,
+    uint8_t statusData,
+    std::vector<uint8_t> const& details)
+{
+    auto detailBytes = winrt::single_threaded_vector<uint8_t>();
+
+    for (auto const value : details)
+    {
+        detailBytes.Append(value);
+    }
+
+    if (negative)
+    {
+        Send(MidiCapabilityInquiryMessageBuilder::BuildNak(
+            0, MidiGroup((uint8_t)0), 0x7F, m_muid, destination, originalType,
+            statusCode, statusData, detailBytes, L""));
+    }
+    else
+    {
+        Send(MidiCapabilityInquiryMessageBuilder::BuildAck(
+            0, MidiGroup((uint8_t)0), 0x7F, m_muid, destination, originalType,
+            statusCode, statusData, detailBytes, L""));
+    }
 }
 
 void MidiCapabilityInquiryTestResponder::SetResource(std::string const& resource, std::string const& body)
 {
     std::lock_guard<std::mutex> guard(m_lock);
     m_resources[resource] = body;
+}
+
+void MidiCapabilityInquiryTestResponder::SetReplyHeader(std::string const& headerJson)
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    m_replyHeader = headerJson;
+}
+
+std::vector<std::wstring> MidiCapabilityInquiryTestResponder::SubscriptionHeaderTexts() const
+{
+    std::lock_guard<std::mutex> guard(m_lock);
+    return m_subscriptionHeaderTexts;
 }
 
 void MidiCapabilityInquiryTestResponder::SetPagedEntries(std::vector<std::string> const& entries)
@@ -110,14 +266,21 @@ void MidiCapabilityInquiryTestResponder::Send(
     m_connection.SendMultipleMessagesPacketList(packets);
 }
 
-void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint8_t> const& payload)
+void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint8_t> const& payload, uint8_t group)
 {
     if (m_connection == nullptr || payload.empty())
     {
         return;
     }
 
-    auto packets = winrt::single_threaded_vector<IMidiUniversalPacket>();
+    SendPackets(PackSystemExclusive(payload, group));
+}
+
+std::vector<MidiMessage64> MidiCapabilityInquiryTestResponder::PackSystemExclusive(
+    std::vector<uint8_t> const& payload,
+    uint8_t group)
+{
+    std::vector<MidiMessage64> packets{};
 
     for (size_t offset = 0; offset < payload.size(); offset += 6)
     {
@@ -136,6 +299,7 @@ void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint
 
         uint32_t const word0 =
             (0x3u << 28) |
+            (static_cast<uint32_t>(group & 0x0F) << 24) |
             (static_cast<uint32_t>(status) << 20) |
             (static_cast<uint32_t>(count) << 16) |
             (static_cast<uint32_t>(bytes[0]) << 8) |
@@ -147,10 +311,27 @@ void MidiCapabilityInquiryTestResponder::SendRawSystemExclusive(std::vector<uint
             (static_cast<uint32_t>(bytes[4]) << 8) |
             bytes[5];
 
-        packets.Append(MidiMessage64(0, word0, word1));
+        packets.push_back(MidiMessage64(0, word0, word1));
     }
 
-    m_connection.SendMultipleMessagesPacketList(packets);
+    return packets;
+}
+
+void MidiCapabilityInquiryTestResponder::SendPackets(std::vector<MidiMessage64> const& packets)
+{
+    if (m_connection == nullptr || packets.empty())
+    {
+        return;
+    }
+
+    auto list = winrt::single_threaded_vector<IMidiUniversalPacket>();
+
+    for (auto const& packet : packets)
+    {
+        list.Append(packet);
+    }
+
+    m_connection.SendMultipleMessagesPacketList(list);
 }
 
 void MidiCapabilityInquiryTestResponder::SendInvalidateMuid()
@@ -176,6 +357,14 @@ void MidiCapabilityInquiryTestResponder::OnMessageReceived(
     winrt::Windows::Foundation::IInspectable const& /*sender*/,
     MidiMessageReceivedEventArgs const& args)
 {
+    m_callbacksInFlight++;
+    auto const leave = wil::scope_exit([&]() noexcept { m_callbacksInFlight--; });
+
+    if (m_stopped)
+    {
+        return;
+    }
+
     uint32_t word0{};
     uint32_t word1{};
     uint32_t word2{};
@@ -257,11 +446,11 @@ void MidiCapabilityInquiryTestResponder::OnMessageReceived(
 
     if (message != nullptr && message.IsValid())
     {
-        HandleMessage(message);
+        HandleMessage(message, static_cast<uint8_t>((word0 >> 24) & 0x0F));
     }
 }
 
-void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMessage const& message)
+void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMessage const& message, uint8_t const receivedGroup)
 {
     // Our own replies come back around the loopback, so anything we sent is ignored here.
     if (message.SourceMuid() != nullptr && m_muid != nullptr &&
@@ -272,9 +461,19 @@ void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMess
 
     auto const group = MidiGroup((uint8_t)0);
 
+    MessageHook hook{};
+
     {
         std::lock_guard<std::mutex> guard(m_lock);
         m_messageLog.push_back(message.MessageType());
+        m_receivedMessages.push_back(message);
+        m_receivedGroups.push_back(receivedGroup);
+        hook = m_messageHook;
+    }
+
+    if (hook && hook(message))
+    {
+        return;
     }
 
     switch (message.MessageType())
@@ -365,8 +564,22 @@ void MidiCapabilityInquiryTestResponder::HandleMessage(MidiCapabilityInquiryMess
             return;
         }
 
+        if (m_capabilitiesReplyDelay > 0)
+        {
+            auto const source = message.SourceMuid();
+            auto const version = message.SourceVersion();
+
+            Defer(m_capabilitiesReplyDelay, [this, group, source, version]()
+            {
+                Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
+                    0, group, m_muid, source, m_simultaneousRequests, version));
+            });
+
+            break;
+        }
+
         Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyExchangeCapabilitiesReply(
-            0, group, m_muid, message.SourceMuid(), 4, message.SourceVersion()));
+            0, group, m_muid, message.SourceMuid(), m_simultaneousRequests, message.SourceVersion()));
         break;
 
     case MidiCapabilityInquiryMessageType::PropertyGetDataInquiry:
@@ -418,6 +631,11 @@ void MidiCapabilityInquiryTestResponder::HandleSubscription(MidiCapabilityInquir
         command = ToNarrowString(header.GetNamedString(L"command", L""));
         resourceName = ToNarrowString(header.GetNamedString(L"resource", L""));
         subscribeId = ToNarrowString(header.GetNamedString(L"subscribeId", L""));
+    }
+
+    {
+        std::lock_guard<std::mutex> guard(m_lock);
+        m_subscriptionHeaderTexts.emplace_back(message.HeaderText().c_str());
     }
 
     int32_t status{ 400 };
@@ -629,9 +847,12 @@ void MidiCapabilityInquiryTestResponder::HandlePropertyGet(MidiCapabilityInquiry
 
     std::string body{};
     int32_t totalCount{ -1 };
+    std::string replyHeaderOverride{};
 
     {
         std::lock_guard<std::mutex> guard(m_lock);
+
+        replyHeaderOverride = m_replyHeader;
 
         if (!m_pagedEntries.empty() && offset >= 0 && limit > 0)
         {
@@ -669,6 +890,11 @@ void MidiCapabilityInquiryTestResponder::HandlePropertyGet(MidiCapabilityInquiry
     {
         replyHeader.SetNamedValue(
             L"totalCount", json::JsonValue::CreateNumberValue(totalCount));
+    }
+
+    if (!replyHeaderOverride.empty())
+    {
+        replyHeader = json::JsonObject::Parse(winrt::to_hstring(replyHeaderOverride));
     }
 
     Send(MidiCapabilityInquiryMessageBuilder::BuildPropertyMessage(

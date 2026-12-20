@@ -8,6 +8,7 @@
 #include "RemoteControl.h"
 
 #include <algorithm>
+#include <format>
 
 namespace midisequencer
 {
@@ -58,6 +59,26 @@ namespace midisequencer
     std::pair<uint8_t, uint8_t> RemoteTrackAddress(size_t track) noexcept
     {
         return { static_cast<uint8_t>((track / RemoteTracksPerGroup) & 0x0F), static_cast<uint8_t>(track % RemoteTracksPerGroup) };
+    }
+
+    _Use_decl_annotations_
+    std::wstring RemoteEndpointInstanceId(uint32_t slot)
+    {
+        return slot == 0 ? std::wstring{ L"midi-sequencer" } : std::format(L"midi-sequencer-{:03}", slot);
+    }
+
+    _Use_decl_annotations_
+    std::optional<uint32_t> ClaimRemoteEndpointSlot(std::function<bool(uint32_t)> const& claim)
+    {
+        for (uint32_t slot = 0; claim && slot < RemoteEndpointSlots; ++slot)
+        {
+            if (claim(slot))
+            {
+                return slot;
+            }
+        }
+
+        return std::nullopt;
     }
 
     _Use_decl_annotations_

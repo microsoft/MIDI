@@ -10,7 +10,9 @@
 #include "MidiCiProgramListQuery.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <set>
+#include <string>
 
 #include <winrt/Windows.System.Threading.h>
 
@@ -73,6 +75,16 @@ namespace midiapp
 
         constexpr wchar_t ProgramListResourceName[] = L"ProgramList";
         constexpr wchar_t ChannelListResourceName[] = L"ChannelList";
+
+        using ChannelListShare = ci::SubscriptionShare<MidiPropertySubscription>;
+
+        // One for the whole app, and never destroyed: a query canceled while the app shuts down
+        // can still reach it.
+        ChannelListShare& ChannelListSubscriptions() noexcept
+        {
+            static ChannelListShare* const share = new ChannelListShare{};
+            return *share;
+        }
 
         template<typename T>
         T WaitForReply(_In_opt_ winrt::Windows::Foundation::IAsyncOperation<T> const& operation)
@@ -278,6 +290,77 @@ namespace midiapp
         // go with it.
     }
 
+    _Use_decl_annotations_
+    std::vector<MidiCapabilityInquiryResponder> DiscoverForPropertyExchange(
+        MidiCapabilityInquirySession const& session, std::optional<uint8_t> group)
+    {
+        auto const answeredUs = std::make_shared<AnsweredDiscovery>();
+        auto const ownMuid = session.SourceMuid();
+        THROW_HR_IF_NULL(E_FAIL, ownMuid);
+        auto const ownMuidValue = ownMuid.AsCombined28BitValue();
+
+        auto const replyToken = session.MessageReceived(
+            [answeredUs, ownMuidValue, group](auto&&, MidiCapabilityInquiryMessageReceivedEventArgs const& args)
+            {
+                try
+                {
+                    auto const message = args == nullptr ? nullptr : args.Message();
+                    if (message == nullptr || message.MessageType() != MidiCapabilityInquiryMessageType::DiscoveryReply ||
+                        (group && (!args.Group() || args.Group().Index() != *group)))
+                    {
+                        return;
+                    }
+
+                    auto const destination = message.DestinationMuid();
+                    auto const source = message.SourceMuid();
+                    if (destination && source && destination.AsCombined28BitValue() == ownMuidValue)
+                    {
+                        auto const value = source.AsCombined28BitValue();
+                        std::scoped_lock guard{ answeredUs->Lock };
+                        answeredUs->Muids.insert(value);
+                    }
+                }
+                catch (...)
+                {
+                    ReportMidiCiError(L"Unable to read a Discovery reply.", winrt::to_hresult());
+                }
+            });
+
+        auto stopListening = wil::scope_exit([&]() noexcept
+        {
+            try
+            {
+                session.MessageReceived(replyToken);
+            }
+            catch (...)
+            {
+                ReportMidiCiError(L"Unable to stop listening for Discovery replies.", winrt::to_hresult());
+            }
+        });
+
+        auto const responders = WaitForReply(session.DiscoverAsync());
+        stopListening.reset();
+
+        std::set<uint32_t> replies{};
+        {
+            std::scoped_lock guard{ answeredUs->Lock };
+            replies.swap(answeredUs->Muids);
+        }
+
+        std::vector<MidiCapabilityInquiryResponder> result{};
+        if (responders != nullptr)
+        {
+            for (auto const& candidate : responders)
+            {
+                if (candidate && candidate.Muid() && replies.contains(candidate.Muid().AsCombined28BitValue()))
+                {
+                    result.push_back(candidate);
+                }
+            }
+        }
+        return result;
+    }
+
     void MidiCiProgramListQuery::Run() noexcept
     {
         try
@@ -295,94 +378,21 @@ namespace midiapp
                 return;
             }
 
-            // The session also lists anything it merely overheard, such as another app sending a
-            // Discovery of its own. Only a device that replied to this app's Discovery is asked
-            // anything, so a second copy of this app on the same loopback doesn't start a chain
-            // of questions and answers.
-            auto const answeredUs = std::make_shared<AnsweredDiscovery>();
-            auto const ownMuid = session.SourceMuid();
-            auto const ownMuidValue = ownMuid == nullptr ? 0u : ownMuid.AsCombined28BitValue();
-
-            auto const replyToken = session.MessageReceived(
-                [answeredUs, ownMuidValue](auto&&, MidiCapabilityInquiryMessageReceivedEventArgs const& args)
-                {
-                    try
-                    {
-                        auto const message = args == nullptr ? nullptr : args.Message();
-
-                        if (message == nullptr ||
-                            message.MessageType() != MidiCapabilityInquiryMessageType::DiscoveryReply)
-                        {
-                            return;
-                        }
-
-                        auto const destination = message.DestinationMuid();
-                        auto const source = message.SourceMuid();
-
-                        if (destination == nullptr || source == nullptr ||
-                            destination.AsCombined28BitValue() != ownMuidValue)
-                        {
-                            return;
-                        }
-
-                        std::lock_guard<std::mutex> guard(answeredUs->Lock);
-                        answeredUs->Muids.insert(source.AsCombined28BitValue());
-                    }
-                    catch (...)
-                    {
-                    }
-                });
-
-            auto stopListening = wil::scope_exit([&]() noexcept
-                {
-                    try
-                    {
-                        session.MessageReceived(replyToken);
-                    }
-                    catch (...)
-                    {
-                    }
-                });
-
-            auto const responders = WaitForReply(session.DiscoverAsync());
-
-            stopListening.reset();
-
-            if (m_canceled)
+            auto const responders = DiscoverForPropertyExchange(session);
+            if (m_canceled || responders.empty())
             {
                 Complete(ProgramListResult::NoResponse);
                 return;
             }
 
             MidiCapabilityInquiryResponder responder{ nullptr };
-            bool anyAnswered{ false };
-
-            if (responders != nullptr)
+            for (auto const& candidate : responders)
             {
-                std::lock_guard<std::mutex> guard(answeredUs->Lock);
-
-                for (auto const& candidate : responders)
+                if (candidate.SupportsPropertyExchange())
                 {
-                    if (candidate == nullptr || candidate.Muid() == nullptr ||
-                        answeredUs->Muids.count(candidate.Muid().AsCombined28BitValue()) == 0)
-                    {
-                        continue;
-                    }
-
-                    anyAnswered = true;
-
-                    if (candidate.SupportsPropertyExchange())
-                    {
-                        responder = candidate;
-                        break;
-                    }
+                    responder = candidate;
+                    break;
                 }
-            }
-
-            if (!anyAnswered)
-            {
-                Complete(ProgramListResult::NoResponse);
-                return;
             }
 
             if (responder == nullptr)
@@ -394,6 +404,7 @@ namespace midiapp
             }
 
             auto const muid = responder.Muid();
+            m_responderMuid = muid.AsCombined28BitValue();
 
             // Ask what the device offers before asking for any of it. A device with no ChannelList
             // would otherwise cost a full timeout to find that out, and this is also where the
@@ -687,12 +698,14 @@ namespace midiapp
         {
             MidiCapabilityInquirySession session{ nullptr };
             winrt::event_token token{};
+            std::shared_ptr<ChannelListShare::Ticket> ticket{};
 
             {
                 std::lock_guard<std::mutex> guard(m_lock);
 
                 session = m_session;
                 token = m_subscriptionToken;
+                ticket.swap(m_subscriptionTicket);
 
                 m_session = nullptr;
                 m_subscriptionToken = {};
@@ -703,11 +716,15 @@ namespace midiapp
             m_watching = false;
 
             // The session is borrowed and belongs to this app's presence on the connection, so it
-            // is deliberately not closed here. Only the subscription this query took is given up.
+            // is deliberately not closed here. Only this query's share of the subscription is
+            // given up; the last share out unsubscribes, even when the device hasn't answered the
+            // subscribe yet.
             if (session != nullptr && token.value != 0)
             {
                 session.PropertySubscriptionUpdated(token);
             }
+
+            ChannelListSubscriptions().Leave(ticket);
         }
         catch (...)
         {
@@ -733,60 +750,130 @@ namespace midiapp
                 }
             }
 
+            auto& share = ChannelListSubscriptions();
+            auto const muidValue = muid.AsCombined28BitValue();
+
+            // One subscription per session, device and resource, however many queries watch it.
+            auto const ticket = share.Join(
+                std::to_wstring(reinterpret_cast<uintptr_t>(winrt::get_abi(session))) + L"/" +
+                std::to_wstring(muidValue) + L"/" + ChannelListResourceName + L"/");
+
+            if (ticket == nullptr)
+            {
+                return;
+            }
+
+            {
+                std::lock_guard<std::mutex> guard(m_lock);
+
+                if (!m_canceled)
+                {
+                    m_subscriptionTicket = ticket;
+                }
+            }
+
+            if (m_canceled)
+            {
+                share.Leave(ticket);
+                return;
+            }
+
             // Weak, so the subscription does not keep this object alive by itself. The query owns
             // its own lifetime through m_self and releases it in Cancel.
             std::weak_ptr<MidiCiProgramListQuery> weak = weak_from_this();
 
             auto const token = session.PropertySubscriptionUpdated(
-                [weak](auto&&, MidiPropertySubscriptionUpdatedEventArgs const& args)
+                [weak, muidValue](auto&&, MidiPropertySubscriptionUpdatedEventArgs const& args)
                 {
-                    auto const strong = weak.lock();
-
-                    if (strong == nullptr || strong->m_canceled)
+                    try
                     {
-                        return;
-                    }
+                        auto const strong = weak.lock();
 
-                    ChangedHandler handler{};
+                        if (strong == nullptr || strong->m_canceled || args == nullptr)
+                        {
+                            return;
+                        }
 
-                    {
-                        std::lock_guard<std::mutex> guard(strong->m_lock);
-                        handler = strong->m_changedHandler;
-                    }
+                        ChangedHandler handler{};
+                        std::wstring subscribeId{};
 
-                    if (handler == nullptr)
-                    {
-                        return;
-                    }
+                        {
+                            std::lock_guard<std::mutex> guard(strong->m_lock);
+                            handler = strong->m_changedHandler;
+                            subscribeId = strong->m_subscribeId;
+                        }
 
-                    if (args != nullptr && args.IsSubscriptionEnded())
-                    {
-                        strong->m_watching = false;
+                        if (handler == nullptr)
+                        {
+                            return;
+                        }
+
+                        // The session raises every update it hears, including ones for other
+                        // devices and other resources. Only this device's channel list counts.
+                        if (auto const subscription = args.Subscription(); subscription != nullptr)
+                        {
+                            auto const from = subscription.ResponderMuid();
+
+                            if (from == nullptr || from.AsCombined28BitValue() != muidValue ||
+                                subscription.Resource() != ChannelListResourceName ||
+                                (!subscribeId.empty() && subscription.SubscribeId() != subscribeId))
+                            {
+                                return;
+                            }
+                        }
+
+                        if (args.IsSubscriptionEnded())
+                        {
+                            strong->m_watching = false;
+                            handler();
+                            return;
+                        }
+
+                        // A device sends an update for any change to the channel list, and a bank or
+                        // program change on any channel is one. Almost all of those leave the
+                        // collections this channel can select from alone, including the program change
+                        // this app just sent, so re-fetching on every update would rebuild the list
+                        // under the customer every time they picked a patch.
+                        if (!strong->ChannelLinksChanged(args))
+                        {
+                            return;
+                        }
+
                         handler();
-                        return;
                     }
-
-                    // A device sends an update for any change to the channel list, and a bank or
-                    // program change on any channel is one. Almost all of those leave the
-                    // collections this channel can select from alone, including the program change
-                    // this app just sent, so re-fetching on every update would rebuild the list
-                    // under the customer every time they picked a patch.
-                    if (!strong->ChannelLinksChanged(args))
+                    catch (...)
                     {
-                        return;
                     }
-
-                    handler();
                 });
 
             auto stopListening = wil::scope_exit([&]() noexcept
                 {
-                    session.PropertySubscriptionUpdated(token);
+                    try
+                    {
+                        session.PropertySubscriptionUpdated(token);
+                    }
+                    catch (...)
+                    {
+                    }
                 });
 
-            auto const subscription = WaitForReply(session.SubscribeAsync(muid, ChannelListResourceName, L""));
-            if (subscription == nullptr || !subscription.IsActive())
+            auto const subscription = share.Wait(
+                ticket,
+                [session, muid]() { return WaitForReply(session.SubscribeAsync(muid, ChannelListResourceName, L"")); },
+                [](MidiPropertySubscription const& candidate) { return candidate != nullptr && candidate.IsActive(); },
+                [session](MidiPropertySubscription const& ended)
+                {
+                    // Started and not waited for: the last watcher is often leaving on the UI
+                    // thread, and the device's answer changes nothing here.
+                    if (ended != nullptr && ended.IsActive())
+                    {
+                        session.UnsubscribeAsync(ended);
+                    }
+                });
+
+            if (subscription == nullptr)
             {
+                share.Leave(ticket);
                 return;
             }
 
@@ -796,6 +883,7 @@ namespace midiapp
                 return;
             }
 
+            m_subscribeId = std::wstring{ subscription.SubscribeId() };
             m_subscriptionToken = token;
             m_watching = true;
             stopListening.release();

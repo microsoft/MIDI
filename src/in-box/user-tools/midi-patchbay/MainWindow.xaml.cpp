@@ -302,6 +302,7 @@ namespace winrt::midipatchbay::implementation
                         strong->ShutdownCommands();
                         strong->CloseWatchWindows();
                         strong->StopLearning();
+                        strong->StopBuilderLearning();
                         strong->StopControllerLearn();
                         strong->StopCurveEditor();
                         strong->ShowLiveRouting(false);
@@ -457,6 +458,7 @@ namespace winrt::midipatchbay::implementation
                     m_patchKey.clear();
 
                     StopLearning();
+                    StopBuilderLearning();
                     m_canvas.Rebuild(nullptr, {}, {});
 
                     if (auto const queue = DispatcherQueue())
@@ -489,6 +491,7 @@ namespace winrt::midipatchbay::implementation
                     UpdateMessages();
                     UpdateTitle();
                     RefreshTracePane(false);
+                    RefreshProfileBuilderPane();
                 }
                 break;
 
@@ -508,6 +511,7 @@ namespace winrt::midipatchbay::implementation
                 UpdateMessages();
                 RebuildPalette();
                 RefreshTracePane(false);
+                RefreshProfileBuilderPane();
                 break;
 
             case patchbay::LibraryChange::Activity:
@@ -593,6 +597,7 @@ namespace winrt::midipatchbay::implementation
 
         // The trace's choices list the endpoints there are now.
         RefreshTracePane(false);
+        RefreshProfileBuilderPane();
 
         // The endpoints list marks the ones already on the patch.
         if (redraw)
@@ -701,6 +706,7 @@ namespace winrt::midipatchbay::implementation
         UpdateStatusStrip();
         UpdateCommandStates();
         RefreshTracePane(false);
+        RefreshProfileBuilderPane();
     }
 
     void MainWindow::Redo() noexcept
@@ -738,6 +744,7 @@ namespace winrt::midipatchbay::implementation
         UpdateStatusStrip();
         UpdateCommandStates();
         RefreshTracePane(false);
+        RefreshProfileBuilderPane();
     }
 
     void MainWindow::UpdateCommandStates() noexcept
@@ -1038,7 +1045,8 @@ namespace winrt::midipatchbay::implementation
                 }
 
                 if (patch->Endpoints.size() >= patchbay::MaximumEndpointsPerPatch ||
-                    (endpoint.IsOsc() && patch->OscConnectionCount() >= patchbay::MaximumOscConnectionsPerPatch))
+                    (endpoint.IsOsc() && patch->OscConnectionCount() >= patchbay::MaximumOscConnectionsPerPatch) ||
+                    (endpoint.IsCiProxy() && patch->CiProxyCount() >= patchbay::MaximumCiProxiesPerPatch))
                 {
                     limited = true;
                     continue;
@@ -1054,6 +1062,18 @@ namespace winrt::midipatchbay::implementation
                 added.push_back(copy.Id);
 
                 patch->Endpoints.push_back(std::move(copy));
+            }
+
+            // A pasted MIDI-CI proxy stands in for the instrument that came with it, if one did.
+            for (auto& endpoint : patch->Endpoints)
+            {
+                if (endpoint.IsCiProxy() && std::find(added.begin(), added.end(), endpoint.Id) != added.end())
+                {
+                    if (auto const instrument = newIds.find(endpoint.CiProxy->InstrumentId); instrument != newIds.end())
+                    {
+                        endpoint.CiProxy->InstrumentId = instrument->second;
+                    }
+                }
             }
 
             for (auto& block : pasted->Blocks)

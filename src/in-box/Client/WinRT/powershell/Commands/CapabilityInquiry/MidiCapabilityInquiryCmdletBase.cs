@@ -39,10 +39,11 @@ namespace WindowsMidiServices
         public byte GroupIndex { get; set; }
 
         // Applies to each answer, and to each chunk of a long one. Discovery always waits this
-        // long, because there is no way to know how many devices are going to reply.
+        // long, because there is no way to know how many devices are going to reply. When it isn't
+        // given, the session keeps the default Windows picked for this version of the API.
         [Parameter]
         [ValidateRange(100, 60000)]
-        public uint ResponseTimeoutMilliseconds { get; set; } = 2000;
+        public uint ResponseTimeoutMilliseconds { get; set; }
 
         protected string QueriedEndpointDeviceId { get; private set; } = string.Empty;
 
@@ -103,7 +104,10 @@ namespace WindowsMidiServices
                 }
 
                 session.Group = new MidiGroup(GroupIndex);
-                session.ResponseTimeoutMilliseconds = ResponseTimeoutMilliseconds;
+                if (MyInvocation.BoundParameters.ContainsKey(nameof(ResponseTimeoutMilliseconds)))
+                {
+                    session.ResponseTimeoutMilliseconds = ResponseTimeoutMilliseconds;
+                }
 
                 WriteVerbose(Format(Strings.CiLookingForDevicesFormat, GroupIndex + 1, QueriedEndpointDeviceId));
 

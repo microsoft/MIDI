@@ -15,6 +15,7 @@
 #include "MidiSystemExclusive7MessageHelper.h"
 
 #include "MidiCiMessage.h"
+#include "MidiCiPropertyData.h"
 #include "Feature_Servicing_MIDICIApiGapClosure.h"
 
 #include "CapabilityInquiry.MidiCapabilityInquiryMessage.g.cpp"
@@ -162,6 +163,23 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                 message->m_targetMuid = MakeUniqueId(parsed.TargetMuid);
             }
 
+            if (parsed.HasProcessInquiryFeatures)
+            {
+                message->m_hasProcessInquiryFeatures = true;
+                message->m_processInquiryFeatures = parsed.ProcessInquiryFeatures;
+            }
+
+            if (parsed.HasMidiMessageReportFields)
+            {
+                auto const& report = parsed.MidiMessageReport;
+
+                message->m_hasMidiMessageReportFields = true;
+                message->m_messageReportDataControl = static_cast<ci::MidiMessageReportDataControl>(report.MessageDataControl);
+                message->m_systemMessages = static_cast<ci::MidiMessageReportSystemMessages>(report.SystemMessages);
+                message->m_channelControllerMessages = static_cast<ci::MidiMessageReportChannelControllerMessages>(report.ChannelControllerMessages);
+                message->m_noteDataMessages = static_cast<ci::MidiMessageReportNoteDataMessages>(report.NoteDataMessages);
+            }
+
             if (parsed.HasEndpointFields)
             {
                 message->m_hasEndpointFields = true;
@@ -232,18 +250,36 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     message->m_statusDetails.Append(value);
                 }
 
-                // Text in a capability inquiry message is seven bit ASCII, so widening each byte is
-                // the whole conversion.
-                std::wstring statusMessage{};
-                statusMessage.reserve(acknowledgment.MessageTextByteCount);
-
-                for (uint16_t i = 0; i < acknowledgment.MessageTextByteCount; i++)
+                if (Feature_Servicing_MIDICIApiGapClosure::IsEnabled())
                 {
-                    statusMessage.push_back(
-                        static_cast<wchar_t>(bytes[acknowledgment.MessageTextOffset + i]));
-                }
+                    // The text is escaped as M2-101-UM section 5.10.4 describes.
+                    std::wstring statusMessage(acknowledgment.MessageTextByteCount, L'\0');
 
-                message->m_statusMessage = winrt::hstring{ statusMessage };
+                    auto const decodedCount = native::DecodeAcknowledgmentMessageText(
+                        acknowledgment.MessageTextByteCount == 0 ? nullptr : bytes.data() + acknowledgment.MessageTextOffset,
+                        acknowledgment.MessageTextByteCount,
+                        reinterpret_cast<char16_t*>(statusMessage.data()),
+                        statusMessage.size());
+
+                    statusMessage.resize(decodedCount);
+
+                    message->m_statusMessage = winrt::hstring{ statusMessage };
+                }
+                else
+                {
+                    // Text in a capability inquiry message is seven bit ASCII, so widening each byte is
+                    // the whole conversion.
+                    std::wstring statusMessage{};
+                    statusMessage.reserve(acknowledgment.MessageTextByteCount);
+
+                    for (uint16_t i = 0; i < acknowledgment.MessageTextByteCount; i++)
+                    {
+                        statusMessage.push_back(
+                            static_cast<wchar_t>(bytes[acknowledgment.MessageTextOffset + i]));
+                    }
+
+                    message->m_statusMessage = winrt::hstring{ statusMessage };
+                }
 
                 return *message;
             }

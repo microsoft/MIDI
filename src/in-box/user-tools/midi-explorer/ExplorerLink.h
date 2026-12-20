@@ -18,6 +18,10 @@
 
 namespace midiexplorer
 {
+    // The largest SysEx message this app accepts. The same number goes in the Discovery it sends,
+    // in its reply to someone else's, and in every message it builds that states it.
+    inline constexpr uint32_t ExplorerReceivableSysExSize{ 4096 };
+
     struct ReceivedUmp
     {
         std::array<uint32_t, 4> Words{};
@@ -28,7 +32,7 @@ namespace midiexplorer
     class ExplorerLink
     {
     public:
-        ExplorerLink() = default;
+        ExplorerLink() noexcept;
         ~ExplorerLink() noexcept { Close(); }
 
         ExplorerLink(ExplorerLink const&) = delete;
@@ -36,6 +40,11 @@ namespace midiexplorer
 
         // Called on the UI thread whenever received messages are waiting in TakeReceived.
         using ReceivedHandler = std::function<void()>;
+
+        // Called on the UI thread when Windows gave this app a new MUID on its own, with the old
+        // one. Not called for RenewMuid, which the caller already knows about.
+        using MuidReplacedHandler = std::function<void(uint32_t oldMuid)>;
+        void OnMuidReplaced(_In_ MuidReplacedHandler handler) noexcept;
 
         // Opens the device, or keeps the open one when it's the same device. False when it can't be
         // opened; the reason is in the trace.
@@ -79,6 +88,9 @@ namespace midiexplorer
             winrt::Microsoft::UI::Dispatching::DispatcherQueue Dispatcher{ nullptr };
             ReceivedHandler Received{};
 
+            // read and cleared on the UI thread only
+            MuidReplacedHandler MuidReplaced{};
+
             static void Add(_In_ std::shared_ptr<Inbox> const& inbox, _In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept;
         };
 
@@ -88,6 +100,7 @@ namespace midiexplorer
         winrt::hstring m_endpointDeviceId{};
         std::shared_ptr<Inbox> m_inbox{};
         uint8_t m_group{ 0 };
+        MuidReplacedHandler m_muidReplaced{};
 
         midiapp::MidiCiPresence m_presence{ MIDI_DEVICE_FAMILY_MODEL_NUMBER_MIDI_EXPLORER };
 

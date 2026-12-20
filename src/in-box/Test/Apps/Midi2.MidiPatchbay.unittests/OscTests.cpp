@@ -1449,7 +1449,7 @@ void OscTests::OscConnectionsSurviveThePatchFile()
 
     // A later version's file is read, and never saved.
     auto newer = text;
-    newer.replace(newer.find(L"\"fileVersion\":3"), 15, L"\"fileVersion\":4");
+    newer.replace(newer.find(L"\"fileVersion\":3"), 15, L"\"fileVersion\":5");
     VERIFY_IS_TRUE(ReadPatchJson(newer, L"fallback")->IsFromNewerVersion);
 
     // An OSC connection can't share an id with a device, and a patch holds at most sixteen.

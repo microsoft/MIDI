@@ -916,10 +916,12 @@ namespace winrt::midisequencer::implementation
                 seq::AutomationLane target{};
                 target.Target = duplicate->Target;
                 target.Number = duplicate->Number;
+                target.Channel = duplicate->Channel;
+                auto const label = LaneName(target, seq::FindTrack(m_doc, duplicate->TrackId));
 
                 ShowMessage(duplicate->TrackName.empty()
-                    ? res::FormatString(L"PatternEventDuplicateFormat", LaneName(target), duplicate->Channel + 1)
-                    : res::FormatString(L"PatternEventDuplicateOnTrackFormat", LaneName(target), duplicate->Channel + 1, duplicate->TrackName));
+                    ? res::FormatString(L"PatternEventDuplicateFormat", label, duplicate->Channel + 1)
+                    : res::FormatString(L"PatternEventDuplicateOnTrackFormat", label, duplicate->Channel + 1, duplicate->TrackName));
                 return seq::CommandFailed(seq::PatternEventDuplicateMessageKey, L"The pattern edit would make two event lanes send the same message.");
             }
             if (m_readOnly)
@@ -1015,13 +1017,15 @@ namespace winrt::midisequencer::implementation
                 seq::AutomationLane target{};
                 target.Target = collision.Target;
                 target.Number = collision.Number;
+                target.Channel = collision.Channel;
+                auto const label = LaneName(target, seq::FindTrack(m_doc, collision.TrackId));
 
                 auto const clip = seq::FindClip(m_doc, collision.ClipId);
                 std::wstring const clipName = clip != nullptr && !clip->Name.empty() ? clip->Name : std::wstring{ res::GetString(L"PatternEventCollisionUnnamedClip") };
 
                 return collision.TrackName.empty()
-                    ? std::wstring{ res::FormatString(collision.WithAutomation ? L"PatternEventCollisionAutomationFormat" : L"PatternEventCollisionFormat", clipName, LaneName(target), collision.Channel + 1) }
-                    : std::wstring{ res::FormatString(collision.WithAutomation ? L"PatternEventCollisionAutomationOnTrackFormat" : L"PatternEventCollisionOnTrackFormat", clipName, collision.TrackName, LaneName(target), collision.Channel + 1) };
+                    ? std::wstring{ res::FormatString(collision.WithAutomation ? L"PatternEventCollisionAutomationFormat" : L"PatternEventCollisionFormat", clipName, label, collision.Channel + 1) }
+                    : std::wstring{ res::FormatString(collision.WithAutomation ? L"PatternEventCollisionAutomationOnTrackFormat" : L"PatternEventCollisionOnTrackFormat", clipName, collision.TrackName, label, collision.Channel + 1) };
             };
 
             auto text = describe(collisions.front());

@@ -11,6 +11,7 @@ import "MidiApiContracts.idl";
 import "MidiCapabilityInquiryStatusEnum.idl";
 import "MidiUniqueId.idl";
 import "MidiProfileId.idl";
+import "MidiGroup.idl";
 
 
 
@@ -38,5 +39,14 @@ namespace Windows.Devices.Midi2.CapabilityInquiry
         // Profiles the responder can support but which are not active. These are the ones worth
         // offering to turn on.
         Windows.Foundation.Collections.IVector<MidiProfileId> DisabledProfiles{ get; };
+
+        // Added after Preview 15, so a new interface rather than a change to the one above
+        [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProfileInquiryResponse2", UUID_IMidiProfileInquiryResponse2)]
+        [contract(MidiCapabilityInquiryApiContract, 2)]
+        {
+            // The group the reply arrived on. Null when it isn't known. A copy, so changing it
+            // doesn't change this response.
+            [noexcept] Windows.Devices.Midi2.MidiGroup Group{ get; };
+        }
     };
 }

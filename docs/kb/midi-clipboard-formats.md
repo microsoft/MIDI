@@ -313,7 +313,7 @@ Am | F | C | G
 
 Windows MIDI Sequencer reads chord text this way:
 
-- Words are split at spaces, tabs, commas, semicolons and new lines. Each word is read the way the chord picker reads a typed name, so `Bb`, `F#m7b5`, `C/E`, `Cmaj7`, `CΔ7` and `C-7` all work.
+- Words are split at spaces, tabs, commas, semicolons and new lines. Each word is read the way the Chords window reads a typed name, so `Bb`, `F#m7b5`, `C/E`, `Cmaj7`, `CΔ7` and `C-7` all work.
 - With a `|` anywhere in the text, each part between bars is one bar of the meter at the paste point, and the chords in it share the bar equally. So `| Am F | C G |` is two chords a bar.
 - With no `|`, each chord is a bar.
 - `N.C.` is a bar, or a share of one, with no chord. `%` repeats the chord before it. Repeat signs (`|:` and `:|`) are ignored.

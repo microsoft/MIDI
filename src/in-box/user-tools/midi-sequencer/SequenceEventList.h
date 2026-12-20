@@ -83,7 +83,7 @@ namespace midisequencer
         std::wstring Note{};
 
         std::function<std::wstring(KeyChange const&)> KeyName{};
-        std::function<std::wstring(AutomationLane const&)> LaneName{};
+        std::function<std::wstring(AutomationLane const&, Track const&)> LaneName{};
         std::function<std::wstring(int64_t)> LengthText{};
     };
 

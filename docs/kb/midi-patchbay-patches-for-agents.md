@@ -18,7 +18,7 @@ This article is written for AI agents and online AI chats that plan patches for 
 The rules that matter most:
 
 1. **Ask before you build.** Get the device names, what plays what, and on which channels.
-2. **Write `"fileVersion": 2`,** or `3` when the patch has [OSC connections](#osc-connections). Without it, Windows MIDI Patchbay reads the file as the older format and leaves out every step and connection.
+2. **Write `"fileVersion": 2`,** or `3` when the patch has [OSC connections](#osc-connections), or `4` when it has [MIDI-CI proxies](#midi-ci-proxies). Without it, Windows MIDI Patchbay reads the file as the older format and leaves out every step and connection.
 3. **Hand the file over to be imported,** and write `"activateAtStartup": false`. The customer turns routing on in Windows MIDI Patchbay after they've looked at it.
 4. **Count channels and groups from 0 in the file.** People, manuals, and Windows MIDI Patchbay's own screens count them from 1.
 5. **Name each device the way Windows shows it, and match it by name.** You can't know a device's ID.
@@ -169,7 +169,7 @@ The numbers are explained in [Step settings](#step-settings).
 
 - **JSON, saved as UTF-8.** A byte order mark is allowed, but not needed.
 - **Strict JSON.** No comments, no comma after the last item in a list or an object, and no hexadecimal numbers. JSON has no `0x`.
-- **`"fileVersion": 2`,** every time, or `3` when the patch has [OSC connections](#osc-connections).
+- **`"fileVersion": 2`,** every time, or `3` when the patch has [OSC connections](#osc-connections), or `4` when it has [MIDI-CI proxies](#midi-ci-proxies).
 - **Names for choices,** spelled exactly as this article shows them, capital letters included.
 - **Ids are text,** unique within the patch across endpoints and steps together. Windows MIDI Patchbay writes GUIDs, but any unique text works, such as `keyboard` or `below-middle-c`.
 - **Lay it out from left to right,** as [Where things go on the canvas](#where-things-go-on-the-canvas) shows. Windows MIDI Patchbay puts everything exactly where the file says.
@@ -519,9 +519,9 @@ $stepKeys = @{
 $generators = @('clockGenerator', 'timeCodeGenerator', 'lfoGenerator', 'controllerButton', 'controllerAxis')
 $noInput = @('clockGenerator', 'timeCodeGenerator', 'annotation', 'controllerButton', 'controllerAxis')
 
-Test-Keys $patch @('_comment', 'fileVersion', 'name', 'description', 'provenance', 'activateAtStartup', 'waitForSendComplete', 'created', 'modified', 'endpoints', 'oscConnections', 'blocks', 'connections') 'The patch'
-$version = if ((Get-List $patch.oscConnections).Count -gt 0) { 3 } else { 2 }
-if ($patch.fileVersion -ne $version) { $problems.Add($(if ($version -eq 3) { 'fileVersion isn''t 3. A patch with OSC connections is version 3, so an earlier Windows MIDI Patchbay never saves it without them.' } else { 'fileVersion isn''t 2, so Windows MIDI Patchbay reads this as an older patch and leaves out every step and connection.' })) }
+Test-Keys $patch @('_comment', 'fileVersion', 'name', 'description', 'provenance', 'activateAtStartup', 'waitForSendComplete', 'created', 'modified', 'endpoints', 'oscConnections', 'ciProxies', 'blocks', 'connections') 'The patch'
+$version = if ((Get-List $patch.ciProxies).Count -gt 0) { 4 } elseif ((Get-List $patch.oscConnections).Count -gt 0) { 3 } else { 2 }
+if ($patch.fileVersion -ne $version) { $problems.Add($(switch ($version) { 4 { 'fileVersion isn''t 4. A patch with a MIDI-CI proxy is version 4, so an earlier Windows MIDI Patchbay never saves it without the proxy.' } 3 { 'fileVersion isn''t 3. A patch with OSC connections is version 3, so an earlier Windows MIDI Patchbay never saves it without them.' } default { 'fileVersion isn''t 2, so Windows MIDI Patchbay reads this as an older patch and leaves out every step and connection.' } })) }
 if ($patch.activateAtStartup -ne $false) { $problems.Add('activateAtStartup isn''t false. If this file is put in the patches folder without being imported, it can start routing when Windows MIDI Patchbay starts.') }
 if ($null -ne $patch.waitForSendComplete -and $patch.waitForSendComplete -isnot [bool]) { $problems.Add('waitForSendComplete isn''t true or false, so Windows MIDI Patchbay ignores it.') }
 
@@ -627,6 +627,22 @@ foreach ($o in (Get-List $patch.oscConnections)) {
     $oscGroups[$o.id] = $groups
 }
 
+# MIDI-CI proxies sit on the canvas like endpoints, with one group. The Profile Builder makes them.
+$proxyCount = 0
+foreach ($x in (Get-List $patch.ciProxies)) {
+    $where = "The MIDI-CI proxy '$($x.name ?? $x.id)'"
+    Test-Keys $x @('id', 'name', 'x', 'y', 'instrument', 'group', 'channel', 'profileLevel', 'midiCiFile', 'profileWanted', 'pauseOnOtherPrograms', 'checkedProgram', 'mappingSignature') $where
+    if (-not $x.id) { $problems.Add("$where has no id, so Windows MIDI Patchbay leaves it out."); continue }
+    if (-not $kinds.TryAdd($x.id, 'endpoint')) { $problems.Add("$where has the id '$($x.id)', which something else in the patch already has, so Windows MIDI Patchbay leaves it out."); continue }
+    if (++$proxyCount -gt 16) { $problems.Add("$where is past the 16th MIDI-CI proxy, so Windows MIDI Patchbay leaves it out.") }
+    if (-not $x.instrument -or @(Get-List $patch.endpoints | Where-Object { $_.id -ceq $x.instrument }).Count -eq 0) { $problems.Add("$where names an instrument that isn't one of the patch's endpoints, so it never starts.") }
+    foreach ($key in 'group', 'channel') { if ($null -ne $x.$key -and -not (Test-Range $x.$key 0 15)) { $problems.Add("$where has a $key outside 0 to 15. The file counts from 0.") } }
+    if ($null -ne $x.checkedProgram -and -not (Test-Range $x.checkedProgram 0 127)) { $problems.Add("$where has a checkedProgram outside 0 to 127, so it's ignored.") }
+    foreach ($key in 'profileWanted', 'pauseOnOtherPrograms') { if ($null -ne $x.$key -and $x.$key -isnot [bool]) { $problems.Add("$where has $key that isn't true or false.") } }
+    $file = "$($x.midiCiFile)"
+    if ($x.midiCiFile -isnot [string] -or $file.Length -eq 0 -or $file.Length -gt 200 -or $file.IndexOfAny([char[]]'\/:*?"<>|') -ge 0 -or $file -cin '.', '..' -or $file -match '^ | $|\.$') { $problems.Add("$where has no plain midiCiFile name, so it has nothing to answer with.") }
+    else { $ciFiles.Add($file) }
+}
 foreach ($b in (Get-List $patch.blocks)) {
     $where = "$(if ($b.type -ceq 'annotation') { 'The annotation' } else { 'The step' }) '$($b.name ?? $b.id)'"
     Test-Keys $b @('id', 'type', 'name', 'x', 'y', 'bypassed', 'settings') $where
@@ -1274,7 +1290,7 @@ The tables below list every setting. **If left out** is what Windows MIDI Patchb
 
 | Key | Values | If left out | What it does |
 | --- | --- | --- | --- |
-| `fileVersion` | 2 | 1 | The file format version. Write 2. Windows MIDI Patchbay reads a file without it, or with 1, as the older format, which has no steps. |
+| `fileVersion` | 2, 3, 4 | 1 | The file format version. Write 2, or 3 with OSC connections, or 4 with MIDI-CI proxies. Windows MIDI Patchbay reads a file without it, or with 1, as the older format, which has no steps. |
 | `name` | text | the file name | The patch's name in Windows MIDI Patchbay. |
 | `description` | text | empty | One line about what the patch is for. |
 | `provenance` | object | none | Who made the patch, with what, and from what. See [Who made it](#who-made-it). |
@@ -1282,6 +1298,7 @@ The tables below list every setting. **If left out** is what Windows MIDI Patchb
 | `waitForSendComplete` | `true`, `false` | `false` | Each message waits until the device's driver has taken the one before it, the way older apps that use WinMM always send. It covers every connection in the patch. Write `true` only for a device that loses data when a lot arrives at once. |
 | `created`, `modified` | numbers | 0 | Kept by the app. Write 0 or leave them out. |
 | `endpoints` | list, up to 64 | none | The devices on the canvas. |
+| `ciProxies` | list, up to 16 | none | MIDI-CI proxies the Profile Builder made. See [MIDI-CI proxies](#midi-ci-proxies). |
 | `blocks` | list, up to 1,024 | none | The steps on the canvas. The file calls them blocks. |
 | `connections` | list, up to 2,048 | none | What's connected to what. |
 
@@ -1433,6 +1450,28 @@ A REAPER OSC connection that plays REAPER's virtual keyboard from a keyboard on 
 
 With a connection `{ "id": "to-reaper", "source": "keyboard", "destination": "reaper", "destinationGroup": 0 }`. Tell the customer to add an OSC control surface in REAPER with the mode **Local port [receive only]** on port 8000, and to record from REAPER's **Virtual MIDI Keyboard** input.
 
+### MIDI-CI proxies
+
+A MIDI-CI proxy is a virtual device that Windows MIDI Patchbay makes for one instrument. Apps see it in their device lists, play it, and ask it about MIDI-CI. It answers with the instrument's MIDI-CI file and passes everything else on to the instrument through the mapping steps. The [Profile Builder](#what-the-profile-builder-writes) makes one. It goes in its own top-level array, `ciProxies`, next to `endpoints`. A patch with one is `"fileVersion": 4`. On the canvas it's like an endpoint with one group: connections name it by `id`, with `sourceGroup` or `destinationGroup` 0. Up to 16 in a patch.
+
+| Key | Values | If left out | What it does |
+| --- | --- | --- | --- |
+| `id` | text | required | Unique in the patch, among endpoints, OSC connections, proxies, and steps together. |
+| `name` | text | empty | The name apps see, and the name on the canvas. |
+| `x`, `y` | numbers | 0 | Where it sits on the canvas. |
+| `instrument` | text | required | The `id` of the endpoint it stands in for. |
+| `group` | 0 to 15 | 0 | The instrument's group that was checked. |
+| `channel` | 0 to 15 | 0 | The channel that was checked. The proxy says the profile is on for this channel only. |
+| `profileLevel` | 0 to 127 | 0 | The profile level: 1 is full support and 0 is partial. |
+| `midiCiFile` | file name | required | The MIDI-CI file the proxy answers with, beside the patch. |
+| `profileWanted` | `true`, `false` | `true` | The customer wants the profile on. |
+| `pauseOnOtherPrograms` | `true`, `false` | `false` | A Bank Select or Program Change on the channel turns the profile off until the checked program is picked again. |
+| `checkedProgram` | 0 to 127 | none | The program the instrument was on when it was checked. |
+| `mappingSignature` | text | empty | Kept by the app. It's how the proxy knows the mapping steps are still the ones that were checked. |
+
+The proxy says the profile is on only while the MIDI-CI file has the profile turned on, the customer or an app wants it on, both connections to the instrument and every step on them are running and not bypassed, and the steps are the ones that were checked. Change, mute, or bypass any of them, and the proxy says the profile is off until the customer applies it again. An app can turn the profile off too. That lasts while the proxy runs, and it isn't saved in the patch.
+
+> **For agents:** Don't write a MIDI-CI proxy yourself. Only a check on the instrument shows the profile is true. When you change a patch that has one, keep the `ciProxies` entry, its two connections, and the steps on them exactly as they are.
 ### Steps
 
 The steps are in the `blocks` list.
@@ -2419,6 +2458,8 @@ What it answers:
 
 One responder is one MIDI-CI device, with one MUID. To answer for two devices, give each device its own responder, on its own path.
 
+When **Apply to patch** in the Profile Builder adds a responder, it uses Microsoft's identity: `"manufacturer": [0, 0, 65]`, `"family": 11` and `"model": 7`. A responder that's already in front of the instrument keeps the identity it has. See [What the Profile Builder writes](#what-the-profile-builder-writes).
+
 For example:
 
 ```json
@@ -2525,11 +2566,35 @@ For example, a device with a profile of its own on channel 1, its names, and two
 
 In a `ProgramList`, `bankPC` is the bank MSB, the bank LSB, and the program, each counted from 0.
 
+### What the Profile Builder writes
+
+The Profile Builder in Windows MIDI Patchbay checks a synth against the Default Control Change Mapping profile (M2-113-UM), then **Apply to patch** changes the patch and the MIDI-CI file. Windows MIDI Explorer's Profile Builder writes the same file, but doesn't change a patch.
+
+In the MIDI-CI file, for the group and channel it checked:
+
+- **A profile** with `"id": [126, 33, 0, 1, 1]` when the synth has every standard function, or `[126, 33, 0, 1, 0]` when it has only some. The last byte is the profile level: 1 is full support and 0 is partial. It has `"target": "channel"` and the `channel`. With no claim, there's no profile for that channel.
+- **An `AllCtrlList` resource,** as the MIDI Association's M2-117-UM describes it. Each entry is one control, with `title`, `ctrlType` (`cc`, `rpn`, `nrpn`, `pnrc`, or `pnac`), `ctrlIndex`, `channel`, `transmit`, and `recognize`. In this list, `channel` counts from 1, not 0. A control the synth sends has `"transmit": "absolute"` and `"recognize": "none"`, and a control it receives has the opposite. A standard function the synth receives also has `default`, the profile's starting value as a 32-bit number, when the profile gives one. A standard function that isn't confirmed on the synth isn't listed.
+
+The Builder replaces only its own profile and its own channel's entries, and keeps everything else in the file.
+
+In the patch, the Profile Builder uses a [MIDI-CI proxy](#midi-ci-proxies) when Windows can manage the profile for it, and a `ciResponder` step when it can't.
+
+**With a proxy,** it adds the proxy next to the instrument, if there isn't one for that group yet, and connects it both ways to the instrument's group. Apps connect to the proxy instead of the instrument. The proxy answers MIDI-CI itself, so there's no `ciResponder`. On the way in, from the proxy to the instrument, it adds a `controlChangeFilter`, a `controlChangeMap`, and an `rpnTransform`. On the way out, it adds a `controlChangeMap` and an `rpnTransform`. The connections between the instrument and the rest of the patch don't change. If the instrument already answers MIDI-CI itself, the Builder saves only the MIDI-CI file and doesn't add a proxy, so nothing hides what the instrument says about itself.
+
+**Without a proxy,** on the connection between the instrument and the rest of the patch, on the group it checked:
+
+- **On the way in,** from the app's side to the instrument's side: a `ciResponder` with `file` set to the MIDI-CI file, then a `controlChangeFilter` with `"mode": "list"` and `"action": "keepOut"`, then a `controlChangeMap`, then an `rpnTransform`. The filter keeps an app's control off a number that a standard function was moved to.
+- **On the way out,** from the instrument to the app: a `controlChangeMap`, then an `rpnTransform`.
+
+It adds only the steps the plan needs. A step of the same type that's already in that line, with one way in and one way out, is reused. A step the plan no longer needs is set back to changing nothing and stays in the patch. The steps work on every channel that goes through them.
+
+> **For agents:** Don't write a Default Control Change Mapping profile into a MIDI-CI file yourself. The profile tells apps the synth uses the standard numbers, and only a check on the synth shows that. Ask the customer to check the synth in the Profile Builder.
+
 ## Mistakes that are easy to miss
 
 > **For agents:** Each of these loads without an error and gives the customer the wrong patch.
 >
-> - `fileVersion` isn't 2, so every step and connection is left out. With OSC connections, it's 3.
+> - `fileVersion` isn't 2, so every step and connection is left out. With OSC connections, it's 3. With MIDI-CI proxies, it's 4.
 > - An OSC connection's ports are the same as the app's, instead of the other way around. What the app sends to, the OSC connection listens on.
 > - A connection into an OSC connection names a group it has no row on, so nothing it carries is sent.
 > - A key from version 1 of the file is used, such as `filter`, `transform`, `sourceEndpointId`, `sendSpeedLimit`, or `active`. Windows MIDI Patchbay ignores it.

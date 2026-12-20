@@ -70,6 +70,9 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
 
         winrt::hstring ToString();
 
+        // IMidiProfileId2
+        bool IsSameProfileIgnoringLevel(_In_ ci::MidiProfileId const& other) const noexcept;
+
     private:
         uint8_t m_byte1{};
         uint8_t m_byte2{};

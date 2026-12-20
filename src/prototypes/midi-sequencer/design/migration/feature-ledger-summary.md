@@ -16,7 +16,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F08 | Note tools | 86 | 9 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
 | F09 | Pattern editor | 92 | 12 | 13 | 31 | 2 | 32 | 0 | 0 | 0 | 2 |
 | F10 | Generators | 44 | 8 | 0 | 5 | 2 | 3 | 0 | 0 | 13 | 13 |
-| F11 | Harmony | 39 | 3 | 0 | 13 | 1 | 18 | 2 | 0 | 0 | 2 |
+| F11 | Harmony | 51 | 3 | 0 | 18 | 1 | 19 | 5 | 0 | 0 | 5 |
 | F12 | Tempo, meter and automation | 56 | 6 | 2 | 19 | 5 | 14 | 7 | 0 | 0 | 3 |
 | F13 | Recording and capture | 8 | 2 | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
 | F14 | Keep played notes in key or chord | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -33,15 +33,15 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F25 | Clipboard | 36 | 1 | 3 | 8 | 3 | 9 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
 | F27 | Application behavior | 102 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 56 |
-| Total | | 886 | 121 | 66 | 205 | 27 | 191 | 60 | 26 | 13 | 177 |
+| Total | | 898 | 121 | 66 | 210 | 27 | 192 | 63 | 26 | 13 | 180 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
 | B | Shell and integration | 104 |
-| C | Application and commands | 357 |
-| D | Settings and shortcuts | 70 |
+| C | Application and commands | 365 |
+| D | Settings and shortcuts | 74 |
 | E | Clip editors | 273 |
 | F | Mixer, Event list and Stage view | 82 |
 
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 881 |
+| not yet checked | 893 |
 | checked in old UI | 0 |
 | checked in new UI | 5 |
 | not applicable | 0 |
@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 642 |
+| auto | 652 |
 | curated | 98 |
-| mapped | 146 |
+| mapped | 148 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -104,7 +104,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `edit.delete` | MainWindow::RunEditCommand uses ApplyRollEdit, EditPattern, DeleteSelectedChords or DeleteSelectedClips for the captured supported target; native text uses the shell lease | 1 |
 | `edit.selectAll` | MainWindow::RunEditCommand uses the open roll, SelectAllChords or SelectAllClips for the captured target; native text uses the shell lease | 2 |
 | `harmony.keyAndChords` | MainWindow::ShowHarmonyRow shows or creates the Key and chords row, and MainWindow::HideHarmonyRow hides it without removing its keys and chords, in one undo step; On picks a side, otherwise it toggles | 3 |
-| `remote.remoteControl` | MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged | 2 |
+| `remote.remoteControl` | ApplicationCommandShell::Run(ShowRemoteControl) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the remote.control Settings tab (SettingsTabForCommand); the wire map stays unchanged | 2 |
 | `record.recordPerformance` | MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder | 2 |
 | `provenance.sequenceInfo` | MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message | 3 |
 | `clock.clock` | ApplicationCommandShell::Run(ShowClock) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.clock Settings tab (SettingsTabForCommand) | 1 |
@@ -130,6 +130,8 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `track.addTrack` | MainWindow::AddTrack(false, context) uses the captured primary arrangement track for destination and insertion through the existing EditTracks operation | 3 |
 | `arrange.deleteSelection` | MainWindow::RunEditCommand preserves captured tempo/automation, harmony, meter, notes and placement priority, with document/version checks before the existing deletion helpers | 1 |
 | `eventlist.eventList` | MainWindow::OpenShellPane(pane.eventList) opens or focuses the retained Event list through the guarded shell transition | 3 |
+| `harmony.chords` | MainWindow::OpenChordsPane calls OpenHarmonyPane(Chords): OpenShellPane(pane.chords), or OpenShellPanesTogether(pane.chords, pane.key) when neither is open; the row's selection and the song do not change | 1 |
+| `harmony.key` | MainWindow::OpenKeyPane calls OpenHarmonyPane(Key): OpenShellPane(pane.key), or OpenShellPanesTogether(pane.chords, pane.key) when neither is open; the row's selection and the song do not change | 1 |
 | `stage.stageView` | MainWindow::RunStageF11 uses the captured originating focus to open or focus Stage, or toggle its full-screen presentation | 3 |
 | `layout.load` | MainWindow::RunShellLayoutCommand resolves Name through LayoutStore and calls ApplyShellLayout; the command keeps the captured host and exact transition result | 1 |
 | `layout.reset` | MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read | 1 |
@@ -151,27 +153,36 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 ## Things the script could not place
 
-None.
+- The hand-written row menu:about-notices names the source file ThirdPartyNotices.cpp, which does not exist.
+- The file MainWindowLivePreview.cpp has no owner in ledger-map.psd1.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 327 of 4039 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 500 of 4403 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
-`AppearanceScreenColor`, `AppearanceScreenColorFailed`, `AppearanceScreenColorHelp`, `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`
+`AppearanceScreenColor`, `AppearanceScreenColorFailed`, `AppearanceScreenColorHelp`, `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ChordBassRoot`, `ChordFunctionDominant`, `ChordFunctionDominantPlain`, `ChordFunctionPredominant`, `ChordFunctionPredominantPlain`, `ChordFunctionTonic`, `ChordFunctionTonicPlain`, `ChordPickerBass`, `ChordPickerMore`, `ChordPickerRoot`, `ChordPickerType`, `ChordReasonAugmented`, `ChordReasonBackToTonic`, `ChordReasonBackToTonicPlain`, `ChordReasonBrighterPlain`, `ChordReasonCadence`, `ChordReasonCadencePlain`, `ChordReasonChromaticMediant`, `ChordReasonChromaticMediantPlain`, `ChordReasonCommonTones`, `ChordReasonCommonTonesPlain`, `ChordReasonDarkerPlain`, `ChordReasonDiminished`, `ChordReasonExtension`, `ChordReasonExtensionPlain`, `ChordReasonFirstInversion`, `ChordReasonHalfDiminished`, `ChordReasonInTheBass`
 
-And 287 more.
+And 460 more.
 
 ## Notes
 
+- No family or owner for the file ChordsWindow.cpp.
+- No family or owner for the file ChordsWindow.h.
 - No family or owner for the file ClipEditorControlLayout.cpp.
 - No family or owner for the file ClockSync.cpp.
 - No family or owner for the file ClockSync.h.
+- No family or owner for the file HeardRecord.cpp.
+- No family or owner for the file HeardRecord.h.
 - No family or owner for the file InputScriptShelf.cpp.
 - No family or owner for the file InputScriptShelf.h.
+- No family or owner for the file LivePreview.cpp.
+- No family or owner for the file LivePreview.h.
 - No family or owner for the file MidiScriptReview.cpp.
 - No family or owner for the file MidiScriptReview.h.
 - No family or owner for the file MusicXmlLyricChoice.cpp.
 - No family or owner for the file MusicXmlLyricChoice.h.
+- No family or owner for the file PlaybackEngineHeard.cpp.
+- No family or owner for the file PlaybackEngineLaunchHeard.cpp.
 - No family or owner for the file ResourceCopyPath.h.
 - No family or owner for the file SequencePack.cpp.
 - No family or owner for the file SequencePack.h.

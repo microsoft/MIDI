@@ -152,6 +152,7 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="AppSettings.h" />
     <ClInclude Include="SequencerAutomation.h" />
+    <ClInclude Include="ControllerNames.h" />
     <ClInclude Include="ArrangeLayout.h" />
     <ClInclude Include="ArrangeRenderer.h" />
     <ClInclude Include="GeneratorView.h" />
@@ -312,11 +313,19 @@
     <ClInclude Include="LyricStreamsEditor.h" />
     <ClInclude Include="Harmony.h" />
     <ClInclude Include="HarmonySuggest.h" />
+    <ClInclude Include="ChordsWindow.h" />
+    <ClInclude Include="MainWindowChordsParts.h" />
     <ClInclude Include="HarmonyFollow.h" />
     <ClInclude Include="HarmonySong.h" />
     <ClInclude Include="PixelSnap.h" />
     <ClInclude Include="..\app-components\midi-app-shared\FrameTicker.h" />
     <ClInclude Include="..\app-components\midi-app-shared\ChordTheory.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordSuggest.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWords.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWordsText.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordWheel.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\ChordPictures.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\StringInstruments.h" />
     <ClInclude Include="..\app-components\midi-app-shared\LfoWave.h" />
     <ClInclude Include="SequenceProvenance.h" />
     <ClInclude Include="StringResources.h" />
@@ -370,6 +379,9 @@
     <ClInclude Include="..\app-components\midi-app-shared\Deflate.h" />
     <ClInclude Include="..\app-components\midi-app-shared\GeneralMidi.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiAppPresence.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiAvailability.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiSupport.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiSubscriptionShare.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiProgramListQuery.h" />
     <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
@@ -443,6 +455,17 @@
     <ClCompile Include="..\app-components\midi-app-shared\ChordTheory.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordSuggest.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordWords.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\ChordWheel.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\ChordPictures.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\StringInstruments.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\LfoWave.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -494,6 +517,10 @@
     </ClCompile>
     <ClCompile Include="MainWindowArrange.cpp" />
     <ClCompile Include="MainWindowAutomation.cpp" />
+    <ClCompile Include="MainWindowControllerNames.cpp" />
+    <ClCompile Include="ControllerNames.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MainWindowLaneShapes.cpp" />
     <ClCompile Include="MainWindowClock.cpp" />
     <ClCompile Include="MainWindowSettingsStatePages.cpp" />
@@ -574,6 +601,13 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowChordClipboard.cpp" />
+    <ClCompile Include="MainWindowChords.cpp" />
+    <ClCompile Include="MainWindowChordsBuilder.cpp" />
+    <ClCompile Include="MainWindowChordsKey.cpp" />
+    <ClCompile Include="MainWindowChordsHearing.cpp" />
+    <ClCompile Include="MainWindowChordsMap.cpp" />
+    <ClCompile Include="MainWindowChordsMidiInput.cpp" />
+    <ClCompile Include="MainWindowChordsProgressions.cpp" />
     <ClCompile Include="HooktheoryPaste.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -981,6 +1015,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="HarmonySuggest.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ChordsWindow.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="HarmonyFollow.cpp">

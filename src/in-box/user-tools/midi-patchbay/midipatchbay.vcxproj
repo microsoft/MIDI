@@ -184,6 +184,7 @@
     <ClInclude Include="PatchDocument.h" />
     <ClInclude Include="PatchGraph.h" />
     <ClInclude Include="PatchLayout.h" />
+    <ClInclude Include="ProfileBuilderApply.h" />
     <ClInclude Include="PatchLibrary.h" />
     <ClInclude Include="PatchModel.h" />
     <ClInclude Include="PatchSerializer.h" />
@@ -216,11 +217,19 @@
     <ClInclude Include="OscHub.h" />
     <ClInclude Include="OscDiscovery.h" />
     <ClInclude Include="OscVirtualDevice.h" />
+    <ClInclude Include="CiProxyHub.h" />
+    <ClInclude Include="CiProxyRules.h" />
+    <ClInclude Include="CiResponderProbe.h" />
     <ClInclude Include="OscText.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AppFirewall.h" />
     <ClInclude Include="PatchTrace.h" />
     <ClInclude Include="CapabilityInquiry.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiAvailability.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiSupport.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiDocument.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilder.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPane.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPaneState.h" />
     <ClInclude Include="CiFileStore.h" />
     <ClInclude Include="RouteEngine.h" />
     <ClInclude Include="SendQueue.h" />
@@ -318,6 +327,9 @@
     <ClCompile Include="PatchLayout.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="ProfileBuilderApply.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="PatchSerializer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -369,6 +381,11 @@
     <ClCompile Include="OscHub.cpp" />
     <ClCompile Include="OscDiscovery.cpp" />
     <ClCompile Include="OscVirtualDevice.cpp" />
+    <ClCompile Include="CiProxyHub.cpp" />
+    <ClCompile Include="CiProxyRules.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="CiResponderProbe.cpp" />
     <ClCompile Include="OscText.cpp" />
     <ClCompile Include="MainWindowOsc.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\AppFirewall.cpp" />
@@ -384,6 +401,12 @@
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiDocument.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilder.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPane.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPaneRows.cpp" />
+    <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPaneCheck.cpp" />
     <ClCompile Include="PatchFolderMove.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -438,6 +461,7 @@
     <ClCompile Include="MainWindowControllerSteps.cpp" />
     <ClCompile Include="MainWindowConverterSteps.cpp" />
     <ClCompile Include="MainWindowTrace.cpp" />
+    <ClCompile Include="MainWindowProfileBuilder.cpp" />
     <ClCompile Include="MainWindowAbout.cpp" />
     <ClCompile Include="MainWindowLogicNames.cpp" />
     <ClCompile Include="MainWindowWatch.cpp" />

@@ -127,7 +127,8 @@ namespace winrt::midisequencer::implementation
         seq::AutomationLane target{};
         target.Target = lane.Target;
         target.Number = lane.Number;
-        return App().LaneName(target);
+        target.Channel = lane.Channel;
+        return App().LaneName(target, EditorTrack());
     }
 
     // ---------------------------------------------------------------- adding, muting, editing

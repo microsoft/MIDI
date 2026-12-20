@@ -601,6 +601,32 @@ namespace winrt::midipatchbay::implementation
             buttons.Children().Append(folder);
 
             body.Children().Append(buttons);
+
+            // Opens the pane on this step's file and the instrument the step answers for.
+            controls::Button builder{};
+            builder.Content(winrt::box_value(resources::GetString(L"CiOpenInBuilder")));
+            xaml::Automation::AutomationProperties::SetName(builder, resources::GetString(L"CiOpenInBuilder"));
+
+            builder.Click([weak, blockId](auto&&, auto&&)
+                {
+                    // Queued, because the step's settings are saved first, which builds these
+                    // settings again.
+                    if (auto strong = weak.get())
+                    {
+                        if (auto const queue = strong->DispatcherQueue())
+                        {
+                            queue.TryEnqueue([weak, blockId]()
+                                {
+                                    if (auto window = weak.get(); window != nullptr && !window->m_closing)
+                                    {
+                                        window->OpenProfileBuilderOn(blockId);
+                                    }
+                                });
+                        }
+                    }
+                });
+
+            body.Children().Append(builder);
             body.Children().Append(Hint(resources::GetString(L"CiFileHint")));
 
             m_stepSettingsFocus = manufacturer;

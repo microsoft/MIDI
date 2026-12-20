@@ -1393,7 +1393,7 @@ void AppCommandTests::AboutKeepsItsCapturedHost()
     VERIFY_IS_TRUE(host.Requests.empty());
 }
 
-void AppCommandTests::RemoteDialogAllowsSongChangesAfterOpening()
+void AppCommandTests::DialogContextChecksTheSongAndItsVersion()
 {
     Sequence sequence{};
     auto const context = WithSong();
@@ -1403,10 +1403,6 @@ void AppCommandTests::RemoteDialogAllowsSongChangesAfterOpening()
         DialogContextScope::DocumentVersion) == StaleReason::VersionChanged);
     VERIFY_IS_TRUE(CheckDialogDocumentContext(sequence, Open + 1, context.DocumentVersion, context,
         DialogContextScope::DocumentVersion) == StaleReason::DocumentChanged);
-    VERIFY_IS_TRUE(CheckDialogDocumentContext(sequence, Open, context.DocumentVersion + 1, context,
-        DialogContextScope::Host) == StaleReason::None);
-    VERIFY_IS_TRUE(CheckDialogDocumentContext(sequence, Open + 1, context.DocumentVersion + 1, context,
-        DialogContextScope::Host) == StaleReason::None);
 }
 
 void AppCommandTests::SequenceInfoKeepsTypedEditsAcrossVersionChanges()

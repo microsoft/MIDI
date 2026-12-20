@@ -832,6 +832,9 @@ namespace winrt::midisequencer::implementation
             if (m_scrollLaneCanvas != nullptr) { m_scrollLaneCanvas.Invalidate(); }
 
             UpdatePlayhead();
+
+            // The row's selection or its chords may have changed (MainWindowChords.cpp).
+            QueueChordsPaneUpdate();
         }
         catch (...)
         {
@@ -1592,7 +1595,8 @@ namespace winrt::midisequencer::implementation
         info.VerticalAlignment(xaml::VerticalAlignment::Center);
 
         controls::TextBlock name{};
-        name.Text(winrt::hstring{ LaneName(lane) });
+        auto const label = LaneName(lane, track);
+        name.Text(winrt::hstring{ label });
         name.FontSize(12);
         name.Foreground(BrushFor(m_palette.Text2));
         name.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
@@ -1697,7 +1701,7 @@ namespace winrt::midisequencer::implementation
             }
         });
 
-        automation::AutomationProperties::SetName(grid, res::FormatString(L"LaneRowNameFormat", LaneName(lane), track->Name));
+        automation::AutomationProperties::SetName(grid, res::FormatString(L"LaneRowNameFormat", label, track->Name));
         return grid;
     }
 
@@ -2234,6 +2238,10 @@ namespace winrt::midisequencer::implementation
         {
             add(res::GetString(L"MenuTrackSetup"), L"\uE713", [weak, trackId]() { if (auto s = weak.get()) { s->ShowInspector(trackId); } });
             add(res::GetString(L"MenuAddLane"), L"\uE9D2", [weak, trackId]() { if (auto s = weak.get()) { s->ShowAddLaneDialog(trackId); } });
+            add(res::GetString(L"MenuAskControllerNames"), nullptr, [weak, trackId]()
+            {
+                if (auto s = weak.get()) { s->AskDeviceForControllerNames(trackId); }
+            }, !m_ciAsking && !m_soundQuery && !track->Destination.Endpoint.IsEmpty());
 
             if (!track->Lanes.empty())
             {

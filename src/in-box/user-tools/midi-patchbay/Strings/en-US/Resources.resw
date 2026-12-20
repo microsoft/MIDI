@@ -74,6 +74,10 @@
     <value>Windows MIDI Patchbay learn</value>
     <comment>The name other MIDI tools show for the connection this app opens while a step's Learn button listens to a device.</comment>
   </data>
+  <data name="ProfileBuilderSessionName" xml:space="preserve">
+    <value>Windows MIDI Patchbay Profile Builder</value>
+    <comment>The name other MIDI tools show for the connection the Profile Builder opens to learn a control or to try a value.</comment>
+  </data>
 
   <!-- ============================================================== title bar -->
   <data name="AppearanceButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -4264,6 +4268,10 @@
   <data name="CiOpenFolder" xml:space="preserve">
     <value>Open patch folder</value>
   </data>
+  <data name="CiOpenInBuilder" xml:space="preserve">
+    <value>Open in Profile Builder</value>
+    <comment>Button on a MIDI-CI step. It opens the Profile Builder pane on this step's file and the instrument it answers for.</comment>
+  </data>
   <data name="CiFileHint" xml:space="preserve">
     <value>A .midici file in the patch folder describes the device's profiles and properties. Changes to it are picked up straight away.</value>
   </data>
@@ -4925,7 +4933,7 @@
     <comment>The name of the rule Windows MIDI Patchbay adds, as Windows Firewall shows it. The app also finds its rule again by this name, so a changed translation leaves the old rule behind.</comment>
   </data>
   <data name="OscFirewallRuleDescription" xml:space="preserve">
-    <value>Lets apps and devices on your network send OSC messages to Windows MIDI Patchbay&apos;s OSC connections. Added by Windows MIDI Patchbay.</value>
+    <value>Lets apps and devices on your network send OSC messages to Windows MIDI Patchbay's OSC connections. Added by Windows MIDI Patchbay.</value>
     <comment>The description of the rule Windows MIDI Patchbay adds, as Windows Firewall shows it.</comment>
   </data>
   <data name="OscPresetReaper" xml:space="preserve">
@@ -4938,7 +4946,7 @@
   </data>
   <data name="OscPresetMidiType" xml:space="preserve">
     <value>MIDI type tag</value>
-    <comment>An OSC connection preset: MIDI messages in OSC&apos;s own MIDI argument type, m.</comment>
+    <comment>An OSC connection preset: MIDI messages in OSC's own MIDI argument type, m.</comment>
   </data>
   <data name="OscPresetOpenStageControl" xml:space="preserve">
     <value>Open Stage Control</value>
@@ -4954,7 +4962,7 @@
   </data>
   <data name="OscFormatMidiType" xml:space="preserve">
     <value>MIDI type tag</value>
-    <comment>How MIDI goes under an OSC address: one argument of OSC&apos;s MIDI type.</comment>
+    <comment>How MIDI goes under an OSC address: one argument of OSC's MIDI type.</comment>
   </data>
   <data name="OscFormatArguments" xml:space="preserve">
     <value>Arguments</value>
@@ -4970,19 +4978,19 @@
   </data>
   <data name="OscSubtitleBothFormat" xml:space="preserve">
     <value>OSC · listens on {0} · sends to {1}</value>
-    <comment>Under an OSC connection&apos;s name on the canvas. {0} is a port number. {1} is an address and port, like 192.168.1.20:9000.</comment>
+    <comment>Under an OSC connection's name on the canvas. {0} is a port number. {1} is an address and port, like 192.168.1.20:9000.</comment>
   </data>
   <data name="OscSubtitleReceiveFormat" xml:space="preserve">
     <value>OSC · listens on {0}</value>
-    <comment>Under an OSC connection&apos;s name on the canvas. {0} is a port number.</comment>
+    <comment>Under an OSC connection's name on the canvas. {0} is a port number.</comment>
   </data>
   <data name="OscSubtitleSendFormat" xml:space="preserve">
     <value>OSC · sends to {0}</value>
-    <comment>Under an OSC connection&apos;s name on the canvas. {0} is an address and port, like 192.168.1.20:9000.</comment>
+    <comment>Under an OSC connection's name on the canvas. {0} is an address and port, like 192.168.1.20:9000.</comment>
   </data>
   <data name="OscSubtitleNeither" xml:space="preserve">
     <value>OSC · not set up yet</value>
-    <comment>Under an OSC connection&apos;s name on the canvas, when it has no port to listen on and nowhere to send.</comment>
+    <comment>Under an OSC connection's name on the canvas, when it has no port to listen on and nowhere to send.</comment>
   </data>
   <data name="OscListeningOff" xml:space="preserve">
     <value>Not listening. Set a port to receive messages.</value>
@@ -5004,10 +5012,10 @@
   </data>
   <data name="OscPortInUseByFormat" xml:space="preserve">
     <value>Port {0} is in use by {1}. Pick another port, or close that app.</value>
-    <comment>{1} is a program&apos;s file name, like reaper.exe.</comment>
+    <comment>{1} is a program's file name, like reaper.exe.</comment>
   </data>
   <data name="OscListeningFailedFormat" xml:space="preserve">
-    <value>Couldn&apos;t listen on port {0}.</value>
+    <value>Couldn't listen on port {0}.</value>
   </data>
   <data name="OscNothingHeardYet" xml:space="preserve">
     <value>Nothing heard yet.</value>
@@ -5051,10 +5059,10 @@
   </data>
   <data name="OscPresetCustom" xml:space="preserve">
     <value>Custom settings</value>
-    <comment>Shown in place of a preset when a row&apos;s settings don&apos;t match any preset.</comment>
+    <comment>Shown in place of a preset when a row's settings don't match any preset.</comment>
   </data>
   <data name="OscPresetReaperHint" xml:space="preserve">
-    <value>Plays REAPER&apos;s virtual keyboard: /vkb_midi/0/note/60 with the velocity. Turn on an OSC control surface in REAPER&apos;s preferences, under Control/OSC/web.</value>
+    <value>Plays REAPER's virtual keyboard: /vkb_midi/0/note/60 with the velocity. Turn on an OSC control surface in REAPER's preferences, under Control/OSC/web.</value>
     <comment>Keep /vkb_midi/0/note/60 and Control/OSC/web as they are.</comment>
   </data>
   <data name="OscPresetPathsHint" xml:space="preserve">
@@ -5062,7 +5070,7 @@
     <comment>Keep /midi/1/note/60 as it is.</comment>
   </data>
   <data name="OscPresetMidiTypeHint" xml:space="preserve">
-    <value>Each MIDI message is one argument of OSC&apos;s own MIDI type, at /midi. TouchDesigner reads and sends it. It can&apos;t carry SysEx, so SysEx goes to /midi/sysex.</value>
+    <value>Each MIDI message is one argument of OSC's own MIDI type, at /midi. TouchDesigner reads and sends it. It can't carry SysEx, so SysEx goes to /midi/sysex.</value>
     <comment>Keep /midi and /midi/sysex as they are.</comment>
   </data>
   <data name="OscPresetOpenStageControlHint" xml:space="preserve">
@@ -5156,7 +5164,7 @@
     <value>Sent middle C, on and then off.</value>
   </data>
   <data name="OscTestFailed" xml:space="preserve">
-    <value>Couldn&apos;t send. Check the address and the port.</value>
+    <value>Couldn't send. Check the address and the port.</value>
   </data>
   <data name="OscRowsHeading" xml:space="preserve">
     <value>Rows</value>
@@ -5181,7 +5189,7 @@
     <value>The address says which channel and note or controller, and the number says how much.</value>
   </data>
   <data name="OscFormatMidiTypeHint" xml:space="preserve">
-    <value>Each MIDI message is one argument of OSC&apos;s MIDI type. That argument has a port number, which counts from 0, so group 1 is port 0, group 2 is port 1, and so on.</value>
+    <value>Each MIDI message is one argument of OSC's MIDI type. That argument has a port number, which counts from 0, so group 1 is port 0, group 2 is port 1, and so on.</value>
   </data>
   <data name="OscFormatArgumentsHint" xml:space="preserve">
     <value>A name for each kind of message, with every number as an argument.</value>
@@ -5273,13 +5281,13 @@
     <value>Keep relative timing</value>
   </data>
   <data name="OscTimeTagsPlayOnArrivalHint" xml:space="preserve">
-    <value>Works whatever time the other computer&apos;s clock says. Most apps don&apos;t say when to play anyway.</value>
+    <value>Works whatever time the other computer's clock says. Most apps don't say when to play anyway.</value>
   </data>
   <data name="OscTimeTagsSenderTimeHint" xml:space="preserve">
-    <value>Right only when both computers&apos; clocks are set to the same time, for example by Windows Time. Otherwise messages play early or late.</value>
+    <value>Right only when both computers' clocks are set to the same time, for example by Windows Time. Otherwise messages play early or late.</value>
   </data>
   <data name="OscTimeTagsKeepSpacingHint" xml:space="preserve">
-    <value>Takes out the network&apos;s uneven timing without needing the clocks to agree, at the cost of a short delay.</value>
+    <value>Takes out the network's uneven timing without needing the clocks to agree, at the cost of a short delay.</value>
   </data>
   <data name="OscSpacingDelayHeader" xml:space="preserve">
     <value>Delay (ms)</value>
@@ -5294,7 +5302,7 @@
     <value>Send early with time tag</value>
   </data>
   <data name="OscSendTimingAtItsTimeHint" xml:space="preserve">
-    <value>MIDI Patchbay&apos;s clock and LFO steps send up to half a second ahead. This holds each message until it&apos;s due, which works with every app.</value>
+    <value>MIDI Patchbay's clock and LFO steps send up to half a second ahead. This holds each message until it's due, which works with every app.</value>
   </data>
   <data name="OscSendTimingEarlyHint" xml:space="preserve">
     <value>Only for apps that play a message at the time it says, like SuperCollider. Most apps play it as soon as it arrives.</value>
@@ -5315,7 +5323,7 @@
     <value>Received {0} OSC messages, which made {1} MIDI messages. Sent {2} MIDI messages in {3} OSC packets.</value>
   </data>
   <data name="OscCountUnreadableFormat" xml:space="preserve">
-    <value>Couldn&apos;t read {0}.</value>
+    <value>Couldn't read {0}.</value>
     <comment>{0} is a number of OSC messages.</comment>
   </data>
   <data name="OscCountNoRowMatchedFormat" xml:space="preserve">
@@ -5343,14 +5351,14 @@
     <value>{0} were on a group with no row.</value>
   </data>
   <data name="OscCountDroppedFormat" xml:space="preserve">
-    <value>{0} weren&apos;t sent, because there was nowhere to send them or too many were waiting.</value>
+    <value>{0} weren't sent, because there was nowhere to send them or too many were waiting.</value>
   </data>
   <data name="OscCountSendFailuresFormat" xml:space="preserve">
     <value>{0} sends failed.</value>
   </data>
   <data name="OscHostNotFoundFormat" xml:space="preserve">
-    <value>Couldn&apos;t find {0} on the network.</value>
-    <comment>{0} is a computer&apos;s name.</comment>
+    <value>Couldn't find {0} on the network.</value>
+    <comment>{0} is a computer's name.</comment>
   </data>
   <data name="OscSendingToFormat" xml:space="preserve">
     <value>Sending to {0}.</value>
@@ -5360,7 +5368,7 @@
     <value>Recently heard</value>
   </data>
   <data name="OscHeardHint" xml:space="preserve">
-    <value>The last messages that arrived, newest first. If you don&apos;t know what an app sends, this shows you.</value>
+    <value>The last messages that arrived, newest first. If you don't know what an app sends, this shows you.</value>
   </data>
   <data name="OscHeardNothing" xml:space="preserve">
     <value>Nothing yet.</value>
@@ -5380,13 +5388,13 @@
   </data>
   <data name="OscHeardAddRowFormat" xml:space="preserve">
     <value>Add a row for this: {0}</value>
-    <comment>{0} is a row&apos;s address and format, like /synth2 (Paths).</comment>
+    <comment>{0} is a row's address and format, like /synth2 (Paths).</comment>
   </data>
   <data name="OscFirewallTitle" xml:space="preserve">
-    <value>Other devices can&apos;t reach your OSC connections yet</value>
+    <value>Other devices can't reach your OSC connections yet</value>
   </data>
   <data name="OscFirewallClosedFormat" xml:space="preserve">
-    <value>Windows Firewall is blocking Windows MIDI Patchbay on {0}. Until it&apos;s let in, OSC connections set to listen on every network hear apps on this PC only. Sending still works.</value>
+    <value>Windows Firewall is blocking Windows MIDI Patchbay on {0}. Until it's let in, OSC connections set to listen on every network hear apps on this PC only. Sending still works.</value>
     <comment>{0} is one or more network names.</comment>
   </data>
   <data name="OscFirewallRuleFormat" xml:space="preserve">
@@ -5445,10 +5453,10 @@
     <value>Windows Firewall now lets Windows MIDI Patchbay in on the networks you chose.</value>
   </data>
   <data name="OscFirewallCanceled" xml:space="preserve">
-    <value>Windows Firewall wasn&apos;t changed, because administrator permission wasn&apos;t given.</value>
+    <value>Windows Firewall wasn't changed, because administrator permission wasn't given.</value>
   </data>
   <data name="OscFirewallFailedFormat" xml:space="preserve">
-    <value>Windows Firewall couldn&apos;t be changed (error {0:#010x}).</value>
+    <value>Windows Firewall couldn't be changed (error {0:#010x}).</value>
   </data>
   <data name="OscNamePairFormat" xml:space="preserve">
     <value>{0} and {1}</value>
@@ -5486,10 +5494,10 @@
   </data>
   <data name="OscPresetTouchOsc" xml:space="preserve">
     <value>TouchOSC</value>
-    <comment>The name of an OSC row preset for TouchOSC&apos;s own layouts.</comment>
+    <comment>The name of an OSC row preset for TouchOSC's own layouts.</comment>
   </data>
   <data name="OscPresetTouchOscHint" xml:space="preserve">
-    <value>Rules for TouchOSC&apos;s own layouts. Faders /1/fader1 to /1/fader5 are controllers 71 to 75, toggles /1/toggle1 to /1/toggle4 are controllers 80 to 83, and push buttons /1/push1 and up play notes from middle C. Change them, or add more, in the row&apos;s rules.</value>
+    <value>Rules for TouchOSC's own layouts. Faders /1/fader1 to /1/fader5 are controllers 71 to 75, toggles /1/toggle1 to /1/toggle4 are controllers 80 to 83, and push buttons /1/push1 and up play notes from middle C. Change them, or add more, in the row's rules.</value>
   </data>
   <data name="OscFormatCustom" xml:space="preserve">
     <value>Custom rules</value>
@@ -5508,7 +5516,7 @@
   </data>
   <data name="OscRuleHeadingFormat" xml:space="preserve">
     <value>Rule {0}</value>
-    <comment>{0} is the rule&apos;s number, counted from 1.</comment>
+    <comment>{0} is the rule's number, counted from 1.</comment>
   </data>
   <data name="OscRuleAddressHeader" xml:space="preserve">
     <value>OSC address</value>
@@ -5577,11 +5585,11 @@
     <value>OSC maximum</value>
   </data>
   <data name="OscRuleRangeHint" xml:space="preserve">
-    <value>TouchOSC&apos;s controls go from 0 to 1. For a note, the bottom lets the note go. A program change is sent when the value isn&apos;t at the bottom, like a button that&apos;s pressed.</value>
+    <value>TouchOSC's controls go from 0 to 1. For a note, the bottom lets the note go. A program change is sent when the value isn't at the bottom, like a button that's pressed.</value>
   </data>
   <data name="OscRuleArgumentHeader" xml:space="preserve">
     <value>Argument</value>
-    <comment>The header of a number box: which of the OSC message&apos;s arguments carries the value, counted from 1. Only for OSC coming in.</comment>
+    <comment>The header of a number box: which of the OSC message's arguments carries the value, counted from 1. Only for OSC coming in.</comment>
   </data>
   <data name="OscRuleArgumentHint" xml:space="preserve">
     <value>Which value to read from OSC that comes in. MIDI that goes out as OSC always sends one value.</value>
@@ -5593,10 +5601,10 @@
     <value>Add rule</value>
   </data>
   <data name="OscRuleCantReceive" xml:space="preserve">
-    <value>This rule can&apos;t take messages: its channel or number uses a part its address doesn&apos;t have.</value>
+    <value>This rule can't take messages: its channel or number uses a part its address doesn't have.</value>
   </data>
   <data name="OscRuleCantSend" xml:space="preserve">
-    <value>This rule can&apos;t send: every part of its address has to come from the channel or the number.</value>
+    <value>This rule can't send: every part of its address has to come from the channel or the number.</value>
   </data>
   <data name="OscRuleNeverSent" xml:space="preserve">
     <value>This rule never sends MIDI to OSC. A rule above it takes the same MIDI messages, and only the first rule that fits a message sends it.</value>
@@ -5629,7 +5637,7 @@
   </data>
   <data name="OscAdvertise" xml:space="preserve">
     <value>Discoverable on network</value>
-    <comment>Check box in the OSC connection&apos;s Receiving section. When on, the connection is advertised on the local network by DNS-SD (Zeroconf).</comment>
+    <comment>Check box in the OSC connection's Receiving section. When on, the connection is advertised on the local network by DNS-SD (Zeroconf).</comment>
   </data>
   <data name="OscAdvertiseHint" xml:space="preserve">
     <value>Apps that look for OSC devices, like TouchOSC, then list it by name. This only happens while it listens on every network and Windows Firewall lets MIDI Patchbay in.</value>
@@ -5649,7 +5657,7 @@
   </data>
   <data name="OscTransportHeading" xml:space="preserve">
     <value>Network</value>
-    <comment>Heading of the OSC connection&apos;s section that picks UDP or TCP.</comment>
+    <comment>Heading of the OSC connection's section that picks UDP or TCP.</comment>
   </data>
   <data name="OscTransportHeader" xml:space="preserve">
     <value>Protocol</value>
@@ -5677,14 +5685,14 @@
   </data>
   <data name="OscTcpFramingSizeFirst" xml:space="preserve">
     <value>Size first (OSC 1.0)</value>
-    <comment>Framing choice: each packet&apos;s size before it, as OSC 1.0 says. Do not translate OSC.</comment>
+    <comment>Framing choice: each packet's size before it, as OSC 1.0 says. Do not translate OSC.</comment>
   </data>
   <data name="OscTransportUdpHint" xml:space="preserve">
     <value>Each message travels on its own. Almost every OSC app uses UDP.</value>
     <comment>Hint under the protocol choice when UDP is picked.</comment>
   </data>
   <data name="OscTransportTcpConnectHint" xml:space="preserve">
-    <value>Windows MIDI Patchbay connects to the app at the address under Sending, and messages go both ways on that connection. TCP doesn&apos;t lose messages, so it suits big SysEx. Pick the framing the other app uses. Most use SLIP.</value>
+    <value>Windows MIDI Patchbay connects to the app at the address under Sending, and messages go both ways on that connection. TCP doesn't lose messages, so it suits big SysEx. Pick the framing the other app uses. Most use SLIP.</value>
     <comment>Hint under the protocol choice when connecting over TCP is picked.</comment>
   </data>
   <data name="OscTransportTcpListenHint" xml:space="preserve">
@@ -5701,7 +5709,7 @@
   </data>
   <data name="OscTcpConnectNotRoutingFormat" xml:space="preserve">
     <value>Connects over TCP to {0} while this patch routes.</value>
-    <comment>Status when the patch isn&apos;t routing. {0} is the host and port, like 192.168.1.20:9000.</comment>
+    <comment>Status when the patch isn't routing. {0} is the host and port, like 192.168.1.20:9000.</comment>
   </data>
   <data name="OscTcpConnectedFormat" xml:space="preserve">
     <value>Connected over TCP to {0}.</value>
@@ -5709,11 +5717,11 @@
   </data>
   <data name="OscTcpConnectingFormat" xml:space="preserve">
     <value>Trying to connect over TCP to {0}. Check that the other app is waiting for connections on that port.</value>
-    <comment>Status while the TCP connection isn&apos;t made. {0} is the host and port.</comment>
+    <comment>Status while the TCP connection isn't made. {0} is the host and port.</comment>
   </data>
   <data name="OscTcpListeningNotRoutingFormat" xml:space="preserve">
     <value>Waits on TCP port {0} for apps to connect while this patch routes.</value>
-    <comment>Status when the patch isn&apos;t routing. {0} is the port number.</comment>
+    <comment>Status when the patch isn't routing. {0} is the port number.</comment>
   </data>
   <data name="OscTcpListeningEveryNetworkFormat" xml:space="preserve">
     <value>Waiting on TCP port {0} for apps on every network. Apps connected: {1}.</value>
@@ -5728,7 +5736,7 @@
     <comment>Status. {0} is the port number, {1} how many apps are connected.</comment>
   </data>
   <data name="OscCountTurnedAwayFormat" xml:space="preserve">
-    <value>{0} TCP connections were turned away, from computers it doesn&apos;t take messages from or past 8 at once.</value>
+    <value>{0} TCP connections were turned away, from computers it doesn't take messages from or past 8 at once.</value>
     <comment>Count shown for an OSC connection that waits for TCP connections. {0} is a number.</comment>
   </data>
   <data name="OscSubtitleTcpConnectFormat" xml:space="preserve">
@@ -5741,10 +5749,10 @@
   </data>
   <data name="OscMidi2" xml:space="preserve">
     <value>MIDI 2.0 messages</value>
-    <comment>Check box on an OSC connection&apos;s row. Received channel messages go into the patch as MIDI 2.0 instead of MIDI 1.0.</comment>
+    <comment>Check box on an OSC connection's row. Received channel messages go into the patch as MIDI 2.0 instead of MIDI 1.0.</comment>
   </data>
   <data name="OscMidi2Hint" xml:space="preserve">
-    <value>What arrives goes into the patch as MIDI 2.0. A value from 0 to 1, like a TouchOSC fader&apos;s, then sets a controller with 32-bit precision instead of 128 steps. Turn it on when the synth or app this connects to takes MIDI 2.0.</value>
+    <value>What arrives goes into the patch as MIDI 2.0. A value from 0 to 1, like a TouchOSC fader's, then sets a controller with 32-bit precision instead of 128 steps. Turn it on when the synth or app this connects to takes MIDI 2.0.</value>
     <comment>Hint under the OscMidi2 check box.</comment>
   </data>
   <data name="OscShowAsDevice" xml:space="preserve">
@@ -5760,12 +5768,12 @@
     <comment>Status line. {0} is the device name other apps see.</comment>
   </data>
   <data name="OscDeviceFailed" xml:space="preserve">
-    <value>Couldn&apos;t show it to other apps as a MIDI device. Check that Windows MIDI Services is running. If it still doesn&apos;t show, turn this off and on again.</value>
-    <comment>Status line when the virtual MIDI device couldn&apos;t be made.</comment>
+    <value>Couldn't show it to other apps as a MIDI device. Check that Windows MIDI Services is running. If it still doesn't show, turn this off and on again.</value>
+    <comment>Status line when the virtual MIDI device couldn't be made.</comment>
   </data>
   <data name="OscDeviceSessionName" xml:space="preserve">
     <value>Windows MIDI Patchbay OSC device</value>
-    <comment>Name of the Windows MIDI Services session that holds an OSC connection&apos;s MIDI device. Shown in MIDI Settings.</comment>
+    <comment>Name of the Windows MIDI Services session that holds an OSC connection's MIDI device. Shown in MIDI Settings.</comment>
   </data>
   <data name="OscDeviceDescription" xml:space="preserve">
     <value>An OSC connection in Windows MIDI Patchbay</value>
@@ -5773,7 +5781,7 @@
   </data>
   <data name="OscDeviceDefaultName" xml:space="preserve">
     <value>OSC connection</value>
-    <comment>Name of an OSC connection&apos;s MIDI device when the connection has no name.</comment>
+    <comment>Name of an OSC connection's MIDI device when the connection has no name.</comment>
   </data>
   <data name="MidiServiceUnavailableTitle" xml:space="preserve">
     <value>Windows MIDI Services isn't available</value>
@@ -5883,7 +5891,7 @@
   </data>
   <data name="WatchDotTipFormat" xml:space="preserve">
     <value>Monitor window {0}</value>
-    <comment>{0} is the window&apos;s number.</comment>
+    <comment>{0} is the window's number.</comment>
   </data>
   <data name="WatchCaptionFormat" xml:space="preserve">
     <value>{0} → {1}</value>
@@ -5911,7 +5919,7 @@
   </data>
   <data name="WatchNamedGroupFormat" xml:space="preserve">
     <value>Group {0} · {1}</value>
-    <comment>{0} is the group number, from 1. {1} is the group&apos;s name.</comment>
+    <comment>{0} is the group number, from 1. {1} is the group's name.</comment>
   </data>
   <data name="WatchFromLabel" xml:space="preserve">
     <value>Source</value>
@@ -5964,7 +5972,7 @@
   </data>
   <data name="WatchCountFormat" xml:space="preserve">
     <value>{0} messages · {1} dropped</value>
-    <comment>{0} is how many messages went along, including hidden and dropped ones. {1} is how many the window couldn&apos;t keep up with.</comment>
+    <comment>{0} is how many messages went along, including hidden and dropped ones. {1} is how many the window couldn't keep up with.</comment>
   </data>
   <data name="WatchColumnTime" xml:space="preserve">
     <value>Time</value>
@@ -6811,6 +6819,12 @@
   <data name="CommandDescriptionTraceMessages" xml:space="preserve">
     <value>Shows where messages go in this patch, one step at a time, without sending anything to a device.</value>
   </data>
+  <data name="CommandNameProfileBuilder" xml:space="preserve">
+    <value>MIDI-CI Profile Builder</value>
+  </data>
+  <data name="CommandDescriptionProfileBuilder" xml:space="preserve">
+    <value>Opens the pane that checks an instrument's controls against the Default Control Change Mapping profile and adds the steps that answer for it.</value>
+  </data>
   <data name="CommandNameLibrary" xml:space="preserve">
     <value>Show all patches</value>
   </data>
@@ -6853,13 +6867,13 @@
     <comment>A button tooltip. {0} is the command name and {1} is its keyboard shortcut.</comment>
   </data>
   <data name="CommandWhyNotNoPatch" xml:space="preserve">
-    <value>There&apos;s no patch open in this window.</value>
+    <value>There's no patch open in this window.</value>
   </data>
   <data name="CommandWhyNotNothingToUndo" xml:space="preserve">
-    <value>There&apos;s nothing to undo.</value>
+    <value>There's nothing to undo.</value>
   </data>
   <data name="CommandWhyNotNothingToRedo" xml:space="preserve">
-    <value>There&apos;s nothing to redo.</value>
+    <value>There's nothing to redo.</value>
   </data>
   <data name="CommandWhyNotNothingSelected" xml:space="preserve">
     <value>Select something on the canvas first.</value>
@@ -6871,7 +6885,7 @@
     <value>This patch has no loops.</value>
   </data>
   <data name="CommandPaletteUnavailable" xml:space="preserve">
-    <value>The command palette couldn&apos;t open.</value>
+    <value>The command palette couldn't open.</value>
   </data>
   <data name="ActionResetStep" xml:space="preserve">
     <value>Reset to defaults</value>
@@ -6943,7 +6957,7 @@
     <value>Ask before removing from the canvas</value>
   </data>
   <data name="SettingConfirmCanvasRemoveHint" xml:space="preserve">
-    <value>Asks before you remove a step or an endpoint from a patch, so a stray key press doesn&apos;t undo your work.</value>
+    <value>Asks before you remove a step or an endpoint from a patch, so a stray key press doesn't undo your work.</value>
   </data>
   <data name="SettingShowAllFonts" xml:space="preserve">
     <value>Show all fonts for notes</value>
@@ -6982,7 +6996,7 @@
     <value>Change setting</value>
   </data>
   <data name="CommandDescriptionSetSetting" xml:space="preserve">
-    <value>Change one setting. Give the setting&apos;s path and the new value.</value>
+    <value>Change one setting. Give the setting's path and the new value.</value>
   </data>
   <data name="CommandNameResetSetting" xml:space="preserve">
     <value>Reset setting</value>
@@ -6997,10 +7011,10 @@
     <value>Give the path of a setting or the name of a tab, but not both.</value>
   </data>
   <data name="SettingsCommandNoSuchSetting" xml:space="preserve">
-    <value>There&apos;s no setting with that path.</value>
+    <value>There's no setting with that path.</value>
   </data>
   <data name="SettingsCommandNoSuchTab" xml:space="preserve">
-    <value>There&apos;s no settings tab with that name.</value>
+    <value>There's no settings tab with that name.</value>
   </data>
   <data name="SettingStepsView" xml:space="preserve">
     <value>Steps pane</value>
@@ -7018,10 +7032,10 @@
     <value>List</value>
   </data>
   <data name="SettingsStartupNotApplied" xml:space="preserve">
-    <value>Windows didn&apos;t let Windows MIDI Patchbay change whether it starts with Windows. Your organization may manage the apps that start with Windows.</value>
+    <value>Windows didn't let Windows MIDI Patchbay change whether it starts with Windows. Your organization may manage the apps that start with Windows.</value>
   </data>
   <data name="SettingsCommandNotApplied" xml:space="preserve">
-    <value>The setting couldn&apos;t be changed. Windows may have blocked it.</value>
+    <value>The setting couldn't be changed. Windows may have blocked it.</value>
   </data>
   <data name="CommandWhyNotPatchWindowOnly" xml:space="preserve">
     <value>This command works in a patch window, not in Settings.</value>
@@ -7038,18 +7052,22 @@
     <comment>Menu item, command palette name and button that stops the running script.</comment>
   </data>
   <data name="CommandDescriptionStopScript" xml:space="preserve">
-    <value>Stops the script that&apos;s running in this patch window. Changes it already made stay in the patch.</value>
+    <value>Stops the script that's running in this patch window. Changes it already made stay in the patch.</value>
   </data>
   <data name="CommandNameInspectPatch" xml:space="preserve">
     <value>Inspect patch</value>
     <comment>A command that scripts and MCP clients use to read a summary of the patch.</comment>
   </data>
   <data name="CommandDescriptionInspectPatch" xml:space="preserve">
-    <value>Returns the patch name, how many endpoints, steps and links it has, and whether it&apos;s routing. It doesn&apos;t change anything.</value>
+    <value>Returns the patch name, how many endpoints, steps and links it has, and whether it's routing. It doesn't change anything.</value>
   </data>
   <data name="PaneScriptTitle" xml:space="preserve">
     <value>Script</value>
     <comment>The title of the pane where a script is pasted and run.</comment>
+  </data>
+  <data name="PaneProfileBuilderTitle" xml:space="preserve">
+    <value>Profile Builder</value>
+    <comment>The title of the pane that checks an instrument's controls against a MIDI-CI profile.</comment>
   </data>
   <data name="ScriptRunning" xml:space="preserve">
     <value>Script running</value>
@@ -7067,7 +7085,7 @@
   </data>
   <data name="ScriptAllowEdits" xml:space="preserve">
     <value>Let this script edit the patch</value>
-    <comment>Check box. When it&apos;s clear, the script can only change the view.</comment>
+    <comment>Check box. When it's clear, the script can only change the view.</comment>
   </data>
   <data name="ScriptInstructions" xml:space="preserve">
     <value>Paste a script you trust. It can change the view and read the patch. Choose Tools &gt; Stop script to stop it. Changes already made stay in the patch.</value>
@@ -7093,43 +7111,43 @@
   </data>
   <data name="CommandRequestListOnly" xml:space="preserve">
     <value>This request can list commands but not run them.</value>
-    <comment>A script or another program sent a request to run a command, and it&apos;s only allowed to see which commands there are.</comment>
+    <comment>A script or another program sent a request to run a command, and it's only allowed to see which commands there are.</comment>
   </data>
   <data name="CommandRequestNever" xml:space="preserve">
-    <value>A script or another program can&apos;t run this command. It opens a dialog box, changes routing, deletes something, or reaches outside this window, such as to files, the clipboard or your settings.</value>
+    <value>A script or another program can't run this command. It opens a dialog box, changes routing, deletes something, or reaches outside this window, such as to files, the clipboard or your settings.</value>
     <comment>Why a request from a script or another program was refused.</comment>
   </data>
   <data name="CommandRequestEdits" xml:space="preserve">
-    <value>This command changes the patch, and this request isn&apos;t allowed to change it.</value>
+    <value>This command changes the patch, and this request isn't allowed to change it.</value>
     <comment>A script or another program that may only change the view asked to edit the patch.</comment>
   </data>
   <data name="CommandRequestTarget" xml:space="preserve">
     <value>This request is for a different window or patch.</value>
-    <comment>A script or another program sent a request that named something other than this window&apos;s patch.</comment>
+    <comment>A script or another program sent a request that named something other than this window's patch.</comment>
   </data>
   <data name="McpCommandNotSupported" xml:space="preserve">
-    <value>This command isn&apos;t available through MCP. Only patch inspection, view commands and edits that support undo can be turned on.</value>
+    <value>This command isn't available through MCP. Only patch inspection, view commands and edits that support undo can be turned on.</value>
   </data>
   <data name="CommandNameListPatches" xml:space="preserve">
     <value>List patches</value>
     <comment>A command for MCP clients: lists every patch, with its id.</comment>
   </data>
   <data name="CommandDescriptionListPatches" xml:space="preserve">
-    <value>Lists every patch in the Library, with the id that other commands take, its name, and whether it&apos;s open and routing.</value>
+    <value>Lists every patch in the Library, with the id that other commands take, its name, and whether it's open and routing.</value>
   </data>
   <data name="CommandNameOpenPatch" xml:space="preserve">
     <value>Open patch</value>
-    <comment>A command for MCP clients: opens a patch&apos;s window.</comment>
+    <comment>A command for MCP clients: opens a patch's window.</comment>
   </data>
   <data name="CommandDescriptionOpenPatch" xml:space="preserve">
-    <value>Opens the patch&apos;s window, or brings it forward if it&apos;s already open. A patch&apos;s commands only run while its window is open.</value>
+    <value>Opens the patch's window, or brings it forward if it's already open. A patch's commands only run while its window is open.</value>
   </data>
   <data name="CommandNameCreatePatch" xml:space="preserve">
     <value>Create patch</value>
-    <comment>A command for MCP clients: makes a new, empty patch that doesn&apos;t route.</comment>
+    <comment>A command for MCP clients: makes a new, empty patch that doesn't route.</comment>
   </data>
   <data name="CommandDescriptionCreatePatch" xml:space="preserve">
-    <value>Makes a new, empty patch and returns its id. It doesn&apos;t route until you turn routing on in Windows MIDI Patchbay. Open it with Open patch to work on it.</value>
+    <value>Makes a new, empty patch and returns its id. It doesn't route until you turn routing on in Windows MIDI Patchbay. Open it with Open patch to work on it.</value>
   </data>
   <data name="McpPatchNamePrompt" xml:space="preserve">
     <value>What to call the new patch</value>
@@ -7138,22 +7156,22 @@
     <value>That name is too long. Use 256 characters or fewer.</value>
   </data>
   <data name="McpPatchNotCreated" xml:space="preserve">
-    <value>The patch couldn&apos;t be made. The Library may already have as many patches as it can hold.</value>
+    <value>The patch couldn't be made. The Library may already have as many patches as it can hold.</value>
   </data>
   <data name="McpPatchIdPrompt" xml:space="preserve">
     <value>Which patch, by the id List patches gives</value>
   </data>
   <data name="McpPatchNotFound" xml:space="preserve">
-    <value>There&apos;s no patch with that id. Run List patches to get the ids, which change each time the app starts.</value>
+    <value>There's no patch with that id. Run List patches to get the ids, which change each time the app starts.</value>
   </data>
   <data name="McpPatchNotOpen" xml:space="preserve">
-    <value>That patch isn&apos;t open. Open it first with Open patch.</value>
+    <value>That patch isn't open. Open it first with Open patch.</value>
   </data>
   <data name="McpCommandNotPermitted" xml:space="preserve">
-    <value>MCP clients aren&apos;t allowed to run this command. You can turn it on in Settings, under Assistance &gt; MCP commands.</value>
+    <value>MCP clients aren't allowed to run this command. You can turn it on in Settings, under Assistance &gt; MCP commands.</value>
   </data>
   <data name="ScriptCommandNotPermitted" xml:space="preserve">
-    <value>Scripts aren&apos;t allowed to run this command. You can turn it on in Settings, under Assistance &gt; Script commands.</value>
+    <value>Scripts aren't allowed to run this command. You can turn it on in Settings, under Assistance &gt; Script commands.</value>
   </data>
   <data name="McpTypingHasFocus" xml:space="preserve">
     <value>A typing box has focus. Finish typing and move focus to the patch before running an MCP edit.</value>
@@ -7167,44 +7185,840 @@
   </data>
   <data name="SettingsTabMcp" xml:space="preserve">
     <value>MCP clients</value>
-    <comment>Settings tab. MCP is the Model Context Protocol and isn&apos;t translated.</comment>
+    <comment>Settings tab. MCP is the Model Context Protocol and isn't translated.</comment>
   </data>
   <data name="SettingsTabMcpCommands" xml:space="preserve">
     <value>MCP commands</value>
-    <comment>Settings tab: which commands MCP clients may run. MCP is the Model Context Protocol and isn&apos;t translated.</comment>
+    <comment>Settings tab: which commands MCP clients may run. MCP is the Model Context Protocol and isn't translated.</comment>
   </data>
   <data name="SettingsTabScriptCommands" xml:space="preserve">
     <value>Script commands</value>
     <comment>Settings tab: which commands scripts may run.</comment>
   </data>
   <data name="McpSettingsInvalid" xml:space="preserve">
-    <value>MCP access is off because its saved settings couldn&apos;t be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value>
+    <value>MCP access is off because its saved settings couldn't be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value>
   </data>
   <data name="McpControlUnavailable" xml:space="preserve">
     <value>Another copy of MIDI Patchbay controls MCP access and saved approvals, even when access is off. This page is read-only. To use it here, close the other copies, then close and reopen this one.</value>
   </data>
   <data name="McpControlFailed" xml:space="preserve">
-    <value>Windows couldn&apos;t reserve the MCP controls for this copy of MIDI Patchbay. Access is off here and no saved settings were changed. Close the other copies, then close and reopen this one.</value>
+    <value>Windows couldn't reserve the MCP controls for this copy of MIDI Patchbay. Access is off here and no saved settings were changed. Close the other copies, then close and reopen this one.</value>
   </data>
   <data name="McpApprovalSaveFailed" xml:space="preserve">
-    <value>Couldn&apos;t save the client approval. Access wasn&apos;t granted. Try again in Settings &gt; Assistance &gt; MCP clients.</value>
+    <value>Couldn't save the client approval. Access wasn't granted. Try again in Settings &gt; Assistance &gt; MCP clients.</value>
   </data>
   <data name="McpRevokeSaveFailed" xml:space="preserve">
-    <value>MCP access is off in this app session, but changed approvals couldn&apos;t be saved. Saved approvals may return next time you open the app. Select Clear all saved approvals to try again.</value>
+    <value>MCP access is off in this app session, but changed approvals couldn't be saved. Saved approvals may return next time you open the app. Select Clear all saved approvals to try again.</value>
   </data>
   <data name="McpEnableFailed" xml:space="preserve">
-    <value>MCP access couldn&apos;t be turned on. Another copy of MIDI Patchbay may already be accepting connections. Close that copy or try again.</value>
+    <value>MCP access couldn't be turned on. Another copy of MIDI Patchbay may already be accepting connections. Close that copy or try again.</value>
   </data>
   <data name="McpDisableSaveFailed" xml:space="preserve">
-    <value>MCP access is off now, but that change couldn&apos;t be saved. It may turn on the next time you open the app. Select Clear all saved approvals to save access as off before closing.</value>
+    <value>MCP access is off now, but that change couldn't be saved. It may turn on the next time you open the app. Select Clear all saved approvals to save access as off before closing.</value>
   </data>
   <data name="McpConnectionFailed" xml:space="preserve">
-    <value>An MCP connection couldn&apos;t be handled. Turn MCP access off and on, then reconnect your client.</value>
+    <value>An MCP connection couldn't be handled. Turn MCP access off and on, then reconnect your client.</value>
   </data>
   <data name="McpPromptFailed" xml:space="preserve">
-    <value>The MCP permission prompt couldn&apos;t open. Access wasn&apos;t granted. Close any open dialog and reconnect your client.</value>
+    <value>The MCP permission prompt couldn't open. Access wasn't granted. Close any open dialog and reconnect your client.</value>
   </data>
   <data name="ScriptNeedsYield" xml:space="preserve">
     <value>Put yield in front of each midi.run, like this: yield midi.run('view.zoomToFit')</value>
+  </data>
+  <!-- ============================================================== Profile Builder: Patchbay only -->
+  <data name="ProfileBuilderFileName" xml:space="preserve">
+    <value>{0} profile</value>
+    <comment>The name Apply to patch gives a new MIDI-CI file, before .midici. {0} is the instrument's name.</comment>
+  </data>
+  <data name="ProfileBuilderFileNameDefault" xml:space="preserve">
+    <value>Profile Builder</value>
+    <comment>The name Apply to patch gives a new MIDI-CI file, before .midici, when the instrument's name can't be used in a file name.</comment>
+  </data>
+  <data name="ProfileBuilderPreviewFile" xml:space="preserve">
+    <value>Writes the profile to {0} in the patch folder.</value>
+    <comment>{0} is a file name, such as Synth profile.midici.</comment>
+  </data>
+  <data name="ProfileBuilderPreviewAddInto" xml:space="preserve">
+    <value>Adds a step on the way into {1}: {0}.</value>
+    <comment>{0} is the kind of step, such as Control change map. {1} is the instrument's name.</comment>
+  </data>
+  <data name="ProfileBuilderPreviewAddOutOf" xml:space="preserve">
+    <value>Adds a step on the way out of {1}: {0}.</value>
+    <comment>{0} is the kind of step, such as Control change map. {1} is the instrument's name.</comment>
+  </data>
+  <data name="ProfileBuilderPreviewChangeInto" xml:space="preserve">
+    <value>Changes a step on the way into {1}: {0}.</value>
+    <comment>{0} is the kind of step, such as Control change map. {1} is the instrument's name.</comment>
+  </data>
+  <data name="ProfileBuilderPreviewChangeOutOf" xml:space="preserve">
+    <value>Changes a step on the way out of {1}: {0}.</value>
+    <comment>{0} is the kind of step, such as Control change map. {1} is the instrument's name.</comment>
+  </data>
+  <data name="ProfileBuilderPreviewResetInto" xml:space="preserve">
+    <value>Sets a step on the way into {1} back to changing nothing, and leaves it in the patch: {0}.</value>
+    <comment>{0} is the kind of step, such as Control change map. {1} is the instrument's name.</comment>
+  </data>
+  <data name="ProfileBuilderPreviewResetOutOf" xml:space="preserve">
+    <value>Sets a step on the way out of {1} back to changing nothing, and leaves it in the patch: {0}.</value>
+    <comment>{0} is the kind of step, such as Control change map. {1} is the instrument's name.</comment>
+  </data>
+  <data name="ProfileBuilderPreviewNoSteps" xml:space="preserve">
+    <value>The steps in the patch already do what this plan needs. Only the file changes.</value>
+  </data>
+  <data name="ProfileBuilderNoInstrument" xml:space="preserve">
+    <value>That instrument isn't in this patch anymore.</value>
+  </data>
+  <data name="ProfileBuilderNotConnectedIn" xml:space="preserve">
+    <value>Nothing in this patch goes into {0} on group {1}. Connect an app or a device to it first, so there's somewhere for the MIDI-CI step to go.</value>
+    <comment>{0} is the instrument's name. {1} is a group number, counted from 1.</comment>
+  </data>
+  <data name="ProfileBuilderNotConnectedOut" xml:space="preserve">
+    <value>This plan changes what {0} sends, and nothing in this patch comes out of it on group {1}. Connect it to an app first.</value>
+    <comment>{0} is the instrument's name. {1} is a group number, counted from 1.</comment>
+  </data>
+  <data name="ProfileBuilderConnectionLimit" xml:space="preserve">
+    <value>This patch already has as many connections as it can hold, so the steps couldn't be added.</value>
+  </data>
+  <data name="ProfileBuilderNoFileName" xml:space="preserve">
+    <value>A name couldn't be found for the MIDI-CI file. Give the MIDI-CI step a file name, then apply again.</value>
+  </data>
+  <data name="ProfileBuilderNoFolder" xml:space="preserve">
+    <value>The patch folder couldn't be made, so nothing was applied.</value>
+  </data>
+  <data name="ProfileBuilderApplied" xml:space="preserve">
+    <value>Applied to {0}. The profile is in {1}. Use Undo to take the steps back out. The file stays.</value>
+    <comment>{0} is the instrument's name. {1} is a file name, such as Synth profile.midici.</comment>
+  </data>
+  <data name="ProfileBuilderHasUnsavedWork" xml:space="preserve">
+    <value>The Profile Builder has changes you haven't saved or applied. Save or apply them, then open the MIDI-CI step in the Builder again.</value>
+  </data>
+  <data name="ProfileBuilderSendFailed" xml:space="preserve">
+    <value>The Profile Builder couldn't send to the instrument.</value>
+  </data>
+  <data name="CiBuilderCcName0" xml:space="preserve">
+    <value>Bank select</value>
+  </data>
+  <data name="CiBuilderCcName1" xml:space="preserve">
+    <value>Modulation</value>
+  </data>
+  <data name="CiBuilderCcName2" xml:space="preserve">
+    <value>Breath</value>
+  </data>
+  <data name="CiBuilderCcName4" xml:space="preserve">
+    <value>Foot controller</value>
+  </data>
+  <data name="CiBuilderCcName5" xml:space="preserve">
+    <value>Portamento time</value>
+  </data>
+  <data name="CiBuilderCcName6" xml:space="preserve">
+    <value>Data entry</value>
+  </data>
+  <data name="CiBuilderCcName7" xml:space="preserve">
+    <value>Channel volume</value>
+  </data>
+  <data name="CiBuilderCcName8" xml:space="preserve">
+    <value>Balance</value>
+  </data>
+  <data name="CiBuilderCcName10" xml:space="preserve">
+    <value>Pan</value>
+  </data>
+  <data name="CiBuilderCcName11" xml:space="preserve">
+    <value>Expression</value>
+  </data>
+  <data name="CiBuilderCcName12" xml:space="preserve">
+    <value>Effect control 1</value>
+  </data>
+  <data name="CiBuilderCcName13" xml:space="preserve">
+    <value>Effect control 2</value>
+  </data>
+  <data name="CiBuilderCcName64" xml:space="preserve">
+    <value>Sustain</value>
+  </data>
+  <data name="CiBuilderCcName65" xml:space="preserve">
+    <value>Portamento on/off</value>
+  </data>
+  <data name="CiBuilderCcName66" xml:space="preserve">
+    <value>Sostenuto</value>
+  </data>
+  <data name="CiBuilderCcName67" xml:space="preserve">
+    <value>Soft pedal</value>
+  </data>
+  <data name="CiBuilderCcName68" xml:space="preserve">
+    <value>Legato</value>
+  </data>
+  <data name="CiBuilderCcName69" xml:space="preserve">
+    <value>Hold 2</value>
+  </data>
+  <data name="CiBuilderCcName70" xml:space="preserve">
+    <value>Sound variation</value>
+  </data>
+  <data name="CiBuilderCcName71" xml:space="preserve">
+    <value>Timbre</value>
+  </data>
+  <data name="CiBuilderCcName72" xml:space="preserve">
+    <value>Release time</value>
+  </data>
+  <data name="CiBuilderCcName73" xml:space="preserve">
+    <value>Attack time</value>
+  </data>
+  <data name="CiBuilderCcName74" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="CiBuilderCcName75" xml:space="preserve">
+    <value>Decay time</value>
+  </data>
+  <data name="CiBuilderCcName76" xml:space="preserve">
+    <value>Vibrato rate</value>
+  </data>
+  <data name="CiBuilderCcName77" xml:space="preserve">
+    <value>Vibrato depth</value>
+  </data>
+  <data name="CiBuilderCcName78" xml:space="preserve">
+    <value>Vibrato delay</value>
+  </data>
+  <data name="CiBuilderCcName79" xml:space="preserve">
+    <value>Sound controller 10</value>
+  </data>
+  <data name="CiBuilderCcName84" xml:space="preserve">
+    <value>Portamento control</value>
+  </data>
+  <data name="CiBuilderCcName88" xml:space="preserve">
+    <value>High resolution velocity prefix</value>
+  </data>
+  <data name="CiBuilderCcName91" xml:space="preserve">
+    <value>Reverb</value>
+  </data>
+  <data name="CiBuilderCcName92" xml:space="preserve">
+    <value>Tremolo</value>
+  </data>
+  <data name="CiBuilderCcName93" xml:space="preserve">
+    <value>Chorus</value>
+  </data>
+  <data name="CiBuilderCcName94" xml:space="preserve">
+    <value>Detune</value>
+  </data>
+  <data name="CiBuilderCcName95" xml:space="preserve">
+    <value>Phaser</value>
+  </data>
+  <data name="CiBuilderCcName96" xml:space="preserve">
+    <value>Data increment</value>
+  </data>
+  <data name="CiBuilderCcName97" xml:space="preserve">
+    <value>Data decrement</value>
+  </data>
+  <data name="CiBuilderCcName98" xml:space="preserve">
+    <value>NRPN select, low</value>
+  </data>
+  <data name="CiBuilderCcName99" xml:space="preserve">
+    <value>NRPN select, high</value>
+  </data>
+  <data name="CiBuilderCcName100" xml:space="preserve">
+    <value>RPN select, low</value>
+  </data>
+  <data name="CiBuilderCcName101" xml:space="preserve">
+    <value>RPN select, high</value>
+  </data>
+  <data name="CiBuilderCcName120" xml:space="preserve">
+    <value>All sound off</value>
+  </data>
+  <data name="CiBuilderCcName121" xml:space="preserve">
+    <value>Reset all controllers</value>
+  </data>
+  <data name="CiBuilderCcName122" xml:space="preserve">
+    <value>Local control</value>
+  </data>
+  <data name="CiBuilderCcName123" xml:space="preserve">
+    <value>All notes off</value>
+  </data>
+  <data name="CiBuilderCcName124" xml:space="preserve">
+    <value>Omni off</value>
+  </data>
+  <data name="CiBuilderCcName125" xml:space="preserve">
+    <value>Omni on</value>
+  </data>
+  <data name="CiBuilderCcName126" xml:space="preserve">
+    <value>Mono on</value>
+  </data>
+  <data name="CiBuilderCcName127" xml:space="preserve">
+    <value>Poly on</value>
+  </data>
+  <data name="CiBuilderCcGeneralPurpose" xml:space="preserve">
+    <value>General purpose {0}</value>
+  </data>
+  <data name="CiBuilderCcFine" xml:space="preserve">
+    <value>{0}, fine</value>
+  </data>
+  <data name="CiBuilderCcUndefined" xml:space="preserve">
+    <value>Not defined</value>
+  </data>
+  <data name="CiBuilderLabelCc" xml:space="preserve">
+    <value>CC {0}</value>
+  </data>
+  <data name="CiBuilderLabelRpn" xml:space="preserve">
+    <value>RPN {0}:{1}</value>
+  </data>
+  <data name="CiBuilderLabelNrpn" xml:space="preserve">
+    <value>NRPN {0}:{1}</value>
+  </data>
+  <data name="CiBuilderLabelPerNoteRegistered" xml:space="preserve">
+    <value>Per-note registered {0}</value>
+  </data>
+  <data name="CiBuilderLabelPerNoteAssignable" xml:space="preserve">
+    <value>Per-note assignable {0}</value>
+  </data>
+  <data name="CiBuilderFileFilter" xml:space="preserve">
+    <value>MIDI-CI files</value>
+  </data>
+  <data name="CiBuilderProfileName" xml:space="preserve">
+    <value>Default Control Change Mapping</value>
+  </data>
+  <data name="CiBuilderStatusOpenFailed" xml:space="preserve">
+    <value>Couldn't open {0}.</value>
+  </data>
+  <data name="CiBuilderStatusOpenNotMidiCi" xml:space="preserve">
+    <value>{0} isn't a MIDI-CI file.</value>
+  </data>
+  <data name="CiBuilderStatusOpenedWithProblems" xml:space="preserve">
+    <value>Opened {0}. Some parts of it couldn't be read, so check the controls before you save.</value>
+  </data>
+  <data name="CiBuilderStatusOpenedNoProfile" xml:space="preserve">
+    <value>Opened {0}. It doesn't claim the profile on this group and channel yet.</value>
+  </data>
+  <data name="CiBuilderStatusOpened" xml:space="preserve">
+    <value>Opened {0}.</value>
+  </data>
+  <data name="CiBuilderStatusFixBeforeSaving" xml:space="preserve">
+    <value>Fix the problems on the Profile check tab before you save.</value>
+  </data>
+  <data name="CiBuilderStatusSaveNotValid" xml:space="preserve">
+    <value>This draft couldn't be written as a MIDI-CI file, so nothing was saved.</value>
+  </data>
+  <data name="CiBuilderStatusSaveFailed" xml:space="preserve">
+    <value>Couldn't save {0}.</value>
+  </data>
+  <data name="CiBuilderStatusSavedWithCaptured" xml:space="preserve">
+    <value>Saved {0}. Captured controls you haven't accepted weren't saved.</value>
+  </data>
+  <data name="CiBuilderStatusSaved" xml:space="preserve">
+    <value>Saved {0}.</value>
+  </data>
+  <data name="CiBuilderStatusFixBeforeApplying" xml:space="preserve">
+    <value>Fix the problems on the Profile check tab before you apply.</value>
+  </data>
+  <data name="CiBuilderGroupHeader" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="CiBuilderChannelHeader" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="CiBuilderInstrumentHeader" xml:space="preserve">
+    <value>Instrument</value>
+  </data>
+  <data name="CiBuilderInstrumentPlaceholder" xml:space="preserve">
+    <value>Pick an instrument</value>
+  </data>
+  <data name="CiBuilderOpenButton" xml:space="preserve">
+    <value>Open…</value>
+  </data>
+  <data name="CiBuilderSaveButton" xml:space="preserve">
+    <value>Save…</value>
+  </data>
+  <data name="CiBuilderTabsName" xml:space="preserve">
+    <value>Profile Builder sections</value>
+  </data>
+  <data name="CiBuilderTabControls" xml:space="preserve">
+    <value>Controls</value>
+  </data>
+  <data name="CiBuilderTabCheck" xml:space="preserve">
+    <value>Profile check</value>
+  </data>
+  <data name="CiBuilderTabPreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="CiBuilderCompactRow" xml:space="preserve">
+    <value>{0}&#10;{1} → {2} · {3}</value>
+  </data>
+  <data name="CiBuilderStatusDraftPatch" xml:space="preserve">
+    <value>Draft only. The active patch hasn't changed.</value>
+  </data>
+  <data name="CiBuilderStatusDraftFile" xml:space="preserve">
+    <value>Draft only. Nothing is kept until you save.</value>
+  </data>
+  <data name="CiBuilderStatusName" xml:space="preserve">
+    <value>Profile Builder status</value>
+  </data>
+  <data name="CiBuilderApplyButton" xml:space="preserve">
+    <value>Apply to patch</value>
+  </data>
+  <data name="CiBuilderStatusFull" xml:space="preserve">
+    <value>The list is full. Remove a control before you add another.</value>
+  </data>
+  <data name="CiBuilderStatusCaptured" xml:space="preserve">
+    <value>Heard {0}. It's in the list as a captured control.</value>
+  </data>
+  <data name="CiBuilderStatusCantListen" xml:space="preserve">
+    <value>Pick an instrument that Windows can listen to first.</value>
+  </data>
+  <data name="CiBuilderStatusLearning" xml:space="preserve">
+    <value>Listening to {0} on channel {1}. Move a control.</value>
+  </data>
+  <data name="CiBuilderStatusLearningRow" xml:space="preserve">
+    <value>Move the control you want to use for {0}.</value>
+  </data>
+  <data name="CiBuilderStatusLearnStopped" xml:space="preserve">
+    <value>Stopped listening.</value>
+  </data>
+  <data name="CiBuilderStatusOtherChannel" xml:space="preserve">
+    <value>That came in on group {0}, channel {1}. Pick that group and channel to learn it.</value>
+  </data>
+  <data name="CiBuilderStatusProgramChange" xml:space="preserve">
+    <value>The instrument sent a program change. On some synths, controls do something else on another program.</value>
+  </data>
+  <data name="CiBuilderPaneName" xml:space="preserve">
+    <value>MIDI-CI Profile Builder</value>
+  </data>
+  <data name="CiBuilderColumnFunction" xml:space="preserve">
+    <value>Function</value>
+  </data>
+  <data name="CiBuilderColumnInstrumentSends" xml:space="preserve">
+    <value>Instrument sends</value>
+  </data>
+  <data name="CiBuilderColumnAppReceives" xml:space="preserve">
+    <value>App receives</value>
+  </data>
+  <data name="CiBuilderColumnSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="CiBuilderColumnAppSends" xml:space="preserve">
+    <value>App sends</value>
+  </data>
+  <data name="CiBuilderColumnSynthReceives" xml:space="preserve">
+    <value>Synth receives</value>
+  </data>
+  <data name="CiBuilderColumnResponse" xml:space="preserve">
+    <value>Response</value>
+  </data>
+  <data name="CiBuilderSourceNameManual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="CiBuilderSourceNameLearned" xml:space="preserve">
+    <value>Learned</value>
+  </data>
+  <data name="CiBuilderSourceNameCaptured" xml:space="preserve">
+    <value>Captured</value>
+  </data>
+  <data name="CiBuilderResponseConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="CiBuilderResponseNotAvailable" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="CiBuilderResponseNotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="CiBuilderResponseHeader" xml:space="preserve">
+    <value>Synth response</value>
+  </data>
+  <data name="CiBuilderNeedsFix" xml:space="preserve">
+    <value>Needs a fix</value>
+  </data>
+  <data name="CiBuilderRowItemName" xml:space="preserve">
+    <value>{0}. {1}: {2}. {3}: {4}. {5}</value>
+  </data>
+  <data name="CiBuilderKindHeader" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="CiBuilderKindCc" xml:space="preserve">
+    <value>Control change (CC)</value>
+  </data>
+  <data name="CiBuilderKindRpn" xml:space="preserve">
+    <value>Registered parameter (RPN)</value>
+  </data>
+  <data name="CiBuilderKindNrpn" xml:space="preserve">
+    <value>Assignable parameter (NRPN)</value>
+  </data>
+  <data name="CiBuilderKindPerNoteRegistered" xml:space="preserve">
+    <value>Per-note registered controller</value>
+  </data>
+  <data name="CiBuilderKindPerNoteAssignable" xml:space="preserve">
+    <value>Per-note assignable controller</value>
+  </data>
+  <data name="CiBuilderOuterKindName" xml:space="preserve">
+    <value>Instrument message type</value>
+  </data>
+  <data name="CiBuilderInnerKindName" xml:space="preserve">
+    <value>App message type</value>
+  </data>
+  <data name="CiBuilderOuterBankName" xml:space="preserve">
+    <value>Instrument bank</value>
+  </data>
+  <data name="CiBuilderInnerBankName" xml:space="preserve">
+    <value>App bank</value>
+  </data>
+  <data name="CiBuilderOuterNumberName" xml:space="preserve">
+    <value>Instrument number</value>
+  </data>
+  <data name="CiBuilderInnerNumberName" xml:space="preserve">
+    <value>App number</value>
+  </data>
+  <data name="CiBuilderBankHeader" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="CiBuilderNumberHeader" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="CiBuilderStatusCantSend" xml:space="preserve">
+    <value>Pick an instrument that Windows can send to first.</value>
+  </data>
+  <data name="CiBuilderStatusCantTryPerNote" xml:space="preserve">
+    <value>A per-note controller needs a note, so it can't be tried here.</value>
+  </data>
+  <data name="CiBuilderStatusSent" xml:space="preserve">
+    <value>Sent {0} with the value {1}.</value>
+  </data>
+  <data name="CiBuilderTryHeading" xml:space="preserve">
+    <value>Try a value</value>
+  </data>
+  <data name="CiBuilderTryValueName" xml:space="preserve">
+    <value>Value to send</value>
+  </data>
+  <data name="CiBuilderTryValueHeader" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="CiBuilderTrySend" xml:space="preserve">
+    <value>Send once</value>
+  </data>
+  <data name="CiBuilderTryWarning" xml:space="preserve">
+    <value>This sends one message straight to the synth. It can change the current sound.</value>
+  </data>
+  <data name="CiBuilderTryYes" xml:space="preserve">
+    <value>Yes, confirm</value>
+  </data>
+  <data name="CiBuilderTryNo" xml:space="preserve">
+    <value>No, edit input</value>
+  </data>
+  <data name="CiBuilderTryQuestion" xml:space="preserve">
+    <value>Did {0} change?</value>
+  </data>
+  <data name="CiBuilderTryContext" xml:space="preserve">
+    <value>{0} · Group {1} · Channel {2} · {3}</value>
+  </data>
+  <data name="CiBuilderDetailEmpty" xml:space="preserve">
+    <value>Select a control to see and change its mapping.</value>
+  </data>
+  <data name="CiBuilderDetailNone" xml:space="preserve">
+    <value>No control selected</value>
+  </data>
+  <data name="CiBuilderTitleHeader" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CiBuilderDetailName" xml:space="preserve">
+    <value>Selected control</value>
+  </data>
+  <data name="CiBuilderOuterHeadingFrom" xml:space="preserve">
+    <value>Instrument sends</value>
+  </data>
+  <data name="CiBuilderOuterHeadingTo" xml:space="preserve">
+    <value>Synth receives</value>
+  </data>
+  <data name="CiBuilderInnerHeadingFrom" xml:space="preserve">
+    <value>Send to the app as</value>
+  </data>
+  <data name="CiBuilderInnerHeadingTo" xml:space="preserve">
+    <value>App sends</value>
+  </data>
+  <data name="CiBuilderInnerFixed" xml:space="preserve">
+    <value>{0}, set by the profile</value>
+  </data>
+  <data name="CiBuilderRowLearn" xml:space="preserve">
+    <value>Learn</value>
+  </data>
+  <data name="CiBuilderRowLearnAgain" xml:space="preserve">
+    <value>Learn again</value>
+  </data>
+  <data name="CiBuilderRowLearnOutput" xml:space="preserve">
+    <value>Learn from output</value>
+  </data>
+  <data name="CiBuilderRowLearnStop" xml:space="preserve">
+    <value>Stop learning</value>
+  </data>
+  <data name="CiBuilderObserved" xml:space="preserve">
+    <value>Last value {0} · Seen from {1} to {2} ({3}-bit)</value>
+  </data>
+  <data name="CiBuilderRangeNote" xml:space="preserve">
+    <value>The full range is kept. The values you played don't set limits.</value>
+  </data>
+  <data name="CiBuilderSourceCaptured" xml:space="preserve">
+    <value>Captured from {0}. Nothing uses it until you accept it.</value>
+  </data>
+  <data name="CiBuilderSourceLearned" xml:space="preserve">
+    <value>Learned from {0}.</value>
+  </data>
+  <data name="CiBuilderSourceManual" xml:space="preserve">
+    <value>Entered by hand.</value>
+  </data>
+  <data name="CiBuilderCapturedAccept" xml:space="preserve">
+    <value>Use this mapping</value>
+  </data>
+  <data name="CiBuilderCapturedDiscard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="CiBuilderRemoveButton" xml:space="preserve">
+    <value>Remove control</value>
+  </data>
+  <data name="CiBuilderSearchPlaceholder" xml:space="preserve">
+    <value>Find a control by name or number</value>
+  </data>
+  <data name="CiBuilderSearchName" xml:space="preserve">
+    <value>Find a control</value>
+  </data>
+  <data name="CiBuilderAddButton" xml:space="preserve">
+    <value>Add control</value>
+  </data>
+  <data name="CiBuilderLearnToggle" xml:space="preserve">
+    <value>MIDI Learn</value>
+  </data>
+  <data name="CiBuilderLearnToggleTip" xml:space="preserve">
+    <value>Listen to the instrument. Each control you move is added to the list, or selected if it's already there.</value>
+  </data>
+  <data name="CiBuilderListName" xml:space="preserve">
+    <value>Controls</value>
+  </data>
+  <data name="CiBuilderDirectionHeader" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="CiBuilderDirectionFrom" xml:space="preserve">
+    <value>From instrument</value>
+  </data>
+  <data name="CiBuilderDirectionTo" xml:space="preserve">
+    <value>To instrument</value>
+  </data>
+  <data name="CiBuilderDirectionFromNote" xml:space="preserve">
+    <value>What {0} sends, and what apps receive.</value>
+  </data>
+  <data name="CiBuilderDirectionToNote" xml:space="preserve">
+    <value>What apps send, and what {0} receives.</value>
+  </data>
+  <data name="CiBuilderTheInstrument" xml:space="preserve">
+    <value>the instrument</value>
+  </data>
+  <data name="CiBuilderSummaryFromOne" xml:space="preserve">
+    <value>1 control</value>
+  </data>
+  <data name="CiBuilderSummaryFromMany" xml:space="preserve">
+    <value>{0} controls</value>
+  </data>
+  <data name="CiBuilderSummaryTo" xml:space="preserve">
+    <value>Standard functions: {0} confirmed, {1} not checked, {2} not available.</value>
+  </data>
+  <data name="CiBuilderListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="CiBuilderReasonProblems" xml:space="preserve">
+    <value>Fix the problems below first. Until then, apps aren't told anything.</value>
+  </data>
+  <data name="CiBuilderReasonUnchecked" xml:space="preserve">
+    <value>Standard functions not checked yet: {0}. Try each one, or mark it as not available, before you claim the profile.</value>
+  </data>
+  <data name="CiBuilderReasonPrograms" xml:space="preserve">
+    <value>Other programs use the controls differently, and this app can't pause the claim when the program changes.</value>
+  </data>
+  <data name="CiBuilderReasonChosen" xml:space="preserve">
+    <value>You chose to claim less than the checks allow.</value>
+  </data>
+  <data name="CiBuilderReasonMissing" xml:space="preserve">
+    <value>Standard functions the synth doesn't have: {0}. Apps are told it supports part of the profile.</value>
+  </data>
+  <data name="CiBuilderReasonAllConfirmed" xml:space="preserve">
+    <value>Every standard function is confirmed.</value>
+  </data>
+  <data name="CiBuilderToldHeading" xml:space="preserve">
+    <value>What apps are told</value>
+  </data>
+  <data name="CiBuilderToldFull" xml:space="preserve">
+    <value>Full support for the Default Control Change Mapping profile</value>
+  </data>
+  <data name="CiBuilderToldPartial" xml:space="preserve">
+    <value>Partial support for the Default Control Change Mapping profile</value>
+  </data>
+  <data name="CiBuilderToldNone" xml:space="preserve">
+    <value>Nothing. The profile isn't claimed.</value>
+  </data>
+  <data name="CiBuilderSupportName" xml:space="preserve">
+    <value>Profile claim</value>
+  </data>
+  <data name="CiBuilderSupportFull" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="CiBuilderSupportPartial" xml:space="preserve">
+    <value>Partial</value>
+  </data>
+  <data name="CiBuilderSupportNone" xml:space="preserve">
+    <value>Don't claim</value>
+  </data>
+  <data name="CiBuilderSaveWithoutClaim" xml:space="preserve">
+    <value>You can still save and apply the mappings without a claim.</value>
+  </data>
+  <data name="CiBuilderFindingsHeading" xml:space="preserve">
+    <value>What the check found</value>
+  </data>
+  <data name="CiBuilderFindingCounts" xml:space="preserve">
+    <value>Standard functions: {0} confirmed, {1} not checked, {2} not available.</value>
+  </data>
+  <data name="CiBuilderFindingMoved" xml:space="preserve">
+    <value>Standard functions that reach the instrument at another number: {0}.</value>
+  </data>
+  <data name="CiBuilderFindingCaptured" xml:space="preserve">
+    <value>Captured controls waiting for you: {0}. They aren't saved or applied until you accept them.</value>
+  </data>
+  <data name="CiBuilderFindingHeldBack" xml:space="preserve">
+    <value>Held back on the way to the instrument, so only the mapped function reaches it: {0}.</value>
+  </data>
+  <data name="CiBuilderFindingPauses" xml:space="preserve">
+    <value>The claim pauses when another program is picked, and comes back on the checked program.</value>
+  </data>
+  <data name="CiBuilderFindingProtocol" xml:space="preserve">
+    <value>Bank select, data entry, parameter selection and channel mode messages pass through unchanged.</value>
+  </data>
+  <data name="CiBuilderFindingReset" xml:space="preserve">
+    <value>Under this profile, Reset all controllers (CC 121) should put each control back to the value the profile lists. Try it on the synth to be sure.</value>
+  </data>
+  <data name="CiBuilderProblemSharedInput" xml:space="preserve">
+    <value>{0} and {1} both reach {2}, so the receiver can't tell them apart.</value>
+  </data>
+  <data name="CiBuilderProblemDuplicateInput" xml:space="preserve">
+    <value>{0} and {1} both start from {2}. Change one of them.</value>
+  </data>
+  <data name="CiBuilderProblemProtocolNumber" xml:space="preserve">
+    <value>{0} uses {2}, which is kept for bank select, data entry, parameter selection or channel mode messages.</value>
+  </data>
+  <data name="CiBuilderProblemFineNumber" xml:space="preserve">
+    <value>{0} uses {2}, the fine half of a standard function. Use the function's main number instead.</value>
+  </data>
+  <data name="CiBuilderProblemMixedKinds" xml:space="preserve">
+    <value>{0} turns a control change into a parameter, or the reverse. Use the same type on both sides.</value>
+  </data>
+  <data name="CiBuilderProblemPerNoteChanged" xml:space="preserve">
+    <value>{0} is a per-note controller, so it can't move to another number.</value>
+  </data>
+  <data name="CiBuilderProblemStandardNotControlChange" xml:space="preserve">
+    <value>{0} has to reach the synth as a control change.</value>
+  </data>
+  <data name="CiBuilderProblemStandardNumberTaken" xml:space="preserve">
+    <value>{0} sends {2}, which belongs to a standard function. Pick another number.</value>
+  </data>
+  <data name="CiBuilderProblemTooManyParameters" xml:space="preserve">
+    <value>{4}: there are more than {3} RPN and NRPN mappings. Remove some.</value>
+  </data>
+  <data name="CiBuilderProgramsHeading" xml:space="preserve">
+    <value>Programs</value>
+  </data>
+  <data name="CiBuilderProgramsNote" xml:space="preserve">
+    <value>On some synths, a program change moves controls around. Note the program you checked.</value>
+  </data>
+  <data name="CiBuilderCheckedOn" xml:space="preserve">
+    <value>Checked on program</value>
+  </data>
+  <data name="CiBuilderCheckedProgramName" xml:space="preserve">
+    <value>Checked program number</value>
+  </data>
+  <data name="CiBuilderOtherPrograms" xml:space="preserve">
+    <value>Other programs use different controls</value>
+  </data>
+  <data name="CiBuilderProgramCantPause" xml:space="preserve">
+    <value>The claim stays off, because this app can't pause it when the program changes.</value>
+  </data>
+  <data name="CiBuilderProgramPauses" xml:space="preserve">
+    <value>The claim pauses when another program is picked, and comes back on the checked program.</value>
+  </data>
+  <data name="CiBuilderProgramWarningName" xml:space="preserve">
+    <value>Program warning</value>
+  </data>
+  <data name="CiBuilderPreviewHeading" xml:space="preserve">
+    <value>What Apply changes in the patch</value>
+  </data>
+  <data name="CiBuilderPreviewNote" xml:space="preserve">
+    <value>Preview only. Nothing changes until you apply.</value>
+  </data>
+  <data name="CiBuilderPreviewFixFirst" xml:space="preserve">
+    <value>Fix the problems on the Profile check tab to see what changes.</value>
+  </data>
+  <data name="CiBuilderPreviewNoInstrument" xml:space="preserve">
+    <value>Pick an instrument to see what changes.</value>
+  </data>
+  <data name="CiBuilderPreviewNothing" xml:space="preserve">
+    <value>Nothing in the patch would change.</value>
+  </data>
+  <data name="CiProxySessionName" xml:space="preserve">
+    <value>Windows MIDI Patchbay MIDI-CI proxy</value>
+    <comment>The name of the MIDI session that hosts a MIDI-CI proxy device. Shown in tools that list sessions.</comment>
+  </data>
+  <data name="CiProbeSessionName" xml:space="preserve">
+    <value>Windows MIDI Patchbay MIDI-CI check</value>
+    <comment>The name of the short MIDI session used to ask an instrument whether it answers MIDI-CI itself.</comment>
+  </data>
+  <data name="CiProxyDeviceDescription" xml:space="preserve">
+    <value>Stands in for an instrument so apps can see the MIDI-CI profile made for it in the Profile Builder.</value>
+    <comment>The description of a MIDI-CI proxy device, shown in apps that list MIDI devices.</comment>
+  </data>
+  <data name="CiProxyDeviceInfoManufacturer" xml:space="preserve">
+    <value>Microsoft</value>
+    <comment>The manufacturer name a MIDI-CI proxy device reports.</comment>
+  </data>
+  <data name="CiProxyDeviceInfoFamily" xml:space="preserve">
+    <value>Windows</value>
+    <comment>The device family name a MIDI-CI proxy device reports.</comment>
+  </data>
+  <data name="CiProxyDeviceInfoModel" xml:space="preserve">
+    <value>Windows MIDI Patchbay MIDI-CI proxy</value>
+    <comment>The model name a MIDI-CI proxy device reports.</comment>
+  </data>
+  <data name="CiProxyNodeSubtitle" xml:space="preserve">
+    <value>MIDI-CI proxy</value>
+    <comment>The second line on a MIDI-CI proxy node on the canvas.</comment>
+  </data>
+  <data name="CiProxyName" xml:space="preserve">
+    <value>{0} (MIDI-CI)</value>
+    <comment>The name apps see a new MIDI-CI proxy by. {0} is the instrument's name.</comment>
+  </data>
+  <data name="CiProxyLimit" xml:space="preserve">
+    <value>This patch already has as many MIDI-CI proxies or devices as it can hold, so a proxy couldn't be added.</value>
+    <comment>Shown when Apply to patch can't add a MIDI-CI proxy.</comment>
+  </data>
+  <data name="CiProxyUnavailable" xml:space="preserve">
+    <value>Windows can't manage a MIDI-CI proxy's profile here, so the Profile Builder puts a MIDI-CI step in the patch instead. Proxies already in a patch still pass MIDI through.</value>
+    <comment>Shown when the installed Windows MIDI Services can't turn a proxy's profile on and off.</comment>
+  </data>
+  <data name="CiProxyCantPause" xml:space="preserve">
+    <value>Only a MIDI-CI proxy can turn the profile off when another program is picked, and this instrument can't have one here. Check the plan again.</value>
+    <comment>Shown when the plan pauses on other programs but Apply would use a MIDI-CI step.</comment>
+  </data>
+  <data name="CiProxyPreviewChecking" xml:space="preserve">
+    <value>Checking whether {0} answers MIDI-CI on group {1} by itself. Look at the preview again in a moment.</value>
+    <comment>{0} is the instrument's name. {1} is a group number counted from 1.</comment>
+  </data>
+  <data name="CiProxyStillChecking" xml:space="preserve">
+    <value>Still checking whether {0} answers MIDI-CI on group {1} by itself. Try Apply again in a moment.</value>
+    <comment>{0} is the instrument's name. {1} is a group number counted from 1.</comment>
+  </data>
+  <data name="CiProxyPreviewFileOnly" xml:space="preserve">
+    <value>{0} answers MIDI-CI on group {1} by itself, so Patchbay won't put a proxy in front of it or hide what it says. Apply only saves the profile to a file you can look at.</value>
+    <comment>{0} is the instrument's name. {1} is a group number counted from 1.</comment>
+  </data>
+  <data name="CiProxyFileOnlySaved" xml:space="preserve">
+    <value>{0} answers MIDI-CI on group {1} by itself, so the patch didn't change. The profile is saved in {2} so you can look at it.</value>
+    <comment>{0} is the instrument's name. {1} is a group number counted from 1. {2} is a file name, such as Synth profile.midici.</comment>
+  </data>
+  <data name="CiProxyPreviewAdd" xml:space="preserve">
+    <value>Adds {0}, a device apps use in place of {1}. It tells apps about the profile and passes everything else on.</value>
+    <comment>{0} is the proxy's name. {1} is the instrument's name.</comment>
+  </data>
+  <data name="CiProxyPreviewKeep" xml:space="preserve">
+    <value>Uses {0}, the MIDI-CI proxy for {1} that's already in this patch.</value>
+    <comment>{0} is the proxy's name. {1} is the instrument's name.</comment>
+  </data>
+  <data name="CiProxyApplied" xml:space="preserve">
+    <value>Applied to {0}. Apps use {1} in place of {0}. The profile is in {2}. Use Undo to take the changes back out. The file stays.</value>
+    <comment>{0} is the instrument's name. {1} is the proxy's name. {2} is a file name, such as Synth profile.midici.</comment>
   </data>
 </root>

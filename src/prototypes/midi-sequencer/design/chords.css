@@ -1,0 +1,188 @@
+/* PROTOTYPE. Styles for comp 14, the Chord editor. Builds on seq.css and gen.css; nothing here is
+   product code. Prefixed ce- so seq.js leaves it alone. */
+
+:root {
+    --fn-home: #6CCB5F;
+    --fn-away: #60CDFF;
+    --fn-tension: #FFB547;
+    --fn-outside: #E8A2FF;
+    --bass: #FFB547;
+}
+
+/* ----------------------------------------------------------- the song behind the window */
+
+.ce-song { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ce-rows { display: flex; flex-direction: column; }
+.ce-row { display: flex; border-bottom: 1px solid var(--divider); }
+.ce-head { width: 268px; flex: 0 0 268px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 0; border-right: 1px solid var(--divider); background: rgba(255, 255, 255, .02); }
+.ce-head .strip { align-self: stretch; }
+.ce-head .nm { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ce-head .sb { font-size: 11px; color: var(--text3); white-space: nowrap; }
+.ce-head .grow { display: flex; flex-direction: column; }
+.ce-lane { flex: 1; position: relative; background: rgba(0, 0, 0, .14); overflow: hidden; }
+.ce-ruler .ce-lane { background: rgba(255, 255, 255, .02); }
+.ce-barnum { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255, 255, 255, .14); font-size: 11px; color: var(--text3); padding: 4px 0 0 4px; }
+.ce-grid { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255, 255, 255, .05); }
+.ce-keyband { position: absolute; top: 3px; height: 16px; border-radius: 3px; font-size: 10px; line-height: 16px; padding: 0 6px; color: var(--text2); background: rgba(255, 255, 255, .07); border: 1px solid var(--stroke-strong); white-space: nowrap; }
+.ce-chord { position: absolute; top: 22px; bottom: 4px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .07); padding: 2px 7px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.ce-chord .n { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ce-chord .r { font-size: 10px; color: var(--text3); white-space: nowrap; }
+.ce-chord.sel { border-color: #FFF; box-shadow: 0 0 0 1px #FFF; background: rgba(96, 205, 255, .16); }
+.ce-chord.add { border-style: dashed; background: transparent; color: var(--text3); align-items: center; }
+.ce-chord.add .n { font-weight: 400; font-size: 12px; color: var(--text3); }
+.ce-clip { position: absolute; top: 5px; bottom: 5px; border-radius: 4px; background: color-mix(in srgb, var(--tc) 30%, #1E1E1E); border: 1px solid color-mix(in srgb, var(--tc) 60%, transparent); font-size: 11px; padding: 3px 6px; color: var(--text2); white-space: nowrap; overflow: hidden; }
+
+/* ----------------------------------------------------------- the Chord editor window */
+
+.ce-win { position: absolute; display: flex; flex-direction: column; background: #262626; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; box-shadow: 0 16px 48px rgba(0, 0, 0, .7); overflow: hidden; z-index: 20; }
+.ce-win.static { position: relative; box-shadow: var(--shadow); z-index: auto; }
+.ce-title { height: 34px; flex: 0 0 34px; display: flex; align-items: center; gap: 8px; padding: 0 0 0 12px; font-size: 12px; color: var(--text2); border-bottom: 1px solid var(--divider); }
+.ce-title .gl { font-size: 13px; }
+.ce-title .sp { flex: 1; }
+.ce-title .cb { width: 40px; height: 34px; display: flex; align-items: center; justify-content: center; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 11px; color: var(--text2); }
+
+.ce-body { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+
+/* The top of the window: three boxes with fixed places, so nothing moves when the chord changes. */
+.ce-box { background: rgba(255, 255, 255, .04); border: 1px solid var(--stroke-strong); border-radius: 8px; }
+.ce-card { display: grid; grid-template-columns: 64px 148px 1fr 30px; align-items: center; column-gap: 14px; padding: 10px 8px 10px 12px; }
+.ce-card.key { grid-template-columns: 64px 134px 1fr 30px; }
+.ce-step { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.ce-nav { display: flex; gap: 2px; }
+.ce-navb { width: 28px; height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 11px; color: var(--text2); border: 1px solid var(--stroke-strong); background: rgba(255, 255, 255, .04); }
+.ce-count { font-size: 11px; color: var(--text3); white-space: nowrap; }
+.ce-name { display: flex; flex-direction: column; gap: 4px; padding-left: 14px; border-left: 1px solid var(--divider); min-width: 0; }
+.ce-big { font-size: 30px; font-weight: 600; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ce-numeral { font-size: 13px; color: var(--text2); white-space: nowrap; }
+.ce-props { display: grid; grid-template-columns: 58px 128px 56px minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 8px; padding-left: 14px; border-left: 1px solid var(--divider); font-size: 12px; min-width: 0; }
+.ce-card.key .ce-props { grid-template-columns: 62px minmax(0, 1fr); }
+.ce-props .k { font-size: 11px; color: var(--text3); white-space: nowrap; }
+.ce-props .v { height: 22px; display: flex; align-items: center; color: var(--text); white-space: nowrap; overflow: hidden; min-width: 0; }
+.ce-more { align-self: start; }
+.ce-keylink { color: var(--accent); white-space: nowrap; }
+
+.ce-groups { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.ce-group { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; min-width: 0; }
+.ce-cap { display: flex; align-items: center; font-size: 11px; font-weight: 600; color: var(--text3); }
+.ce-ctl { display: flex; align-items: center; gap: 6px; }
+.ce-entry .field { flex: 1 1 auto; min-width: 120px; }
+.ce-line { height: 16px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text3); white-space: nowrap; }
+.ce-line .ok { color: var(--success); font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
+
+.ce-fn { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 11px; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--fnc) 55%, transparent); color: var(--fnc); background: color-mix(in srgb, var(--fnc) 12%, transparent); }
+.fn-home { --fnc: var(--fn-home); }
+.fn-away { --fnc: var(--fn-away); }
+.fn-tension { --fnc: var(--fn-tension); }
+.fn-outside { --fnc: var(--fn-outside); }
+
+.ce-divider { width: 1px; align-self: stretch; margin: 3px 4px; background: var(--divider); }
+
+/* Several chords selected: the window covers its content and edits nothing. */
+.ce-multirow { border: 1px solid var(--divider); border-radius: 6px; overflow: hidden; }
+.ce-multi { position: absolute; left: 0; right: 0; top: 35px; bottom: 0; display: flex; align-items: center; justify-content: center; background: rgba(38, 38, 38, .84); backdrop-filter: blur(3px); }
+.ce-multi .msg { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 380px; padding: 20px 24px; text-align: center; border-radius: 8px; background: var(--card); border: 1px solid var(--stroke-strong); }
+.ce-multi .ic { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 26px; color: var(--accent); }
+.ce-multi .h { font-size: 16px; font-weight: 600; }
+.ce-multi .p { font-size: 12px; color: var(--text2); }
+
+.ce-sect { display: flex; flex-direction: column; gap: 6px; }
+.ce-sect-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text2); }
+.ce-sect-head .sp { flex: 1; }
+.ce-sect-head .sub { font-weight: 400; color: var(--text3); }
+.ce-terms { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--text2); white-space: nowrap; }
+.ce-tile.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.ce-pads { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.ce-pad { position: relative; height: 66px; border-radius: 6px; border: 1px solid var(--stroke-strong); background: color-mix(in srgb, var(--fnc) 9%, var(--card-alt)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; overflow: hidden; }
+.ce-pad .n { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.ce-pad .r { font-size: 11px; color: var(--text3); white-space: nowrap; }
+.ce-pad .k { position: absolute; top: 3px; left: 5px; font-size: 9px; color: var(--text3); }
+.ce-pad .f { font-size: 10px; color: var(--fnc); white-space: nowrap; }
+.ce-pad.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: rgba(96, 205, 255, .10); }
+.ce-pad.next { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); }
+.ce-pad.playing { box-shadow: 0 0 0 2px var(--play); }
+
+.ce-views { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--divider); }
+.ce-view { font-size: 13px; padding: 6px 2px 8px; color: var(--text2); border-bottom: 2px solid transparent; white-space: nowrap; }
+.ce-view.sel { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.ce-views .sp { flex: 1; }
+
+.ce-map { display: flex; gap: 14px; min-height: 0; }
+.ce-wheel { flex: 0 0 auto; position: relative; }
+.ce-next { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.ce-lane-l { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text3); white-space: nowrap; }
+.ce-lane-l b { color: var(--text2); font-weight: 600; }
+.ce-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.ce-tile { position: relative; width: 78px; height: 54px; border-radius: 6px; border: 1px solid var(--stroke-strong); background: var(--card-alt); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; gap: 0; }
+.ce-tile .n { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.ce-tile .r { font-size: 10px; color: var(--text3); white-space: nowrap; }
+.ce-tile .w { font-size: 10px; color: var(--text2); white-space: nowrap; }
+.ce-tile .g { color: var(--fnc); font-size: 9px; }
+.ce-tile.out { border-style: dashed; border-color: color-mix(in srgb, var(--fn-outside) 60%, transparent); }
+.ce-tile .rank { position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--text3); }
+.ce-tile .star { position: absolute; top: 1px; right: 4px; font-size: 10px; color: var(--fn-outside); }
+.ce-tile.hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .5); }
+.ce-tile.wide { width: 96px; }
+
+.ce-hint { font-size: 11px; color: var(--text3); line-height: 1.45; }
+.ce-tip { position: absolute; z-index: 30; background: #2D2D2D; border: 1px solid var(--stroke-strong); border-radius: 6px; padding: 7px 10px; font-size: 11px; color: var(--text2); line-height: 1.5; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); white-space: nowrap; }
+.ce-tip b { color: var(--text); }
+.ce-ear { color: var(--accent); font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
+
+/* ----------------------------------------------------------- Builder */
+
+.ce-build { display: grid; grid-template-columns: minmax(0, 1fr) 262px; gap: 10px; align-items: start; }
+.ce-bcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ce-ghead { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.ce-ghead .sp { flex: 1; }
+.ce-stepn { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 8px; margin-right: 6px; background: rgba(255, 255, 255, .1); color: var(--text2); font-size: 10px; font-weight: 600; }
+.ce-rootrow { display: flex; align-items: center; gap: 14px; }
+.ce-rootrow .ce-hint { max-width: 170px; }
+.ce-sub { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11px; color: var(--text3); }
+.ce-sub .star { color: var(--fn-outside); font-size: 10px; }
+.ce-chips.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ce-chips.grid .ce-chip { justify-content: center; }
+.ce-pic { height: 124px; border-radius: 6px; background: rgba(0, 0, 0, .22); display: flex; align-items: center; justify-content: center; }
+.ce-strip { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px; width: max-content; background: #262626; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; }
+.ce-strip-l { width: 200px; font-size: 12px; line-height: 1.5; color: var(--text2); }
+.ce-strip-l b { color: var(--text); }
+.ce-octave { position: relative; width: 294px; height: 70px; }
+.ce-wk { position: absolute; top: 0; width: 41px; height: 70px; border: 1px solid #555; border-radius: 0 0 4px 4px; background: #E9E9E9; color: #222; font-size: 11px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; }
+.ce-bk { position: absolute; top: 0; width: 26px; height: 42px; border-radius: 0 0 3px 3px; background: #1B1B1B; border: 1px solid #555; color: #DDD; font-size: 9px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; z-index: 2; }
+.ce-wk.sel { background: var(--accent); color: #000; font-weight: 600; }
+.ce-wk .dot, .ce-bk .dot { position: absolute; top: 5px; width: 5px; height: 5px; border-radius: 3px; background: var(--fn-home); }
+.ce-chips { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.ce-chip { height: 24px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--stroke-strong); background: rgba(255, 255, 255, .045); font-size: 12px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--text); }
+.ce-chip.sel { background: var(--accent); color: #000; font-weight: 600; border-color: var(--accent); }
+.ce-chip.out { color: var(--text3); border-style: dashed; }
+.ce-chip.out::after { content: "\2605"; font-size: 9px; color: var(--fn-outside); }
+
+/* ----------------------------------------------------------- Progressions */
+
+.ce-fits { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; background: rgba(96, 205, 255, .08); border: 1px solid rgba(96, 205, 255, .28); font-size: 12px; color: var(--text2); }
+.ce-fits b { color: var(--text); }
+.ce-progs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ce-prog { border: 1px solid var(--stroke-strong); border-radius: 6px; background: var(--card-alt); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ce-prog .t { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ce-prog .t .num { font-weight: 400; color: var(--text3); }
+.ce-prog .t .sp { flex: 1; }
+.ce-blocks { display: flex; gap: 3px; }
+.ce-blk { flex: 1; height: 30px; border-radius: 3px; background: color-mix(in srgb, var(--fnc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--fnc) 30%, transparent); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; white-space: nowrap; min-width: 0; overflow: hidden; }
+.ce-blk.out { border: 1px dashed var(--fn-outside); }
+.ce-prog.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ce-fillbar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); }
+
+/* ----------------------------------------------------------- Key */
+
+.ce-scales { display: flex; flex-wrap: wrap; gap: 4px; }
+.ce-keyacts { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ----------------------------------------------------------- Multitool sketch */
+
+.mt-frame { background: linear-gradient(160deg, #262626, #1F1F1F); border: 1px solid var(--stroke-strong); border-radius: 8px; padding: 14px; display: flex; gap: 14px; }
+.mt-card { background: rgba(255, 255, 255, .038); border: 1px solid var(--stroke); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.mt-card .ct { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.mt-card .ct .gl { font-size: 14px; color: var(--text2); }
+
+.ce-legend { display: flex; gap: 14px; font-size: 11px; color: var(--text3); align-items: center; flex-wrap: wrap; }
+.ce-legend .g { color: var(--fnc); }

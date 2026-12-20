@@ -42,6 +42,9 @@ namespace midipatchbay
     // Runs a command script the customer pastes in. It opens beside the details, when they show.
     inline constexpr wchar_t ScriptPaneId[] = L"pane.script";
 
+    // The MIDI-CI Profile Builder. It opens beside the details too.
+    inline constexpr wchar_t ProfileBuilderPaneId[] = L"pane.cibuilder";
+
     // Every pane a patch window has, in the order F6 and the menus list them. Not the editors.
     std::vector<docking::PaneId> PatchbayPaneIds();
 
@@ -49,9 +52,9 @@ namespace midipatchbay
     std::vector<docking::PaneId> PatchbayEditorPaneIds();
 
     // Opens an editor pane where it goes when it has no place to go back to: trace in a window of its
-    // own, the script pane beside the details (or at the main window's right edge when they aren't
-    // showing). True when the pane is open afterward. Throws std::invalid_argument for a pane that
-    // isn't an editor.
+    // own, the script pane and the Profile Builder beside the details (or at the main window's right
+    // edge when they aren't showing). True when the pane is open afterward. Throws
+    // std::invalid_argument for a pane that isn't an editor.
     bool PlacePatchbayEditorPane(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& pane);
 
     // The layout a patch window starts with when none has been saved: Steps and Endpoints on the

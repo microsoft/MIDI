@@ -9,6 +9,8 @@ description: Information supplied when creating a new virtual device
 
 `MidiVirtualDeviceCreationConfig` holds the answers to endpoint discovery, and the properties to use when the device endpoint is created.
 
+> **Important:** Give your virtual device the same `ProductInstanceId` every time your app creates it. Choose the id once, store it with your app's settings, and use it again each time your app opens the device. Windows keeps a registry entry for each id it sees, and the entry stays after your app closes. A new id on every run, such as a new GUID, an empty id, or an id with the process id in it, leaves another abandoned entry behind each time. Over time those entries pile up into the hundreds, and they make finding MIDI endpoints slower for every MIDI app on the PC, and slow down Windows in general. If you run more than one copy of your app at a time, give each copy an id from a short, fixed list, such as `my-app`, `my-app-001` and `my-app-002`, and have each copy take the first one no other copy is using.
+
 ## Properties
 
 | Property | Description |
@@ -33,7 +35,7 @@ description: Information supplied when creating a new virtual device
 
 ## Choosing a product instance id
 
-Windows MIDI Services uses `DeclaredEndpointInfo.ProductInstanceId` to build the software device (SWD) instance ids for both the device endpoint and the endpoint other apps see. If you leave it empty, the service generates a new id for that device. Supply a stable id if you want Windows to recognize the same device the next time your app runs.
+Windows MIDI Services uses `DeclaredEndpointInfo.ProductInstanceId` to build the software device (SWD) instance ids for both the device endpoint and the endpoint other apps see. If you leave it empty, the service generates a new id each time, and every run leaves an abandoned entry behind, as the note at the top of this page explains. Always supply a stable id, so Windows recognizes the same device the next time your app runs.
 
 For compatibility with older versions of Windows, use only `A` through `Z`, `a` through `z`, `0` through `9`, hyphens (`-`), and underscores (`_`). For these ids, the service uses the **first 32 characters** in lowercase for both SWD instance ids.
 

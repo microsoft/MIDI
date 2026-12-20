@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <set>
 
@@ -80,9 +81,46 @@ namespace midiapp
         // are not reported as arriving, because they are only answering what was just asked.
         void SuppressAppeared(_In_ bool value) noexcept;
 
+        // Raised when Windows withdraws an identifier: this app's own (isLocal, with the one that
+        // replaced it), or a device's. Anything asked of the old identifier has already finished
+        // as canceled. Needs a version of Windows that reports it; otherwise it never runs. Runs
+        // on a background thread, and kept across Open and Close.
+        using MuidInvalidatedHandler = std::function<void(_In_ uint32_t invalidated, _In_ uint32_t replacement, _In_ bool isLocal)>;
+        void OnMuidInvalidated(_In_ MuidInvalidatedHandler handler) noexcept;
+
+        // The largest SysEx message this app says it accepts, in Discovery and in its reply to
+        // one. 0 keeps the session's own. Applies from the next Open.
+        void ReceivableMaximumSystemExclusiveSize(_In_ uint32_t bytes) noexcept;
+
+        // For an app that answers subscription messages itself, so Windows doesn't answer them as
+        // well. Only works on a version of Windows that can hand them over. Applies from the next
+        // Open.
+        void AnswerSubscriptionsManually(_In_ bool value) noexcept;
+
+        // True when the session answers Discovery itself, and false when this class does. Never
+        // both.
+        bool AnswersDiscoveryAutomatically() const noexcept { return m_automaticDiscoveryReply; }
+
     private:
+        // What the session's handlers reach. Shared with them, because revoking a handler doesn't
+        // wait for one that is already running.
+        struct Watch
+        {
+            std::mutex Lock{};
+            std::set<uint32_t> KnownResponders{};
+            ResponderAppearedHandler Appeared{};
+            MuidInvalidatedHandler Invalidated{};
+            std::atomic<bool> SuppressAppeared{ false };
+        };
+
+        // The session's own Discovery reply, when Windows has one. Turns off any automatic
+        // refresh too, because the app owns that. False leaves Discovery to AnswerDiscovery.
+        bool UseSessionOptions(
+            _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquirySession const& session) noexcept;
+
         void AnswerDiscovery() noexcept;
         void WatchForNewResponders() noexcept;
+        void WatchForInvalidatedMuids() noexcept;
 
         mutable std::mutex m_lock{};
 
@@ -91,13 +129,15 @@ namespace midiapp
 
         winrt::event_token m_discoveryToken{};
         winrt::event_token m_responderFoundToken{};
+        winrt::event_token m_muidInvalidatedToken{};
 
-        ResponderAppearedHandler m_responderAppeared{};
-        std::atomic<bool> m_suppressAppeared{ false };
+        // KnownResponders holds the identifiers already seen on this session. Anything outside it
+        // is a device that was not there before.
+        std::shared_ptr<Watch> m_watch{ std::make_shared<Watch>() };
 
-        // Identifiers already seen on this session. Anything outside it is a device that was not
-        // there before.
-        std::set<uint32_t> m_knownResponders{};
+        uint32_t m_receivableMaximumSystemExclusiveSize{ 0 };
+        bool m_answerSubscriptionsManually{ false };
+        std::atomic<bool> m_automaticDiscoveryReply{ false };
 
         uint16_t m_modelNumber{ 0 };
     };

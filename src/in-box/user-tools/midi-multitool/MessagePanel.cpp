@@ -82,36 +82,51 @@ namespace midimultitool::ui
         buttons.HorizontalAlignment(xaml::HorizontalAlignment::Right);
 
         m_play = controls::SplitButton{};
-        {
-            controls::StackPanel content{};
-            content.Orientation(controls::Orientation::Horizontal);
-            content.Spacing(6);
+        m_playPlain = controls::Button{};
 
-            controls::FontIcon icon{};
-            icon.Glyph(L"\uE768");
-            icon.FontSize(12);
-            content.Children().Append(icon);
+        auto const playContent = []()
+            {
+                controls::StackPanel content{};
+                content.Orientation(controls::Orientation::Horizontal);
+                content.Spacing(6);
 
-            controls::TextBlock label{};
-            label.Text(res::GetString(L"MessagesPlay"));
-            label.FontSize(12);
-            content.Children().Append(label);
+                controls::FontIcon icon{};
+                icon.Glyph(L"\uE768");
+                icon.FontSize(12);
+                content.Children().Append(icon);
 
-            m_play.Content(content);
-        }
-        m_play.MinHeight(28);
-        m_play.Padding(xaml::Thickness{ 10, 4, 10, 5 });
-        m_play.Visibility(xaml::Visibility::Collapsed);
-        automation::AutomationProperties::SetName(m_play, res::GetString(L"MessagesPlay"));
-        controls::ToolTipService::SetToolTip(m_play, winrt::box_value(res::GetString(L"MessagesPlayTip")));
-        m_play.Click([this](auto&&, auto&&)
+                controls::TextBlock label{};
+                label.Text(res::GetString(L"MessagesPlay"));
+                label.FontSize(12);
+                content.Children().Append(label);
+
+                return content;
+            };
+
+        auto const play = [this](auto&&, auto&&)
             {
                 if (m_playHandler)
                 {
                     m_playHandler();
                 }
-            });
-        buttons.Children().Append(m_play);
+            };
+
+        // With a picker Play has a drop-down for the device; on a page that picks it, Play is
+        // a plain button.
+        auto const setUp = [&](auto const& button, wchar_t const* tipKey)
+            {
+                button.Content(playContent());
+                button.MinHeight(28);
+                button.Padding(xaml::Thickness{ 10, 4, 10, 5 });
+                button.Visibility(xaml::Visibility::Collapsed);
+                automation::AutomationProperties::SetName(button, res::GetString(L"MessagesPlay"));
+                controls::ToolTipService::SetToolTip(button, winrt::box_value(res::GetString(tipKey)));
+                button.Click(play);
+                buttons.Children().Append(button);
+            };
+
+        setUp(m_play, L"MessagesPlayTip");
+        setUp(m_playPlain, L"MessagesPlayPlainTip");
 
         m_copy = MakeSmallButton(res::GetString(L"MessagesCopy"), L"\uE8C8", false, false);
         m_copy.Click([this](auto&&, auto&&)
@@ -157,7 +172,8 @@ namespace midimultitool::ui
     {
         m_playHandler = play;
         m_picker = picker;
-        m_play.Visibility(play ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+        m_play.Visibility(play && m_picker ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+        m_playPlain.Visibility(play && !m_picker ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
         if (m_picker)
         {
@@ -234,5 +250,6 @@ namespace midimultitool::ui
         m_copy.IsEnabled(any);
         m_scratchPad.IsEnabled(any && ::midiapp::IsExplorerAvailable());
         m_play.IsEnabled(any);
+        m_playPlain.IsEnabled(any);
     }
 }

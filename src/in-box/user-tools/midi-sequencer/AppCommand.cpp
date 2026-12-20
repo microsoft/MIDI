@@ -329,8 +329,9 @@ namespace midisequencer
             CommandInfo{ .Id = L"harmony.keyAndChords", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::SetKeyAndChordsShown, .NameKey = L"CommandNameKeyAndChords", .FullNameKey = L"CommandFullNameKeyAndChords", .GroupKey = L"CommandGroupSequence",
                 .AcceptsOn = true },
+            // A Settings page, not a dialog box.
             CommandInfo{ .Id = L"remote.remoteControl", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowRemoteControl, .NameKey = L"CommandNameRemoteControl", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowRemoteControl, .NameKey = L"CommandNameRemoteControl", .GroupKey = L"CommandGroupSequence" },
             CommandInfo{ .Id = L"record.recordPerformance", .Scope = CommandScope::Document,
                 .Operation = ApplicationCommand::RecordPerformance, .NameKey = L"CommandNameRecordPerformance", .GroupKey = L"CommandGroupSequence", .AcceptsOn = true },
             CommandInfo{ .Id = L"provenance.sequenceInfo", .Scope = CommandScope::Document,
@@ -395,6 +396,12 @@ namespace midisequencer
             CommandInfo{ .Id = L"eventlist.eventList", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowEventList, .NameKey = L"EventListTitle", .GroupKey = L"CommandGroupView",
                 .DefaultKey = { 'E', commandkit::Ctrl } },
+            // Ctrl+K is kept free for this (chord-editor-proposal.md, decision 8), but isn't
+            // assigned yet.
+            CommandInfo{ .Id = L"harmony.chords", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowChords, .NameKey = L"ChordsPaneTitle", .GroupKey = L"CommandGroupView" },
+            CommandInfo{ .Id = L"harmony.key", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowKey, .NameKey = L"KeyPaneTitle", .GroupKey = L"CommandGroupView" },
             CommandInfo{ .Id = L"stage.stageView", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowStageView, .NameKey = L"StageViewName", .GroupKey = L"CommandGroupView",
                 .DefaultKey = { 0x7a, commandkit::None } },
@@ -470,6 +477,8 @@ namespace midisequencer
         case ApplicationCommand::ShowSettings:
         case ApplicationCommand::ShowPositionEntry:
         case ApplicationCommand::ShowEventList:
+        case ApplicationCommand::ShowChords:
+        case ApplicationCommand::ShowKey:
         case ApplicationCommand::ShowStageView:
         case ApplicationCommand::LoadLayout:
         case ApplicationCommand::ResetLayout:
@@ -495,12 +504,14 @@ namespace midisequencer
             return ShellCommandHandler::CloseWindow;
         case ApplicationCommand::ShowEventList:
             return ShellCommandHandler::EventList;
+        case ApplicationCommand::ShowChords:
+        case ApplicationCommand::ShowKey:
+            return ShellCommandHandler::Chords;
         case ApplicationCommand::ShowStageView:
             return ShellCommandHandler::StageView;
         case ApplicationCommand::LoadLayout:
         case ApplicationCommand::ResetLayout:
             return ShellCommandHandler::Layout;
-        case ApplicationCommand::ShowRemoteControl:
         case ApplicationCommand::ShowSequenceInfo:
         case ApplicationCommand::ShowPositionEntry:
         case ApplicationCommand::ShowSetlist:
@@ -513,6 +524,7 @@ namespace midisequencer
         case ApplicationCommand::ShowClock:
         case ApplicationCommand::ShowStudioSetup:
         case ApplicationCommand::ShowPerformanceSettings:
+        case ApplicationCommand::ShowRemoteControl:
             return ShellCommandHandler::SettingsTab;
         case ApplicationCommand::OnlineHelp:
         case ApplicationCommand::About:
@@ -739,7 +751,6 @@ namespace midisequencer
         Sequence const& sequence, DocumentId openDocument, uint64_t openVersion,
         CommandContext const& context, DialogContextScope scope)
     {
-        if (scope == DialogContextScope::Host) { return StaleReason::None; }
         return CheckPreconditions(sequence, openDocument, openVersion, {
             .Document = context.Document,
             .Version = scope == DialogContextScope::Document ? std::nullopt : std::optional{ context.DocumentVersion },

@@ -87,4 +87,33 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
             return L"";
         }
     }
+
+    _Use_decl_annotations_
+    bool MidiProfileId::IsSameProfileIgnoringLevel(ci::MidiProfileId const& other) const noexcept
+    {
+        if (other == nullptr)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (other.IdByte1() != m_byte1 ||
+                other.IdByte2() != m_byte2 ||
+                other.IdByte3() != m_byte3 ||
+                other.IdByte4() != m_byte4)
+            {
+                return false;
+            }
+
+            // The fifth byte of a standard defined ID is the level. A manufacturer specific ID has
+            // no level, so all five bytes identify it.
+            return IsStandardDefined() || other.IdByte5() == m_byte5;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
 }

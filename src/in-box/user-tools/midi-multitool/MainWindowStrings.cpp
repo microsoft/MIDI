@@ -294,7 +294,7 @@ namespace winrt::midimultitool::implementation
 
             m_fretboardNames.Text(names.empty() ? res::GetString(notes.size() < 2 ? L"NameChordPickNotes" : L"NameChordNone") : winrt::hstring{ names });
             m_fretboardNotes.Text(noteList.empty() ? winrt::hstring{ L"\u2014" } : winrt::hstring{ noteList });
-            m_fretboardShape.Text(notes.empty() ? winrt::hstring{ L"\u2014" } : winrt::hstring{ ui::ShapeText(voicing) });
+            m_fretboardShape.Text(notes.empty() ? winrt::hstring{ L"\u2014" } : winrt::hstring{ theory::ShapeText(voicing) });
             m_fretboardTab.Text(notes.empty() ? winrt::hstring{} : winrt::hstring{ theory::VoicingTab(tuning, voicing) });
 
             if (m_fretboardMessages)
@@ -334,7 +334,7 @@ namespace winrt::midimultitool::implementation
 
             for (auto const& shape : shapes)
             {
-                auto const text = ui::ShapeText(shape);
+                auto const text = theory::ShapeText(shape);
                 auto const label = res::FormatString(L"StringsShapeName", name, text);
 
                 controls::Button button{};
@@ -348,7 +348,7 @@ namespace winrt::midimultitool::implementation
                 controls::StackPanel content{};
                 content.Spacing(4);
                 content.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-                content.Children().Append(ui::MakeChordBox(tuning, shape, label));
+                content.Children().Append(theory::MakeChordBox(tuning, shape, label, [](wchar_t const* key) { return ::midiapp::ThemeBrushes::Current().Get(key); }));
 
                 controls::TextBlock caption{};
                 caption.Text(text);

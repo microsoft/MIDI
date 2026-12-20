@@ -77,6 +77,12 @@ namespace midisequencer
 
         // The Event list keeps its row editing, navigation and Find keys.
         EventList,
+
+        // The Chords window keeps the keys it plays and picks chords with.
+        ChordsPane,
+
+        // The Key window keeps the keys it moves around the wheel and the pads with.
+        KeyPane,
     };
 
     // Everything the order needs to know about the focus, read when the key is pressed.
@@ -185,6 +191,42 @@ namespace midisequencer
         }
     }
 
+    // The keys the Chords window keeps (MainWindowChords.cpp): Space holds a chord, Enter uses it,
+    // Esc closes the window, 1 to 7 use the key's chords, A to G start typing a chord, and the
+    // arrow keys, with or without Alt, move between chords. Nothing with Ctrl or the Windows key.
+    constexpr bool ChordsPaneKeepsKey(_In_ KeyChord chord) noexcept
+    {
+        if (chord.Control || chord.Windows)
+        {
+            return false;
+        }
+
+        constexpr uint32_t Escape{ 0x1B };
+        constexpr uint32_t Left{ 0x25 };
+
+        return chord.Key == RoutedKeys::Space || chord.Key == RoutedKeys::Enter || chord.Key == Escape ||
+            (chord.Key >= Left && chord.Key <= RoutedKeys::Down) ||
+            (!chord.Alt && chord.Key >= '1' && chord.Key <= '7') ||
+            (!chord.Alt && chord.Key >= 'A' && chord.Key <= 'G');
+    }
+
+    // The keys the Key window keeps (MainWindowChordsKey.cpp): Space and Enter use the key or button
+    // with focus, Esc closes the window, and the arrow keys move around the wheel and the pads, or,
+    // with Alt, between key changes. Nothing with Ctrl or the Windows key.
+    constexpr bool KeyPaneKeepsKey(_In_ KeyChord chord) noexcept
+    {
+        if (chord.Control || chord.Windows)
+        {
+            return false;
+        }
+
+        constexpr uint32_t Escape{ 0x1B };
+        constexpr uint32_t Left{ 0x25 };
+
+        return chord.Key == RoutedKeys::Space || chord.Key == RoutedKeys::Enter || chord.Key == Escape ||
+            (chord.Key >= Left && chord.Key <= RoutedKeys::Down);
+    }
+
     constexpr KeyRoute RouteKey(_In_ FocusState const& focus, _In_ KeyChord chord) noexcept
     {
         // A footswitch's keys. They type nothing, so they work in a box being typed in too.
@@ -208,6 +250,16 @@ namespace midisequencer
             {
                 return KeyRoute::FocusedPart;
             }
+        }
+
+        if (focus.Area == FocusArea::ChordsPane && ChordsPaneKeepsKey(chord))
+        {
+            return KeyRoute::FocusedPart;
+        }
+
+        if (focus.Area == FocusArea::KeyPane && KeyPaneKeepsKey(chord))
+        {
+            return KeyRoute::FocusedPart;
         }
 
         if (FocusedPartTakesKey(focus.Part, ToWindowKey(chord.Key), chord.Control, focus.PatternStepPickedByKeys) ||

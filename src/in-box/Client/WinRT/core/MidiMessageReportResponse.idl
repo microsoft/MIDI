@@ -1,0 +1,55 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiCapabilityInquiryStatusEnum.idl";
+import "MidiCapabilityInquiryMessage.idl";
+import "MidiUniqueId.idl";
+import "MidiGroup.idl";
+import "IMidiUniversalPacket.idl";
+import "MidiMessageReportSystemMessagesEnum.idl";
+import "MidiMessageReportChannelControllerMessagesEnum.idl";
+import "MidiMessageReportNoteDataMessagesEnum.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // The result of GetMidiMessageReportAsync.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiMessageReportResponse", UUID_IMidiMessageReportResponse)]
+    runtimeclass MidiMessageReportResponse
+    {
+        [noexcept] MidiCapabilityInquiryStatus Status{ get; };
+
+        // The identity the reply came from. Null when nothing came back.
+        [noexcept] MidiUniqueId ResponderMuid{ get; };
+
+        // The NAK the device sent. Null unless Status is NegativeAcknowledgment.
+        [noexcept] MidiCapabilityInquiryMessage Nak{ get; };
+
+        // The group that carried the start of the report. A copy each time it's read.
+        [noexcept] Windows.Devices.Midi2.MidiGroup Group{ get; };
+
+        [noexcept] UInt8 DeviceId{ get; };
+
+        // The families the device said it's reporting, which can differ from the ones asked for.
+        [noexcept] MidiMessageReportSystemMessages SystemMessages{ get; };
+        [noexcept] MidiMessageReportChannelControllerMessages ChannelControllerMessages{ get; };
+        [noexcept] MidiMessageReportNoteDataMessages NoteDataMessages{ get; };
+
+        // The state messages between the start and the end of the report, without the MIDI-CI
+        // messages around them. Each keeps its own group.
+        [noexcept] Windows.Foundation.Collections.IVectorView<Windows.Devices.Midi2.IMidiUniversalPacket> Messages{ get; };
+
+        // True when the report was larger than this computer accepts. Status is then Failed.
+        [noexcept] Boolean WasLimitExceeded{ get; };
+    };
+}

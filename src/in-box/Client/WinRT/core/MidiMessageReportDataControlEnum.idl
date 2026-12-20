@@ -1,0 +1,32 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // How much state an Inquiry: MIDI Message Report asks for. The values are the bytes the
+    // message carries.
+    enum MidiMessageReportDataControl
+    {
+        // Only which families the responder can report, with no values.
+        NoData = 0x00,
+
+        // Only values which differ from their defaults, active notes, and non-default per-note
+        // values.
+        NonDefaultValuesOnly = 0x01,
+
+        // Every requested and supported value.
+        Full = 0x7F,
+    };
+}

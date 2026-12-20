@@ -8,14 +8,24 @@
 
 #pragma once
 
-// Problem: an interrupted read could turn part of the caller's data into a valid MIDI-CI
-// message. A session could also return a partial list or fault a request on an SDK failure.
+// Problem: the SDK's MIDI-CI session and device responder didn't follow MIDI-CI 1.2.1 and
+// the Common Rules for Property Exchange 1.2 in ways apps and devices can see. An interrupted
+// read could turn part of the caller's data into a valid message, and a request could return
+// a partial list. Property Exchange ignored Timeout Wait, Notify, chunk order, status codes,
+// media types and Mcoded7, reused Request IDs, and matched a NAK to the wrong request. The
+// session never answered Discovery or Invalidate MUID. The responder answered for blocks that
+// don't declare MIDI-CI, reassembled every group in one buffer, and sent each message one
+// packet at a time from several threads.
+// Apps had no way to manage profiles by address, accept a Property Exchange Set, or use
+// Process Inquiry and MIDI Message Reports.
 //
-// Fix: discard incomplete input and snapshots, and report failures through the result of
-// the MIDI-CI operation instead of an exception.
+// Fix: both roles follow those specifications, report failures through the result of each
+// operation, and the contract 2 members add managed profiles, Property Exchange Set, Process
+// Inquiry and MIDI Message Reports.
 //
-// Rollback restores the previous input, snapshot and request handling. The WinRT noexcept
-// annotations and the protection at the ABI boundary apply to both paths.
+// Rollback restores the previous behavior of every existing path. The contract 2 members then
+// fail without sending anything, their options read false, and their events never fire. The
+// WinRT noexcept annotations and the protection at the ABI boundary apply to both paths.
 
 class Feature_Servicing_MIDICIApiGapClosure
 {

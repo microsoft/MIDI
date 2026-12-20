@@ -570,7 +570,7 @@ namespace winrt::midisequencer::implementation
             words.AutomationFormat = res::GetString(L"EventListAutomationFormat");
             words.Note = res::GetString(L"EventListSequencerNote");
             words.KeyName = [this](seq::KeyChange const& key) { return std::wstring{ KeyDisplayName(key) }; };
-            words.LaneName = [this](seq::AutomationLane const& lane) { return LaneName(lane); };
+            words.LaneName = [this](seq::AutomationLane const& lane, seq::Track const& track) { return LaneName(lane, &track); };
             words.LengthText = [](int64_t ticks) { return seq::LengthLabel(ticks); };
 
             auto list = std::make_shared<seq::SequenceEventList>(seq::BuildEventList(m_doc, tracks, words));

@@ -1,0 +1,40 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiDeviceProfileState.idl";
+import "MidiProfileId.idl";
+import "MidiUniqueId.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // An initiator's request to turn a registered profile on or off. It's safe to keep after the
+    // event returns, but keeping it doesn't keep the right to answer. Only the event arguments do.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiProfileChangeRequest", UUID_IMidiProfileChangeRequest)]
+    runtimeclass MidiProfileChangeRequest
+    {
+        // The registration the request matched, as it was before the decision.
+        [noexcept] MidiDeviceProfileState Profile{ get; };
+
+        // The five bytes the initiator sent. For a standard defined profile the level can differ
+        // from the level of the matched registration.
+        [noexcept] MidiProfileId RequestedProfileId{ get; };
+
+        [noexcept] Boolean TurnOnRequested{ get; };
+
+        // The channel count in a Set Profile On request. Zero when the message carries none.
+        [noexcept] UInt16 RequestedChannelCount{ get; };
+
+        [noexcept] MidiUniqueId InitiatorMuid{ get; };
+    };
+}

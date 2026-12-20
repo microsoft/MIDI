@@ -1,0 +1,40 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of the Windows MIDI Services App WinRT API and should be used
+// in your Windows application via an official binary distribution.
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "..\..\..\Inc\midi_sdk_idl_defs.h"
+import "MidiApiContracts.idl";
+import "MidiUniqueId.idl";
+import "MidiGroup.idl";
+
+
+
+namespace Windows.Devices.Midi2.CapabilityInquiry
+{
+    [contract(MidiCapabilityInquiryApiContract, 2)]
+
+    // An identity which was withdrawn. Work addressed to it has ended.
+    [interface_name("Windows.Devices.Midi2.CapabilityInquiry.IMidiMuidInvalidatedEventArgs", UUID_IMidiMuidInvalidatedEventArgs)]
+    runtimeclass MidiMuidInvalidatedEventArgs
+    {
+        [noexcept] MidiUniqueId InvalidatedMuid{ get; };
+
+        // The identity that replaced it. Null when the device went away or the identity wasn't
+        // replaced.
+        [noexcept] MidiUniqueId ReplacementMuid{ get; };
+
+        // True when the withdrawn identity was this application's own.
+        [noexcept] Boolean IsLocal{ get; };
+
+        // The affected group. Null when it isn't known.
+        [noexcept] Windows.Devices.Midi2.MidiGroup Group{ get; };
+
+        // The function block the identity belonged to: 0x00 to 0x1F, or 0x7F for the implicit block
+        // of a group. Null when it isn't known.
+        [noexcept] Windows.Foundation.IReference<UInt8> FunctionBlockNumber{ get; };
+    };
+}

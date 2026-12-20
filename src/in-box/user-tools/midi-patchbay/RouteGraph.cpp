@@ -10,6 +10,7 @@
 #include <windows.h>
 
 #include "RouteGraph.h"
+#include "ProfileBuilderApply.h"
 #include "TextMatch.h"
 
 // Shared with the other tools, in midi-app-shared. Plain C++.
@@ -940,6 +941,24 @@ namespace midipatchbay
                 {
                     parts.push_back(L"o " + endpoint.Id + L' ' + OscConnectionSignature(*endpoint.Osc) + L'|' + endpoint.DisplayName);
                 }
+
+                // A MIDI-CI proxy's name, what it declares and when it may claim the profile.
+                if (endpoint.IsCiProxy())
+                {
+                    auto const& proxy = *endpoint.CiProxy;
+                    auto const& description = proxy.Description;
+                    auto const routes = CheckCiProxyRoutes(*input.Patch, endpoint);
+
+                    parts.push_back(L"p " + endpoint.Id + L' ' + endpoint.DisplayName + L'|' + proxy.InstrumentId +
+                        L'|' + std::to_wstring(proxy.Group) + L'|' + std::to_wstring(proxy.Channel) +
+                        L'|' + std::to_wstring(proxy.Level) + L'|' + proxy.FileName +
+                        L'|' + (proxy.Wanted ? L"w" : L"-") +
+                        (proxy.PauseOnOtherPrograms ? L"p" : L"-") +
+                        L'|' + (proxy.CheckedProgram ? std::to_wstring(*proxy.CheckedProgram) : std::wstring{}) +
+                        L'|' + std::to_wstring(proxy.MappingSignature) +
+                        L"|ci" + std::to_wstring(description == nullptr ? 0 : description->Fingerprint) +
+                        L'|' + (routes.Found ? L"f" : L"-") + (routes.Running ? L"r" : L"-") + std::to_wstring(routes.Signature));
+                }
             }
 
             for (auto const& block : patch.Blocks)
@@ -1030,6 +1049,10 @@ namespace midipatchbay
                     {
                         withOsc.DeviceIds.insert_or_assign(endpoint.Id, OscDeviceId(input.Key, endpoint.Id));
                     }
+                    else if (endpoint.IsCiProxy())
+                    {
+                        withOsc.DeviceIds.insert_or_assign(endpoint.Id, CiProxyDeviceId(input.Key, endpoint.Id));
+                    }
                 }
 
                 PatchCompiler compiler{ graph, withOsc };
@@ -1061,6 +1084,30 @@ namespace midipatchbay
                     {
                         graph.OscConnections.push_back(RouteOscConnection{
                             withOsc.DeviceIds[endpoint.Id], endpoint.DisplayName, *endpoint.Osc });
+                    }
+                    else if (endpoint.IsCiProxy())
+                    {
+                        RouteCiProxy proxy{};
+                        proxy.DeviceId = withOsc.DeviceIds[endpoint.Id];
+                        proxy.Name = endpoint.DisplayName;
+                        proxy.Settings = *endpoint.CiProxy;
+
+                        auto const* instrument = input.Patch->FindEndpoint(endpoint.CiProxy->InstrumentId);
+
+                        if (instrument != nullptr && !instrument->IsHosted())
+                        {
+                            if (auto const found = input.DeviceIds.find(instrument->Id); found != input.DeviceIds.end())
+                            {
+                                proxy.InstrumentDeviceId = found->second;
+                            }
+                        }
+
+                        auto const routes = CheckCiProxyRoutes(*input.Patch, endpoint);
+
+                        proxy.Ready = !proxy.InstrumentDeviceId.empty() && routes.Found && routes.Running &&
+                            routes.Signature == endpoint.CiProxy->MappingSignature;
+
+                        graph.CiProxies.push_back(std::move(proxy));
                     }
                 }
 

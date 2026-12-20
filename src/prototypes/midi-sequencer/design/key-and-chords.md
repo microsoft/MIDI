@@ -2,6 +2,8 @@
 
 Status: revised November 1 2026 with Pete's answers. Phase 1 (section 10) is being built: the row, saving, editing, and the key and chord pickers. Mockups: [key-and-chords-mocks.png](key-and-chords-mocks.png).
 
+December 2026: the **Chords** and **Key** windows in [chord-editor-proposal.md](chord-editor-proposal.md) replace the chord and key pickers in sections 1 and 2, and the suggestion rules in section 2 moved to shared code with the new ones there. New sequences now show the row in C major, with a setting to turn that off. Where the two documents disagree about picking a chord or a key, the newer one wins.
+
 ## The idea in one paragraph
 
 An optional **Key and chords** row sits pinned under **Tempo and meter**. It holds key changes (a root and a scale) and chords (a root, a type and a bass note), each with a start and a length. People draw their own chords, ask for the next chord, fill a stretch with a well-known progression, or ask an AI assistant to write the chords and sections for a whole song. Generators and melodic patterns follow the song's key and chords unless they're set to their own key. The piano roll shows which notes are in the key and in the current chord. Chords can be turned into notes on a track. MIDI 2.0 devices receive the key and the chord names, the way they already receive tempo.
@@ -29,7 +31,7 @@ From the label passes of October 1 and 23 2026, applied to every label in this p
 ## 1. The row
 
 - **Name:** **Key and chords**. A thin band on top shows each key ("A minor"), and chord blocks sit under it with the chord name ("Dm7") and, when it fits, the Roman numeral ("ii7").
-- **Optional.** New sequences don't show it. **Add track** gets **Key and chords**, and the row's menu has **Hide**. Hiding keeps the chords. A sequence with chords opens with the row showing.
+- **Optional.** New sequences don't show it. **Add track** gets **Key and chords**, and the row's menu has **Hide**. Hiding keeps the chords. A sequence with chords opens with the row showing. (Changed in December 2026: new sequences show the row, in C major. See [chord-editor-proposal.md](chord-editor-proposal.md), section 11.)
 - **Chords work like clips.** Double-click the chord band to add one at the snap point. Drag to move, drag the right end to change the length, Ctrl-drag to copy, Shift-drag to keep it in time only, Ctrl-click to pick several, the razor splits one, and Delete removes them. Everything can be undone.
 - **Key changes** work the same way in the key band: double-click to add, drag to move. Selecting one opens the key picker: **Root**, **Scale** (the 11 scales generators already use) and a **Transpose chords** toggle that moves the chords after it into the new key.
 - **A chord from outside the key** has a star and a warm outline. It isn't an error, just worth seeing.
@@ -41,6 +43,8 @@ From the label passes of October 1 and 23 2026, applied to every label in this p
   - Both play on **Default output** from Settings (section 8). The first time either is used with no default output set, the app picks the General MIDI Synth if it's there, and says so in the status bar. Otherwise it asks once.
 
 ## 2. Picking a chord
+
+Replaced in December 2026 by the **Chords** window: see [chord-editor-proposal.md](chord-editor-proposal.md). This section is kept as the record of the first picker.
 
 The picker opens from a chord block or **Add chord**. Sections, top to bottom:
 
@@ -141,7 +145,7 @@ New entries in the Sequencer's Settings pane:
 
 ## 9. Later
 
-- Saved progressions: save picked chords as a progression in numerals, so it works in any key. Stored with the app's settings.
+- Saved progressions: save picked chords as a progression in numerals, so it works in any key. Stored with the app's settings. Still not built; [chord-editor-proposal.md](chord-editor-proposal.md) says where it would go.
 - **Detect chords** from a clip.
 - MIDI Glass showing the current chord, and **Next chord** on the remote.
 

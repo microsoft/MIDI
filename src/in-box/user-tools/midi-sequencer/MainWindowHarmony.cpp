@@ -32,35 +32,6 @@ namespace winrt::midisequencer::implementation
             L"KeyScaleHarmonicMinor", L"KeyScaleMajorPentatonic", L"KeyScaleMinorPentatonic", L"KeyScaleBlues", L"KeyScaleChromatic",
         };
 
-        constexpr wchar_t const* ScaleNameKeys[]{
-            L"ScaleMajor", L"ScaleMinor", L"ScaleDorian", L"ScalePhrygian", L"ScaleLydian", L"ScaleMixolydian",
-            L"ScaleHarmonicMinor", L"ScaleMajorPentatonic", L"ScaleMinorPentatonic", L"ScaleBlues", L"ScaleChromatic",
-        };
-
-        // The types the picker shows as buttons; the rest are under More.
-        constexpr seq::ChordType MainTypes[]{
-            seq::ChordType::Major, seq::ChordType::Minor, seq::ChordType::Seventh, seq::ChordType::Major7,
-            seq::ChordType::Minor7, seq::ChordType::Diminished, seq::ChordType::Sus4, seq::ChordType::Sus2,
-        };
-
-        // The rest, under More, a family at a time with a separator between families.
-        constexpr seq::ChordType Sep = static_cast<seq::ChordType>(0xFF);
-
-        constexpr seq::ChordType MoreTypes[]{
-            seq::ChordType::Sixth, seq::ChordType::Minor6, seq::ChordType::SixNine, seq::ChordType::MinorSixNine,
-            seq::ChordType::Add9, seq::ChordType::MinorAdd9,
-            Sep,
-            seq::ChordType::Diminished7, seq::ChordType::HalfDiminished, seq::ChordType::SeventhSus4, seq::ChordType::SeventhSus2,
-            seq::ChordType::MinorMajor7, seq::ChordType::Augmented7, seq::ChordType::AugmentedMajor7, seq::ChordType::SeventhFlat5,
-            seq::ChordType::Major7Flat5, seq::ChordType::DiminishedMajor7,
-            Sep,
-            seq::ChordType::Ninth, seq::ChordType::Major9, seq::ChordType::Minor9, seq::ChordType::MinorMajor9,
-            seq::ChordType::Eleventh, seq::ChordType::Major11, seq::ChordType::Minor11,
-            seq::ChordType::Thirteenth, seq::ChordType::Major13, seq::ChordType::Minor13,
-            Sep,
-            seq::ChordType::Augmented, seq::ChordType::MajorFlat5, seq::ChordType::Power,
-        };
-
         double PixelsPerTick(double barWidth) noexcept
         {
             return barWidth / TicksPerFourFourBar;
@@ -114,14 +85,8 @@ namespace winrt::midisequencer::implementation
                 return seq::CommandDone();
             }
 
-            auto after = m_doc.Harmony.value_or(seq::HarmonyTrack{});
+            auto after = m_doc.Harmony.value_or(seq::NewHarmonyTrack());
             after.Hidden = false;
-
-            // A new row starts in C major, so its chords have numerals from the start.
-            if (!m_doc.Harmony)
-            {
-                after.Keys.push_back(seq::KeyChange{ 0, 0, seq::ScaleKind::Major });
-            }
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeHarmonyChange(m_doc.Harmony, after));
@@ -588,46 +553,47 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const canvas = pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas;
             auto const top = static_cast<float>(row.Top - (pinned ? 0.0 : m_scrollY));
             auto const hit = HitTestHarmony(row, top, point);
 
             if (hit.KeyBand)
             {
-                // On a key: change it. Before the first key, or with none: add one.
+                // On a key: change it in the Key window. Before the first key, or with none: add
+                // one, and change that.
                 if (hit.Index != SIZE_MAX)
                 {
+                    ClearChordSelection();
                     m_selectedKey = hit.Index;
-                    ShowKeyPicker(hit.Index, canvas, point);
+                    InvalidateArrange();
                 }
                 else
                 {
                     AddKeyAt(tick);
                 }
 
+                OpenKeyPane();
                 return;
             }
 
+            // On a chord: just that one, in the Chords window. In a gap: a new chord there.
             if (hit.Index != SIZE_MAX)
             {
-                m_selectedChord = hit.Index;
+                m_selectedKey = SIZE_MAX;
+                SetChordSelection({ hit.Index }, hit.Index);
                 InvalidateArrange();
-                ShowChordPicker(hit.Index, canvas, point);
-                return;
             }
-
-            AddChordAt(tick);
-
-            if (m_selectedChord != SIZE_MAX)
+            else
             {
-                ShowChordPicker(m_selectedChord, canvas, point);
+                AddChordAt(tick);
             }
+
+            OpenChordsPane();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click on the Key and chords row.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddChordAt(int64_t tick) noexcept
+    void MainWindow::AddChordAt(int64_t tick, std::optional<seq::ChordEvent> const& use, std::optional<int64_t> length) noexcept
     {
         try
         {
@@ -640,24 +606,22 @@ namespace winrt::midisequencer::implementation
             auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
             auto const bar = seq::TicksPerBar(meter);
 
-            // From the bar it's in, a bar long, and on the key's root: a place to start from.
-            seq::ChordEvent chord{};
-            chord.Tick = std::max<int64_t>(0, (std::max<int64_t>(0, tick) / std::max<int64_t>(1, bar)) * bar);
-            chord.Length = std::max<int64_t>(grid, bar);
+            // In the bar it's in, a bar long, after any chord ending partway through that bar,
+            // and on the key's root: a place to start from. With a length, a "bar" one tick long
+            // puts it exactly at the tick.
+            auto chord = length ? seq::NewChordAt(*m_doc.Harmony, tick, 1, *length) : seq::NewChordAt(*m_doc.Harmony, tick, bar, std::max<int64_t>(grid, bar));
 
-            if (auto const key = seq::KeyAt(*m_doc.Harmony, chord.Tick); key != nullptr)
+            if (use)
+            {
+                // A chord picked in the Chords window with nothing selected.
+                chord.Root = use->Root;
+                chord.Type = use->Type;
+                chord.Bass = use->Bass;
+            }
+            else if (auto const key = seq::KeyAt(*m_doc.Harmony, chord.Tick); key != nullptr)
             {
                 chord.Root = key->Root;
                 chord.Type = seq::TonicChordType(key->Scale);
-            }
-
-            // Up to the next chord, never over it.
-            for (auto const& other : m_doc.Harmony->Chords)
-            {
-                if (other.Tick > chord.Tick && other.Tick < chord.Tick + chord.Length)
-                {
-                    chord.Length = other.Tick - chord.Tick;
-                }
             }
 
             size_t index{ SIZE_MAX };
@@ -670,7 +634,7 @@ namespace winrt::midisequencer::implementation
             if (m_doc.Harmony && index < m_doc.Harmony->Chords.size())
             {
                 // Normalizing keeps the order, so the index is still the chord's.
-                m_selectedChord = index;
+                SetChordSelection({ index }, index);
                 m_selectedKey = SIZE_MAX;
                 InvalidateArrange();
             }
@@ -708,7 +672,7 @@ namespace winrt::midisequencer::implementation
             {
                 auto const found = std::find(m_doc.Harmony->Keys.begin(), m_doc.Harmony->Keys.end(), key);
                 m_selectedKey = found != m_doc.Harmony->Keys.end() ? static_cast<size_t>(found - m_doc.Harmony->Keys.begin()) : SIZE_MAX;
-                m_selectedChord = SIZE_MAX;
+                ClearChordSelection();
                 InvalidateArrange();
             }
         }
@@ -804,14 +768,33 @@ namespace winrt::midisequencer::implementation
             m_selectedKey = hit.Index;
             m_selectedChord = SIZE_MAX;
             auto const index = hit.Index;
-            add(res::GetString(L"MenuEditKey"), L"\uE70F", [weak, index, canvas, point]() { if (auto s = weak.get()) { s->ShowKeyPicker(index, canvas, point); } });
+            add(res::GetString(L"MenuEditKey"), L"\uE70F", [weak, index]()
+            {
+                if (auto s = weak.get(); s && s->m_doc.Harmony && index < s->m_doc.Harmony->Keys.size())
+                {
+                    s->ClearChordSelection();
+                    s->m_selectedKey = index;
+                    s->InvalidateArrange();
+                    s->OpenKeyPane();
+                }
+            });
             add(res::GetString(L"MenuDeleteKey"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });
         }
         else if (!hit.KeyBand && hit.Index != SIZE_MAX)
         {
             m_selectedKey = SIZE_MAX;
             auto const index = hit.Index;
-            add(res::GetString(L"MenuEditChord"), L"\uE70F", [weak, index, canvas, point]() { if (auto s = weak.get()) { s->ShowChordPicker(index, canvas, point); } });
+            add(res::GetString(L"MenuEditChord"), L"\uE70F", [weak, index]()
+            {
+                // Editing one chord picks just that one, so the Chords window shows it.
+                if (auto s = weak.get(); s && s->m_doc.Harmony && index < s->m_doc.Harmony->Chords.size())
+                {
+                    s->m_selectedKey = SIZE_MAX;
+                    s->SetChordSelection({ index }, index);
+                    s->InvalidateArrange();
+                    s->OpenChordsPane();
+                }
+            });
             add(res::GetString(SelectedChordIndices().size() > 1 ? L"MenuDeleteChords" : L"MenuDeleteChord"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });
         }
         else
@@ -894,380 +877,5 @@ namespace winrt::midisequencer::implementation
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
         InvalidateArrange();
-    }
-
-    // ---------------------------------------------------------------- the pickers
-
-    _Use_decl_annotations_
-    void MainWindow::ShowChordPicker(size_t chordIndex, xaml::UIElement const& anchor, foundation::Point point)
-    {
-        if (!m_doc.Harmony || chordIndex >= m_doc.Harmony->Chords.size())
-        {
-            return;
-        }
-
-        auto weak = get_weak();
-        auto const tick = m_doc.Harmony->Chords[chordIndex].Tick;
-
-        // Each change finds the chord again by where it starts, since an undo or another edit can
-        // move it in the list.
-        auto const current = [weak, tick]() -> std::optional<seq::ChordEvent>
-        {
-            if (auto s = weak.get(); s && s->m_doc.Harmony)
-            {
-                for (auto const& chord : s->m_doc.Harmony->Chords)
-                {
-                    if (chord.Tick == tick)
-                    {
-                        return chord;
-                    }
-                }
-            }
-
-            return std::nullopt;
-        };
-
-        // Names spelled the way the row spells this chord (NoteSpelling.h).
-        auto const spell = [weak, tick](uint8_t pitchClass)
-        {
-            std::optional<seq::KeyChange> key{};
-
-            if (auto s = weak.get(); s && s->m_doc.Harmony)
-            {
-                if (auto const found = seq::KeyAt(*s->m_doc.Harmony, tick); found != nullptr)
-                {
-                    key = *found;
-                }
-            }
-
-            return seq::SpellPitchClass(pitchClass, key ? &*key : nullptr);
-        };
-
-        controls::StackPanel panel{};
-        panel.Spacing(8);
-        panel.MinWidth(340);
-
-        controls::Flyout flyout{};
-        winrt::weak_ref<controls::Flyout> weakFlyout{ flyout };
-
-        // Next chord, More chords and Progression (MainWindowChordSuggest.cpp). Picking one
-        // replaces this chord, drops its bass, and closes the picker. The flyout is held weakly:
-        // its own content holds these callbacks.
-        AddChordSuggestionSections(
-            panel,
-            tick,
-            [weak, tick, weakFlyout](uint8_t root, seq::ChordType type)
-            {
-                if (auto f = weakFlyout.get())
-                {
-                    f.Hide();
-                }
-
-                if (auto s = weak.get())
-                {
-                    s->EditHarmony(res::GetString(L"UndoEditChord"), [tick, root, type](seq::HarmonyTrack& harmony)
-                    {
-                        for (auto& chord : harmony.Chords)
-                        {
-                            if (chord.Tick == tick)
-                            {
-                                chord.Root = root;
-                                chord.Type = type;
-                                chord.Bass.reset();
-                                break;
-                            }
-                        }
-                    });
-                }
-            },
-            [weakFlyout]() { if (auto f = weakFlyout.get()) { f.Hide(); } });
-
-        auto const heading = [&panel](winrt::hstring const& text)
-        {
-            controls::TextBlock block{};
-            block.Text(text);
-            block.FontSize(12);
-            block.Opacity(0.8);
-            panel.Children().Append(block);
-        };
-
-        auto const smallButton = [](winrt::hstring const& text)
-        {
-            controls::Primitives::ToggleButton button{};
-            button.Content(winrt::box_value(text));
-            button.MinWidth(36);
-            button.Padding(xaml::Thickness{ 6, 3, 6, 3 });
-            button.FontSize(12);
-            return button;
-        };
-
-        auto roots = std::make_shared<std::vector<controls::Primitives::ToggleButton>>();
-        auto types = std::make_shared<std::vector<std::pair<seq::ChordType, controls::Primitives::ToggleButton>>>();
-        controls::ComboBox bass{};
-        controls::DropDownButton more{};
-
-        // Every control shows the chord as it is now, named in its key.
-        auto refresh = std::make_shared<std::function<void()>>();
-        *refresh = [current, spell, roots, types, bass, more]()
-        {
-            auto const chord = current();
-
-            if (!chord)
-            {
-                return;
-            }
-
-            for (uint8_t i = 0; i < roots->size(); ++i)
-            {
-                (*roots)[i].IsChecked(chord->Root == i);
-            }
-
-            for (auto const& [type, button] : *types)
-            {
-                button.Content(winrt::box_value(winrt::hstring{ spell(chord->Root) + seq::ChordTypeSuffix(type) }));
-                button.IsChecked(chord->Type == type);
-            }
-
-            auto const isMore = std::find(std::begin(MoreTypes), std::end(MoreTypes), chord->Type) != std::end(MoreTypes);
-            more.Content(winrt::box_value(isMore ? winrt::hstring{ spell(chord->Root) + seq::ChordTypeSuffix(chord->Type) } : res::GetString(L"ChordPickerMore")));
-
-            bass.SelectedIndex(chord->Bass ? static_cast<int32_t>(*chord->Bass) + 1 : 0);
-        };
-
-        auto const change = [weak, tick, refresh](std::function<void(seq::ChordEvent&)> edit)
-        {
-            if (auto s = weak.get())
-            {
-                s->EditHarmony(res::GetString(L"UndoEditChord"), [tick, &edit](seq::HarmonyTrack& harmony)
-                {
-                    for (auto& chord : harmony.Chords)
-                    {
-                        if (chord.Tick == tick)
-                        {
-                            edit(chord);
-                            break;
-                        }
-                    }
-                });
-
-                (*refresh)();
-            }
-        };
-
-        // Root: all 12, spelled to suit the key.
-        heading(res::GetString(L"ChordPickerRoot"));
-        controls::VariableSizedWrapGrid rootGrid{};
-        rootGrid.Orientation(controls::Orientation::Horizontal);
-        rootGrid.MaximumRowsOrColumns(6);
-
-        for (uint8_t i = 0; i < 12; ++i)
-        {
-            auto button = smallButton(winrt::hstring{ spell(i) });
-            button.Margin(xaml::Thickness{ 0, 0, 4, 4 });
-            button.Click([change, i](auto&&, auto&&) { change([i](seq::ChordEvent& chord) { chord.Root = i; }); });
-            roots->push_back(button);
-            rootGrid.Children().Append(button);
-        }
-
-        panel.Children().Append(rootGrid);
-
-        // Type: the usual ones as buttons, the rest under More.
-        heading(res::GetString(L"ChordPickerType"));
-        controls::VariableSizedWrapGrid typeGrid{};
-        typeGrid.Orientation(controls::Orientation::Horizontal);
-        typeGrid.MaximumRowsOrColumns(4);
-
-        for (auto const type : MainTypes)
-        {
-            auto button = smallButton(winrt::hstring{});
-            button.MinWidth(64);
-            button.Margin(xaml::Thickness{ 0, 0, 4, 4 });
-            button.Click([change, type](auto&&, auto&&) { change([type](seq::ChordEvent& chord) { chord.Type = type; }); });
-            types->emplace_back(type, button);
-            typeGrid.Children().Append(button);
-        }
-
-        panel.Children().Append(typeGrid);
-
-        controls::MenuFlyout moreMenu{};
-        auto const rootAtOpen = m_doc.Harmony->Chords[chordIndex].Root;
-
-        for (auto const type : MoreTypes)
-        {
-            if (type == Sep)
-            {
-                moreMenu.Items().Append(controls::MenuFlyoutSeparator{});
-                continue;
-            }
-
-            controls::MenuFlyoutItem item{};
-            item.Text(winrt::hstring{ spell(rootAtOpen) + seq::ChordTypeSuffix(type) });
-            item.Click([change, type](auto&&, auto&&) { change([type](seq::ChordEvent& chord) { chord.Type = type; }); });
-            moreMenu.Items().Append(item);
-        }
-
-        more.Flyout(moreMenu);
-        more.FontSize(12);
-        automation::AutomationProperties::SetName(more, res::GetString(L"ChordPickerMore"));
-        panel.Children().Append(more);
-
-        // Bass: the root, or any note, for chords like C/E.
-        bass.Header(winrt::box_value(res::GetString(L"ChordPickerBass")));
-        bass.MinWidth(140);
-        midiapp::AppendChoice(bass.Items(), res::GetString(L"ChordBassRoot"));
-
-        for (uint8_t i = 0; i < 12; ++i)
-        {
-            midiapp::AppendChoice(bass.Items(), winrt::hstring{ spell(i) });
-        }
-
-        panel.Children().Append(bass);
-
-        (*refresh)();
-
-        bass.SelectionChanged([change, current](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const index = sender.as<controls::ComboBox>().SelectedIndex();
-            auto const chord = current();
-
-            if (index < 0 || !chord)
-            {
-                return;
-            }
-
-            std::optional<uint8_t> wanted{};
-
-            if (index > 0)
-            {
-                wanted = static_cast<uint8_t>(index - 1);
-            }
-
-            if (wanted == chord->Root)
-            {
-                wanted.reset();
-            }
-
-            if (wanted != chord->Bass)
-            {
-                change([wanted](seq::ChordEvent& edited) { edited.Bass = wanted; });
-            }
-        });
-
-        flyout.Content(panel);
-
-        primitives::FlyoutShowOptions options{};
-        options.Position(point);
-        flyout.ShowAt(anchor, options);
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::ShowKeyPicker(size_t keyIndex, xaml::UIElement const& anchor, foundation::Point point)
-    {
-        if (!m_doc.Harmony || keyIndex >= m_doc.Harmony->Keys.size())
-        {
-            return;
-        }
-
-        auto weak = get_weak();
-        auto const tick = m_doc.Harmony->Keys[keyIndex].Tick;
-        auto const original = m_doc.Harmony->Keys[keyIndex];
-
-        controls::StackPanel panel{};
-        panel.Spacing(10);
-        panel.MinWidth(240);
-
-        controls::ComboBox root{};
-        root.Header(winrt::box_value(res::GetString(L"KeyPickerRoot")));
-        root.MinWidth(200);
-
-        for (uint8_t i = 0; i < 12; ++i)
-        {
-            midiapp::AppendChoice(root.Items(), winrt::hstring{ seq::SpellKeyRoot(i, original.Scale) });
-        }
-
-        root.SelectedIndex(original.Root);
-        panel.Children().Append(root);
-
-        controls::ComboBox scale{};
-        scale.Header(winrt::box_value(res::GetString(L"KeyPickerScale")));
-        scale.MinWidth(200);
-
-        for (auto const key : ScaleNameKeys)
-        {
-            midiapp::AppendChoice(scale.Items(), res::GetString(key));
-        }
-
-        scale.SelectedIndex(static_cast<int32_t>(original.Scale));
-        panel.Children().Append(scale);
-
-        controls::ToggleSwitch transpose{};
-        transpose.Header(winrt::box_value(res::GetString(L"KeyPickerTranspose")));
-        automation::AutomationProperties::SetName(transpose, res::GetString(L"KeyPickerTranspose"));
-        automation::AutomationProperties::SetHelpText(transpose, res::GetString(L"KeyPickerTransposeHelp"));
-        transpose.IsOn(false);
-        panel.Children().Append(transpose);
-
-        controls::TextBlock help{};
-        help.Text(res::GetString(L"KeyPickerTransposeHelp"));
-        help.TextWrapping(xaml::TextWrapping::Wrap);
-        help.FontSize(12);
-        help.MaxWidth(260);
-        help.Foreground(BrushFor(m_palette.Text2));
-        panel.Children().Append(help);
-
-        // The key that starts at this tick, changed, and the chords up to the next key moved with
-        // it when Transpose chords is on.
-        auto const apply = [weak, tick, root, scale, transpose]()
-        {
-            auto s = weak.get();
-
-            if (!s || root.SelectedIndex() < 0 || scale.SelectedIndex() < 0)
-            {
-                return;
-            }
-
-            auto const newRoot = static_cast<uint8_t>(root.SelectedIndex());
-            auto const newScale = static_cast<seq::ScaleKind>(scale.SelectedIndex());
-            auto const moveChords = transpose.IsOn();
-
-            s->EditHarmony(res::GetString(L"UndoEditKey"), [tick, newRoot, newScale, moveChords](seq::HarmonyTrack& harmony)
-            {
-                for (size_t i = 0; i < harmony.Keys.size(); ++i)
-                {
-                    auto& key = harmony.Keys[i];
-
-                    if (key.Tick != tick)
-                    {
-                        continue;
-                    }
-
-                    if (moveChords && key.Root != newRoot)
-                    {
-                        auto const until = i + 1 < harmony.Keys.size() ? harmony.Keys[i + 1].Tick : INT64_MAX;
-                        auto semitones = static_cast<int>(newRoot) - static_cast<int>(key.Root);
-
-                        // The nearer way round, so chords don't jump more than half an octave.
-                        if (semitones > 6) { semitones -= 12; }
-                        if (semitones < -6) { semitones += 12; }
-
-                        seq::TransposeChords(harmony, tick, until, semitones);
-                    }
-
-                    key.Root = newRoot;
-                    key.Scale = newScale;
-                    break;
-                }
-            });
-        };
-
-        root.SelectionChanged([apply](auto&&, auto&&) { apply(); });
-        scale.SelectionChanged([apply](auto&&, auto&&) { apply(); });
-
-        controls::Flyout flyout{};
-        flyout.Content(panel);
-
-        primitives::FlyoutShowOptions options{};
-        options.Position(point);
-        flyout.ShowAt(anchor, options);
     }
 }

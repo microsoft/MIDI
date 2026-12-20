@@ -17,6 +17,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,12 +27,20 @@
 #include <winrt/Windows.Devices.Midi2.h>
 #include <winrt/Windows.Devices.Midi2.CapabilityInquiry.h>
 
+#include "MidiCiSubscriptionShare.h"
+
 namespace midiapp
 {
     // Shared code can't reach any one app's telemetry, so a swallowed exception goes here. Set it
     // before the first query, or those errors are dropped.
     void SetMidiCiErrorHandler(_In_ std::function<void(std::wstring_view message, winrt::hresult code)> handler) noexcept;
     void ReportMidiCiError(_In_ std::wstring_view message, _In_ winrt::hresult code) noexcept;
+
+    // Blocks on Discovery. Only return devices that answered this app, not other traffic
+    // overheard by the session. For an implicit block, the group identifies the block.
+    std::vector<winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquiryResponder> DiscoverForPropertyExchange(
+        _In_ winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquirySession const& session,
+        _In_ std::optional<uint8_t> group = std::nullopt);
 
     // One selectable program on the device, as declared in a MIDI-CI ProgramList Resource.
     struct ProgramListEntry
@@ -125,6 +134,9 @@ namespace midiapp
         // Safe to call from any thread and more than once. The handler will not run afterwards.
         void Cancel() noexcept;
 
+        // The device this query asked, once it has picked one. 0 until then.
+        uint32_t ResponderMuid() const noexcept { return m_responderMuid; }
+
         ~MidiCiProgramListQuery() noexcept;
 
     private:
@@ -180,10 +192,14 @@ namespace midiapp
         CompletedHandler m_handler{};
         ChangedHandler m_changedHandler{};
 
-        // Set once the device has accepted a subscription. The session is borrowed, so this only
-        // records that there is a subscription on it to be ended in Cancel.
+        // Set once the device has accepted a subscription. The session is borrowed, and the
+        // subscription is shared with anything else in this app watching the same list, so Cancel
+        // only gives up this query's share of it. The last one out unsubscribes.
         winrt::event_token m_subscriptionToken{};
+        std::shared_ptr<ci::SubscriptionShare<winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiPropertySubscription>::Ticket> m_subscriptionTicket{};
+        std::wstring m_subscribeId{};
         std::atomic<bool> m_watching{ false };
+        std::atomic<uint32_t> m_responderMuid{ 0 };
 
         // What the fetched list was built from, so an update can be ignored when it does not
         // change it. A device sends one for every bank or program change on any channel.

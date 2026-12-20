@@ -127,12 +127,27 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    std::wstring MainWindow::LaneName(seq::AutomationLane const& lane) const
+    seq::Track const* MainWindow::LanePlayer(std::wstring const& ownerId) const
     {
-        if (!lane.Name.empty())
+        if (auto const track = seq::FindTrack(m_doc, ownerId)) { return track; }
+        auto const tab = m_clipEditors.Find(m_document.Id(), ownerId);
+        return tab && !tab->Context.TrackId.empty() ? seq::FindTrack(m_doc, tab->Context.TrackId) : nullptr;
+    }
+
+    _Use_decl_annotations_
+    std::wstring MainWindow::LaneName(seq::AutomationLane const& lane, seq::Track const* player) const
+    {
+        if (player && !m_controllerNames.empty())
         {
-            return lane.Name;
+            auto const& destination = player->Destination;
+            auto const names = m_controllerNames.find({ m_directory->ResolveId(destination.Endpoint), destination.Group });
+            if (names != m_controllerNames.end())
+            {
+                auto name = names->second.Name(lane, destination.Channel);
+                if (!name.empty()) { return name; }
+            }
         }
+        if (!lane.Name.empty()) { return lane.Name; }
 
         auto const bank = lane.Number >> 7;
         auto const index = lane.Number & 0x7F;
@@ -379,7 +394,10 @@ namespace winrt::midisequencer::implementation
             return;
         }
 
-        ShowTextPrompt(res::GetString(L"RenameLaneTitle"), winrt::hstring{ LaneName(*lane) }, [weak = get_weak(), trackId, laneId](std::wstring const& text)
+        auto unnamed = *lane;
+        unnamed.Name.clear();
+        auto const defaultName = LaneName(unnamed, LanePlayer(trackId));
+        ShowTextPrompt(res::GetString(L"RenameLaneTitle"), winrt::hstring{ lane->Name.empty() ? defaultName : lane->Name }, [weak = get_weak(), trackId, laneId, defaultName](std::wstring const& text)
         {
             auto strong = weak.get();
 
@@ -393,9 +411,7 @@ namespace winrt::midisequencer::implementation
                 if (auto found = seq::FindLane(lanes, laneId); found != nullptr)
                 {
                     // Cleared, or left as its target's own name: the target names it.
-                    auto unnamed = *found;
-                    unnamed.Name.clear();
-                    found->Name = text == strong->LaneName(unnamed) ? std::wstring{} : text.substr(0, 128);
+                    found->Name = text == defaultName ? std::wstring{} : text.substr(0, 128);
                 }
             });
         });
@@ -426,7 +442,7 @@ namespace winrt::midisequencer::implementation
                 {
                     player = invoking.has_value() ?
                         (invoking->TrackId.empty() ? nullptr : seq::FindTrack(strong->m_doc, invoking->TrackId)) :
-                        strong->EditorTrack();
+                        strong->LanePlayer(trackId);
                 }
 
                 if ((track == nullptr || track->IsFolder) && clip == nullptr)
@@ -435,6 +451,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 auto const keepsChannels = player != nullptr && player->Destination.Channel < 0;
+                auto const playerId = player ? player->Id : std::wstring{};
                 auto const trackName = track != nullptr ? track->Name : clip->Name;
 
                 controls::StackPanel panel{};
@@ -498,22 +515,60 @@ namespace winrt::midisequencer::implementation
                 name.PlaceholderText(res::GetString(L"AddLaneNamePlaceholder"));
                 panel.Children().Append(name);
 
-                auto const describe = [](controls::NumberBox const& box)
+                auto const whole = [](controls::NumberBox const& box) -> uint16_t
                 {
                     auto const value = box.Value();
-                    auto const known = std::isnan(value) ? std::wstring{} : ControllerName(static_cast<uint16_t>(std::clamp(std::lround(value), 0L, 127L)));
-                    box.Description(known.empty() ? nullptr : winrt::box_value(winrt::hstring{ known }));
+                    return std::isnan(value) ? 0 : static_cast<uint16_t>(std::clamp(std::lround(value), 0L, 127L));
                 };
 
-                describe(controller);
-                controller.ValueChanged([describe](controls::NumberBox const& sender, auto&&) { describe(sender); });
-
-                kind.SelectionChanged([controller, parameter](foundation::IInspectable const& sender, auto&&)
+                auto const selection = [&]()
                 {
-                    auto const choice = sender.as<controls::ComboBox>().SelectedIndex();
-                    controller.Visibility(choice == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-                    parameter.Visibility(choice == 4 || choice == 5 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-                });
+                    static constexpr std::array<seq::LaneTarget, 6> targets{
+                        seq::LaneTarget::Controller, seq::LaneTarget::PitchBend, seq::LaneTarget::ChannelPressure,
+                        seq::LaneTarget::Program, seq::LaneTarget::Registered, seq::LaneTarget::Assignable };
+                    seq::AutomationLane selected{};
+                    selected.Target = targets[static_cast<size_t>(std::clamp(kind.SelectedIndex(), 0, 5))];
+                    if (selected.Target == seq::LaneTarget::Controller)
+                    {
+                        selected.Number = whole(controller);
+                    }
+                    else if (selected.Target == seq::LaneTarget::Registered || selected.Target == seq::LaneTarget::Assignable)
+                    {
+                        selected.Number = static_cast<uint16_t>(whole(bank) * 128 + whole(index));
+                    }
+                    if (keepsChannels)
+                    {
+                        if (auto const choice = channel.SelectedItem().try_as<appshared::NamedChoice>())
+                        {
+                            selected.Channel = static_cast<uint8_t>(std::clamp(choice.Value(), 0, 15));
+                        }
+                    }
+                    return selected;
+                };
+
+                auto const describe = [&]()
+                {
+                    auto const selected = selection();
+                    auto const cc = selected.Target == seq::LaneTarget::Controller;
+                    auto const pair = selected.Target == seq::LaneTarget::Registered || selected.Target == seq::LaneTarget::Assignable;
+                    controller.Visibility(cc ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+                    parameter.Visibility(pair ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+                    auto const now = seq::FindTrack(strong->m_doc, playerId);
+                    auto const label = strong->LaneName(selected, now);
+                    auto const named = label != strong->LaneName(selected, nullptr);
+                    controller.Description(cc && !std::isnan(controller.Value()) && (named || !ControllerName(selected.Number).empty()) ?
+                        winrt::box_value(winrt::hstring{ label }) : nullptr);
+                    name.PlaceholderText(!cc && named ?
+                        winrt::hstring{ label } : res::GetString(L"AddLaneNamePlaceholder"));
+                };
+
+                describe();
+                auto const changed = [&](auto&&, auto&&) { describe(); };
+                auto kindChanged = kind.SelectionChanged(winrt::auto_revoke, changed);
+                auto ccChanged = controller.ValueChanged(winrt::auto_revoke, changed);
+                auto bankChanged = bank.ValueChanged(winrt::auto_revoke, changed);
+                auto indexChanged = index.ValueChanged(winrt::auto_revoke, changed);
+                auto channelChanged = channel.SelectionChanged(winrt::auto_revoke, changed);
 
                 controls::ContentDialog dialog{};
                 dialog.XamlRoot(strong->Content().XamlRoot());
@@ -531,38 +586,7 @@ namespace winrt::midisequencer::implementation
                     co_return;
                 }
 
-                static constexpr std::array<seq::LaneTarget, 6> targets{
-                    seq::LaneTarget::Controller, seq::LaneTarget::PitchBend, seq::LaneTarget::ChannelPressure,
-                    seq::LaneTarget::Program, seq::LaneTarget::Registered, seq::LaneTarget::Assignable };
-
-                auto const target = targets[static_cast<size_t>(std::clamp(kind.SelectedIndex(), 0, 5))];
-
-                auto const whole = [](controls::NumberBox const& box) -> uint16_t
-                {
-                    auto const value = box.Value();
-                    return std::isnan(value) ? 0 : static_cast<uint16_t>(std::clamp(std::lround(value), 0L, 127L));
-                };
-
-                uint16_t number{ 0 };
-
-                if (target == seq::LaneTarget::Controller)
-                {
-                    number = whole(controller);
-                }
-                else if (target == seq::LaneTarget::Registered || target == seq::LaneTarget::Assignable)
-                {
-                    number = static_cast<uint16_t>(whole(bank) * 128 + whole(index));
-                }
-
-                uint8_t laneChannel{ 0 };
-
-                if (keepsChannels)
-                {
-                    if (auto const choice = channel.SelectedItem().try_as<appshared::NamedChoice>(); choice != nullptr)
-                    {
-                        laneChannel = static_cast<uint8_t>(std::clamp(choice.Value(), 0, 15));
-                    }
-                }
+                auto const selected = selection();
 
                 // A pattern's event lane is made by whoever asked: it's not a lane of automation.
                 // The asking editor checks again that it still shows the same clip on the same
@@ -574,11 +598,11 @@ namespace winrt::midisequencer::implementation
                         co_return;
                     }
 
-                    picked(PickedLane{ target, number, laneChannel, Trim(std::wstring{ name.Text() }).substr(0, 128) });
+                    picked(PickedLane{ selected.Target, selected.Number, selected.Channel, Trim(std::wstring{ name.Text() }).substr(0, 128) });
                     co_return;
                 }
 
-                auto lane = seq::MakeLane(target, number, laneChannel);
+                auto lane = seq::MakeLane(selected.Target, selected.Number, selected.Channel);
                 lane.Name = Trim(std::wstring{ name.Text() }).substr(0, 128);
 
                 // The track or the clip can have gone while the dialog was open, or the song with it.
@@ -607,7 +631,7 @@ namespace winrt::midisequencer::implementation
 
                 if (existing != lanes->end())
                 {
-                    strong->ShowMessage(res::FormatString(L"LaneAlreadyThereFormat", strong->LaneName(*existing)));
+                    strong->ShowMessage(res::FormatString(L"LaneAlreadyThereFormat", strong->LaneName(*existing, seq::FindTrack(strong->m_doc, playerId))));
                     strong->RebuildLayout();
                     co_return;
                 }
@@ -649,7 +673,7 @@ namespace winrt::midisequencer::implementation
                         if (auto found = seq::FindLane(lanes, laneId); found != nullptr)
                         {
                             seq::AddLanePoint(*found, at);
-                            added = s->LaneName(*found);
+                            added = s->LaneName(*found, s->LanePlayer(trackId));
                         }
                     });
 

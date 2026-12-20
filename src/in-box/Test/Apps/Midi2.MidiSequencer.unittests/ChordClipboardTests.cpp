@@ -8,6 +8,7 @@
 #include "ChordClipboardTests.h"
 
 #include "ChordClipboard.h"
+#include "ChordSuggest.h"
 #include "Harmony.h"
 #include "MidiClipFile.h"
 #include "NoteClipboard.h"
@@ -218,6 +219,24 @@ void ChordClipboardTests::TheTextIsChordNamesABarEach()
     VERIFY_ARE_EQUAL(size_t{ 3 }, words.Chords.size());
     VERIFY_ARE_EQUAL(size_t{ 1 }, words.SkippedChords);
     VERIFY_ARE_EQUAL(Bar * 2, words.Chords[2].Tick);
+
+    // A progression copied from Windows MIDI Multitool pastes as the same chords, a bar each.
+    for (auto const& key : { midiapp::MusicKey{ 7, ScaleKind::Major }, midiapp::MusicKey{ 9, ScaleKind::NaturalMinor }, midiapp::MusicKey{ 3, ScaleKind::Major } })
+    {
+        for (size_t index = 0; index < midiapp::ProgressionCount; ++index)
+        {
+            auto const id = static_cast<midiapp::ProgressionId>(index);
+            auto const chords = midiapp::ProgressionChords(id, key);
+            auto const fromChart = ReadChordsText(midiapp::ProgressionText(id, key), Bar);
+            VERIFY_ARE_EQUAL(static_cast<int>(PastedChordsStatus::Read), static_cast<int>(fromChart.Status));
+            VERIFY_ARE_EQUAL(chords.size(), fromChart.Chords.size());
+
+            for (size_t i = 0; i < chords.size() && i < fromChart.Chords.size(); ++i)
+            {
+                VERIFY_IS_TRUE(fromChart.Chords[i] == MakeChord(Bar * static_cast<int64_t>(i), Bar, chords[i].Chord.Root, chords[i].Chord.Type, chords[i].Chord.Bass));
+            }
+        }
+    }
 }
 
 void ChordClipboardTests::BadDataIsRejectedOrCutShort()

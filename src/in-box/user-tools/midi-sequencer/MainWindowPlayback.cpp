@@ -328,7 +328,12 @@ namespace winrt::midisequencer::implementation
                         }
                     }
 
-                    strong->RebuildHeaders();
+                    auto const removed = std::erase_if(strong->m_controllerNames, [&directory](auto const& entry)
+                    {
+                        return directory->ResolveId(seq::EndpointRef{ L"", entry.first.first }).empty();
+                    });
+                    if (removed != 0) { strong->RefreshControllerNames(); }
+                    else { strong->RebuildHeaders(); }
                     strong->RefreshInspector();
                     if (auto const settingsWindow = strong->m_settingsWindow)
                     {
@@ -436,8 +441,16 @@ namespace winrt::midisequencer::implementation
                     return true;
                 });
 
-                // What a note field's Listen waits on, on every group.
-                for (auto const& id : NoteListenSources())
+                // What a note field's Listen waits on, and the Chords window's MIDI input, on
+                // every group.
+                auto listenSources = NoteListenSources();
+
+                for (auto&& id : ChordListenSources())
+                {
+                    listenSources.push_back(std::move(id));
+                }
+
+                for (auto const& id : listenSources)
                 {
                     if (std::find(sources.begin(), sources.end(), id) == sources.end())
                     {
@@ -934,6 +947,7 @@ namespace winrt::midisequencer::implementation
 
             // Each frame while playing, and when the playhead moves while stopped.
             UpdateStageView();
+            ShowChordsPlaying(tick);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the displays.")
     }
@@ -1479,8 +1493,10 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // A note field waiting for a key (MainWindowNoteField.cpp). The key still plays on.
+            // A note field waiting for a key (MainWindowNoteField.cpp), and the Chords window's
+            // MIDI input (MainWindowChordsMidiInput.cpp). The keys still play on.
             HearNoteListen(endpointId, words, wordCount);
+            HearChordListen(endpointId, words, wordCount);
 
             auto const routes = m_midiScriptRoutes.load();
             seq::DispatchTrackScripts(routes.get(), words, wordCount, timestamp, run, scripted, [&](std::wstring const& track)

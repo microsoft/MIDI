@@ -137,6 +137,11 @@ namespace winrt::midisequencer::implementation
             doc.Tracks.push_back(std::move(track));
             doc.Clips.push_back(std::move(clip));
 
+            if (seq::AppSettings::Current().KeyAndChordsInNewSequences())
+            {
+                doc.Harmony = seq::NewHarmonyTrack();
+            }
+
             seq::NormalizeSequence(doc);
             return SwitchSong(seq::SongSource::New, std::move(doc), std::wstring{}, seq::SequenceReadResult{});
         }

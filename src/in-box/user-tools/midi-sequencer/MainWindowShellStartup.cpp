@@ -95,6 +95,8 @@ namespace winrt::midisequencer::implementation
         options.floatWidth = 800;
         options.floatHeight = 560;
         options.fillSingleFloatingTab = true;
+        options.floatingWindowNames.push_back({ { L"pane.chords", L"pane.key" },
+            std::wstring{ ::midisequencer::resources::GetString(L"KeyAndChordsWindowTitle") } });
         options.commands = &m_commandRegistry;
         options.defaultLayout = [fallback]() { return fallback; };
         options.attachHostAppearance = [weak = get_weak()](auto const& target)
@@ -185,6 +187,13 @@ namespace winrt::midisequencer::implementation
                 };
             }
             pane.floatAtDockedSize = id == L"pane.arrangement";
+            // The Chords and Key windows first float big enough for the key view's wheel, nearby-key
+            // pads, scales and Find key without scrolling, with a wheel large enough to read easily.
+            if (id == L"pane.chords" || id == L"pane.key")
+            {
+                pane.floatWidth = 830;
+                pane.floatHeight = 850;
+            }
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());
         };
@@ -196,6 +205,8 @@ namespace winrt::midisequencer::implementation
         add(L"pane.stage", std::wstring{ res::GetString(L"StageViewName") }, true, false);
         add(L"pane.script", std::wstring{ res::GetString(L"ScriptPaneTitle") }, true, false);
         add(L"pane.effects", std::wstring{ res::GetString(L"EffectsPaneTitle") }, true, false);
+        add(L"pane.chords", std::wstring{ res::GetString(L"ChordsPaneTitle") }, true, false);
+        add(L"pane.key", std::wstring{ res::GetString(L"KeyPaneTitle") }, true, false);
     }
 
     _Use_decl_annotations_
@@ -213,6 +224,8 @@ namespace winrt::midisequencer::implementation
         if (id == L"pane.stage") { return CreateStagePane(); }
         if (id == L"pane.script") { return CreateScriptPane(); }
         if (id == L"pane.effects") { return CreateEffectsPane(); }
+        if (id == L"pane.chords") { return CreateChordsPane(); }
+        if (id == L"pane.key") { return CreateKeyPane(); }
         THROW_HR_IF(E_INVALIDARG, id != L"bar.toolbar" && id != L"pane.arrangement");
         auto const panel = id == L"bar.toolbar" ? TransportBar() : ArrangeGrid();
         uint32_t index{};

@@ -7,7 +7,7 @@ The owner is the session that moves the behavior in that file to the new design.
 | Owner | Role | Files | Handler rows |
 | --- | --- | ---: | ---: |
 | B | Shell and integration | 28 | 5 |
-| C | Application and commands | 42 | 50 |
+| C | Application and commands | 49 | 50 |
 | D | Settings and shortcuts | 12 | 2 |
 | E | Clip editors | 41 | 47 |
 | F | Mixer, Event list and Stage view | 15 | 17 |
@@ -58,6 +58,13 @@ The owner is the session that moves the behavior in that file to the new design.
 | MainWindowChordFollow.cpp | F11 Harmony | Arrangement: Key and chords row |
 | MainWindowChordPlayback.cpp | F11 Harmony | Arrangement: Key and chords row |
 | MainWindowChordSuggest.cpp | F11 Harmony | Arrangement: Key and chords row |
+| MainWindowChords.cpp | F11 Harmony | Floating window: Key and Chords |
+| MainWindowChordsBuilder.cpp | F11 Harmony | Floating window: Key and Chords |
+| MainWindowChordsHearing.cpp | F11 Harmony | Floating window: Key and Chords |
+| MainWindowChordsKey.cpp | F11 Harmony | Floating window: Key and Chords |
+| MainWindowChordsMap.cpp | F11 Harmony | Floating window: Key and Chords |
+| MainWindowChordsMidiInput.cpp | F11 Harmony | Floating window: Key and Chords |
+| MainWindowChordsProgressions.cpp | F11 Harmony | Floating window: Key and Chords |
 | MainWindowClipEdits.cpp | F05 Arrangement | Arrangement |
 | MainWindowClipLength.cpp | F05 Arrangement | Arrangement |
 | MainWindowClipSelection.cpp | F05 Arrangement | Arrangement |
@@ -175,11 +182,15 @@ The owner is the session that moves the behavior in that file to the new design.
 | MainWindowStagePane.cpp | F21 Stage view and setlists | Stage view pane |
 | MainWindowTranspose.cpp | F20 Live performance | MIDI Mixer tab and Stage view pane |
 
+## No owner yet
+
+- MainWindowLivePreview.cpp
+
 ## Other source files
 
 A model, engine or helper file belongs to the same owner as the feature it serves.
 
-- **B**: App.xaml.cpp, AppMcpSettings.cpp, ClipEditorStatusHints.cpp, CommandLineOptions.cpp, NativeTextCommands.cpp, PaneContentHost.cpp, SequencerAutomation.cpp, SequencerLayout.cpp, ShellCommandTargets.cpp, ShellInformationCommands.cpp, ShellSettingsJournal.cpp, ThemePalette.cpp, ThirdPartyNotices.cpp, WrapPanel.cpp, main.cpp, pch.cpp
+- **B**: App.xaml.cpp, AppMcpSettings.cpp, ClipEditorStatusHints.cpp, CommandLineOptions.cpp, NativeTextCommands.cpp, PaneContentHost.cpp, SequencerAutomation.cpp, SequencerLayout.cpp, ShellCommandTargets.cpp, ShellInformationCommands.cpp, ShellSettingsJournal.cpp, ThemePalette.cpp, WrapPanel.cpp, main.cpp, pch.cpp
 - **C**: AppCommand.cpp, AppCommandBindings.cpp, AppDocument.cpp, AppEditCommand.cpp, AppSelection.cpp, AppSettingsCommand.cpp, ArrangeLayout.cpp, ArrangeRenderer.cpp, ArrangeRendererHarmony.cpp, ArrangeRendererMeter.cpp, ArrangeRendererParts.cpp, CaptureImport.cpp, ChordClipboard.cpp, ClipIcons.cpp, ClipSelection.cpp, DawProject.cpp, DeviceChoice.cpp, DeviceProperties.cpp, EditJournal.cpp, EndpointDirectory.cpp, GlassLayoutWriter.cpp, Harmony.cpp, HarmonyFollow.cpp, HarmonySong.cpp, HarmonySuggest.cpp, HooktheoryPaste.cpp, InputQueue.cpp, KeepPlayedNotes.cpp, LaneShapes.cpp, LiveChords.cpp, MessageTranslation.cpp, Midi2ProtocolUpgrade.cpp, MidiClipFile.cpp, MusicXmlExport.cpp, MusicXmlImport.cpp, PerformanceRecorder.cpp, PlacementIdentity.cpp, PlaybackEngine.cpp, PlaybackEngineKeepNotes.cpp, PreviewVoices.cpp, RecentSequences.cpp, RecordingTake.cpp, RemoteControl.cpp, RemoteEndpoint.cpp, SampleSequence.cpp, SequenceCounts.cpp, SequenceMerge.cpp, SequenceModel.cpp, SequenceProvenance.cpp, SequenceRender.cpp, SequenceSerializer.cpp, SequenceUndo.cpp, SessionEngineOutput.cpp, SongSwitch.cpp, SourceMonitor.cpp, StandardMidiFileBridge.cpp, TimelineBar.cpp, TimelineBarHost.cpp, TimelineView.cpp, TrackSound.cpp, TransportSteps.cpp, UmpBatch.cpp
 - **D**: AppAppearanceSettings.cpp, AppSettings.cpp, AppearanceSettings.cpp, PageSettingsJournal.cpp, SequencerHostAppearance.cpp, SequencerSettingsCatalog.cpp, SequencerSettingsPages.cpp, SequencerShortcuts.cpp, SettingsStatePage.cpp, StudioSetup.cpp, TransposeSource.cpp
 - **E**: ArrangeRendererLyrics.cpp, BeatDetect.cpp, ClipEditorController.cpp, ClipEditorTabs.cpp, ClipEditorWidgets.cpp, ClipLaneStrip.cpp, GeneratorControls.cpp, GeneratorDrawings.cpp, GeneratorEvolve.cpp, GeneratorKinds.cpp, GeneratorLearn.cpp, GeneratorLife.cpp, GeneratorListen.cpp, GeneratorParts.cpp, GeneratorStreams.cpp, GeneratorView.cpp, LyricData.cpp, LyricStreams.cpp, LyricStreamsEditor.cpp, Lyrics.cpp, NoteClipboard.cpp, NoteExpression.cpp, NoteFieldText.cpp, NoteSpelling.cpp, NoteTools.cpp, PatternEditor.cpp, PatternEditorDynamics.cpp, PatternEditorEvents.cpp, PatternEditorTiming.cpp, PatternTemplates.cpp, PianoRoll.cpp, PianoRollPlayed.cpp, RollView.cpp, SequenceArpeggiator.cpp, SequenceBlockChords.cpp, SequenceEdits.cpp, SequenceGenerator.cpp, SequenceHumanize.cpp, SequencePattern.cpp, SequencePatternDynamics.cpp, SequencePatternEvents.cpp, SequencePatternLocks.cpp, SequencePatternSlide.cpp, SequencePatternTiming.cpp, SequenceStrum.cpp, StrumLane.cpp
