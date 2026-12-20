@@ -105,6 +105,7 @@ public:
     TEST_METHOD(TestVirtualDeviceProfileChangeFollowsTheApplication);
     TEST_METHOD(TestVirtualDeviceAnswersProfileDetails);
     TEST_METHOD(TestVirtualDeviceReportsRequestHandling);
+    TEST_METHOD(TestDiscoveryAdvertisesManagedProfilesAndControllerNames);
     TEST_METHOD(TestVirtualDeviceManagedProfileRouteSequence);
     TEST_METHOD(TestVirtualDeviceLegacyAndManagedProfilesDontMix);
     TEST_METHOD(TestSessionManagesProfilesOnAVirtualDevice);

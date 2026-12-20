@@ -2315,6 +2315,43 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceReportsRequestHandling(
     VERIFY_ARE_EQUAL(device->Device.CapabilityInquiry().SupportsRequestHandling(), Feature_Servicing_MIDICIApiGapClosure::IsEnabled());
 }
 
+void MidiCapabilityInquirySessionTests::TestDiscoveryAdvertisesManagedProfilesAndControllerNames()
+{
+    if (IsGapClosureDisabled()) return;
+
+    auto const device = CreateVirtualDevice(L"CI Controller Mapping Device", { MakeBlock(0, 0, 1, 0x02) });
+    auto responder = device->Device.CapabilityInquiry();
+    auto const address = ChannelAddress(0, 0);
+    auto const partial = ProfileIdOf(DefaultCcPartial);
+
+    responder.SetResource(L"AllCtrlList", L"", LR"([{"title":"Filter cutoff","ctrlType":"cc","ctrlIndex":[74],"channel":1,"transmit":"none"}])");
+    VERIFY_IS_TRUE(responder.AddProfile(address, partial, true, 1));
+    responder.IsEnabled(true);
+
+    auto session = MidiCapabilityInquirySession::Create(device->ClientConnection);
+    auto const found = session.DiscoverAsync().get();
+    VERIFY_ARE_EQUAL(found.Size(), (uint32_t)1);
+    auto const peer = found.GetAt(0);
+    VERIFY_IS_TRUE(peer.SupportsProfiles());
+    VERIFY_IS_TRUE(peer.SupportsPropertyExchange());
+
+    json::JsonObject header{};
+    header.SetNamedValue(L"resource", json::JsonValue::CreateStringValue(L"AllCtrlList"));
+    auto const reply = session.GetPropertyDataAsync(peer.Muid(), header).get();
+    VERIFY_ARE_EQUAL((int)reply.Status(), (int)MidiCapabilityInquiryStatus::Success);
+    auto const controls = reply.BodyAsJson().GetArray();
+    VERIFY_ARE_EQUAL(controls.Size(), (uint32_t)1);
+    VERIFY_IS_TRUE(controls.GetObjectAt(0).GetNamedString(L"title") == L"Filter cutoff");
+
+    auto const off = session.SetProfileOffAsync(peer.Muid(), address, partial).get();
+    VERIFY_IS_TRUE(off.RequestedStateReached());
+    VERIFY_IS_TRUE((responder.SupportedCategories() & MidiCapabilityInquiryCategories::ProfileConfiguration) != MidiCapabilityInquiryCategories::None,
+        L"A disabled profile is still available.");
+    VERIFY_IS_TRUE(responder.RemoveProfile(address, partial));
+    VERIFY_IS_TRUE(responder.SupportedCategories() == MidiCapabilityInquiryCategories::PropertyExchange);
+    session.Close();
+}
+
 void MidiCapabilityInquirySessionTests::TestVirtualDeviceManagedProfileRouteSequence()
 {
     if (IsGapClosureDisabled()) return;
@@ -2419,6 +2456,10 @@ void MidiCapabilityInquirySessionTests::TestVirtualDeviceLegacyAndManagedProfile
     VERIFY_ARE_EQUAL(replies[0].Message.DeviceId(), (uint8_t)0x00);
     VERIFY_ARE_EQUAL(replies[1].Message.DeviceId(), (uint8_t)0x7F);
     VERIFY_ARE_EQUAL(replies[1].Message.EnabledProfiles().Size(), (uint32_t)0);
+
+    VERIFY_IS_TRUE(responder.RemoveProfile(ChannelAddress(0, 0), ProfileIdOf(DefaultCcFull)));
+    VERIFY_IS_TRUE(responder.SupportedCategories() == MidiCapabilityInquiryCategories::None,
+        L"An empty legacy list must not advertise profiles after the last managed profile is removed.");
 }
 
 void MidiCapabilityInquirySessionTests::TestSessionManagesProfilesOnAVirtualDevice()

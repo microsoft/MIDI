@@ -1650,7 +1650,7 @@ namespace winrt::Windows::Devices::Midi2::CapabilityInquiry::implementation
                     categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::PropertyExchange);
                 }
 
-                if (!m_profiles.empty())
+                if (m_profilesAreManaged ? !m_managedProfiles.empty() : !m_profiles.empty())
                 {
                     categories |= static_cast<uint32_t>(ci::MidiCapabilityInquiryCategories::ProfileConfiguration);
                 }
