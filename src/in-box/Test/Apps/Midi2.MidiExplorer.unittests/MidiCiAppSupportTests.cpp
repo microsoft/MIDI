@@ -73,6 +73,29 @@ namespace
     };
 }
 
+void MidiCiAppSupportTests::OnlyAnUnregisteredContractUsesTheLocalSdk()
+{
+    int windowsVersion{ 0 };
+    bool localVersion2{ true };
+    int probes{ 0 };
+    auto const available = [&]()
+    {
+        return midiapp::ci::HasCapabilityInquiryVersion2(
+            [&](int version) { return windowsVersion >= version; },
+            [&]() { ++probes; return localVersion2; });
+    };
+
+    VERIFY_IS_TRUE(available());
+    windowsVersion = 1;
+    VERIFY_IS_FALSE(available(), L"The local SDK must not override a version 1 Windows contract.");
+    windowsVersion = 2;
+    localVersion2 = false;
+    VERIFY_IS_TRUE(available());
+    VERIFY_ARE_EQUAL(1, probes);
+    windowsVersion = 0;
+    VERIFY_IS_FALSE(available());
+}
+
 void MidiCiAppSupportTests::SubscriptionShareReusesOneSubscription()
 {
     Share share{};

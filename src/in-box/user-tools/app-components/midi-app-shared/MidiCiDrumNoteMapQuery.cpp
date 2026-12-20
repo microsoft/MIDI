@@ -8,6 +8,7 @@
 #include "pch.h"
 
 #include "MidiCiDrumNoteMapQuery.h"
+#include "MidiCiApiAvailability.h"
 #include "MidiCiProgramListQuery.h"
 
 #include <chrono>
@@ -390,7 +391,7 @@ namespace midiapp
     {
         try
         {
-            if (!ci::CapabilityInquiryContract2Present() || !session.SupportsExtendedTransactions())
+            if (!ci::SupportsExtendedTransactions(session))
             {
                 return ci::DetailsOutcome::AskByHand;
             }

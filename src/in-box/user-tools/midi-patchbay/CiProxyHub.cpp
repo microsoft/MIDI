@@ -8,12 +8,12 @@
 #include "pch.h"
 #include "CiProxyHub.h"
 #include "CiProxyRules.h"
+#include "MidiCiApiAvailability.h"
 #include "MidiCiProfileBuilder.h"
 #include "OscVirtualDevice.h"
 #include "StringResources.h"
 #include "UmpMessageFacts.h"
 
-#include <winrt/Windows.Foundation.Metadata.h>
 #include <winrt/Windows.Devices.Midi2.CapabilityInquiry.h>
 #include <winrt/Windows.Devices.Midi2.Transports.Virtual.h>
 
@@ -357,7 +357,9 @@ namespace midipatchbay
             {
                 try
                 {
-                    if (m_responder == nullptr || !CiProxyHub::ContractPresent())
+                    if (m_responder == nullptr || !CiProxyHub::ContractPresent() ||
+                        m_responder.try_as<midi2ci::IMidiCapabilityInquiryDeviceResponder2>() == nullptr ||
+                        !m_responder.SupportsRequestHandling())
                     {
                         return;
                     }
@@ -367,7 +369,7 @@ namespace midipatchbay
                             OnRequest(shared, args);
                         });
 
-                    m_listening = true;
+                    m_listening = m_token.value != 0;
                 }
                 catch (...)
                 {
@@ -377,7 +379,7 @@ namespace midipatchbay
 
             bool SupportsRequestHandling() noexcept override
             {
-                return m_listening && m_responder.SupportsRequestHandling();
+                return m_listening;
             }
 
             bool AddProfile(_In_ uint8_t channel, _In_ std::array<uint8_t, 5> const& id, _In_ bool enabled) noexcept override
@@ -897,20 +899,12 @@ namespace midipatchbay
 
     bool CiProxyHub::ContractPresent() noexcept
     {
-        static bool const present = []() noexcept
-            {
-                try
-                {
-                    return foundation::Metadata::ApiInformation::IsApiContractPresent(
-                        L"Windows.Devices.Midi2.CapabilityInquiry.MidiCapabilityInquiryApiContract", 2);
-                }
-                catch (...)
-                {
-                    return false;
-                }
-            }();
-
-        return present;
+        try
+        {
+            return midiapp::ci::CapabilityInquiryContract2Present();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check MIDI-CI profile support.")
+        return false;
     }
 
     bool CiProxyHub::ManagedProfilesAvailable() const noexcept

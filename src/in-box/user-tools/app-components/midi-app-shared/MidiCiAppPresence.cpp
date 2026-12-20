@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "MidiCiAppPresence.h"
-#include "MidiCiApiSupport.h"
+#include "MidiCiApiAvailability.h"
 #include "MidiCiProgramListQuery.h"
 
 #include <MidiDefs.h>
@@ -139,7 +139,7 @@ namespace midiapp
     {
         try
         {
-            if (session == nullptr || !ci::CapabilityInquiryContract2Present())
+            if (!ci::SupportsExtendedTransactions(session))
             {
                 return false;
             }
@@ -510,14 +510,9 @@ namespace midiapp
     {
         try
         {
-            if (!ci::CapabilityInquiryContract2Present())
-            {
-                return;
-            }
-
             auto const session = Session();
 
-            if (session == nullptr)
+            if (!ci::SupportsExtendedTransactions(session))
             {
                 return;
             }

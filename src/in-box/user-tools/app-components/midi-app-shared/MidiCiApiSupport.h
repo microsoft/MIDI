@@ -7,36 +7,16 @@
 
 #pragma once
 
-// Which MIDI-CI calls this version of Windows has. Apps branch on what Windows can do, never on
-// how it was built: the contract says the members exist, and what they return says whether they
-// work. A member that exists but can't do its job returns a failure value, and the app keeps
-// doing what it did before.
-
 #include <sal.h>
-
-#include <winrt/Windows.Foundation.h>
-#include <winrt/Windows.Foundation.Metadata.h>
+#include <cstdint>
 
 namespace midiapp::ci
 {
-    // The second version of the MIDI-CI API: profile details, the session's own Discovery reply,
-    // identifier changes and the subscription options. Checked once.
-    inline bool CapabilityInquiryContract2Present() noexcept
+    // A Windows contract takes precedence over any SDK beside the app, even when it's older.
+    template<typename ContractCheck, typename LocalCheck>
+    bool HasCapabilityInquiryVersion2(_In_ ContractCheck hasContract, _In_ LocalCheck hasLocalInterface)
     {
-        static bool const present = []() noexcept
-            {
-                try
-                {
-                    return winrt::Windows::Foundation::Metadata::ApiInformation::IsApiContractPresent(
-                        L"Windows.Devices.Midi2.CapabilityInquiry.MidiCapabilityInquiryApiContract", 2);
-                }
-                catch (...)
-                {
-                    return false;
-                }
-            }();
-
-        return present;
+        return hasContract(2) || (!hasContract(1) && hasLocalInterface());
     }
 
     // What to do with the answer to the session's Profile Details Inquiry.

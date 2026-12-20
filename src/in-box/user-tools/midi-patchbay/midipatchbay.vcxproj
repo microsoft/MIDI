@@ -224,6 +224,8 @@
     <ClInclude Include="..\app-components\midi-app-shared\AppFirewall.h" />
     <ClInclude Include="PatchTrace.h" />
     <ClInclude Include="CapabilityInquiry.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiAvailability.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiSupport.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiDocument.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilder.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPane.h" />

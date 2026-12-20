@@ -126,6 +126,7 @@
     <ClInclude Include="..\app-components\midi-app-shared\MidiSysEx7Assembler.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiSysExIdList.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiAppPresence.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiAvailability.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiApiSupport.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiSubscriptionShare.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MonitorLauncher.h" />

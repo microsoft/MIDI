@@ -19,6 +19,8 @@ public:
         TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
     END_TEST_CLASS()
 
+    TEST_METHOD(OnlyAnUnregisteredContractUsesTheLocalSdk);
+
     // ---- one subscription shared by every watcher ----
     TEST_METHOD(SubscriptionShareReusesOneSubscription);
     TEST_METHOD(SubscriptionShareKeepsKeysApart);
