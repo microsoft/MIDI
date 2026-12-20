@@ -1,6 +1,6 @@
 # Chords window for Windows MIDI Sequencer: proposal (Key and chords, revision 3)
 
-Status: proposal, December 2026. Nothing here is built, and no product code has changed. Mockups: [14-chord-editor.html](14-chord-editor.html), captured in [shots/14-chord-editor.png](shots/14-chord-editor.png). The first draft called the window "Chord editor", and the file names keep that name. This builds on [key-and-chords.md](key-and-chords.md) (revision 2), which is still the record for the row itself. Where the two disagree about picking a chord or a key, this one wins once it's approved.
+Status: built in December 2026 (steps 1 to 6 of section 12), with the differences listed in [What the build does differently](#what-the-build-does-differently). Mockups: [14-chord-editor.html](14-chord-editor.html), captured in [shots/14-chord-editor.png](shots/14-chord-editor.png). The first draft called the window "Chord editor", and the file names keep that name. This builds on [key-and-chords.md](key-and-chords.md) (revision 2), which is still the record for the row itself. Where the two disagree about picking a chord or a key, this one wins.
 
 ## Pete's decisions (December 19 2026)
 
@@ -14,6 +14,29 @@ Status: proposal, December 2026. Nothing here is built, and no product code has 
 8. **Shortcut.** Ctrl+K is reserved for opening the window. Whether it becomes the default, and what it does when the window is already open, is decided after trying it.
 9. **The Bold row** is in the first version.
 10. **Labels** stay as they are.
+
+## What the build does differently
+
+Found while building, and kept unless Pete decides otherwise.
+
+**Sequencer**
+
+- **Two windows, not one.** **Chords** and **Key** are separate panes. They open as tabs in one floating window called **Key and Chords**, and each can be closed, moved or docked on its own. The key on the chord card opens the **Key** tab.
+- **Not built yet:** the **+ Add chord** block, **Smooth voice leading**, the **Saved** filter and **Save chords as progression…**, and placing the window under the row the first time it opens. Nothing stops playing when the app loses focus; closing the window does.
+- **Wording.** The type box says "Reads as Dm7, ii7", not "Reads as D minor 7". **Find key** is a button called **Find**. With **Theory terms** on, the star is labeled **Chromatic**. The line at the bottom of **Map** leaves out the list of shared notes and the "In context" part. Slash chord numerals are written in full. Blues numerals are joined with spaces. Both Pop progressions are called **Pop**.
+- **The Key window** offers **Add key change** under **More options** when the row has no key.
+- **Progressions** play one chord a beat. **Suggest** sits beside **Fill**, not on its own.
+- **Cards** have solid borders, not dashed. Colorful and Bold chords that land on a key chord's place have no star.
+- **Shared code.** The pads, the type chips and the type box stay in the Sequencer. The suggestion rules, the wheel, the chord pictures and the function words are shared.
+
+**Multitool**
+
+- **Plays on.** **Chords and scales** and **Circle of fifths** pick the output device once, in a card at the top of the page, so their Play buttons have no drop-down. Every Play in the app uses the same device. A new Play stops the one before it, and pointing at a chord stops a Play.
+- **Theory terms** is only on the **What comes next** card, not in Settings (Pete, December 19 2026).
+- **Pointing plays** whenever a device is picked. There's no switch to turn it off.
+- **What comes next** shows triads only.
+- **Copy for MIDI Sequencer** is part of **Copy chords**: the text form already pastes onto the Key and chords row, and a test checks that every progression pastes back the same.
+- The key card on **Circle of fifths** shows the key signature on a staff.
 
 ## The idea in one paragraph
 

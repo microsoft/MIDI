@@ -77,6 +77,7 @@
         @{ Stem = '^(MainWindow(Automation|MeterRow)|ArrangeRendererMeter)$'; Family = 'F12'; Owner = 'C'; Pane = 'Arrangement: tempo, meter and automation rows' }
         @{ Stem = '^(MainWindowLaneShapes|LaneShapes)$';                    Family = 'F12'; Owner = 'C'; Pane = 'Arrangement: tempo, meter and automation rows' }
         @{ Stem = '^(MainWindow(Harmony|ChordAssistant|ChordFollow|ChordPlayback|ChordSuggest|Hooktheory|LiveChords)|Harmony(Follow|Song|Suggest)?|HooktheoryPaste|LiveChords|ArrangeRendererHarmony)$'; Family = 'F11'; Owner = 'C'; Pane = 'Arrangement: Key and chords row' }
+        @{ Stem = '^MainWindowChords(Builder|Hearing|Key|Map|MidiInput|Parts|Progressions)?$'; Family = 'F11'; Owner = 'C'; Pane = 'Floating window: Key and Chords' }
         @{ Stem = '^(MainWindowChordClipboard|ChordClipboard)$';            Family = 'F25'; Owner = 'C'; Pane = 'Arrangement: Key and chords row' }
         @{ Stem = '^(MainWindow(Devices|Sound)|Device(Choice|ListChoices|Properties)|EndpointDirectory|TrackSound|PreviewVoices|SessionEngineOutput|SourceMonitor|UmpBatch|InputQueue)$'; Family = 'F16'; Owner = 'C'; Pane = 'Arrangement: track setup' }
         @{ Stem = '^(MainWindowRemote|Remote(Control|Endpoint)|GlassLayoutWriter)$'; Family = 'F19'; Owner = 'C'; Pane = 'Main menu: File' }
@@ -199,6 +200,7 @@
         @{ Match = '^Metronome\w*$';                                                                        Page = 'Playback and performance'; Family = 'F12' }
         @{ Match = '^(StopAtSongEnd|RecallStatesAtNextBar)$';                                               Page = 'Playback and performance'; Family = 'F20' }
         @{ Match = '^(PlayChords|ShowAssistant)$';                                                          Page = 'Assistance';            Family = 'F11' }
+        @{ Match = '^(ChordTheoryTerms|PlayChordsOnHover|KeyAndChordsInNewSequences)$';                     Page = 'Editing and display';   Family = 'F11' }
     )
 
     # A stored value whose name is not the name of the function that reads it.
@@ -287,6 +289,8 @@
         'settings.alwaysOnTop' = 'RunSettingsCommand(SetAlwaysOnTop) calls AppearanceSettingsAdapter::Change without a journal entry; the active shell applies the main pin through DockManager::SetPinned'
         'app.alwaysOnTop' = 'Alias of settings.alwaysOnTop through RunSettingsCommand(SetAlwaysOnTop)'
         'harmony.romanNumerals' = 'RunSettingsCommand(SetRomanNumerals) calls AppearanceSettingsAdapter::Change with settings.showRomanNumerals, creating a Settings entry rather than a song edit'
+        'harmony.chords' = 'MainWindow::OpenChordsPane calls OpenHarmonyPane(Chords): OpenShellPane(pane.chords), or OpenShellPanesTogether(pane.chords, pane.key) when neither is open; the row''s selection and the song do not change'
+        'harmony.key' = 'MainWindow::OpenKeyPane calls OpenHarmonyPane(Key): OpenShellPane(pane.key), or OpenShellPanesTogether(pane.chords, pane.key) when neither is open; the row''s selection and the song do not change'
         'settings.open' = 'ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window'
         'transport.goToStart' = 'MainWindow::SetPosition(0) moves without scrolling; the Go-to-start button scrolls after success'
         'transport.goToSongEnd' = 'MainWindow::GoToSongEnd uses the existing song-end calculation and GoToTick visibility rule'
