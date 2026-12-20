@@ -1266,6 +1266,22 @@ namespace midiapp::ci::builder
     }
 
     _Use_decl_annotations_
+    std::wstring ControllerListForChannel(CiDocument const& document, uint8_t channel)
+    {
+        json::JsonArray list{};
+        for (auto const& item : ReadList(FindListResource(document)))
+        {
+            if (item != nullptr && item.ValueType() == json::JsonValueType::Object &&
+                ReadNumber(item.GetObject(), KeyChannel) == channel + 1u)
+            {
+                list.Append(item);
+            }
+        }
+
+        return list.Size() == 0 ? std::wstring{} : std::wstring{ list.Stringify() };
+    }
+
+    _Use_decl_annotations_
     std::optional<ApplyPlan> MakeApplyPlan(
         Draft const& draft,
         CiDocument const& existing,

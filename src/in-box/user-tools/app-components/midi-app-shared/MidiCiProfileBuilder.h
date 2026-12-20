@@ -383,6 +383,10 @@ namespace midiapp::ci::builder
         _In_ std::wstring_view profileName,
         _In_ TextSource const& text);
 
+    // A proxy represents one channel. Don't publish the other channels kept in the file.
+    // Empty when there is no list for this channel.
+    std::wstring ControllerListForChannel(_In_ CiDocument const& document, _In_ uint8_t channel);
+
     // Reads the draft for one group and channel. The file holds only the numbers apps see, so
     // the instrument's numbers come from the routes that are in place now, when the host has
     // them.

@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "CiProxyHub.h"
 #include "CiProxyRules.h"
+#include "MidiCiProfileBuilder.h"
 #include "OscVirtualDevice.h"
 #include "StringResources.h"
 #include "UmpMessageFacts.h"
@@ -476,8 +477,45 @@ namespace midipatchbay
             winrt::event_token ReceivedToken{};
             std::unique_ptr<Responder> CiResponder{};
             std::shared_ptr<CiProxyController> Controller{};
+            std::shared_ptr<CiDescription const> PublishedDescription{};
             std::wstring Key{};
         };
+
+        // A file edit can change the control names without changing the proxy's identity.
+        // Only the worker touches this snapshot, never the MIDI receive thread.
+        static void PublishControllers(_Inout_ Device& device, _In_ RouteCiProxy const& config) noexcept
+        {
+            auto const& description = config.Settings.Description;
+            if (description == device.PublishedDescription)
+            {
+                return;
+            }
+
+            try
+            {
+                auto const responder = device.VirtualDevice.CapabilityInquiry();
+                if (responder == nullptr)
+                {
+                    return;
+                }
+
+                auto const resource = winrt::to_hstring(midiapp::ci::builder::ControllerListResource);
+                auto const list = description != nullptr ?
+                    midiapp::ci::builder::ControllerListForChannel(*description, config.Settings.Channel) : std::wstring{};
+
+                if (list.empty())
+                {
+                    (void)responder.RemoveResource(resource, L"");
+                }
+                else
+                {
+                    responder.SetResource(resource, L"", winrt::hstring{ list });
+                }
+
+                device.PublishedDescription = description;
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to publish the proxy's controller list.")
+        }
 
         void Wake() noexcept
         {
@@ -665,6 +703,8 @@ namespace midipatchbay
                 target->Connection = device.Connection;
                 m_shared->Target.store(std::move(target));
 
+                PublishControllers(device, config);
+
                 if (device.CiResponder == nullptr ||
                     device.Controller->Start(*device.CiResponder) == CiProxyStartResult::Unsupported)
                 {
@@ -815,6 +855,7 @@ namespace midipatchbay
                             m_shared->Tracker.Configure(plan.Channel, plan.PauseOnOtherPrograms ? config.Settings.CheckedProgram : std::nullopt);
                         }
 
+                        PublishControllers(*device, config);
                         device->Controller->Update(plan);
                         (void)device->Controller->Sync(*device->CiResponder);
                     }

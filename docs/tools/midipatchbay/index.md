@@ -411,6 +411,8 @@ How the claim is decided:
 - **When the instrument already answers MIDI-CI.** Windows MIDI Patchbay checks first. If the instrument says it supports MIDI-CI, or answers a MIDI-CI question, Apply only saves the file. It doesn't add a proxy, so nothing hides what the instrument says about itself. You can still open the file to look at it. An instrument that doesn't answer once might still support MIDI-CI, so this isn't a final answer about the device.
 - **With a MIDI-CI responder step.** When Windows can't manage profiles for an app, or the instrument isn't connected, Apply adds or updates these steps next to the instrument instead: a MIDI-CI responder, a **Control change filter**, a **Control change mapper**, and an **(N)RPN transform**.
 
+Apps can ask the proxy for the names of the controls on the channel you checked. The proxy shares that list (`AllCtrlList`) even if you chose **Don't claim**. It doesn't share other channels or other resources from the file.
+
 Steps that are already there are reused. A responder you added yourself keeps its identity. **Undo** takes the proxy and the steps back out, but the file stays.
 
 When an app turns the profile off on the proxy, it stays off while the proxy is running. It isn't saved in the patch, and it doesn't count as a change to the patch, because an app did it, not you. The profile comes back on when an app turns it on, when you select **Apply to patch** again, or when the proxy starts again, such as when the patch starts routing again or Windows MIDI Patchbay restarts.

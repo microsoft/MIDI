@@ -923,6 +923,27 @@ void ProfileBuilderTests::TheMidiCiFileKeepsWhatTheDraftDoesntOwn()
     VERIFY_ARE_EQUAL(MaximumTitleLength, clipped.Profiles[0].Name->size());
 }
 
+void ProfileBuilderTests::TheProxyPublishesOnlyItsChannelsControls()
+{
+    files::CiDocument document{};
+    document.Resources.push_back({ ControllerListResource, "other", R"([{"channel":16}])" });
+    document.Resources.push_back({ ControllerListResource, "", R"([
+        {"channel":1,"title":"Another synth","ctrlType":"cc","ctrlIndex":[74]},
+        {"channel":16,"title":"Knob","ctrlType":"cc","ctrlIndex":[74],"recognize":"none"},
+        {"channel":16,"title":"Cutoff","ctrlType":"cc","ctrlIndex":[74],"transmit":"none","default":4294967295},
+        null,{"channel":"16"}])" });
+
+    auto const list = json::JsonArray::Parse(winrt::hstring{ ControllerListForChannel(document, 15) });
+    VERIFY_ARE_EQUAL(2u, list.Size());
+    VERIFY_IS_TRUE(list.GetObjectAt(0).GetNamedString(L"title") == L"Knob");
+    VERIFY_IS_TRUE(list.GetObjectAt(0).GetNamedString(L"recognize") == L"none");
+    VERIFY_IS_TRUE(list.GetObjectAt(1).GetNamedString(L"title") == L"Cutoff");
+    VERIFY_ARE_EQUAL(4294967295.0, list.GetObjectAt(1).GetNamedNumber(L"default"));
+    VERIFY_IS_TRUE(ControllerListForChannel(document, 1).empty());
+    document.Resources.clear();
+    VERIFY_IS_TRUE(ControllerListForChannel(document, 15).empty());
+}
+
 void ProfileBuilderTests::NoClaimTakesTheProfileOffTheChannel()
 {
     auto draft = CheckedDraft();

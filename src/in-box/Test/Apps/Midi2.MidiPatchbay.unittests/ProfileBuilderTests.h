@@ -37,6 +37,7 @@ public:
     TEST_METHOD(TryAValueSendsWhatTheControllerNeeds);
     TEST_METHOD(TheMidiCiFileRoundTrips);
     TEST_METHOD(TheMidiCiFileKeepsWhatTheDraftDoesntOwn);
+    TEST_METHOD(TheProxyPublishesOnlyItsChannelsControls);
     TEST_METHOD(NoClaimTakesTheProfileOffTheChannel);
     TEST_METHOD(ApplyAddsTheStepsInOrder);
     TEST_METHOD(ApplyingTwiceChangesNothing);
