@@ -118,7 +118,12 @@ namespace midimultitool
         winrt::event_token m_updated{};
 
         std::shared_ptr<ServiceState> m_service{ std::make_shared<ServiceState>() };
-        winrt::Windows::Foundation::IAsyncAction m_serviceWorkTail{ nullptr };
+
+        // Set when the work queued last has finished. The next work waits on it, so everything
+        // runs in order. Only the caller awaits what QueueServiceWork returns: an IAsyncAction
+        // takes one Completed handler, and a second await fails with "A delegate was assigned
+        // when not allowed", so the work behind it never runs.
+        std::shared_ptr<wil::unique_event> m_serviceWorkDone{};
 
         // UI thread only. The id is set once the connection has opened.
         std::wstring m_inputEndpointId{};

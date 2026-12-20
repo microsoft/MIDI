@@ -188,27 +188,30 @@ namespace midimultitool
     _Use_decl_annotations_
     winrt::Windows::Foundation::IAsyncAction MidiOutput::QueueServiceWork(std::function<void(ServiceState&)> work)
     {
-        auto const previous = m_serviceWorkTail;
-        auto const service = m_service;
+        auto const previous = m_serviceWorkDone;
+        auto const done = std::make_shared<wil::unique_event>(wil::EventOptions::ManualReset);
+        m_serviceWorkDone = done;
 
-        m_serviceWorkTail = [](
-            winrt::Windows::Foundation::IAsyncAction previous,
+        return [](
+            std::shared_ptr<wil::unique_event> previous,
+            std::shared_ptr<wil::unique_event> done,
             std::shared_ptr<ServiceState> service,
             std::function<void(ServiceState&)> work) -> winrt::Windows::Foundation::IAsyncAction
             {
+                // However this ends, the work after it goes ahead.
+                auto const finished = wil::scope_exit([&done]() noexcept { done->SetEvent(); });
+
                 if (previous != nullptr)
                 {
-                    // never fails: RunOnBackgroundAsync logs what its work throws
-                    co_await previous;
+                    co_await winrt::resume_on_signal(previous->get());
                 }
 
+                // never fails: RunOnBackgroundAsync logs what its work throws
                 co_await midiapp::RunOnBackgroundAsync([&service, &work]()
                     {
                         work(*service);
                     });
-            }(previous, service, std::move(work));
-
-        return m_serviceWorkTail;
+            }(previous, done, m_service, std::move(work));
     }
 
     _Use_decl_annotations_
