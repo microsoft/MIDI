@@ -3710,7 +3710,7 @@
     <value>Don't claim</value>
   </data>
   <data name="CiBuilderSaveWithoutClaim" xml:space="preserve">
-    <value>You can still save and apply the mappings without a claim.</value>
+    <value>You can still save the mappings without a claim.</value>
   </data>
   <data name="CiBuilderFindingsHeading" xml:space="preserve">
     <value>What the check found</value>

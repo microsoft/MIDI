@@ -349,12 +349,13 @@ namespace midiapp::ci::builder
         void InstrumentChanged(_In_ BuilderState& state)
         {
             pane::SetLearning(state, LearnMode::Off, 0);
+            pane::RefreshDirection(state);
 
             auto const* instrument = pane::Instrument(state);
 
             if (instrument == nullptr)
             {
-                pane::Changed(state, false);
+                pane::Changed(state, true);
                 return;
             }
 

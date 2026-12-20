@@ -1194,7 +1194,6 @@ namespace midiapp::ci::builder
             wuxc::Grid::SetRow(state->ListSummary, 4);
             page.Children().Append(state->ListSummary);
 
-            RefreshDirection(*state);
             return page;
         }
 
