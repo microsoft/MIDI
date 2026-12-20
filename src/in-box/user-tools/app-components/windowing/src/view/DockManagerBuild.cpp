@@ -83,7 +83,11 @@ namespace docking::ui
         double radius = gap > 0 ? m_appearance.cornerRadius : 0;
         center.Margin(xaml::ThicknessHelper::FromUniformLength(gap));
         frame.Children().Append(center);
-        frame.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler([this](auto&&, auto&&) { OnDockAreaPressed(); })), true);
+        frame.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler(
+            [this, alive = std::weak_ptr{ m_alive }](auto&&, auto&&)
+            {
+                if (!alive.expired()) { Guarded(L"dock area press", [&] { OnDockAreaPressed(); }); }
+            })), true);
         host.DockArea().Children().Append(frame);
 
         std::function<xaml::UIElement(Node const&)> buildNode;
@@ -276,8 +280,14 @@ namespace docking::ui
             view->root.Children().Append(view->body);
 
             RoundCorners(view->root, radius);
-            view->root.GotFocus([this, id](auto&&, auto&&) { OnGroupFocused(id); });
-            view->root.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler([this, id](auto&&, auto&&) { OnGroupFocused(id); })), true);
+            // WinUI can deliver a queued GotFocus to the old tree after ReleaseWhenIdle
+            // has let the host destroy the manager.
+            auto const focusGroup = [this, id, alive = std::weak_ptr{ m_alive }](auto&&, auto&&)
+                {
+                    if (!alive.expired()) { Guarded(L"group focus", [&] { OnGroupFocused(id); }); }
+                };
+            view->root.GotFocus(focusGroup);
+            view->root.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler(focusGroup)), true);
 
             view->SetFocused(false);
 
