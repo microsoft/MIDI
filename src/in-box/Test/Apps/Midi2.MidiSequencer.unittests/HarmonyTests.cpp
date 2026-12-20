@@ -418,6 +418,13 @@ void HarmonyTests::NewChordNeverCoversAnEarlierOne()
         harmony.Chords = { Chord(C, ChordType::Major, std::nullopt, 0, Bar * 2) };
         VERIFY_IS_TRUE(spanIs(NewChordAt(harmony, Bar + beat, Bar, Bar), Bar, Bar));
     }
+
+    // A one-tick bar puts it exactly at the tick, the length asked for (Step entry).
+    {
+        HarmonyTrack harmony{};
+        harmony.Chords = { Chord(C, ChordType::Major, std::nullopt, 0, beat * 3), Chord(G, ChordType::Major, std::nullopt, beat * 5, Bar) };
+        VERIFY_IS_TRUE(spanIs(NewChordAt(harmony, beat * 3, 1, beat * 3), beat * 3, beat * 2));
+    }
 }
 
 void HarmonyTests::NormalizeSortsAndCleans()

@@ -169,11 +169,14 @@ namespace winrt::midisequencer::implementation
             pane->Family = previous->Family;
             pane->FamilyTick = previous->FamilyTick;
             pane->WheelRoom = previous->WheelRoom;
+            pane->StepEntryOn = previous->StepEntryOn;
+            pane->MidiInputOn = previous->MidiInputOn;
+            pane->ProgressionFilter = previous->ProgressionFilter;
         }
         else
         {
             auto const view = settings.ReadNamedValue(ChordsViewSetting, static_cast<uint32_t>(ChordsView::Map));
-            pane->View = view <= static_cast<uint32_t>(ChordsView::Builder) ? static_cast<ChordsView>(view) : ChordsView::Map;
+            pane->View = view <= static_cast<uint32_t>(ChordsView::Progressions) ? static_cast<ChordsView>(view) : ChordsView::Map;
             pane->UseSevenths = settings.ReadNamedValue(ChordsSeventhsSetting, 0) != 0;
             pane->PlayInContext = settings.ReadNamedValue(ChordsInContextSetting, 0) != 0;
             pane->FollowPlayback = settings.ReadNamedValue(ChordsFollowSetting, 0) != 0;
@@ -191,8 +194,14 @@ namespace winrt::midisequencer::implementation
         pane->HoverTimer.Tick([handler = ChordsHandler([](MainWindow& window)
         {
             auto const pointed = std::exchange(window.m_chords->Pointed, std::nullopt);
+            auto const steps = std::exchange(window.m_chords->PointedSteps, {});
 
-            if (pointed)
+            if (!steps.empty())
+            {
+                window.HearProgression(steps);
+                window.m_chords->StepsFromPointing = true;
+            }
+            else if (pointed)
             {
                 window.HearChord(*pointed);
             }
@@ -206,12 +215,21 @@ namespace winrt::midisequencer::implementation
 
             if (++chords->Step < chords->Steps.size())
             {
-                window.SoundChord(chords->Steps[chords->Step]);
+                auto const& next = chords->Steps[chords->Step];
+
+                // The same chord again is struck again, so each block of a progression is heard.
+                if (seq::ChordNotes(next) == seq::ChordNotes(chords->Steps[chords->Step - 1]))
+                {
+                    window.SoundChord(std::nullopt);
+                }
+
+                window.SoundChord(next);
                 return;
             }
 
             chords->StepTimer.Stop();
             chords->Steps.clear();
+            chords->StepsFromPointing = false;
 
             if (!chords->Holding)
             {
@@ -315,10 +333,22 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_CATCH_AND_LOG(L"Unable to start typing a chord in the Chords window.")
         });
 
-        pane->Root.Loaded([handler = ChordsHandler([](MainWindow& window) { window.QueueChordsPaneUpdate(true); })](auto&&, auto&&) { handler(); });
+        pane->Root.Loaded([handler = ChordsHandler([](MainWindow& window)
+        {
+            window.QueueChordsPaneUpdate(true);
 
-        // Closing the window, or moving it, stops whatever it's playing.
-        pane->Root.Unloaded([handler = ChordsHandler([](MainWindow& window) { window.StopChordsPreview(); })](auto&&, auto&&) { handler(); });
+            if (window.m_chords->MidiInputOn)
+            {
+                window.StartChordListen();
+            }
+        })](auto&&, auto&&) { handler(); });
+
+        // Closing the window, or moving it, stops whatever it's playing, and stops listening.
+        pane->Root.Unloaded([handler = ChordsHandler([](MainWindow& window)
+        {
+            window.StopChordsPreview();
+            window.StopChordListen();
+        })](auto&&, auto&&) { handler(); });
 
         UpdateChordsPane(true);
         return pane->Root;
@@ -360,10 +390,10 @@ namespace winrt::midisequencer::implementation
         views.TabFocusNavigation(input::KeyboardNavigationMode::Once);
         views.XYFocusKeyboardNavigation(xaml::Input::XYFocusKeyboardNavigationMode::Enabled);
 
-        // The views there are so far. Progressions joins them here.
         std::pair<ChordsView, wchar_t const*> const viewNames[]{
             { ChordsView::Map, L"ChordsViewMap" },
             { ChordsView::Builder, L"ChordsViewBuilder" },
+            { ChordsView::Progressions, L"ChordsViewProgressions" },
         };
 
         auto const segment = ResourceRoot().Resources().Lookup(winrt::box_value(L"SegmentStyle")).as<xaml::Style>();
@@ -991,9 +1021,26 @@ namespace winrt::midisequencer::implementation
         entry.Spacing(6);
         entry.Children().Append(Caption(palette, res::GetString(L"ChordsEntryCaption")));
 
+        auto const makeToggle = [&](wchar_t const* glyph, wchar_t const* nameKey, wchar_t const* helpKey, bool on)
+        {
+            primitives::ToggleButton button{};
+            button.Style(smallToggle);
+            button.VerticalAlignment(xaml::VerticalAlignment::Center);
+            button.Content(GlyphAndText(glyph, res::GetString(nameKey)));
+            button.IsChecked(on);
+            automation::AutomationProperties::SetName(button, res::GetString(nameKey));
+            automation::AutomationProperties::SetHelpText(button, res::GetString(helpKey));
+            controls::ToolTipService::SetToolTip(button, winrt::box_value(res::GetString(helpKey)));
+            return button;
+        };
+
+        controls::StackPanel entryRow{};
+        entryRow.Orientation(controls::Orientation::Horizontal);
+        entryRow.Spacing(6);
+
         pane->TypeBox = controls::TextBox{};
-        pane->TypeBox.Width(200);
-        pane->TypeBox.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+        pane->TypeBox.Width(170);
+        pane->TypeBox.VerticalAlignment(xaml::VerticalAlignment::Center);
         pane->TypeBox.PlaceholderText(res::GetString(L"ChordsTypeBoxPlaceholder"));
         pane->TypeBox.IsSpellCheckEnabled(false);
         pane->TypeBox.IsTextPredictionEnabled(false);
@@ -1015,7 +1062,49 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to use the chord typed in the Chords window.")
         });
-        entry.Children().Append(pane->TypeBox);
+        entryRow.Children().Append(pane->TypeBox);
+
+        // A chord played on a MIDI keyboard is named in the type box.
+        pane->MidiInput = makeToggle(L"\uE765", L"ChordsMidiInput", L"ChordsMidiInputHelp", pane->MidiInputOn);
+        automation::AutomationProperties::SetAutomationId(pane->MidiInput, L"ChordsMidiInput");
+        pane->MidiInput.Click([weak = get_weak(), generation = pane->Generation](foundation::IInspectable const& sender, auto&&)
+        {
+            try
+            {
+                if (auto const window = weak.get(); window && !window->m_closing && window->m_chords && window->m_chords->Generation == generation)
+                {
+                    window->m_chords->MidiInputOn = IsChecked(sender.as<primitives::ToggleButton>());
+
+                    if (window->m_chords->MidiInputOn)
+                    {
+                        window->StartChordListen();
+                    }
+                    else
+                    {
+                        window->StopChordListen();
+                    }
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change MIDI input in the Chords window.")
+        });
+        entryRow.Children().Append(pane->MidiInput);
+
+        // Each pick moves on to the next chord.
+        pane->StepEntry = makeToggle(L"\uE72A", L"ChordsStepEntry", L"ChordsStepEntryHelp", pane->StepEntryOn);
+        automation::AutomationProperties::SetAutomationId(pane->StepEntry, L"ChordsStepEntry");
+        pane->StepEntry.Click([weak = get_weak(), generation = pane->Generation](foundation::IInspectable const& sender, auto&&)
+        {
+            try
+            {
+                if (auto const window = weak.get(); window && !window->m_closing && window->m_chords && window->m_chords->Generation == generation)
+                {
+                    window->m_chords->StepEntryOn = IsChecked(sender.as<primitives::ToggleButton>());
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change Step entry in the Chords window.")
+        });
+        entryRow.Children().Append(pane->StepEntry);
+        entry.Children().Append(entryRow);
 
         // What was read. The line always has room, so nothing jumps when it appears.
         controls::StackPanel reading{};
@@ -1046,6 +1135,13 @@ namespace winrt::midisequencer::implementation
             }
         })](auto&&, auto&&) { handler(); });
         reading.Children().Append(pane->UseNearest);
+
+        // Other names for a chord played with MIDI input.
+        pane->Offers = controls::StackPanel{};
+        pane->Offers.Orientation(controls::Orientation::Horizontal);
+        pane->Offers.Spacing(6);
+        pane->Offers.VerticalAlignment(xaml::VerticalAlignment::Center);
+        reading.Children().Append(pane->Offers);
         entry.Children().Append(reading);
 
         auto entryBox = Box(palette, entry);
@@ -1078,14 +1174,7 @@ namespace winrt::midisequencer::implementation
 
         auto const toggle = [&](wchar_t const* glyph, wchar_t const* nameKey, wchar_t const* helpKey, bool on)
         {
-            primitives::ToggleButton button{};
-            button.Style(smallToggle);
-            button.VerticalAlignment(xaml::VerticalAlignment::Center);
-            button.Content(GlyphAndText(glyph, res::GetString(nameKey)));
-            button.IsChecked(on);
-            automation::AutomationProperties::SetName(button, res::GetString(nameKey));
-            automation::AutomationProperties::SetHelpText(button, res::GetString(helpKey));
-            controls::ToolTipService::SetToolTip(button, winrt::box_value(res::GetString(helpKey)));
+            auto button = makeToggle(glyph, nameKey, helpKey, on);
             previewButtons.Children().Append(button);
             return button;
         };
@@ -1585,6 +1674,17 @@ namespace winrt::midisequencer::implementation
                 };
 
                 signature += std::format(L"|n{}/{}", chordText(place.Previous), chordText(place.Next));
+            }
+
+            // The chords so far, which What fits reads.
+            if (pane->View == ChordsView::Progressions)
+            {
+                signature += L"|s";
+
+                for (auto const& soFar : ChordsSoFar())
+                {
+                    signature += std::format(L"{}:{}:{};", soFar.Root, static_cast<int>(soFar.Type), soFar.Bass.value_or(0xFF));
+                }
             }
 
             for (auto const& meter : m_doc.Meter)
@@ -2109,7 +2209,7 @@ namespace winrt::midisequencer::implementation
             // from outside the key.
             pane->Legend.Children().Clear();
 
-            if (pane->View == ChordsView::Map)
+            if (pane->View == ChordsView::Map || pane->View == ChordsView::Progressions)
             {
                 auto const highContrast = winrt::Windows::UI::ViewManagement::AccessibilitySettings{}.HighContrast();
 
@@ -2128,7 +2228,19 @@ namespace winrt::midisequencer::implementation
             star.FontSize(11);
             star.Foreground(media::SolidColorBrush{ m_palette.Caution });
             pane->Legend.Children().Append(star);
-            view = pane->View == ChordsView::Map ? BuildChordsMap() : BuildChordsBuilder();
+
+            switch (pane->View)
+            {
+            case ChordsView::Builder:
+                view = BuildChordsBuilder();
+                break;
+            case ChordsView::Progressions:
+                view = BuildChordsProgressions();
+                break;
+            default:
+                view = BuildChordsMap();
+                break;
+            }
         }
 
         pane->ViewHost.Child(view);
@@ -2169,7 +2281,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- changing the song
 
     _Use_decl_annotations_
-    void MainWindow::UseChordFromPane(seq::ChordEvent const& picked, bool noChord) noexcept
+    void MainWindow::UseChordFromPane(seq::ChordEvent const& picked, bool noChord, bool wholeChord) noexcept
     {
         try
         {
@@ -2179,6 +2291,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const target = ChordsPaneTarget();
+            auto const stepping = wholeChord && !noChord && m_chords && m_chords->StepEntryOn;
             auto use = picked;
 
             if (use.Bass && *use.Bass == use.Root)
@@ -2190,7 +2303,27 @@ namespace winrt::midisequencer::implementation
             {
                 if (!noChord)
                 {
-                    AddChordAt(ChordsPanePlace(), use);
+                    // With Step entry, the same length as the chord just before.
+                    auto const place = ChordsPanePlace();
+                    std::optional<int64_t> length{};
+
+                    if (stepping)
+                    {
+                        for (auto const& chord : m_doc.Harmony->Chords)
+                        {
+                            if (chord.Tick + chord.Length == place)
+                            {
+                                length = chord.Length;
+                            }
+                        }
+                    }
+
+                    AddChordAt(place, use, length);
+
+                    if (stepping)
+                    {
+                        MoveChordsPaneOn();
+                    }
                 }
 
                 return;
@@ -2221,26 +2354,115 @@ namespace winrt::midisequencer::implementation
 
             auto const& now = m_doc.Harmony->Chords[index];
 
-            if (now.Root == use.Root && now.Type == use.Type && now.Bass == use.Bass)
+            if (now.Root != use.Root || now.Type != use.Type || now.Bass != use.Bass)
+            {
+                EditHarmony(res::GetString(L"UndoEditChord"), [tick, use](seq::HarmonyTrack& harmony)
+                {
+                    for (auto& chord : harmony.Chords)
+                    {
+                        if (chord.Tick == tick)
+                        {
+                            chord.Root = use.Root;
+                            chord.Type = use.Type;
+                            chord.Bass = use.Bass;
+                            break;
+                        }
+                    }
+                });
+            }
+
+            // Step entry moves on even when the chord was already this one.
+            if (stepping)
+            {
+                MoveChordsPaneOn();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use a chord from the Chords window.")
+    }
+
+    void MainWindow::MoveChordsPaneOn() noexcept
+    {
+        try
+        {
+            auto const target = ChordsPaneTarget();
+
+            if (!m_doc.Harmony || target.Shows != seq::ChordsShows::Chord)
             {
                 return;
             }
 
-            EditHarmony(res::GetString(L"UndoEditChord"), [tick, use](seq::HarmonyTrack& harmony)
+            auto const& chords = m_doc.Harmony->Chords;
+            auto const next = target.Index + 1;
+            m_selectedKey = SIZE_MAX;
+            m_harmonyRowActive = true;
+
+            if (next < chords.size())
             {
-                for (auto& chord : harmony.Chords)
+                SetChordSelection({ next }, next);
+                auto const x = static_cast<double>(chords[next].Tick) * (m_barWidth / static_cast<double>(seq::TicksPerQuarterNote * 4)) - m_scrollX;
+
+                if (x < 0 || x > LaneWidth() - 24.0)
                 {
-                    if (chord.Tick == tick)
-                    {
-                        chord.Root = use.Root;
-                        chord.Type = use.Type;
-                        chord.Bass = use.Bass;
-                        break;
-                    }
+                    ScrollToTick(chords[next].Tick);
                 }
-            });
+            }
+            else
+            {
+                // After the last chord: the next pick adds one there.
+                ClearChordSelection();
+            }
+
+            InvalidateArrange();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to use a chord from the Chords window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move on to the next chord.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::UseNextChordFromPane(seq::ChordEvent const& chord) noexcept
+    {
+        try
+        {
+            auto const target = ChordsPaneTarget();
+
+            if (!m_doc.Harmony || (target.Shows != seq::ChordsShows::Chord && target.Shows != seq::ChordsShows::NoChord))
+            {
+                return;
+            }
+
+            auto use = chord;
+
+            if (use.Bass && *use.Bass == use.Root)
+            {
+                use.Bass.reset();
+            }
+
+            if (target.Shows == seq::ChordsShows::Chord)
+            {
+                auto const& chords = m_doc.Harmony->Chords;
+                auto const next = target.Index + 1;
+
+                if (next >= chords.size())
+                {
+                    auto const& last = chords[target.Index];
+                    AddChordAt(last.Tick + last.Length, use, last.Length);
+
+                    if (m_chords && m_chords->StepEntryOn)
+                    {
+                        MoveChordsPaneOn();
+                    }
+
+                    return;
+                }
+
+                // The chord there now, edited in the window.
+                SetChordSelection({ next }, next);
+                m_selectedKey = SIZE_MAX;
+                InvalidateArrange();
+            }
+
+            UseChordFromPane(use);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the next chord of a progression.")
     }
 
     _Use_decl_annotations_
@@ -2400,6 +2622,14 @@ namespace winrt::midisequencer::implementation
             pane->Nearest.reset();
             Show(pane->UseNearest, false);
 
+            // MIDI input's other names are for the name it put in the box. TextChanged comes after
+            // the box is filled, so the same text keeps them.
+            if (pane->Offers && text != pane->OfferedFor)
+            {
+                pane->Offers.Children().Clear();
+                pane->OfferedFor.clear();
+            }
+
             auto const named = [&key](seq::ParsedChord const& parsed)
             {
                 auto const name = seq::ChordName(parsed.Chord, key ? &*key : nullptr);
@@ -2408,6 +2638,16 @@ namespace winrt::midisequencer::implementation
 
             if (text.find_first_not_of(L" \t") == std::wstring::npos)
             {
+                // With MIDI input on, what to do, or that there's nothing to listen to.
+                if (pane->MidiInputOn)
+                {
+                    auto const none = ChordListenSources().empty();
+                    pane->ReadingIcon.Glyph(none ? L"\uE7BA" : L"\uE765");
+                    pane->ReadingIcon.Foreground(media::SolidColorBrush{ none ? m_palette.Caution : m_palette.Text3 });
+                    SetText(pane->Reading, res::GetString(none ? L"ChordsMidiInputNone" : L"ChordsMidiInputListening"));
+                    return;
+                }
+
                 pane->ReadingIcon.Glyph({});
                 SetText(pane->Reading, {});
                 return;
@@ -2456,6 +2696,13 @@ namespace winrt::midisequencer::implementation
             }
 
             UseChordFromPane(reading.Read->Chord, reading.Read->NoChord);
+
+            // MIDI input's other names were for the chord just used.
+            if (pane->Offers)
+            {
+                pane->Offers.Children().Clear();
+                pane->OfferedFor.clear();
+            }
 
             // Selected, so the next chord typed replaces it.
             pane->TypeBox.SelectAll();

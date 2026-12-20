@@ -292,4 +292,35 @@ namespace midiapp
             return {};
         }
     }
+
+    _Use_decl_annotations_
+    std::wstring_view ProgressionNameKey(ProgressionId id) noexcept
+    {
+        // In ProgressionId order.
+        constexpr std::wstring_view Keys[]{
+            L"ProgressionPopOneFiveSixFour", L"ProgressionPopSixFourOneFive", L"ProgressionPopFifties",
+            L"ProgressionJazzTwoFiveOne", L"ProgressionJazzTurnaround",
+            L"ProgressionTwelveBarBlues", L"ProgressionTwelveBarBluesSevenths",
+            L"ProgressionMinorFall", L"ProgressionMinorOneFourFive", L"ProgressionAndalusian",
+            L"ProgressionCanon", L"ProgressionCircleOfFifths",
+        };
+
+        static_assert(std::size(Keys) == ProgressionCount);
+
+        auto const index = static_cast<size_t>(id);
+        return index < std::size(Keys) ? Keys[index] : Keys[0];
+    }
+
+    _Use_decl_annotations_
+    std::wstring_view ProgressionGroupKey(ProgressionGroup group) noexcept
+    {
+        switch (group)
+        {
+        case ProgressionGroup::Jazz: return L"ProgressionGroupJazz";
+        case ProgressionGroup::Blues: return L"ProgressionGroupBlues";
+        case ProgressionGroup::Minor: return L"ProgressionGroupMinor";
+        case ProgressionGroup::Classical: return L"ProgressionGroupClassical";
+        default: return L"ProgressionGroupPop";
+        }
+    }
 }

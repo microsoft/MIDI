@@ -66,4 +66,11 @@ namespace midiapp
         _In_ ChordSuggestion const& suggestion,
         _In_ ChordPlace const& place,
         _In_ ChordWording const& wording);
+
+    // A progression's name: "Pop", "Jazz ii–V–I", "12-bar blues". ProgressionPopOneFiveSixFour
+    // and so on, named for the ProgressionId.
+    std::wstring_view ProgressionNameKey(_In_ ProgressionId id) noexcept;
+
+    // A kind of progression, for the filters: ProgressionGroupPop, ProgressionGroupJazz and so on.
+    std::wstring_view ProgressionGroupKey(_In_ ProgressionGroup group) noexcept;
 }

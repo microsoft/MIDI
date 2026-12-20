@@ -5828,28 +5828,11 @@
     <value>This output isn't available. Your selection is kept until you choose another output.</value>
     <comment>Shown below Default output while its configured endpoint is unavailable.</comment>
   </data>
-  <data name="ChordSuggestNextHeader" xml:space="preserve">
-    <value>Next chord</value>
-  </data>
-  <data name="ChordSuggestAfterFormat" xml:space="preserve">
-    <value>After {0} in {1}</value>
-    <comment>{0} is a chord, like "Am (i)". {1} is a key, like "A minor".</comment>
-  </data>
-  <data name="ChordSuggestStartFormat" xml:space="preserve">
-    <value>Starting in {0}</value>
-    <comment>{0} is a key, like "A minor".</comment>
-  </data>
   <data name="ChordSuggestNoKey" xml:space="preserve">
     <value>Add a key to the row to see suggestions.</value>
   </data>
-  <data name="ChordSuggestMoreHeader" xml:space="preserve">
-    <value>More chords</value>
-  </data>
   <data name="ChordSuggestBorrowedHelp" xml:space="preserve">
     <value>Has notes from outside the key. That's fine; it adds color.</value>
-  </data>
-  <data name="ChordSuggestProgressionHeader" xml:space="preserve">
-    <value>Progression</value>
   </data>
   <data name="ChordSuggestRateHeader" xml:space="preserve">
     <value>Rate</value>
@@ -5858,7 +5841,7 @@
     <value>Fill</value>
   </data>
   <data name="ChordSuggestFillHelp" xml:space="preserve">
-    <value>Puts the progression on the row from this chord, in the key here. It replaces the chords it covers.</value>
+    <value>Puts the picked progression on the row from here, in the key here. It replaces the chords it covers.</value>
   </data>
   <data name="ProgressionRateTwoPerBar" xml:space="preserve">
     <value>2 per bar</value>
@@ -5870,40 +5853,84 @@
     <value>1 per 2 bars</value>
   </data>
   <data name="ProgressionPopOneFiveSixFour" xml:space="preserve">
-    <value>Pop: I–V–vi–IV</value>
+    <value>Pop</value>
+    <comment>A chord progression's name: I–V–vi–IV. Its chords are shown beside it.</comment>
   </data>
   <data name="ProgressionPopSixFourOneFive" xml:space="preserve">
-    <value>Pop: vi–IV–I–V</value>
+    <value>Pop</value>
+    <comment>A chord progression's name: vi–IV–I–V. Its chords are shown beside it.</comment>
   </data>
   <data name="ProgressionPopFifties" xml:space="preserve">
-    <value>Pop: I–vi–IV–V (50s)</value>
+    <value>Fifties</value>
+    <comment>A chord progression's name: I–vi–IV–V, common in 1950s pop.</comment>
   </data>
   <data name="ProgressionJazzTwoFiveOne" xml:space="preserve">
-    <value>Jazz: ii–V–I</value>
+    <value>Jazz ii–V–I</value>
   </data>
   <data name="ProgressionJazzTurnaround" xml:space="preserve">
-    <value>Jazz: I–vi–ii–V</value>
+    <value>Jazz turnaround</value>
+    <comment>A chord progression's name: I–vi–ii–V.</comment>
   </data>
   <data name="ProgressionTwelveBarBlues" xml:space="preserve">
-    <value>Blues: 12-bar</value>
+    <value>12-bar blues</value>
   </data>
   <data name="ProgressionTwelveBarBluesSevenths" xml:space="preserve">
-    <value>Blues: 12-bar, all 7ths</value>
+    <value>12-bar blues, 7ths</value>
+    <comment>The 12-bar blues with a seventh chord in every bar.</comment>
   </data>
   <data name="ProgressionMinorFall" xml:space="preserve">
-    <value>Minor: i–VI–III–VII</value>
+    <value>Minor pop</value>
+    <comment>A chord progression's name: i–VI–III–VII.</comment>
   </data>
   <data name="ProgressionMinorOneFourFive" xml:space="preserve">
-    <value>Minor: i–iv–v</value>
+    <value>Minor i–iv–v</value>
   </data>
   <data name="ProgressionAndalusian" xml:space="preserve">
-    <value>Minor: Andalusian (i–VII–VI–V)</value>
+    <value>Andalusian</value>
+    <comment>A chord progression's name: i–VII–VI–V, heard in flamenco.</comment>
   </data>
   <data name="ProgressionCanon" xml:space="preserve">
-    <value>Classical: Canon (I–V–vi–iii–IV–I–IV–V)</value>
+    <value>Canon</value>
+    <comment>A chord progression's name: the chords of Pachelbel's Canon, I–V–vi–iii–IV–I–IV–V.</comment>
   </data>
   <data name="ProgressionCircleOfFifths" xml:space="preserve">
-    <value>Classical: Circle of fifths</value>
+    <value>Circle of fifths</value>
+  </data>
+  <data name="ProgressionGroupAll" xml:space="preserve">
+    <value>All</value>
+    <comment>A filter that shows every chord progression.</comment>
+  </data>
+  <data name="ProgressionGroupPop" xml:space="preserve">
+    <value>Pop</value>
+  </data>
+  <data name="ProgressionGroupJazz" xml:space="preserve">
+    <value>Jazz</value>
+  </data>
+  <data name="ProgressionGroupBlues" xml:space="preserve">
+    <value>Blues</value>
+  </data>
+  <data name="ProgressionGroupMinor" xml:space="preserve">
+    <value>Minor</value>
+  </data>
+  <data name="ProgressionGroupClassical" xml:space="preserve">
+    <value>Classical</value>
+  </data>
+  <data name="ProgressionGroupsName" xml:space="preserve">
+    <value>Kinds of progression</value>
+  </data>
+  <data name="ProgressionCardNameFormat" xml:space="preserve">
+    <value>{0}, {1}: {2}</value>
+    <comment>Read by a screen reader for a progression's card. {0} is its name, like "Pop". {1} is its Roman numerals, like "I–V–vi–IV". {2} is its chords, like "C, G, Am, F".</comment>
+  </data>
+  <data name="ProgressionCardPlayFormat" xml:space="preserve">
+    <value>Play {0}</value>
+    <comment>{0} is a progression's name, like "Pop".</comment>
+  </data>
+  <data name="ProgressionCardHelp" xml:space="preserve">
+    <value>Select to pick this progression for Fill. Point at it to hear it.</value>
+  </data>
+  <data name="ProgressionCardPickedStatus" xml:space="preserve">
+    <value>Picked for Fill</value>
   </data>
   <data name="HarmonySuggest" xml:space="preserve">
     <value>Suggest</value>
@@ -6239,6 +6266,51 @@
   </data>
   <data name="ChordsViewBuilder" xml:space="preserve">
     <value>Builder</value>
+  </data>
+  <data name="ChordsViewProgressions" xml:space="preserve">
+    <value>Progressions</value>
+  </data>
+  <data name="ChordsProgressionsNoKey" xml:space="preserve">
+    <value>Add a key change to see progressions in its key.</value>
+  </data>
+  <data name="ChordsFitsFormat" xml:space="preserve">
+    <value>{0} so far fits {1}. Next would be {2}.</value>
+    <comment>{0} is the song's last chords, like "C – Am – Dm7". {1} is a progression's name, like "Jazz turnaround". {2} is a chord, like "G7". Keep the three placeholders: they're shown in bold.</comment>
+  </data>
+  <data name="ChordsUseFormat" xml:space="preserve">
+    <value>Use {0}</value>
+    <comment>{0} is a chord, like "G7".</comment>
+  </data>
+  <data name="ChordsFitsUseHelp" xml:space="preserve">
+    <value>Puts the progression's next chord after this one.</value>
+  </data>
+  <data name="ChordsFillFromFormat" xml:space="preserve">
+    <value>From bar {0}</value>
+    <comment>Where Fill puts a progression. {0} is a bar number.</comment>
+  </data>
+  <data name="ChordsSuggestHelp" xml:space="preserve">
+    <value>Fills the empty bars from here with suggested chords, one a bar.</value>
+  </data>
+  <data name="ChordsMidiInput" xml:space="preserve">
+    <value>MIDI input</value>
+  </data>
+  <data name="ChordsMidiInputHelp" xml:space="preserve">
+    <value>Play a chord on a MIDI keyboard and it's named in the box. Press Enter to use it. The keys still play as usual.</value>
+  </data>
+  <data name="ChordsMidiInputListening" xml:space="preserve">
+    <value>Play a chord on a MIDI keyboard.</value>
+  </data>
+  <data name="ChordsMidiInputNone" xml:space="preserve">
+    <value>There's no MIDI input to listen to.</value>
+  </data>
+  <data name="ChordsMidiInputUnknown" xml:space="preserve">
+    <value>Those notes don't make a chord the app knows.</value>
+  </data>
+  <data name="ChordsStepEntry" xml:space="preserve">
+    <value>Step entry</value>
+  </data>
+  <data name="ChordsStepEntryHelp" xml:space="preserve">
+    <value>Moves on to the next chord after each pick. After the last chord, it adds one the same length.</value>
   </data>
   <data name="ChordsPrevious" xml:space="preserve">
     <value>Previous chord (Alt+Left)</value>

@@ -600,6 +600,8 @@
     <ClCompile Include="MainWindowChordsKey.cpp" />
     <ClCompile Include="MainWindowChordsHearing.cpp" />
     <ClCompile Include="MainWindowChordsMap.cpp" />
+    <ClCompile Include="MainWindowChordsMidiInput.cpp" />
+    <ClCompile Include="MainWindowChordsProgressions.cpp" />
     <ClCompile Include="HooktheoryPaste.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

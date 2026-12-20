@@ -593,7 +593,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddChordAt(int64_t tick, std::optional<seq::ChordEvent> const& use) noexcept
+    void MainWindow::AddChordAt(int64_t tick, std::optional<seq::ChordEvent> const& use, std::optional<int64_t> length) noexcept
     {
         try
         {
@@ -607,8 +607,9 @@ namespace winrt::midisequencer::implementation
             auto const bar = seq::TicksPerBar(meter);
 
             // In the bar it's in, a bar long, after any chord ending partway through that bar,
-            // and on the key's root: a place to start from.
-            auto chord = seq::NewChordAt(*m_doc.Harmony, tick, bar, std::max<int64_t>(grid, bar));
+            // and on the key's root: a place to start from. With a length, a "bar" one tick long
+            // puts it exactly at the tick.
+            auto chord = length ? seq::NewChordAt(*m_doc.Harmony, tick, 1, *length) : seq::NewChordAt(*m_doc.Harmony, tick, bar, std::max<int64_t>(grid, bar));
 
             if (use)
             {

@@ -185,6 +185,38 @@ void NoteFieldTests::ListenHearsNoteOnsInBothProtocols()
     VERIFY_IS_FALSE(NoteOnIn(nullptr, 0).has_value());
 }
 
+void NoteFieldTests::ListenHearsNoteOffsInBothProtocols()
+{
+    uint32_t const midi1Off[]{ 0x21833C40 };
+    auto const heard = NoteOffIn(midi1Off, 1);
+    VERIFY_IS_TRUE(heard.has_value());
+    VERIFY_ARE_EQUAL(60, static_cast<int32_t>(heard->Number));
+    VERIFY_ARE_EQUAL(1, static_cast<int32_t>(heard->Group));
+    VERIFY_ARE_EQUAL(3, static_cast<int32_t>(heard->Channel));
+
+    // A MIDI 1.0 note-on with no velocity is a note-off. In MIDI 2.0 it's still a note-on.
+    uint32_t const midi1Silent[]{ 0x20903C00 };
+    VERIFY_IS_TRUE(NoteOffIn(midi1Silent, 1).has_value());
+
+    uint32_t const midi2SilentOn[]{ 0x40903C00, 0x00000000 };
+    VERIFY_IS_FALSE(NoteOffIn(midi2SilentOn, 2).has_value());
+
+    uint32_t const midi1On[]{ 0x20903C64 };
+    VERIFY_IS_FALSE(NoteOffIn(midi1On, 1).has_value());
+
+    uint32_t const midi2Off[]{ 0x40854000, 0x00000000 };
+    auto const heard2 = NoteOffIn(midi2Off, 2);
+    VERIFY_IS_TRUE(heard2.has_value());
+    VERIFY_ARE_EQUAL(64, static_cast<int32_t>(heard2->Number));
+    VERIFY_ARE_EQUAL(5, static_cast<int32_t>(heard2->Channel));
+
+    VERIFY_IS_FALSE(NoteOffIn(midi2Off, 1).has_value());
+
+    uint32_t const pressure[]{ 0x20A03C40 };
+    VERIFY_IS_FALSE(NoteOffIn(pressure, 1).has_value());
+    VERIFY_IS_FALSE(NoteOffIn(nullptr, 0).has_value());
+}
+
 void NoteFieldTests::PickerKeysAreFoundWhereTheyAreDrawn()
 {
     VERIFY_ARE_EQUAL(48, static_cast<int32_t>(PickerFirstNote(52)));

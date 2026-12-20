@@ -24,6 +24,7 @@ public:
     TEST_METHOD(TheTextFollowsTheNoteNamesSetting);
     TEST_METHOD(FindingADrumListsWholeNamesFirst);
     TEST_METHOD(ListenHearsNoteOnsInBothProtocols);
+    TEST_METHOD(ListenHearsNoteOffsInBothProtocols);
     TEST_METHOD(PickerKeysAreFoundWhereTheyAreDrawn);
 };
 

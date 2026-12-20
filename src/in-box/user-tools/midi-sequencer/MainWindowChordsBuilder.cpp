@@ -217,13 +217,14 @@ namespace winrt::midisequencer::implementation
         };
 
         // Picks are worked out from the chord as it is when they're picked, not when the view was built.
+        // Each changes one part of the chord, so Step entry doesn't move on after it.
         auto const pick = [this](std::function<seq::ChordEvent(seq::ChordEvent const&)> make)
         {
             return ChordsHandler([make](MainWindow& window)
             {
                 if (auto const now = window.ChordsPaneChord())
                 {
-                    window.UseChordFromPane(make(*now));
+                    window.UseChordFromPane(make(*now), false, false);
                 }
             });
         };

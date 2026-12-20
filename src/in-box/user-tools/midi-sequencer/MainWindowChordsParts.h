@@ -30,6 +30,7 @@ namespace winrt::midisequencer::implementation
     {
         Map = 0,
         Builder = 1,
+        Progressions = 2,
     };
 
     // The picture in Builder's Notes box. The value is saved (ChordsNotesPicture), so only add.
@@ -109,6 +110,13 @@ namespace winrt::midisequencer::implementation
         controls::TextBlock Reading{ nullptr };
         controls::HyperlinkButton UseNearest{ nullptr };
         std::optional<seq::ParsedChord> Nearest{};
+        primitives::ToggleButton MidiInput{ nullptr };
+        primitives::ToggleButton StepEntry{ nullptr };
+
+        // The other names MIDI input found for the keys played, and the name it put in the type
+        // box: typing anything else takes them away.
+        controls::StackPanel Offers{ nullptr };
+        std::wstring OfferedFor{};
         controls::Button Play{ nullptr };
         primitives::ToggleButton OnHover{ nullptr };
         primitives::ToggleButton InContext{ nullptr };
@@ -169,6 +177,14 @@ namespace winrt::midisequencer::implementation
         bool FollowPlayback{ false };
         bool TransposeChords{ false };
 
+        // Step entry and MIDI input, kept while the app runs but not saved: MIDI input opens every
+        // MIDI source, so it's turned on each time it's wanted.
+        bool StepEntryOn{ false };
+        bool MidiInputOn{ false };
+
+        // The kind of progression the Progressions view shows. Nothing shows them all.
+        std::optional<midiapp::ProgressionGroup> ProgressionFilter{};
+
         // The family Builder shows, and the chord it was picked for: another chord opens on its own.
         std::optional<size_t> Family{};
         int64_t FamilyTick{ -1 };
@@ -178,9 +194,13 @@ namespace winrt::midisequencer::implementation
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer HoverTimer{ nullptr };
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer StepTimer{ nullptr };
         std::optional<seq::ChordEvent> Pointed{};
+        std::vector<seq::ChordEvent> PointedSteps{};
         std::vector<seq::ChordEvent> Steps{};
         size_t Step{ 0 };
         bool Holding{ false };
+
+        // A progression pointed at plays once, and stops when the pointer leaves it.
+        bool StepsFromPointing{ false };
 
         // The chord the song is playing, for the ring on the pads, and where the playhead was.
         std::optional<size_t> PlayingIndex{};
