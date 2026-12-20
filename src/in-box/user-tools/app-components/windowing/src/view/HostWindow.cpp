@@ -47,6 +47,20 @@ namespace docking::ui
         {
             return window.Presenter().try_as<uiwin::OverlappedPresenter>();
         }
+
+        // The executable's first icon group, which is the icon Windows shows for the file. A
+        // numbered resource comes back as "#n", which LoadImage reads the same way.
+        BOOL CALLBACK FirstIconGroup(_In_ HMODULE, _In_ LPCWSTR, _In_ LPWSTR name, _In_ LONG_PTR data) noexcept
+        {
+            try
+            {
+                auto& found = *reinterpret_cast<std::wstring*>(data);
+                found = IS_INTRESOURCE(name) ? std::format(L"#{}", reinterpret_cast<uintptr_t>(name)) : std::wstring{ name };
+            }
+            CATCH_LOG();
+
+            return FALSE;
+        }
     }
 
     std::vector<MonitorInfo> EnumerateMonitors()
@@ -109,6 +123,12 @@ namespace docking::ui
         if (GetWindowSubclass(m_hwnd, SubclassProc, 1, &previous))
         {
             throw winrt::hresult_invalid_argument();
+        }
+
+        // A borrowed window is the app's, and has the app's icon already.
+        if (!m_borrowed)
+        {
+            SetAppIcon();
         }
 
         m_root = controls::Grid();
@@ -429,6 +449,38 @@ namespace docking::ui
     {
         Disconnect();
         CloseOwnedWindow();
+    }
+
+    void HostWindow::SetAppIcon() noexcept
+    {
+        try
+        {
+            auto const module = GetModuleHandleW(nullptr);
+            std::wstring name;
+            EnumResourceNamesW(module, RT_GROUP_ICON, FirstIconGroup, reinterpret_cast<LONG_PTR>(&name));
+
+            if (name.empty())
+            {
+                return;
+            }
+
+            // Each size loaded on its own: one stretched to the other looks muddy.
+            m_largeIcon.reset(static_cast<HICON>(LoadImageW(module, name.c_str(), IMAGE_ICON,
+                GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR)));
+            m_smallIcon.reset(static_cast<HICON>(LoadImageW(module, name.c_str(), IMAGE_ICON,
+                GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR)));
+
+            if (m_largeIcon)
+            {
+                SendMessageW(m_hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(m_largeIcon.get()));
+            }
+
+            if (m_smallIcon)
+            {
+                SendMessageW(m_hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(m_smallIcon.get()));
+            }
+        }
+        CATCH_LOG();
     }
 
     void HostWindow::CloseOwnedWindow() noexcept
