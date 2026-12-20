@@ -16,6 +16,8 @@
 
 #include "MidiCiApiSupport.h"
 #include "MidiCiSubscriptionShare.h"
+#include "ExplorerDocking.h"
+#include "LayoutFile.h"
 
 #include "MidiCiAppSupportTests.h"
 
@@ -71,6 +73,75 @@ namespace
             };
         }
     };
+}
+
+void MidiCiAppSupportTests::BuilderFloatsFirstAndRemembersItsWindow()
+{
+    using namespace midiexplorer;
+    auto layout = DefaultExplorerLayout();
+    layout.SetPinned(layout.MainWindow()->id, true);
+    VERIFY_IS_FALSE(layout.Contains(BuilderPaneId));
+    VERIFY_IS_TRUE(layout.Open(BuilderPaneId, PlaceBuilder));
+    auto const window = layout.Find(BuilderPaneId)->window;
+    VERIFY_IS_TRUE(window != layout.MainWindow()->id);
+    VERIFY_IS_TRUE(layout.Window(window)->pinned);
+    layout.SetPinned(window, false);
+    docking::Placement place{};
+    place.bounds = { 70, 80, 970, 720 };
+    layout.SetPlacement(window, place);
+    VERIFY_IS_TRUE(layout.Close(BuilderPaneId));
+
+    auto restored = docking::FromJson(docking::ToJson(layout));
+    VERIFY_IS_TRUE(restored && RestoreExplorerLayout(*restored));
+    VERIFY_IS_TRUE(restored->Open(BuilderPaneId, PlaceBuilder));
+    auto const reopened = restored->Window(restored->Find(BuilderPaneId)->window);
+    VERIFY_IS_TRUE(reopened && !reopened->isMain && !reopened->pinned && reopened->placement.bounds == place.bounds);
+}
+
+void MidiCiAppSupportTests::BuilderReopensBesideTheExplorerPages()
+{
+    using namespace midiexplorer;
+    auto layout = DefaultExplorerLayout();
+    VERIFY_IS_TRUE(layout.Open(BuilderPaneId, PlaceBuilder));
+    VERIFY_IS_TRUE(layout.Dock(BuilderPaneId, layout.Find(ExplorerPaneId)->group, docking::Side::Right));
+    auto restored = docking::FromJson(docking::ToJson(layout));
+    VERIFY_IS_TRUE(restored && RestoreExplorerLayout(*restored));
+    VERIFY_IS_TRUE(restored->Find(BuilderPaneId)->window == restored->MainWindow()->id);
+    VERIFY_IS_TRUE(restored->Close(BuilderPaneId));
+    VERIFY_IS_TRUE(restored->Open(BuilderPaneId, PlaceBuilder));
+    VERIFY_IS_TRUE(restored->Find(BuilderPaneId)->window == restored->MainWindow()->id);
+    VERIFY_IS_TRUE(restored->Find(BuilderPaneId)->group != restored->Find(ExplorerPaneId)->group);
+}
+
+void MidiCiAppSupportTests::BuilderCanBeTheActiveTabInExplorer()
+{
+    using namespace midiexplorer;
+    auto layout = DefaultExplorerLayout();
+    VERIFY_IS_TRUE(layout.Open(BuilderPaneId, PlaceBuilder));
+    VERIFY_IS_TRUE(layout.Dock(BuilderPaneId, layout.Find(ExplorerPaneId)->group, docking::Side::Center));
+    auto restored = docking::FromJson(docking::ToJson(layout));
+    VERIFY_IS_TRUE(restored && RestoreExplorerLayout(*restored));
+    auto const group = restored->Find(ExplorerPaneId)->group;
+    VERIFY_IS_TRUE(restored->Find(BuilderPaneId)->group == group);
+    VERIFY_IS_TRUE(*restored->FindNode(group)->ActivePane() == BuilderPaneId);
+    VERIFY_IS_TRUE(restored->Activate(ExplorerPaneId));
+}
+
+void MidiCiAppSupportTests::ExplorerPagesMustStayInTheMainWindow()
+{
+    using namespace midiexplorer;
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ BuilderPaneId }));
+    VERIFY_IS_FALSE(RestoreExplorerLayout(layout));
+
+    layout.AddFloatingWindow(docking::Layout::MakeGroup({ ExplorerPaneId }), {});
+    auto restored = docking::FromJson(docking::ToJson(layout));
+    VERIFY_IS_TRUE(restored.has_value());
+    VERIFY_IS_FALSE(RestoreExplorerLayout(*restored));
+
+    VERIFY_IS_TRUE(layout.Dock(ExplorerPaneId, layout.Find(BuilderPaneId)->group, docking::Side::Left));
+    VERIFY_IS_TRUE(layout.Collapse(layout.Find(ExplorerPaneId)->group, docking::Side::Left));
+    VERIFY_IS_FALSE(RestoreExplorerLayout(layout));
 }
 
 void MidiCiAppSupportTests::OnlyAnUnregisteredContractUsesTheLocalSdk()

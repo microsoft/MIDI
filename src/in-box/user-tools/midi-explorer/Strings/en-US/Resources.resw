@@ -241,10 +241,6 @@
   <data name="SettingsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="AlwaysOnTopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Keep this window on top</value>
-  </data>
-
   <data name="SendSucceededMidi1Format" xml:space="preserve">
     <value>Sent {0} bytes as {1} UMP words</value>
   </data>
@@ -2600,7 +2596,10 @@
   </data>
   <data name="CiBuilderButton.Label" xml:space="preserve">
     <value>Profile Builder</value>
-    <comment>Button on the MIDI-CI page that opens the MIDI-CI Profile Builder in a window of its own.</comment>
+    <comment>Button on the MIDI-CI page that opens or shows the MIDI-CI Profile Builder pane.</comment>
+  </data>
+  <data name="CiBuilderPaneFailed" xml:space="preserve">
+    <value>Explorer couldn't open the Profile Builder. Try opening it again.</value>
   </data>
   <data name="CiRequestsHeader.Text" xml:space="preserve">
     <value>Send a request</value>

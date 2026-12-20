@@ -11,5 +11,8 @@
 
 int __stdcall wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
 {
-    return ::midiapp::RunXamlApp<::winrt::midiexplorer::implementation::App>({});
+    using App = ::winrt::midiexplorer::implementation::App;
+    ::midiapp::XamlAppStartup startup{};
+    startup.AfterExit = App::ReleaseWindow;
+    return ::midiapp::RunXamlApp<App>(startup);
 }

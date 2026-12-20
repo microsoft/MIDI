@@ -76,6 +76,7 @@ namespace winrt::midiexplorer::implementation
         {
             ::midiexplorer::CiPage::Controls controls{};
             controls.Root = CiPageRoot();
+            controls.Pages = ExplorerPages();
             controls.DiscoverButton = CiDiscoverButton();
             controls.DevicesList = CiDevicesList();
             controls.RequestsList = CiRequestsList();
@@ -222,8 +223,8 @@ namespace winrt::midiexplorer::implementation
 
     void MainWindow::ShutdownExplorer() noexcept
     {
-        // First, because a hidden window would keep MIDI Explorer running.
-        CloseProfileBuilder();
+        m_builder.StopLearning();
+        m_builder = {};
 
         try
         {
@@ -338,6 +339,11 @@ namespace winrt::midiexplorer::implementation
         {
             bool const ci = IsCiPage();
 
+            if (ci != (CiPageRoot().Visibility() == xaml::Visibility::Visible))
+            {
+                ExplorerViewport().ChangeView(0.0, 0.0, nullptr, true);
+            }
+            ExplorerPages().MinWidth(ci && m_ciPage ? m_ciPage->MinimumWidth() : 1060.0);
             MessagesPage().Visibility(ci ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
             MessagesSendBar().Visibility(ci ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
             CiPageRoot().Visibility(ci ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);

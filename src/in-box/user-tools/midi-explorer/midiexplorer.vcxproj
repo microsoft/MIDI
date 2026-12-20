@@ -78,7 +78,13 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <PropertyGroup>
+    <SharedComponentsCopyLooseStrings>false</SharedComponentsCopyLooseStrings>
+  </PropertyGroup>
+  <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
@@ -96,7 +102,7 @@
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;DISABLE_XAML_GENERATED_MAIN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\app-components\midi-app-shared;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -106,7 +112,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;advapi32.lib;pathcch.lib;comctl32.lib;d2d1.lib;dwrite.lib;shcore.lib;ole32.lib;uuid.lib;dwmapi.lib;CommandKit.lib;DockingModel.lib;DockingView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -187,13 +194,15 @@
     <ClInclude Include="..\app-components\midi-app-shared\MidiServiceAvailability.h" />
     <ClInclude Include="..\app-components\midi-app-shared\AppearanceFlyout.h" />
     <ClInclude Include="..\app-components\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DialogColors.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\DetachFromParent.h" />
     <ClInclude Include="..\app-components\midi-app-shared\SpinButtons.h" />
     <ClInclude Include="..\app-components\midi-app-shared\UmpPrimerLink.h" />
     <ClInclude Include="..\app-components\midi-app-shared\XamlErrors.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilder.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPane.h" />
     <ClInclude Include="..\app-components\midi-app-shared\MidiCiProfileBuilderPaneState.h" />
-    <ClInclude Include="ProfileBuilderWindow.h" />
+    <ClInclude Include="ExplorerDocking.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -224,7 +233,7 @@
     </ClCompile>
     <ClCompile Include="MainWindowExplorer.cpp" />
     <ClCompile Include="MainWindowProfileBuilder.cpp" />
-    <ClCompile Include="ProfileBuilderWindow.cpp" />
+    <ClCompile Include="MainWindowDocking.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiCiProfileBuilder.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -312,6 +321,9 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(DockingModelProject)" />
+    <ProjectReference Include="$(DockingViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>
     </ProjectReference>

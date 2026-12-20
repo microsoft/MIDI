@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid x:Name="RootGrid" Loaded="OnRootLoaded" SizeChanged="OnRootSizeChanged" Background="Transparent">
+    <Grid x:Name="RootGrid" Loaded="OnRootLoaded" Background="Transparent">
         <Grid.Resources>
             <!-- MIDI-CI field kinds: one color each, shared by the Fields swatches, the SysEx bytes and the legend -->
             <ResourceDictionary>
@@ -158,24 +158,13 @@
                 </Style>
             </ResourceDictionary>
         </Grid.Resources>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
         <!-- hidden when a system backdrop is in use, so the material shows through -->
         <Border x:Name="WindowFill"
-                Grid.Row="0"
-                Grid.RowSpan="4"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
 
         <!-- a separate layer, so switching back to the default color just hides it and the
              theme bound fill underneath returns -->
         <Border x:Name="WindowTint"
-                Grid.Row="0"
-                Grid.RowSpan="4"
                 Visibility="Collapsed" />
 
         <!-- Theme brushes for what's built in code. XAML re-resolves each of these on every theme
@@ -212,67 +201,37 @@
             <Border x:Name="CiKindBodyBrush" Background="{ThemeResource CiKindBodyBrush}" />
         </Grid>
 
-        <!-- ============================ Title bar drag region ============================ -->
-        <Grid x:Name="AppTitleBar" Grid.Row="0" Height="40" Background="Transparent">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="TitleBarLeftInsetColumn" Width="0" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition x:Name="TitleBarRightInsetColumn" Width="0" />
-            </Grid.ColumnDefinitions>
+        <Grid x:Name="ShellContentHost" />
 
-            <Image x:Name="AppTitleBarIcon"
-                   Grid.Column="1"
-                   Width="16"
-                   Height="16"
-                   Margin="12,0,0,0"
-                   VerticalAlignment="Center" />
-
-            <TextBlock x:Name="AppTitleTextBlock"
-                       Grid.Column="2"
-                       Text="Windows MIDI Explorer"
-                       Margin="12,0,0,0"
-                       VerticalAlignment="Center"
-                       Style="{ThemeResource CaptionTextBlockStyle}" />
-
-            <!-- Spans every column so it sits in the middle of the window rather than the middle
-                 of the stretchy column. Not hit testable, so it stays part of the drag region.
-                 Hidden when this is not a preview build; see midi-app-shared\PreviewBuild.h. -->
-            <Grid x:Name="PreviewChiclet"
-                  Grid.Column="0"
-                  Grid.ColumnSpan="5"
-                  HorizontalAlignment="Center"
-                  VerticalAlignment="Center"
-                  Height="18"
-                  IsHitTestVisible="False">
-                <!-- A shape, not a Border: a Border snaps its corner radius to whole pixels
-                     along with its bounds, so at 125% scaling the arc comes out stepped. -->
-                <Rectangle RadiusX="9"
-                           RadiusY="9"
-                           StrokeThickness="1"
-                           UseLayoutRounding="False"
-                           Stroke="{ThemeResource SystemFillColorCautionBrush}"
-                           Fill="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
-                <TextBlock x:Name="PreviewChicletText"
-                           x:Uid="PreviewChicletText"
-                           Text="PREVIEW"
-                           FontSize="10"
-                           FontWeight="SemiBold"
-                           Margin="9,0,9,0"
-                           VerticalAlignment="Center"
-                           Foreground="{ThemeResource SystemFillColorCautionBrush}" />
-            </Grid>
-
-            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top">
-                <StackPanel.Resources>
-                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
-                    <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
-                    <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="Transparent" />
-                    <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="Transparent" />
-                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                </StackPanel.Resources>
+        <!-- The docking host takes these controls for its title bar and the two pages as one pane. -->
+        <Grid x:Name="InitialContent">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="TitleExtras" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Grid x:Name="PreviewChiclet"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      Height="18"
+                      IsHitTestVisible="False">
+                    <!-- A shape, not a Border: a Border snaps its corner radius to whole pixels
+                         along with its bounds, so at 125% scaling the arc comes out stepped. -->
+                    <Rectangle RadiusX="9"
+                               RadiusY="9"
+                               StrokeThickness="1"
+                               UseLayoutRounding="False"
+                               Stroke="{ThemeResource SystemFillColorCautionBrush}"
+                               Fill="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+                    <TextBlock x:Name="PreviewChicletText"
+                               x:Uid="PreviewChicletText"
+                               Text="PREVIEW"
+                               FontSize="10"
+                               FontWeight="SemiBold"
+                               Margin="9,0,9,0"
+                               VerticalAlignment="Center"
+                               Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                </Grid>
 
                 <Button x:Name="SettingsButton"
                         x:Uid="SettingsButton"
@@ -284,22 +243,21 @@
                         Click="OnSettingsClick">
                     <FontIcon Glyph="&#xE713;" FontSize="14" />
                 </Button>
-
-                <ToggleButton x:Name="AlwaysOnTopToggle"
-                              x:Uid="AlwaysOnTopToggle"
-                              Width="46"
-                              Height="32"
-                              Padding="0"
-                              BorderThickness="0"
-                              Click="OnAlwaysOnTopToggled">
-                    <FontIcon Glyph="&#xE718;" FontSize="14" />
-                </ToggleButton>
             </StackPanel>
-        </Grid>
+
+            <ScrollViewer x:Name="ExplorerViewport" Grid.Row="1" SizeChanged="OnViewportSizeChanged"
+                          HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto">
+                <Grid x:Name="ExplorerPages" MinHeight="480">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
         <!-- ============================== Destination header ============================= -->
         <Border x:Name="HeaderCard"
-                Grid.Row="1"
+                Grid.Row="0"
                 Margin="12,4,12,8"
                 Padding="12,10,12,12"
                 CornerRadius="8"
@@ -415,7 +373,7 @@
         </Border>
 
         <!-- ================================== Editor ==================================== -->
-        <Grid x:Name="MessagesPage" Grid.Row="2" Margin="12,0,12,8" ColumnSpacing="12">
+        <Grid x:Name="MessagesPage" Grid.Row="1" Margin="12,0,12,8" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition x:Name="InsertRailColumn" Width="Auto" />
@@ -771,7 +729,7 @@
         </Grid>
 
         <!-- ================================= Send bar =================================== -->
-        <Grid x:Name="MessagesSendBar" Grid.Row="3" Margin="12,0,12,12" ColumnSpacing="12">
+        <Grid x:Name="MessagesSendBar" Grid.Row="2" Margin="12,0,12,12" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -849,7 +807,7 @@
 
         <!-- ================================ MIDI-CI page ================================= -->
         <!-- Lists and the inspector are filled in code; see CiPage.h -->
-        <Grid x:Name="CiPageRoot" Grid.Row="2" Grid.RowSpan="2" Margin="12,0,12,12" ColumnSpacing="8" Visibility="Collapsed">
+        <Grid x:Name="CiPageRoot" Grid.Row="1" Grid.RowSpan="2" Margin="12,0,12,12" ColumnSpacing="8" Visibility="Collapsed">
             <Grid.Resources>
                 <!-- A chosen segment is a soft accent, as in Windows MIDI Sequencer, rather than solid accent.
                      Only on this page, so the title bar's pin keeps its own look. High contrast keeps WinUI's colors. -->
@@ -1031,7 +989,6 @@
                                     <FontIcon Glyph="&#xE8F1;" />
                                 </AppBarButton.Icon>
                             </AppBarButton>
-                            <!-- opens the MIDI-CI Profile Builder in a window of its own -->
                             <AppBarButton x:Name="CiBuilderButton" x:Uid="CiBuilderButton" DynamicOverflowOrder="4">
                                 <AppBarButton.Icon>
                                     <FontIcon Glyph="&#xE90F;" />
@@ -1108,6 +1065,10 @@
                   Tag="inspector">
                 <Rectangle Width="2" HorizontalAlignment="Center" Opacity="0" IsHitTestVisible="False" Fill="{ThemeResource AccentFillColorDefaultBrush}" />
             </Grid>
+        </Grid>
+
+                </Grid>
+            </ScrollViewer>
         </Grid>
     </Grid>
 </Window>

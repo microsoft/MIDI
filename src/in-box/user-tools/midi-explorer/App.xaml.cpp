@@ -12,12 +12,14 @@
 
 #include "AppSettings.h"
 #include "StringResources.h"
+#include <AppResources.h>
 
 using namespace winrt::Microsoft::UI::Xaml;
 
 namespace winrt::midiexplorer::implementation
 {
     ::midiexplorer::CommandLineOptions App::s_startupOptions{};
+    winrt::com_ptr<MainWindow> App::s_window{};
 
     App::App()
     {
@@ -45,15 +47,23 @@ namespace winrt::midiexplorer::implementation
             s_startupOptions = ::midiexplorer::CommandLineOptions::ParseProcessCommandLine();
 
             ::midiexplorer::AppSettings::Current().Load();
+            commandkit::strings::UseAppResources();
 
-            auto window = winrt::make_self<MainWindow>();
+            s_window = winrt::make_self<MainWindow>();
 
             // sized and positioned before the first paint, so it does not visibly jump
-            window->RestoreWindowPlacement();
-
-            m_window = window.as<xaml::Window>();
-            m_window.Activate();
+            s_window->RestoreWindowPlacement();
+            s_window.as<xaml::Window>().Activate();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to create the main window.")
+    }
+
+    void App::ReleaseWindow() noexcept
+    {
+        // The manager holds the borrowed window. The dispatcher can stop before ReleaseWhenIdle runs.
+        if (auto const window = std::move(s_window))
+        {
+            window->ReleaseDocking();
+        }
     }
 }

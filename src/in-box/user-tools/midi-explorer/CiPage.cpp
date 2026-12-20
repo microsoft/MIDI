@@ -902,6 +902,14 @@ namespace midiexplorer
         }
     }
 
+    double CiPage::MinimumWidth() const
+    {
+        auto const root = m_controls.Root.as<controls::Grid>();
+        auto const margin = root.Margin();
+        return MinimumDevicesWidth + MinimumConversationWidth + MinimumInspectorWidth +
+            root.ColumnSpacing() * 2 + margin.Left + margin.Right;
+    }
+
     void CiPage::InitializeSplitters() noexcept
     {
         try
@@ -913,21 +921,12 @@ namespace midiexplorer
                 return;
             }
 
-            // the widths from last time, if any, fitted to the window whenever its size changes
+            // The page has a bounded width even when the columns overflow it during a resize.
             m_preferredDevicesWidth = AppSettings::Current().CiDevicesWidth();
             m_preferredInspectorWidth = AppSettings::Current().CiInspectorWidth();
-            grid.SizeChanged([this](auto&&, auto&&) { ApplyPaneWidths(); });
-
-            // the grid may already be too wide for a narrower window, and then its own size doesn't
-            // change; the window's does
-            grid.Loaded([this](auto&&, auto&&)
+            m_controls.Pages.SizeChanged([this, alive = m_alive](auto&&, auto&&)
             {
-                if (auto const xamlRoot = m_controls.Root.XamlRoot())
-                {
-                    xamlRoot.Changed([this](auto&&, auto&&) { ApplyPaneWidths(); });
-                }
-
-                ApplyPaneWidths();
+                if (*alive) { ApplyPaneWidths(); }
             });
             ApplyPaneWidths();
 
@@ -1047,7 +1046,7 @@ namespace midiexplorer
             auto const columns = root.ColumnDefinitions();
             auto const spacing = root.ColumnSpacing() * 2;
             auto const margin = root.Margin();
-            auto const total = root.XamlRoot() != nullptr ? root.XamlRoot().Size().Width - margin.Left - margin.Right : root.ActualWidth();
+            auto const total = m_controls.Pages.ActualWidth() - margin.Left - margin.Right;
 
             // a drag can't go past what fits now; 0 goes back to the first layout
             if (devices)
@@ -1088,11 +1087,9 @@ namespace midiexplorer
                 return;
             }
 
-            // the window's width, not the grid's: a grid wider than its window reports its own
-            // overflowing width, and fitting to that would fit nothing
             auto const columns = root.ColumnDefinitions();
             auto const margin = root.Margin();
-            auto const total = root.XamlRoot() != nullptr ? root.XamlRoot().Size().Width - margin.Left - margin.Right : root.ActualWidth();
+            auto const total = m_controls.Pages.ActualWidth() - margin.Left - margin.Right;
             auto const room = total - root.ColumnSpacing() * 2 - MinimumConversationWidth;
 
             // the devices pane first, leaving the inspector at least its smallest width
