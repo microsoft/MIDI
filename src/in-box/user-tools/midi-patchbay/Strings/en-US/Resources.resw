@@ -7508,14 +7508,8 @@
   <data name="CiBuilderGroupHeader" xml:space="preserve">
     <value>Group</value>
   </data>
-  <data name="CiBuilderGroupItem" xml:space="preserve">
-    <value>Group {0}</value>
-  </data>
   <data name="CiBuilderChannelHeader" xml:space="preserve">
     <value>Channel</value>
-  </data>
-  <data name="CiBuilderChannelItem" xml:space="preserve">
-    <value>Channel {0}</value>
   </data>
   <data name="CiBuilderInstrumentHeader" xml:space="preserve">
     <value>Instrument</value>
@@ -7539,7 +7533,10 @@
     <value>Profile check</value>
   </data>
   <data name="CiBuilderTabPreview" xml:space="preserve">
-    <value>Patchbay preview</value>
+    <value>Preview</value>
+  </data>
+  <data name="CiBuilderCompactRow" xml:space="preserve">
+    <value>{0}&#10;{1} → {2} · {3}</value>
   </data>
   <data name="CiBuilderStatusDraftPatch" xml:space="preserve">
     <value>Draft only. The active patch hasn't changed.</value>

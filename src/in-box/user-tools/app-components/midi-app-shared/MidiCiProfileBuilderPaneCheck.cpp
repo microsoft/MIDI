@@ -192,12 +192,17 @@ namespace midiapp::ci::builder
             panel.Children().Append(pane::MakeHeading(pane::Text(L"CiBuilderProgramsHeading")));
             panel.Children().Append(pane::MakeText(pane::Text(L"CiBuilderProgramsNote")));
 
-            wuxc::StackPanel checkedRow{};
-            checkedRow.Orientation(wuxc::Orientation::Horizontal);
-            checkedRow.Spacing(8.0);
+            wuxc::Grid checkedRow{};
+            checkedRow.ColumnSpacing(8.0);
+            checkedRow.ColumnDefinitions().Append(wuxc::ColumnDefinition{});
+            wuxc::ColumnDefinition numberColumn{};
+            numberColumn.Width(wux::GridLengthHelper::Auto());
+            checkedRow.ColumnDefinitions().Append(numberColumn);
+            checkedRow.MaxWidth(320.0);
+            checkedRow.HorizontalAlignment(wux::HorizontalAlignment::Left);
 
             state->CheckedProgramBox = wuxc::CheckBox{};
-            state->CheckedProgramBox.Content(winrt::box_value(pane::Text(L"CiBuilderCheckedOn")));
+            state->CheckedProgramBox.Content(pane::MakeText(pane::Text(L"CiBuilderCheckedOn")));
             state->CheckedProgramBox.VerticalAlignment(wux::VerticalAlignment::Center);
             pane::SetName(state->CheckedProgramBox, pane::Text(L"CiBuilderCheckedOn"));
 
@@ -254,11 +259,12 @@ namespace midiapp::ci::builder
                 MIDIAPP_CATCH_AND_LOG(L"Unable to change the checked program in the Profile Builder.")
             });
 
+            wuxc::Grid::SetColumn(state->CheckedProgramNumber, 1);
             checkedRow.Children().Append(state->CheckedProgramNumber);
             panel.Children().Append(checkedRow);
 
             state->OtherProgramsBox = wuxc::CheckBox{};
-            state->OtherProgramsBox.Content(winrt::box_value(pane::Text(L"CiBuilderOtherPrograms")));
+            state->OtherProgramsBox.Content(pane::MakeText(pane::Text(L"CiBuilderOtherPrograms")));
             pane::SetName(state->OtherProgramsBox, pane::Text(L"CiBuilderOtherPrograms"));
 
             auto const onOtherPrograms = [weak](auto&&, auto&&)

@@ -430,15 +430,16 @@ namespace midiapp::ci::builder
             }
         }
 
-        wuxc::ComboBox MakeNumberedPicker(_In_ std::wstring_view headerKey, _In_ std::wstring_view itemKey)
+        wuxc::ComboBox MakeNumberedPicker(_In_ std::wstring_view headerKey)
         {
             wuxc::ComboBox box{};
             box.Header(winrt::box_value(pane::Text(headerKey)));
+            box.MinWidth(60.0);
             pane::SetName(box, pane::Text(headerKey));
 
             for (int32_t i = 0; i < 16; i++)
             {
-                AppendChoice(box.Items(), std::wstring_view{ pane::Fill(itemKey, std::to_wstring(i + 1)) });
+                AppendChoice(box.Items(), std::to_wstring(i + 1));
             }
 
             box.SelectedIndex(0);
@@ -483,10 +484,10 @@ namespace midiapp::ci::builder
 
             wuxc::StackPanel row{};
             row.Orientation(wuxc::Orientation::Horizontal);
-            row.Spacing(8.0);
+            row.Spacing(6.0);
 
-            state->GroupBox = MakeNumberedPicker(L"CiBuilderGroupHeader", L"CiBuilderGroupItem");
-            state->ChannelBox = MakeNumberedPicker(L"CiBuilderChannelHeader", L"CiBuilderChannelItem");
+            state->GroupBox = MakeNumberedPicker(L"CiBuilderGroupHeader");
+            state->ChannelBox = MakeNumberedPicker(L"CiBuilderChannelHeader");
 
             auto const onAddressChanged = [weak](auto&&, auto&&)
             {
@@ -522,8 +523,11 @@ namespace midiapp::ci::builder
             auto open = pane::MakeButton(L"CiBuilderOpenButton");
             auto save = pane::MakeButton(L"CiBuilderSaveButton");
 
-            open.VerticalAlignment(wux::VerticalAlignment::Bottom);
-            save.VerticalAlignment(wux::VerticalAlignment::Bottom);
+            for (auto const& button : { open, save })
+            {
+                button.VerticalAlignment(wux::VerticalAlignment::Bottom);
+                button.Padding(wux::ThicknessHelper::FromLengths(8.0, 4.0, 8.0, 4.0));
+            }
 
             open.Click([weak](auto&&, auto&&)
             {
@@ -1057,8 +1061,8 @@ namespace midiapp::ci::builder
             state->Work = NewDraft({}, 0, 0);
 
             wuxc::Grid root{};
-            root.RowSpacing(12.0);
-            root.Padding(wux::ThicknessHelper::FromUniformLength(12.0));
+            root.RowSpacing(8.0);
+            root.Padding(wux::ThicknessHelper::FromUniformLength(10.0));
             pane::SetName(root, pane::Text(L"CiBuilderPaneName"));
 
             for (auto const height : { wux::GridLengthHelper::Auto(), wux::GridLengthHelper::Auto(), wux::GridLength{ 1.0, wux::GridUnitType::Star }, wux::GridLengthHelper::Auto() })
@@ -1068,7 +1072,24 @@ namespace midiapp::ci::builder
                 root.RowDefinitions().Append(row);
             }
 
-            state->Root = root;
+            // Keep the list and detail view bounded. Below the usable size of the editor,
+            // scroll the pane rather than clipping commands or squeezing a row down to zero.
+            root.MinWidth(292.0);
+            root.MinHeight(600.0);
+            state->Root = wuxc::ScrollViewer{};
+            state->Root.HorizontalScrollMode(wuxc::ScrollMode::Enabled);
+            state->Root.HorizontalScrollBarVisibility(wuxc::ScrollBarVisibility::Auto);
+            state->Root.VerticalScrollBarVisibility(wuxc::ScrollBarVisibility::Auto);
+            state->Root.Content(root);
+            state->Root.SizeChanged([root](auto&&, wux::SizeChangedEventArgs const& args)
+            {
+                try
+                {
+                    root.Width(args.NewSize().Width);
+                    root.Height(args.NewSize().Height);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to size the Profile Builder.")
+            });
 
             auto header = MakeHeader(state);
             root.Children().Append(header);

@@ -397,7 +397,7 @@ The Builder has three tabs.
 
 - **Controls** lists the controls in each direction. **To instrument** lists every standard function in the profile, with the number apps send and the number your synth receives. If your synth uses another number for a function, type it, or select **Learn from output** and move that control on the synth. Then use **Try a value** and **Send once** to send one message to the synth, and answer whether it changed. Set **Synth response** to **Not available** for a function the synth doesn't have. **From instrument** lists what your instrument sends. Turn on **MIDI Learn** and move a control, and it's added to the list as a captured control. Select **Use this mapping** to keep it. You can always type a control in instead with **Add control**.
 - **Profile check** shows what apps will be told, and why. You can pick **Full**, **Partial**, or **Don't claim**, as far as the checks allow.
-- **Patchbay preview** lists each step that **Apply to patch** would add or change.
+- **Preview** lists each step that **Apply to patch** would add or change.
 
 How the claim is decided:
 

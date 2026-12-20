@@ -67,7 +67,7 @@ namespace midiapp::ci::builder
         bool Updating{ false };
 
         // ---- header
-        winrt::Microsoft::UI::Xaml::Controls::Grid Root{ nullptr };
+        winrt::Microsoft::UI::Xaml::Controls::ScrollViewer Root{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ComboBox InstrumentBox{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ComboBox GroupBox{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ComboBox ChannelBox{ nullptr };
@@ -82,6 +82,7 @@ namespace midiapp::ci::builder
         winrt::Microsoft::UI::Xaml::Controls::TextBlock DirectionNote{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBox Search{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::Primitives::ToggleButton LearnButton{ nullptr };
+        bool CompactList{ false };
         std::array<winrt::Microsoft::UI::Xaml::Controls::TextBlock, 4> ColumnHeadings{ nullptr, nullptr, nullptr, nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ListView List{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::TextBlock ListSummary{ nullptr };

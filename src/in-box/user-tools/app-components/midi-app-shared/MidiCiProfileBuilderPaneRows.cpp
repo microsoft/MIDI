@@ -29,7 +29,7 @@ namespace midiapp::ci::builder
         // The list and the details sit side by side from this width, one above the other below it.
         constexpr double WideLayoutWidth{ 760.0 };
         constexpr double DetailWidth{ 360.0 };
-        constexpr double NarrowDetailHeight{ 320.0 };
+        constexpr double TableWidth{ 540.0 };
 
         constexpr std::array<double, 4> ColumnStars{ 2.0, 1.2, 1.2, 1.2 };
 
@@ -177,8 +177,31 @@ namespace midiapp::ci::builder
         void FillItem(_In_ wuxc::ListViewItem const& item, _In_ BuilderState const& state, _In_ ControlRow const& row)
         {
             auto const cells = CellsOf(state, row);
-            auto grid = item.Content().try_as<wuxc::Grid>();
+            auto const keys = HeadingKeys(row.Way);
+            pane::SetName(item, ::midiapp::resources::FormatString(
+                L"CiBuilderRowItemName",
+                cells[0],
+                pane::Text(keys[1]),
+                cells[1],
+                pane::Text(keys[2]),
+                cells[2],
+                cells[3]));
 
+            if (state.CompactList)
+            {
+                auto text = item.Content().try_as<wuxc::TextBlock>();
+                if (text == nullptr)
+                {
+                    text = pane::MakeText({}, false);
+                    text.TextTrimming(wux::TextTrimming::CharacterEllipsis);
+                    item.Content(text);
+                }
+
+                text.Text(::midiapp::resources::FormatString(L"CiBuilderCompactRow", cells[0], cells[1], cells[2], cells[3]));
+                return;
+            }
+
+            auto grid = item.Content().try_as<wuxc::Grid>();
             if (grid == nullptr)
             {
                 grid = MakeColumns();
@@ -204,17 +227,6 @@ namespace midiapp::ci::builder
                     }
                 }
             }
-
-            auto const keys = HeadingKeys(row.Way);
-
-            pane::SetName(item, ::midiapp::resources::FormatString(
-                L"CiBuilderRowItemName",
-                cells[0],
-                pane::Text(keys[1]),
-                cells[1],
-                pane::Text(keys[2]),
-                cells[2],
-                cells[3]));
         }
 
         wuxc::ListViewItem MakeItem(_In_ BuilderState const& state, _In_ ControlRow const& row)
@@ -614,11 +626,9 @@ namespace midiapp::ci::builder
             state->TryPanel.Children().Append(warning);
 
             state->TryAnswer = wuxc::StackPanel{};
-            state->TryAnswer.Orientation(wuxc::Orientation::Horizontal);
             state->TryAnswer.Spacing(8.0);
 
-            state->TryQuestion = pane::MakeText({}, false);
-            state->TryQuestion.VerticalAlignment(wux::VerticalAlignment::Center);
+            state->TryQuestion = pane::MakeText({});
             state->TryAnswer.Children().Append(state->TryQuestion);
 
             auto yes = pane::MakeButton(L"CiBuilderTryYes");
@@ -660,8 +670,12 @@ namespace midiapp::ci::builder
                 MIDIAPP_CATCH_AND_LOG(L"Unable to go back to a control in the Profile Builder.")
             });
 
-            state->TryAnswer.Children().Append(yes);
-            state->TryAnswer.Children().Append(no);
+            wuxc::StackPanel answers{};
+            answers.Orientation(wuxc::Orientation::Horizontal);
+            answers.Spacing(8.0);
+            answers.Children().Append(yes);
+            answers.Children().Append(no);
+            state->TryAnswer.Children().Append(answers);
             state->TryPanel.Children().Append(state->TryAnswer);
 
             return state->TryPanel;
@@ -892,12 +906,10 @@ namespace midiapp::ci::builder
             std::weak_ptr<BuilderState> weak = state;
 
             wuxc::StackPanel toolbar{};
-            toolbar.Orientation(wuxc::Orientation::Horizontal);
             toolbar.Spacing(8.0);
 
             state->Search = wuxc::TextBox{};
             state->Search.PlaceholderText(pane::Text(L"CiBuilderSearchPlaceholder"));
-            state->Search.Width(260.0);
             pane::SetName(state->Search, pane::Text(L"CiBuilderSearchName"));
 
             state->Search.TextChanged([weak](auto&&, auto&&)
@@ -919,6 +931,11 @@ namespace midiapp::ci::builder
 
             toolbar.Children().Append(state->Search);
 
+            wuxc::StackPanel actions{};
+            actions.Orientation(wuxc::Orientation::Horizontal);
+            actions.Spacing(8.0);
+            toolbar.Children().Append(actions);
+
             auto add = pane::MakeButton(L"CiBuilderAddButton");
             add.Click([weak](auto&&, auto&&)
             {
@@ -931,7 +948,7 @@ namespace midiapp::ci::builder
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to add a control in the Profile Builder.")
             });
-            toolbar.Children().Append(add);
+            actions.Children().Append(add);
 
             state->LearnButton = wuxp::ToggleButton{};
             state->LearnButton.Content(winrt::box_value(pane::Text(L"CiBuilderLearnToggle")));
@@ -957,7 +974,23 @@ namespace midiapp::ci::builder
 
             state->LearnButton.Checked(onLearnToggled);
             state->LearnButton.Unchecked(onLearnToggled);
-            toolbar.Children().Append(state->LearnButton);
+            actions.Children().Append(state->LearnButton);
+
+            toolbar.SizeChanged([search = state->Search, actions](winrt::Windows::Foundation::IInspectable const& sender, wux::SizeChangedEventArgs const& args)
+            {
+                try
+                {
+                    auto const panel = sender.as<wuxc::StackPanel>();
+                    constexpr double searchWidth = 260.0;
+                    auto const fits = args.NewSize().Width >= searchWidth + panel.Spacing() + actions.DesiredSize().Width;
+                    if (fits != (panel.Orientation() == wuxc::Orientation::Horizontal))
+                    {
+                        panel.Orientation(fits ? wuxc::Orientation::Horizontal : wuxc::Orientation::Vertical);
+                        search.Width(fits ? searchWidth : std::numeric_limits<double>::quiet_NaN());
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the Profile Builder toolbar.")
+            });
 
             return toolbar;
         }
@@ -1023,6 +1056,20 @@ namespace midiapp::ci::builder
             });
 
             area.Children().Append(state->List);
+            area.SizeChanged([weak, headings](auto&&, wux::SizeChangedEventArgs const& args)
+            {
+                try
+                {
+                    auto const compact = args.NewSize().Width < TableWidth;
+                    if (auto const self = weak.lock(); self && self->CompactList != compact)
+                    {
+                        self->CompactList = compact;
+                        pane::Show(headings, !compact);
+                        pane::RebuildList(*self);
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the Profile Builder list.")
+            });
 
             return area;
         }
@@ -1089,6 +1136,8 @@ namespace midiapp::ci::builder
 
             state->DirectionNote = MakeText({});
             state->DirectionNote.Opacity(0.8);
+            state->DirectionNote.MaxLines(2);
+            state->DirectionNote.TextTrimming(wux::TextTrimming::CharacterEllipsis);
             wuxc::Grid::SetRow(state->DirectionNote, 1);
             page.Children().Append(state->DirectionNote);
 
@@ -1098,21 +1147,19 @@ namespace midiapp::ci::builder
 
             // The list beside its details when there's room, above them when there isn't.
             wuxc::Grid body{};
-            body.ColumnSpacing(12.0);
-            body.RowSpacing(12.0);
             wuxc::Grid::SetRow(body, 3);
 
             wuxc::ColumnDefinition listColumn{};
             listColumn.Width(wux::GridLength{ 1.0, wux::GridUnitType::Star });
             wuxc::ColumnDefinition detailColumn{};
-            detailColumn.Width(wux::GridLength{ DetailWidth, wux::GridUnitType::Pixel });
+            detailColumn.Width(wux::GridLength{ 0.0, wux::GridUnitType::Pixel });
             body.ColumnDefinitions().Append(listColumn);
             body.ColumnDefinitions().Append(detailColumn);
 
             wuxc::RowDefinition listRow{};
             listRow.Height(wux::GridLength{ 1.0, wux::GridUnitType::Star });
             wuxc::RowDefinition detailRow{};
-            detailRow.Height(wux::GridLengthHelper::Auto());
+            detailRow.Height(wux::GridLength{ 1.5, wux::GridUnitType::Star });
             body.RowDefinitions().Append(listRow);
             body.RowDefinitions().Append(detailRow);
 
@@ -1120,19 +1167,22 @@ namespace midiapp::ci::builder
             body.Children().Append(listArea);
 
             auto detail = MakeDetail(state).as<wux::FrameworkElement>();
-            wuxc::Grid::SetColumn(detail, 1);
+            wuxc::Grid::SetRow(detail, 1);
             body.Children().Append(detail);
 
-            body.SizeChanged([detailColumn, detail](winrt::Windows::Foundation::IInspectable const&, wux::SizeChangedEventArgs const& args)
+            body.SizeChanged([detailColumn, detailRow, detail](winrt::Windows::Foundation::IInspectable const& sender, wux::SizeChangedEventArgs const& args)
             {
                 try
                 {
+                    auto const grid = sender.as<wuxc::Grid>();
                     auto const wide = args.NewSize().Width >= WideLayoutWidth;
 
+                    grid.ColumnSpacing(wide ? 12.0 : 0.0);
+                    grid.RowSpacing(wide ? 0.0 : 8.0);
                     detailColumn.Width(wux::GridLength{ wide ? DetailWidth : 0.0, wux::GridUnitType::Pixel });
+                    detailRow.Height(wux::GridLength{ wide ? 0.0 : 1.5, wux::GridUnitType::Star });
                     wuxc::Grid::SetColumn(detail, wide ? 1 : 0);
                     wuxc::Grid::SetRow(detail, wide ? 0 : 1);
-                    detail.MaxHeight(wide ? std::numeric_limits<double>::infinity() : NarrowDetailHeight);
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the Profile Builder.")
             });
