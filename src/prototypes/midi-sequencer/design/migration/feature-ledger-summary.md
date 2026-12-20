@@ -21,7 +21,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F13 | Recording and capture | 8 | 2 | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
 | F14 | Keep played notes in key or chord | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F15 | MIDI Mixer | 6 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
-| F16 | Devices and sounds | 5 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| F16 | Devices and sounds | 6 | 3 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | F17 | Studio setup | 10 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 4 |
 | F18 | Clock and sync | 6 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 2 |
 | F19 | Remote control | 30 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 3 |
@@ -33,14 +33,14 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F25 | Clipboard | 36 | 1 | 3 | 8 | 3 | 9 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
 | F27 | Application behavior | 102 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 56 |
-| Total | | 898 | 121 | 66 | 210 | 27 | 192 | 63 | 26 | 13 | 180 |
+| Total | | 899 | 121 | 66 | 211 | 27 | 192 | 63 | 26 | 13 | 180 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
 | B | Shell and integration | 104 |
-| C | Application and commands | 365 |
+| C | Application and commands | 366 |
 | D | Settings and shortcuts | 74 |
 | E | Clip editors | 273 |
 | F | Mixer, Event list and Stage view | 82 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 893 |
+| not yet checked | 894 |
 | checked in old UI | 0 |
 | checked in new UI | 5 |
 | not applicable | 0 |
@@ -61,7 +61,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | Source | Rows |
 | --- | ---: |
 | auto | 652 |
-| curated | 98 |
+| curated | 99 |
 | mapped | 148 |
 
 | Mapped ID | Operation | Rows |
@@ -153,12 +153,11 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 ## Things the script could not place
 
-- The hand-written row menu:about-notices names the source file ThirdPartyNotices.cpp, which does not exist.
-- The file MainWindowLivePreview.cpp has no owner in ledger-map.psd1.
+None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 500 of 4403 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 500 of 4412 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `AppearanceScreenColor`, `AppearanceScreenColorFailed`, `AppearanceScreenColorHelp`, `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ChordBassRoot`, `ChordFunctionDominant`, `ChordFunctionDominantPlain`, `ChordFunctionPredominant`, `ChordFunctionPredominantPlain`, `ChordFunctionTonic`, `ChordFunctionTonicPlain`, `ChordPickerBass`, `ChordPickerMore`, `ChordPickerRoot`, `ChordPickerType`, `ChordReasonAugmented`, `ChordReasonBackToTonic`, `ChordReasonBackToTonicPlain`, `ChordReasonBrighterPlain`, `ChordReasonCadence`, `ChordReasonCadencePlain`, `ChordReasonChromaticMediant`, `ChordReasonChromaticMediantPlain`, `ChordReasonCommonTones`, `ChordReasonCommonTonesPlain`, `ChordReasonDarkerPlain`, `ChordReasonDiminished`, `ChordReasonExtension`, `ChordReasonExtensionPlain`, `ChordReasonFirstInversion`, `ChordReasonHalfDiminished`, `ChordReasonInTheBass`
 

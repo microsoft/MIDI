@@ -60,7 +60,6 @@
         @{ Stem = '^SequencerLayout$';                                     Family = 'F27'; Owner = 'B'; Pane = 'Main menu: View > Layouts' }
         @{ Stem = '^(MainWindowMcp|AppMcpSettings|SequencerAutomation)$';     Family = 'F27'; Owner = 'B'; Pane = 'Settings: Assistance > MCP clients' }
         @{ Stem = '^MainWindowScript$';                                   Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Edit > Run script' }
-        @{ Stem = '^ThirdPartyNotices$';                                   Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help > About' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting|PaneContentHost)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
         # C: application and commands
@@ -79,7 +78,7 @@
         @{ Stem = '^(MainWindow(Harmony|ChordAssistant|ChordFollow|ChordPlayback|ChordSuggest|Hooktheory|LiveChords)|Harmony(Follow|Song|Suggest)?|HooktheoryPaste|LiveChords|ArrangeRendererHarmony)$'; Family = 'F11'; Owner = 'C'; Pane = 'Arrangement: Key and chords row' }
         @{ Stem = '^MainWindowChords(Builder|Hearing|Key|Map|MidiInput|Parts|Progressions)?$'; Family = 'F11'; Owner = 'C'; Pane = 'Floating window: Key and Chords' }
         @{ Stem = '^(MainWindowChordClipboard|ChordClipboard)$';            Family = 'F25'; Owner = 'C'; Pane = 'Arrangement: Key and chords row' }
-        @{ Stem = '^(MainWindow(Devices|Sound)|Device(Choice|ListChoices|Properties)|EndpointDirectory|TrackSound|PreviewVoices|SessionEngineOutput|SourceMonitor|UmpBatch|InputQueue)$'; Family = 'F16'; Owner = 'C'; Pane = 'Arrangement: track setup' }
+        @{ Stem = '^(MainWindow(Devices|Sound|ControllerNames)|ControllerNames|Device(Choice|ListChoices|Properties)|EndpointDirectory|TrackSound|PreviewVoices|SessionEngineOutput|SourceMonitor|UmpBatch|InputQueue)$'; Family = 'F16'; Owner = 'C'; Pane = 'Arrangement: track setup' }
         @{ Stem = '^(MainWindowRemote|Remote(Control|Endpoint)|GlassLayoutWriter)$'; Family = 'F19'; Owner = 'C'; Pane = 'Main menu: File' }
         @{ Stem = '^(MainWindowRecordPlayed|RecordingTake)$';               Family = 'F13'; Owner = 'C'; Pane = 'Arrangement: track headers' }
         @{ Stem = '^(MainWindowPerformance|PerformanceRecorder)$';          Family = 'F22'; Owner = 'C'; Pane = 'Toolbar: transport' }
@@ -102,6 +101,7 @@
 
         # E: clip editors
         @{ Stem = '^(MainWindowClipEditorTabs|ClipEditor(Tabs|Tools|Controller(Members)?|Widgets|Template))$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tabs'; Names = $true }
+        @{ Stem = '^MainWindowLivePreview$';                               Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tabs: previews during playback' }
         @{ Stem = '^(MainWindow(Editor|RollView|NoteField|NoteEdits|GhostNotes|AsPlayed|Preview|Velocity)|RollView|PianoRoll(Played)?|NoteField(Text)?|NoteExpression|NoteSpelling|SequenceEdits)$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tab: piano roll'; Names = $true }
         @{ Stem = '^(MainWindow(NoteTools|BeatDetect|Humanize)|NoteTools|BeatDetect|SequenceHumanize)$'; Family = 'F08'; Owner = 'E'; Pane = 'Clip editor tab: note tools' }
         # C's bounded menu-adapter exception covers captured targets/results in CopySelectedNotesAsync,
