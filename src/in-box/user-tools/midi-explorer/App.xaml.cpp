@@ -12,6 +12,7 @@
 
 #include "AppSettings.h"
 #include "StringResources.h"
+#include "ToolTextDefaults.h"
 #include <AppResources.h>
 
 using namespace winrt::Microsoft::UI::Xaml;
@@ -48,6 +49,7 @@ namespace winrt::midiexplorer::implementation
 
             ::midiexplorer::AppSettings::Current().Load();
             commandkit::strings::UseAppResources();
+            ::midiapp::UseToolTextDefaults();
 
             s_window = winrt::make_self<MainWindow>();
 
