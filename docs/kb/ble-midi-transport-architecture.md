@@ -385,7 +385,7 @@ Nothing below 15 ms has been observed **in the Central role**. Making no request
 
 The Peripheral role does better, because the remote Central chooses. An iPhone connecting to this PC negotiated **7.5 ms**, which is the rate both specifications recommend for live performance and which Windows has not been observed to reach as Central.
 
-The preference is settable with `midi bluetooth connection-parameters`, and the negotiated value is shown per device by `midi bluetooth list` and, for the peripheral role, by `midi bluetooth peripheral status`.
+The transport always asks for `throughputOptimized` when it connects as Central. There's no supported way to change that yet: the transport accepts other presets, but no MIDI tool or SDK API sends them, so it can't be set to `systemDefault` or any other preset. The negotiated value is shown per device by `midi bluetooth list` and, for the peripheral role, by `midi bluetooth peripheral status`.
 
 A link slower than 15 ms adds delay and uneven timing to every message, and Windows tends to choose one when it's saving power. So when a connected device's interval is over 15 ms, the Bluetooth MIDI setup app shows a warning that suggests setting the Windows power mode to Best performance, with a button that opens the power settings. If a connection attempt fails while the link was slower than 15 ms, the connection error says so and makes the same suggestion, because some devices drop a link that slow. The peripheral case is worth watching separately: there the remote Central chooses the interval, so it shows what a phone asks for rather than what Windows requests.
 
