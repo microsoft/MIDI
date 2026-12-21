@@ -448,7 +448,7 @@ You can move a generator's settings with the knobs and sliders on a MIDI control
 - **New seed** is the button next to the seed. It picks a new seed, so chance and choices come out differently. You can undo it.
 - **Remote control.** Controller 24 on a track's channel freezes the generators the track is playing (64 and up is on), and the sequencer sends it back, so a surface can light up.
 
-<!-- screenshot needed: a generator setting's right-click menu with Learn controller and Forget controller, and the Freeze button in the generator's header -->
+![A generator setting's menu with Learn controller selected. Forget controller is off because no controller is assigned yet.]({{ site.baseurl }}/assets/images/midisequencer-learn-controller.png)
 
 ### Parts the chord generators share
 
@@ -669,9 +669,11 @@ Copied chords go on the clipboard as chord names, such as "Am | F | C | G", and 
 
 ### The Chords window
 
-The **Chords** window is where you pick and change chords. It floats over the song and stays open while you work, so you can try one chord after another. To open it, double-click a chord on the row, pick a chord and press Enter, right-click a chord and select **Edit chord…**, or select **View**, then **Chords**. The [Key window](#the-key-window) opens as a tab beside it, in a window called **Key and Chords**. You can move it, or dock it like any other pane.
+Double-click a chord on the row to open **Chords**. You can also pick a chord and press Enter, right-click it and select **Edit chord…**, or select **View**, then **Chords**.
 
-<!-- screenshot needed: the Chords window on Dm7 in C major, with the Map view showing the wheel and the Expected, Colorful, Bold and Variations rows -->
+The first time you open the window, it floats below the row if there's room. On a smaller screen, it can open above the row or beside the chord. The [Key window](#the-key-window) opens as a tab beside **Chords** in a window called **Key and Chords**. You can move or dock either tab. Next time, the window opens where you left it.
+
+![Chords in C major. Entry reads Dm7 as ii7 before you press Enter. Below the seven pads, the Map suggests chords to start the song.]({{ site.baseurl }}/assets/images/midisequencer-chords-map.png)
 
 - **It follows the row.** The window shows the chord that's picked on the row. Pick another chord, and it shows that one. **‹** and **›**, or Alt+Left and Alt+Right, go to the chord before and after. With no chord picked, it shows **(No chord)**, and picking a chord adds one after the last chord. A new chord never covers the one before it: after a chord that ends partway through a bar, it starts there and runs to the bar line. With more than one chord picked, it says **Multiple chords selected** and doesn't let you change anything, so you can't change chords by accident.
 - **Changes happen right away.** Each pick changes the song, and each one is a step you can undo. There's no OK button. Press Esc or select × to close the window.
@@ -680,24 +682,61 @@ The **Chords** window is where you pick and change chords. It floats over the so
 - **MIDI input.** Turn it on and play a chord on a MIDI keyboard. Its name shows up in the box, with any other names it could have beside it. Press Enter to use it. The keys still play as usual.
 - **Step entry.** Turn it on, and each pick moves on to the next chord. After the last chord, it adds one the same length. Type C, Enter, Am, Enter, F, Enter, G, Enter, and you have four chords.
 - **Hear a chord before you pick it.** Point at any chord in the window to hear it, or press and hold to keep it sounding. **Play** plays the chord on the card. Turn off **On hover** if you'd rather hear chords only when you ask. **In context** plays the chord before, this chord and the chord after, a beat each, so you hear how it fits. Chords play a little softer than your tracks, on **Default output** in Settings, and the line under the buttons names that device. Previews stop when you switch to another app, close the Chords window, hide the row, or select several chords. You can move between Sequencer windows without stopping a preview. Previews are off while you play or record the song.
+- **Smooth voice leading** changes how you hear a progression or an **In context** preview. Turn it on to keep the upper notes close to where they were in the previous chord. The bass stays as written, including the B in G/B. Try the same progression with it off and on. The app remembers your choice, but it doesn't change the song or how a single chord sounds on its own.
 - **The chords in the key** are under the top of the window, as seven large pads with their numerals. Each of them sounds good in the key, so they're a safe place to start. Press 1 to 7 to use one. **Triads** and **Sevenths** switch all seven, and the suggestions follow.
 - **Theory terms**, the switch beside the pads, picks the words the window uses. When it's on, chords are called **Tonic**, **Predominant** and **Dominant**, the names a music theory class uses, and reasons say things like "resolves to C". A chord with notes from outside the key is **Chromatic**, and the line at the bottom of **Map** calls a chord with all its notes in the key diatonic. When it's off, you see plain words: **Home**, **Away** and **Tension**, reasons like "pulls home", and **Outside the key**. Each function also has a shape (● for tonic, ◆ for predominant and ▲ for dominant) and a color, so you never have to go by color alone. Only the words change. The suggestions stay the same.
 
-The window has three views. Pick one under the pads.
+**Theory terms** and **Play chords on hover** (the window's **On hover**) are also in Settings, under **Editing and display**, on the **Key and chords** tab.
 
-- **Map** is a circle of fifths with the chords of the key colored by what they do. Chords next to each other share the most notes, so a short step on the wheel sounds smooth and a long jump sounds bold. Beside it are four rows of chords that could go here, from safe to adventurous: **Expected** is what usually follows the chord before. **Colorful** has a note or two from outside the key. **Bold** is a bigger change that still works, often into the chord after this one. **Variations** keeps the same spot with a different color, like Dm9 or Dsus2 in place of Dm7. Each card says why the chord fits in a few words. Point at a chord to hear it and read why it fits on the line at the bottom, and click it to use it.
-- **Builder** builds any chord in a few steps. Pick the **Root** on one octave of keys, where dots mark the notes in the key. Pick the **Type**: the 37 chord types come in families, and each family lists the types that stay in the key first, then the ones with notes from outside it. For a chord like C/E, pick the **Bass**. The chord's own notes come first, and any other note is under **Other note**. **Notes** shows the chord on a keyboard, a guitar or a ukulele, with a line that names the notes the way a player of that instrument would.
-- **Progressions** shows well-known progressions, like Pop, Jazz ii–V–I and the 12-bar blues, in the song's key, as rows of colored blocks. Pick a kind at the top, such as **Jazz**, to see fewer. Point at a progression to hear it. To put one in, select it, pick how many chords go in a bar under **Rate**, and select **Fill**. It goes on the row from the chord you're on, in the key there, and replaces the chords it covers. **Suggest** fills the empty bars from here with suggested chords, one a bar. When the chords before this one start a progression the sequencer knows, a line says so, such as "C – Am – Dm7 so far fits Jazz turnaround. Next would be G7.", and **Use G7** puts it in.
+#### Map: try the next chord
 
-The suggestions come from simple music theory rules, not AI, so the same chord always gets the same suggestions. Near the end of a four or eight-bar phrase, the chords that sound like an ending move to the front.
+Choose **Map** under the pads to see a circle of fifths. The colors show what the chords do in the key. **Expected** shows chords that often follow the previous chord. **Colorful** adds notes from outside the key. **Bold** tries a bigger change, often leading into the next chord. **Variations** offers a different sound for the same spot, like Dm9 or Dsus2 in place of Dm7. Point at a card or a chord on the wheel to hear it. Click to use it.
+
+**Try this on the Map.** In C major, put Am, Dm and G7 on the row. Pick Dm, select **Sevenths** and point at Fmaj7 on the wheel. The line under the wheel names the notes Fmaj7 shares with Am: A, C and E. These are called *common tones*. Keeping those notes can make the change sound smoother.
+
+The line also tells you what's next: G7, the dominant. Turn off **Theory terms** to see its job in plain words: it adds tension. Turn on **In context** and point at Fmaj7 again to hear Am, Fmaj7 and G7 without replacing Dm.
+
+The suggestions come from music theory rules, not AI. They take the key and nearby chords into account. Near the end of a four- or eight-bar phrase, chords that sound like an ending move to the front.
+
+#### Builder: choose the notes of a chord
+
+Choose **Builder** under the pads. Pick the **Root** on the keyboard. Dots mark the notes in the key. Under **Type**, the 37 chord types are grouped into four families. Each family lists the types that stay in the key first, then the ones with notes from outside it.
+
+![Builder with C as the root, Triads selected and C, E and G highlighted on the keyboard. The Bass section offers C, E, G or another note.]({{ site.baseurl }}/assets/images/midisequencer-chords-builder.png)
+
+For a slash chord like C/E, choose C as the root and E as the **Bass**. The chord's own notes come first. For any other bass note, select **Other note**. Under **Notes**, switch between **Keys**, **Guitar** and **Ukulele** to see how to play it.
+
+#### Progressions: try several chords together
+
+Choose **Progressions** under the pads. Each card shows a series of chords in the song's key. Pick a group such as **Jazz**, or choose **Saved** for [your own progressions](#save-a-progression-and-use-it-in-another-key). Point at a card or press its play button to hear the chords, one per beat.
+
+![Progression cards in C major. The selected Pop card shows C, G, Am and F. Other choices include Jazz ii–V–I and 12-bar blues.]({{ site.baseurl }}/assets/images/midisequencer-chords-progressions.png)
+
+Select a card, choose how often the chord changes under **Rate**, then select **Fill**. It starts at the chord you're on, in the key there, and replaces the chords it covers. To fill only the empty bars, use **Suggest** instead.
+
+When the chords so far start a progression Sequencer knows, it suggests the next chord. For example, C, Am and Dm7 start a jazz turnaround. Select **Use G7** to put in just that chord.
 
 You can also fill empty bars without opening the window. Select the light bulb on the row's header, or right-click the row and select **Suggest chords**. It fills the empty bars after the selected chord, or from the playhead, up to the next chord. When there's no chord after, it fills to the end of the four-bar phrase. Select it again to keep going. It's one step to undo.
 
-**Theory terms** and **Play chords on hover** (the window's **On hover**) are also in Settings, under **Editing and display**, on the **Key and chords** tab.
+### Save a progression and use it in another key
+
+1. On the **Key and chords** row, select the chords you want to keep. Right-click one of them and select **Save chords as progression…**. Give it a unique name of up to 48 characters. You can save up to 32 progressions with up to 32 chords each.
+2. Pick a single chord where you want the progression to start, or select **+ Add chord** to put it at the end. In **Chords**, choose **Progressions**, then **Saved**. Point at your card to hear it in the key at that spot.
+3. Select the card, choose a **Rate**, then select **Fill**. The rate sets the timing. Sequencer doesn't copy the original chord lengths or gaps. Fill replaces the chords it covers. Press Ctrl+Z to undo the whole fill.
+
+For example, save C and Am in C major. Use them in D major and you get D and Bm. Notice the same numerals under both pairs: I and vi.
+
+![The Key and chords row shows C and Am under C major, then D and Bm under D major. Each pair is labeled I and vi.]({{ site.baseurl }}/assets/images/midisequencer-chord-keys.png)
+
+Sequencer uses the key at the first selected chord as its starting point. It moves every root and bass note by the same amount. A minor chord stays minor, even if the new key is major. A slash chord like G/B in C major becomes A/C♯ in D major.
+
+Saved progressions belong to the app, so you can use them in other songs. To remove one, select **…** on its card, then **Remove “name” from Saved**. Saving or removing a progression leaves the song alone.
 
 ### The Key window
 
 The **Key** window changes a key on the row. To open it, double-click a key, pick a key change and press Enter, right-click a key and select **Edit key…**, or select **View**, then **Key**. It opens as a tab beside the Chords window.
+
+![Key shows C major on the circle of fifths. Nearby keys are A minor, C minor, G major and F major. Each has its own key signature.]({{ site.baseurl }}/assets/images/midisequencer-chords-key.png)
 
 - **The card at the top** shows the key, where it starts and how long it lasts, and its key signature. **‹** and **›**, or Alt+Left and Alt+Right, go to the key change before and after. **More options** (…) has **Delete key change**. When the row has no key yet, it has **Add key change** instead.
 - **Pick a key** on the circle of fifths, with major keys outside and minor keys inside. **Scale** has the 11 scales the generators use, such as Dorian or minor pentatonic.
@@ -781,7 +820,9 @@ Then choose when: **After a number of bars** (1 to 64; 8 to start with), or **Wh
 
 While a scene counts down, its name at the top of the launcher shows the next scene's name and a thin bar that fills up. Point at it to see how many bars are left. The next scene starts right on the bar line, with no gap. Launching a scene yourself, from the launcher, a key or remote control, takes over from what was waiting. Launching one clip doesn't. **Back to timeline** stops the countdown. Stop pauses it, and the next Play starts it again from the beginning, along with the scene's clips. When **Record performance** is on, a scene started by **Then** gets a marker in the file, just like one you start yourself.
 
-<!-- screenshot needed: a scene header counting down, with the next scene's name and the progress bar, and the Then editor open -->
+![The After Verse dialog is set to start the next scene after two bars.]({{ site.baseurl }}/assets/images/midisequencer-scene-then.png)
+
+![The launcher shows Verse counting down to Chorus. The clips in the Verse column show which bar is playing.]({{ site.baseurl }}/assets/images/midisequencer-launcher.png)
 
 The **Then** choice is saved with the sequence. Changing it is a step you can undo.
 
@@ -791,7 +832,7 @@ The stage view shows the controls you need on stage, in type big enough to read 
 
 With the stage view in focus, F11 switches its window to full screen. If it's docked, it floats first. Press F11 again to leave full screen. Esc leaves full screen first; press Esc when it's not full screen to hide the pane. The arrow at the top left works the same way as Esc.
 
-<!-- screenshot needed: the stage view playing a song, with a scene pad lit as Playing, another marked Next, "Verse" in large type with "then Chorus in 3 bars" under it, the transpose button showing +5, and a chord from the keyboard at the right -->
+![Four scene pads in Stage view. Verse is marked Playing and Chorus is marked Next.]({{ site.baseurl }}/assets/images/midisequencer-stage-scenes.png)
 
 - **Scene pads.** Each scene is a big pad. Tap or click one to launch the scene, just like its name at the top of the launcher. It starts when **Launch** says, such as at the next bar. The pads grow and shrink to fit the window. When there are too many to fit, they scroll.
 - **What each pad says.** **Playing** is the scene you hear. **Starting** is a scene you launched that's waiting for its start. **Next** is where the playing scene's **Then** goes. While stopped, **Ready** is the scene Play carries on with. The words are on the pad, so you don't have to tell colors apart.
@@ -819,7 +860,7 @@ This sends standard MIDI Device Control to the selected port only. The General M
 
 Hold a button while the music plays and the music changes. Let go and it goes back to where the song is now. The buttons are along the bottom of the stage view, and in the **Performance effects** pane opened by the **Effects** button (a lightning bolt) next to the transpose button in the transport. The pane starts floating. You can resize or dock it, and its buttons wrap to fit. Select **Effects** again to return to the same pane. Closing or moving it releases any physical holds started there.
 
-<!-- screenshot needed: the stage view's effects strip under the pads, with Repeat 1/8 held and showing its accent edge -->
+![Stage view buttons for Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill.]({{ site.baseurl }}/assets/images/midisequencer-stage-effects.png)
 
 - **Repeat 1/4, Repeat 1/8, Repeat 1/16.** Each track with **Effects** on plays its last quarter, eighth or sixteenth note again and again, like a stutter. It starts at the next quarter, eighth or sixteenth note, so it stays in time. Hold Repeat 1/8 and then Repeat 1/16 for a roll that speeds up.
 - **Half time.** Each track with **Effects** on plays at half speed from the next beat. The other tracks keep going as they were. To slow the whole song and its clock instead, use **Half tempo** (see [Change the tempo live](#change-the-tempo-live)).
@@ -859,7 +900,7 @@ Notes you play into an armed track are left as you play them.
 
 Speed up or slow down the whole song while it plays, the way a DJ moves from one song to the next. These are in the pop-up you get when you select the tempo display, and in a **Live tempo** card at the right of the stage view.
 
-<!-- screenshot needed: the tempo display's pop-up with its Live tempo part: Half tempo, Double tempo, Tempo to… and Back to song tempo -->
+![Tempo and meter at 120 BPM in 4/4. The Live tempo section offers Half tempo, Double tempo, Tempo to and Back to song tempo.]({{ site.baseurl }}/assets/images/midisequencer-live-tempo.png)
 
 <!-- screenshot needed: the tempo display while playing, showing ×2 and → 140 beside the meter -->
 
@@ -881,7 +922,7 @@ A setlist is your songs for a gig, in the order you play them. Each song is a se
 
 <!-- screenshot needed: the Setlist window with four songs, one with Transpose +2 and one with Tempo 128, the second song marked Open now -->
 
-<!-- screenshot needed: the setlist bar at the right of the transport showing "2/7 · Midnight drive", and the stage view's Setlist card at the top of the side panel -->
+![The Stage view Setlist card shows the first of two songs, the name of the next song and the Next button.]({{ site.baseurl }}/assets/images/midisequencer-setlist.png)
 
 - **Make one.** Select **File**, then **Setlist…**. Select **Add sequences…** to pick one or more `.midisequence` files, or **Add this sequence** for the one that's open. Use the arrows to change the order, and **×** to take a song off. Give the setlist a name and select **Save**.
 - **Open one.** In the same window, select **Open…**, or pick one from **Recent**. Opening a setlist doesn't open a song. If the sequence that's open is in the setlist, that's where you are. Otherwise, **Next** opens the first song.
@@ -936,11 +977,11 @@ The sequencer checks every setlist it opens, because a setlist can come from any
 
 A performance state is a snapshot of your mix with a name, like "Chorus lift" or "Breakdown". Save one, and later press it to put everything back the way it was, in one go. It's like a scene for the mixer.
 
-<!-- screenshot needed: the States pop-up from the MIDI Mixer's header, with three states, the second one with an accent edge because it was recalled last, and Save state… and the Wait for the next bar check box under them -->
+![Performance states in the MIDI Mixer. The outline marks Chorus lift as the last state recalled. Wait for the next bar while playing is checked.]({{ site.baseurl }}/assets/images/midisequencer-states.png)
 
 <!-- screenshot needed: the stage view's side panel with the States card at the bottom, showing big buttons "1  Verse", "2  Chorus lift" and "3  Breakdown" -->
 
-<!-- screenshot needed: a scene's right-click menu with Recall a state open, showing None and three states -->
+![A scene's Recall a state menu with Chorus lift selected instead of Verse mix or None.]({{ site.baseurl }}/assets/images/midisequencer-scene-state.png)
 
 - **What a state keeps.** For each track: mute, solo, **T**, **I**, **Effects**, and the volume, pan, expression, reverb, chorus and delay the track set in the [MIDI Mixer](#the-midi-mixer). For the whole sequence: the live transpose button, the transpose amount, and [Intensity and Variation](#intensity-and-variation).
 - **What it doesn't keep.** The live tempo (Half tempo, Double tempo and Tempo to…). A tempo change is a move from one place to another, with its own timing, so a state leaves it alone. Holding **M** or **S** down isn't kept either, since that only lasts while you hold it.
@@ -1018,7 +1059,9 @@ Set **Move the music by** to **Scale steps**, in the arrow menu beside the live 
 
 Set **What the keys do** to **Chords** in **Set transpose source…**, and the transpose keyboard plays chords instead of moving the music. Hold a chord, and it takes the place of the chord on the [Key and chords row](#key-and-chords) on every track. The Strum, Block chords, an Arpeggiator that plays the **Chords row**, and generators with **Chord tones** all follow what you hold. It's like the Arpeggiator's **Keys you hold**, but for the whole song.
 
-<!-- screenshot needed: the Key and chords row header saying "Playing C/E from the keyboard" while a Block chords track plays -->
+![Set transpose source with Chords selected under What the keys do.]({{ site.baseurl }}/assets/images/midisequencer-chords-source.png)
+
+![The Key and chords row says Playing Dm from the keyboard.]({{ site.baseurl }}/assets/images/midisequencer-live-chord.png)
 
 - **Two or more keys** make a chord. The sequencer names it with the same chord types the row uses. The lowest key is the bass when it isn't the root, so E, G and C make C/E. Keys that leave out a note, such as C, E and B♭ with no G, make the smallest chord that has them all (C7).
 - **One key** plays that note with the type of the row's chord at that point. Where the row has no chord, it plays a major chord.
