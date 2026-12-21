@@ -109,6 +109,20 @@ void SequencerLayoutTests::ChordsAndKeyOpenAsTabsTogether()
     }
 }
 
+void SequencerLayoutTests::FirstChordsWindowStaysBesideTheRow()
+{
+    auto const below = FirstChordsBounds({ -500, -1600, 120, 87 }, { -2400, -1800, 2400, 1750 }, 144);
+    VERIFY_ARE_EQUAL(-1245, below.x);
+    VERIFY_ARE_EQUAL(-1501, below.y);
+    VERIFY_ARE_EQUAL(1275, below.height);
+    auto const above = FirstChordsBounds({ 200, 980, 80, 58 }, { 0, 0, 1920, 1040 }, 96);
+    VERIFY_IS_TRUE(above.Bottom() < 980);
+    auto const side = FirstChordsBounds({ 150, 260, 80, 58 }, { 0, 0, 1366, 728 }, 96);
+    VERIFY_IS_TRUE(side.x > 230 && side.Bottom() <= 728);
+    auto const small = FirstChordsBounds({ 300, 220, 60, 58 }, { 0, 0, 760, 650 }, 96);
+    VERIFY_IS_TRUE(small.y > 278 && small.Bottom() <= 650 && small.Right() <= 760);
+}
+
 void SequencerLayoutTests::EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout()
 {
     docking::Layout live{};

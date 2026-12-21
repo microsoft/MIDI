@@ -201,6 +201,7 @@
         @{ Match = '^(StopAtSongEnd|RecallStatesAtNextBar)$';                                               Page = 'Playback and performance'; Family = 'F20' }
         @{ Match = '^(PlayChords|ShowAssistant)$';                                                          Page = 'Assistance';            Family = 'F11' }
         @{ Match = '^(ChordTheoryTerms|PlayChordsOnHover|KeyAndChordsInNewSequences)$';                     Page = 'Editing and display';   Family = 'F11' }
+        @{ Match = '^SavedChordProgressions$';                                                             Page = 'Chords (not a page)';  Family = 'F11' }
     )
 
     # A stored value whose name is not the name of the function that reads it.
@@ -212,6 +213,7 @@
         NoteNamesCustomFlats  = 'CustomBlackKeys'
         RecentSequences       = 'RecentSequencesText'
         RecentSetlists        = 'RecentSetlistsText'
+        SavedChordProgressions = 'SavedProgressions'
         Style                 = 'StyleId'
         Theme                 = 'Theme'
         WindowBackdrop        = 'Backdrop'

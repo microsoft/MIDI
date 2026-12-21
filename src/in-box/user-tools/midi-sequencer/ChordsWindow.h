@@ -26,6 +26,8 @@
 
 namespace midisequencer
 {
+    std::vector<std::vector<uint8_t>> ChordPreviewSteps(_In_ std::vector<ChordEvent> const& chords, _In_ bool smooth);
+
     // ---- what the window shows ----
 
     enum class ChordsShows : uint8_t

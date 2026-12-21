@@ -20,6 +20,10 @@ namespace midisequencer
     docking::Layout MakeDefaultSequencerLayout(_In_ bool showMixer);
     bool PlaceFixedSequencerPane(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& pane);
 
+    inline constexpr int ChordsWindowWidth = 830;
+    inline constexpr int ChordsWindowHeight = 850;
+    docking::Rect FirstChordsBounds(_In_ docking::Rect anchor, _In_ docking::Rect work, _In_ uint32_t dpi) noexcept;
+
     // The toolbar and the arrangement can't be closed, but closing a floating window takes every
     // pane in it, and a layout saved after that doesn't have them. This puts each one that's
     // missing back where it starts, in the main window. Their closed hints go first, so a closed

@@ -148,6 +148,8 @@ void ChordSuggestTests::ChordsFromOutsideTheKeyDoTheirJob()
 void ChordSuggestTests::CommonTonesCountTheBass()
 {
     VERIFY_ARE_EQUAL(uint8_t{ 3 }, CommonTones(Chord(A, ChordType::Minor), Chord(F, ChordType::Major7)));
+    VERIFY_IS_TRUE((CommonToneNotes(Chord(A, ChordType::Minor, C), Chord(F, ChordType::Major7)) == std::vector<uint8_t>{ A, C, E }));
+    VERIFY_IS_TRUE((CommonToneNotes(Chord(C, ChordType::Major), Chord(A, ChordType::Minor, G)) == std::vector<uint8_t>{ C, E, G }));
     VERIFY_ARE_EQUAL(uint8_t{ 1 }, CommonTones(Chord(G, ChordType::Seventh), Chord(C, ChordType::Major)));
     VERIFY_ARE_EQUAL(uint8_t{ 3 }, CommonTones(Chord(C, ChordType::Major), Chord(A, ChordType::Minor, G)));
     VERIFY_ARE_EQUAL(uint8_t{ 0 }, CommonTones(Chord(C, ChordType::Major), Chord(FSharp, ChordType::Major)));

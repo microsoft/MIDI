@@ -803,6 +803,15 @@ namespace winrt::midisequencer::implementation
                     s->OpenChordsPane();
                 }
             });
+            add(res::GetString(L"MenuSaveProgression"), L"\uE74E", [weak, target = winrt::make_weak(canvas)]()
+            {
+                try
+                {
+                    auto const host = target.get();
+                    if (auto s = weak.get(); s && !s->m_closing && host && host.IsLoaded()) { s->SaveSelectedProgression(host.XamlRoot()); }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to open the progression prompt.")
+            });
             add(res::GetString(SelectedChordIndices().size() > 1 ? L"MenuDeleteChords" : L"MenuDeleteChord"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });
         }
         else

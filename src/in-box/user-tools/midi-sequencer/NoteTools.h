@@ -241,6 +241,10 @@ namespace midisequencer
 
     NoteToolResult Voice(_In_ std::vector<Note> const& notes, _In_ NoteToolContext const& context, _In_ VoicingKind kind);
 
+    // Both lists are low to high. Previews keep a separate bass below the moving voices.
+    std::vector<int32_t> SmoothVoicing(_In_ std::vector<int32_t> const& numbers,
+        _In_ std::vector<int32_t> const& previous, _In_ int32_t minimum = 0);
+
     // Upside down around a note. In the key, by notes of the key.
     NoteToolResult Mirror(_In_ std::vector<Note> const& notes, _In_ NoteToolContext const& context, _In_ uint8_t around, _In_ bool inKey);
 

@@ -16,6 +16,7 @@
 
 #include "ChordWords.h"
 #include "Harmony.h"
+#include "HarmonySuggest.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -41,6 +42,7 @@ namespace winrt::midisequencer::implementation
         {
             std::optional<midiapp::ProgressionGroup> Group{};
             wchar_t const* Id{};
+            bool SavedOnly{};
         };
 
         constexpr ProgressionFilterChoice FilterChoices[]{
@@ -50,6 +52,7 @@ namespace winrt::midisequencer::implementation
             { midiapp::ProgressionGroup::Blues, L"Blues" },
             { midiapp::ProgressionGroup::Minor, L"Minor" },
             { midiapp::ProgressionGroup::Classical, L"Classical" },
+            { std::nullopt, L"Saved", true },
         };
 
         seq::ChordEvent EventOf(_In_ midiapp::ChordSymbol const& chord)
@@ -148,6 +151,70 @@ namespace winrt::midisequencer::implementation
 
         auto const start = end > SoFarCount ? end - SoFarCount : 0;
         return { chords.begin() + static_cast<ptrdiff_t>(start), chords.begin() + static_cast<ptrdiff_t>(end) };
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SaveSelectedProgression(xaml::XamlRoot const& root) noexcept
+    {
+        try
+        {
+            auto const selected = SelectedChordIndices();
+            if (selected.empty() || !m_doc.Harmony) { return; }
+            if (selected.size() > seq::MaximumProgressionSteps)
+            {
+                ShowMessage(res::FormatString(L"ProgressionTooLong", seq::MaximumProgressionSteps));
+                return;
+            }
+            auto const& chords = m_doc.Harmony->Chords;
+            auto const key = seq::KeyAt(*m_doc.Harmony, chords[selected.front()].Tick);
+            if (!key)
+            {
+                ShowMessage(res::GetString(L"SuggestNeedsKeyMessage"));
+                return;
+            }
+
+            std::vector<midiapp::ChordSymbol> degrees;
+            for (auto const index : selected) { degrees.push_back(seq::ProgressionDegree(chords[index], *key)); }
+            ShowTextPromptInRoot(root, res::GetString(L"ProgressionNamePrompt"), {},
+                [weak = get_weak(), degrees = std::move(degrees)](std::wstring const& name)
+            {
+                auto const window = weak.get();
+                if (!window || window->m_closing) { return; }
+                if (!seq::ValidProgressionName(name))
+                {
+                    window->ShowMessage(res::FormatString(L"ProgressionNameInvalid", seq::MaximumProgressionName));
+                    return;
+                }
+                auto const& settings = seq::AppSettings::Current();
+                auto saved = seq::ReadSavedProgressions(settings.SavedProgressions());
+                if (!saved)
+                {
+                    window->ShowMessage(res::GetString(L"ProgressionsUnreadable"));
+                    return;
+                }
+                if (seq::HasProgressionName(*saved, name))
+                {
+                    window->ShowMessage(res::GetString(L"ProgressionNameTaken"));
+                    return;
+                }
+                if (saved->size() >= seq::MaximumSavedProgressions)
+                {
+                    window->ShowMessage(res::FormatString(L"ProgressionsFull", seq::MaximumSavedProgressions));
+                    return;
+                }
+                saved->push_back({ name, degrees });
+                if (!settings.SaveProgressions(seq::SavedProgressionsText(*saved)))
+                {
+                    window->ShowMessage(res::GetString(L"ProgressionsWriteFailed"));
+                    return;
+                }
+                window->m_lastProgression = midiapp::ProgressionCount + saved->size() - 1;
+                if (window->m_chords) { window->m_chords->ProgressionFilter = std::size(FilterChoices) - 1; }
+                window->QueueChordsPaneUpdate(true);
+                window->ShowMessage(res::FormatString(L"ProgressionSavedFormat", name));
+            });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the selected chords as a progression.")
     }
 
     xaml::FrameworkElement MainWindow::BuildChordsProgressions()
@@ -285,20 +352,22 @@ namespace winrt::midisequencer::implementation
             auto const segment = ResourceRoot().Resources().Lookup(winrt::box_value(L"SegmentStyle")).as<xaml::Style>();
             auto const group = winrt::hstring{ std::format(L"chords-progressions-{}", pane->Generation) };
 
-            for (auto const& choice : FilterChoices)
+            for (size_t i = 0; i < std::size(FilterChoices); ++i)
             {
-                auto const name = res::GetString(choice.Group ? midiapp::ProgressionGroupKey(*choice.Group) : std::wstring_view{ L"ProgressionGroupAll" });
+                auto const& choice = FilterChoices[i];
+                auto const name = res::GetString(choice.Group ? midiapp::ProgressionGroupKey(*choice.Group) :
+                    std::wstring_view{ choice.SavedOnly ? L"ProgressionGroupSaved" : L"ProgressionGroupAll" });
 
                 controls::RadioButton filter{};
                 filter.Style(segment);
                 filter.GroupName(group);
                 filter.Content(winrt::box_value(name));
-                filter.IsChecked(pane->ProgressionFilter == choice.Group);
+                filter.IsChecked(pane->ProgressionFilter == i);
                 automation::AutomationProperties::SetName(filter, name);
                 remember(std::format(L"ChordsProgressionFilter{}", choice.Id), filter);
 
                 // The view is built again on a later turn, not inside the button's own event.
-                filter.Checked([handler = ChordsHandler([wanted = choice.Group](MainWindow& window)
+                filter.Checked([handler = ChordsHandler([wanted = i](MainWindow& window)
                 {
                     if (window.m_chords->ProgressionFilter != wanted)
                     {
@@ -313,7 +382,20 @@ namespace winrt::midisequencer::implementation
         }
 
         // ---- the cards ----
+        auto const selectedSteps = std::make_shared<std::vector<midiapp::ChordSuggestion>>();
         {
+            auto const& filter = FilterChoices[pane->ProgressionFilter];
+            auto const saved = seq::ReadSavedProgressions(seq::AppSettings::Current().SavedProgressions());
+            if (!saved) { view.Children().Append(Hint(palette, res::GetString(L"ProgressionsUnreadable"))); }
+            auto const count = midiapp::ProgressionCount + (saved ? saved->size() : 0);
+            auto const visible = [&](size_t index)
+            {
+                if (index >= count) { return false; }
+                if (index >= midiapp::ProgressionCount) { return !filter.Group; }
+                return !filter.SavedOnly && (!filter.Group || midiapp::ProgressionGroupOf(static_cast<midiapp::ProgressionId>(index)) == *filter.Group);
+            };
+            if (!visible(m_lastProgression)) { m_lastProgression = SIZE_MAX; }
+
             controls::Grid cards{};
             cards.ColumnSpacing(CardGap);
             cards.RowSpacing(CardGap);
@@ -332,24 +414,28 @@ namespace winrt::midisequencer::implementation
             auto const pickable = std::make_shared<std::vector<PickableCard>>();
             size_t shown{ 0 };
 
-            for (size_t index = 0; index < midiapp::ProgressionCount; ++index)
+            for (size_t index = 0; index < count; ++index)
             {
-                auto const id = static_cast<midiapp::ProgressionId>(index);
-
-                if (pane->ProgressionFilter && midiapp::ProgressionGroupOf(id) != *pane->ProgressionFilter)
+                if (!visible(index)) { continue; }
+                auto const custom = index >= midiapp::ProgressionCount ? &saved->at(index - midiapp::ProgressionCount) : nullptr;
+                std::vector<midiapp::ChordSuggestion> progression;
+                winrt::hstring title;
+                bool blues{};
+                if (custom)
                 {
-                    continue;
+                    progression = seq::ProgressionChords(*custom, songKey);
+                    title = winrt::hstring{ custom->Name };
                 }
-
-                auto const progression = midiapp::ProgressionChords(id, musicKey);
-
-                if (progression.empty())
+                else
                 {
-                    continue;
+                    auto const id = static_cast<midiapp::ProgressionId>(index);
+                    progression = midiapp::ProgressionChords(id, musicKey);
+                    title = res::GetString(midiapp::ProgressionNameKey(id));
+                    blues = midiapp::ProgressionGroupOf(id) == midiapp::ProgressionGroup::Blues;
                 }
-
-                auto const title = res::GetString(midiapp::ProgressionNameKey(id));
-                auto const blues = midiapp::ProgressionGroupOf(id) == midiapp::ProgressionGroup::Blues;
+                if (progression.empty()) { continue; }
+                if (m_lastProgression == SIZE_MAX) { m_lastProgression = index; }
+                if (m_lastProgression == index) { *selectedSteps = progression; }
                 std::wstring numerals{};
                 std::wstring names{};
 
@@ -402,12 +488,18 @@ namespace winrt::midisequencer::implementation
                 // Room on the right for the play button.
                 controls::Grid head{};
                 head.ColumnSpacing(8);
-                head.Margin(xaml::Thickness{ 0, 0, 30, 0 });
+                head.Margin(xaml::Thickness{ 0, 0, custom ? 62.0 : 30.0, 0 });
                 AddColumn(head, 0);
                 AddColumn(head, -1);
 
                 controls::TextBlock titleText{};
                 titleText.Text(title);
+                if (custom)
+                {
+                    titleText.MaxWidth(148);
+                    titleText.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+                    controls::ToolTipService::SetToolTip(card, winrt::box_value(res::FormatString(L"ProgressionCardNameFormat", title, numerals, names)));
+                }
                 titleText.FontSize(12);
                 titleText.FontWeight(winrt::Windows::UI::Text::FontWeight{ 600 });
                 Place(head, titleText, 0, 0);
@@ -422,7 +514,9 @@ namespace winrt::midisequencer::implementation
 
                 controls::Grid blocks{};
                 blocks.ColumnSpacing(3);
-                EvenColumns(blocks, progression.size());
+                auto const columns = custom ? std::min<size_t>(4, progression.size()) : progression.size();
+                EvenColumns(blocks, columns);
+                blocks.RowSpacing(3);
 
                 for (size_t i = 0; i < progression.size(); ++i)
                 {
@@ -444,7 +538,8 @@ namespace winrt::midisequencer::implementation
                     blockName.VerticalAlignment(xaml::VerticalAlignment::Center);
                     blockName.TextTrimming(xaml::TextTrimming::Clip);
                     block.Child(blockName);
-                    Place(blocks, block, 0, static_cast<int32_t>(i));
+                    if (i % columns == 0) { AddRow(blocks, 0); }
+                    Place(blocks, block, static_cast<int32_t>(i / columns), static_cast<int32_t>(i % columns));
                 }
 
                 inside.Children().Append(blocks);
@@ -460,9 +555,10 @@ namespace winrt::midisequencer::implementation
                 card.PointerEntered([handler = ChordsHandler([steps = playable(progression)](MainWindow& window) { window.PointAtProgression(steps); })](auto&&, auto&&) { handler(); });
                 card.PointerExited([handler = ChordsHandler([](MainWindow& window) { window.PointAtProgression({}); })](auto&&, auto&&) { handler(); });
 
-                card.Click([handler = ChordsHandler([index, pickable](MainWindow& window)
+                card.Click([handler = ChordsHandler([index, pickable, selectedSteps, progression](MainWindow& window)
                 {
                     window.m_lastProgression = index;
+                    *selectedSteps = progression;
                     auto const& colors = window.m_palette;
 
                     for (auto const& each : *pickable)
@@ -509,10 +605,48 @@ namespace winrt::midisequencer::implementation
                 play.Click([handler = ChordsHandler([steps = playable(progression)](MainWindow& window) { window.HearProgression(steps); })](auto&&, auto&&) { handler(); });
                 cell.Children().Append(play);
 
+                if (custom)
+                {
+                    controls::Button more{};
+                    more.Style(play.Style());
+                    more.Width(28);
+                    more.Height(24);
+                    more.Padding(play.Padding());
+                    more.Margin(xaml::Thickness{ 0, 4, 34, 0 });
+                    more.HorizontalAlignment(xaml::HorizontalAlignment::Right);
+                    more.VerticalAlignment(xaml::VerticalAlignment::Top);
+                    controls::FontIcon dots{};
+                    dots.Glyph(L"\uE712");
+                    dots.FontSize(12);
+                    more.Content(dots);
+                    auto const options = res::FormatString(L"ProgressionOptionsFormat", title);
+                    automation::AutomationProperties::SetName(more, options);
+                    controls::ToolTipService::SetToolTip(more, winrt::box_value(options));
+                    remember(std::format(L"ChordsProgressionOptions{}", index), more);
+                    controls::MenuFlyout menu{};
+                    controls::MenuFlyoutItem remove{};
+                    remove.Text(res::FormatString(L"ProgressionRemoveFormat", title));
+                    remove.Click([handler = ChordsHandler([item = *custom](MainWindow& window)
+                    {
+                        auto const& settings = seq::AppSettings::Current();
+                        auto current = seq::ReadSavedProgressions(settings.SavedProgressions());
+                        if (!current || !std::erase(*current, item) || !settings.SaveProgressions(seq::SavedProgressionsText(*current)))
+                        {
+                            window.ShowMessage(res::GetString(L"ProgressionsWriteFailed"));
+                        }
+                        window.StopChordsPreview();
+                        window.m_lastProgression = SIZE_MAX;
+                        window.QueueChordsPaneUpdate(true);
+                    })](auto&&, auto&&) { handler(); });
+                    menu.Items().Append(remove);
+                    more.Flyout(menu);
+                    cell.Children().Append(more);
+                }
                 Place(cards, cell, row, column);
             }
 
             view.Children().Append(cards);
+            if (!shown && saved) { view.Children().Append(Hint(palette, res::GetString(L"ProgressionsEmpty"))); }
         }
 
         // ---- Fill and Suggest ----
@@ -561,9 +695,18 @@ namespace winrt::midisequencer::implementation
             automation::AutomationProperties::SetHelpText(fill, res::GetString(L"ChordSuggestFillHelp"));
             controls::ToolTipService::SetToolTip(fill, winrt::box_value(res::GetString(L"ChordSuggestFillHelp")));
             remember(L"ChordsProgressionFill", fill);
-            fill.Click([handler = ChordsHandler([from](MainWindow& window)
+            fill.IsEnabled(!selectedSteps->empty());
+            fill.Click([handler = ChordsHandler([from, songKey, selectedSteps](MainWindow& window)
             {
-                window.FillProgression(from, window.m_lastProgression, window.m_lastProgressionRate);
+                auto const here = window.ChordsPaneChord();
+                auto const keyNow = window.ChordsPaneKey();
+                if (!here || here->Tick != from || !keyNow || seq::MusicKeyOf(*keyNow) != seq::MusicKeyOf(songKey))
+                {
+                    window.QueueChordsPaneUpdate(true);
+                    window.ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::VersionChanged)));
+                    return;
+                }
+                window.FillProgression(from, *selectedSteps, window.m_lastProgressionRate);
             })](auto&&, auto&&) { handler(); });
             bar.Children().Append(fill);
 

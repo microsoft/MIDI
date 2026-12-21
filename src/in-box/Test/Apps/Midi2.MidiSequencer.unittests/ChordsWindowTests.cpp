@@ -99,6 +99,20 @@ namespace
     }
 }
 
+void ChordsWindowTests::SmoothPreviewKeepsTheBassAndRepeatsTheVoicing()
+{
+    auto const c = Chord(0, ChordType::Major);
+    auto g = Chord(7, ChordType::Major, Bar);
+    g.Bass = uint8_t{ 11 };
+    auto const plain = ChordPreviewSteps({ c, g }, false);
+    VERIFY_IS_TRUE(plain.at(1) == ChordNotes(g));
+    auto const smooth = ChordPreviewSteps({ c, g, g }, true);
+    VERIFY_IS_TRUE(smooth.at(0) == ChordNotes(c));
+    VERIFY_IS_TRUE((smooth.at(1) == std::vector<uint8_t>{ 59, 62, 67, 71 }));
+    VERIFY_IS_TRUE(smooth.at(1) == smooth.at(2));
+    VERIFY_IS_TRUE(ChordPreviewSteps({ g }, true).front() == plain.at(1));
+}
+
 void ChordsWindowTests::TargetFollowsTheSelectionWithoutChangingIt()
 {
     HarmonyTrack harmony{};

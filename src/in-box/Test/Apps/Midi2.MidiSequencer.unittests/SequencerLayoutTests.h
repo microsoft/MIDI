@@ -20,6 +20,7 @@ public:
     TEST_METHOD(FixedPanesUseTheirDefaultHosts);
     TEST_METHOD(ToolsFloatFirstAndRetainTheirDockedPlacement);
     TEST_METHOD(ChordsAndKeyOpenAsTabsTogether);
+    TEST_METHOD(FirstChordsWindowStaysBesideTheRow);
     TEST_METHOD(EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout);
     TEST_METHOD(FloatingAndCollapsedGroupsKeepTheirPlacement);
     TEST_METHOD(ReferencesDoNotRetainDocumentIds);

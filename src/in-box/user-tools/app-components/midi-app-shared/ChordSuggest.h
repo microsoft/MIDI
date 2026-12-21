@@ -84,7 +84,8 @@ namespace midiapp
 
     ChordQuality QualityOf(_In_ ChordType type) noexcept;
 
-    // How many notes two chords share, by pitch class. Bass notes count.
+    // Shared pitch classes in the first chord's order, counting each bass note only once.
+    std::vector<uint8_t> CommonToneNotes(_In_ ChordSymbol const& first, _In_ ChordSymbol const& second);
     uint8_t CommonTones(_In_ ChordSymbol const& first, _In_ ChordSymbol const& second);
 
     // ---- suggestions ----

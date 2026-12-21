@@ -27,6 +27,8 @@ public:
     TEST_METHOD(SuggestionsAreDeterministicAndNeverRepeatTheChord);
     TEST_METHOD(MoreChordsAreBorrowed);
     TEST_METHOD(ProgressionsInMajorAndMinor);
+    TEST_METHOD(SavedProgressionTransposesTheRootAndSlashBass);
+    TEST_METHOD(SavedProgressionsRejectInvalidEntries);
     TEST_METHOD(ProgressionLayoutFollowsTheRate);
     TEST_METHOD(ProgressionLayoutFromMidBar);
     TEST_METHOD(SuggestFillsUpToTheNextChord);

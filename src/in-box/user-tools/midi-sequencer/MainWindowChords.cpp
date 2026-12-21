@@ -164,6 +164,7 @@ namespace winrt::midisequencer::implementation
             pane->View = previous->View;
             pane->UseSevenths = previous->UseSevenths;
             pane->PlayInContext = previous->PlayInContext;
+            pane->SmoothVoiceLeading = previous->SmoothVoiceLeading;
             pane->Picture = previous->Picture;
             pane->Family = previous->Family;
             pane->FamilyTick = previous->FamilyTick;
@@ -178,6 +179,7 @@ namespace winrt::midisequencer::implementation
             pane->View = view <= static_cast<uint32_t>(ChordsView::Progressions) ? static_cast<ChordsView>(view) : ChordsView::Map;
             pane->UseSevenths = settings.ReadNamedValue(ChordsSeventhsSetting, 0) != 0;
             pane->PlayInContext = settings.ReadNamedValue(ChordsInContextSetting, 0) != 0;
+            pane->SmoothVoiceLeading = settings.ReadNamedValue(ChordsSmoothSetting, 0) != 0;
 
             auto const picture = settings.ReadNamedValue(ChordsPictureSetting, static_cast<uint32_t>(ChordsPicture::Keys));
             pane->Picture = picture <= static_cast<uint32_t>(ChordsPicture::Ukulele) ? static_cast<ChordsPicture>(picture) : ChordsPicture::Keys;
@@ -220,12 +222,12 @@ namespace winrt::midisequencer::implementation
 
             if (++chords->Step < chords->Steps.size())
             {
-                auto const& next = chords->Steps[chords->Step];
+                auto const next = chords->Steps[chords->Step];
 
                 // The same chord again is struck again, so each block of a progression is heard.
-                if (seq::ChordNotes(next) == seq::ChordNotes(chords->Steps[chords->Step - 1]))
+                if (next == chords->Steps[chords->Step - 1])
                 {
-                    window.SoundChord(std::nullopt);
+                    window.SoundChord({});
                 }
 
                 window.SoundChord(next);
@@ -238,7 +240,7 @@ namespace winrt::midisequencer::implementation
 
             if (!chords->Holding)
             {
-                window.SoundChord(std::nullopt);
+                window.SoundChord({});
             }
         })](auto&&, auto&&) { handler(); });
 
@@ -1154,7 +1156,24 @@ namespace winrt::midisequencer::implementation
 
         controls::StackPanel preview{};
         preview.Spacing(6);
-        preview.Children().Append(Caption(palette, res::GetString(L"ChordsPreviewCaption")));
+        controls::Grid previewHeader{};
+        AddColumn(previewHeader, -1);
+        AddColumn(previewHeader, 0);
+        previewHeader.ColumnSpacing(8);
+        Place(previewHeader, Caption(palette, res::GetString(L"ChordsPreviewCaption")), 0, 0);
+        auto const smooth = makeToggle(L"\uE8AB", L"NoteMenuSmoothLeading", L"ChordsSmoothHelp", pane->SmoothVoiceLeading);
+        automation::AutomationProperties::SetAutomationId(smooth, L"ChordsSmoothLeading");
+        smooth.Click([handler = ChordsHandler([button = winrt::make_weak(smooth)](MainWindow& window)
+        {
+            if (auto const toggle = button.get())
+            {
+                window.StopChordsPreview();
+                window.m_chords->SmoothVoiceLeading = IsChecked(toggle);
+                seq::AppSettings::Current().WriteNamedValue(ChordsSmoothSetting, window.m_chords->SmoothVoiceLeading ? 1 : 0);
+            }
+        })](auto&&, auto&&) { handler(); });
+        Place(previewHeader, smooth, 0, 1);
+        preview.Children().Append(previewHeader);
 
         controls::StackPanel previewButtons{};
         previewButtons.Orientation(controls::Orientation::Horizontal);

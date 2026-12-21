@@ -328,6 +328,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult StartShellDocking() noexcept;
         void TakeShellFixedPanesOutOfRootGrid();
         void RegisterShellFixedPanes();
+        docking::Placement FirstChordsPlacement() const noexcept;
         void InitializeShellAppearance();
         void ConfigureShellAppearanceHistory(_Inout_ docking::ui::DockOptions& options);
         xaml::UIElement CreateShellFixedPane(_In_ std::wstring const& id);
@@ -1329,6 +1330,7 @@ namespace winrt::midisequencer::implementation
         // The Progressions view (MainWindowChordsProgressions.cpp): the progression the chords so
         // far start, the known progressions drawn in the key, and Fill and Suggest.
         xaml::FrameworkElement BuildChordsProgressions();
+        void SaveSelectedProgression(_In_ xaml::XamlRoot const& root) noexcept;
 
         // The song's chords up to the window's chord, or before where a pick would add one, the
         // last 12 at most: what What fits reads.
@@ -1345,7 +1347,7 @@ namespace winrt::midisequencer::implementation
         // Hearing chords in the window (section 7 of the proposal), on Default output, softer than
         // the tracks. Nothing plays while the song plays or records.
         bool ChordsMayPlay() const noexcept;
-        void SoundChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
+        void SoundChord(_In_ std::vector<uint8_t> const& notes) noexcept;
         void HearChord(_In_ seq::ChordEvent const& chord) noexcept;
         void PlayChordSteps(_In_ std::vector<seq::ChordEvent> steps, _In_ std::chrono::milliseconds length, _In_ bool fromPointing = false) noexcept;
 
@@ -1367,9 +1369,8 @@ namespace winrt::midisequencer::implementation
         void SuggestChords(_In_ int64_t from) noexcept;
         int64_t SuggestStartTick() const noexcept;
 
-        // A progression (HarmonySuggest.h's ProgressionId) from a tick, at a rate
-        // (ProgressionRate): Fill in the Chords window's Progressions view. One undo step.
-        void FillProgression(_In_ int64_t tick, _In_ size_t progression, _In_ size_t rate) noexcept;
+        // Fill uses the same steps as the selected card's preview. One undo step.
+        void FillProgression(_In_ int64_t tick, _In_ std::vector<midiapp::ChordSuggestion> const& steps, _In_ size_t rate) noexcept;
 
         // MIDI input in the Chords window (MainWindowChordsMidiInput.cpp): while it's on and the
         // window is open, the keys held on any MIDI source are named in the type box.

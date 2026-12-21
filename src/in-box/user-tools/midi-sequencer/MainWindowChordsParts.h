@@ -46,6 +46,7 @@ namespace winrt::midisequencer::implementation
     inline constexpr wchar_t ChordsViewSetting[] = L"ChordsView";
     inline constexpr wchar_t ChordsSeventhsSetting[] = L"ChordsSevenths";
     inline constexpr wchar_t ChordsInContextSetting[] = L"ChordsInContext";
+    inline constexpr wchar_t ChordsSmoothSetting[] = L"ChordsSmoothVoiceLeading";
     inline constexpr wchar_t ChordsPictureSetting[] = L"ChordsNotesPicture";
 
     inline constexpr wchar_t ChordsPaneId[] = L"pane.chords";
@@ -173,6 +174,7 @@ namespace winrt::midisequencer::implementation
         ChordsView View{ ChordsView::Map };
         bool UseSevenths{ false };
         bool PlayInContext{ false };
+        bool SmoothVoiceLeading{ false };
         ChordsPicture Picture{ ChordsPicture::Keys };
         bool TransposeChords{ false };
 
@@ -181,8 +183,8 @@ namespace winrt::midisequencer::implementation
         bool StepEntryOn{ false };
         bool MidiInputOn{ false };
 
-        // The kind of progression the Progressions view shows. Nothing shows them all.
-        std::optional<midiapp::ProgressionGroup> ProgressionFilter{};
+        // Index into FilterChoices. The first filter shows all cards.
+        size_t ProgressionFilter{};
 
         // The family Builder shows, and the chord it was picked for: another chord opens on its own.
         std::optional<size_t> Family{};
@@ -194,7 +196,7 @@ namespace winrt::midisequencer::implementation
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer StepTimer{ nullptr };
         std::optional<seq::ChordEvent> Pointed{};
         std::vector<seq::ChordEvent> PointedSteps{};
-        std::vector<seq::ChordEvent> Steps{};
+        std::vector<std::vector<uint8_t>> Steps{};
         size_t Step{ 0 };
         bool Holding{ false };
 
