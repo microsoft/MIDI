@@ -34,6 +34,7 @@
 #include "Feature_Servicing_MIDI2UnicodeConversion.h"
 #include "Feature_Servicing_MIDI2PortNamingRework.h"
 #include "Feature_Servicing_MIDI2DuplicateDeviceNaming.h"
+#include "Feature_Servicing_MIDI2FunctionBlockGroupChanges.h"
 
 namespace WindowsMidiServicesNamingLib
 {
@@ -1348,6 +1349,17 @@ bool MidiEndpointNameTable::IsEqualTo(MidiEndpointNameTable* nameTable)
         auto index = it.first;
         auto thatEntry = nameTable->GetSourceEntry(index);
 
+        if (Feature_Servicing_MIDI2FunctionBlockGroupChanges::IsEnabled())
+        {
+            // Tables with the same number of entries can still cover different groups, as when a
+            // function block moves to other groups without changing size.
+            if (thatEntry == nullptr) return false;
+        }
+        else
+        {
+            // A group missing from the other table was dereferenced below.
+        }
+
         if (wcscmp(it.second->CustomName, thatEntry->CustomName) != 0) return false;
         if (wcscmp(it.second->LegacyWinMMName, thatEntry->LegacyWinMMName) != 0) return false;
         if (wcscmp(it.second->NewStyleName, thatEntry->NewStyleName) != 0) return false;
@@ -1357,6 +1369,17 @@ bool MidiEndpointNameTable::IsEqualTo(MidiEndpointNameTable* nameTable)
     {
         auto index = it.first;
         auto thatEntry = nameTable->GetDestinationEntry(index);
+
+        if (Feature_Servicing_MIDI2FunctionBlockGroupChanges::IsEnabled())
+        {
+            // Tables with the same number of entries can still cover different groups, as when a
+            // function block moves to other groups without changing size.
+            if (thatEntry == nullptr) return false;
+        }
+        else
+        {
+            // A group missing from the other table was dereferenced below.
+        }
 
         if (wcscmp(it.second->CustomName, thatEntry->CustomName) != 0) return false;
         if (wcscmp(it.second->LegacyWinMMName, thatEntry->LegacyWinMMName) != 0) return false;

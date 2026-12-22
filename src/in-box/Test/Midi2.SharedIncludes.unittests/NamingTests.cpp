@@ -14,6 +14,7 @@
 #include "Feature_Servicing_MIDI2DuplicateDeviceNaming.h"
 #include "Feature_Servicing_MIDI2UnicodeConversion.h"
 #include "Feature_Servicing_MIDIPortDisambiguators.h"
+#include "Feature_Servicing_MIDI2FunctionBlockGroupChanges.h"
 
 using namespace WindowsMidiServicesNamingLib;
 
@@ -42,6 +43,14 @@ namespace
         if (Feature_Servicing_MIDI2UnicodeConversion::IsEnabled()) { return false; }
 
         WEX::Logging::Log::Comment(L"Feature_Servicing_MIDI2UnicodeConversion is disabled. Skipping.");
+        return true;
+    }
+
+    bool SkipUnlessFunctionBlockGroupChangesEnabled()
+    {
+        if (Feature_Servicing_MIDI2FunctionBlockGroupChanges::IsEnabled()) { return false; }
+
+        WEX::Logging::Log::Comment(L"Feature_Servicing_MIDI2FunctionBlockGroupChanges is disabled. Skipping.");
         return true;
     }
 
@@ -2315,6 +2324,85 @@ void NamingTests::TestPortNameInputsRoundTrip()
     VERIFY_ARE_EQUAL((size_t)MIDI_NAMING_PORT_NAME_INPUT_MAX_CHARS, unterminated[0].PinName.length());
 
     VERIFY_IS_FALSE(WriteMidi1PortNameInputsToPropertyDataPointer({ }, propertyData));
+}
+
+
+namespace
+{
+    // Adds a bidirectional function block's groups to a table the same way the service does.
+    void AddBidirectionalBlock(
+        MidiEndpointNameTable& table,
+        uint8_t const firstGroup,
+        uint8_t const groupCount,
+        std::wstring const& blockName)
+    {
+        std::wstring deviceName{ L"Moving Blocks Device" };
+
+        for (uint8_t groupIndex = firstGroup; groupIndex < firstGroup + groupCount; groupIndex++)
+        {
+            VERIFY_SUCCEEDED(table.PopulateEntryForNativeUmpDevice(groupIndex, MidiFlow::MidiFlowIn, L"", deviceName, deviceName, blockName, table.SourceEntryCount()));
+            VERIFY_SUCCEEDED(table.PopulateEntryForNativeUmpDevice(groupIndex, MidiFlow::MidiFlowOut, L"", deviceName, deviceName, blockName, table.DestinationEntryCount()));
+        }
+    }
+}
+
+void NamingTests::TestNameTablesOnDifferentGroupsAreNotEqual()
+{
+    if (SkipUnlessFunctionBlockGroupChangesEnabled()) { return; }
+
+    // one block on group 1 moves to group 2: same entry counts, no group in common
+    MidiEndpointNameTable before;
+    AddBidirectionalBlock(before, 0, 1, L"Synth");
+
+    MidiEndpointNameTable after;
+    AddBidirectionalBlock(after, 1, 1, L"Synth");
+
+    VERIFY_ARE_EQUAL(before.SourceEntryCount(), after.SourceEntryCount());
+    VERIFY_ARE_EQUAL(before.DestinationEntryCount(), after.DestinationEntryCount());
+
+    VERIFY_IS_FALSE(after.IsEqualTo(&before));
+    VERIFY_IS_FALSE(before.IsEqualTo(&after));
+
+    // a two-group block on groups 1-2 moves to groups 2-3: one group in common, one not
+    MidiEndpointNameTable spanBefore;
+    AddBidirectionalBlock(spanBefore, 0, 2, L"Synth");
+
+    MidiEndpointNameTable spanAfter;
+    AddBidirectionalBlock(spanAfter, 1, 2, L"Synth");
+
+    VERIFY_IS_FALSE(spanAfter.IsEqualTo(&spanBefore));
+    VERIFY_IS_FALSE(spanBefore.IsEqualTo(&spanAfter));
+
+    // the same blocks on the same groups are still equal, so an unchanged endpoint isn't republished
+    MidiEndpointNameTable unchanged;
+    AddBidirectionalBlock(unchanged, 0, 2, L"Synth");
+
+    VERIFY_IS_TRUE(unchanged.IsEqualTo(&spanBefore));
+}
+
+void NamingTests::TestNameTablesWithDestinationsOnDifferentGroupsAreNotEqual()
+{
+    if (SkipUnlessFunctionBlockGroupChangesEnabled()) { return; }
+
+    // A bidirectional block stays on group 1 while a receive-only block moves from group 3 to
+    // group 4. The sources match exactly, so only the destination comparison can tell them apart.
+    std::wstring deviceName{ L"Moving Blocks Device" };
+
+    MidiEndpointNameTable before;
+    AddBidirectionalBlock(before, 0, 1, L"Main");
+    VERIFY_SUCCEEDED(before.PopulateEntryForNativeUmpDevice(2, MidiFlow::MidiFlowOut, L"", deviceName, deviceName, L"Sound", before.DestinationEntryCount()));
+
+    MidiEndpointNameTable after;
+    AddBidirectionalBlock(after, 0, 1, L"Main");
+    VERIFY_SUCCEEDED(after.PopulateEntryForNativeUmpDevice(3, MidiFlow::MidiFlowOut, L"", deviceName, deviceName, L"Sound", after.DestinationEntryCount()));
+
+    VERIFY_ARE_EQUAL(before.SourceEntryCount(), after.SourceEntryCount());
+    VERIFY_ARE_EQUAL(before.DestinationEntryCount(), after.DestinationEntryCount());
+    VERIFY_IS_TRUE(after.GetSourceEntry(0) != nullptr);
+    VERIFY_IS_TRUE(before.GetDestinationEntry(3) == nullptr);
+
+    VERIFY_IS_FALSE(after.IsEqualTo(&before));
+    VERIFY_IS_FALSE(before.IsEqualTo(&after));
 }
 
 

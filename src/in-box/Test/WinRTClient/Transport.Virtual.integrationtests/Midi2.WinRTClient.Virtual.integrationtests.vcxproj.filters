@@ -21,9 +21,15 @@
     <ClInclude Include="MidiVirtualDeviceTests.h">
       <Filter>Headers</Filter>
     </ClInclude>
+    <ClInclude Include="MidiVirtualDeviceFunctionBlockChangeTests.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="MidiVirtualDeviceTests.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="MidiVirtualDeviceFunctionBlockChangeTests.cpp">
       <Filter>Source</Filter>
     </ClCompile>
   </ItemGroup>

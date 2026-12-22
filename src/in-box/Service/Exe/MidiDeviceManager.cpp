@@ -24,6 +24,7 @@
 #include "Feature_Servicing_MIDI2PortNamingRework.h"
 #include "Feature_Servicing_MIDI2DuplicateDeviceNaming.h"
 #include "Feature_Servicing_MIDI2KSAPinChangesWhileOpen.h"
+#include "Feature_Servicing_MIDI2FunctionBlockGroupChanges.h"
 #include "Midi1PortRegistrationCheck.h"
 
 using namespace winrt::Windows::Devices::Enumeration;
@@ -2922,6 +2923,17 @@ CMidiDeviceManager::GetFunctionBlockPortInfo(
 
         for (UINT i = fb->FirstGroup; i < (UINT)(fb->FirstGroup + fb->NumberOfGroupsSpanned); i++)
         {
+            if (Feature_Servicing_MIDI2FunctionBlockGroupChanges::IsEnabled())
+            {
+                // The first group and group count come from the device. Only groups 0 to 15 exist,
+                // and a block's groups only go up from its first group.
+                if (!IS_VALID_GROUP_INDEX(i)) break;
+            }
+            else
+            {
+                // Groups past 15 were recorded here, though no port is ever created for them.
+            }
+
             if (fb->Direction == MIDI_FUNCTION_BLOCK_DIRECTION_BLOCK_BIDIRECTIONAL ||
                 fb->Direction == MIDI_FUNCTION_BLOCK_DIRECTION_BLOCK_OUTPUT) // message source
             {
@@ -3199,6 +3211,18 @@ CMidiDeviceManager::RebuildAndUpdateNameTableForMidi2EndpointWithFunctionBlocks(
 
         for (uint8_t groupIndex = fb->FirstGroup; groupIndex < fb->FirstGroup + fb->NumberOfGroupsSpanned; groupIndex++)
         {
+            if (Feature_Servicing_MIDI2FunctionBlockGroupChanges::IsEnabled())
+            {
+                // The first group and group count come from the device. Only groups 0 to 15 exist,
+                // and a block's groups only go up from its first group. Stopping here also keeps the
+                // 8-bit group index from wrapping around to 0, which would never end the loop.
+                if (!IS_VALID_GROUP_INDEX(groupIndex)) break;
+            }
+            else
+            {
+                // A first group plus group count of 256 or more never ended this loop.
+            }
+
             if (fb->Direction == MIDI_FUNCTION_BLOCK_DIRECTION_BLOCK_BIDIRECTIONAL ||
                 fb->Direction == MIDI_FUNCTION_BLOCK_DIRECTION_BLOCK_OUTPUT) // message source
             {

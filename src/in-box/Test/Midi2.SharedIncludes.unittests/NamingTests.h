@@ -85,6 +85,12 @@ public:
     TEST_METHOD(TestGitHubIssue652);
     TEST_METHOD(TestGitHubIssue616);
 
+    // A non-static function block can move to other groups without changing size. The service
+    // compares the rebuilt name table with the published one, so tables with the same number of
+    // entries on different groups have to compare as different, not crash.
+    TEST_METHOD(TestNameTablesOnDifferentGroupsAreNotEqual);
+    TEST_METHOD(TestNameTablesWithDestinationsOnDifferentGroupsAreNotEqual);
+
     // TODO: Need to test reading/writing from property vectors
 
 
