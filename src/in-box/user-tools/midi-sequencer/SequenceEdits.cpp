@@ -969,8 +969,7 @@ namespace midisequencer
 
         for (int8_t channel = 0; channel < 16; ++channel)
         {
-            // Channel 10 is drums in General MIDI, so it's kept for a track that asks for it.
-            if (channel != 9 && !used[static_cast<size_t>(channel)])
+            if (!used[static_cast<size_t>(channel)])
             {
                 return channel;
             }
