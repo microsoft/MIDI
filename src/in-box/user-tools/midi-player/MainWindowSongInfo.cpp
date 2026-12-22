@@ -196,21 +196,85 @@ namespace winrt::midiplayer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to open the song information.")
     }
 
+    _Use_decl_annotations_
+    void MainWindow::OnOpenInSequencerClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
+    {
+        try
+        {
+            auto const filePath = winrt::unbox_value_or<winrt::hstring>(sender.as<controls::Button>().Tag(), {});
+            SongInfoFlyout().Hide();
+
+            if (!filePath.empty())
+            {
+                std::wstring self(MAX_PATH, L'\0');
+                auto const length = ::GetModuleFileNameW(nullptr, self.data(), static_cast<DWORD>(self.size()));
+                if (length != 0 && length < self.size())
+                {
+                    self.resize(length);
+
+                    // Installed beside this app. A developer build has each tool in its own
+                    // output folder: out\<tool>\<platform>\<configuration>.
+                    auto const folder = std::filesystem::path{ self }.parent_path();
+                    auto sequencer = folder / L"midisequencer.exe";
+                    if (!std::filesystem::exists(sequencer) && folder.parent_path().has_parent_path())
+                    {
+                        sequencer = folder.parent_path().parent_path().parent_path() / L"midisequencer" /
+                            folder.parent_path().filename() / folder.filename() / L"midisequencer.exe";
+                    }
+
+                    auto const file = std::filesystem::absolute(std::wstring{ filePath }).wstring();
+                    if (std::filesystem::exists(sequencer) && file.find(L'"') == std::wstring::npos)
+                    {
+                        auto const arguments = std::format(L"\"{}\"", file);
+                        SHELLEXECUTEINFOW info{};
+                        info.cbSize = sizeof(info);
+                        info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+                        info.lpVerb = L"open";
+                        info.lpFile = sequencer.c_str();
+                        info.lpParameters = arguments.c_str();
+                        info.nShow = SW_SHOWNORMAL;
+
+                        if (::ShellExecuteExW(&info))
+                        {
+                            return;
+                        }
+                        LOG_LAST_ERROR();
+                    }
+                }
+                else
+                {
+                    LOG_LAST_ERROR();
+                }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the MIDI file in Windows MIDI Sequencer.")
+
+        ShowStatus(res::GetString(L"OpenInSequencerFailed"), controls::InfoBarSeverity::Error);
+    }
+
     // Filled in each time it opens, so it always describes the file playing now.
+    _Use_decl_annotations_
     void MainWindow::OnSongInfoFlyoutOpening(foundation::IInspectable const&, foundation::IInspectable const&)
     {
         try
         {
             auto const fields = SongInfoFields();
             fields.Children().Clear();
+            OpenInSequencerButton().Tag(nullptr);
+            OpenInSequencerButton().IsEnabled(false);
 
+            auto const entry = m_queue.Current();
             auto const sequence = SongInfoSequence();
 
-            if (sequence == nullptr)
+            if (!entry || sequence == nullptr)
             {
                 SongInfoEncodingText().Text(winrt::hstring{});
                 return;
             }
+
+            // The queue may advance while About is open. Launch the file described here.
+            OpenInSequencerButton().Tag(winrt::box_value(winrt::hstring{ entry->FilePath }));
+            OpenInSequencerButton().IsEnabled(true);
 
             auto const& info = sequence->SongInfo;
 

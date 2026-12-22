@@ -10,6 +10,7 @@
 #include "TrackItem.g.cpp"
 
 #include "NoteRollRenderer.h"
+#include "PlaybackChannelEdit.h"
 #include "StringResources.h"
 
 namespace res = ::midiplayer::resources;
@@ -28,6 +29,8 @@ namespace winrt::midiplayer::implementation
                 : winrt::hstring{ data.DisplayName };
 
             m_patchText = winrt::hstring{ data.PatchName };
+            m_channelMask = data.ChannelMask;
+            SetPlaybackChannelOverride(data.PlaybackChannelOverride);
 
             // Channels are shown the way players count them, from 1, and a track playing several
             // is summarized rather than listing all sixteen.
@@ -72,6 +75,27 @@ namespace winrt::midiplayer::implementation
             RaisePropertyChanged(L"SoloAccessibleName");
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update a track row.")
+    }
+
+    _Use_decl_annotations_
+    void TrackItem::SetPlaybackChannelOverride(std::optional<uint8_t> channel)
+    {
+        auto const source = ::midiplayer::SingleFileChannel(m_channelMask);
+        auto const description = !source
+            ? res::GetString(L"TrackPlaybackMultipleChannels")
+            : channel
+                ? res::FormatString(L"TrackPlaybackChannelChangedAccessible", *source + 1, *channel + 1)
+                : res::FormatString(L"TrackChannelFormat", *source + 1);
+        m_playbackChannelText = !source
+            ? description
+            : channel
+                ? res::FormatString(L"TrackPlaybackChannelChanged", *source + 1, *channel + 1)
+                : res::FormatString(L"TrackPlaybackChannelShort", *source + 1);
+        m_playbackChannelAccessibleName = res::FormatString(
+            L"TrackPlaybackChannelAccessibleName", std::wstring{ m_displayName }, std::wstring{ description });
+
+        RaisePropertyChanged(L"PlaybackChannelText");
+        RaisePropertyChanged(L"PlaybackChannelAccessibleName");
     }
 
     void TrackItem::IsMuted(bool value) noexcept

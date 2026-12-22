@@ -100,11 +100,13 @@
     <ClInclude Include="..\..\..\Inc\midi_sequence_transposer.h" />
     <ClInclude Include="..\..\..\user-tools\midi-player\BarNavigation.h" />
     <ClInclude Include="..\..\..\user-tools\midi-player\ChordText.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-player\PlaybackChannelEdit.h" />
     <ClInclude Include="..\..\..\user-tools\midi-player\TimeText.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BarNavigationTests.cpp" />
     <ClCompile Include="ChordTextTests.cpp" />
+    <ClCompile Include="PlaybackChannelEditTests.cpp" />
     <ClCompile Include="Module.cpp" />
     <ClCompile Include="PercussionTests.cpp" />
     <ClCompile Include="PlaybackClockTests.cpp" />

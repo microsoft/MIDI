@@ -116,6 +116,13 @@
     <value>About</value>
     <comment>Heading of the About flyout that shows what the MIDI file says about itself. Not every file is a song, so this stays general.</comment>
   </data>
+  <data name="OpenInSequencerButton.Content" xml:space="preserve">
+    <value>Open in Windows MIDI Sequencer</value>
+    <comment>Button in the About flyout. Opens the original MIDI file in the Sequencer app, where its sounds and notes can be edited.</comment>
+  </data>
+  <data name="OpenInSequencerFailed" xml:space="preserve">
+    <value>Couldn't open the MIDI file in Windows MIDI Sequencer. Make sure the Sequencer is installed.</value>
+  </data>
   <data name="SongInfoTitleCaption" xml:space="preserve">
     <value>Title</value>
   </data>
@@ -600,6 +607,50 @@
   <data name="TrackChannelCountFormat" xml:space="preserve">
     <value>{0} channels</value>
     <comment>{0} how many MIDI channels this track plays on</comment>
+  </data>
+  <data name="TrackPlaybackChannelShort" xml:space="preserve">
+    <value>Ch. {0}</value>
+  </data>
+  <data name="TrackPlaybackChannelChanged" xml:space="preserve">
+    <value>Ch. {0} &#x2192; {1}</value>
+    <comment>{0} channel in the file; {1} channel used for playback. Both are counted from 1.</comment>
+  </data>
+  <data name="TrackPlaybackChannelChangedAccessible" xml:space="preserve">
+    <value>File channel {0}, playing on channel {1}</value>
+  </data>
+  <data name="TrackPlaybackChannelAccessibleName" xml:space="preserve">
+    <value>Playback channel for {0}: {1}</value>
+    <comment>{0} track name; {1} description of the current channel choice.</comment>
+  </data>
+  <data name="TrackPlaybackMultipleChannels" xml:space="preserve">
+    <value>Multiple channels</value>
+  </data>
+  <data name="TrackPlaybackSingleChannelOnly" xml:space="preserve">
+    <value>This track uses more than one channel.</value>
+  </data>
+  <data name="TrackPlaybackUseFileChannel" xml:space="preserve">
+    <value>Use file channel ({0})</value>
+  </data>
+  <data name="TrackPlaybackChannelChoice" xml:space="preserve">
+    <value>Channel {0}</value>
+  </data>
+  <data name="TrackPlaybackPauseFirst" xml:space="preserve">
+    <value>Pause playback to change channels.</value>
+  </data>
+  <data name="TrackPlaybackWait" xml:space="preserve">
+    <value>Wait for the player to finish before changing channels.</value>
+  </data>
+  <data name="TrackPlaybackChangeFailed" xml:space="preserve">
+    <value>The player couldn't set the playback channel.</value>
+  </data>
+  <data name="TrackPlaybackSharedDestination" xml:space="preserve">
+    <value>Tracks playing on channel {0} share sounds and controls.</value>
+  </data>
+  <data name="TrackPlaybackSeparateSetup" xml:space="preserve">
+    <value>Sound or control messages from other tracks haven't moved with this track.</value>
+  </data>
+  <data name="TrackPlaybackPercussion" xml:space="preserve">
+    <value>On General MIDI instruments, channel 10 plays drums.</value>
   </data>
   <data name="TrackNoteCountOne" xml:space="preserve">
     <value>1 note</value>

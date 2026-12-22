@@ -121,6 +121,18 @@
                                    TextTrimming="CharacterEllipsis"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                    Style="{ThemeResource CaptionTextBlockStyle}" />
+                        <Button Padding="5,1"
+                                MinHeight="24"
+                                MaxWidth="108"
+                                HorizontalAlignment="Left"
+                                Tag="{x:Bind TrackIndex, Mode=OneWay}"
+                                AutomationProperties.AutomationId="TrackPlaybackChannel"
+                                AutomationProperties.Name="{x:Bind PlaybackChannelAccessibleName, Mode=OneWay}"
+                                Click="OnTrackPlaybackChannelClick">
+                            <TextBlock Text="{x:Bind PlaybackChannelText, Mode=OneWay}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Style="{ThemeResource CaptionTextBlockStyle}" />
+                        </Button>
                     </StackPanel>
 
                     <ToggleButton Grid.Column="2"
@@ -362,6 +374,10 @@
                                                        IsTextSelectionEnabled="True"
                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                        Style="{ThemeResource CaptionTextBlockStyle}" />
+                                            <Button x:Name="OpenInSequencerButton"
+                                                    x:Uid="OpenInSequencerButton"
+                                                    AutomationProperties.AutomationId="OpenInSequencerButton"
+                                                    Click="OnOpenInSequencerClick" />
                                         </StackPanel>
                                     </ScrollViewer>
                                 </Flyout>

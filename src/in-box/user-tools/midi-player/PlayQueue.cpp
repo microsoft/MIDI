@@ -179,6 +179,30 @@ namespace midiplayer
     }
 
     _Use_decl_annotations_
+    bool PlayQueue::SetCurrentPlaybackChannel(
+        std::wstring const& id, uint16_t trackIndex, std::optional<uint8_t> channel)
+    {
+        std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+        auto const index = id == m_currentId ? IndexOfUnderLock(id) : std::nullopt;
+
+        if (!index)
+        {
+            return false;
+        }
+
+        auto& channels = m_entries[*index].PlaybackChannels;
+        if (channel)
+        {
+            channels.insert_or_assign(trackIndex, *channel);
+        }
+        else
+        {
+            channels.erase(trackIndex);
+        }
+        return true;
+    }
+
+    _Use_decl_annotations_
     bool PlayQueue::SetCurrent(std::wstring const& id) noexcept
     {
         std::lock_guard<std::recursive_mutex> const guard{ m_lock };

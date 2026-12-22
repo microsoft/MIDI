@@ -9,6 +9,7 @@
 
 #include "midi_file_sequence.h"
 #include "midi_file_smf_reader.h"
+#include "PlaybackChannelEdit.h"
 
 namespace midiplayer
 {
@@ -27,6 +28,7 @@ namespace midiplayer
         uint32_t TrackCount{ 0 };
         uint32_t EventCount{ 0 };
         uint16_t ChannelMask{ 0 };
+        TrackChannelOverrides PlaybackChannels{};
 
         midifile::ReadStatus Status{ midifile::ReadStatus::Success };
         bool Truncated{ false };
@@ -54,6 +56,8 @@ namespace midiplayer
         std::optional<QueueEntry> Current() const noexcept;
 
         bool SetCurrent(_In_ std::wstring const& id) noexcept;
+        bool SetCurrentPlaybackChannel(
+            _In_ std::wstring const& id, _In_ uint16_t trackIndex, _In_ std::optional<uint8_t> channel);
 
         // Both skip over files which could not be read, so a bad file in the middle of a queue
         // does not stop playback.

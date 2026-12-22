@@ -17,6 +17,8 @@ namespace midiplayer
         String DisplayName{ get; };
         String DetailText{ get; };
         String PatchText{ get; };
+        String PlaybackChannelText{ get; };
+        String PlaybackChannelAccessibleName{ get; };
 
         Microsoft.UI.Xaml.Media.Brush ColorBrush{ get; };
 

@@ -565,6 +565,11 @@ namespace winrt::midiplayer::implementation
                 data.DisplayName = midiapp::Utf8ToWide(track.Name);
                 data.NoteCount = track.NoteCount;
                 data.ChannelMask = track.ChannelMask;
+                auto const channel = m_engine.GetTrackRoute(index).ChannelOverride;
+                if (channel >= 0)
+                {
+                    data.PlaybackChannelOverride = static_cast<uint8_t>(channel);
+                }
                 data.IsPercussion =
                     (track.ChannelMask & (1u << midiapp::PercussionChannelIndex)) != 0;
 
@@ -1104,6 +1109,13 @@ namespace winrt::midiplayer::implementation
                 ShowStatus(res::GetString(L"StatusFileNotPlayable"), controls::InfoBarSeverity::Error);
 
                 UpdateTransportState();
+                co_return;
+            }
+
+            if (!RestoreTrackChannels(*sequence, entry))
+            {
+                UnloadCurrentFile();
+                ShowStatus(res::GetString(L"TrackPlaybackChangeFailed"), controls::InfoBarSeverity::Error);
                 co_return;
             }
 

@@ -46,6 +46,7 @@ namespace winrt::midiplayer::implementation
 
         void OnTrackMuteClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnTrackSoloClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        void OnTrackPlaybackChannelClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnNoteRollSizeChanged(foundation::IInspectable const& sender, xaml::SizeChangedEventArgs const& args);
 
         void OnPlayPauseClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
@@ -104,6 +105,7 @@ namespace winrt::midiplayer::implementation
         // The About flyout, in MainWindowSongInfo.cpp.
         void OnSongInfoShortcut(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
         void OnSongInfoFlyoutOpening(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
+        void OnOpenInSequencerClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void UpdateSongInfoButton() noexcept;
         std::shared_ptr<midifile::MidiSequence const> SongInfoSequence();
         std::shared_ptr<midifile::MidiSequence const> m_songInfoSequence{};
@@ -194,6 +196,11 @@ namespace winrt::midiplayer::implementation
 
         void RebuildTrackList() noexcept;
         void ApplyTrackStatesToEngine() noexcept;
+        bool CanChangeTrackChannel() const noexcept;
+        bool SetEngineTrackChannel(_In_ uint16_t trackIndex, _In_ std::optional<uint8_t> channel) noexcept;
+        bool RestoreTrackChannels(_In_ midifile::MidiSequence const& sequence, _In_ ::midiplayer::QueueEntry const& entry) noexcept;
+        void ChangeTrackChannel(
+            _In_ std::wstring const& id, _In_ uint16_t trackIndex, _In_ std::optional<uint8_t> channel) noexcept;
         void RefreshTrackRowStates() noexcept;
         void RenderNoteRoll() noexcept;
 
