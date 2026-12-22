@@ -134,6 +134,16 @@ namespace midisequencer
             }
         }
 
+        if (auto const& add = context.AddChord; add && add->Left < width)
+        {
+            auto const x = add->Left;
+            auto const y = top + add->Top;
+            canvasGeometry::CanvasStrokeStyle dashed{};
+            dashed.CustomDashStyle({ 3.0f, 2.0f });
+            ds.DrawRoundedRectangle(x + 0.5f, y + 0.5f, add->Width - 1.0f, add->Height - 1.0f, BlockRadius, BlockRadius, colors.Text3, 1.0f, dashed);
+            ds.DrawText(context.AddChordLabel, x + BlockInset, y, add->Width - 2 * BlockInset, add->Height, colors.Text2, m_overlayButton);
+        }
+
         // The span a drag along the row has swept, over the chords it picks.
         if (context.ChordSweep)
         {

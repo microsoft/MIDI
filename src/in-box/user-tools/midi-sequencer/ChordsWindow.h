@@ -26,6 +26,8 @@
 
 namespace midisequencer
 {
+    std::vector<std::vector<uint8_t>> ChordPreviewSteps(_In_ std::vector<ChordEvent> const& chords, _In_ bool smooth);
+
     // ---- what the window shows ----
 
     enum class ChordsShows : uint8_t
@@ -48,6 +50,7 @@ namespace midisequencer
         // Several: how many things are selected, chords and key changes together.
         size_t Count{ 0 };
 
+        bool Covered() const noexcept { return Shows == ChordsShows::Several || Shows == ChordsShows::NoRow; }
         bool operator==(ChordsTarget const&) const = default;
     };
 

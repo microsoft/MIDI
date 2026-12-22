@@ -53,7 +53,10 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\..\..\user-tools\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\tests\$(Platform)\$(Configuration)\</OutDir>
@@ -69,13 +72,14 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-explorer;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-explorer;$(ProjectDir)..\..\..\user-tools\app-components\midi-app-shared;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir);$(DockingModelIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies);CommandKit.lib;DockingModel.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -103,6 +107,7 @@
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiConversation.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiDocument.h" />
     <ClInclude Include="..\..\..\user-tools\midi-explorer\CiPatchbayExport.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-explorer\ExplorerDocking.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiPropertyBody.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysEx7Assembler.h" />
     <ClInclude Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysExIdList.h" />
@@ -126,6 +131,10 @@
     <None Include="packages.config" />
     <None Include="..\..\..\user-tools\app-components\midi-app-shared\MidiCiCatalog.json" />
     <None Include="..\..\..\user-tools\app-components\midi-app-shared\MidiSysExIds.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(DockingModelProject)" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

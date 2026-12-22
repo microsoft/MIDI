@@ -883,6 +883,52 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::vector<int32_t> SmoothVoicing(std::vector<int32_t> const& numbers, std::vector<int32_t> const& previous, int32_t minimum)
+    {
+        if (numbers.size() < 2 || previous.empty()) { return numbers; }
+
+        std::vector<int32_t> classes{};
+        for (auto const number : numbers) { classes.push_back(number % 12); }
+        std::sort(classes.begin(), classes.end());
+
+        auto const previousMean = std::accumulate(previous.begin(), previous.end(), 0.0) / static_cast<double>(previous.size());
+        std::vector<int32_t> best{};
+        double bestCost{ std::numeric_limits<double>::max() };
+
+        for (size_t rotation = 0; rotation < classes.size(); ++rotation)
+        {
+            for (auto lowest = std::max(minimum, previous.front() - 12); lowest <= previous.front() + 12; ++lowest)
+            {
+                auto candidate = Stack(classes, rotation, lowest);
+                if (candidate.front() != lowest || candidate.back() > 127) { continue; }
+
+                double cost{ 0 };
+                if (candidate.size() == previous.size())
+                {
+                    for (size_t i = 0; i < candidate.size(); ++i)
+                    {
+                        cost += std::abs(candidate[i] - previous[i]);
+                    }
+                }
+                else
+                {
+                    auto const mean = std::accumulate(candidate.begin(), candidate.end(), 0.0) / static_cast<double>(candidate.size());
+                    cost = std::abs(mean - previousMean) * static_cast<double>(candidate.size());
+                }
+
+                // Ties go to the voicing nearest where the chord already was.
+                cost += std::abs(candidate.front() - numbers.front()) * 0.001;
+                if (cost < bestCost)
+                {
+                    bestCost = cost;
+                    best = std::move(candidate);
+                }
+            }
+        }
+        return best.empty() ? numbers : best;
+    }
+
+    _Use_decl_annotations_
     NoteToolResult Voice(std::vector<Note> const& notes, NoteToolContext const& context, VoicingKind kind)
     {
         std::vector<Note> before{};
@@ -969,67 +1015,8 @@ namespace midisequencer
                 break;
 
             case VoicingKind::SmoothLeading:
-                if (size >= 2 && !previous.empty())
-                {
-                    std::vector<int32_t> classes{};
-
-                    for (auto const number : numbers)
-                    {
-                        classes.push_back(number % 12);
-                    }
-
-                    std::sort(classes.begin(), classes.end());
-
-                    auto const previousMean = std::accumulate(previous.begin(), previous.end(), 0.0) / static_cast<double>(previous.size());
-                    std::vector<int32_t> best{};
-                    double bestCost{ std::numeric_limits<double>::max() };
-
-                    for (size_t rotation = 0; rotation < classes.size(); ++rotation)
-                    {
-                        for (auto lowest = previous.front() - 12; lowest <= previous.front() + 12; ++lowest)
-                        {
-                            auto candidate = Stack(classes, rotation, lowest);
-
-                            if (candidate.front() != lowest || candidate.back() > 127 || candidate.front() < 0)
-                            {
-                                continue;
-                            }
-
-                            double cost{ 0 };
-
-                            if (candidate.size() == previous.size())
-                            {
-                                for (size_t i = 0; i < candidate.size(); ++i)
-                                {
-                                    cost += std::abs(candidate[i] - previous[i]);
-                                }
-                            }
-                            else
-                            {
-                                auto const mean = std::accumulate(candidate.begin(), candidate.end(), 0.0) / static_cast<double>(candidate.size());
-                                cost = std::abs(mean - previousMean) * static_cast<double>(candidate.size());
-                            }
-
-                            // Ties go to the voicing nearest where the chord already was.
-                            cost += std::abs(candidate.front() - numbers.front()) * 0.001;
-
-                            if (cost < bestCost)
-                            {
-                                bestCost = cost;
-                                best = std::move(candidate);
-                            }
-                        }
-                    }
-
-                    if (!best.empty())
-                    {
-                        Renumber(chord, best, before, after);
-                        previous = best;
-                        continue;
-                    }
-                }
-
-                previous = numbers;
+                previous = SmoothVoicing(numbers, previous);
+                if (previous != numbers) { Renumber(chord, previous, before, after); }
                 break;
             }
         }

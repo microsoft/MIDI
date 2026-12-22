@@ -12,6 +12,8 @@
 
 namespace winrt::midiexplorer::implementation
 {
+    struct MainWindow;
+
     struct App : AppT<App>
     {
         App();
@@ -19,6 +21,7 @@ namespace winrt::midiexplorer::implementation
         void OnLaunched(xaml::LaunchActivatedEventArgs const& args);
 
         static ::midiexplorer::CommandLineOptions const& StartupOptions() noexcept { return s_startupOptions; }
+        static void ReleaseWindow() noexcept;
 
     private:
         void OnUnhandledException(
@@ -27,6 +30,6 @@ namespace winrt::midiexplorer::implementation
 
         static ::midiexplorer::CommandLineOptions s_startupOptions;
 
-        xaml::Window m_window{ nullptr };
+        static winrt::com_ptr<MainWindow> s_window;
     };
 }

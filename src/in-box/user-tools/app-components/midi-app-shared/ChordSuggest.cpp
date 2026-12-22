@@ -790,7 +790,7 @@ namespace midiapp
     }
 
     _Use_decl_annotations_
-    uint8_t CommonTones(ChordSymbol const& first, ChordSymbol const& second)
+    std::vector<uint8_t> CommonToneNotes(ChordSymbol const& first, ChordSymbol const& second)
     {
         auto const notesOf = [](ChordSymbol const& chord)
         {
@@ -809,12 +809,19 @@ namespace midiapp
             return notes;
         };
 
-        auto const a = notesOf(first);
+        auto a = notesOf(first);
         auto const b = notesOf(second);
-        return static_cast<uint8_t>(std::count_if(a.begin(), a.end(), [&b](uint8_t note)
+        std::erase_if(a, [&b](uint8_t note)
         {
-            return std::find(b.begin(), b.end(), note) != b.end();
-        }));
+            return std::find(b.begin(), b.end(), note) == b.end();
+        });
+        return a;
+    }
+
+    _Use_decl_annotations_
+    uint8_t CommonTones(ChordSymbol const& first, ChordSymbol const& second)
+    {
+        return static_cast<uint8_t>(CommonToneNotes(first, second).size());
     }
 
     _Use_decl_annotations_

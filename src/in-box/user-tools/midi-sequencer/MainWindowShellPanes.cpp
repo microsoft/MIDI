@@ -50,7 +50,7 @@ namespace winrt::midisequencer::implementation
         auto const inserted = m_shellHostWindows.emplace(target.id, host).second;
         THROW_HR_IF(E_UNEXPECTED, !inserted);
         auto remove = wil::scope_exit([&]() noexcept { m_shellHostWindows.erase(target.id); });
-        auto inputCleanup = AttachShellHostInput(target.root);
+        auto inputCleanup = AttachShellHostInput(target.root, target.window);
         auto removeInput = wil::scope_exit([&]() noexcept { if (inputCleanup) { inputCleanup(); } });
         docking::ui::HostAppearanceCleanup cleanup = [weak = get_weak(), host, root, id = target.id, release, inputCleanup]() mutable noexcept
         {

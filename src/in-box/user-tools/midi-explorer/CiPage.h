@@ -41,6 +41,7 @@ namespace midiexplorer
         struct Controls
         {
             xaml::FrameworkElement Root{ nullptr };
+            xaml::FrameworkElement Pages{ nullptr };
             controls::Button DiscoverButton{ nullptr };
             controls::ListView DevicesList{ nullptr };
             controls::ListView RequestsList{ nullptr };
@@ -66,6 +67,8 @@ namespace midiexplorer
             controls::ToggleMenuFlyoutItem HideOtherDiscoveryItem{ nullptr };
             controls::InfoBar ViewingBar{ nullptr };
         };
+
+        double MinimumWidth() const;
 
         struct Host
         {

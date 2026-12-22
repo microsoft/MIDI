@@ -73,6 +73,7 @@ namespace midisequencer
         constexpr wchar_t ValueRemoteControlEnabled[] = L"RemoteControlEnabled";
         constexpr wchar_t ValuePortsOff[] = L"PortsOff";
         constexpr wchar_t ValueRecentSequences[] = L"RecentSequences";
+        constexpr wchar_t ValueProgressions[] = L"SavedChordProgressions";
         constexpr wchar_t ValueRecentSetlists[] = L"RecentSetlists";
         constexpr wchar_t ValueStyle[] = L"Style";
         constexpr wchar_t ValueWindowingAppearance[] = L"WindowingAppearance";
@@ -911,6 +912,18 @@ namespace midisequencer
         catch (...)
         {
         }
+    }
+
+    std::wstring AppSettings::SavedProgressions() const noexcept
+    {
+        return ReadString(ValueProgressions, L"");
+    }
+
+    _Use_decl_annotations_
+    bool AppSettings::SaveProgressions(std::wstring const& value) const noexcept
+    {
+        WriteString(ValueProgressions, value);
+        return SavedProgressions() == value;
     }
 
     std::wstring AppSettings::RecentSequencesText() const noexcept

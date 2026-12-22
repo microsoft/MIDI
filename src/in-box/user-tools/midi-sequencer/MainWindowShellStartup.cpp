@@ -13,6 +13,8 @@
 #include "DockManager.h"
 #include "LayoutStore.h"
 #include "SettingsView.h"
+#include <winrt/Microsoft.UI.Content.h>
+#include <winrt/Microsoft.UI.Interop.h>
 
 namespace winrt::midisequencer::implementation
 {
@@ -154,6 +156,44 @@ namespace winrt::midisequencer::implementation
         return initial;
     }
 
+    docking::Placement MainWindow::FirstChordsPlacement() const noexcept
+    {
+        try
+        {
+            auto const canvas = m_pinnedLaneCanvas;
+            if (!m_dockManager || !canvas || !canvas.IsLoaded() || !m_doc.Harmony || canvas.ActualWidth() < 1) { return {}; }
+            auto const row = std::find_if(m_layout.Pinned.begin(), m_layout.Pinned.end(),
+                [](auto const& item) { return item.Kind == seq::ArrangeRowKind::Harmony; });
+            if (row == m_layout.Pinned.end()) { return {}; }
+
+            auto const root = canvas.XamlRoot();
+            if (!root) { return {}; }
+            auto const hwnd = winrt::Microsoft::UI::GetWindowFromWindowId(root.ContentIslandEnvironment().AppWindowId());
+            POINT origin{};
+            if (!hwnd || !::ClientToScreen(hwnd, &origin)) { return {}; }
+            auto const scale = root.RasterizationScale();
+            auto const target = ChordsPaneTarget();
+            auto const chord = target.Shows == seq::ChordsShows::Chord ? &m_doc.Harmony->Chords[target.Index] : nullptr;
+            auto const pixelsPerTick = m_barWidth / (seq::TicksPerQuarterNote * 4);
+            auto const start = static_cast<double>(chord ? chord->Tick : ChordsPanePlace()) * pixelsPerTick - m_scrollX;
+            auto const width = chord ? static_cast<double>(chord->Length) * pixelsPerTick : seq::AddChordBlock::Width;
+            auto const left = std::clamp(start, 0.0, canvas.ActualWidth() - 1);
+            auto const right = std::clamp(start + width, left + 1, canvas.ActualWidth());
+            auto const point = canvas.TransformToVisual(nullptr).TransformPoint({ static_cast<float>(left), static_cast<float>(row->Top) });
+            auto const pixels = [scale](double dips) { return static_cast<int32_t>(std::lround(dips * scale)); };
+            docking::Rect const anchor{ origin.x + pixels(point.X), origin.y + pixels(point.Y), pixels(right - left), pixels(row->Height) };
+            for (auto const& monitor : m_dockManager->Monitors())
+            {
+                if (monitor.work.Contains(anchor.x, anchor.y))
+                {
+                    return { seq::FirstChordsBounds(anchor, monitor.work, monitor.dpi), monitor.name, monitor.rect, monitor.dpi };
+                }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to position the Chords window beside the row.")
+        return {};
+    }
+
     void MainWindow::RegisterShellFixedPanes()
     {
         auto const owner = get_strong();
@@ -191,8 +231,22 @@ namespace winrt::midisequencer::implementation
             // pads, scales and Find key without scrolling, with a wheel large enough to read easily.
             if (id == L"pane.chords" || id == L"pane.key")
             {
-                pane.floatWidth = 830;
-                pane.floatHeight = 850;
+                pane.floatWidth = seq::ChordsWindowWidth;
+                pane.floatHeight = seq::ChordsWindowHeight;
+                // Open uses a remembered location before calling this fallback. Don't move
+                // the first tab's host when the partner joins it.
+                pane.defaultPlace = [weak = get_weak()](docking::Layout& layout, docking::PaneId const& name)
+                {
+                    if (layout.Contains(L"pane.chords") || layout.Contains(L"pane.key"))
+                    {
+                        return seq::PlaceFixedSequencerPane(layout, name);
+                    }
+                    auto const window = weak.get();
+                    if (!window || window->m_closing) { return false; }
+                    auto const last = layout.lastFloating.find(name);
+                    auto const placement = last != layout.lastFloating.end() ? last->second : window->FirstChordsPlacement();
+                    return layout.AddFloatingWindow(docking::Layout::MakeGroup({ name }), placement) != docking::NoWindow;
+                };
             }
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());

@@ -77,12 +77,8 @@ namespace midiapp::ci::builder
             }
 
             // Each problem takes the person to the control that has it.
-            wuxc::TextBlock wrapped{};
-            wrapped.Text(text);
-            wrapped.TextWrapping(wux::TextWrapping::Wrap);
-
             wuxc::HyperlinkButton link{};
-            link.Content(wrapped);
+            link.Content(pane::MakeText(text));
             link.Padding(wux::ThicknessHelper::FromLengths(0.0, 2.0, 0.0, 2.0));
             pane::SetName(link, text);
 
@@ -289,6 +285,7 @@ namespace midiapp::ci::builder
             panel.Children().Append(state->OtherProgramsBox);
 
             state->ProgramWarning = wuxc::InfoBar{};
+            state->ProgramWarning.FontSize(pane::TextSize);
             state->ProgramWarning.Severity(wuxc::InfoBarSeverity::Warning);
             state->ProgramWarning.IsClosable(false);
             state->ProgramWarning.Message(pane::Text(state->Host.CanPauseClaim ? L"CiBuilderProgramPauses" : L"CiBuilderProgramCantPause"));
@@ -323,6 +320,7 @@ namespace midiapp::ci::builder
             for (size_t i = 0; i < SupportOrder.size(); i++)
             {
                 wuxc::RadioButton choice{};
+                choice.FontSize(pane::TextSize);
                 choice.GroupName(L"CiBuilderSupport");
                 choice.Content(winrt::box_value(pane::Text(keys[i])));
                 pane::SetName(choice, pane::Text(keys[i]));

@@ -15,10 +15,16 @@
 #include "CiPage.h"
 #include "MidiSysEx7Assembler.h"
 #include "MidiCiProfileBuilderPane.h"
+#include "CommandRegistry.h"
 
-namespace midiexplorer
+namespace docking
 {
-    class ProfileBuilderWindow;
+    class LayoutStore;
+    namespace ui
+    {
+        class DockManager;
+        struct HostAppearanceTarget;
+    }
 }
 
 namespace winrt::midiexplorer::implementation
@@ -28,7 +34,7 @@ namespace winrt::midiexplorer::implementation
         MainWindow();
 
         void OnRootLoaded(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnRootSizeChanged(foundation::IInspectable const& sender, xaml::SizeChangedEventArgs const& args);
+        void OnViewportSizeChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::SizeChangedEventArgs const& args);
 
         void OnEndpointSelectionChanged(foundation::IInspectable const& sender, controls::SelectionChangedEventArgs const& args);
         void OnGroupSelectionChanged(foundation::IInspectable const& sender, controls::SelectionChangedEventArgs const& args);
@@ -38,7 +44,6 @@ namespace winrt::midiexplorer::implementation
         void OnEditorTextChanged(foundation::IInspectable const& sender, controls::TextChangedEventArgs const& args);
         void OnEditorSelectionChanged(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnRunningStatusToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnAlwaysOnTopToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         void OnAddNoteOn(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnAddNoteOff(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
@@ -79,6 +84,7 @@ namespace winrt::midiexplorer::implementation
 
         // called before Activate so the window never appears at the wrong size first
         void RestoreWindowPlacement() noexcept;
+        void ReleaseDocking() noexcept { m_dockManager.reset(); }
 
     private:
         void InitializeWindowChrome() noexcept;
@@ -127,13 +133,19 @@ namespace winrt::midiexplorer::implementation
         void OpenMonitorForSelection() noexcept;
         xaml::UIElement MakeSettingsExtras(xaml::UIElement const& middleC, xaml::UIElement const& midiCi) noexcept;
 
-        // MainWindowProfileBuilder.cpp: the MIDI-CI Profile Builder's window
-        std::vector<::midiapp::ci::builder::BuilderEndpoint> ProfileBuilderEndpoints() noexcept;
+        // MainWindowDocking.cpp
+        void StartDocking() noexcept;
+        void FinishDocking() noexcept;
+        void SaveLayout() noexcept;
+        void SetExplorerTitle(_In_ winrt::hstring const& title);
+        std::function<void()> AttachHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
         void OpenProfileBuilder() noexcept;
+
+        // MainWindowProfileBuilder.cpp
+        std::vector<::midiapp::ci::builder::BuilderEndpoint> ProfileBuilderEndpoints() noexcept;
+        xaml::UIElement ProfileBuilderContent();
         void RefreshProfileBuilder() noexcept;
         void FeedProfileBuilder(_In_ std::span<::midiexplorer::ReceivedUmp const> messages) noexcept;
-        void ApplyProfileBuilderAppearance() noexcept;
-        void CloseProfileBuilder() noexcept;
 
         midiapp::WindowChrome m_chrome{};
 
@@ -163,8 +175,13 @@ namespace winrt::midiexplorer::implementation
         ::midiapp::MidiSystemExclusive7Assembler m_repliesAssembler{};
 
         // Made the first time it's opened, and kept until the window closes, so its draft lasts.
-        std::shared_ptr<::midiexplorer::ProfileBuilderWindow> m_builderWindow{};
+        ::midiapp::ci::builder::BuilderPane m_builder{};
         bool m_builderLearning{ false };
+        std::weak_ptr<midiapp::WindowChrome> m_floatingChrome{};
+        commandkit::CommandRegistry m_commands{};
+        std::shared_ptr<docking::LayoutStore> m_layoutStore{};
+        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
+        bool m_closing{ false };
 
         bool m_initialized{ false };
         bool m_suppressSelectionHandling{ false };

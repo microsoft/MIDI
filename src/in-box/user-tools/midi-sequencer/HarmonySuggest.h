@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -56,6 +57,25 @@ namespace midisequencer
     using ProgressionId = midiapp::ProgressionId;
     inline constexpr size_t ProgressionCount = midiapp::ProgressionCount;
 
+    inline constexpr size_t MaximumSavedProgressions = 32;
+    inline constexpr size_t MaximumProgressionSteps = 32;
+    inline constexpr size_t MaximumProgressionName = 48;
+
+    struct SavedProgression
+    {
+        std::wstring Name;
+        // Root and slash bass are offsets from the tonic, not pitches in the original key.
+        std::vector<midiapp::ChordSymbol> Degrees;
+        bool operator==(SavedProgression const&) const = default;
+    };
+
+    midiapp::ChordSymbol ProgressionDegree(_In_ ChordEvent const& chord, _In_ KeyChange const& key) noexcept;
+    std::vector<midiapp::ChordSuggestion> ProgressionChords(_In_ SavedProgression const& saved, _In_ KeyChange const& key);
+    bool ValidProgressionName(_In_ std::wstring_view name) noexcept;
+    bool HasProgressionName(_In_ std::span<SavedProgression const> saved, _In_ std::wstring const& name) noexcept;
+    std::wstring SavedProgressionsText(_In_ std::span<SavedProgression const> saved);
+    std::optional<std::vector<SavedProgression>> ReadSavedProgressions(_In_ std::wstring const& text);
+
     // How many chords go in each bar when a progression fills the row.
     enum class ProgressionRate : uint8_t
     {
@@ -70,6 +90,12 @@ namespace midisequencer
     // A progression's chords on the row from a tick, each one step of the rate long: the chords
     // to place, with their ticks and lengths. The first starts at fromTick even when that isn't
     // on a bar line, and is shortened so the rest land on bar lines (or half bars).
+    std::vector<ChordEvent> LayOutProgression(
+        _In_ std::span<midiapp::ChordSuggestion const> steps,
+        _In_ std::vector<MeterChange> const& meter,
+        _In_ int64_t fromTick,
+        _In_ ProgressionRate rate);
+
     std::vector<ChordEvent> LayOutProgression(
         _In_ ProgressionId id,
         _In_ KeyChange const& key,

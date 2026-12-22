@@ -334,8 +334,13 @@ namespace winrt::midisequencer::implementation
             {
                 hit.Index = i;
                 hit.OnRightEdge = right - x <= HarmonyResizeEdge && right - left > HarmonyResizeEdge * 2;
-                break;
+                return hit;
             }
+        }
+
+        if (auto const add = ChordPlaceholder())
+        {
+            hit.OnAddChord = add->Contains(point.X, point.Y - top);
         }
 
         return hit;
@@ -575,6 +580,9 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            // A second click on the picker isn't a request to insert at the tick under its label.
+            if (hit.OnAddChord) { return; }
+
             // On a chord: just that one, in the Chords window. In a gap: a new chord there.
             if (hit.Index != SIZE_MAX)
             {
@@ -794,6 +802,15 @@ namespace winrt::midisequencer::implementation
                     s->InvalidateArrange();
                     s->OpenChordsPane();
                 }
+            });
+            add(res::GetString(L"MenuSaveProgression"), L"\uE74E", [weak, target = winrt::make_weak(canvas)]()
+            {
+                try
+                {
+                    auto const host = target.get();
+                    if (auto s = weak.get(); s && !s->m_closing && host && host.IsLoaded()) { s->SaveSelectedProgression(host.XamlRoot()); }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to open the progression prompt.")
             });
             add(res::GetString(SelectedChordIndices().size() > 1 ? L"MenuDeleteChords" : L"MenuDeleteChord"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });
         }

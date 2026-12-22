@@ -164,8 +164,8 @@ namespace winrt::midisequencer::implementation
             pane->View = previous->View;
             pane->UseSevenths = previous->UseSevenths;
             pane->PlayInContext = previous->PlayInContext;
+            pane->SmoothVoiceLeading = previous->SmoothVoiceLeading;
             pane->Picture = previous->Picture;
-            pane->FollowPlayback = previous->FollowPlayback;
             pane->Family = previous->Family;
             pane->FamilyTick = previous->FamilyTick;
             pane->WheelRoom = previous->WheelRoom;
@@ -179,7 +179,7 @@ namespace winrt::midisequencer::implementation
             pane->View = view <= static_cast<uint32_t>(ChordsView::Progressions) ? static_cast<ChordsView>(view) : ChordsView::Map;
             pane->UseSevenths = settings.ReadNamedValue(ChordsSeventhsSetting, 0) != 0;
             pane->PlayInContext = settings.ReadNamedValue(ChordsInContextSetting, 0) != 0;
-            pane->FollowPlayback = settings.ReadNamedValue(ChordsFollowSetting, 0) != 0;
+            pane->SmoothVoiceLeading = settings.ReadNamedValue(ChordsSmoothSetting, 0) != 0;
 
             auto const picture = settings.ReadNamedValue(ChordsPictureSetting, static_cast<uint32_t>(ChordsPicture::Keys));
             pane->Picture = picture <= static_cast<uint32_t>(ChordsPicture::Ukulele) ? static_cast<ChordsPicture>(picture) : ChordsPicture::Keys;
@@ -196,10 +196,11 @@ namespace winrt::midisequencer::implementation
             auto const pointed = std::exchange(window.m_chords->Pointed, std::nullopt);
             auto const steps = std::exchange(window.m_chords->PointedSteps, {});
 
+            if (!seq::AppSettings::Current().PlayChordsOnHover() || !window.ChordsMayPlay()) { return; }
+
             if (!steps.empty())
             {
-                window.HearProgression(steps);
-                window.m_chords->StepsFromPointing = true;
+                window.HearProgression(steps, true);
             }
             else if (pointed)
             {
@@ -213,14 +214,20 @@ namespace winrt::midisequencer::implementation
         {
             auto const& chords = window.m_chords;
 
+            if (!window.ChordsMayPlay())
+            {
+                window.StopChordsPreview();
+                return;
+            }
+
             if (++chords->Step < chords->Steps.size())
             {
-                auto const& next = chords->Steps[chords->Step];
+                auto const next = chords->Steps[chords->Step];
 
                 // The same chord again is struck again, so each block of a progression is heard.
-                if (seq::ChordNotes(next) == seq::ChordNotes(chords->Steps[chords->Step - 1]))
+                if (next == chords->Steps[chords->Step - 1])
                 {
-                    window.SoundChord(std::nullopt);
+                    window.SoundChord({});
                 }
 
                 window.SoundChord(next);
@@ -233,7 +240,7 @@ namespace winrt::midisequencer::implementation
 
             if (!chords->Holding)
             {
-                window.SoundChord(std::nullopt);
+                window.SoundChord({});
             }
         })](auto&&, auto&&) { handler(); });
 
@@ -980,13 +987,13 @@ namespace winrt::midisequencer::implementation
 
                 controls::ToggleMenuFlyoutItem follow{};
                 follow.Text(res::GetString(L"ChordsFollowPlayback"));
-                follow.IsChecked(window->m_chords->FollowPlayback);
+                follow.IsChecked(window->m_chordsFollowPlayback);
                 controls::ToolTipService::SetToolTip(follow, winrt::box_value(res::GetString(L"ChordsFollowPlaybackHelp")));
                 follow.Click([handler = window->ChordsHandler([](MainWindow& w)
                 {
-                    w.m_chords->FollowPlayback = !w.m_chords->FollowPlayback;
-                    seq::AppSettings::Current().WriteNamedValue(ChordsFollowSetting, w.m_chords->FollowPlayback ? 1 : 0);
-                    w.QueueChordsPaneUpdate();
+                    w.m_chordsFollowPlayback = !w.m_chordsFollowPlayback;
+                    seq::AppSettings::Current().WriteNamedValue(ChordsFollowSetting, w.m_chordsFollowPlayback ? 1 : 0);
+                    w.InvalidateArrange();
                 })](auto&&, auto&&) { handler(); });
                 flyout.Items().Append(follow);
             }
@@ -1149,7 +1156,24 @@ namespace winrt::midisequencer::implementation
 
         controls::StackPanel preview{};
         preview.Spacing(6);
-        preview.Children().Append(Caption(palette, res::GetString(L"ChordsPreviewCaption")));
+        controls::Grid previewHeader{};
+        AddColumn(previewHeader, -1);
+        AddColumn(previewHeader, 0);
+        previewHeader.ColumnSpacing(8);
+        Place(previewHeader, Caption(palette, res::GetString(L"ChordsPreviewCaption")), 0, 0);
+        auto const smooth = makeToggle(L"\uE8AB", L"NoteMenuSmoothLeading", L"ChordsSmoothHelp", pane->SmoothVoiceLeading);
+        automation::AutomationProperties::SetAutomationId(smooth, L"ChordsSmoothLeading");
+        smooth.Click([handler = ChordsHandler([button = winrt::make_weak(smooth)](MainWindow& window)
+        {
+            if (auto const toggle = button.get())
+            {
+                window.StopChordsPreview();
+                window.m_chords->SmoothVoiceLeading = IsChecked(toggle);
+                seq::AppSettings::Current().WriteNamedValue(ChordsSmoothSetting, window.m_chords->SmoothVoiceLeading ? 1 : 0);
+            }
+        })](auto&&, auto&&) { handler(); });
+        Place(previewHeader, smooth, 0, 1);
+        preview.Children().Append(previewHeader);
 
         controls::StackPanel previewButtons{};
         previewButtons.Orientation(controls::Orientation::Horizontal);
@@ -1511,7 +1535,7 @@ namespace winrt::midisequencer::implementation
 
         // Follow playback: while the song plays, the chord at the playhead, without touching the
         // selection.
-        if (m_chords && m_chords->FollowPlayback && harmony != nullptr && m_chords->PlayingIndex &&
+        if (m_chordsFollowPlayback && m_shownLiveChordPlaying && m_chords && harmony != nullptr && m_chords->PlayingIndex &&
             (target.Shows == seq::ChordsShows::Chord || target.Shows == seq::ChordsShows::NoChord) &&
             *m_chords->PlayingIndex < harmony->Chords.size())
         {
@@ -1539,6 +1563,17 @@ namespace winrt::midisequencer::implementation
         }
 
         return seq::KeyTargetFor(harmony, SelectedChordIndices(), m_selectedKey, tick);
+    }
+
+    std::optional<seq::AddChordBlock> MainWindow::ChordPlaceholder() const
+    {
+        // A pick while following playback would change the playing chord instead of adding one.
+        if (!m_doc.Harmony || m_harmonyDrag.Moved || (m_shownLiveChordPlaying && m_chordsFollowPlayback))
+        {
+            return std::nullopt;
+        }
+
+        return seq::AddChordBlockAfter(*m_doc.Harmony, m_barWidth, m_scrollX);
     }
 
     int64_t MainWindow::ChordsPanePlace() const
@@ -1723,7 +1758,7 @@ namespace winrt::midisequencer::implementation
                 pane->OnHover.IsChecked(settings.PlayChordsOnHover());
             }
 
-            if (target.Shows != seq::ChordsShows::Several && target.Shows != seq::ChordsShows::NoRow)
+            if (!target.Covered())
             {
                 ShowChordsView(ChordsPaneKind::Chords);
             }
@@ -1788,7 +1823,7 @@ namespace winrt::midisequencer::implementation
             UpdateChordsOverlay(*pane, target);
             UpdateChordsCard(*pane, target);
 
-            if (target.Shows != seq::ChordsShows::Several && target.Shows != seq::ChordsShows::NoRow)
+            if (!target.Covered())
             {
                 ShowChordsView(ChordsPaneKind::Key);
             }
@@ -1811,7 +1846,8 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::UpdateChordsOverlay(ChordsPane& pane, seq::ChordsTarget const& target)
     {
-        auto const covered = target.Shows == seq::ChordsShows::Several || target.Shows == seq::ChordsShows::NoRow;
+        auto const covered = target.Covered();
+        if (covered && pane.Kind == ChordsPaneKind::Chords) { StopChordsPreview(); }
 
         pane.Body.IsEnabled(!covered);
         Show(pane.Overlay, covered);

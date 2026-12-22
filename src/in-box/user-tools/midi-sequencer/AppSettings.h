@@ -260,6 +260,8 @@ namespace midisequencer
         // because every sequencer window on the PC writes it.
         std::wstring RecentSequencesText() const noexcept;
         void RecentSequencesText(_In_ std::wstring const& value) const noexcept;
+        std::wstring SavedProgressions() const noexcept;
+        bool SaveProgressions(_In_ std::wstring const& value) const noexcept;
 
         // The setlists opened or saved on this PC (design section 79), in the same form.
         std::wstring RecentSetlistsText() const noexcept;

@@ -250,6 +250,10 @@ namespace winrt::midisequencer::implementation
             drag.StartX = position.X;
             drag.SweepFrom = tick;
             drag.SweepTo = tick;
+            if (hit.OnAddChord && modifiers == VirtualKeyModifiers::None)
+            {
+                drag.AddChordPointer = args.Pointer().PointerId();
+            }
             m_harmonyDrag = std::move(drag);
 
             (pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas).CapturePointer(args.Pointer());

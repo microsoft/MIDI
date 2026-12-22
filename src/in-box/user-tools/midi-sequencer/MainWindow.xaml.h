@@ -328,6 +328,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult StartShellDocking() noexcept;
         void TakeShellFixedPanesOutOfRootGrid();
         void RegisterShellFixedPanes();
+        docking::Placement FirstChordsPlacement() const noexcept;
         void InitializeShellAppearance();
         void ConfigureShellAppearanceHistory(_Inout_ docking::ui::DockOptions& options);
         xaml::UIElement CreateShellFixedPane(_In_ std::wstring const& id);
@@ -366,7 +367,7 @@ namespace winrt::midisequencer::implementation
         void ConfigureShellInput(_Inout_ docking::ui::DockOptions& options);
         void ConfigureShellPaneEscape(_Inout_ docking::ui::PaneSpec& pane);
         void RetireLegacyAccelerators();
-        docking::ui::HostAppearanceCleanup AttachShellHostInput(_In_ controls::Grid const& root);
+        docking::ui::HostAppearanceCleanup AttachShellHostInput(_In_ controls::Grid const& root, _In_ xaml::Window const& host);
         void HandleShellEscape(_In_ xaml::XamlRoot const& root, _In_ input::KeyRoutedEventArgs const& args);
         xaml::XamlRoot ShellWindowRoot(_In_ docking::WindowId id) const;
         std::shared_ptr<ClipEditorController> FocusedClipEditor(_In_ xaml::XamlRoot const& root) const;
@@ -1148,6 +1149,7 @@ namespace winrt::midisequencer::implementation
             bool KeyBand{ false };
             size_t Index{ SIZE_MAX };       // the key or chord under the pointer
             bool OnRightEdge{ false };      // a chord's end, to change its length
+            bool OnAddChord{ false };
         };
 
         enum class HarmonyDragKind : uint8_t { None, MoveChord, ResizeChord, MoveKey, SweepChords };
@@ -1170,6 +1172,7 @@ namespace winrt::midisequencer::implementation
             // A drag along empty space picks the chords it touches.
             int64_t SweepFrom{ 0 };
             int64_t SweepTo{ 0 };
+            std::optional<uint32_t> AddChordPointer{};
         };
 
         // ---- several chords, and chords on the clipboard (MainWindowChordClipboard.cpp, design section 42) ----
@@ -1200,6 +1203,7 @@ namespace winrt::midisequencer::implementation
         // The Key and chords row was clicked last, so Ctrl+A, Ctrl+C, Ctrl+X and Ctrl+V are for it.
         bool m_harmonyRowActive{ false };
 
+        std::optional<seq::AddChordBlock> ChordPlaceholder() const;
         HarmonyHit HitTestHarmony(_In_ seq::ArrangeRow const& row, _In_ float top, _In_ foundation::Point point) const;
 
         // Whether a press here would drag a chord's end, so the pointer can say so before the press.
@@ -1326,6 +1330,7 @@ namespace winrt::midisequencer::implementation
         // The Progressions view (MainWindowChordsProgressions.cpp): the progression the chords so
         // far start, the known progressions drawn in the key, and Fill and Suggest.
         xaml::FrameworkElement BuildChordsProgressions();
+        void SaveSelectedProgression(_In_ xaml::XamlRoot const& root) noexcept;
 
         // The song's chords up to the window's chord, or before where a pick would add one, the
         // last 12 at most: what What fits reads.
@@ -1342,12 +1347,12 @@ namespace winrt::midisequencer::implementation
         // Hearing chords in the window (section 7 of the proposal), on Default output, softer than
         // the tracks. Nothing plays while the song plays or records.
         bool ChordsMayPlay() const noexcept;
-        void SoundChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
+        void SoundChord(_In_ std::vector<uint8_t> const& notes) noexcept;
         void HearChord(_In_ seq::ChordEvent const& chord) noexcept;
-        void PlayChordSteps(_In_ std::vector<seq::ChordEvent> steps, _In_ std::chrono::milliseconds length) noexcept;
+        void PlayChordSteps(_In_ std::vector<seq::ChordEvent> steps, _In_ std::chrono::milliseconds length, _In_ bool fromPointing = false) noexcept;
 
         // A progression, one chord a beat at the song's tempo.
-        void HearProgression(_In_ std::vector<seq::ChordEvent> const& chords) noexcept;
+        void HearProgression(_In_ std::vector<seq::ChordEvent> const& chords, _In_ bool fromPointing = false) noexcept;
         void HoldChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
         void PointAtChord(_In_ std::optional<seq::ChordEvent> const& chord) noexcept;
         void PointAtProgression(_In_ std::vector<seq::ChordEvent> const& chords) noexcept;
@@ -1364,9 +1369,8 @@ namespace winrt::midisequencer::implementation
         void SuggestChords(_In_ int64_t from) noexcept;
         int64_t SuggestStartTick() const noexcept;
 
-        // A progression (HarmonySuggest.h's ProgressionId) from a tick, at a rate
-        // (ProgressionRate): Fill in the Chords window's Progressions view. One undo step.
-        void FillProgression(_In_ int64_t tick, _In_ size_t progression, _In_ size_t rate) noexcept;
+        // Fill uses the same steps as the selected card's preview. One undo step.
+        void FillProgression(_In_ int64_t tick, _In_ std::vector<midiapp::ChordSuggestion> const& steps, _In_ size_t rate) noexcept;
 
         // MIDI input in the Chords window (MainWindowChordsMidiInput.cpp): while it's on and the
         // window is open, the keys held on any MIDI source are named in the type box.
@@ -2651,6 +2655,7 @@ namespace winrt::midisequencer::implementation
         winrt::hstring m_textClipLane{};
         winrt::hstring m_textEmptyLyrics{};
         winrt::hstring m_textHarmonyEmpty{};
+        winrt::hstring m_textAddChordBlock{};
         winrt::hstring m_textHarmonyNoKey{};
 
         // The words over the timeline as they're sung, and the lines they fall into, worked out
@@ -2682,6 +2687,9 @@ namespace winrt::midisequencer::implementation
         size_t m_selectedChord{ SIZE_MAX };
         size_t m_selectedKey{ SIZE_MAX };
         HarmonyDrag m_harmonyDrag{};
+        // The row needs this before the Chords pane has ever opened.
+        static constexpr wchar_t ChordsFollowSetting[] = L"ChordsFollowPlayback";
+        bool m_chordsFollowPlayback{ seq::AppSettings::Current().ReadNamedValue(ChordsFollowSetting, 0) != 0 };
         size_t m_selectedMeter{ SIZE_MAX };
         MeterDrag m_meterDrag{};
         std::vector<winrt::hstring> m_keyScaleNames{};

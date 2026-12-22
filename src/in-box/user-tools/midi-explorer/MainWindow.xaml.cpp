@@ -11,6 +11,7 @@
 #include "MainWindow.g.cpp"
 
 #include "App.xaml.h"
+#include "DialogColors.h"
 #include "MiddleC.h"
 #include "MiddleCPanel.h"
 #include "PopupBackdrop.h"
@@ -117,6 +118,11 @@ namespace winrt::midiexplorer::implementation
     {
         try
         {
+            if (m_initialized || m_closing)
+            {
+                return;
+            }
+
             InitializeWindowChrome();
             InitializeCollections();
             InitializeControlsFromSettings();
@@ -126,7 +132,7 @@ namespace winrt::midiexplorer::implementation
                 {
                     if (auto strong = weak.get())
                     {
-                        strong->m_chrome.SavePlacement();
+                        strong->FinishDocking();
                         strong->ShutdownExplorer();
                         strong->StopEndpointWatcher();
                         ::midiapp::ThemeBrushes::Current().RemoveSource(strong->ThemeBrushSource());
@@ -134,16 +140,19 @@ namespace winrt::midiexplorer::implementation
                     }
                 });
 
-            StartEndpointWatcher();
-
             m_initialized = true;
+            StartDocking();
+            StartEndpointWatcher();
 
             UpdateParseStatus();
             UpdateCommandStates();
 
             // programmatic rather than keyboard focus, so the device picker is where typing and
             // tabbing begin without drawing a focus rectangle on launch
-            EndpointComboBox().Focus(xaml::FocusState::Programmatic);
+            if (EndpointComboBox().IsLoaded())
+            {
+                EndpointComboBox().Focus(xaml::FocusState::Programmatic);
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
@@ -164,28 +173,24 @@ namespace winrt::midiexplorer::implementation
             elements.Root = RootGrid();
             elements.Fill = WindowFill();
             elements.Tint = WindowTint();
-            elements.TitleBar = AppTitleBar();
-            elements.LeftInset = TitleBarLeftInsetColumn();
-            elements.RightInset = TitleBarRightInsetColumn();
 
             // Before the chrome applies the saved theme, so the brushes start in that theme.
             ::midiapp::ThemeBrushes::Current().AddSource(ThemeBrushSource());
-            RootGrid().ActualThemeChanged([](auto&&, auto&&)
+            RootGrid().ActualThemeChanged([](auto const& root, auto&&)
                 {
                     ::midiapp::ThemeBrushes::Current().Refresh();
+                    midiapp::ColorDialogs(root);
                 });
 
-            m_chrome.Initialize(elements, native::AppSettings::Current());
+            LOG_IF_FAILED(m_chrome.InitializeAppearance(elements, native::AppSettings::Current()));
             m_chrome.SetWindowIconFromResource(IDI_APPICON);
+            midiapp::ColorDialogs(RootGrid());
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();
 
             // The number boxes' spin buttons pop up for a finger or a pen, not for the mouse.
             midiapp::UseTouchSpinButtons({ Midi2VelocityBox(), Midi2ControllerValueBox(), Midi1VelocityBox(), Midi1ControllerValueBox() });
-
-            // 32px source for a 16px slot, so it stays crisp on a high DPI display
-            AppTitleBarIcon().Source(midiapp::WindowChrome::LoadIconImageSource(IDI_APPICON, 32));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
@@ -313,8 +318,6 @@ namespace winrt::midiexplorer::implementation
             m_suppressModeHandling = false;
 
             RunningStatusToggle().IsOn(settings.AllowRunningStatus());
-            AlwaysOnTopToggle().IsChecked(settings.AlwaysOnTop());
-
             EditorTextBox().FontSize(
                 native::AppSettings::BaseEditorFontSize * (settings.EditorFontPercent() / 100.0));
 
@@ -408,7 +411,7 @@ namespace winrt::midiexplorer::implementation
     {
         try
         {
-            if (m_watcher == nullptr || m_endpoints == nullptr)
+            if (m_closing || m_watcher == nullptr || m_endpoints == nullptr)
             {
                 return;
             }
@@ -575,7 +578,7 @@ namespace winrt::midiexplorer::implementation
     _Use_decl_annotations_
     void MainWindow::OnEndpointSelectionChanged(foundation::IInspectable const&, controls::SelectionChangedEventArgs const&)
     {
-        if (m_suppressSelectionHandling)
+        if (m_closing || m_suppressSelectionHandling)
         {
             return;
         }
@@ -590,7 +593,7 @@ namespace winrt::midiexplorer::implementation
     _Use_decl_annotations_
     void MainWindow::OnGroupSelectionChanged(foundation::IInspectable const&, controls::SelectionChangedEventArgs const&)
     {
-        if (m_suppressSelectionHandling)
+        if (m_closing || m_suppressSelectionHandling)
         {
             return;
         }
@@ -823,8 +826,7 @@ namespace winrt::midiexplorer::implementation
 
             if (endpointIndex < 0 || static_cast<size_t>(endpointIndex) >= m_endpointDevices.size())
             {
-                Title(appName);
-                AppTitleTextBlock().Text(appName);
+                SetExplorerTitle(appName);
                 return;
             }
 
@@ -832,8 +834,7 @@ namespace winrt::midiexplorer::implementation
 
             auto const title = res::FormatString(L"WindowTitleFormat", name.c_str(), appName.c_str());
 
-            Title(title);
-            AppTitleTextBlock().Text(title);
+            SetExplorerTitle(title);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the window title.")
     }
@@ -1286,9 +1287,14 @@ namespace winrt::midiexplorer::implementation
     // ------------------------------------------------------------------------------------
 
     _Use_decl_annotations_
-    void MainWindow::OnRootSizeChanged(foundation::IInspectable const&, xaml::SizeChangedEventArgs const&)
+    void MainWindow::OnViewportSizeChanged(foundation::IInspectable const&, xaml::SizeChangedEventArgs const& args)
     {
-        m_chrome.UpdateTitleBarInsets();
+        try
+        {
+            ExplorerPages().Width(args.NewSize().Width);
+            ExplorerPages().Height(args.NewSize().Height);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to size the Explorer pages.")
     }
 
     _Use_decl_annotations_
@@ -1300,22 +1306,6 @@ namespace winrt::midiexplorer::implementation
         }
 
         native::AppSettings::Current().AllowRunningStatus(IsToggleOn(RunningStatusToggle()));
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnAlwaysOnTopToggled(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            auto const checked = AlwaysOnTopToggle().IsChecked();
-            auto const isOn = checked != nullptr && checked.Value();
-
-            native::AppSettings::Current().AlwaysOnTop(isOn);
-
-            m_chrome.ApplyAlwaysOnTop();
-            ApplyProfileBuilderAppearance();
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -1346,7 +1336,11 @@ namespace winrt::midiexplorer::implementation
                     if (auto strong = weak.get())
                     {
                         strong->m_chrome.ApplyTheme();
-                        strong->ApplyProfileBuilderAppearance();
+                        midiapp::ColorDialogs(strong->RootGrid());
+                        if (auto const chrome = strong->m_floatingChrome.lock())
+                        {
+                            chrome->ApplyTheme();
+                        }
                     }
                 },
                 MakeSettingsExtras(midiapp::MakeMiddleCPanel(

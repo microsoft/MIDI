@@ -93,11 +93,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::FillProgression(int64_t tick, size_t progression, size_t rate) noexcept
+    void MainWindow::FillProgression(int64_t tick, std::vector<midiapp::ChordSuggestion> const& steps, size_t rate) noexcept
     {
         try
         {
-            if (!m_doc.Harmony || progression >= seq::ProgressionCount || rate > static_cast<size_t>(seq::ProgressionRate::OnePerTwoBars))
+            if (!m_doc.Harmony || steps.empty() || ChordsPaneTarget().Covered() || rate > static_cast<size_t>(seq::ProgressionRate::OnePerTwoBars))
             {
                 return;
             }
@@ -110,8 +110,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const chords = seq::LayOutProgression(
-                static_cast<seq::ProgressionId>(progression), *key, m_doc.Meter, tick, static_cast<seq::ProgressionRate>(rate));
+            auto const chords = seq::LayOutProgression(steps, m_doc.Meter, tick, static_cast<seq::ProgressionRate>(rate));
 
             EditHarmony(res::GetString(L"UndoFillProgression"), [&chords](seq::HarmonyTrack& harmony)
             {
@@ -121,7 +120,6 @@ namespace winrt::midisequencer::implementation
                 }
             });
 
-            m_lastProgression = progression;
             m_lastProgressionRate = rate;
             m_selectedChord = SIZE_MAX;
             m_selectedKey = SIZE_MAX;

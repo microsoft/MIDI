@@ -9,8 +9,7 @@
 
 #include <WexTestClass.h>
 
-// The parts of the apps' MIDI-CI support that decide what to do without a device: sharing one
-// subscription between watchers, and what to do with a Profile Details answer.
+// MIDI-CI app behavior that can be checked without opening a window or a device.
 class MidiCiAppSupportTests : public WEX::TestClass<MidiCiAppSupportTests>
 {
 public:
@@ -20,6 +19,10 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(OnlyAnUnregisteredContractUsesTheLocalSdk);
+    TEST_METHOD(BuilderFloatsFirstAndRemembersItsWindow);
+    TEST_METHOD(BuilderReopensBesideTheExplorerPages);
+    TEST_METHOD(BuilderCanBeTheActiveTabInExplorer);
+    TEST_METHOD(ExplorerPagesMustStayInTheMainWindow);
 
     // ---- one subscription shared by every watcher ----
     TEST_METHOD(SubscriptionShareReusesOneSubscription);

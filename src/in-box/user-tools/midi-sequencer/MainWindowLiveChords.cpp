@@ -32,6 +32,8 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            // The Add chord block isn't available while the Chords window follows playback.
+            if (playing != m_shownLiveChordPlaying && m_pinnedLaneCanvas) { m_pinnedLaneCanvas.Invalidate(); }
             m_shownLiveChord = chord;
             m_shownLiveChordPlaying = playing;
             RebuildHeaders();

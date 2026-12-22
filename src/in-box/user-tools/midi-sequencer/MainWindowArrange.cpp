@@ -234,6 +234,7 @@ namespace winrt::midisequencer::implementation
         m_textClipLane = res::GetString(L"ClipLaneCaption");
         m_textEmptyLyrics = res::GetString(L"LyricsEmptyHint");
         m_textHarmonyEmpty = res::GetString(L"HarmonyEmptyHint");
+        m_textAddChordBlock = res::GetString(L"HarmonyAddChordBlock");
         m_textHarmonyNoKey = res::GetString(L"HarmonyNoKeyHint");
 
         auto const make = [](controls::Grid const& host, bool underOthers)
@@ -783,6 +784,8 @@ namespace winrt::midisequencer::implementation
         context.ScaleNames = &KeyScaleNames();
         context.ShowNumerals = seq::AppSettings::Current().ShowRomanNumerals();
         context.EmptyHarmonyHint = m_textHarmonyEmpty;
+        context.AddChord = ChordPlaceholder();
+        context.AddChordLabel = m_textAddChordBlock;
         context.NoKeyHint = m_textHarmonyNoKey;
 
         if (m_clipDrag.Active)
@@ -3176,11 +3179,12 @@ namespace winrt::midisequencer::implementation
             return;
         }
 
+        m_harmonyDrag.AddChordPointer.reset();
         OnLaneReleased(pinned, args);
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnLaneReleased(bool pinned, input::PointerRoutedEventArgs const&)
+    void MainWindow::OnLaneReleased(bool pinned, input::PointerRoutedEventArgs const& args)
     {
         try
         {
@@ -3200,8 +3204,21 @@ namespace winrt::midisequencer::implementation
 
             if (m_harmonyDrag.Kind != HarmonyDragKind::None)
             {
+                auto const canvas = pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas;
+                bool openChords{ false };
+                if (m_harmonyDrag.AddChordPointer && !m_harmonyDrag.Moved && pinned == m_harmonyDrag.Pinned &&
+                    args.Pointer().PointerId() == *m_harmonyDrag.AddChordPointer)
+                {
+                    auto const point = args.GetCurrentPoint(canvas);
+                    auto const hit = HitTestLane(pinned, point.Position());
+                    openChords = !point.Properties().IsCanceled() && hit.Row && hit.Row->Kind == seq::ArrangeRowKind::Harmony &&
+                        HitTestHarmony(*hit.Row, static_cast<float>(hit.Row->Top), point.Position()).OnAddChord;
+                }
+
                 OnHarmonyDragReleased();
-                (pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas).ReleasePointerCaptures();
+                canvas.ReleasePointerCaptures();
+                // The empty-space press cleared the selection. The first pick adds the chord.
+                if (openChords) { OpenChordsPane(); }
                 return;
             }
 
@@ -4429,6 +4446,7 @@ namespace winrt::midisequencer::implementation
                 ? m_doc.Scenes[scene].Name
                 : std::wstring{ res::FormatString(L"SceneNumberFormat", scene + 1) };
 
+            StopChordsPreview();
             m_engine->LaunchScene(launches, LaunchQuantize(), static_cast<int32_t>(scene), name);
             RefreshLaunchViews();
             WatchStateRecalls();
@@ -4476,6 +4494,7 @@ namespace winrt::midisequencer::implementation
                 }
                 else
                 {
+                    StopChordsPreview();
                     m_engine->LaunchClip(trackId, clipId, quantize, static_cast<int32_t>(scene));
                 }
             }

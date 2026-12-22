@@ -328,6 +328,7 @@ namespace midiapp::ci::builder
         wuxc::ComboBox MakeKindBox(_In_ std::wstring_view nameKey)
         {
             wuxc::ComboBox box{};
+            box.FontSize(pane::TextSize);
             box.Header(winrt::box_value(pane::Text(L"CiBuilderKindHeader")));
             pane::SetName(box, pane::Text(nameKey));
 
@@ -618,6 +619,15 @@ namespace midiapp::ci::builder
                 MIDIAPP_CATCH_AND_LOG(L"Unable to send a test value from the Profile Builder.")
             });
             sendRow.Children().Append(send);
+            state->TryPanel.SizeChanged([sendRow, send](auto&&, wux::SizeChangedEventArgs const& args)
+            {
+                try
+                {
+                    auto const fits = args.NewSize().Width >= 140.0 + sendRow.Spacing() + send.DesiredSize().Width;
+                    sendRow.Orientation(fits ? wuxc::Orientation::Horizontal : wuxc::Orientation::Vertical);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the Profile Builder test value.")
+            });
 
             state->TryPanel.Children().Append(sendRow);
 
@@ -700,6 +710,7 @@ namespace midiapp::ci::builder
             auto body = state->DetailBody.Children();
 
             state->TitleBox = wuxc::TextBox{};
+            state->TitleBox.FontSize(pane::TextSize);
             state->TitleBox.Header(winrt::box_value(pane::Text(L"CiBuilderTitleHeader")));
             state->TitleBox.MaxLength(static_cast<int32_t>(MaximumTitleLength));
             pane::SetName(state->TitleBox, pane::Text(L"CiBuilderTitleHeader"));
@@ -741,6 +752,7 @@ namespace midiapp::ci::builder
             body.Append(MakeControllerEditors(state, true, state->OuterKind, state->OuterBank, state->OuterIndex));
 
             state->RowLearnButton = wuxc::Button{};
+            state->RowLearnButton.FontSize(pane::TextSize);
             state->RowLearnButton.Click([weak](auto&&, auto&&)
             {
                 try
@@ -837,6 +849,7 @@ namespace midiapp::ci::builder
 
             // What the synth does with a standard function.
             state->ResponseBox = wuxc::ComboBox{};
+            state->ResponseBox.FontSize(pane::TextSize);
             state->ResponseBox.Header(winrt::box_value(pane::Text(L"CiBuilderResponseHeader")));
             pane::SetName(state->ResponseBox, pane::Text(L"CiBuilderResponseHeader"));
             AppendChoice(state->ResponseBox.Items(), std::wstring_view{ pane::Text(L"CiBuilderResponseNotChecked") }, static_cast<int32_t>(Response::NotChecked));
@@ -901,7 +914,7 @@ namespace midiapp::ci::builder
             return scroller;
         }
 
-        wux::UIElement MakeToolbar(_In_ std::shared_ptr<BuilderState> const& state)
+        wux::UIElement MakeToolbar(_In_ std::shared_ptr<BuilderState> const& state, _In_ wuxc::Grid const& page)
         {
             std::weak_ptr<BuilderState> weak = state;
 
@@ -909,6 +922,7 @@ namespace midiapp::ci::builder
             toolbar.Spacing(8.0);
 
             state->Search = wuxc::TextBox{};
+            state->Search.FontSize(pane::TextSize);
             state->Search.PlaceholderText(pane::Text(L"CiBuilderSearchPlaceholder"));
             pane::SetName(state->Search, pane::Text(L"CiBuilderSearchName"));
 
@@ -951,6 +965,7 @@ namespace midiapp::ci::builder
             actions.Children().Append(add);
 
             state->LearnButton = wuxp::ToggleButton{};
+            state->LearnButton.FontSize(pane::TextSize);
             state->LearnButton.Content(winrt::box_value(pane::Text(L"CiBuilderLearnToggle")));
             pane::SetName(state->LearnButton, pane::Text(L"CiBuilderLearnToggle"));
             wuxc::ToolTipService::SetToolTip(state->LearnButton, winrt::box_value(pane::Text(L"CiBuilderLearnToggleTip")));
@@ -976,16 +991,17 @@ namespace midiapp::ci::builder
             state->LearnButton.Unchecked(onLearnToggled);
             actions.Children().Append(state->LearnButton);
 
-            toolbar.SizeChanged([search = state->Search, actions](winrt::Windows::Foundation::IInspectable const& sender, wux::SizeChangedEventArgs const& args)
+            // Measure the page, not the horizontal stack. The stack can keep its full width
+            // when the pane moves into a narrower window and clips it.
+            page.SizeChanged([toolbar, search = state->Search, actions](auto&&, wux::SizeChangedEventArgs const& args)
             {
                 try
                 {
-                    auto const panel = sender.as<wuxc::StackPanel>();
                     constexpr double searchWidth = 260.0;
-                    auto const fits = args.NewSize().Width >= searchWidth + panel.Spacing() + actions.DesiredSize().Width;
-                    if (fits != (panel.Orientation() == wuxc::Orientation::Horizontal))
+                    auto const fits = args.NewSize().Width >= searchWidth + toolbar.Spacing() + actions.DesiredSize().Width;
+                    if (fits != (toolbar.Orientation() == wuxc::Orientation::Horizontal))
                     {
-                        panel.Orientation(fits ? wuxc::Orientation::Horizontal : wuxc::Orientation::Vertical);
+                        toolbar.Orientation(fits ? wuxc::Orientation::Horizontal : wuxc::Orientation::Vertical);
                         search.Width(fits ? searchWidth : std::numeric_limits<double>::quiet_NaN());
                     }
                 }
@@ -1093,8 +1109,31 @@ namespace midiapp::ci::builder
             }
 
             state->DirectionChoice = wuxc::RadioButtons{};
-            state->DirectionChoice.Header(winrt::box_value(Text(L"CiBuilderDirectionHeader")));
+            state->DirectionChoice.Header(MakeText(Text(L"CiBuilderDirectionHeader")));
             state->DirectionChoice.MaxColumns(2);
+            state->DirectionChoice.Loaded([](winrt::Windows::Foundation::IInspectable const& sender, auto&&)
+            {
+                try
+                {
+                    auto const directions = sender.as<wuxc::RadioButtons>();
+                    for (uint32_t i = 0; i < directions.Items().Size(); ++i)
+                    {
+                        if (auto const choice = directions.ContainerFromIndex(static_cast<int32_t>(i)).try_as<wuxc::RadioButton>())
+                        {
+                            choice.FontSize(TextSize);
+                        }
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to size the Profile Builder direction labels.")
+            });
+            state->DirectionChoice.SizeChanged([](winrt::Windows::Foundation::IInspectable const& sender, wux::SizeChangedEventArgs const& args)
+            {
+                try
+                {
+                    sender.as<wuxc::RadioButtons>().MaxColumns(args.NewSize().Width < 260.0 ? 1 : 2);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the Profile Builder directions.")
+            });
             SetName(state->DirectionChoice, Text(L"CiBuilderDirectionHeader"));
             AppendChoice(state->DirectionChoice.Items(), std::wstring_view{ Text(L"CiBuilderDirectionFrom") }, static_cast<int32_t>(Direction::FromInstrument));
             AppendChoice(state->DirectionChoice.Items(), std::wstring_view{ Text(L"CiBuilderDirectionTo") }, static_cast<int32_t>(Direction::ToInstrument));
@@ -1141,7 +1180,7 @@ namespace midiapp::ci::builder
             wuxc::Grid::SetRow(state->DirectionNote, 1);
             page.Children().Append(state->DirectionNote);
 
-            auto toolbar = MakeToolbar(state);
+            auto toolbar = MakeToolbar(state, page);
             wuxc::Grid::SetRow(toolbar.as<wux::FrameworkElement>(), 2);
             page.Children().Append(toolbar);
 

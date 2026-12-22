@@ -5,7 +5,7 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The MIDI-CI Profile Builder, opened from the MIDI-CI page in a window of its own. The builder
+// The MIDI-CI Profile Builder, opened from the MIDI-CI page. The builder
 // itself is shared with MIDI Patchbay and lives in midi-app-shared. Here it gets the device MIDI
 // Explorer has open, and learns from and sends to that device through Explorer's own connection.
 // Explorer has no patch, so there's no Apply: the builder saves a .midici file for MIDI Patchbay.
@@ -13,11 +13,9 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
-#include "ProfileBuilderWindow.h"
-#include "StringResources.h"
+#include <winrt/Microsoft.UI.Content.h>
+#include <winrt/Microsoft.UI.Interop.h>
 
-namespace native = ::midiexplorer;
-namespace res = ::midiexplorer::resources;
 namespace builder = ::midiapp::ci::builder;
 
 namespace winrt::midiexplorer::implementation
@@ -84,22 +82,19 @@ namespace winrt::midiexplorer::implementation
         return list;
     }
 
-    void MainWindow::OpenProfileBuilder() noexcept
+    xaml::UIElement MainWindow::ProfileBuilderContent()
     {
-        try
+        if (!m_builder)
         {
-            if (m_builderWindow == nullptr)
-            {
-                m_builderWindow = std::make_shared<native::ProfileBuilderWindow>();
-            }
-
             builder::BuilderHost host{};
             auto weak = get_weak();
 
             host.WindowHandle = [weak]() -> HWND
                 {
                     auto const strong = weak.get();
-                    return strong != nullptr && strong->m_builderWindow != nullptr ? strong->m_builderWindow->WindowHandle() : nullptr;
+                    auto const root = strong ? strong->m_builder.Root() : nullptr;
+                    auto const owner = root ? root.XamlRoot() : nullptr;
+                    return owner ? winrt::Microsoft::UI::GetWindowFromWindowId(owner.ContentIslandEnvironment().AppWindowId()) : nullptr;
                 };
 
             host.Endpoints = [weak]()
@@ -147,55 +142,35 @@ namespace winrt::midiexplorer::implementation
             // MIDI Explorer doesn't run.
             host.CanPauseClaim = false;
 
-            auto const appName = res::GetString(L"AppDisplayName");
-            auto const builderName = res::GetString(L"CiBuilderPaneName");
-            auto const title = res::FormatString(L"WindowTitleFormat", builderName.c_str(), appName.c_str());
-
-            auto const wasMade = static_cast<bool>(m_builderWindow->Pane());
-
-            if (!m_builderWindow->Show(m_chrome.WindowHandle(), title, std::move(host)))
-            {
-                return;
-            }
-
-            if (!wasMade)
-            {
-                m_builderWindow->ApplyAppearance();
-            }
-
+            m_builder = builder::BuilderPane::Create(std::move(host));
+            THROW_HR_IF(E_FAIL, !m_builder);
             RefreshProfileBuilder();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to open the MIDI-CI Profile Builder.")
+
+        return m_builder.Root();
     }
 
     void MainWindow::RefreshProfileBuilder() noexcept
     {
         try
         {
-            if (m_builderWindow == nullptr)
+            if (!m_builder || m_closing)
             {
                 return;
             }
 
-            auto const& pane = m_builderWindow->Pane();
-
-            if (!pane)
-            {
-                return;
-            }
-
-            pane.RefreshEndpoints();
+            m_builder.RefreshEndpoints();
 
             auto const endpointId = SelectedEndpointDeviceId();
 
             if (!endpointId.empty())
             {
-                pane.SelectEndpoint(std::wstring_view{ endpointId });
+                m_builder.SelectEndpoint(std::wstring_view{ endpointId });
             }
 
             if (auto const group = SelectedGroupNumber(); group > 0)
             {
-                pane.SelectGroup(static_cast<uint8_t>(group - 1));
+                m_builder.SelectGroup(static_cast<uint8_t>(group - 1));
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the MIDI-CI Profile Builder.")
@@ -206,14 +181,7 @@ namespace winrt::midiexplorer::implementation
     {
         try
         {
-            if (!m_builderLearning || m_builderWindow == nullptr)
-            {
-                return;
-            }
-
-            auto const& pane = m_builderWindow->Pane();
-
-            if (!pane)
+            if (!m_builderLearning || !m_builder || m_closing)
             {
                 return;
             }
@@ -224,7 +192,7 @@ namespace winrt::midiexplorer::implementation
 
                 if (count > 0)
                 {
-                    pane.Feed(std::span<uint32_t const>{ message.Words.data(), count });
+                    m_builder.Feed(std::span<uint32_t const>{ message.Words.data(), count });
                 }
 
                 // Feeding can end Learn, for example after one row has learned its controller.
@@ -235,23 +203,5 @@ namespace winrt::midiexplorer::implementation
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to pass what the device sent to the MIDI-CI Profile Builder.")
-    }
-
-    void MainWindow::ApplyProfileBuilderAppearance() noexcept
-    {
-        if (m_builderWindow != nullptr)
-        {
-            m_builderWindow->ApplyAppearance();
-        }
-    }
-
-    void MainWindow::CloseProfileBuilder() noexcept
-    {
-        m_builderLearning = false;
-
-        if (auto const window = std::move(m_builderWindow))
-        {
-            window->Close();
-        }
     }
 }

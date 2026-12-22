@@ -60,7 +60,7 @@ The picker opens from a chord block or **Add chord**. Sections, top to bottom:
   - Blues: 12-bar blues, plain or all 7ths
   - Minor: i–VI–III–VII, i–iv–v, Andalusian (i–VII–VI–V)
   - Classical: Canon (I–V–vi–iii–IV–I–IV–V), Circle of fifths
-  - Saved progressions (section 9)
+  - **Saved** progressions. Right-click a selected chord and choose **Save chords as progression…**. The app keeps the chord types and moves the roots and slash bass notes to fit the new key. See [Progressions view](chord-editor-proposal.md#5-progressions-view).
 - **How suggestions are picked.** Fixed music theory rules, not AI, so the same chord always gets the same suggestions:
   - Each chord in the key has a job: home (I, vi), moving away (ii, IV), and pulling back (V, vii°). The next chord is usually the next job along.
   - Ranked lists per scale degree. In a major key: after I, try IV, V, vi, ii; after ii, V, vii°, IV; after IV, V, I, ii; after V, I, vi, IV; after vi, IV, ii, V; after iii, vi, IV. Minor keys have their own list, which includes the major V7 that minor keys borrow.
@@ -145,7 +145,6 @@ New entries in the Sequencer's Settings pane:
 
 ## 9. Later
 
-- Saved progressions: save picked chords as a progression in numerals, so it works in any key. Stored with the app's settings. Still not built; [chord-editor-proposal.md](chord-editor-proposal.md) says where it would go.
 - **Detect chords** from a clip.
 - MIDI Glass showing the current chord, and **Next chord** on the remote.
 

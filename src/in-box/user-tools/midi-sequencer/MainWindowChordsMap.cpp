@@ -16,6 +16,7 @@
 #include "MainWindowChordsParts.h"
 
 #include "ChordWordsText.h"
+#include "DialogParts.h"
 #include "Harmony.h"
 #include "StringResources.h"
 
@@ -37,8 +38,8 @@ namespace winrt::midisequencer::implementation
         // larger than at its full size, so they stay easy to read.
         constexpr double MapWheelSize = 310.0;
 
-        // The line under the wheel is two lines tall, so the wheel's room doesn't change with it.
-        constexpr double MapExplainHeight = 34.0;
+        // Reserve the space so changing the explanation doesn't resize the wheel.
+        constexpr double MapExplainHeight = 50.0;
 
         // The ear the comp puts before the line.
         constexpr wchar_t MapEarGlyph[] = L"\uE767";
@@ -197,10 +198,35 @@ namespace winrt::midisequencer::implementation
         auto const numeralOf = [songKey = *key](midiapp::ChordSymbol const& chord) { return winrt::hstring{ seq::RomanNumeral(EventOf(chord), songKey) }; };
         auto const sentenceFunction = [theory](midiapp::ChordRole const& role) { return res::GetString(midiapp::ChordSentenceFunctionKey(role, theory)); };
 
+        auto const inContext = [place, nameOf, wording, theory, sentenceFunction](midiapp::ChordSymbol const& chord, winrt::hstring text)
+        {
+            if (place.Previous)
+            {
+                std::vector<std::wstring> notes;
+                for (auto const note : midiapp::CommonToneNotes(*place.Previous, chord))
+                {
+                    notes.push_back(wording.NoteName(note));
+                }
+                auto const format = notes.empty() ? (theory ? L"ChordsMapNoneFormat" : L"ChordsMapNonePlainFormat") :
+                    notes.size() == 1 ? (theory ? L"ChordsMapOneFormat" : L"ChordsMapOnePlainFormat") :
+                    (theory ? L"ChordsMapCommonFormat" : L"ChordsMapCommonPlainFormat");
+                text = res::FormatString(format, text, nameOf(*place.Previous), dialogparts::JoinNames(notes));
+            }
+            if (place.Next)
+            {
+                text = res::FormatString(L"ChordsMapNextFormat", text, nameOf(*place.Next),
+                    sentenceFunction(midiapp::FunctionOf(*place.Next, place.Key)));
+            }
+            return text;
+        };
+
         auto const explainSuggestion = [&](midiapp::ChordSuggestion const& suggestion)
         {
-            return res::FormatString(L"ChordsMapExplainFormat", nameOf(suggestion.Chord), numeralOf(suggestion.Chord), sentenceFunction(suggestion.Role),
-                midiapp::ChordPhraseText(midiapp::SuggestionSentence(suggestion, place, wording)));
+            auto const text = suggestion.Reason == midiapp::SuggestionReason::CommonTones ?
+                res::FormatString(L"ChordsMapIdentityFormat", nameOf(suggestion.Chord), numeralOf(suggestion.Chord), sentenceFunction(suggestion.Role)) :
+                res::FormatString(L"ChordsMapExplainFormat", nameOf(suggestion.Chord), numeralOf(suggestion.Chord), sentenceFunction(suggestion.Role),
+                    midiapp::ChordPhraseText(midiapp::SuggestionSentence(suggestion, place, wording)));
+            return inContext(suggestion.Chord, text);
         };
 
         // What the line says for each chord on the wheel: why a suggestion fits, or whether
@@ -218,7 +244,7 @@ namespace winrt::midisequencer::implementation
             }
         }
 
-        auto const explainChord = [explained, nameOf, numeralOf, sentenceFunction, musicKey, keyName, theory](midiapp::ChordSymbol const& chord)
+        auto const explainChord = [explained, nameOf, numeralOf, sentenceFunction, musicKey, keyName, theory, inContext](midiapp::ChordSymbol const& chord)
         {
             for (auto const& [known, text] : explained)
             {
@@ -230,11 +256,11 @@ namespace winrt::midisequencer::implementation
 
             if (midiapp::ChordIsInKey(chord, musicKey))
             {
-                return res::FormatString(theory ? L"ChordsMapInKeyFormat" : L"ChordsMapInKeyFormatPlain",
-                    nameOf(chord), numeralOf(chord), sentenceFunction(midiapp::FunctionOf(chord, musicKey)), keyName);
+                return inContext(chord, res::FormatString(theory ? L"ChordsMapInKeyFormat" : L"ChordsMapInKeyFormatPlain",
+                    nameOf(chord), numeralOf(chord), sentenceFunction(midiapp::FunctionOf(chord, musicKey)), keyName));
             }
 
-            return res::FormatString(theory ? L"ChordsMapOutsideKeyFormat" : L"ChordsMapOutsideKeyFormatPlain", nameOf(chord), numeralOf(chord), keyName);
+            return inContext(chord, res::FormatString(theory ? L"ChordsMapOutsideKeyFormat" : L"ChordsMapOutsideKeyFormatPlain", nameOf(chord), numeralOf(chord), keyName));
         };
 
         auto const remember = [&pane](std::wstring const& id, controls::Control const& control)
@@ -650,7 +676,7 @@ namespace winrt::midisequencer::implementation
             pane->MapExplain.Text(res::GetString(L"ChordsMapHint"));
             pane->MapExplain.FontSize(11);
             pane->MapExplain.TextWrapping(xaml::TextWrapping::Wrap);
-            pane->MapExplain.MaxLines(2);
+            pane->MapExplain.MaxLines(3);
             pane->MapExplain.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
             pane->MapExplain.Foreground(media::SolidColorBrush{ palette.Text2 });
             Place(line, pane->MapExplain, 0, 1);

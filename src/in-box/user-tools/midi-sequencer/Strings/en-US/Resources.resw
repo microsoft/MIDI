@@ -5700,6 +5700,9 @@
   <data name="HarmonyEmptyHint" xml:space="preserve">
     <value>Double-click to add a chord</value>
   </data>
+  <data name="HarmonyAddChordBlock" xml:space="preserve">
+    <value>+ Add chord</value>
+  </data>
   <data name="HarmonyNoKeyHint" xml:space="preserve">
     <value>Double-click to set the key</value>
   </data>
@@ -5922,6 +5925,45 @@
   </data>
   <data name="ProgressionCircleOfFifths" xml:space="preserve">
     <value>Circle of fifths</value>
+  </data>
+  <data name="MenuSaveProgression" xml:space="preserve">
+    <value>Save chords as progression…</value>
+  </data>
+  <data name="ProgressionGroupSaved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="ProgressionNamePrompt" xml:space="preserve">
+    <value>Name this progression</value>
+  </data>
+  <data name="ProgressionNameInvalid" xml:space="preserve">
+    <value>Enter a name between 1 and {0} characters long.</value>
+  </data>
+  <data name="ProgressionNameTaken" xml:space="preserve">
+    <value>You already have a progression with that name. Choose another name.</value>
+  </data>
+  <data name="ProgressionTooLong" xml:space="preserve">
+    <value>Select up to {0} chords to save as one progression.</value>
+  </data>
+  <data name="ProgressionsFull" xml:space="preserve">
+    <value>You have {0} saved progressions. Remove one before saving another.</value>
+  </data>
+  <data name="ProgressionsUnreadable" xml:space="preserve">
+    <value>Sequencer couldn't read your saved progressions. It left them unchanged.</value>
+  </data>
+  <data name="ProgressionsWriteFailed" xml:space="preserve">
+    <value>Sequencer couldn't update your saved progressions.</value>
+  </data>
+  <data name="ProgressionSavedFormat" xml:space="preserve">
+    <value>Saved “{0}” in Chords &gt; Progressions &gt; Saved.</value>
+  </data>
+  <data name="ProgressionsEmpty" xml:space="preserve">
+    <value>Select chords on the Key and chords row, right-click one of them, and choose Save chords as progression. You can use them here in any key.</value>
+  </data>
+  <data name="ProgressionOptionsFormat" xml:space="preserve">
+    <value>Options for {0}</value>
+  </data>
+  <data name="ProgressionRemoveFormat" xml:space="preserve">
+    <value>Remove “{0}” from Saved</value>
   </data>
   <data name="ProgressionGroupAll" xml:space="preserve">
     <value>All</value>
@@ -6439,7 +6481,7 @@
     <value>Entry</value>
   </data>
   <data name="ChordsTypeBoxPlaceholder" xml:space="preserve">
-    <value>Type a chord, like Dm7 or G/B</value>
+    <value>Try Dm7 or G/B</value>
   </data>
   <data name="ChordsTypeBoxName" xml:space="preserve">
     <value>Chord name</value>
@@ -6476,6 +6518,9 @@
   </data>
   <data name="ChordsInContext" xml:space="preserve">
     <value>In context</value>
+  </data>
+  <data name="ChordsSmoothHelp" xml:space="preserve">
+    <value>Keep the upper notes close together from one chord to the next in progressions and In context previews. The bass and the song stay the same.</value>
   </data>
   <data name="ChordsInContextHelp" xml:space="preserve">
     <value>Plays the chord before, this chord, and the chord after, one beat each, so you hear how it fits.</value>
@@ -6945,6 +6990,30 @@
   </data>
   <data name="ChordsMapVariationsDetail" xml:space="preserve">
     <value>this spot, a different color</value>
+  </data>
+  <data name="ChordsMapIdentityFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}.</value>
+  </data>
+  <data name="ChordsMapNoneFormat" xml:space="preserve">
+    <value>{0} No common tones with {1}.</value>
+  </data>
+  <data name="ChordsMapNonePlainFormat" xml:space="preserve">
+    <value>{0} It shares no notes with {1}.</value>
+  </data>
+  <data name="ChordsMapOneFormat" xml:space="preserve">
+    <value>{0} Common tone with {1}: {2}.</value>
+  </data>
+  <data name="ChordsMapOnePlainFormat" xml:space="preserve">
+    <value>{0} It shares one note with {1}: {2}.</value>
+  </data>
+  <data name="ChordsMapCommonFormat" xml:space="preserve">
+    <value>{0} Common tones with {1}: {2}.</value>
+  </data>
+  <data name="ChordsMapCommonPlainFormat" xml:space="preserve">
+    <value>{0} Notes it shares with {1}: {2}.</value>
+  </data>
+  <data name="ChordsMapNextFormat" xml:space="preserve">
+    <value>{0} Next: {1} ({2}).</value>
   </data>
   <data name="ChordsMapExplainFormat" xml:space="preserve">
     <value>{0}, {1}, {2}. {3}</value>

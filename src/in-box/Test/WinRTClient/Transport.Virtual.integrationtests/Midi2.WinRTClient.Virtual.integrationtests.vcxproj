@@ -149,9 +149,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="MidiVirtualDeviceFunctionBlockChangeTests.cpp" />
     <ClCompile Include="MidiVirtualDeviceTests.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="MidiVirtualDeviceFunctionBlockChangeTests.h" />
     <ClInclude Include="MidiVirtualDeviceTests.h" />
     <ClInclude Include="stdafx.h" />
   </ItemGroup>

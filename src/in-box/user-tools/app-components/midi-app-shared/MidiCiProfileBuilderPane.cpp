@@ -434,6 +434,7 @@ namespace midiapp::ci::builder
         wuxc::ComboBox MakeNumberedPicker(_In_ std::wstring_view headerKey)
         {
             wuxc::ComboBox box{};
+            box.FontSize(pane::TextSize);
             box.Header(winrt::box_value(pane::Text(headerKey)));
             box.MinWidth(60.0);
             pane::SetName(box, pane::Text(headerKey));
@@ -455,6 +456,7 @@ namespace midiapp::ci::builder
             header.Spacing(8.0);
 
             state->InstrumentBox = wuxc::ComboBox{};
+            state->InstrumentBox.FontSize(pane::TextSize);
             state->InstrumentBox.Header(winrt::box_value(pane::Text(L"CiBuilderInstrumentHeader")));
             state->InstrumentBox.PlaceholderText(pane::Text(L"CiBuilderInstrumentPlaceholder"));
             state->InstrumentBox.HorizontalAlignment(wux::HorizontalAlignment::Stretch);
@@ -518,8 +520,12 @@ namespace midiapp::ci::builder
             state->GroupBox.SelectionChanged(onAddressChanged);
             state->ChannelBox.SelectionChanged(onAddressChanged);
 
-            row.Children().Append(state->GroupBox);
-            row.Children().Append(state->ChannelBox);
+            wuxc::StackPanel address{};
+            address.Orientation(wuxc::Orientation::Horizontal);
+            address.Spacing(row.Spacing());
+            address.Children().Append(state->GroupBox);
+            address.Children().Append(state->ChannelBox);
+            row.Children().Append(address);
 
             auto open = pane::MakeButton(L"CiBuilderOpenButton");
             auto save = pane::MakeButton(L"CiBuilderSaveButton");
@@ -554,8 +560,23 @@ namespace midiapp::ci::builder
                 MIDIAPP_CATCH_AND_LOG(L"Unable to save the Profile Builder's MIDI-CI file.")
             });
 
-            row.Children().Append(open);
-            row.Children().Append(save);
+            wuxc::StackPanel files{};
+            files.Orientation(wuxc::Orientation::Horizontal);
+            files.Spacing(row.Spacing());
+            files.VerticalAlignment(wux::VerticalAlignment::Bottom);
+            files.Children().Append(open);
+            files.Children().Append(save);
+            row.Children().Append(files);
+            row.SizeChanged([address, files](winrt::Windows::Foundation::IInspectable const& sender, wux::SizeChangedEventArgs const& args)
+            {
+                try
+                {
+                    auto const panel = sender.as<wuxc::StackPanel>();
+                    auto const fits = args.NewSize().Width >= address.DesiredSize().Width + panel.Spacing() + files.DesiredSize().Width;
+                    panel.Orientation(fits ? wuxc::Orientation::Horizontal : wuxc::Orientation::Vertical);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the Profile Builder file buttons.")
+            });
 
             header.Children().Append(row);
             return header;
@@ -571,6 +592,7 @@ namespace midiapp::ci::builder
             auto const addTab = [&tabs](std::wstring_view key)
             {
                 wuxc::SelectorBarItem tab{};
+                tab.FontSize(pane::TextSize);
                 tab.Text(pane::Text(key));
                 pane::SetName(tab, pane::Text(key));
                 tabs.Items().Append(tab);
@@ -794,6 +816,7 @@ namespace midiapp::ci::builder
         wuxc::TextBlock MakeText(winrt::hstring const& text, bool wrap)
         {
             wuxc::TextBlock block{};
+            block.FontSize(TextSize);
             block.Text(text);
 
             if (wrap)
@@ -809,7 +832,7 @@ namespace midiapp::ci::builder
         {
             auto block = MakeText(text);
             block.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-            block.FontSize(16.0);
+            block.FontSize(HeadingSize);
             wux::Automation::AutomationProperties::SetHeadingLevel(block, wux::Automation::Peers::AutomationHeadingLevel::Level2);
             return block;
         }
@@ -818,6 +841,7 @@ namespace midiapp::ci::builder
         wuxc::Button MakeButton(std::wstring_view key)
         {
             wuxc::Button button{};
+            button.FontSize(TextSize);
             button.Content(winrt::box_value(Text(key)));
             SetName(button, Text(key));
             return button;
@@ -827,6 +851,7 @@ namespace midiapp::ci::builder
         wuxc::NumberBox MakeNumberBox(std::wstring_view nameKey, double minimum, double maximum)
         {
             wuxc::NumberBox box{};
+            box.FontSize(TextSize);
             box.Minimum(minimum);
             box.Maximum(maximum);
             box.SmallChange(1.0);
@@ -1075,7 +1100,7 @@ namespace midiapp::ci::builder
 
             // Keep the list and detail view bounded. Below the usable size of the editor,
             // scroll the pane rather than clipping commands or squeezing a row down to zero.
-            root.MinWidth(292.0);
+            root.MinWidth(state->Host.Preview ? 292.0 : 232.0);
             root.MinHeight(600.0);
             state->Root = wuxc::ScrollViewer{};
             state->Root.HorizontalScrollMode(wuxc::ScrollMode::Enabled);
@@ -1087,6 +1112,7 @@ namespace midiapp::ci::builder
                 try
                 {
                     root.Width(args.NewSize().Width);
+                    root.MinHeight(args.NewSize().Width < 292.0 ? 664.0 : 600.0);
                     root.Height(args.NewSize().Height);
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to size the Profile Builder.")

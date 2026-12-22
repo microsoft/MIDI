@@ -164,6 +164,9 @@ namespace midiapp::ci::builder
     // Shared by the pane's source files.
     namespace pane
     {
+        inline constexpr double TextSize{ 12.0 };
+        inline constexpr double HeadingSize{ 13.0 };
+
         winrt::hstring Text(_In_ std::wstring_view key) noexcept;
         winrt::hstring Fill(_In_ std::wstring_view key, _In_ std::wstring_view first, _In_ std::wstring_view second = {}) noexcept;
 

@@ -22,8 +22,8 @@ Found while building, and kept unless Pete decides otherwise.
 **Sequencer**
 
 - **Two windows, not one.** **Chords** and **Key** are separate panes. They open as tabs in one floating window called **Key and Chords**, and each can be closed, moved or docked on its own. The key on the chord card opens the **Key** tab.
-- **Not built yet:** the **+ Add chord** block, **Smooth voice leading**, the **Saved** filter and **Save chords as progression…**, and placing the window under the row the first time it opens. Nothing stops playing when the app loses focus; closing the window does.
-- **Wording.** The type box says "Reads as Dm7, ii7", not "Reads as D minor 7". **Find key** is a button called **Find**. With **Theory terms** on, the star is labeled **Chromatic**. The line at the bottom of **Map** leaves out the list of shared notes and the "In context" part. Slash chord numerals are written in full. Blues numerals are joined with spaces. Both Pop progressions are called **Pop**.
+- **Save chords as progression…** is on the row's right-click menu, so it works even when the Chords window is covered by **Multiple chords selected**.
+- **Wording.** The type box says "Reads as Dm7, ii7", not "Reads as D minor 7". **Find key** is a button called **Find**. With **Theory terms** on, the star is labeled **Chromatic**. Slash chord numerals are written in full. Blues numerals are joined with spaces. Both Pop progressions are called **Pop**.
 - **The Key window** offers **Add key change** under **More options** when the row has no key.
 - **Progressions** play one chord a beat. **Suggest** sits beside **Fill**, not on its own.
 - **Cards** have solid borders, not dashed. Colorful and Bold chords that land on a key chord's place have no star.
@@ -85,14 +85,14 @@ The ideas Pete pointed to are the circle of fifths and "proximity", meaning how 
 
 - Double-click a chord on the row.
 - Double-click empty space on the chord band. That adds a chord there, as it does today, and opens the window on it.
-- Click the **+ Add chord** block after the last chord (revision 2 promised this block; it isn't built yet).
+- Click **+ Add chord** after the last chord. It opens the window with no chord selected, ready to try suggestions. The first pick adds a chord. Dragging from the block still selects chords.
 - Right-click a chord and select **Edit chord**, or press Enter with a chord selected on the row.
 - Select **View**, then **Chords**. Ctrl+K is reserved for this (decision 8).
 
 ### Where it goes
 
 - It's a pane, like the Mixer and Effects, with its own name in the layout (for example `pane.chords`). It floats by default, so it can sit over the song while you work.
-- The first time, it floats just under the row, beside the selected chord, never on top of it. After that it opens where you left it, at the size you left it.
+- The first time, it floats under the row if there's room. Otherwise it tries above the row or beside the chord before making the window shorter. After that it opens where you left it, at the size you left it.
 - It can be docked at the side or the bottom, like any other pane. Some people will want it docked all the time.
 
 ### Following the row
@@ -148,7 +148,7 @@ Nothing in the top moves when the chord changes. Each value has a fixed place wi
 - **On hover.** A toggle for **Play chords on hover** (section 7). It's on by default (decision 5).
 - **In context.** A toggle. When it's on, hearing a chord plays the chord before it, the chord itself and the chord after it, so you hear how it fits.
 - **The line under the buttons** names the output previews play on ("Plays on General MIDI Synth"), so people know where the sound goes.
-- **Smooth voice leading** (later, section 7) joins this box as a fourth toggle.
+- **Smooth voice leading** sits beside the **Preview** heading (section 7).
 
 ### Chords in the key
 
@@ -166,7 +166,7 @@ Nothing in the top moves when the chord changes. Each value has a fixed place wi
   - **Bold.** New rules for bigger moves that still work. These also look at the chord after, so here they're ways into G7: A♭ borrowed from C minor, D7 (the secondary dominant of G), A♭7 (a tritone substitute for D7), and E♭ (a chromatic mediant).
   - **Variations.** The same chord, dressed differently: Dm9, Dm, Dsus2, Dm7/F, Dm7♭5. Useful when the chord is right but the color isn't.
 - **Each card** shows the chord, its numeral, its function and a short reason. With theory terms on: "3 common tones", "ii–V into G7", "secondary dominant", "tritone substitute", "1st inversion". With them off: "shares 3 notes", "sets up G7", "leads to G7", "slides to G7", "F in the bass".
-- **The line at the bottom** explains the chord under the pointer in one sentence. With theory terms on: "Fmaj7, IVmaj7, predominant. It has 3 common tones with Am (A, C and E), and moves on well to G7, the dominant that comes next." With them off: "Fmaj7, IVmaj7, away. It shares A, C and E with Am, and leads nicely into the G7 after it."
+- **The line at the bottom** explains the chord under the pointer. It names the notes it shares with the previous chord and the function of the next chord, when there is one. For example, Fmaj7 shares A, C and E with Am. With theory terms on, they're called common tones and the G7 that follows in C major is the dominant. With them off, they're shared notes and G7 adds tension.
 
 ## 4. Builder view
 
@@ -197,7 +197,7 @@ The numbers show the order to work in. Every pick changes the chord right away, 
 - **Cards.** Each of the 12 progressions is drawn in the song's key, as a row of blocks in the function colors, with stars on chords from outside the key. The play button plays it at the song's tempo. Pointing at a card plays it once.
 - **Fill.** Pick a card, pick the rate (**2 per bar**, **1 per bar** or **1 per 2 bars**) and select **Fill**. It writes the progression from the chord being edited, as one undo step. This is today's **Progression** list and **Fill**, made visual.
 - **Suggest.** The same as the light bulb on the row: fill the empty bars after this chord.
-- **Save chords as progression…** Saves the selected chords as numerals, so the progression works in any key. Saved progressions are kept with the app's settings, not in the song. This is in revision 2's "Later" list, and this is where it would live.
+- **Save chords as progression…** on the row saves a name and up to 32 chords relative to the key at the first selected chord. The root and any slash bass move together. The chord types stay the same. **Rate** sets the timing when you use **Fill**. The app keeps up to 32 progressions in its settings, not in the song. The **All** and **Saved** filters show those cards. Each card's **…** menu lets you remove it.
 
 ## 6. Key changes in the same window
 
@@ -216,7 +216,7 @@ The numbers show the order to work in. Every pick changes the chord right away, 
 - **Pressing holds.** Pressing and holding sustains the chord until you let go. Space does the same from the keyboard.
 - **One at a time.** A new chord stops the one before it first, so chords never pile up. Closing the window, or the app losing focus, stops whatever is playing.
 - **In context** plays the chord before, the candidate and the chord after, each for one beat at the song's tempo.
-- **Smooth voice leading.** When it's on, previews move each note as little as possible from the chord before, the way a keyboard player would. When it's off, every chord is played in root position. It's the same name, and can be the same code, as **Smooth voice leading** in the **Voicing** step the Sequencer already has.
+- **Smooth voice leading** is off by default. When it's on, each progression or **In context** preview starts with the usual voicing. The upper notes of the next chord move as little as possible. The bass stays as written, even in a slash chord. This never changes the song.
 - **Play chords on hover** is the **On hover** toggle in the window's **Preview** box, and it's on by default (decision 5). One click turns pointing-plays off for people who find it distracting, and another turns it back on. **Play** still plays the chord on the card either way. It's an app setting, like **Play chords**, and it's also in Settings under **Editing and display**.
 - **While the song plays or records**, pointing doesn't play anything, so previews never clash with the song.
 
@@ -248,8 +248,8 @@ These are fixed rules, not AI, so the same chord always gets the same suggestion
 - **Bold.** Chords from the parallel key beyond iv and ♭VII (♭III and ♭VI), chromatic mediants, and a secondary dominant or tritone substitute into the chord after this one (D7 or A♭7 into G7).
 - **Variations.** For any chord: added notes and extensions of the same type, the sus versions, the other quality (Dm and D), and the chord over its own 3rd, 5th or 7th (its inversions).
 - **What fits.** Which known progressions the chords so far are the start of, and what comes next in each.
-- **Common tones.** How many notes two chords have in common, used for the reasons and for the wheel.
-- **Smooth voice leading.** Picks the notes of a chord closest to the chord before it. The **Voicing** step already does this, so it moves to shared code rather than being written again.
+- **Common tones.** Both tools use the same list of notes two chords have in common. The Map names them and the suggestion rules use the count.
+- **Smooth voice leading.** Sequencer's previews and its **Voicing** step share the same code for choosing notes close to those in the previous chord.
 
 ## 10. Code shared with Windows MIDI Multitool
 
@@ -298,7 +298,7 @@ The window and pane, following the row, undo, **Step entry**, the preview playba
 4. **Map** with the shared `ChordWheel`, and the **Expected**, **Colorful**, **Bold** and **Variations** rows.
 5. **Progressions** view: cards, **What fits**, **Fill** and **Suggest**. **Step entry** and **MIDI input**.
 6. **Multitool:** the wheel's Chords mode, **What comes next**, **Theory terms**, and the **Progressions** card with copying.
-7. **Later:** **Save chords as progression…** and **Smooth voice leading**.
+7. **Sequencer follow-up:** first-open placement, named common tones, **Save chords as progression…** and **Smooth voice leading**.
 
 No servicing gate is needed: both apps live under `src/in-box/user-tools/`.
 

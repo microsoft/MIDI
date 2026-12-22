@@ -8,6 +8,7 @@
 #include "SequencerLayout.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <stdexcept>
 #include <utility>
@@ -141,6 +142,29 @@ namespace midisequencer
         // than an octave of note roll at the default window size, and still shows four tracks.
         layout.SetMainRoot(docking::Layout::MakeSplit(docking::Orientation::Vertical, std::move(rows), { 1, 9, 10 }));
         return MakeStoredSequencerLayout(layout);
+    }
+
+    _Use_decl_annotations_
+    docking::Rect FirstChordsBounds(docking::Rect anchor, docking::Rect work, uint32_t dpi) noexcept
+    {
+        if (work.Empty() || anchor.Empty() || !dpi) { return {}; }
+        auto const pixels = [dpi](int dips) { return static_cast<int32_t>(std::lround(dips * (dpi / 96.0))); };
+        auto const gap = pixels(8);
+        auto const width = std::min(work.width, pixels(ChordsWindowWidth));
+        auto const height = std::min(work.height, pixels(ChordsWindowHeight));
+        auto const x = std::clamp(anchor.x, work.x, work.Right() - width);
+        auto const below = work.Bottom() - anchor.Bottom() - gap;
+        auto const above = anchor.y - gap - work.y;
+        if (below >= height) { return { x, anchor.Bottom() + gap, width, height }; }
+        if (above >= height) { return { x, anchor.y - gap - height, width, height }; }
+
+        // On a short screen, try either side of the chord before shortening the window.
+        auto const y = std::clamp(anchor.Bottom() + gap, work.y, work.Bottom() - height);
+        if (anchor.Right() + gap + width <= work.Right()) { return { anchor.Right() + gap, y, width, height }; }
+        if (anchor.x - gap - width >= work.x) { return { anchor.x - gap - width, y, width, height }; }
+        if (below >= above && below > 0) { return { x, anchor.Bottom() + gap, width, below }; }
+        if (above > 0) { return { x, work.y, width, above }; }
+        return { x, y, width, height };
     }
 
     _Use_decl_annotations_

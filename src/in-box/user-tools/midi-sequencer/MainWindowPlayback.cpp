@@ -736,6 +736,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            StopChordsPreview();
             m_engine->Play(std::max<int64_t>(0, fromTick));
             m_position = std::max<int64_t>(0, fromTick);
 
@@ -887,6 +888,9 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const playing = m_engine != nullptr && m_engine->IsPlaying();
+
+            // A clip launch or an external clock can start playback without going through Play.
+            if (playing || m_recording || m_slotTake) { StopChordsPreview(); }
 
             PlayButton().IsChecked(playing);
             RecordButton().IsChecked(m_recording.load());

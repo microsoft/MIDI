@@ -280,6 +280,38 @@ void HarmonySuggestTests::MoreChordsAreBorrowed()
     VERIFY_ARE_EQUAL(std::wstring{ L"B\u266D" }, ChordName(flatTwo, &minor));
 }
 
+void HarmonySuggestTests::SavedProgressionTransposesTheRootAndSlashBass()
+{
+    auto const source = Key(G, ScaleKind::Major);
+    auto slash = Chord(D, ChordType::Seventh);
+    slash.Bass = uint8_t{ 6 };
+    std::vector<SavedProgression> const saved{ { L"Verse \"B\"", {
+        ProgressionDegree(Chord(G, ChordType::Major), source), ProgressionDegree(slash, source),
+        ProgressionDegree(Chord(F, ChordType::Major), source) } } };
+    auto const read = ReadSavedProgressions(SavedProgressionsText(saved));
+    VERIFY_IS_TRUE(read && *read == saved);
+    VERIFY_IS_TRUE(HasProgressionName(*read, L"verse \"b\""));
+    auto const steps = ProgressionChords(read->front(), Key(C, ScaleKind::Major));
+    auto const filled = LayOutProgression(steps, {}, Bar / 4, ProgressionRate::TwoPerBar);
+    VERIFY_ARE_EQUAL(C, filled.at(0).Root);
+    VERIFY_ARE_EQUAL(Bar / 4, filled.at(0).Length);
+    VERIFY_ARE_EQUAL(Bar / 2, filled.at(1).Tick);
+    VERIFY_ARE_EQUAL(G, filled.at(1).Root);
+    VERIFY_IS_TRUE(filled.at(1).Type == ChordType::Seventh && filled.at(1).Bass == B);
+    VERIFY_IS_TRUE(steps.at(2).Borrowed && filled.at(2).Root == 10);
+}
+
+void HarmonySuggestTests::SavedProgressionsRejectInvalidEntries()
+{
+    VERIFY_IS_TRUE(ReadSavedProgressions(L"")->empty());
+    for (auto const text : { LR"([{"name":"A","steps":[]}])", LR"([{"name":"A","steps":[[0,1,12]]}])",
+        LR"([{"name":"A","steps":[[0,99]]}])", LR"([{"name":"A","steps":[[1.5,1]]}])",
+        LR"([{"name":"A","steps":[[0,1]]},{"name":"a","steps":[[5,0]]}])", LR"([{"name":1}])", L"[" })
+    {
+        VERIFY_IS_FALSE(ReadSavedProgressions(text).has_value());
+    }
+}
+
 void HarmonySuggestTests::ProgressionsInMajorAndMinor()
 {
     auto const g = Key(G, ScaleKind::Major);

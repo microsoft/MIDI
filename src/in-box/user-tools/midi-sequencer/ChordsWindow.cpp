@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "ChordsWindow.h"
+#include "NoteTools.h"
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -81,6 +82,34 @@ namespace midisequencer
             auto const last = text.find_last_not_of(L" \t\r\n");
             return text.substr(first, last - first + 1);
         }
+    }
+
+    _Use_decl_annotations_
+    std::vector<std::vector<uint8_t>> ChordPreviewSteps(std::vector<ChordEvent> const& chords, bool smooth)
+    {
+        std::vector<std::vector<uint8_t>> steps;
+        steps.reserve(chords.size());
+        for (size_t i = 0; i < chords.size(); ++i)
+        {
+            auto notes = ChordNotes(chords[i]);
+            if (smooth && i && notes.size() > 1 && steps.back().size() > 1)
+            {
+                auto const& previous = steps.back();
+                if (ChordSymbolOf(chords[i]) == ChordSymbolOf(chords[i - 1]))
+                {
+                    notes = previous;
+                }
+                else
+                {
+                    // ChordNotes puts the root or the requested slash bass first.
+                    auto const upper = SmoothVoicing({ notes.begin() + 1, notes.end() },
+                        { previous.begin() + 1, previous.end() }, notes.front() + 1);
+                    std::transform(upper.begin(), upper.end(), notes.begin() + 1, [](int32_t n) { return static_cast<uint8_t>(n); });
+                }
+            }
+            steps.push_back(std::move(notes));
+        }
+        return steps;
     }
 
     _Use_decl_annotations_

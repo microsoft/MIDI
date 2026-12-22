@@ -33,18 +33,24 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            return !m_recording.load() && (m_engine == nullptr || !m_engine->IsPlaying());
+            if (m_closing || !m_chords || !m_chords->Root || !m_chords->Root.IsLoaded() ||
+                m_recording.load() || m_slotTake || (m_engine && m_engine->IsPlaying()))
+            {
+                return false;
+            }
+
+            DWORD process{};
+            ::GetWindowThreadProcessId(::GetForegroundWindow(), &process);
+            return process == ::GetCurrentProcessId() && !m_chords->Target.Covered();
         }
-        catch (...)
-        {
-            return false;
-        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check whether chord previews can play.")
+        return false;
     }
 
-    // The chord's notes, root position with the bass under them, on Default output. A chord that
+    // The preview's notes on Default output. A chord that
     // shares notes with the one before keeps those sounding. Nothing stops everything.
     _Use_decl_annotations_
-    void MainWindow::SoundChord(std::optional<seq::ChordEvent> const& chord) noexcept
+    void MainWindow::SoundChord(std::vector<uint8_t> const& notes) noexcept
     {
         try
         {
@@ -56,9 +62,9 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const send = [this](seq::PreviewVoice const& voice, bool on) { SendPreviewVoice(voice, on); };
-            auto const output = chord ? DefaultOutput() : seq::EndpointRef{};
+            auto const output = notes.empty() ? seq::EndpointRef{} : DefaultOutput();
 
-            if (!chord || output.IsEmpty())
+            if (notes.empty() || output.IsEmpty())
             {
                 pane->Voices.StopAll(send);
                 return;
@@ -69,7 +75,7 @@ namespace winrt::midisequencer::implementation
 
             std::vector<seq::PreviewVoice> wanted{};
 
-            for (auto const note : seq::ChordNotes(*chord))
+            for (auto const note : notes)
             {
                 wanted.push_back(seq::PreviewVoice{ .Destination = destination, .Number = note, .Velocity = ChordsPreviewVelocity });
             }
@@ -147,7 +153,7 @@ namespace winrt::midisequencer::implementation
 
     // Chords one after another, each for length, stopping whatever was playing first.
     _Use_decl_annotations_
-    void MainWindow::PlayChordSteps(std::vector<seq::ChordEvent> steps, std::chrono::milliseconds length) noexcept
+    void MainWindow::PlayChordSteps(std::vector<seq::ChordEvent> steps, std::chrono::milliseconds length, bool fromPointing) noexcept
     {
         try
         {
@@ -158,11 +164,14 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            auto voiced = seq::ChordPreviewSteps(steps, pane->SmoothVoiceLeading);
             pane->HoverTimer.Stop();
+            pane->Pointed.reset();
+            pane->PointedSteps.clear();
             pane->StepTimer.Stop();
             pane->Holding = false;
-            pane->StepsFromPointing = false;
-            pane->Steps = std::move(steps);
+            pane->StepsFromPointing = fromPointing;
+            pane->Steps = std::move(voiced);
             pane->Step = 0;
             SoundChord(pane->Steps.front());
             pane->StepTimer.Interval(length);
@@ -172,7 +181,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::HearProgression(std::vector<seq::ChordEvent> const& chords) noexcept
+    void MainWindow::HearProgression(std::vector<seq::ChordEvent> const& chords, bool fromPointing) noexcept
     {
         try
         {
@@ -183,7 +192,7 @@ namespace winrt::midisequencer::implementation
 
             auto const bpm = TempoNow(chords.front().Tick);
             auto const beat = bpm > 0.0 ? 60000.0 / bpm : 500.0;
-            PlayChordSteps(chords, std::chrono::milliseconds{ static_cast<int64_t>(std::clamp(beat, 150.0, 2000.0)) });
+            PlayChordSteps(chords, std::chrono::milliseconds{ static_cast<int64_t>(std::clamp(beat, 150.0, 2000.0)) }, fromPointing);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to hear a progression in the Chords window.")
     }
@@ -215,11 +224,11 @@ namespace winrt::midisequencer::implementation
                 pane->Steps.clear();
                 pane->StepsFromPointing = false;
                 pane->Holding = true;
-                SoundChord(chord);
+                SoundChord(seq::ChordNotes(*chord));
             }
             else if (std::exchange(pane->Holding, false) && pane->Steps.empty())
             {
-                SoundChord(std::nullopt);
+                SoundChord({});
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to hold a chord in the Chords window.")
@@ -252,7 +261,7 @@ namespace winrt::midisequencer::implementation
 
                 if (!pane->Holding)
                 {
-                    SoundChord(std::nullopt);
+                    SoundChord({});
                 }
             }
 
@@ -295,7 +304,8 @@ namespace winrt::midisequencer::implementation
         {
             auto const pane = m_chords;
 
-            if (!pane)
+            if (!pane || (!pane->Pointed && pane->PointedSteps.empty() && pane->Steps.empty() &&
+                !pane->Holding && !pane->Voices.IsSounding()))
             {
                 return;
             }
@@ -308,7 +318,7 @@ namespace winrt::midisequencer::implementation
             pane->Steps.clear();
             pane->Holding = false;
             pane->StepsFromPointing = false;
-            SoundChord(std::nullopt);
+            SoundChord({});
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to stop the Chords window's preview.")
     }
@@ -439,7 +449,7 @@ namespace winrt::midisequencer::implementation
                 UpdateChordsPads();
                 ShowChordsMapPlaying();
 
-                if (pane->FollowPlayback)
+                if (m_chordsFollowPlayback)
                 {
                     QueueChordsPaneUpdate();
                 }

@@ -40,6 +40,7 @@ public:
     TEST_METHOD(PinnedRowsGoToTheTop);
     TEST_METHOD(AClosedFolderHidesItsTracks);
     TEST_METHOD(RowsAreFoundByPosition);
+    TEST_METHOD(AddChordFollowsTheLastChordNotTheLastKey);
     TEST_METHOD(RowsUseTheirOwnHeights);
     TEST_METHOD(RowHeightsSurviveSaving);
     TEST_METHOD(PlaybackOffsetSurvivesSaving);

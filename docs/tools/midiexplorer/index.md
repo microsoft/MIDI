@@ -248,7 +248,11 @@ The file is saved in the **MIDI Patches** folder in Documents, next to your patc
 
 ### Building a profile for a synth
 
-Many MIDI 1.0 synths use the standard controller numbers, such as CC 7 for volume and CC 64 for the sustain pedal, but can't tell an app so. The Default Control Change Mapping profile is how a synth says it uses those numbers. Select **Profile Builder** on the MIDI-CI page to check a synth against the profile, one control at a time. It opens in a window of its own, so you can keep it beside the main window.
+Many MIDI 1.0 synths use the standard controller numbers, such as CC 7 for volume and CC 64 for the sustain pedal, but can't tell an app so. The Default Control Change Mapping profile is how a synth says it uses those numbers. Select **Profile Builder** on the MIDI-CI page to check a synth against the profile, one control at a time.
+
+The first time you open it, the Builder floats in its own window. To dock it, drag its title bar over Explorer and drop it on a guide. Choose a side to see both panes at once, or the center to switch between tabs. Drag the Builder's tab out to float it again. Explorer remembers where you put it.
+
+Closing the Builder stops MIDI Learn. Select **Profile Builder** again to return to your draft. Save the file before you quit Explorer to keep your work.
 
 The Builder follows the device and group you pick at the top of the main window. Pick the **Channel** the synth plays on. **MIDI Learn** and **Learn from output** listen to that device, and **Send once** sends one message to it, so you can hear whether a control does what it should. **Profile check** tells you whether the synth can claim the whole profile, part of it, or none of it, and why.
 

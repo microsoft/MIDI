@@ -99,6 +99,20 @@ namespace
     }
 }
 
+void ChordsWindowTests::SmoothPreviewKeepsTheBassAndRepeatsTheVoicing()
+{
+    auto const c = Chord(0, ChordType::Major);
+    auto g = Chord(7, ChordType::Major, Bar);
+    g.Bass = uint8_t{ 11 };
+    auto const plain = ChordPreviewSteps({ c, g }, false);
+    VERIFY_IS_TRUE(plain.at(1) == ChordNotes(g));
+    auto const smooth = ChordPreviewSteps({ c, g, g }, true);
+    VERIFY_IS_TRUE(smooth.at(0) == ChordNotes(c));
+    VERIFY_IS_TRUE((smooth.at(1) == std::vector<uint8_t>{ 59, 62, 67, 71 }));
+    VERIFY_IS_TRUE(smooth.at(1) == smooth.at(2));
+    VERIFY_IS_TRUE(ChordPreviewSteps({ g }, true).front() == plain.at(1));
+}
+
 void ChordsWindowTests::TargetFollowsTheSelectionWithoutChangingIt()
 {
     HarmonyTrack harmony{};
@@ -115,11 +129,18 @@ void ChordsWindowTests::TargetFollowsTheSelectionWithoutChangingIt()
     VERIFY_IS_TRUE((ChordsTargetFor(&harmony, { 0, 2 }, SIZE_MAX) == ChordsTarget{ ChordsShows::Several, SIZE_MAX, 2 }));
     VERIFY_IS_TRUE((ChordsTargetFor(&harmony, { 0, 1, 2 }, 0) == ChordsTarget{ ChordsShows::Several, SIZE_MAX, 4 }));
 
+    // Previews stop with the overlay, but are available again for a single chord or a new one.
+    VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 0, 2 }, SIZE_MAX).Covered());
+    VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 0 }, 1).Covered());
+    VERIFY_IS_FALSE(ChordsTargetFor(&harmony, { 0 }, SIZE_MAX).Covered());
+    VERIFY_IS_FALSE(ChordsTargetFor(&harmony, {}, SIZE_MAX).Covered());
+
     // An index past the end, left by an edit that took chords out, isn't counted.
     VERIFY_IS_TRUE((ChordsTargetFor(&harmony, { 2, 7 }, 5) == ChordsTarget{ ChordsShows::Chord, 2, 0 }));
 
     harmony.Hidden = true;
     VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 1 }, SIZE_MAX).Shows == ChordsShows::NoRow);
+    VERIFY_IS_TRUE(ChordsTargetFor(&harmony, { 1 }, SIZE_MAX).Covered());
 }
 
 void ChordsWindowTests::KeyTargetIsTheKeyAtTheChord()
