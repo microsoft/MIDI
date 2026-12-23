@@ -40,6 +40,16 @@ The **Play to** list at the bottom holds every MIDI output on the PC. Next to it
 
 Your choice is remembered, so the next time you open the player it's already pointing at the same instrument. If that instrument isn't connected when you start, the player tells you so rather than quietly playing to something else.
 
+## Changing a track's playback channel
+
+Pause or stop playback, then select the channel button under a track's name. Choose a channel from 1 to 16, or choose **Use file channel** to undo the change. `Ch. 3 → 7` means the file uses channel 3 and the player sends the track on channel 7. Tracks that use more than one channel can't be moved this way.
+
+The change is for playback only. It stays with that queue entry when you replay it, but goes away when you remove the entry or close the player. The file and the Event List still show the original channel.
+
+If two tracks play on the same channel, they share sounds and controls. Moving a track doesn't move sound or control messages from other tracks. On a General MIDI instrument, moving to or from channel 10 can change whether you hear drums.
+
+To edit sounds, programs, or the notes themselves, select **Open in Windows MIDI Sequencer** in the file's **About** flyout. The Sequencer imports the original MIDI file, without the Player's channel changes.
+
 ## GM Reset
 
 Some MIDI files never choose their sounds. Piano recordings made by playing straight into a sequencer are the usual example: they start with the notes and nothing else. An instrument that keeps its settings between files then plays them with whatever sounds the last file left behind, so your piano piece might come out on a church organ.

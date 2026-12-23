@@ -152,6 +152,7 @@
     <ClInclude Include="..\..\Inc\midi_sequence_playback_engine.h" />
     <ClInclude Include="..\..\Inc\midi_sequence_transposer.h" />
     <ClInclude Include="PlayQueue.h" />
+    <ClInclude Include="PlaybackChannelEdit.h" />
     <ClInclude Include="QueueItem.h" />
     <ClInclude Include="..\..\Inc\midi_file_smf_reader.h" />
     <ClInclude Include="StringResources.h" />
@@ -229,6 +230,7 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="MainWindowPlayback.cpp" />
+    <ClCompile Include="MainWindowTrackChannels.cpp" />
     <ClCompile Include="MainWindowSongInfo.cpp" />
     <ClCompile Include="MainWindowEmptyState.cpp" />
     <ClCompile Include="MainWindowGmReset.cpp" />

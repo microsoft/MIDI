@@ -9,6 +9,7 @@
 
 #include "TrackItem.g.h"
 #include "midi_file_sequence.h"
+#include <optional>
 
 namespace midiplayer
 {
@@ -21,6 +22,7 @@ namespace midiplayer
         std::wstring PatchName{};
         uint32_t NoteCount{ 0 };
         uint16_t ChannelMask{ 0 };
+        std::optional<uint8_t> PlaybackChannelOverride{};
         bool IsPercussion{ false };
     };
 }
@@ -37,6 +39,9 @@ namespace winrt::midiplayer::implementation
         winrt::hstring DisplayName() const noexcept { return m_displayName; }
         winrt::hstring DetailText() const noexcept { return m_detailText; }
         winrt::hstring PatchText() const noexcept { return m_patchText; }
+        winrt::hstring PlaybackChannelText() const noexcept { return m_playbackChannelText; }
+        winrt::hstring PlaybackChannelAccessibleName() const noexcept { return m_playbackChannelAccessibleName; }
+        void SetPlaybackChannelOverride(_In_ std::optional<uint8_t> channel);
 
         xaml::Media::Brush ColorBrush() const noexcept { return m_colorBrush; }
 
@@ -83,6 +88,9 @@ namespace winrt::midiplayer::implementation
         winrt::hstring m_displayName{};
         winrt::hstring m_detailText{};
         winrt::hstring m_patchText{};
+        uint16_t m_channelMask{};
+        winrt::hstring m_playbackChannelText{};
+        winrt::hstring m_playbackChannelAccessibleName{};
 
         xaml::Media::Brush m_colorBrush{ nullptr };
 

@@ -256,7 +256,7 @@ void AppModelTests::ANewTrackGetsAFreeChannel()
     // Another group of the same device is free.
     VERIFY_ARE_EQUAL(int8_t{ 0 }, NextFreeChannel(sequence, synth, 1));
 
-    // Channel 10 is skipped: General MIDI keeps it for drums.
+    // Channel 10 isn't held back for drums: a new track takes it like any other.
     for (int8_t channel = 2; channel < 9; ++channel)
     {
         auto track = MakeTrack(sequence, L"More", false);
@@ -265,7 +265,7 @@ void AppModelTests::ANewTrackGetsAFreeChannel()
         sequence.Tracks.push_back(track);
     }
 
-    VERIFY_ARE_EQUAL(int8_t{ 10 }, NextFreeChannel(sequence, synth, 0));
+    VERIFY_ARE_EQUAL(int8_t{ 9 }, NextFreeChannel(sequence, synth, 0));
 
     VERIFY_ARE_EQUAL(std::wstring{ L"Track 1" }, NextName(sequence, L"Track"));
 }
