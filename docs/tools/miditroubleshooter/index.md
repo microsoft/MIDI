@@ -14,14 +14,16 @@ Windows MIDI Troubleshooting and Repair is where you go when MIDI on this PC isn
 
 Most of what it does needs administrator rights, so it asks for them when it starts. If you say no, it still runs: the diagnostics and the informational pages work, and a banner across the top offers to restart it with the rights it needs.
 
+To open it from the command line without the administrator prompt, run `miditroubleshooter.exe --noelevate` from a non-administrator terminal. You can still select **Restart as administrator** later if you need to make repairs.
+
 ## Quick start
 
-![The Windows MIDI Troubleshooting and Repair window, with numbered callouts on the system information strip, the administrator banner, the Diagnostics and Capture repro log pages, and the rest of the pages]({{ site.baseurl }}/assets/images/miditroubleshooter-quick-start.png)
+![The Overview page with the administrator banner, system information, and the grouped menu on the left]({{ site.baseurl }}/assets/images/miditroubleshooter-quick-start.png)
 
-1. **The strip at the top** shows the version of Windows, the architecture, your language and region, the Windows App SDK version, the current API mode, and whether Developer Mode is on. That's the first thing support asks for, so it stays visible wherever you are in the app.
-2. **This banner** appears when the app isn't running as administrator. **Restart as administrator** gives it the rights it needs for repairs.
-3. **Diagnostics** and **Capture repro log** collect the reports and traces that support will ask for.
-4. **The other pages** show the state of the MIDI service, its transports, the registry, and the drivers, and fix the common problems.
+- **The strip at the top** shows the version of Windows, the architecture, your language and region, the Windows App SDK version, the current API mode, and whether Developer Mode is on. It stays visible wherever you are in the app.
+- **The administrator banner** appears when the app isn't running as administrator. **Restart as administrator** gives it the rights it needs for repairs.
+- **Diagnostics** and **Capture repro log** collect the reports and traces that support will ask for.
+- **Registry and drivers** includes system settings. **Tests** has the DPC latency check and USB device test. **Service health** shows active sessions, transports, and the MIDI service.
 
 ## Capture MIDI State Now
 
@@ -68,7 +70,7 @@ There's more detail in [How to change the API mode]({{ site.baseurl }}/kb/how-to
 
 Two reports, each with a button to run it, a box showing the output, and **Copy all** and **Save as** buttons. mididiag also has **Save as zip** and **View report**.
 
-![The two diagnostic reports, with output]({{ site.baseurl }}/assets/images/miditroubleshooter-diagnostics.png)
+![The Diagnostics page with the Run mididiag and Run midiksinfo buttons]({{ site.baseurl }}/assets/images/miditroubleshooter-diagnostics.png)
 
 **mididiag** is the broad one. It walks the registry, the transports, every MIDI endpoint the service knows about and the old MIDI 1.0 APIs, and reports what it found. It ends with a short list of findings, things worth a look written as plain sentences.
 
@@ -173,7 +175,7 @@ Some things to know:
 
 Every application currently connected to the MIDI service, with the process it belongs to and when it started. Expand one to see which endpoints and MIDI 1.0 ports it has open, what kind of transport each one uses, how many times each is open, and since when. The copy button on each row copies the endpoint's device id, which support sometimes asks for.
 
-![The applications connected to the MIDI service and what each has open]({{ site.baseurl }}/assets/images/miditroubleshooter-sessions.png)
+![The Active sessions page showing a session and its count of open connections]({{ site.baseurl }}/assets/images/miditroubleshooter-sessions.png)
 
 This page is purely informational; there is nothing to change here. It's for answering the question "what has that device open?" when something reports a device as busy or in use.
 
@@ -188,7 +190,7 @@ This page lists everything registered on the PC, in two groups: the transports t
 - **Disabled but still loaded until restart**: you disabled it, but the MIDI service keeps using it until the service restarts.
 - **Disabled and not loaded**: it's off.
 
-![Every registered transport and whether it loaded]({{ site.baseurl }}/assets/images/miditroubleshooter-transports.png)
+![The Transports page showing how many transports loaded and the status of the first few entries]({{ site.baseurl }}/assets/images/miditroubleshooter-transports.png)
 
 You can also turn transports on and off here. If you only use USB devices, for example, you can disable Bluetooth and the network transports, so the MIDI service stops looking for Bluetooth devices and stops opening network ports. Select **Disable** or **Enable** on a transport. Disabling one tells you what you'll lose and asks you to confirm first.
 

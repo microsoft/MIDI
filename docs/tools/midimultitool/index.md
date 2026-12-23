@@ -16,7 +16,7 @@ Keep it open next to your music app. Every answer can be copied with one click, 
 
 ## Quick start
 
-![The Windows MIDI Multitool on the Tempo and beats page, with numbered callouts on the list of pages, the session values, the tap tempo pad, a copy button, History, and the compact view, settings and keep on top buttons]({{ site.baseurl }}/assets/images/midimultitool-quick-start.png)
+![Windows MIDI Multitool on the Tempo and beats page, with the MIDI 2.0, Notes and chords, and Time groups in the menu on the left]({{ site.baseurl }}/assets/images/midimultitool-quick-start.png)
 
 1. **The pages.** Each one is a set of tools for one kind of question, and they're grouped by topic. **MIDI 2.0** has MIDI 2.0 values, UMP fields, and translation between message formats. **Notes and chords** has notes and pitch, chords and scales, the circle of fifths, the chord chart, and guitar and strings. **Time** has tempo and beats, timecode and samples, and Windows timestamps. Click a group's name to hide or show its pages.
 2. **The session values** are the tempo, meter, sample rate, tuning and frame rate you're working at. Every page that needs one of them uses these, so set them once to match your project. **Reset** puts back 120 BPM, 4/4, 48,000 Hz, 440 Hz and 24 fps.

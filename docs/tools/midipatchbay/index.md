@@ -30,7 +30,7 @@ Routing happens only while Windows MIDI Patchbay is running. [Routing only runs 
 
 ## The patch window
 
-![A patch open in a window of its own, with numbered callouts on the Steps and Endpoints panel, a connection, the details panel, the Routing button and Start automatically switch, the toolbar, the zoom controls, and the Test button]({{ site.baseurl }}/assets/images/midipatchbay-editor.png)
+![A patch open in its own window, with the Steps and Endpoints tabs on the left, connected steps on the canvas, and the selected note filter in the Details pane]({{ site.baseurl }}/assets/images/midipatchbay-editor.png)
 
 1. **Steps and Endpoints.** The panel on the left has everything you can add. Drag a device from **Endpoints** onto the canvas. Connected devices flow across the pane in columns, so a wider pane shows more of them at once. **Create loopback…** at the top of **Endpoints** makes a new loopback. Each device shows the picture set for it in MIDI Settings, or an empty square when it has none. Drag a step from **Steps** onto a connection to put it in the way, or anywhere on the canvas to connect it yourself. **Steps** groups the steps by what they do. It shows them as large icons, small icons, or a list that says what each step does. Pick one with **Steps pane** in [Settings](#settings), under **Appearance** > **Window**. A wider pane fits more icons in a row.
 2. **Draw a connection** by dragging from an **Out** point to an **In** point.

@@ -16,7 +16,9 @@ Everything appears as it arrives, so you can play a note or move a control and w
 
 ## Quick start
 
-![The Windows MIDI Monitor window, with numbered callouts on the MIDI Device list, the Group and Channel lists, the Start listening button, the Details column, the clock and active sense buttons, and Save to File]({{ site.baseurl }}/assets/images/midi2monitor-quick-start.png)
+Use simple mode to watch one MIDI endpoint, such as a port on your keyboard or a loopback. If you see **Sources** instead of **MIDI Device**, select the **Advanced mode** button in the title bar to switch to simple mode.
+
+![The top of Windows MIDI Monitor in simple mode, with the MIDI Device, Group, and Channel lists and the Start listening button]({{ site.baseurl }}/assets/images/midi2monitor-quick-start.png)
 
 1. **MIDI Device** picks the instrument to watch.
 2. **Group** and **Channel** narrow the list to one part of the instrument. Leave them on all groups and all channels to see everything.
@@ -25,7 +27,7 @@ Everything appears as it arrives, so you can play a note or move a control and w
 5. **Clock** and **active sense** messages are hidden to start with, because many instruments send them all the time. These two buttons show them.
 6. **Save to File** keeps a copy of everything you captured.
 
-You can open more than one copy of Windows MIDI Monitor at a time if you want to watch two instruments side by side. To watch several instruments, or several groups, in one list, use [advanced mode](#advanced-mode-watching-several-devices-at-once).
+To see messages from several endpoints in the same list, use [advanced mode](#advanced-mode-watching-several-devices-at-once). You can still open separate Monitor windows if you'd rather watch them side by side.
 
 MIDI Monitor remembers the device, group and channel you watched last, and picks them again the next time you open it.
 
@@ -124,11 +126,16 @@ Simple mode watches one device. Advanced mode watches as many groups, on as many
 
 ### Choosing what to watch
 
-In advanced mode the device, group and channel lists are replaced by a **Sources** list on the left. It shows every device, with its groups under it. Check a group to watch it, or check a device to watch all of its groups. You can change what's checked while MIDI Monitor is listening.
+1. Select **Advanced mode** in the title bar. If the **Sources** list isn't open, select **Sources** at the left of the toolbar.
+2. In **Sources**, check the box beside an endpoint to watch all its groups. To watch only some of its groups, select the arrow beside the endpoint and check just the groups you want.
+3. Repeat for each endpoint you want to watch, then select **Start listening**. You can check or uncheck sources while the Monitor is listening.
+4. Read the **From** column to see which endpoint and group sent each message. Use **Filter** in the toolbar if you want to see only certain channels or message types.
+
+![Windows MIDI Monitor in advanced mode, with Group 1 checked on two loopback endpoints in the Sources pane]({{ site.baseurl }}/assets/images/midi2monitor-advanced-sources.png)
 
 Each checked group gets its own color. The color shows next to the group in **Sources**, and as a bar beside every message from that group.
 
-A green light shows next to every device and group that has sent something in the last second, whether it's checked or not, and whether or not MIDI Monitor is listening. That's the quickest way to find which device and group your keyboard is really using: play a note and see what lights up. Turn on **Show only active or checked** at the bottom of the list to hide everything that's quiet. Devices you've checked stay in the list either way, so you can always uncheck them. The box at the top of the list finds a device or group by name.
+A green light shows next to every device and group that has sent something in the last second, whether it's checked or not, and whether or not MIDI Monitor is listening. That's the quickest way to find which device and group your keyboard is really using: play a note and see what lights up. Turn on **Show only active or checked** at the bottom of the list to hide sources that are both quiet and unchecked. Use **Find an endpoint or group** at the top of the list to search by name.
 
 The lights work by opening every device, not only the ones you checked, as soon as you switch to advanced mode. On a PC with a lot of MIDI devices that can make advanced mode slow to open. If it does, turn off **Activity lights** in Settings, and MIDI Monitor opens only the devices you checked, when you start listening.
 
