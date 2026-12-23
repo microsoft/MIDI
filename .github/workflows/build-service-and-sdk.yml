@@ -35,7 +35,7 @@ jobs:
       uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
 
     - name: Setup vcpkg - KSA Transport
-      uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11.6
+      uses: lukka/run-vcpkg@c44e6faf1a63061f4191a7cca2814d3873963165 # v11.7
       with:
         runVcpkgInstall: true
         runVcpkgFormatString: '[`install`, `--recurse`, `--clean-after-build`, `--x-install-root`, `$[env.SOLUTION_DIR]/Transport/KSAggregateTransport/`, `--triplet`, `$[env.VCPKG_DEFAULT_TRIPLET]`]'
@@ -43,7 +43,7 @@ jobs:
         vcpkgConfigurationJsonGlob: '${{ env.SOLUTION_DIR }}/Transport/KSAggregateTransport/vcpkg-configuration.json'
 
     - name: Setup vcpkg - ByteStreamToUMP Transform
-      uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11.6
+      uses: lukka/run-vcpkg@c44e6faf1a63061f4191a7cca2814d3873963165 # v11.7
       with:
         runVcpkgInstall: true
         runVcpkgFormatString: '[`install`, `--recurse`, `--clean-after-build`, `--x-install-root`, `$[env.SOLUTION_DIR]/Transform/ByteStreamToUMP/`, `--triplet`, `$[env.VCPKG_DEFAULT_TRIPLET]`]'
@@ -51,7 +51,7 @@ jobs:
         vcpkgConfigurationJsonGlob: '${{ env.SOLUTION_DIR }}/Transform/ByteStreamToUMP/vcpkg-configuration.json'
 
     - name: Setup vcpkg - UmpProtocolDownscaler Transform
-      uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11.6
+      uses: lukka/run-vcpkg@c44e6faf1a63061f4191a7cca2814d3873963165 # v11.7
       with:
         runVcpkgInstall: true
         runVcpkgFormatString: '[`install`, `--recurse`, `--clean-after-build`, `--x-install-root`, `$[env.SOLUTION_DIR]/Transform/UmpProtocolDownscaler/`, `--triplet`, `$[env.VCPKG_DEFAULT_TRIPLET]`]'
@@ -59,7 +59,7 @@ jobs:
         vcpkgConfigurationJsonGlob: '${{ env.SOLUTION_DIR }}/Transform/UmpProtocolDownscaler/vcpkg-configuration.json'
 
     - name: Setup vcpkg - UMPToByteStream Transform
-      uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11.6
+      uses: lukka/run-vcpkg@c44e6faf1a63061f4191a7cca2814d3873963165 # v11.7
       with:
         runVcpkgInstall: true
         runVcpkgFormatString: '[`install`, `--recurse`, `--clean-after-build`, `--x-install-root`, `$[env.SOLUTION_DIR]/Transform/UMPToByteStream/`, `--triplet`, `$[env.VCPKG_DEFAULT_TRIPLET]`]'
