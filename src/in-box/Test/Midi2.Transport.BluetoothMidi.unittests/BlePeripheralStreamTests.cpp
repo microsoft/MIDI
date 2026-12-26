@@ -269,3 +269,166 @@ void BlePeripheralStreamTests::TestResetForgetsTheConfiguration()
     VERIFY_IS_FALSE(responder.ReceivesJr());
     VERIFY_IS_FALSE(responder.SendsJr());
 }
+
+namespace
+{
+    // Big-endian, the way UMP words travel over BLE
+    std::vector<uint8_t> PayloadBytes(_In_ std::vector<uint32_t> const& words)
+    {
+        std::vector<uint8_t> bytes;
+
+        for (auto const word : words)
+        {
+            MidiBleJr::OutgoingPacketBuilder::AppendWordBigEndian(bytes, word);
+        }
+
+        return bytes;
+    }
+
+    std::vector<uint32_t> PayloadWords(_In_ std::vector<uint8_t> const& bytes)
+    {
+        std::vector<uint32_t> words;
+
+        for (size_t i = 0; i + 3 < bytes.size(); i += 4)
+        {
+            words.push_back(
+                (static_cast<uint32_t>(bytes[i]) << 24) |
+                (static_cast<uint32_t>(bytes[i + 1]) << 16) |
+                (static_cast<uint32_t>(bytes[i + 2]) << 8) |
+                static_cast<uint32_t>(bytes[i + 3]));
+        }
+
+        return words;
+    }
+
+    void Append(_Inout_ std::vector<uint32_t>& payload, _In_ std::vector<uint32_t> const& message)
+    {
+        payload.insert(payload.end(), message.begin(), message.end());
+    }
+}
+
+void BlePeripheralStreamTests::TestHeldRequestsKeepOnlyWhatIsAnswered()
+{
+    if (!Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+    {
+        Log::Comment(L"Feature_Servicing_MIDI2BluetoothMidiConformance is disabled. Skipping.");
+        return;
+    }
+
+    std::vector<uint32_t> payload{ NoteOn };
+    Append(payload, EndpointDiscovery(0x1F));
+    Append(payload, { 0x40903C00, 0xFFFF0000 });                       // MIDI 2.0 note on
+    Append(payload, StreamConfigurationRequest(sr::ProtocolMidi2, true, true));
+    Append(payload, { 0xF0030000 | 0x5045, 0x54452D50, 0x43000000, 0 }); // an Endpoint Name Notification is not a request
+
+    auto const bytes = PayloadBytes(payload);
+
+    sr::HeldRequests held{};
+    held.OnSubscriptionChanged();
+    auto const generation = held.Generation();
+    VERIFY_IS_TRUE(held.HoldFromPayload(generation, bytes.data(), bytes.size()));
+
+    VERIFY_ARE_EQUAL(static_cast<size_t>(2), held.RequestCount());
+
+    auto const taken = held.Take(generation);
+
+    VERIFY_ARE_EQUAL(static_cast<size_t>(0), held.RequestCount());
+    VERIFY_ARE_EQUAL(2 * sr::HeldRequests::RequestByteCount, taken.size());
+
+    // in the order they arrived, and answered just as if they had arrived now
+    auto const words = PayloadWords(taken);
+
+    auto responder = MakeResponder("PETE-PC", true);
+
+    std::vector<uint32_t> forward;
+    std::vector<uint32_t> replies;
+
+    VERIFY_IS_TRUE(responder.ProcessPayload(words.data(), words.size(), forward, replies));
+    VERIFY_IS_TRUE(forward.empty());
+
+    auto const statuses = ReplyStatuses(replies);
+
+    VERIFY_ARE_EQUAL(static_cast<size_t>(5), statuses.size());
+    VERIFY_ARE_EQUAL(sr::StatusEndpointInfoNotification, statuses[0]);
+    VERIFY_ARE_EQUAL(sr::StatusStreamConfigurationNotification, statuses[3]);
+    VERIFY_ARE_EQUAL(sr::StatusStreamConfigurationNotification, statuses[4]);
+    VERIFY_ARE_EQUAL(0xF0060203u, replies[16]);
+}
+
+void BlePeripheralStreamTests::TestHeldRequestsStopAtAnIncompleteUmpAndAreLimited()
+{
+    if (!Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+    {
+        Log::Comment(L"Feature_Servicing_MIDI2BluetoothMidiConformance is disabled. Skipping.");
+        return;
+    }
+
+    sr::HeldRequests held{};
+    held.OnSubscriptionChanged();
+    auto const generation = held.Generation();
+
+    VERIFY_IS_FALSE(held.HoldFromPayload(generation, nullptr, 16));
+    VERIFY_ARE_EQUAL(static_cast<size_t>(0), held.RequestCount());
+
+    // a second discovery cut short after two of its four words
+    std::vector<uint32_t> cutShort{};
+    Append(cutShort, EndpointDiscovery(0x1F));
+    Append(cutShort, { 0xF0000101, 0x1F });
+
+    auto bytes = PayloadBytes(cutShort);
+    VERIFY_IS_TRUE(held.HoldFromPayload(generation, bytes.data(), bytes.size()));
+
+    VERIFY_ARE_EQUAL(static_cast<size_t>(1), held.RequestCount());
+
+    // two extra bytes at the end of a payload don't lose the request in front of them
+    bytes = PayloadBytes(EndpointDiscovery(0x1F));
+    bytes.push_back(0xF0);
+    bytes.push_back(0x00);
+    VERIFY_IS_TRUE(held.HoldFromPayload(generation, bytes.data(), bytes.size()));
+
+    VERIFY_ARE_EQUAL(static_cast<size_t>(2), held.RequestCount());
+
+    // a Central that keeps asking can't make this grow without bound
+    for (size_t i = 0; i < sr::HeldRequests::MaximumRequestCount * 2; i++)
+    {
+        bytes = PayloadBytes(EndpointDiscovery(0x1F));
+        held.HoldFromPayload(generation, bytes.data(), bytes.size());
+    }
+
+    VERIFY_ARE_EQUAL(sr::HeldRequests::MaximumRequestCount, held.RequestCount());
+
+    VERIFY_IS_FALSE(held.HoldFromPayload(generation, bytes.data(), bytes.size()));
+}
+
+void BlePeripheralStreamTests::TestSameCentralResubscribesBeforeAttachment()
+{
+    if (!Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+    {
+        Log::Comment(L"Feature_Servicing_MIDI2BluetoothMidiConformance is disabled. Skipping.");
+        return;
+    }
+
+    sr::HeldRequests held{};
+    held.OnSubscriptionChanged();
+    auto const first = held.Generation();
+    auto requests = EndpointDiscovery(sr::FilterEndpointInfo);
+    Append(requests, StreamConfigurationRequest(sr::ProtocolMidi1, true, true));
+    auto const bytes = PayloadBytes(requests);
+    VERIFY_IS_TRUE(held.HoldFromPayload(first, bytes.data(), bytes.size()));
+    VERIFY_ARE_EQUAL(static_cast<size_t>(2), held.RequestCount());
+
+    // Unsubscribe before approval, then subscribe again with the same device id. Neither a
+    // delayed write nor a delayed attachment from the first subscription belongs to the second.
+    held.OnSubscriptionChanged();
+    VERIFY_ARE_EQUAL(static_cast<size_t>(0), held.RequestCount());
+    held.OnSubscriptionChanged();
+    auto const second = held.Generation();
+    VERIFY_IS_FALSE(held.HoldFromPayload(first, bytes.data(), bytes.size()));
+    VERIFY_IS_TRUE(held.Take(second).empty());
+
+    auto const fresh = PayloadBytes(EndpointDiscovery(sr::FilterStreamConfiguration));
+    VERIFY_IS_TRUE(held.HoldFromPayload(second, fresh.data(), fresh.size()));
+    VERIFY_IS_TRUE(held.Take(first).empty());
+    VERIFY_IS_TRUE(held.Take(second) == fresh);
+    VERIFY_IS_TRUE(held.Take(second).empty());
+}

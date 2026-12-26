@@ -51,11 +51,13 @@ public:
     // The WinRT device id of the Central which is currently subscribed, or empty. This is what
     // tells the endpoint manager whether the remote device has changed.
     winrt::hstring ActiveClientDeviceId() const;
+    uint64_t SubscriptionGeneration() const noexcept { return m_heldRequests.Generation(); }
 
     HRESULT AttachConnection(
         _In_ winrt::hstring const& remoteDeviceId,
         _In_ winrt::hstring const& remoteDeviceName,
-        _Out_ std::shared_ptr<MidiBleConnection>& connection);
+        _Out_ std::shared_ptr<MidiBleConnection>& connection,
+        _In_ uint64_t const subscriptionGeneration = 0);
 
     HRESULT DetachConnection();
 
@@ -84,8 +86,20 @@ private:
     void OnAdvertisementStatusChanged(_In_ gatt::GattServiceProvider const& sender, _In_ gatt::GattServiceProviderAdvertisementStatusChangedEventArgs const& args);
     void OnRemoteConnectionParametersChanged();
 
-    HRESULT NotifyPacket(_In_ std::vector<uint8_t> const& packet);
+    HRESULT NotifyPacket(_In_ std::vector<uint8_t> const& packet, _In_ uint64_t const subscriptionGeneration = 0);
     size_t MaxNotificationByteCount() const;
+
+    // Only keep Stream requests from the active UMP subscription, never late MIDI data.
+    bool HoldRequestsUntilAttached(
+        _In_ MidiBleProtocol::Protocol const protocol,
+        _In_ uint64_t const subscriptionGeneration,
+        _In_ winrt::hstring const& writerDeviceId,
+        _In_ winrt::Windows::Storage::Streams::IBuffer const& value);
+
+    void AnswerHeldRequests(
+        _In_ winrt::hstring const& clientDeviceId,
+        _In_ uint64_t const subscriptionGeneration,
+        _In_ std::shared_ptr<MidiBleConnection> const& connection) noexcept;
 
     gatt::GattSubscribedClient ActiveClient() const;
     gatt::GattLocalCharacteristic Characteristic(_In_ MidiBleProtocol::Protocol const protocol) const;
@@ -121,6 +135,7 @@ private:
     gatt::GattSubscribedClient m_activeClient{ nullptr };
     winrt::hstring m_activeClientDeviceId{ };
     uint32_t m_subscribedClientCount{ 0 };
+    MidiBleStreamResponder::HeldRequests m_heldRequests{ };
 
     // m_running is changed under this lock as well, so a connection is never attached to a
     // peripheral which is stopping.
@@ -129,6 +144,7 @@ private:
 
     // The Central the connection was attached for. Writes from any other Central are dropped.
     winrt::hstring m_connectionClientDeviceId{ };
+    uint64_t m_connectionSubscriptionGeneration{ 0 };
     MidiBleRemoteClientInfo m_remoteClientInfo{ };
     bt::BluetoothLEDevice m_remoteDevice{ nullptr };
     winrt::event_token m_remoteConnectionParametersChangedToken{ };

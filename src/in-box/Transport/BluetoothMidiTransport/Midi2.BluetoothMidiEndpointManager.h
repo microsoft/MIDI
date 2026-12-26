@@ -241,6 +241,7 @@ private:
     // a Central waiting for approval has no endpoint, and re-running the check after a person
     // answers must not look like a different device arriving.
     winrt::hstring m_peripheralEvaluatedClientDeviceId{ };
+    uint64_t m_peripheralEvaluatedUmpSubscription{ 0 };
     std::wstring m_peripheralEndpointInstanceId{ };
 
     // Never held across a callout, so it cannot take part in a lock cycle.

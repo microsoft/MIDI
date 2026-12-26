@@ -12,6 +12,13 @@
 #include "Feature_Servicing_MIDI2StreamTextUtf8.h"
 #include "Feature_Servicing_MIDI2ComponentSignatureCache.h"
 #include "Feature_Servicing_MIDI2StreamConfigurationFromEndpoint.h"
+#include "Feature_Servicing_MIDI2BluetoothMidiConformance.h"
+
+namespace
+{
+    // Midi2BluetoothMidiTransport.idl. The transport can be installed separately from the service.
+    constexpr GUID BluetoothMidiTransportId{ 0x5dc87270, 0xf318, 0x4838, { 0xa4, 0xf9, 0x6a, 0xad, 0xc6, 0x3e, 0x92, 0x5f } };
+}
 
 _Use_decl_annotations_
 HRESULT
@@ -266,6 +273,19 @@ CMidiEndpointProtocolWorker::Start(
         m_productInstanceId.clear();
 
         m_alreadyTriedToNegotiationOnce = false;
+
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            if (m_transportId == BluetoothMidiTransportId)
+            {
+                m_taskEndpointInfoReceived = false;
+                m_pendingBluetoothConfiguration.reset();
+            }
+        }
+        else
+        {
+            // No pending configuration.
+        }
 
         // The transport callback thread now also acquires m_lock to safely
         // update the function block maps. Holding m_lock across the discovery
@@ -619,6 +639,20 @@ CMidiEndpointProtocolWorker::ProcessEndpointInfoNotificationMessage(internal::Pa
     RETURN_IF_FAILED(UpdateEndpointInfoProperties(ump));
 
     m_taskEndpointInfoReceived = true;
+
+    if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+    {
+        if (m_pendingBluetoothConfiguration)
+        {
+            auto configuration = *m_pendingBluetoothConfiguration;
+            m_pendingBluetoothConfiguration.reset();
+            RETURN_IF_FAILED(ProcessStreamConfigurationRequest(configuration));
+        }
+    }
+    else
+    {
+        // Notifications are processed in arrival order.
+    }
 
     // when we get the info notification during initial discovery, we request function blocks, too
     if (m_inInitialFunctionBlockDiscovery)
@@ -1135,6 +1169,21 @@ CMidiEndpointProtocolWorker::ProcessStreamConfigurationRequest(internal::PackedU
 
     RETURN_HR_IF_NULL(E_POINTER, m_midiBidiDevice);
 
+    if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+    {
+        // Endpoint Info determines which JR directions we can request, even when the
+        // Stream Configuration Notification arrives first.
+        if (m_transportId == BluetoothMidiTransportId && !m_taskEndpointInfoReceived)
+        {
+            m_pendingBluetoothConfiguration = ump;
+            return S_OK;
+        }
+    }
+    else
+    {
+        // Negotiate immediately.
+    }
+
     // see if all is what we want. If not, we'll send a request to change configuration.
 
     auto protocol = internal::GetStreamConfigurationNotificationProtocolFromFirstWord(ump.word0);
@@ -1223,6 +1272,30 @@ CMidiEndpointProtocolWorker::ProcessStreamConfigurationRequest(internal::PackedU
         else
         {
             LOG_IF_FAILED(UpdateStreamConfigurationProperties(configurationNotificationUmp));
+        }
+
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            // A BLE Central requests JR once even when the device already has the desired
+            // settings. Record the matching configuration above in case the reply never comes.
+            if (m_transportId == BluetoothMidiTransportId && !m_alreadyTriedToNegotiationOnce &&
+                (m_preferToSendJRTimestampsToEndpoint || m_preferToReceiveJRTimestampsFromEndpoint))
+            {
+                internal::PackedUmp128 request{};
+                request.word0 = internal::BuildStreamConfigurationRequestFirstWord(
+                    m_preferredMidiProtocol,
+                    m_preferToSendJRTimestampsToEndpoint,
+                    m_preferToReceiveJRTimestampsFromEndpoint);
+
+                m_alreadyTriedToNegotiationOnce = true;
+                RETURN_IF_FAILED(m_midiBidiDevice->SendMidiMessage(
+                    MessageOptionFlags_None, (byte*)&request, (UINT)sizeof(request), 0));
+                return S_OK;
+            }
+        }
+        else
+        {
+            // A matching configuration gets only a notification.
         }
 
         RETURN_IF_FAILED(m_midiBidiDevice->SendMidiMessage(

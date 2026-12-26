@@ -1475,20 +1475,41 @@ MidiBleConnection::ProcessIncomingUmpPayload(
 )
 {
     // the ATT notification payload is UMP data with no header or other framing
-    if (byteCount % sizeof(uint32_t) != 0)
+    if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
     {
-        TraceLoggingWrite(
-            MidiBluetoothMidiTransportTelemetryProvider::Provider(),
-            MIDI_TRACE_EVENT_WARNING,
-            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
-            TraceLoggingLevel(WINEVENT_LEVEL_WARNING),
-            TraceLoggingPointer(this, "this"),
-            TraceLoggingWideString(L"BLE UMP payload is not a whole number of words", MIDI_TRACE_EVENT_MESSAGE_FIELD),
-            TraceLoggingWideString(m_deviceId.c_str(), "device id"),
-            TraceLoggingUInt64(static_cast<uint64_t>(byteCount), "byte count")
-        );
+        if (byteCount % sizeof(uint32_t) != 0)
+        {
+            // One to three bytes at the end are an incomplete UMP. Only that UMP is discarded, so
+            // the complete UMPs before it are still delivered.
+            TraceLoggingWrite(
+                MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+                MIDI_TRACE_EVENT_WARNING,
+                TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                TraceLoggingLevel(WINEVENT_LEVEL_WARNING),
+                TraceLoggingPointer(this, "this"),
+                TraceLoggingWideString(L"BLE UMP payload is not a whole number of words. Discarding the incomplete UMP at the end of the payload.", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                TraceLoggingWideString(m_deviceId.c_str(), "device id"),
+                TraceLoggingUInt64(static_cast<uint64_t>(byteCount), "byte count")
+            );
+        }
+    }
+    else
+    {
+        if (byteCount % sizeof(uint32_t) != 0)
+        {
+            TraceLoggingWrite(
+                MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+                MIDI_TRACE_EVENT_WARNING,
+                TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                TraceLoggingLevel(WINEVENT_LEVEL_WARNING),
+                TraceLoggingPointer(this, "this"),
+                TraceLoggingWideString(L"BLE UMP payload is not a whole number of words", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                TraceLoggingWideString(m_deviceId.c_str(), "device id"),
+                TraceLoggingUInt64(static_cast<uint64_t>(byteCount), "byte count")
+            );
 
-        return;
+            return;
+        }
     }
 
     size_t const wordCount = byteCount / sizeof(uint32_t);

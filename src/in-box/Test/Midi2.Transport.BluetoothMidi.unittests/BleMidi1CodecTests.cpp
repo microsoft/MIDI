@@ -202,17 +202,32 @@ void BleMidi1CodecTests::TestRunningStatusIsCanceledByEndOfPacket()
     VERIFY_IS_TRUE(FlattenBytes(segments).empty());
 }
 
-void BleMidi1CodecTests::TestSystemCommonCancelsRunningStatus()
+void BleMidi1CodecTests::TestSystemCommonDoesNotCancelRunningStatus()
 {
     MidiBleMidi1::PacketDecoder decoder;
 
     auto segments = Decode(decoder, {
         Header(0),
         Timestamp(0), 0x90, 0x40, 0x7F,
-        Timestamp(1), 0xF3, 0x05,       // song select
-        Timestamp(2), 0x41, 0x7F });    // nothing to expand this into
+        Timestamp(1), 0xF3, 0x05,           // song select
+        Timestamp(2), 0x41, 0x7F,
+        Timestamp(3), 0xF2, 0x10, 0x20,     // song position pointer
+        Timestamp(4), 0x42, 0x7F });
 
-    VerifyBytes({ 0x90, 0x40, 0x7F, 0xF3, 0x05 }, FlattenBytes(segments));
+    if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+    {
+        VerifyBytes({
+            0x90, 0x40, 0x7F,
+            0xF3, 0x05,
+            0x90, 0x41, 0x7F,
+            0xF2, 0x10, 0x20,
+            0x90, 0x42, 0x7F }, FlattenBytes(segments));
+    }
+    else
+    {
+        // the data bytes after each System Common message have nothing to expand into
+        VerifyBytes({ 0x90, 0x40, 0x7F, 0xF3, 0x05, 0xF2, 0x10, 0x20 }, FlattenBytes(segments));
+    }
 }
 
 void BleMidi1CodecTests::TestSystemRealTimeDoesNotCancelRunningStatus()
