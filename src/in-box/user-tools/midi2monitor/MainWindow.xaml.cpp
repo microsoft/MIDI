@@ -673,17 +673,17 @@ namespace winrt::midi2monitor::implementation
     {
         try
         {
-            if (m_dispatcherQueue == nullptr)
+            if (m_dispatcherQueue == nullptr || m_messageListScrollToEndPending)
             {
                 return;
             }
 
             // the extent is stale until layout has run, so the scroll is queued behind it
-            m_dispatcherQueue.TryEnqueue(
+            m_messageListScrollToEndPending = m_dispatcherQueue.TryEnqueue(
                 winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
                 [weak = get_weak()]()
                 {
-                    if (auto strong = weak.get())
+                    if (auto strong = weak.get(); strong && std::exchange(strong->m_messageListScrollToEndPending, false))
                     {
                         if (auto const viewer = strong->MessageListScrollViewer())
                         {

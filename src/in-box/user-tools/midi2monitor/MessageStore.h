@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MessageFilter.h"
+#include "MessageSearch.h"
 
 namespace midi2monitor
 {
@@ -128,6 +129,8 @@ namespace midi2monitor
         size_t VisibleCount() const noexcept { return m_visibleSequences.size(); }
 
         bool TryGetVisibleRecord(size_t visibleIndex, MessageRecord& record) const noexcept;
+        std::optional<uint64_t> FindNextVisible(_In_ MessageSearch const& search, _In_ std::optional<uint64_t> after) const noexcept;
+        std::optional<size_t> VisibleIndexOf(_In_ uint64_t sequence) const noexcept;
         bool TryGetRecord(uint64_t sequence, MessageRecord& record) const noexcept;
         bool TrySetComment(uint64_t sequence, winrt::hstring const& comment) noexcept;
 

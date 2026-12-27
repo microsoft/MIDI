@@ -84,6 +84,14 @@ Commands that don't apply to what you've selected are grayed out, so if **Copy a
 
 **Ctrl+C** copies the selected messages as UMP words, the same as **Copy as UMP words**.
 
+### Finding a message
+
+Press **Ctrl+F** or select the magnifying glass at the bottom of the window. Choose one message type. For **Note on**, **Note off**, or a per-note controller, you can enter a note name with its octave (such as `F#3`) or a note number from 0 to 127. For **Control change**, you can enter a CC number from 0 to 127. Leave the note or CC box blank to match any number of that type.
+
+Select **Find Next** to scroll to and select the next match. Press **F3** to repeat the same search. The search starts after the selected row, or at the top if nothing is selected, and stops at the end of the list. It matches both MIDI 1.0 and MIDI 2.0 messages and skips rows hidden by filters.
+
+Select **Cancel** to close Find without changing your last search.
+
 ### Adding comments to a message
 
 Every row has a small speech-bubble button on the left. Select it to attach a comment to that message, such as "this is the one the pedal sends". Rows with a comment show a marker on the button, and hovering over it shows what you wrote. Comments are included when you save the capture to a file, which makes them useful for handing findings to someone else.
@@ -169,6 +177,8 @@ Your filter, columns, zoom and colors stay the same however MIDI Monitor was ope
 |---|---|
 | **Ctrl+L** | Clear the list |
 | **Ctrl+C** | Copy the selected messages as UMP words |
+| **Ctrl+F** | Open Find |
+| **F3** | Go to the next match |
 | **Ctrl+A** | Select all messages |
 | **Ctrl+Shift+A** | Switch between simple and advanced mode |
 
