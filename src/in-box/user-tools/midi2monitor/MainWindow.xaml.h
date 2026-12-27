@@ -46,6 +46,15 @@ namespace winrt::midi2monitor::implementation
         void OnClearCaptureClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnClearAcceleratorInvoked(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
         void OnCopyAcceleratorInvoked(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
+        void OnFindAcceleratorInvoked(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
+        void OnFindNextAcceleratorInvoked(_In_ xaml::Input::KeyboardAccelerator const& sender, _In_ xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
+        void OnFindClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnFindOpened(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
+        void OnFindTypeChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
+        void OnFindValueChanged(_In_ foundation::IInspectable const& sender, _In_ controls::TextChangedEventArgs const& args);
+        void OnFindValueKeyDown(_In_ foundation::IInspectable const& sender, _In_ xaml::Input::KeyRoutedEventArgs const& args);
+        void OnFindNextClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnFindCancelClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         // advanced mode (MainWindow.Advanced.cpp, MainWindow.Sources.cpp, MainWindow.Filters.cpp)
         void OnAdvancedModeToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -220,6 +229,9 @@ namespace winrt::midi2monitor::implementation
         controls::ScrollViewer MessageListScrollViewer() noexcept;
         bool IsMessageListAtEnd() noexcept;
         void ScrollMessageListToEnd() noexcept;
+        void OpenFind() noexcept;
+        void SubmitFind() noexcept;
+        void FindNextMessage() noexcept;
 
         void ApplyStartupOptions() noexcept;
         void ApplyZoom(uint32_t zoomPercent, bool updateSlider, bool updateChoice) noexcept;
@@ -240,6 +252,9 @@ namespace winrt::midi2monitor::implementation
         winrt::com_ptr<::midi2monitor::MessageListSource> m_listSource{ nullptr };
 
         controls::ScrollViewer m_messagesScrollViewer{ nullptr };
+        bool m_messageListScrollToEndPending{ false };
+        int32_t m_activeFindType{ 0 };
+        std::optional<::midi2monitor::MessageSearch> m_activeFind{};
 
         winrt::Microsoft::UI::Dispatching::DispatcherQueue m_dispatcherQueue{ nullptr };
 

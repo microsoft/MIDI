@@ -29,4 +29,7 @@ public:
     TEST_METHOD(TestStreamConfigurationRefusesWhatCannotBeDone);
     TEST_METHOD(TestFunctionBlockDiscoveryIsConsumedWithoutAnswer);
     TEST_METHOD(TestResetForgetsTheConfiguration);
+    TEST_METHOD(TestHeldRequestsKeepOnlyWhatIsAnswered);
+    TEST_METHOD(TestHeldRequestsStopAtAnIncompleteUmpAndAreLimited);
+    TEST_METHOD(TestSameCentralResubscribesBeforeAttachment);
 };

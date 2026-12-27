@@ -40,7 +40,7 @@ public:
     TEST_METHOD(TestRunningStatusWithTimestampIsExpanded);
     TEST_METHOD(TestRunningStatusWithoutTimestampInheritsTimestamp);
     TEST_METHOD(TestRunningStatusIsCanceledByEndOfPacket);
-    TEST_METHOD(TestSystemCommonCancelsRunningStatus);
+    TEST_METHOD(TestSystemCommonDoesNotCancelRunningStatus);
     TEST_METHOD(TestSystemRealTimeDoesNotCancelRunningStatus);
 
     // system exclusive

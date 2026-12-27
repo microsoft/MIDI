@@ -828,6 +828,81 @@ Examples
   <data name="FilterMessageTypesHeader" xml:space="preserve">
     <value>Message types</value>
   </data>
+  <data name="FindButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Find messages</value>
+  </data>
+  <data name="FindButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Find messages (Ctrl+F)</value>
+  </data>
+  <data name="FindTitle.Text" xml:space="preserve">
+    <value>Find messages</value>
+  </data>
+  <data name="FindType.Header" xml:space="preserve">
+    <value>Message type</value>
+  </data>
+  <data name="FindNextButton.Content" xml:space="preserve">
+    <value>Find Next</value>
+  </data>
+  <data name="FindCancelButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="FindNoteLabel" xml:space="preserve">
+    <value>Note (optional)</value>
+  </data>
+  <data name="FindNoteHint" xml:space="preserve">
+    <value>Note name or number</value>
+  </data>
+  <data name="FindControllerLabel" xml:space="preserve">
+    <value>CC number (optional)</value>
+  </data>
+  <data name="FindControllerHint" xml:space="preserve">
+    <value>0 to 127</value>
+  </data>
+  <data name="FindInvalidNote" xml:space="preserve">
+    <value>Enter a note name with its octave, or a number from 0 to 127.</value>
+  </data>
+  <data name="FindInvalidController" xml:space="preserve">
+    <value>Enter a whole number from 0 to 127.</value>
+  </data>
+  <data name="FindNoMatch" xml:space="preserve">
+    <value>No visible messages match.</value>
+  </data>
+  <data name="FindNoFurtherMatch" xml:space="preserve">
+    <value>No matching messages after the selected row.</value>
+  </data>
+  <data name="FindRegisteredPerNote" xml:space="preserve">
+    <value>Registered per-note controller</value>
+  </data>
+  <data name="FindAssignablePerNote" xml:space="preserve">
+    <value>Assignable per-note controller</value>
+  </data>
+  <data name="FindPerNotePitchBend" xml:space="preserve">
+    <value>Per-note pitch bend</value>
+  </data>
+  <data name="FindPerNoteManagement" xml:space="preserve">
+    <value>Per-note management</value>
+  </data>
+  <data name="FindRegisteredController" xml:space="preserve">
+    <value>Registered controller</value>
+  </data>
+  <data name="FindAssignableController" xml:space="preserve">
+    <value>Assignable controller</value>
+  </data>
+  <data name="FindRelativeRegisteredController" xml:space="preserve">
+    <value>Relative registered controller</value>
+  </data>
+  <data name="FindRelativeAssignableController" xml:space="preserve">
+    <value>Relative assignable controller</value>
+  </data>
+  <data name="FindSystemStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="FindSystemContinue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="FindSystemStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
   <data name="FilterTypeUtility" xml:space="preserve">
     <value>Utility</value>
   </data>

@@ -362,6 +362,20 @@ namespace midi2monitor
     }
 
     _Use_decl_annotations_
+    std::optional<uint64_t> MessagePipeline::FindNextVisible(MessageSearch const& search, std::optional<uint64_t> after) const noexcept
+    {
+        std::shared_lock<std::shared_mutex> guard{ m_storeLock };
+        return m_store.FindNextVisible(search, after);
+    }
+
+    _Use_decl_annotations_
+    std::optional<size_t> MessagePipeline::VisibleIndexOf(uint64_t sequence) const noexcept
+    {
+        std::shared_lock<std::shared_mutex> guard{ m_storeLock };
+        return m_store.VisibleIndexOf(sequence);
+    }
+
+    _Use_decl_annotations_
     bool MessagePipeline::TryGetRecord(uint64_t sequence, MessageRecord& record) const noexcept
     {
         std::shared_lock<std::shared_mutex> guard{ m_storeLock };

@@ -2689,6 +2689,7 @@ bool DoSectionSystemInfo(_In_ bool verbose)
 #include "Feature_Servicing_MIDI2ApiBugFixes.h"
 #include "Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment.h"
 #include "Feature_Servicing_MIDI2FunctionBlockGroupChanges.h"
+#include "Feature_Servicing_MIDI2BluetoothMidiConformance.h"
 
 void OutputSingleFeatureEnablement(_In_ bool enabled, _In_ std::wstring const& featureName)
 {
@@ -2780,6 +2781,7 @@ bool DoSectionFeatureEnablement(_In_ bool verbose)
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2ApiBugFixes::IsEnabled(),                          L"MIDI2ApiBugFixes (packet copies, connection settings, plugin registration, note silencing, MIDI file export and virtual device saves)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2SchedulerMaxSecondsAlignment::IsEnabled(),         L"MIDI2SchedulerMaxSecondsAlignment (MidiClock, WinRT connections and the scheduler use the same 20-second scheduling limit)");
     OutputSingleFeatureEnablement(Feature_Servicing_MIDI2FunctionBlockGroupChanges::IsEnabled(),            L"MIDI2FunctionBlockGroupChanges (fix service crash when a midi 2.0 device moves a function block to other groups, and service hang when a function block's first group plus group count is 256 or more)");
+    OutputSingleFeatureEnablement(Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled(),             L"MIDI2BluetoothMidiConformance (bluetooth midi: keep running status across system common messages, keep complete umps before an incomplete one, answer a central's endpoint discovery sent before its connection is ready, and always send a stream configuration request when jitter reduction timestamps are negotiated)");
 
     
 #endif    

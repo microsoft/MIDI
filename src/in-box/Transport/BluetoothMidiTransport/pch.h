@@ -151,6 +151,7 @@ namespace internal = ::WindowsMidiServicesInternal;
 #include "midi_ble_power_events.h"
 
 #include "Feature_Servicing_MIDI2SystemPowerEvents.h"
+#include "Feature_Servicing_MIDI2BluetoothMidiConformance.h"
 
 class CMidi2BluetoothMidiEndpointManager;
 class CMidi2BluetoothMidiConfigurationManager;

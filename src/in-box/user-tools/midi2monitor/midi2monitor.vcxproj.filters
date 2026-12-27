@@ -28,6 +28,7 @@
     <ClCompile Include="MainWindow.Advanced.cpp" />
     <ClCompile Include="MainWindow.Sources.cpp" />
     <ClCompile Include="MainWindow.Filters.cpp" />
+    <ClCompile Include="MainWindow.Find.cpp" />
     <ClCompile Include="MessageRowPanel.cpp" />
     <ClCompile Include="MidiMessageViewModel.cpp" />
     <ClCompile Include="MonitorColumn.cpp" />
@@ -57,6 +58,7 @@
     <ClInclude Include="AdvancedConnections.h" />
     <ClInclude Include="MessagePipeline.h" />
     <ClInclude Include="MessageStore.h" />
+    <ClInclude Include="MessageSearch.h" />
     <ClInclude Include="MessageListSource.h" />
     <ClInclude Include="MidiMessageDecoder.h" />
     <ClInclude Include="MonitorPalette.h" />
