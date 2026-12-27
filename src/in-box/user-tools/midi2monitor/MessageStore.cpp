@@ -359,6 +359,35 @@ namespace midi2monitor
     }
 
     _Use_decl_annotations_
+    std::optional<uint64_t> MessageStore::FindNextVisible(MessageSearch const& search, std::optional<uint64_t> after) const noexcept
+    {
+        auto const first = after ? std::upper_bound(m_visibleSequences.begin(), m_visibleSequences.end(), *after) :
+            m_visibleSequences.begin();
+        for (auto it = first; it != m_visibleSequences.end(); ++it)
+        {
+            auto const& record = m_records[static_cast<size_t>(*it - m_firstSequence)];
+            if (record.Kind == RecordKind::MidiMessage && record.WordCount != 0 && search.Matches(record.Words[0]))
+            {
+                return *it;
+            }
+        }
+        return std::nullopt;
+    }
+
+    _Use_decl_annotations_
+    std::optional<size_t> MessageStore::VisibleIndexOf(uint64_t sequence) const noexcept
+    {
+        auto const first = m_visibleSequences.begin();
+        auto const end = m_visibleSequences.end();
+        auto const it = std::lower_bound(first, end, sequence);
+        if (it != end && *it == sequence)
+        {
+            return static_cast<size_t>(it - first);
+        }
+        return std::nullopt;
+    }
+
+    _Use_decl_annotations_
     bool MessageStore::TryGetRecord(uint64_t sequence, MessageRecord& record) const noexcept
     {
         if (sequence < m_firstSequence)

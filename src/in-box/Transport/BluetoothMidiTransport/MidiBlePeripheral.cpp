@@ -95,7 +95,8 @@ HRESULT
 MidiBlePeripheral::AttachConnection(
     winrt::hstring const& remoteDeviceId,
     winrt::hstring const& remoteDeviceName,
-    std::shared_ptr<MidiBleConnection>& connection
+    std::shared_ptr<MidiBleConnection>& connection,
+    uint64_t const subscriptionGeneration
 )
 {
     // Declared HRESULT, so it must not throw: callers use RETURN_IF_FAILED and an
@@ -116,15 +117,30 @@ MidiBlePeripheral::AttachConnection(
 
         MidiBlePeripheralLink link{};
 
-        link.WritePacket = [weakThis = weak_from_this()](std::vector<uint8_t> const& packet) -> HRESULT
-            {
-                if (auto self = weakThis.lock())
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            link.WritePacket = [weakThis = weak_from_this(), subscriptionGeneration](std::vector<uint8_t> const& packet) -> HRESULT
                 {
-                    return self->NotifyPacket(packet);
-                }
+                    if (auto self = weakThis.lock())
+                    {
+                        return self->NotifyPacket(packet, subscriptionGeneration);
+                    }
 
-                return HRESULT_FROM_WIN32(ERROR_DEVICE_NOT_CONNECTED);
-            };
+                    return HRESULT_FROM_WIN32(ERROR_DEVICE_NOT_CONNECTED);
+                };
+        }
+        else
+        {
+            link.WritePacket = [weakThis = weak_from_this()](std::vector<uint8_t> const& packet) -> HRESULT
+                {
+                    if (auto self = weakThis.lock())
+                    {
+                        return self->NotifyPacket(packet);
+                    }
+
+                    return HRESULT_FROM_WIN32(ERROR_DEVICE_NOT_CONNECTED);
+                };
+        }
 
         link.MaxAttPayloadByteCount = [weakThis = weak_from_this()]() -> size_t
             {
@@ -162,11 +178,27 @@ MidiBlePeripheral::AttachConnection(
 
             // Checked again under the lock Stop takes to clear m_running, so a connection is never
             // left attached to a peripheral which has already detached everything.
-            if (m_running.load())
+            if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
             {
-                replacedConnection = std::exchange(m_connection, newConnection);
-                m_connectionClientDeviceId = remoteDeviceId;
-                attached = true;
+                bool const currentSubscription = protocol == MidiBleProtocol::Protocol::Midi2Ump ?
+                    subscriptionGeneration != 0 && subscriptionGeneration == SubscriptionGeneration() :
+                    subscriptionGeneration == 0;
+                if (m_running.load() && currentSubscription)
+                {
+                    replacedConnection = std::exchange(m_connection, newConnection);
+                    m_connectionClientDeviceId = remoteDeviceId;
+                    m_connectionSubscriptionGeneration = subscriptionGeneration;
+                    attached = true;
+                }
+            }
+            else
+            {
+                if (m_running.load())
+                {
+                    replacedConnection = std::exchange(m_connection, newConnection);
+                    m_connectionClientDeviceId = remoteDeviceId;
+                    attached = true;
+                }
             }
         }
 
@@ -182,6 +214,18 @@ MidiBlePeripheral::AttachConnection(
             LOG_IF_FAILED(newConnection->Shutdown());
 
             RETURN_HR(E_UNEXPECTED);
+        }
+
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            if (protocol == MidiBleProtocol::Protocol::Midi2Ump)
+            {
+                AnswerHeldRequests(remoteDeviceId, subscriptionGeneration, newConnection);
+            }
+        }
+        else
+        {
+            // Nothing the Central wrote before this was attached is answered.
         }
 
         connection = newConnection;
@@ -684,6 +728,15 @@ MidiBlePeripheral::Stop()
         m_activeClient = nullptr;
         m_activeClientDeviceId = L"";
         m_subscribedClientCount = 0;
+
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            m_heldRequests.OnSubscriptionChanged();
+        }
+        else
+        {
+            // No requests are held.
+        }
     }
 
     {
@@ -815,6 +868,20 @@ MidiBlePeripheral::OnWriteRequested(
 
     try
     {
+        uint64_t subscriptionGeneration{ 0 };
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            // GetRequestAsync can finish after the same Central subscribes again.
+            if (protocol == MidiBleProtocol::Protocol::Midi2Ump)
+            {
+                subscriptionGeneration = SubscriptionGeneration();
+            }
+        }
+        else
+        {
+            // Only the device id identifies the writer.
+        }
+
         auto request = MidiBleUtilities::AwaitWithTimeout(
             args.GetRequestAsync(),
             MidiBleUtilities::BleDataOperationTimeoutMilliseconds,
@@ -840,6 +907,20 @@ MidiBlePeripheral::OnWriteRequested(
 
                 connection = m_connection;
                 attachedClientDeviceId = m_connectionClientDeviceId;
+
+                if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+                {
+                    if (protocol == MidiBleProtocol::Protocol::Midi2Ump &&
+                        (subscriptionGeneration != m_connectionSubscriptionGeneration ||
+                         subscriptionGeneration != SubscriptionGeneration()))
+                    {
+                        connection = nullptr;
+                    }
+                }
+                else
+                {
+                    // Use the attached connection.
+                }
             }
 
             // Any Central in range can write to a published characteristic. Only the one this
@@ -861,16 +942,35 @@ MidiBlePeripheral::OnWriteRequested(
             }
             else
             {
-                TraceLoggingWrite(
-                    MidiBluetoothMidiTransportTelemetryProvider::Provider(),
-                    MIDI_TRACE_EVENT_VERBOSE,
-                    TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
-                    TraceLoggingLevel(WINEVENT_LEVEL_VERBOSE),
-                    TraceLoggingPointer(this, "this"),
-                    TraceLoggingWideString(L"Dropped a write from a Central which has no approved connection", MIDI_TRACE_EVENT_MESSAGE_FIELD),
-                    TraceLoggingWideString(writerDeviceId.c_str(), "writer device id"),
-                    TraceLoggingWideString(attachedClientDeviceId.c_str(), "attached client device id")
-                );
+                if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+                {
+                    if (!HoldRequestsUntilAttached(protocol, subscriptionGeneration, writerDeviceId, request.Value()))
+                    {
+                        TraceLoggingWrite(
+                            MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+                            MIDI_TRACE_EVENT_VERBOSE,
+                            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                            TraceLoggingLevel(WINEVENT_LEVEL_VERBOSE),
+                            TraceLoggingPointer(this, "this"),
+                            TraceLoggingWideString(L"Dropped a write from a Central which has no approved connection", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                            TraceLoggingWideString(writerDeviceId.c_str(), "writer device id"),
+                            TraceLoggingWideString(attachedClientDeviceId.c_str(), "attached client device id")
+                        );
+                    }
+                }
+                else
+                {
+                    TraceLoggingWrite(
+                        MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+                        MIDI_TRACE_EVENT_VERBOSE,
+                        TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+                        TraceLoggingLevel(WINEVENT_LEVEL_VERBOSE),
+                        TraceLoggingPointer(this, "this"),
+                        TraceLoggingWideString(L"Dropped a write from a Central which has no approved connection", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+                        TraceLoggingWideString(writerDeviceId.c_str(), "writer device id"),
+                        TraceLoggingWideString(attachedClientDeviceId.c_str(), "attached client device id")
+                    );
+                }
             }
 
             // MIDI data is written without response, but a Central which asks for one has to be
@@ -891,6 +991,98 @@ MidiBlePeripheral::OnWriteRequested(
     CATCH_LOG();
 
     deferral.Complete();
+}
+
+
+_Use_decl_annotations_
+bool
+MidiBlePeripheral::HoldRequestsUntilAttached(
+    MidiBleProtocol::Protocol const protocol,
+    uint64_t const subscriptionGeneration,
+    winrt::hstring const& writerDeviceId,
+    IBuffer const& value
+)
+{
+    if (protocol != MidiBleProtocol::Protocol::Midi2Ump)
+    {
+        return false;
+    }
+
+    auto const bytes = ReadRequestBytes(value);
+
+    {
+        auto lock = m_clientLock.lock_exclusive();
+
+        if (protocol != m_protocol.load() ||
+            !MidiBleUtilities::IsWriteFromAttachedPeripheralClient(writerDeviceId, m_activeClientDeviceId) ||
+            !m_heldRequests.HoldFromPayload(subscriptionGeneration, bytes.data(), bytes.size()))
+        {
+            return false;
+        }
+    }
+
+    // Attach may have drained the queue just before this write queued its requests.
+    std::shared_ptr<MidiBleConnection> connection{ nullptr };
+
+    {
+        auto lock = m_connectionLock.lock_shared();
+
+        if (m_connectionSubscriptionGeneration == subscriptionGeneration &&
+            MidiBleUtilities::IsWriteFromAttachedPeripheralClient(writerDeviceId, m_connectionClientDeviceId))
+        {
+            connection = m_connection;
+        }
+    }
+
+    if (connection != nullptr)
+    {
+        AnswerHeldRequests(writerDeviceId, subscriptionGeneration, connection);
+    }
+
+    return true;
+}
+
+
+_Use_decl_annotations_
+void
+MidiBlePeripheral::AnswerHeldRequests(
+    winrt::hstring const& clientDeviceId,
+    uint64_t const subscriptionGeneration,
+    std::shared_ptr<MidiBleConnection> const& connection
+) noexcept
+{
+    try
+    {
+        std::vector<uint8_t> held;
+
+        {
+            auto lock = m_clientLock.lock_exclusive();
+
+            if (MidiBleUtilities::IsWriteFromAttachedPeripheralClient(clientDeviceId, m_activeClientDeviceId))
+            {
+                held = m_heldRequests.Take(subscriptionGeneration);
+            }
+        }
+
+        if (held.empty())
+        {
+            return;
+        }
+
+        TraceLoggingWrite(
+            MidiBluetoothMidiTransportTelemetryProvider::Provider(),
+            MIDI_TRACE_EVENT_INFO,
+            TraceLoggingString(__FUNCTION__, MIDI_TRACE_EVENT_LOCATION_FIELD),
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingPointer(this, "this"),
+            TraceLoggingWideString(L"Answering UMP Stream requests the Central sent before its connection was attached", MIDI_TRACE_EVENT_MESSAGE_FIELD),
+            TraceLoggingWideString(clientDeviceId.c_str(), "client device id"),
+            TraceLoggingUInt64(static_cast<uint64_t>(held.size() / MidiBleStreamResponder::HeldRequests::RequestByteCount), "request count")
+        );
+
+        connection->ProcessIncomingPacket(held.data(), held.size());
+    }
+    CATCH_LOG();
 }
 
 
@@ -965,6 +1157,17 @@ MidiBlePeripheral::OnSubscribedClientsChanged(
 
             clientChanged = m_activeClient != nullptr || chosen != nullptr;
 
+            if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+            {
+                // Invalidate pending writes before publishing a new subscription. Other clients
+                // joining or leaving while the active one stays subscribed don't reach here.
+                m_heldRequests.OnSubscriptionChanged();
+            }
+            else
+            {
+                // No requests are held.
+            }
+
             m_activeClient = chosen;
             m_activeClientDeviceId = chosen != nullptr ? chosen.Session().DeviceId().Id() : winrt::hstring{};
             m_protocol = chosenProtocol;
@@ -1029,7 +1232,7 @@ MidiBlePeripheral::OnAdvertisementStatusChanged(
 
 _Use_decl_annotations_
 HRESULT
-MidiBlePeripheral::NotifyPacket(std::vector<uint8_t> const& packet)
+MidiBlePeripheral::NotifyPacket(std::vector<uint8_t> const& packet, uint64_t const subscriptionGeneration)
 {
     // Declared HRESULT, so it must not throw: callers use RETURN_IF_FAILED and an
     // escaping WinRT exception would unwind past them into a worker thread.
@@ -1041,6 +1244,17 @@ MidiBlePeripheral::NotifyPacket(std::vector<uint8_t> const& packet)
         RETURN_HR_IF_NULL(HRESULT_FROM_WIN32(ERROR_DEVICE_NOT_CONNECTED), characteristic);
 
         auto client = ActiveClient();
+
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            // Check after taking the client reference so a queued reply can never go to a
+            // replacement subscription.
+            RETURN_HR_IF(S_FALSE, subscriptionGeneration != 0 && subscriptionGeneration != SubscriptionGeneration());
+        }
+        else
+        {
+            // Notify the active client.
+        }
 
         // Nothing is listening. This is not an error: an endpoint with no Central connected is the
         // normal state of a published peripheral.

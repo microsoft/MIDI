@@ -1815,6 +1815,19 @@ CMidi2BluetoothMidiEndpointManager::ProcessPeripheralClientChange()
     {
         auto peripheral = TransportState::Current().GetPeripheral();
 
+        uint64_t subscriptionGeneration{ 0 };
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            if (peripheral != nullptr)
+            {
+                subscriptionGeneration = peripheral->SubscriptionGeneration();
+            }
+        }
+        else
+        {
+            // Only the device id and protocol identify the client.
+        }
+
         auto const clientDeviceId = peripheral != nullptr ? peripheral->ActiveClientDeviceId() : winrt::hstring{};
 
         winrt::hstring knownClientDeviceId{ };
@@ -1830,6 +1843,35 @@ CMidi2BluetoothMidiEndpointManager::ProcessPeripheralClientChange()
         }
 
         auto const protocol = peripheral != nullptr ? peripheral->Protocol() : MidiBleProtocol::Protocol::Unknown;
+
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            if (peripheral != nullptr && subscriptionGeneration != peripheral->SubscriptionGeneration())
+            {
+                // The next queued change will see the new client and protocol together.
+                return S_OK;
+            }
+
+            if (protocol != MidiBleProtocol::Protocol::Midi2Ump)
+            {
+                subscriptionGeneration = 0;
+            }
+
+            // An unsubscribe and a new subscription can reach the worker as one wakeup. Even
+            // with the same id, a new UMP subscription needs its own approval and stream state.
+            auto lock = m_peripheralClientStateLock.lock_exclusive();
+            if (subscriptionGeneration != 0 && m_peripheralEvaluatedUmpSubscription != 0 &&
+                subscriptionGeneration != m_peripheralEvaluatedUmpSubscription)
+            {
+                knownClientDeviceId = L"";
+                evaluatedClientDeviceId = L"";
+            }
+            m_peripheralEvaluatedUmpSubscription = subscriptionGeneration;
+        }
+        else
+        {
+            // Keep the client's existing endpoint if the device id and protocol match.
+        }
 
         // The same Central which already has an endpoint means nothing has changed, unless it moved
         // to the other Characteristic. Then its endpoint is rebuilt for the new protocol, and the
@@ -2005,7 +2047,14 @@ CMidi2BluetoothMidiEndpointManager::ProcessPeripheralClientChange()
         }
 
         std::shared_ptr<MidiBleConnection> connection{ nullptr };
-        RETURN_IF_FAILED(peripheral->AttachConnection(clientDeviceId, winrt::hstring{ endpointName }, connection));
+        if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+        {
+            RETURN_IF_FAILED(peripheral->AttachConnection(clientDeviceId, winrt::hstring{ endpointName }, connection, subscriptionGeneration));
+        }
+        else
+        {
+            RETURN_IF_FAILED(peripheral->AttachConnection(clientDeviceId, winrt::hstring{ endpointName }, connection));
+        }
         RETURN_HR_IF_NULL(E_UNEXPECTED, connection);
 
         // A failure from here on takes down whatever was built, so no connection is left running

@@ -52,5 +52,6 @@
 #include "midi_ble_power_events.h"
 
 #include "Feature_Servicing_MIDI2SystemPowerEvents.h"
+#include "Feature_Servicing_MIDI2BluetoothMidiConformance.h"
 
 #endif //PCH_H

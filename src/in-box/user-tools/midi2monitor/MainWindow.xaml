@@ -15,6 +15,8 @@
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Modifiers="Control" Key="L" Invoked="OnClearAcceleratorInvoked" />
             <KeyboardAccelerator Modifiers="Control" Key="C" Invoked="OnCopyAcceleratorInvoked" />
+            <KeyboardAccelerator Modifiers="Control" Key="F" Invoked="OnFindAcceleratorInvoked" />
+            <KeyboardAccelerator Key="F3" Invoked="OnFindNextAcceleratorInvoked" />
             <KeyboardAccelerator Modifiers="Control,Shift" Key="A" Invoked="OnAdvancedModeAcceleratorInvoked" />
         </Grid.KeyboardAccelerators>
 
@@ -535,6 +537,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <Border Grid.Row="0"
@@ -897,6 +900,12 @@
                     </ListView.ItemTemplate>
                 </ListView>
 
+                <InfoBar x:Name="FindStatus"
+                         Grid.Row="2"
+                         Margin="8"
+                         Severity="Informational"
+                         IsOpen="False" />
+
                 <StackPanel x:Name="EmptyStatePanel"
                             Grid.Row="1"
                             IsHitTestVisible="False"
@@ -989,7 +998,7 @@
                 </ToggleButton>
             </StackPanel>
 
-            <!-- Save and Clear sit together in the middle of the whole bar -->
+            <!-- Message commands sit together in the middle of the whole bar -->
             <StackPanel Grid.Column="0"
                         Grid.ColumnSpan="3"
                         Orientation="Horizontal"
@@ -1024,6 +1033,48 @@
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE74D;" FontSize="13" />
                         <TextBlock x:Uid="ClearButtonText" Text="Clear" FontSize="12" />
                     </StackPanel>
+                </Button>
+                <Button x:Name="FindButton"
+                        x:Uid="FindButton"
+                        TabIndex="9"
+                        VerticalAlignment="Center"
+                        Height="28"
+                        MinHeight="28"
+                        MinWidth="0"
+                        Padding="8,0,8,0"
+                        Click="OnFindClick">
+                    <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE721;" FontSize="13" />
+                    <FlyoutBase.AttachedFlyout>
+                        <Flyout x:Name="FindFlyout" Placement="Top" Opened="OnFindOpened">
+                            <StackPanel Width="272" Spacing="10">
+                                <TextBlock x:Uid="FindTitle" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                <ComboBox x:Name="FindType"
+                                          x:Uid="FindType"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="OnFindTypeChanged">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="shared:NamedChoice">
+                                            <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox x:Name="FindValue"
+                                         MaxLength="32"
+                                         Visibility="Collapsed"
+                                         TextChanged="OnFindValueChanged"
+                                         KeyDown="OnFindValueKeyDown" />
+                                <TextBlock x:Name="FindValueError"
+                                           AutomationProperties.LiveSetting="Assertive"
+                                           Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                           TextWrapping="Wrap"
+                                           Visibility="Collapsed" />
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                    <Button x:Uid="FindNextButton" Style="{ThemeResource AccentButtonStyle}" Click="OnFindNextClick" />
+                                    <Button x:Uid="FindCancelButton" Click="OnFindCancelClick" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Flyout>
+                    </FlyoutBase.AttachedFlyout>
                 </Button>
             </StackPanel>
 

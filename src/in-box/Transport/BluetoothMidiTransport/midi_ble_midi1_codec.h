@@ -11,6 +11,8 @@
 #ifndef MIDI_BLE_MIDI1_CODEC_H
 #define MIDI_BLE_MIDI1_CODEC_H
 
+#include "Feature_Servicing_MIDI2BluetoothMidiConformance.h"
+
 // Encoding and decoding for the BLE MIDI 1.0 Characteristic, as defined in
 // MMA/AMEI RP-052 and restated in BLE-MIDI 2.0 (TSB #274) section 4.
 
@@ -620,7 +622,20 @@ namespace MidiBleMidi1
                         else
                         {
                             m_inSysex = false;
-                            m_runningStatus = statusOrData < 0xF0 ? statusOrData : 0;
+
+                            if (Feature_Servicing_MIDI2BluetoothMidiConformance::IsEnabled())
+                            {
+                                // In BLE MIDI, unlike on a 5-pin DIN cable, System Common doesn't
+                                // cancel Running Status either. Only a new channel status replaces it.
+                                if (statusOrData < 0xF0)
+                                {
+                                    m_runningStatus = statusOrData;
+                                }
+                            }
+                            else
+                            {
+                                m_runningStatus = statusOrData < 0xF0 ? statusOrData : 0;
+                            }
 
                             CopyDataBytes(bytes, byteCount, i, ExpectedDataByteCount(statusOrData), relativeMilliseconds, emit);
                         }

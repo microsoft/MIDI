@@ -137,6 +137,7 @@
     <ClInclude Include="AdvancedConnections.h" />
     <ClInclude Include="MessagePipeline.h" />
     <ClInclude Include="MessageStore.h" />
+    <ClInclude Include="MessageSearch.h" />
     <ClInclude Include="MessageListSource.h" />
     <ClInclude Include="MidiMessageDecoder.h" />
     <ClInclude Include="MonitorPalette.h" />
@@ -220,6 +221,7 @@
     <ClCompile Include="MainWindow.Advanced.cpp" />
     <ClCompile Include="MainWindow.Sources.cpp" />
     <ClCompile Include="MainWindow.Filters.cpp" />
+    <ClCompile Include="MainWindow.Find.cpp" />
     <ClCompile Include="SettingsDialog.xaml.cpp">
       <DependentUpon>SettingsDialog.xaml</DependentUpon>
     </ClCompile>

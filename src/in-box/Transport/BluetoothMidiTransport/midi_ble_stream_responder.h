@@ -11,9 +11,13 @@
 #ifndef MIDI_BLE_STREAM_RESPONDER_H
 #define MIDI_BLE_STREAM_RESPONDER_H
 
+#include <atomic>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include "midi_ble_jr.h"
 
 // Answers the UMP Endpoint questions a remote Central asks when this PC is the BLE MIDI 2.0
 // Peripheral.
@@ -359,6 +363,86 @@ namespace MidiBleStreamResponder
         uint8_t m_protocol{ ProtocolMidi2 };
         bool m_receiveJr{ false };
         bool m_sendJr{ false };
+    };
+
+    // A Central can send Endpoint Discovery before its connection is approved and attached.
+    // The Peripheral's client lock protects the queue and subscription changes together. A write
+    // or attachment can sample the generation before waiting, without holding that lock.
+    class HeldRequests
+    {
+    public:
+        static constexpr size_t MaximumRequestCount = 8;
+        static constexpr size_t RequestByteCount = 4 * sizeof(uint32_t);
+
+        uint64_t Generation() const noexcept { return m_generation.load(); }
+
+        // A device id can be the same on the next subscription. Its pending requests cannot.
+        void OnSubscriptionChanged() noexcept
+        {
+            m_bytes.clear();
+            ++m_generation;
+        }
+
+        // Takes one ATT payload of big-endian UMP words. A partial word at the end, or a UMP cut
+        // short, ends the walk, because nothing after it can be found.
+        bool HoldFromPayload(
+            _In_ uint64_t const generation,
+            _In_reads_bytes_opt_(byteCount) uint8_t const* const bytes,
+            _In_ size_t const byteCount)
+        {
+            if (generation != Generation() || bytes == nullptr)
+            {
+                return false;
+            }
+
+            auto const previousSize = m_bytes.size();
+            size_t const wordCount = byteCount / sizeof(uint32_t);
+
+            for (size_t i = 0; i < wordCount && RequestCount() < MaximumRequestCount; )
+            {
+                uint8_t const* const message = bytes + i * sizeof(uint32_t);
+
+                uint32_t const firstWord =
+                    (static_cast<uint32_t>(message[0]) << 24) |
+                    (static_cast<uint32_t>(message[1]) << 16) |
+                    (static_cast<uint32_t>(message[2]) << 8) |
+                    static_cast<uint32_t>(message[3]);
+
+                size_t const messageWordCount = MidiBleJr::GetUmpWordCount(firstWord);
+
+                if (messageWordCount == 0 || i + messageWordCount > wordCount)
+                {
+                    break;
+                }
+
+                if (messageWordCount == 4 && IsRequestThisPeripheralAnswers(firstWord))
+                {
+                    m_bytes.insert(m_bytes.end(), message, message + RequestByteCount);
+                }
+
+                i += messageWordCount;
+            }
+
+            return m_bytes.size() != previousSize;
+        }
+
+        size_t RequestCount() const noexcept { return m_bytes.size() / RequestByteCount; }
+
+        // The held requests as one payload of whole UMPs, in the order they arrived. Nothing is
+        // held afterward.
+        std::vector<uint8_t> Take(_In_ uint64_t const generation)
+        {
+            if (generation != Generation())
+            {
+                return {};
+            }
+
+            return std::exchange(m_bytes, {});
+        }
+
+    private:
+        std::atomic<uint64_t> m_generation{ 0 };
+        std::vector<uint8_t> m_bytes{ };
     };
 }
 

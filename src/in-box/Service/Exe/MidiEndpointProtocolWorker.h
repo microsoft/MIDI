@@ -10,6 +10,7 @@
 
 #include <queue>
 #include <mutex>
+#include <optional>
 
 struct MidiFunctionBlockName
 {
@@ -92,6 +93,7 @@ private:
     uint8_t m_preferredMidiProtocol{};
 
     bool m_alreadyTriedToNegotiationOnce{ false };
+    std::optional<internal::PackedUmp128> m_pendingBluetoothConfiguration;
 
     bool m_timedOut{ false };
 

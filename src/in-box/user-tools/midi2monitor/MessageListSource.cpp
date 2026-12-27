@@ -308,15 +308,11 @@ namespace midi2monitor
             return false;
         }
 
-        for (uint32_t i = 0; i < static_cast<uint32_t>(m_count); i++)
+        auto const position = m_pipeline.VisibleIndexOf(item.Sequence());
+        if (position && *position < m_count)
         {
-            MessageRecord record{};
-
-            if (m_pipeline.TryGetVisibleRecord(i, record) && record.Sequence == item.Sequence())
-            {
-                index = i;
-                return true;
-            }
+            index = static_cast<uint32_t>(*position);
+            return true;
         }
 
         return false;
