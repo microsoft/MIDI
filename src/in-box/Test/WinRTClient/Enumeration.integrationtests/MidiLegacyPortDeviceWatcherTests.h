@@ -21,6 +21,7 @@ public:
 
     TEST_METHOD(TestCreateAndEnumerate);
     TEST_METHOD(TestCreateAndEnumerateForAllFlows);
+    TEST_METHOD(TestStopBeforeStart);
 
     TEST_METHOD(TestGetMethods);
 

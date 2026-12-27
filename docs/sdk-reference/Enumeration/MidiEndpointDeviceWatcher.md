@@ -23,8 +23,8 @@ Create a `MidiEndpointDeviceWatcher` on a background thread, and treat its list 
 
 | Function | Description |
 | --------------- | ----------- |
-| `Start()` | Clears the previous list and starts finding devices. Attach your event handlers before you call this |
-| `Stop()` | Asks the watcher to stop. Wait for `Stopped` before starting it again |
+| `Start()` | Clears the previous list and starts finding devices. Attach your event handlers before you call this. With the watcher fix enabled, calling `Start()` again while the watcher is running or stopping leaves the list alone |
+| `Stop()` | Asks a running watcher to stop. In SDK builds with the watcher stop fix, this does nothing if the watcher isn't running or is already stopping. After stopping a running watcher, wait for `Stopped` before starting it again |
 
 ## Static Functions
 

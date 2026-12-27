@@ -9,6 +9,7 @@
 #pragma once
 #include "Enumeration.Legacy.MidiLegacyPortDeviceWatcher.g.h"
 
+#include <atomic>
 #include <mutex>
 
 namespace winrt::Windows::Devices::Midi2::Enumeration::Legacy::implementation
@@ -117,6 +118,7 @@ namespace winrt::Windows::Devices::Midi2::Enumeration::Legacy::implementation
             winrt::multi_threaded_map<winrt::hstring, legacy::MidiLegacyPortDeviceInformation>();
 
         mutable std::mutex m_enumeratedPortsLock;
+        std::atomic_flag m_startInProgress{};
 
         enumeration::DeviceWatcher m_watcher{ nullptr };
 

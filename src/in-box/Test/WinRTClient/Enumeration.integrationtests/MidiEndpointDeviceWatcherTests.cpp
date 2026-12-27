@@ -8,7 +8,26 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2DeviceWatcherSafeStop.h"
 
+void MidiEndpointDeviceWatcherTests::TestStopBeforeStart()
+{
+    if (!Feature_Servicing_MIDI2DeviceWatcherSafeStop::IsEnabled())
+    {
+        WEX::Logging::Log::Comment(L"Feature_Servicing_MIDI2DeviceWatcherSafeStop is disabled. Skipping.");
+        return;
+    }
+
+    auto watcher = MidiEndpointDeviceWatcher::Create();
+    VERIFY_IS_NOT_NULL(watcher);
+    if (!watcher) return;
+
+    using Status = winrt::Windows::Devices::Enumeration::DeviceWatcherStatus;
+    VERIFY_IS_TRUE(watcher.Status() == Status::Created);
+    watcher.Stop();
+    watcher.Stop();
+    VERIFY_IS_TRUE(watcher.Status() == Status::Created);
+}
 
 _Use_decl_annotations_
 void MidiEndpointDeviceWatcherTests::TestWatcherEnumeration(MidiEndpointDeviceInformationFilters filter, uint32_t numEndpointsExpected)
@@ -63,6 +82,13 @@ void MidiEndpointDeviceWatcherTests::TestWatcherEnumeration(MidiEndpointDeviceIn
     VERIFY_IS_TRUE(completedEventFired);
 
     VERIFY_ARE_EQUAL(numEndpointsActual, numEndpointsExpected);
+
+    if (Feature_Servicing_MIDI2DeviceWatcherSafeStop::IsEnabled())
+    {
+        VERIFY_ARE_EQUAL(numEndpointsExpected, watcher.EnumeratedEndpointDevices().Size());
+        watcher.Start();
+        VERIFY_ARE_EQUAL(numEndpointsExpected, watcher.EnumeratedEndpointDevices().Size(), L"Repeated Start must preserve the enumerated endpoints.");
+    }
 
     watcher.Stop();
 

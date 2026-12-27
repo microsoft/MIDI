@@ -16,6 +16,7 @@
 #include "MidiEndpointDeviceInformationRemovedEventArgs.h"
 #include "MidiEndpointDeviceInformationAddedEventArgs.h"
 
+#include "Feature_Servicing_MIDI2DeviceWatcherSafeStop.h"
 #include "mmdeviceapi.h"    // for E_NOTFOUND in the pin map property code
 #include "midi_ksa_pin_map_property.h"
 
@@ -277,14 +278,37 @@ namespace winrt::Windows::Devices::Midi2::Enumeration::implementation
     {
         try
         {
+            if (Feature_Servicing_MIDI2DeviceWatcherSafeStop::IsEnabled())
             {
-                std::lock_guard<std::mutex> guard(m_enumeratedDevicesLock);
-                m_enumeratedEndpointDevices.Clear();
-            }
+                // Only one start can clear the cache, without holding its lock across the WinRT call.
+                if (!m_watcher || m_startInProgress.test_and_set()) return;
+                auto const resetStart = wil::scope_exit([this] { m_startInProgress.clear(); });
 
-            if (m_watcher)
-            {
+                auto const status = m_watcher.Status();
+                if (status != enumeration::DeviceWatcherStatus::Created &&
+                    status != enumeration::DeviceWatcherStatus::Stopped &&
+                    status != enumeration::DeviceWatcherStatus::Aborted)
+                {
+                    return;
+                }
+
+                {
+                    std::lock_guard<std::mutex> guard(m_enumeratedDevicesLock);
+                    m_enumeratedEndpointDevices.Clear();
+                }
                 m_watcher.Start();
+            }
+            else
+            {
+                {
+                    std::lock_guard<std::mutex> guard(m_enumeratedDevicesLock);
+                    m_enumeratedEndpointDevices.Clear();
+                }
+
+                if (m_watcher)
+                {
+                    m_watcher.Start();
+                }
             }
         }
         catch (winrt::hresult_error const& ex)
@@ -298,10 +322,36 @@ namespace winrt::Windows::Devices::Midi2::Enumeration::implementation
     }
 
     void MidiEndpointDeviceWatcher::Stop()
-    { 
-        if (m_watcher)
+    {
+        if (Feature_Servicing_MIDI2DeviceWatcherSafeStop::IsEnabled())
         {
-            m_watcher.Stop();
+            try
+            {
+                if (m_watcher)
+                {
+                    auto const status = m_watcher.Status();
+                    if (status == enumeration::DeviceWatcherStatus::Started ||
+                        status == enumeration::DeviceWatcherStatus::EnumerationCompleted)
+                    {
+                        m_watcher.Stop();
+                    }
+                }
+            }
+            catch (winrt::hresult_error const& ex)
+            {
+                MIDI_SDK_LOG_HRESULT_EXCEPTION(this, ex, L"hresult error stopping endpoint device watcher.");
+            }
+            catch (...)
+            {
+                MIDI_SDK_LOG_GENERAL_EXCEPTION(this, L"General exception stopping endpoint device watcher.");
+            }
+        }
+        else
+        {
+            if (m_watcher)
+            {
+                m_watcher.Stop();
+            }
         }
     }
 

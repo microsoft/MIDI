@@ -22,6 +22,7 @@ public:
     TEST_METHOD(TestWatcherEnumerationLoopbackEndpoints);
     TEST_METHOD(TestWatcherEnumerationPingEndpoint);
     TEST_METHOD(TestWatcherEnumerationAllDiagnosticsEndpoints);
+    TEST_METHOD(TestStopBeforeStart);
 
 
     void TestWatcherEnumeration(_In_ MidiEndpointDeviceInformationFilters filter, _In_ uint32_t numEndpointsExpected);

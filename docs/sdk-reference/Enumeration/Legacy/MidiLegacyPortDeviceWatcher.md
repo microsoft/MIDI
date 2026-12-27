@@ -21,8 +21,8 @@ Both methods return null if the watcher can't be created.
 
 | Method | Description |
 | ------ | ----------- |
-| `Start()` | Clears the previous list and starts finding ports. Attach your event handlers before you call this. |
-| `Stop()` | Asks the watcher to stop. Wait for `Stopped` before starting it again. |
+| `Start()` | Clears the previous list and starts finding ports. Attach your event handlers before you call this. With the watcher fix enabled, calling `Start()` again while the watcher is running or stopping leaves the list alone. |
+| `Stop()` | Asks a running watcher to stop. In SDK builds with the watcher stop fix, this does nothing if the watcher isn't running or is already stopping. After stopping a running watcher, wait for `Stopped` before starting it again. |
 | `GetEnumeratedPortsForFlow(flow)` | The ports found so far that go in one direction. |
 | `GetEnumeratedPortForNumber(portNumber, flow)` | The port with this WinMM port number and direction, or null. |
 | `GetEnumeratedPortsForParent(parentDeviceInstanceId)` | The ports that belong to one parent device. |
