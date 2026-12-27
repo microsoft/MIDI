@@ -15,6 +15,7 @@
 #include "MidiLegacyPortDeviceInformationRemovedEventArgs.h"
 
 #include "MidiLegacyPortDeviceInformation.h"
+#include "Feature_Servicing_MIDI2DeviceWatcherSafeStop.h"
 
 
 namespace winrt::Windows::Devices::Midi2::Enumeration::Legacy::implementation
@@ -572,14 +573,37 @@ namespace winrt::Windows::Devices::Midi2::Enumeration::Legacy::implementation
     {
         try
         {
+            if (Feature_Servicing_MIDI2DeviceWatcherSafeStop::IsEnabled())
             {
-                std::lock_guard<std::mutex> guard(m_enumeratedPortsLock);
-                m_enumeratedPorts.Clear();
-            }
+                // Only one start can clear the cache, without holding its lock across the WinRT call.
+                if (!m_watcher || m_startInProgress.test_and_set()) return;
+                auto const resetStart = wil::scope_exit([this] { m_startInProgress.clear(); });
 
-            if (m_watcher)
-            {
+                auto const status = m_watcher.Status();
+                if (status != enumeration::DeviceWatcherStatus::Created &&
+                    status != enumeration::DeviceWatcherStatus::Stopped &&
+                    status != enumeration::DeviceWatcherStatus::Aborted)
+                {
+                    return;
+                }
+
+                {
+                    std::lock_guard<std::mutex> guard(m_enumeratedPortsLock);
+                    m_enumeratedPorts.Clear();
+                }
                 m_watcher.Start();
+            }
+            else
+            {
+                {
+                    std::lock_guard<std::mutex> guard(m_enumeratedPortsLock);
+                    m_enumeratedPorts.Clear();
+                }
+
+                if (m_watcher)
+                {
+                    m_watcher.Start();
+                }
             }
         }
         catch (winrt::hresult_error const& ex)
@@ -594,9 +618,35 @@ namespace winrt::Windows::Devices::Midi2::Enumeration::Legacy::implementation
 
     void MidiLegacyPortDeviceWatcher::Stop() noexcept
     {
-        if (m_watcher)
+        if (Feature_Servicing_MIDI2DeviceWatcherSafeStop::IsEnabled())
         {
-            m_watcher.Stop();
+            try
+            {
+                if (m_watcher)
+                {
+                    auto const status = m_watcher.Status();
+                    if (status == enumeration::DeviceWatcherStatus::Started ||
+                        status == enumeration::DeviceWatcherStatus::EnumerationCompleted)
+                    {
+                        m_watcher.Stop();
+                    }
+                }
+            }
+            catch (winrt::hresult_error const& ex)
+            {
+                MIDI_SDK_LOG_HRESULT_EXCEPTION(this, ex, L"hresult error stopping legacy port device watcher.");
+            }
+            catch (...)
+            {
+                MIDI_SDK_LOG_GENERAL_EXCEPTION(this, L"General exception stopping legacy port device watcher.");
+            }
+        }
+        else
+        {
+            if (m_watcher)
+            {
+                m_watcher.Stop();
+            }
         }
     }
 

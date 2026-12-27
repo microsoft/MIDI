@@ -10,6 +10,7 @@
 #pragma once
 #include "Enumeration.MidiEndpointDeviceWatcher.g.h"
 
+#include <atomic>
 
 namespace winrt::Windows::Devices::Midi2::Enumeration::implementation
 {
@@ -95,6 +96,7 @@ namespace winrt::Windows::Devices::Midi2::Enumeration::implementation
             winrt::multi_threaded_map<winrt::hstring, midi2enum::MidiEndpointDeviceInformation>();
 
         mutable std::mutex m_enumeratedDevicesLock;
+        std::atomic_flag m_startInProgress{};
 
         enumeration::DeviceWatcher m_watcher{ nullptr };
 

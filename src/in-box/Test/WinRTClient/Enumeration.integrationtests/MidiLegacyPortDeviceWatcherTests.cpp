@@ -8,9 +8,29 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2DeviceWatcherSafeStop.h"
 
 #include <algorithm>
 #include <atomic>
+
+void MidiLegacyPortDeviceWatcherTests::TestStopBeforeStart()
+{
+    if (!Feature_Servicing_MIDI2DeviceWatcherSafeStop::IsEnabled())
+    {
+        WEX::Logging::Log::Comment(L"Feature_Servicing_MIDI2DeviceWatcherSafeStop is disabled. Skipping.");
+        return;
+    }
+
+    auto watcher = MidiLegacyPortDeviceWatcher::Create();
+    VERIFY_IS_NOT_NULL(watcher);
+    if (!watcher) return;
+
+    using Status = winrt::Windows::Devices::Enumeration::DeviceWatcherStatus;
+    VERIFY_IS_TRUE(watcher.Status() == Status::Created);
+    watcher.Stop();
+    watcher.Stop();
+    VERIFY_IS_TRUE(watcher.Status() == Status::Created);
+}
 
 void MidiLegacyPortDeviceWatcherTests::TestCreateAndEnumerateForAllFlows()
 {
@@ -225,6 +245,14 @@ void MidiLegacyPortDeviceWatcherTests::TestCreateAndEnumerate()
     // make sure we collected all the ports correctly
     VERIFY_ARE_EQUAL(watcher.EnumeratedPorts().Size(), countAdded - countRemoved);
     VERIFY_ARE_EQUAL(watcher.EnumeratedPorts().Size(), watcher.CountSourcePorts() + watcher.CountDestinationPorts());
+
+    if (Feature_Servicing_MIDI2DeviceWatcherSafeStop::IsEnabled())
+    {
+        auto const portCount = watcher.EnumeratedPorts().Size();
+        VERIFY_IS_TRUE(portCount > 0);
+        watcher.Start();
+        VERIFY_ARE_EQUAL(portCount, watcher.EnumeratedPorts().Size(), L"Repeated Start must preserve the enumerated ports.");
+    }
 
 }
 
