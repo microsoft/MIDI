@@ -10,6 +10,7 @@
 #include "MidiSystemExclusiveSender.h"
 #include "MidiSystemExclusiveSendProgress.h"
 #include "MidiBytestreamToUmpMessageConverterState.h"
+#include "Feature_Servicing_MIDI2SysExSendFailureResult.h"
 #include "Utilities.SysExTransfer.MidiSystemExclusiveSender.g.cpp"
 
 #define DEFAULT_TRANSFER_SPACING_MILLISECONDS 100
@@ -30,6 +31,7 @@ namespace winrt::Windows::Devices::Midi2::Utilities::SysExTransfer::implementati
         uint16_t transferSpacingMilliseconds,
         msgs::MidiBytestreamToUmpMessageConverterState converterState
         )
+    try
     {
         co_await winrt::resume_background();
 
@@ -202,7 +204,21 @@ namespace winrt::Windows::Devices::Midi2::Utilities::SysExTransfer::implementati
         co_return success;
 
     }
-
-
+    catch (winrt::hresult_canceled const&)
+    {
+        throw;
+    }
+    catch (winrt::hresult_error const&)
+    {
+        if (Feature_Servicing_MIDI2SysExSendFailureResult::IsEnabled())
+        {
+            LOG_CAUGHT_EXCEPTION();
+            co_return false;
+        }
+        else
+        {
+            throw;
+        }
+    }
 
 }

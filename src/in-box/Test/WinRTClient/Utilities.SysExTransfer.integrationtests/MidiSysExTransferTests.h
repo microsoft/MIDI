@@ -27,6 +27,7 @@ public:
 
     TEST_METHOD(TestSysExFileTransfer);
     TEST_METHOD(TestSysExFileTransferWithCancel);
+    TEST_METHOD(TestInvalidArgumentsReturnFalse);
 
 
 private:

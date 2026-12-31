@@ -8,6 +8,7 @@
 
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2SysExSendFailureResult.h"
 
 #include <mmsystem.h>
 #include <vector>
@@ -25,6 +26,29 @@
 
 #define SYSEX_TEST_FILE_NAME                    L"7.syx"
 
+void MidiSysExTransferTests::TestInvalidArgumentsReturnFalse()
+{
+    if (!Feature_Servicing_MIDI2SysExSendFailureResult::IsEnabled())
+    {
+        WEX::Logging::Log::Comment(L"Feature_Servicing_MIDI2SysExSendFailureResult is disabled. Skipping.");
+        return;
+    }
+
+    streams::InMemoryRandomAccessStream stream;
+    auto input = stream.GetInputStreamAt(0);
+    MidiGroup destinationGroup((uint8_t)SYSEX_TEST_DESTINATION_GROUP_INDEX);
+    MidiBytestreamToUmpMessageConverterState converterState;
+
+    auto missingConnection = MidiSystemExclusiveSender::SendBinarySysEx7ByteDataAsync(
+        nullptr, destinationGroup, input, 0, 0, converterState);
+    VERIFY_IS_FALSE(missingConnection.get());
+    VERIFY_ARE_EQUAL(missingConnection.Status(), foundation::AsyncStatus::Completed);
+
+    auto missingConverter = MidiSystemExclusiveSender::SendBinarySysEx7ByteDataAsync(
+        nullptr, destinationGroup, input, 0, 0, nullptr);
+    VERIFY_IS_FALSE(missingConverter.get());
+    VERIFY_ARE_EQUAL(missingConverter.Status(), foundation::AsyncStatus::Completed);
+}
 
 // Resolves a file in the shared test-data folder.
 //

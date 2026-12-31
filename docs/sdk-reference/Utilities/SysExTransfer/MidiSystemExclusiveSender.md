@@ -31,9 +31,9 @@ The method returns an `IAsyncOperationWithProgress` that reports progress with `
 
 ## Notes
 
-The data in `dataSource` must be MIDI 1.0 bytestream System Exclusive data, not UMP data. If the converter produces a packet other than a 64-bit data message, the operation fails with `E_FAIL`. Packets already sent aren't recalled.
+The data in `dataSource` must be MIDI 1.0 bytestream System Exclusive data, not UMP data. The operation returns `false` if the converter produces a packet other than a 64-bit data message, the stream can't be read, or a packet can't be sent. Packets already sent aren't recalled.
 
-The operation fails with `E_INVALIDARG` if the connection, group, stream, or converter state is null, or if `destinationConnection` isn't open. Handle errors when you await the operation, not just by checking the Boolean result.
+The operation also returns `false` if the connection, group, stream, or converter state is null, or if `destinationConnection` isn't open. Check the Boolean result after awaiting the operation. Canceling the operation is separate: it reports the standard WinRT canceled status. Older versions of the sender may report an async error instead of returning `false`.
 
 When the outgoing buffer to the service is full, the transfer waits and tries again instead of failing. That happens when the destination takes data more slowly than the file is read, like a network connection with a sending speed limit. A message that can't be sent for 30 seconds fails the transfer.
 
