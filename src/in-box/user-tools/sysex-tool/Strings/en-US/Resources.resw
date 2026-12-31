@@ -118,7 +118,7 @@
   </data>
 
   <!-- ============================ Send page ============================== -->
-  <data name="SendFilePathBox.Header" xml:space="preserve">
+  <data name="SendFileLabel.Text" xml:space="preserve">
     <value>System Exclusive file</value>
   </data>
   <data name="SendFilePathBox.PlaceholderText" xml:space="preserve">
@@ -130,13 +130,13 @@
   <data name="BrowseSendFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Browse for a System Exclusive file</value>
   </data>
-  <data name="MessageCountBox.Header" xml:space="preserve">
-    <value>Messages per transfer</value>
+  <data name="MessageCountLabel.Text" xml:space="preserve">
+    <value>Packets per transfer</value>
   </data>
   <data name="MessageCountBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>How many messages to send at a time. Lower this if older hardware cannot keep up.</value>
+    <value>How many UMP SysEx packets to send at a time. Each one carries up to six bytes. Lower this if older hardware can't keep up.</value>
   </data>
-  <data name="SpacingBox.Header" xml:space="preserve">
+  <data name="SpacingLabel.Text" xml:space="preserve">
     <value>Delay between transfers (ms)</value>
   </data>
   <data name="SpacingBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
@@ -151,12 +151,9 @@
   <data name="SendReady" xml:space="preserve">
     <value>Choose a device, a group, and a file to send.</value>
   </data>
-  <data name="SendStarting" xml:space="preserve">
-    <value>Sending...</value>
-  </data>
   <data name="SendProgressFormat" xml:space="preserve">
-    <value>{0} of {1} bytes read, {2} messages sent</value>
-    <comment>{0} is bytes read from the file, {1} is the file size, {2} is the message count</comment>
+    <value>{0} of {1} bytes read</value>
+    <comment>{0} is bytes read from the file, {1} is the file size, {2} is the number of UMP packets sent</comment>
   </data>
   <data name="SendSucceededFormat" xml:space="preserve">
     <value>Sent {0} bytes.</value>
@@ -167,9 +164,6 @@
   </data>
   <data name="SendCanceled" xml:space="preserve">
     <value>The transfer was canceled. The device may have received part of the data.</value>
-  </data>
-  <data name="SendErrorNoFile" xml:space="preserve">
-    <value>Choose a System Exclusive file to send.</value>
   </data>
   <data name="SendErrorNoDestination" xml:space="preserve">
     <value>Choose a device and a group to send to.</value>
@@ -334,4 +328,78 @@
   <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
   <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
   <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="FactIdLabel.Text" xml:space="preserve"><value>SysEx ID</value></data>
+  <data name="FactTypeLabel.Text" xml:space="preserve"><value>Message type</value></data>
+  <data name="FactMessagesLabel.Text" xml:space="preserve"><value>SysEx messages</value></data>
+  <data name="FactDataBytesLabel.Text" xml:space="preserve"><value>Data bytes</value></data>
+  <data name="FactFileSizeLabel.Text" xml:space="preserve"><value>File size</value></data>
+  <data name="FactLargestLabel.Text" xml:space="preserve"><value>Largest message</value></data>
+  <data name="SendProgressBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Transfer progress</value></data>
+  <data name="FactDeviceIdLabel" xml:space="preserve"><value>Device ID</value></data>
+  <data name="FactHeaderBytesLabel" xml:space="preserve"><value>Bytes after the ID</value></data>
+  <data name="FactHeaderBytesHelp" xml:space="preserve"><value>Manufacturers usually put a device ID and a model ID here. Each one lays these bytes out differently, so check your instrument's manual for what they mean.</value></data>
+  <data name="FactIdManufacturerFormat" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="FactIdUnlistedFormat" xml:space="preserve"><value>Unlisted manufacturer ({0})</value></data>
+  <data name="FactIdUniversalNonRealTimeFormat" xml:space="preserve"><value>Universal, non-real time ({0})</value></data>
+  <data name="FactIdUniversalRealTimeFormat" xml:space="preserve"><value>Universal, real time ({0})</value></data>
+  <data name="FactIdNonCommercialFormat" xml:space="preserve"><value>Non-commercial ({0})</value></data>
+  <data name="FactIdMultipleFormat" xml:space="preserve"><value>Multiple ({0} different IDs)</value></data>
+  <data name="FactNone" xml:space="preserve"><value>None</value></data>
+  <data name="FactMultiple" xml:space="preserve"><value>Multiple</value></data>
+  <data name="FactVaries" xml:space="preserve"><value>Different in each message</value></data>
+  <data name="FactDeviceAllFormat" xml:space="preserve"><value>{0} (all devices)</value></data>
+  <data name="FactTypeFormat" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="FactTypeUnknownFormat" xml:space="preserve"><value>Sub-IDs {0}</value></data>
+  <data name="FactBytesOne" xml:space="preserve"><value>1 byte</value></data>
+  <data name="FactBytesFormat" xml:space="preserve"><value>{0} bytes</value></data>
+  <data name="UniversalNonRealTime01" xml:space="preserve"><value>Sample Dump Header</value></data>
+  <data name="UniversalNonRealTime02" xml:space="preserve"><value>Sample Data Packet</value></data>
+  <data name="UniversalNonRealTime03" xml:space="preserve"><value>Sample Dump Request</value></data>
+  <data name="UniversalNonRealTime04" xml:space="preserve"><value>MIDI Time Code</value></data>
+  <data name="UniversalNonRealTime05" xml:space="preserve"><value>Sample Dump Extensions</value></data>
+  <data name="UniversalNonRealTime06" xml:space="preserve"><value>General Information</value></data>
+  <data name="UniversalNonRealTime07" xml:space="preserve"><value>File Dump</value></data>
+  <data name="UniversalNonRealTime08" xml:space="preserve"><value>MIDI Tuning Standard</value></data>
+  <data name="UniversalNonRealTime09" xml:space="preserve"><value>General MIDI</value></data>
+  <data name="UniversalNonRealTime0A" xml:space="preserve"><value>Downloadable Sounds</value></data>
+  <data name="UniversalNonRealTime0B" xml:space="preserve"><value>File Reference</value></data>
+  <data name="UniversalNonRealTime0C" xml:space="preserve"><value>MIDI Visual Control</value></data>
+  <data name="UniversalNonRealTime0D" xml:space="preserve"><value>MIDI Capability Inquiry</value></data>
+  <data name="UniversalNonRealTime7B" xml:space="preserve"><value>End of File</value></data>
+  <data name="UniversalNonRealTime7C" xml:space="preserve"><value>Wait</value></data>
+  <data name="UniversalNonRealTime7D" xml:space="preserve"><value>Cancel</value></data>
+  <data name="UniversalNonRealTime7E" xml:space="preserve"><value>NAK</value></data>
+  <data name="UniversalNonRealTime7F" xml:space="preserve"><value>ACK</value></data>
+  <data name="UniversalRealTime01" xml:space="preserve"><value>MIDI Time Code</value></data>
+  <data name="UniversalRealTime02" xml:space="preserve"><value>MIDI Show Control</value></data>
+  <data name="UniversalRealTime03" xml:space="preserve"><value>Notation Information</value></data>
+  <data name="UniversalRealTime04" xml:space="preserve"><value>Device Control</value></data>
+  <data name="UniversalRealTime05" xml:space="preserve"><value>Real Time MTC Cueing</value></data>
+  <data name="UniversalRealTime06" xml:space="preserve"><value>MIDI Machine Control Commands</value></data>
+  <data name="UniversalRealTime07" xml:space="preserve"><value>MIDI Machine Control Responses</value></data>
+  <data name="UniversalRealTime08" xml:space="preserve"><value>MIDI Tuning Standard</value></data>
+  <data name="UniversalRealTime09" xml:space="preserve"><value>Controller Destination Setting</value></data>
+  <data name="UniversalRealTime0A" xml:space="preserve"><value>Key-based Instrument Control</value></data>
+  <data name="UniversalRealTime0B" xml:space="preserve"><value>Scalable Polyphony MIDI MIP</value></data>
+  <data name="UniversalRealTime0C" xml:space="preserve"><value>Mobile Phone Control</value></data>
+  <data name="FileChecking" xml:space="preserve"><value>Checking the file...</value></data>
+  <data name="FileReadFailed" xml:space="preserve"><value>The file couldn't be read. Check that it still exists and that you can open it.</value></data>
+  <data name="FileProblemTitle" xml:space="preserve"><value>This file can't be sent</value></data>
+  <data name="FileProblemEmpty" xml:space="preserve"><value>The file is empty.</value></data>
+  <data name="FileProblemNoMessages" xml:space="preserve"><value>The file has no SysEx messages. Each message starts with F0 and ends with F7.</value></data>
+  <data name="FileProblemOutsideMessageFormat" xml:space="preserve"><value>Byte {0} ({1}) is {2}, which isn't inside a SysEx message. A .syx file should hold only messages that start with F0 and end with F7.</value></data>
+  <data name="FileProblemStartInsideMessageFormat" xml:space="preserve"><value>Byte {0} ({1}) is F0, but the message before it has no closing F7.</value></data>
+  <data name="FileProblemStatusInsideMessageFormat" xml:space="preserve"><value>Byte {0} ({1}) is {2}, a MIDI status byte that isn't allowed inside a SysEx message.</value></data>
+  <data name="FileProblemEndOutsideMessageFormat" xml:space="preserve"><value>Byte {0} ({1}) is F7, but there's no F0 before it.</value></data>
+  <data name="FileProblemUnterminated" xml:space="preserve"><value>The file ends before the last message's closing F7, so it may have been cut short.</value></data>
+  <data name="SendStatusReady" xml:space="preserve"><value>Ready to send</value></data>
+  <data name="SendStatusReadyDetail" xml:space="preserve"><value>If your instrument has a SysEx receive mode, turn it on first.</value></data>
+  <data name="SendStatusSending" xml:space="preserve"><value>Sending SysEx</value></data>
+  <data name="SendStatusComplete" xml:space="preserve"><value>Send complete</value></data>
+  <data name="SendStatusCompleteDetail" xml:space="preserve"><value>Every byte was sent. MIDI doesn't confirm delivery, so check your instrument to make sure it took the data.</value></data>
+  <data name="SendStatusCanceled" xml:space="preserve"><value>Send canceled</value></data>
+  <data name="SendStatusFailed" xml:space="preserve"><value>Send failed</value></data>
+  <data name="SendPercentFormat" xml:space="preserve"><value>{0}%</value></data>
+  <data name="SendPacketsOne" xml:space="preserve"><value>1 packet sent</value></data>
+  <data name="SendPacketsFormat" xml:space="preserve"><value>{0} packets sent</value></data>
 </root>

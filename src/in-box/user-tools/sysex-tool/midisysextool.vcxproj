@@ -133,6 +133,9 @@
     <ClInclude Include="AppSettings.h" />
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="SysExBuffer.h" />
+    <ClInclude Include="SysExFileFacts.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiSysExIdList.h" />
+    <ClInclude Include="..\app-components\midi-app-shared\MidiAppUtf8.h" />
     <ClInclude Include="SysExRow.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />
@@ -172,6 +175,13 @@
     <ClCompile Include="AppSettings.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="SysExBuffer.cpp" />
+    <!-- plain C++, so the unit tests compile it exactly as it ships -->
+    <ClCompile Include="SysExFileFacts.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\app-components\midi-app-shared\MidiSysExIdList.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="SysExRow.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\MidiAppStrings.cpp" />
@@ -180,6 +190,9 @@
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="MainWindow.xaml.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MainWindowSendStatus.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="..\app-components\midi-app-shared\NamedChoice.cpp" />
@@ -212,6 +225,10 @@
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Resources.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- built into the exe as RCDATA, so the file facts can name the manufacturer -->
+    <None Include="..\app-components\midi-app-shared\MidiSysExIds.json" />
   </ItemGroup>
   <ItemGroup>
     <Manifest Include="midisysextool.exe.manifest" />

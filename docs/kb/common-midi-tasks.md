@@ -408,7 +408,7 @@ To see whether a device sends either one, turn them on in [Windows MIDI Monitor]
 USB and network connections are much faster than the 5-pin MIDI cable that older gear was built for, and some devices lose messages when a lot arrives at once. How you slow things down depends on how the messages get there:
 
 - **Through Windows MIDI Patchbay:** put a **Message throttler** right before the device, and start at **MIDI 1.0 wire speed**. See [Slowing messages down]({{ site.baseurl }}/tools/midipatchbay/#slowing-messages-down).
-- **A SysEx file:** in [Windows MIDI SysEx Utility]({{ site.baseurl }}/tools/midisysextool/#sending-a-sysex-file-to-a-device), lower **Messages per transfer** and raise **Delay between transfers**. `midi sysex send-file` in the [MIDI Console]({{ site.baseurl }}/tools/console/#sysex-send-file) has `--message-transfer-count` and `--pause` for the same job.
+- **A SysEx file:** in [Windows MIDI SysEx Utility]({{ site.baseurl }}/tools/midisysextool/#sending-a-sysex-file-to-a-device), lower **Packets per transfer** and raise **Delay between transfers**. `midi sysex send-file` in the [MIDI Console]({{ site.baseurl }}/tools/console/#sysex-send-file) has `--message-transfer-count` and `--pause` for the same job.
 - **A network device:** choose a **Sending speed** for it in [Windows MIDI Network Setup]({{ site.baseurl }}/tools/midinetworksetup/#choosing-a-sending-speed).
 - **A file of messages from the console:** `midi endpoint send-message-file` waits between messages for the number of milliseconds you give with `--pause`.
 
@@ -454,7 +454,7 @@ System exclusive messages, usually called SysEx, are how most devices load sound
 
 Read the maker's instructions first. Many devices have to be put in an update mode before they accept firmware, and some makers have an updater app of their own that you should use instead.
 
-To send a `.syx` firmware file yourself, use [Windows MIDI SysEx Utility]({{ site.baseurl }}/tools/midisysextool/#sending-a-sysex-file-to-a-device). Pick the device, select **Send a file**, choose the file, and select **Send**. Close other apps that might send to the device while it updates. If the update fails, lower **Messages per transfer**, raise **Delay between transfers**, and try again.
+To send a `.syx` firmware file yourself, use [Windows MIDI SysEx Utility]({{ site.baseurl }}/tools/midisysextool/#sending-a-sysex-file-to-a-device). Pick the device, select **Send a file**, choose the file, and select **Send**. Close other apps that might send to the device while it updates. If the update fails, lower **Packets per transfer**, raise **Delay between transfers**, and try again.
 
 From a command prompt, `midi sysex send-file` in the [MIDI Console]({{ site.baseurl }}/tools/console/#sysex-send-file) does the same job.
 

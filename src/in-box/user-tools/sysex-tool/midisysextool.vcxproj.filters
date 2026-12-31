@@ -16,6 +16,8 @@
     <ClCompile Include="AppSettings.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="SysExBuffer.cpp" />
+    <ClCompile Include="SysExFileFacts.cpp" />
+    <ClCompile Include="MainWindowSendStatus.cpp" />
     <ClCompile Include="SysExRow.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\NamedChoice.cpp" />
     <ClCompile Include="..\app-components\midi-app-shared\EndpointChoice.cpp" />
@@ -32,6 +34,7 @@
     <ClInclude Include="AppSettings.h" />
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="SysExBuffer.h" />
+    <ClInclude Include="SysExFileFacts.h" />
     <ClInclude Include="SysExRow.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />

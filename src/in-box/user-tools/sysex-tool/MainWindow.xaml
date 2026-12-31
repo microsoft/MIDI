@@ -104,7 +104,9 @@
         </Grid>
 
         <!-- ============================== Destination header ============================= -->
-        <Border Grid.Row="1" Margin="12,4,12,8" Padding="12,10,12,10" CornerRadius="8">
+        <!-- The same left and right edge as the work area and the status bar below, so every
+             label and box in the window lines up. -->
+        <Border Grid.Row="1" Margin="16,4,16,12" Padding="0" CornerRadius="8">
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*" MinWidth="150" />
@@ -173,43 +175,155 @@
         </Border>
 
         <!-- ================================== Work area ================================= -->
-        <Grid Grid.Row="2" Margin="12,0,12,8">
+        <Grid Grid.Row="2" Margin="16,0,16,8">
 
             <!-- ============================= Send panel ============================ -->
             <Grid x:Name="SendPanel">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" ColumnSpacing="8" Margin="0,0,0,12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Name="SendFilePathBox" x:Uid="SendFilePathBox" Grid.Column="0"
-                             Header="SysEx file" IsReadOnly="True" TabIndex="5" />
-                    <Button x:Name="BrowseSendFileButton" x:Uid="BrowseSendFileButton" Grid.Column="1"
-                            Content="Browse..." VerticalAlignment="Bottom" TabIndex="6"
-                            Click="OnBrowseSendFileClick" />
-                </Grid>
-
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16" Margin="0,0,0,12">
-                    <NumberBox x:Name="MessageCountBox" x:Uid="MessageCountBox"
-                               Header="Messages per transfer" Width="200"
-                               Minimum="1" Maximum="4096" SpinButtonPlacementMode="Hidden"
-                               TabIndex="7" ValueChanged="OnTransferSettingChanged" />
-                    <NumberBox x:Name="SpacingBox" x:Uid="SpacingBox"
-                               Header="Delay between transfers (ms)" Width="220"
-                               Minimum="0" Maximum="5000" SpinButtonPlacementMode="Hidden"
-                               TabIndex="8" ValueChanged="OnTransferSettingChanged" />
+                <!-- the labels match the MIDI device and Group labels above, so the edges line up -->
+                <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,16">
+                    <TextBlock x:Name="SendFileLabel" x:Uid="SendFileLabel" Text="System Exclusive file"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="SendFilePathBox" x:Uid="SendFilePathBox" Grid.Column="0"
+                                 IsReadOnly="True" TabIndex="5"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=SendFileLabel}" />
+                        <Button x:Name="BrowseSendFileButton" x:Uid="BrowseSendFileButton" Grid.Column="1"
+                                Content="Browse..." VerticalAlignment="Stretch" TabIndex="6"
+                                Click="OnBrowseSendFileClick" />
+                    </Grid>
                 </StackPanel>
 
-                <StackPanel Grid.Row="2" Spacing="8" VerticalAlignment="Top">
-                    <ProgressBar x:Name="SendProgressBar" Minimum="0" Maximum="100" Value="0" Height="6" />
-                    <TextBlock x:Name="SendProgressText" Style="{ThemeResource CaptionTextBlockStyle}"
+                <!-- ====================== What's in the file ====================== -->
+                <StackPanel x:Name="FileFactsPanel" Grid.Row="1" Spacing="12" Margin="0,0,0,16"
+                            Visibility="Collapsed">
+                    <StackPanel.Resources>
+                        <Style x:Key="FactLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Setter Property="TextWrapping" Value="NoWrap" />
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                        </Style>
+                        <Style x:Key="FactValueStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                            <Setter Property="TextWrapping" Value="Wrap" />
+                            <Setter Property="IsTextSelectionEnabled" Value="True" />
+                        </Style>
+                    </StackPanel.Resources>
+
+                    <Grid x:Name="FileFactsGrid" ColumnSpacing="16" RowSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- who the data is for -->
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                            <TextBlock x:Uid="FactIdLabel" Text="SysEx ID" Style="{StaticResource FactLabelStyle}" />
+                            <TextBlock x:Name="FactIdValue" Style="{StaticResource FactValueStyle}" />
+                        </StackPanel>
+                        <StackPanel x:Name="FactHeaderPanel" Grid.Row="0" Grid.Column="1" Spacing="2">
+                            <TextBlock x:Name="FactHeaderLabel" Style="{StaticResource FactLabelStyle}" />
+                            <TextBlock x:Name="FactHeaderValue" Style="{StaticResource FactValueStyle}" />
+                        </StackPanel>
+                        <StackPanel x:Name="FactTypePanel" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2" Spacing="2">
+                            <TextBlock x:Uid="FactTypeLabel" Text="Message type" Style="{StaticResource FactLabelStyle}" />
+                            <TextBlock x:Name="FactTypeValue" Style="{StaticResource FactValueStyle}" />
+                        </StackPanel>
+
+                        <!-- how much of it there is -->
+                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
+                            <TextBlock x:Uid="FactMessagesLabel" Text="SysEx messages" Style="{StaticResource FactLabelStyle}" />
+                            <TextBlock x:Name="FactMessagesValue" Style="{StaticResource FactValueStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                            <TextBlock x:Uid="FactDataBytesLabel" Text="Data bytes" Style="{StaticResource FactLabelStyle}" />
+                            <TextBlock x:Name="FactDataBytesValue" Style="{StaticResource FactValueStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2" Spacing="2">
+                            <TextBlock x:Uid="FactFileSizeLabel" Text="File size" Style="{StaticResource FactLabelStyle}" />
+                            <TextBlock x:Name="FactFileSizeValue" Style="{StaticResource FactValueStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="3" Spacing="2">
+                            <TextBlock x:Uid="FactLargestLabel" Text="Largest message" Style="{StaticResource FactLabelStyle}" />
+                            <TextBlock x:Name="FactLargestValue" Style="{StaticResource FactValueStyle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <InfoBar x:Name="FileProblemInfoBar"
+                             Severity="Error" IsClosable="False" IsOpen="False" />
+                </StackPanel>
+
+                <!-- ======================== Transfer settings ===================== -->
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16">
+                    <StackPanel Spacing="4" Width="200">
+                        <TextBlock x:Name="MessageCountLabel" x:Uid="MessageCountLabel" Text="Packets per transfer"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <NumberBox x:Name="MessageCountBox" x:Uid="MessageCountBox"
+                                   Minimum="1" Maximum="4096" SpinButtonPlacementMode="Hidden"
+                                   TabIndex="7" ValueChanged="OnTransferSettingChanged"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=MessageCountLabel}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4" Width="220">
+                        <TextBlock x:Name="SpacingLabel" x:Uid="SpacingLabel" Text="Delay between transfers (ms)"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <NumberBox x:Name="SpacingBox" x:Uid="SpacingBox"
+                                   Minimum="0" Maximum="5000" SpinButtonPlacementMode="Hidden"
+                                   TabIndex="8" ValueChanged="OnTransferSettingChanged"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SpacingLabel}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- ============ Status, in the middle of the space that's left ============ -->
+                <StackPanel Grid.Row="3" Spacing="8" Margin="0,24,0,24"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                            MaxWidth="440">
+                    <TextBlock x:Name="SendStatusTitle" HorizontalAlignment="Center" TextAlignment="Center"
+                               TextWrapping="Wrap" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="SendPercentText" HorizontalAlignment="Center"
+                               Style="{ThemeResource TitleLargeTextBlockStyle}" Visibility="Collapsed" />
+                    <ProgressBar x:Name="SendProgressBar" x:Uid="SendProgressBar"
+                                 Minimum="0" Maximum="100" Value="0" Height="6" Margin="0,4,0,4"
+                                 Visibility="Collapsed" />
+                    <TextBlock x:Name="SendProgressText" HorizontalAlignment="Center" TextAlignment="Center"
+                               TextWrapping="Wrap" Style="{ThemeResource BodyTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="SendPacketsText" HorizontalAlignment="Center" TextAlignment="Center"
+                               TextWrapping="Wrap" Style="{ThemeResource BodyTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="SendNoteText" HorizontalAlignment="Center" TextAlignment="Center"
+                               TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+                    <!-- the same command as the status bar's button, which is hidden on this page -->
+                    <Button x:Name="SendCommandButton" MinWidth="140" TabIndex="9" Margin="0,12,0,0"
+                            HorizontalAlignment="Center"
+                            Style="{ThemeResource AccentButtonStyle}" Click="OnPrimaryClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon x:Name="SendCommandIcon" Glyph="&#xE724;" FontSize="14" />
+                            <TextBlock x:Name="SendCommandText" Text="Send" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
 
@@ -273,7 +387,7 @@
         </Grid>
 
         <!-- ================================= Status bar ================================= -->
-        <Grid Grid.Row="3" Margin="12,0,12,12" ColumnSpacing="12">
+        <Grid x:Name="StatusBar" Grid.Row="3" Margin="16,0,16,16" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />

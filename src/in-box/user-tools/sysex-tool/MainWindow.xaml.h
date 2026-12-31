@@ -11,6 +11,8 @@
 
 #include "AppSettings.h"
 #include "SysExBuffer.h"
+#include "SysExFileFacts.h"
+#include "MidiSysExIdList.h"
 
 namespace winrt::midisysextool::implementation
 {
@@ -69,6 +71,14 @@ namespace winrt::midisysextool::implementation
         void CancelSend() noexcept;
         void ShowSendProgress(uint64_t bytesRead, uint64_t messagesSent) noexcept;
         void ResetSendProgressBar() noexcept;
+
+        // MainWindowSendStatus.cpp: reads the chosen file to show what's in it, and keeps the
+        // status in the middle of the send page up to date
+        winrt::fire_and_forget CheckSendFileAsync();
+        bool IsSendFileReady() const noexcept;
+        void ShowFileFacts() noexcept;
+        void UpdateSendStatus() noexcept;
+        void EnsureSysExIdsLoaded() noexcept;
 
         winrt::fire_and_forget StartReceivingAsync();
         void StopReceiving() noexcept;
@@ -145,6 +155,34 @@ namespace winrt::midisysextool::implementation
         bool m_rowInsideMessage{ false };
 
         uint64_t m_sendTotalBytes{ 0 };
+        uint64_t m_sendBytesRead{ 0 };
+        uint64_t m_sendPacketsSent{ 0 };
+
+        // How the last send ended. It stays on screen until another file is chosen or another
+        // send starts, so the result isn't lost the moment the transfer finishes.
+        enum class SendResult : uint8_t
+        {
+            None = 0,
+            Succeeded = 1,
+            Canceled = 2,
+            Failed = 3
+        };
+
+        SendResult m_sendResult{ SendResult::None };
+        winrt::hstring m_sendResultDetail{};
+
+        // false when a send failed before any data went out, so there's no progress to show
+        bool m_sendBegan{ false };
+
+        std::optional<::midisysextool::SysExFileFacts> m_sendFileFacts{};
+        bool m_checkingFile{ false };
+        bool m_fileReadFailed{ false };
+
+        // a check still reading an older file throws its result away
+        uint32_t m_fileCheckGeneration{ 0 };
+
+        midiapp::MidiSysExIdList m_sysExIds{};
+        bool m_sysExIdsLoaded{ false };
         bool m_isSending{ false };
 
         bool m_initialized{ false };

@@ -24,7 +24,7 @@ namespace midisysextool
 
         void Load() noexcept;
 
-        // messages per transfer, to throttle for older hardware
+        // UMP packets per transfer, to throttle for older hardware
         uint32_t SingleTransferMessageCount() const noexcept { return m_singleTransferMessageCount; }
         void SingleTransferMessageCount(uint32_t value) noexcept;
 

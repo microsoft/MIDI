@@ -244,6 +244,8 @@ namespace winrt::midisysextool::implementation
             {
                 m_sendFilePath = options.FilePath;
                 SendFilePathBox().Text(winrt::hstring{ m_sendFilePath });
+
+                CheckSendFileAsync();
             }
 
             ApplyTaskToLayout();
@@ -501,6 +503,7 @@ namespace winrt::midisysextool::implementation
         RefreshGroupList();
         UpdateWindowTitle();
         UpdateCommandStates();
+        UpdateStatus();
     }
 
     _Use_decl_annotations_
@@ -516,6 +519,7 @@ namespace winrt::midisysextool::implementation
 
         UpdateWindowTitle();
         UpdateCommandStates();
+        UpdateStatus();
     }
 
     // The image lives in the item template, which the closed ComboBox also uses for the
@@ -585,6 +589,9 @@ namespace winrt::midisysextool::implementation
 
             SendPanel().Visibility(receiving ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
             ReceivePanel().Visibility(receiving ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+            // the send page has its own status and button in the middle of the window
+            StatusBar().Visibility(receiving ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
             SaveButton().Visibility(receiving ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             ClearButton().Visibility(receiving ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
@@ -794,18 +801,23 @@ namespace winrt::midisysextool::implementation
 
         try
         {
-            if (m_sendFilePath.empty())
+            if (!IsSendFileReady())
             {
-                ShowSendProgress(0, 0);
-                StatusText().Text(res::GetString(L"SendErrorNoFile"));
+                UpdateSendStatus();
                 co_return;
             }
+
+            m_sendResult = SendResult::None;
+            m_sendResultDetail = {};
+            m_sendBegan = false;
 
             auto const groupNumber = SelectedGroupNumber();
 
             if (groupNumber == 0 || !co_await EnsureConnectionAsync())
             {
-                StatusText().Text(res::GetString(L"SendErrorNoDestination"));
+                m_sendResult = SendResult::Failed;
+                m_sendResultDetail = res::GetString(L"SendErrorNoDestination");
+                UpdateSendStatus();
                 co_return;
             }
 
@@ -817,13 +829,13 @@ namespace winrt::midisysextool::implementation
             auto const path = m_sendFilePath;
 
             m_isSending = true;
-            m_sendTotalBytes = 0;
+            m_sendBegan = true;
+            m_sendTotalBytes = m_sendFileFacts.has_value() ? m_sendFileFacts->FileBytes : 0;
+            m_sendBytesRead = 0;
+            m_sendPacketsSent = 0;
 
             UpdateCommandStates();
-
-            SendProgressBar().IsIndeterminate(false);
-            SendProgressBar().Value(0);
-            StatusText().Text(res::GetString(L"SendStarting"));
+            UpdateSendStatus();
 
             auto const file = co_await winrt::Windows::Storage::StorageFile::GetFileFromPathAsync(winrt::hstring{ path });
 
@@ -865,26 +877,21 @@ namespace winrt::midisysextool::implementation
             m_sendOperation = nullptr;
             m_isSending = false;
 
-            // A file with no reported size runs the bar indeterminate, so it has to be taken
-            // out of that state here or it animates for the rest of the session.
-            SendProgressBar().IsIndeterminate(false);
-            SendProgressBar().Value(succeeded ? 100 : 0);
-
-            StatusText().Text(succeeded
-                ? res::FormatString(L"SendSucceededFormat", static_cast<int64_t>(m_sendTotalBytes))
-                : res::GetString(L"SendFailed"));
+            m_sendResult = succeeded ? SendResult::Succeeded : SendResult::Failed;
+            m_sendResultDetail = succeeded ? winrt::hstring{} : res::GetString(L"SendFailed");
 
             UpdateCommandStates();
+            UpdateSendStatus();
         }
         catch (winrt::hresult_canceled const&)
         {
             m_sendOperation = nullptr;
             m_isSending = false;
 
-            ResetSendProgressBar();
+            m_sendResult = SendResult::Canceled;
 
-            StatusText().Text(res::GetString(L"SendCanceled"));
             UpdateCommandStates();
+            UpdateSendStatus();
         }
         catch (...)
         {
@@ -893,22 +900,14 @@ namespace winrt::midisysextool::implementation
             m_sendOperation = nullptr;
             m_isSending = false;
 
-            ResetSendProgressBar();
+            m_sendResult = SendResult::Failed;
+            m_sendResultDetail = res::GetString(L"SendFailed");
 
-            StatusText().Text(res::GetString(L"SendFailed"));
             UpdateCommandStates();
+            UpdateSendStatus();
         }
     }
 
-    void MainWindow::ResetSendProgressBar() noexcept
-    {
-        try
-        {
-            SendProgressBar().IsIndeterminate(false);
-            SendProgressBar().Value(0);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to reset the transfer progress.")
-    }
 
     void MainWindow::CancelSend() noexcept
     {
@@ -925,28 +924,16 @@ namespace winrt::midisysextool::implementation
     _Use_decl_annotations_
     void MainWindow::ShowSendProgress(uint64_t bytesRead, uint64_t messagesSent) noexcept
     {
-        try
+        // a progress report queued just before the send finished arrives after it
+        if (!m_isSending)
         {
-            if (m_sendTotalBytes > 0)
-            {
-                auto const percent = std::clamp(
-                    (static_cast<double>(bytesRead) / static_cast<double>(m_sendTotalBytes)) * 100.0, 0.0, 100.0);
-
-                SendProgressBar().IsIndeterminate(false);
-                SendProgressBar().Value(percent);
-            }
-            else
-            {
-                SendProgressBar().IsIndeterminate(true);
-            }
-
-            // bytes read from the file, not bytes the device has acknowledged
-            SendProgressText().Text(res::FormatString(L"SendProgressFormat",
-                static_cast<int64_t>(bytesRead),
-                static_cast<int64_t>(m_sendTotalBytes),
-                static_cast<int64_t>(messagesSent)));
+            return;
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the transfer progress.")
+
+        m_sendBytesRead = bytesRead;
+        m_sendPacketsSent = messagesSent;
+
+        UpdateSendStatus();
     }
 
     _Use_decl_annotations_
@@ -1000,11 +987,7 @@ namespace winrt::midisysextool::implementation
             m_sendFilePath = chosen.get();
             SendFilePathBox().Text(winrt::hstring{ m_sendFilePath });
 
-            ResetSendProgressBar();
-            SendProgressText().Text(L"");
-
-            UpdateCommandStates();
-            UpdateStatus();
+            CheckSendFileAsync();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to choose the file.")
     }
@@ -1245,8 +1228,6 @@ namespace winrt::midisysextool::implementation
             m_renderedWordCount = 0;
             m_displayTruncated = false;
             m_rowInsideMessage = false;
-
-            SendProgressText().Text(L"");
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to reset the display.")
     }
@@ -1546,9 +1527,11 @@ namespace winrt::midisysextool::implementation
             }
             else
             {
-                PrimaryButton().IsEnabled(!m_connecting && (m_isSending || (ready && !m_sendFilePath.empty())));
-                PrimaryButtonText().Text(res::GetString(m_isSending ? L"CancelSendButton" : L"SendButton"));
-                PrimaryButtonIcon().Glyph(m_isSending ? L"\uE711" : L"\uE724");
+                SendCommandButton().IsEnabled(!m_connecting && (m_isSending || (ready && IsSendFileReady())));
+                SendCommandText().Text(res::GetString(m_isSending ? L"CancelSendButton" : L"SendButton"));
+                SendCommandIcon().Glyph(m_isSending ? L"\uE711" : L"\uE724");
+
+                xaml::Automation::AutomationProperties::SetName(SendCommandButton(), SendCommandText().Text());
 
                 MessageCountBox().IsEnabled(!m_isSending);
                 SpacingBox().IsEnabled(!m_isSending);
@@ -1570,11 +1553,7 @@ namespace winrt::midisysextool::implementation
         {
             if (!IsReceiveTask())
             {
-                if (!m_isSending && m_sendFilePath.empty())
-                {
-                    StatusText().Text(res::GetString(L"SendReady"));
-                }
-
+                UpdateSendStatus();
                 return;
             }
 

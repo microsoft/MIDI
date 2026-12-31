@@ -21,9 +21,9 @@ System Exclusive, usually written SysEx, is the part of MIDI that manufacturers 
 1. **MIDI device** and **Group** choose the instrument to send to or receive from.
 2. **Task** switches between **Send a file** and **Receive**. The rest of the window changes to match, so you only ever see the controls for the job you're doing.
 3. **Browse** picks the `.syx` file to send.
-4. **Messages per transfer** and **Delay between transfers** slow the transfer down for older instruments. The defaults suit most gear.
+4. **Packets per transfer** and **Delay between transfers** slow the transfer down for older instruments. The defaults suit most gear.
 5. **Send** starts the transfer. It changes to **Cancel** while the transfer runs.
-6. **The status line** tells you what's still missing before you can send.
+6. **The status area** in the middle of the window tells you what's still missing before you can send, then shows how far along the transfer is.
 
 ## Sending a SysEx file to a device
 
@@ -31,18 +31,35 @@ System Exclusive, usually written SysEx, is the part of MIDI that manufacturers 
 2. Select **Browse** and choose the `.syx` file you want to send. Only binary SysEx files are supported.
 3. Select **Send**.
 
-The progress bar and the line under it tell you how far along the transfer is, counted in both bytes read from the file and messages sent to the device. While a transfer is running, the Send button becomes **Cancel**.
+The status area in the middle of the window shows how far along the transfer is: a percentage, a progress bar, the bytes read from the file, and the UMP packets sent to the device. While a transfer is running, the Send button becomes **Cancel**.
 
-> The SysEx files must include valid SysEx messages, with matched pair(s) of F0/F7 SysEx Start and SysEx End bytes.
+When the transfer ends, the result stays on screen until you choose another file or send again. **Send complete** means every byte left your PC. MIDI has no way to confirm delivery, so check the instrument to make sure it took the data.
+
+### What's in the file
+
+As soon as you choose a file, the utility reads it and shows what's inside, under the file name. Nothing is sent until you select **Send**.
+
+| Field | What it tells you |
+|---|---|
+| **SysEx ID** | Who the data is for. That's a manufacturer's name and ID, such as Yamaha (43), or a Universal SysEx type for messages every device understands. If the messages in the file use different IDs, it says **Multiple**. |
+| **Device ID** | For Universal SysEx only. 7F means all devices. |
+| **Message type** | For Universal SysEx only. The kind of message, such as General Information or MIDI Tuning Standard, with its sub-IDs. |
+| **Bytes after the ID** | For a manufacturer's SysEx only. The bytes that follow the ID in every message. Manufacturers usually put a device ID and a model ID here, but each one lays them out differently, so the utility shows the bytes rather than guessing what they mean. Your instrument's manual will tell you. |
+| **SysEx messages** | How many complete messages, each starting with F0 and ending with F7, the file holds. |
+| **Data bytes** | The bytes between each F0 and F7, added up. |
+| **File size** | The size of the whole file. |
+| **Largest message** | The longest single message, F0 and F7 included. Some older instruments can only take messages up to a certain size. |
+
+> The file must hold only complete SysEx messages, each starting with an F0 byte and ending with an F7 byte. If it doesn't, the utility tells you what's wrong and where, by byte number, and won't send it. Real-time bytes such as clock are allowed anywhere.
 
 Sending is not instant, and it shouldn't be. Older instruments have small buffers and slow processors, and a dump that arrives faster than the device can store it is simply lost, usually without any complaint from the device. That's what the two boxes are for.
 
 | Setting | What it does |
 |---|---|
-| **Messages per transfer** | How many UMP SysEx packets are handed to the device at once. Default 64, which results in up to 384 (64 x 6) data bytes. |
+| **Packets per transfer** | How many UMP SysEx packets are handed to the device at once. Default 64, which results in up to 384 (64 x 6) data bytes. |
 | **Delay between transfers (ms)** | How long to wait between one batch and the next. Default 5. This is in milliseconds, so 1000 = 1 second. |
 
-If a transfer to an old synth fails, or the device ends up with garbage in it, lower the message count and raise the delay, then try again. Modern gear generally doesn't need either changed. Both settings are remembered.
+If a transfer to an old synth fails, or the device ends up with garbage in it, lower **Packets per transfer** and raise **Delay between transfers**, then try again. Modern gear generally doesn't need either changed. Both settings are remembered.
 
 > If a device asks you to put it into a "receive bulk dump" or "MIDI receive" mode before you
 > send, do that first. Many instruments ignore incoming SysEx entirely until you do.
