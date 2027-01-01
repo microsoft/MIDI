@@ -19,6 +19,7 @@
 
 #include "pch.h"
 #include "MidiConfig.h"
+#include "StringResources.h"
 
 #include "MidiDefs.h"
 #include "Feature_Servicing_MIDI2PortNamingRework.h"
@@ -61,7 +62,7 @@ namespace midisettings::config
             {
             }
 
-            return std::format(L"Error 0x{:08X}", error);
+            return std::wstring{ resources::FormatString(L"SystemErrorCodeFormat", error) };
         }
 
         bool WaitForServiceState(SC_HANDLE const service, DWORD const desiredState, std::chrono::seconds const timeout) noexcept
@@ -262,7 +263,7 @@ namespace midisettings::config
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set the current configuration file.")
 
-        errorMessage = L"An unexpected error occurred.";
+        errorMessage = std::wstring{ resources::GetString(L"AppUnexpectedError") };
 
         return false;
     }
@@ -350,7 +351,7 @@ namespace midisettings::config
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set the default MIDI 1.0 port naming.")
 
-        errorMessage = L"An unexpected error occurred.";
+        errorMessage = std::wstring{ resources::GetString(L"AppUnexpectedError") };
 
         return false;
     }
@@ -405,7 +406,7 @@ namespace midisettings::config
 
                 if (!WaitForServiceState(service.get(), SERVICE_STOPPED, std::chrono::seconds{ 30 }))
                 {
-                    errorMessage = L"The MIDI service did not stop in time.";
+                    errorMessage = std::wstring{ resources::GetString(L"ServiceStopTimedOut") };
                     return false;
                 }
             }
@@ -423,7 +424,7 @@ namespace midisettings::config
 
             if (!WaitForServiceState(service.get(), SERVICE_RUNNING, std::chrono::seconds{ 30 }))
             {
-                errorMessage = L"The MIDI service did not start in time.";
+                errorMessage = std::wstring{ resources::GetString(L"ServiceStartTimedOut") };
                 return false;
             }
 
@@ -431,7 +432,7 @@ namespace midisettings::config
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to restart the MIDI service.")
 
-        errorMessage = L"An unexpected error occurred.";
+        errorMessage = std::wstring{ resources::GetString(L"AppUnexpectedError") };
 
         return false;
     }

@@ -195,11 +195,11 @@ namespace midiconsole
     {
         switch (purpose)
         {
-        case midi2enum::MidiEndpointDevicePurpose::NormalMessageEndpoint:   return "Normal Message Endpoint";
-        case midi2enum::MidiEndpointDevicePurpose::VirtualDeviceResponder:  return "Virtual Device Responder";
-        case midi2enum::MidiEndpointDevicePurpose::InBoxGeneralMidiSynth:   return "In-Box General MIDI Synth";
-        case midi2enum::MidiEndpointDevicePurpose::DiagnosticLoopback:      return "Diagnostic Loopback";
-        case midi2enum::MidiEndpointDevicePurpose::DiagnosticPing:          return "Diagnostic Ping";
+        case midi2enum::MidiEndpointDevicePurpose::NormalMessageEndpoint:   return ResourceString(IDS_EP_VALUE_NORMAL);
+        case midi2enum::MidiEndpointDevicePurpose::VirtualDeviceResponder:  return ResourceString(IDS_EP_VALUE_VIRTUAL);
+        case midi2enum::MidiEndpointDevicePurpose::InBoxGeneralMidiSynth:   return ResourceString(IDS_EP_VALUE_SYNTH);
+        case midi2enum::MidiEndpointDevicePurpose::DiagnosticLoopback:      return ResourceString(IDS_EP_VALUE_LOOPBACK);
+        case midi2enum::MidiEndpointDevicePurpose::DiagnosticPing:          return ResourceString(IDS_EP_VALUE_PING);
         default:                                                            return ResourceString(IDS_LABEL_UNKNOWN);
         }
     }
@@ -208,8 +208,8 @@ namespace midiconsole
     {
         switch (format)
         {
-        case midi2enum::MidiEndpointNativeDataFormat::Midi1ByteFormat:           return "MIDI 1.0 Byte Format";
-        case midi2enum::MidiEndpointNativeDataFormat::UniversalMidiPacketFormat: return "Universal MIDI Packet Format";
+        case midi2enum::MidiEndpointNativeDataFormat::Midi1ByteFormat:           return ResourceString(IDS_EP_VALUE_BYTE_FORMAT);
+        case midi2enum::MidiEndpointNativeDataFormat::UniversalMidiPacketFormat: return ResourceString(IDS_EP_VALUE_UMP_FORMAT);
         default:                                                                 return ResourceString(IDS_LABEL_UNKNOWN);
         }
     }
@@ -220,7 +220,7 @@ namespace midiconsole
         {
         case midi2enum::MidiProtocol::Midi1: return "MIDI 1.0";
         case midi2enum::MidiProtocol::Midi2: return "MIDI 2.0";
-        default:                             return "Default";
+        default:                             return ResourceString(IDS_EP_VALUE_DEFAULT);
         }
     }
 
@@ -240,8 +240,8 @@ namespace midiconsole
     {
         switch (hint)
         {
-        case midi2enum::MidiFunctionBlockUIHint::Receiver:      return "Receiver";
-        case midi2enum::MidiFunctionBlockUIHint::Sender:        return "Sender";
+        case midi2enum::MidiFunctionBlockUIHint::Receiver:      return ResourceString(IDS_EP_VALUE_RECEIVER);
+        case midi2enum::MidiFunctionBlockUIHint::Sender:        return ResourceString(IDS_EP_VALUE_SENDER);
         case midi2enum::MidiFunctionBlockUIHint::Bidirectional: return ResourceString(IDS_LABEL_BIDIRECTIONAL);
         default:                                                return ResourceString(IDS_LABEL_UNKNOWN);
         }
@@ -269,9 +269,9 @@ namespace midiconsole
     {
         switch (approach)
         {
-        case midi2enum::Midi1PortNamingApproach::UseClassicCompatible: return "Classic Compatible";
-        case midi2enum::Midi1PortNamingApproach::UseNewStyle:          return "New Style";
-        default:                                                       return "Default";
+        case midi2enum::Midi1PortNamingApproach::UseClassicCompatible: return ResourceString(IDS_EP_VALUE_CLASSIC);
+        case midi2enum::Midi1PortNamingApproach::UseNewStyle:          return ResourceString(IDS_EP_VALUE_NEW_STYLE);
+        default:                                                       return ResourceString(IDS_EP_VALUE_DEFAULT);
         }
     }
 

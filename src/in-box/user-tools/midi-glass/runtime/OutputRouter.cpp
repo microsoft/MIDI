@@ -14,8 +14,6 @@ namespace glass
 {
     namespace
     {
-        constexpr wchar_t SessionName[] = L"Windows MIDI Glass";
-
         constexpr uint32_t MaximumWordsPerUmp = 4;
 
         constexpr uint8_t GroupCount = 16;
@@ -321,7 +319,7 @@ namespace glass
                     return false;
                 }
 
-                session = midi2::MidiSession::Create(SessionName);
+                session = midi2::MidiSession::Create(::midiglass::resources::GetString(L"AppDisplayName"));
 
                 if (session == nullptr)
                 {

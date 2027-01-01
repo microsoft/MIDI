@@ -545,7 +545,7 @@ namespace midisequencer::settingspages
                 button.Padding({ 6, 0, 0, 0 });
                 button.MinWidth(0);
                 SetAutomation(button, SettingAutomationId(AppearanceSetting::Style, style->Id), winrt::hstring{ StyleName(*style) });
-                controls::ToolTipService::SetToolTip(button, winrt::box_value(style->Description));
+                controls::ToolTipService::SetToolTip(button, winrt::box_value(StyleDescription(*style)));
                 m_styleButtons.push_back(button);
                 m_stylePicker.Items().Append(button);
             }

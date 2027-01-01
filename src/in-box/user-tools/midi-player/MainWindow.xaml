@@ -145,7 +145,7 @@
                                   IsChecked="{x:Bind IsMuted, Mode=OneWay}"
                                   AutomationProperties.Name="{x:Bind MuteAccessibleName, Mode=OneWay}"
                                   Click="OnTrackMuteClick">
-                        <TextBlock Text="M" FontSize="11" />
+                        <TextBlock x:Uid="TrackMuteCaption" FontSize="11" />
                     </ToggleButton>
 
                     <ToggleButton Grid.Column="3"
@@ -158,7 +158,7 @@
                                   IsChecked="{x:Bind IsSolo, Mode=OneWay}"
                                   AutomationProperties.Name="{x:Bind SoloAccessibleName, Mode=OneWay}"
                                   Click="OnTrackSoloClick">
-                        <TextBlock Text="S" FontSize="11" />
+                        <TextBlock x:Uid="TrackSoloCaption" FontSize="11" />
                     </ToggleButton>
                 </Grid>
             </DataTemplate>

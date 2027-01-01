@@ -943,10 +943,12 @@ namespace winrt::midisysextool::implementation
         {
             auto const picker = winrt::create_instance<IFileOpenDialog>(CLSID_FileOpenDialog);
 
+            auto const sysexFileType = res::GetString(L"SysExFileType");
+            auto const allFilesType = res::GetString(L"AllFilesType");
             COMDLG_FILTERSPEC const filters[]
             {
-                { L"MIDI System Exclusive (*.syx)", L"*.syx" },
-                { L"All files (*.*)", L"*.*" }
+                { sysexFileType.c_str(), L"*.syx" },
+                { allFilesType.c_str(), L"*.*" }
             };
 
             picker->SetFileTypes(ARRAYSIZE(filters), filters);
@@ -1442,9 +1444,10 @@ namespace winrt::midisysextool::implementation
 
             auto const picker = winrt::create_instance<IFileSaveDialog>(CLSID_FileSaveDialog);
 
+            auto const sysexFileType = res::GetString(L"SysExFileType");
             COMDLG_FILTERSPEC const filters[]
             {
-                { L"MIDI System Exclusive (*.syx)", L"*.syx" }
+                { sysexFileType.c_str(), L"*.syx" }
             };
 
             picker->SetFileTypes(ARRAYSIZE(filters), filters);

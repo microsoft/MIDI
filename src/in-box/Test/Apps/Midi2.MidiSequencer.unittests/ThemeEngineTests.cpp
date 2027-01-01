@@ -547,7 +547,6 @@ void ThemeEngineTests::EveryBuiltInThemeLoadsAndResolves()
         VERIFY_ARE_EQUAL(name, theme->Id);
         ids.push_back(theme->Id);
         VERIFY_IS_FALSE(theme->Name.empty());
-        VERIFY_IS_FALSE(theme->Description.empty());
 
         for (auto const dark : { false, true })
         {

@@ -386,7 +386,9 @@ namespace winrt::midiglass::implementation
                     std::to_wstring(controlCount),
                     std::to_wstring(document.PageWidth),
                     std::to_wstring(document.PageHeight),
-                    document.ThemeName));
+                    document.HasOwnTheme
+                        ? winrt::hstring{ document.ThemeName }
+                        : ::midiglass::BuiltInThemeDisplayName(document.ThemeName)));
 
             auto const selected = m_editor.Selection().size();
 

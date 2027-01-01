@@ -1129,9 +1129,9 @@ namespace winrt::midiglass::implementation
             {
                 ShowEditorNotice(
                     resources::GetString(L"ImportThemeFailedTitle"),
-                    read.Detail.empty()
+                    read.DetailResourceKey.empty()
                         ? resources::GetString(L"ImportThemeFailedDetail")
-                        : winrt::hstring{ read.Detail });
+                        : resources::GetString(read.DetailResourceKey));
 
                 return;
             }

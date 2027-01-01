@@ -37,6 +37,24 @@
 namespace resources = ::midiglass::resources;
 namespace shapes = ::winrt::Microsoft::UI::Xaml::Shapes;
 
+namespace midiglass
+{
+    _Use_decl_annotations_
+    winrt::hstring ThemeDisplayName(glass::Theme const& theme)
+    {
+        return theme.IsBuiltIn && !theme.NameResourceKey.empty()
+            ? resources::GetString(theme.NameResourceKey)
+            : winrt::hstring{ theme.Name };
+    }
+
+    _Use_decl_annotations_
+    winrt::hstring BuiltInThemeDisplayName(std::wstring const& name)
+    {
+        auto const* theme = glass::FindBuiltInTheme(name);
+        return theme ? ThemeDisplayName(*theme) : winrt::hstring{ name };
+    }
+}
+
 namespace winrt::midiglass::implementation
 {
     namespace
@@ -507,7 +525,8 @@ namespace winrt::midiglass::implementation
             nameLine.ColumnDefinitions().Append(textColumn);
             nameLine.ColumnDefinitions().Append(glyphColumn);
 
-            auto name = MakeText(winrt::hstring{ theme.Name }, 11.0, L"TextFillColorSecondaryBrush");
+            auto const displayName = ::midiglass::ThemeDisplayName(theme);
+            auto name = MakeText(displayName, 11.0, L"TextFillColorSecondaryBrush");
             name.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
 
             // Who made it, under its name. Unless a signature backs the name, it says so.
@@ -570,8 +589,8 @@ namespace winrt::midiglass::implementation
             card.Content(inner);
 
             automation::AutomationProperties::SetName(card, byline.empty()
-                ? winrt::hstring{ theme.Name }
-                : winrt::hstring{ theme.Name + L", " + byline });
+                ? displayName
+                : resources::FormatString(L"ThemeCardAccessibleNameFormat", displayName, byline));
 
             // About it, and for one of the customer's own, packing it to share.
             controls::MenuFlyout menu{};

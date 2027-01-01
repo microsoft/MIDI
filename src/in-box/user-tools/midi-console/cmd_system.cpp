@@ -124,13 +124,13 @@ namespace midiconsole
         {
             switch (state)
             {
-            case SERVICE_STOPPED:           return "Stopped";
-            case SERVICE_START_PENDING:     return "Start Pending";
-            case SERVICE_STOP_PENDING:      return "Stop Pending";
-            case SERVICE_RUNNING:           return "Running";
-            case SERVICE_CONTINUE_PENDING:  return "Continue Pending";
-            case SERVICE_PAUSE_PENDING:     return "Pause Pending";
-            case SERVICE_PAUSED:            return "Paused";
+            case SERVICE_STOPPED:           return ResourceString(IDS_SERVICE_STATE_STOPPED);
+            case SERVICE_START_PENDING:     return ResourceString(IDS_SERVICE_STATE_START_PENDING);
+            case SERVICE_STOP_PENDING:      return ResourceString(IDS_SERVICE_STATE_STOP_PENDING);
+            case SERVICE_RUNNING:           return ResourceString(IDS_SERVICE_STATE_RUNNING);
+            case SERVICE_CONTINUE_PENDING:  return ResourceString(IDS_SERVICE_STATE_CONTINUE_PENDING);
+            case SERVICE_PAUSE_PENDING:     return ResourceString(IDS_SERVICE_STATE_PAUSE_PENDING);
+            case SERVICE_PAUSED:            return ResourceString(IDS_SERVICE_STATE_PAUSED);
             default:                        return ResourceString(IDS_LABEL_UNKNOWN);
             }
         }
@@ -139,11 +139,11 @@ namespace midiconsole
         {
             switch (startType)
             {
-            case SERVICE_BOOT_START:    return "Boot";
-            case SERVICE_SYSTEM_START:  return "System";
-            case SERVICE_AUTO_START:    return "Automatic";
-            case SERVICE_DEMAND_START:  return "Manual";
-            case SERVICE_DISABLED:      return "Disabled";
+            case SERVICE_BOOT_START:    return ResourceString(IDS_SERVICE_START_BOOT);
+            case SERVICE_SYSTEM_START:  return ResourceString(IDS_SERVICE_START_SYSTEM);
+            case SERVICE_AUTO_START:    return ResourceString(IDS_SERVICE_START_AUTOMATIC);
+            case SERVICE_DEMAND_START:  return ResourceString(IDS_SERVICE_START_MANUAL);
+            case SERVICE_DISABLED:      return ResourceString(IDS_SERVICE_START_DISABLED);
             default:                    return ResourceString(IDS_LABEL_UNKNOWN);
             }
         }

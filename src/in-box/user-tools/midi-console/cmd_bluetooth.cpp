@@ -751,8 +751,8 @@ namespace midiconsole
             WriteField(ResourceString(IDS_LABEL_NAME), ToUtf8(connectedClient.Name()), endpointNameTextStyle);
         }
 
-        WriteRememberedClients("Allowed", status.AllowedClients());
-        WriteRememberedClients("Denied", status.DeniedClients());
+        WriteRememberedClients(ResourceString(IDS_BT_REMEMBERED_ALLOWED), status.AllowedClients());
+        WriteRememberedClients(ResourceString(IDS_BT_REMEMBERED_DENIED), status.DeniedClients());
 
         return 0;
     }

@@ -25,6 +25,13 @@ using namespace WEX::TestExecution;
 
 namespace
 {
+    std::wstring TemplateText(_In_ std::wstring_view key)
+    {
+        if (key == L"TemplateMixerPageName") { return L"Mixing page"; }
+        if (key == L"TemplateControlChangeLabelFormat") { return L"{0} control change"; }
+        return std::wstring{ key };
+    }
+
     glass::Control MakeControl(_In_ glass::ControlKind kind, _In_ int32_t hueSlot) noexcept
     {
         glass::Control control{};
@@ -680,7 +687,7 @@ void RuntimeSurfaceTests::TheStarterLayoutIsValid()
     match.EndpointDeviceId = L"\\\\?\\swd#midisrv#test";
 
     auto const document = glass::BuildStarterLayout(
-        L"Test rig", L"Loopback A", match, midiapp::EndpointMatchMode::EndpointDeviceId);
+        L"Test rig", L"Loopback A", match, midiapp::EndpointMatchMode::EndpointDeviceId, TemplateText);
 
     auto const issues = glass::Validate(document);
 
@@ -690,6 +697,8 @@ void RuntimeSurfaceTests::TheStarterLayoutIsValid()
     }
 
     VERIFY_ARE_EQUAL(size_t{ 0 }, issues.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Mixing page" }, document.Pages[0].Name);
+    VERIFY_ARE_EQUAL(std::wstring{ L"7 control change" }, document.Pages[0].Controls[0].Label);
 
     VERIFY_ARE_EQUAL(
         static_cast<size_t>(glass::StarterFaderCount + glass::StarterKnobCount + glass::StarterPadCount),
@@ -701,7 +710,7 @@ void RuntimeSurfaceTests::TheStarterLayoutFitsOnItsPage()
     midiapp::EndpointMatch match{};
 
     auto const document = glass::BuildStarterLayout(
-        L"Test rig", L"Loopback A", match, midiapp::EndpointMatchMode::EndpointName);
+        L"Test rig", L"Loopback A", match, midiapp::EndpointMatchMode::EndpointName, TemplateText);
 
     // A starter layout with controls hanging off the page would be a poor first impression and
     // would not be drawn on its own card.
@@ -714,7 +723,7 @@ void RuntimeSurfaceTests::TheStarterLayoutPointsAtOneDevice()
     match.EndpointDeviceId = L"\\\\?\\swd#midisrv#test";
 
     auto const document = glass::BuildStarterLayout(
-        L"Test rig", L"Loopback A", match, midiapp::EndpointMatchMode::EndpointDeviceId);
+        L"Test rig", L"Loopback A", match, midiapp::EndpointMatchMode::EndpointDeviceId, TemplateText);
 
     VERIFY_ARE_EQUAL(size_t{ 1 }, document.Devices.size());
     VERIFY_IS_TRUE(document.Devices[0].Match.EndpointDeviceId == match.EndpointDeviceId);
@@ -729,7 +738,7 @@ void RuntimeSurfaceTests::TheStarterLayoutHasAKeyboardOrder()
     midiapp::EndpointMatch match{};
 
     auto const document = glass::BuildStarterLayout(
-        L"Test rig", L"Loopback A", match, midiapp::EndpointMatchMode::EndpointName);
+        L"Test rig", L"Loopback A", match, midiapp::EndpointMatchMode::EndpointName, TemplateText);
 
     // Tab order, screen reader order and the order a bank learn fills. A layout where every
     // control claimed order zero would walk in whatever order the file happened to be in.
@@ -755,7 +764,7 @@ void RuntimeSurfaceTests::EveryTemplateIsValid()
     {
         auto const document = glass::BuildLayoutFromTemplate(
             info.Kind, L"Template test", L"Loopback A", match,
-            midiapp::EndpointMatchMode::EndpointDeviceId);
+            midiapp::EndpointMatchMode::EndpointDeviceId, TemplateText);
 
         auto const issues = glass::Validate(document);
 
@@ -777,7 +786,7 @@ void RuntimeSurfaceTests::EveryTemplateFitsOnItsPage()
     {
         auto const document = glass::BuildLayoutFromTemplate(
             info.Kind, L"Template test", L"Loopback A", match,
-            midiapp::EndpointMatchMode::EndpointName);
+            midiapp::EndpointMatchMode::EndpointName, TemplateText);
 
         // A template with controls hanging off the page is a poor first impression and would not
         // be drawn on its own card.
@@ -801,7 +810,7 @@ void RuntimeSurfaceTests::EveryTemplateDrivesTheOneDevice()
     {
         auto const document = glass::BuildLayoutFromTemplate(
             info.Kind, L"Template test", L"Loopback A", match,
-            midiapp::EndpointMatchMode::EndpointName);
+            midiapp::EndpointMatchMode::EndpointName, TemplateText);
 
         VERIFY_ARE_EQUAL(size_t{ 1 }, document.Devices.size());
 
@@ -821,7 +830,7 @@ void RuntimeSurfaceTests::TheBlankTemplateHasAPageAndADeviceAndNothingElse()
 
     auto const document = glass::BuildLayoutFromTemplate(
         glass::LayoutTemplateKind::Blank, L"Empty", L"Loopback A", match,
-        midiapp::EndpointMatchMode::EndpointName);
+        midiapp::EndpointMatchMode::EndpointName, TemplateText);
 
     // Blank still has to be runnable, so it is a page and a device, not an empty document.
     VERIFY_ARE_EQUAL(size_t{ 1 }, document.Pages.size());
@@ -838,7 +847,7 @@ void RuntimeSurfaceTests::EveryTemplateStartsInAShippedThemeThatIsNotTheDarkDefa
     {
         auto const document = glass::BuildLayoutFromTemplate(
             info.Kind, L"Template test", L"Loopback A", match,
-            midiapp::EndpointMatchMode::EndpointName);
+            midiapp::EndpointMatchMode::EndpointName, TemplateText);
 
         Log::Comment(String().Format(L"template %d: %s",
             static_cast<int32_t>(info.Kind), document.ThemeName.c_str()));
@@ -871,7 +880,7 @@ void RuntimeSurfaceTests::TheFloatingTemplatesFloatWithEvenlySpacedButtons()
     {
         auto const document = glass::BuildLayoutFromTemplate(
             expected.Kind, L"Floating", L"Loopback A", match,
-            midiapp::EndpointMatchMode::EndpointName);
+            midiapp::EndpointMatchMode::EndpointName, TemplateText);
 
         VERIFY_ARE_EQUAL(expected.Width, document.PageWidth);
         VERIFY_ARE_EQUAL(expected.Height, document.PageHeight);

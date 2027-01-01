@@ -1046,7 +1046,7 @@ namespace glass
         {
             if (json.empty())
             {
-                result.Detail = L"The file is empty.";
+                result.DetailResourceKey = L"ThemeFileEmpty";
                 return result;
             }
 
@@ -1054,7 +1054,7 @@ namespace glass
 
             if (!mjson::JsonObject::TryParse(winrt::hstring{ json }, root) || root == nullptr)
             {
-                result.Detail = L"The file is not valid JSON.";
+                result.DetailResourceKey = L"ThemeFileInvalidJson";
                 return result;
             }
 
@@ -1070,7 +1070,7 @@ namespace glass
         catch (...)
         {
             result.Succeeded = false;
-            result.Detail = L"The file could not be read.";
+            result.DetailResourceKey = L"ThemeFileReadFailed";
         }
 
         return result;
@@ -1427,13 +1427,13 @@ namespace glass
 
             if (file.Error == ERROR_FILE_TOO_LARGE || file.Error == ERROR_FILE_NOT_FOUND || file.Error == ERROR_PATH_NOT_FOUND)
             {
-                result.Detail = L"The file could not be opened, or is too large to be a theme.";
+                result.DetailResourceKey = L"ThemeFileUnavailable";
                 return result;
             }
 
             if (!file.Succeeded())
             {
-                result.Detail = L"The file could not be opened.";
+                result.DetailResourceKey = L"ThemeFileOpenFailed";
                 return result;
             }
 
@@ -1442,7 +1442,7 @@ namespace glass
             if (!midiapp::TryUtf8ToWide(std::string_view{
                 reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() }, text) || text.empty())
             {
-                result.Detail = L"The file is not valid UTF-8.";
+                result.DetailResourceKey = L"ThemeFileInvalidUtf8";
                 return result;
             }
 
@@ -1456,7 +1456,7 @@ namespace glass
         catch (...)
         {
             result.Succeeded = false;
-            result.Detail = L"The file could not be read.";
+            result.DetailResourceKey = L"ThemeFileReadFailed";
         }
 
         return result;

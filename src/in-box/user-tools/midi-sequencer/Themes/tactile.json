@@ -2,7 +2,6 @@
     "themeEngine": 1,
     "id": "tactile",
     "name": "Tactile",
-    "description": "One warm gray material. What you touch and what you made are pressed out of it and lit from the top left, so their soft shadows shape them; the chrome around them is flat. Your window color glazes it.",
     "backdrops": [ "solid" ],
     "windowColor": "material",
     "light": {

@@ -12,6 +12,7 @@
 #include <sal.h>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include "HighResolutionValue.h"
 
 namespace glass
@@ -42,9 +43,12 @@ namespace glass
 
     // Named Describe rather than Format because FormatMessage is a windows.h macro that expands
     // to FormatMessageW, and a function called that links against the wrong thing.
+    using MonitorStringLookup = std::wstring (*)(_In_ std::wstring_view key);
+
     FormattedMessage DescribeMessage(
         _In_reads_(wordCount) uint32_t const* words,
         _In_ uint32_t wordCount,
+        _In_ MonitorStringLookup text,
         _In_opt_ midiapp::HighResolutionValueFormatter valueFormatter = nullptr) noexcept;
 
     // The elapsed column: "+0.000", counted from the first row in the list.

@@ -255,7 +255,7 @@ namespace winrt::midiglass::implementation
                     : std::wstring{ resources::FormatString(L"ThemeByFormat", maker) };
             }
 
-            ThemeInUseName().Text(resources::FormatString(L"ThemeInUseFormat", m_theme.Name));
+            ThemeInUseName().Text(resources::FormatString(L"ThemeInUseFormat", ::midiglass::ThemeDisplayName(m_theme)));
             ThemeInUseByline().Text(winrt::hstring{ byline });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the theme in use.")
@@ -280,8 +280,8 @@ namespace winrt::midiglass::implementation
             if (keptInLayout)
             {
                 ShowEditorNotice(
-                    resources::FormatString(L"DetailsTitleFormat", theme.Name),
-                    resources::FormatString(L"ThemeOwnDetailsFormat", theme.Name));
+                    resources::FormatString(L"DetailsTitleFormat", ::midiglass::ThemeDisplayName(theme)),
+                    resources::FormatString(L"ThemeOwnDetailsFormat", ::midiglass::ThemeDisplayName(theme)));
 
                 co_return;
             }

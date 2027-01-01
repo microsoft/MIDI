@@ -1157,7 +1157,7 @@ namespace midiglass::sharing
 
             controls::ContentDialog dialog{};
             ::midiapp::PlaceDialog(dialog, root);
-            dialog.Title(box_value(resources::FormatString(L"DetailsTitleFormat", theme.Name)));
+            dialog.Title(box_value(resources::FormatString(L"DetailsTitleFormat", ::midiglass::ThemeDisplayName(theme))));
             dialog.Content(scroller);
 
             if (!canEdit)

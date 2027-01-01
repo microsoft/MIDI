@@ -7946,4 +7946,277 @@ Licensed under the MIT license.</value>
   <data name="PaletteLineHint" xml:space="preserve">
     <value>Divides one part of a page from another.</value>
   </data>
+  <data name="SysExSequenceFileType" xml:space="preserve">
+    <value>System exclusive (*.syx)</value>
+  </data>
+  <data name="SysExSequenceAllFilesType" xml:space="preserve">
+    <value>All files</value>
+  </data>
+  <data name="HueSlotCustomName" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="ThemeCardAccessibleNameFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="MonitorNoteOffFormat" xml:space="preserve">
+    <value>Note off {0} = {1}{2}</value>
+    <comment>{0} is the note number, {1} is its velocity, and {2} is an optional attribute suffix.</comment>
+  </data>
+  <data name="MonitorNoteOnFormat" xml:space="preserve">
+    <value>Note on {0} = {1}{2}</value>
+    <comment>{0} is the note number, {1} is its velocity, and {2} is an optional attribute suffix.</comment>
+  </data>
+  <data name="MonitorNotePressureFormat" xml:space="preserve">
+    <value>Note pressure {0} = {1}</value>
+  </data>
+  <data name="MonitorControlChangeFormat" xml:space="preserve">
+    <value>CC {0} = {1}</value>
+  </data>
+  <data name="MonitorAttributeFormat" xml:space="preserve">
+    <value>, attribute {0}</value>
+    <comment>Optional suffix in a note description. {0} is the attribute type and value in hexadecimal.</comment>
+  </data>
+  <data name="MonitorProgramFormat" xml:space="preserve">
+    <value>Program {0}</value>
+  </data>
+  <data name="MonitorPressureFormat" xml:space="preserve">
+    <value>Pressure = {0}</value>
+  </data>
+  <data name="MonitorPitchBendFormat" xml:space="preserve">
+    <value>Pitch bend = {0}</value>
+  </data>
+  <data name="MonitorPerNoteBendFormat" xml:space="preserve">
+    <value>Per-note bend {0} = {1}</value>
+  </data>
+  <data name="MonitorPerNoteControllerFormat" xml:space="preserve">
+    <value>Per-note controller {0} on note {1} = {2}</value>
+  </data>
+  <data name="MonitorAssignablePerNoteControllerFormat" xml:space="preserve">
+    <value>Assignable per-note controller {0} on note {1} = {2}</value>
+  </data>
+  <data name="MonitorRpnFormat" xml:space="preserve">
+    <value>RPN {0}:{1} = {2}</value>
+  </data>
+  <data name="MonitorNrpnFormat" xml:space="preserve">
+    <value>NRPN {0}:{1} = {2}</value>
+  </data>
+  <data name="MonitorSystemExclusive" xml:space="preserve">
+    <value>System exclusive</value>
+  </data>
+  <data name="TemplateControlChangeLabelFormat" xml:space="preserve">
+    <value>CC {0}</value>
+  </data>
+  <data name="TemplateNoteLabelFormat" xml:space="preserve">
+    <value>Note {0}</value>
+  </data>
+  <data name="TemplateCueLabelFormat" xml:space="preserve">
+    <value>Cue {0}</value>
+  </data>
+  <data name="TemplateTrackLabelFormat" xml:space="preserve">
+    <value>Track {0}</value>
+  </data>
+  <data name="TemplateVPotLabelFormat" xml:space="preserve">
+    <value>V-Pot {0}</value>
+  </data>
+  <data name="TemplateFaderLabelFormat" xml:space="preserve">
+    <value>Fader {0}</value>
+  </data>
+  <data name="TemplateRecLabelFormat" xml:space="preserve">
+    <value>Rec {0}</value>
+  </data>
+  <data name="TemplateSoloLabelFormat" xml:space="preserve">
+    <value>Solo {0}</value>
+  </data>
+  <data name="TemplateMuteLabelFormat" xml:space="preserve">
+    <value>Mute {0}</value>
+  </data>
+  <data name="TemplateSelectLabelFormat" xml:space="preserve">
+    <value>Select {0}</value>
+  </data>
+  <data name="TemplateLowLabel" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="TemplateMidLabel" xml:space="preserve">
+    <value>Mid</value>
+  </data>
+  <data name="TemplateHighLabel" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="TemplateFilterALabel" xml:space="preserve">
+    <value>Filter A</value>
+  </data>
+  <data name="TemplateFilterBLabel" xml:space="preserve">
+    <value>Filter B</value>
+  </data>
+  <data name="TemplateCrossfaderLabel" xml:space="preserve">
+    <value>Crossfader</value>
+  </data>
+  <data name="TemplateMasterLabel" xml:space="preserve">
+    <value>Master</value>
+  </data>
+  <data name="TemplateJogLabel" xml:space="preserve">
+    <value>Jog</value>
+  </data>
+  <data name="TemplateRewindLabel" xml:space="preserve">
+    <value>Rewind</value>
+  </data>
+  <data name="TemplateForwardLabel" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="TemplateStopLabel" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="TemplatePlayLabel" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="TemplateRecordLabel" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="TemplateLoopLabel" xml:space="preserve">
+    <value>Loop</value>
+  </data>
+  <data name="TemplateCycleLabel" xml:space="preserve">
+    <value>Cycle</value>
+  </data>
+  <data name="TemplateUpLabel" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="TemplateLeftLabel" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="TemplateZoomLabel" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="TemplateRightLabel" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="TemplateDownLabel" xml:space="preserve">
+    <value>Down</value>
+  </data>
+  <data name="TemplateBankLeftLabel" xml:space="preserve">
+    <value>Bank left</value>
+  </data>
+  <data name="TemplateBankRightLabel" xml:space="preserve">
+    <value>Bank right</value>
+  </data>
+  <data name="TemplateChannelLeftLabel" xml:space="preserve">
+    <value>Channel left</value>
+  </data>
+  <data name="TemplateChannelRightLabel" xml:space="preserve">
+    <value>Channel right</value>
+  </data>
+  <data name="TemplateMixerPageName" xml:space="preserve">
+    <value>Mixer</value>
+  </data>
+  <data name="TemplateDecksPageName" xml:space="preserve">
+    <value>Decks</value>
+  </data>
+  <data name="TemplatePadsPageName" xml:space="preserve">
+    <value>Pads</value>
+  </data>
+  <data name="TemplateTransportPageName" xml:space="preserve">
+    <value>Transport</value>
+  </data>
+  <data name="TemplateToolbarPageName" xml:space="preserve">
+    <value>Toolbar</value>
+  </data>
+  <data name="TemplatePalettePageName" xml:space="preserve">
+    <value>Palette</value>
+  </data>
+  <data name="TemplatePage1PageName" xml:space="preserve">
+    <value>Page 1</value>
+  </data>
+  <data name="ThemeFileEmpty" xml:space="preserve">
+    <value>The file is empty.</value>
+  </data>
+  <data name="ThemeFileInvalidJson" xml:space="preserve">
+    <value>The file is not valid JSON.</value>
+  </data>
+  <data name="ThemeFileReadFailed" xml:space="preserve">
+    <value>The file could not be read.</value>
+  </data>
+  <data name="ThemeFileUnavailable" xml:space="preserve">
+    <value>The file could not be opened, or is too large to be a theme.</value>
+  </data>
+  <data name="ThemeFileOpenFailed" xml:space="preserve">
+    <value>The file could not be opened.</value>
+  </data>
+  <data name="ThemeFileInvalidUtf8" xml:space="preserve">
+    <value>The file is not valid UTF-8.</value>
+  </data>
+  <data name="ThemeNameStudioDark" xml:space="preserve">
+    <value>Studio Dark</value>
+  </data>
+  <data name="ThemeNameDaylight" xml:space="preserve">
+    <value>Daylight</value>
+  </data>
+  <data name="ThemeNameTerminalAmber" xml:space="preserve">
+    <value>Terminal Amber</value>
+  </data>
+  <data name="ThemeNameBlueprint" xml:space="preserve">
+    <value>Blueprint</value>
+  </data>
+  <data name="ThemeNameHighContrast" xml:space="preserve">
+    <value>High contrast</value>
+  </data>
+  <data name="ThemeNameTonalLight" xml:space="preserve">
+    <value>Tonal Light</value>
+  </data>
+  <data name="ThemeNameTonalDark" xml:space="preserve">
+    <value>Tonal Dark</value>
+  </data>
+  <data name="ThemeNameBigwig" xml:space="preserve">
+    <value>Bigwig</value>
+  </data>
+  <data name="ThemeNameBone" xml:space="preserve">
+    <value>Bone</value>
+  </data>
+  <data name="ThemeNameCathode" xml:space="preserve">
+    <value>Cathode</value>
+  </data>
+  <data name="ThemeNameTerminalGreen" xml:space="preserve">
+    <value>Terminal Green</value>
+  </data>
+  <data name="ThemeNameJove" xml:space="preserve">
+    <value>Jove</value>
+  </data>
+  <data name="ThemeNameSupersaw" xml:space="preserve">
+    <value>Supersaw</value>
+  </data>
+  <data name="ThemeNameFiveIsh" xml:space="preserve">
+    <value>Five-iSH</value>
+  </data>
+  <data name="ThemeNameAirySystem" xml:space="preserve">
+    <value>Airy System</value>
+  </data>
+  <data name="ThemeNameOffWorldColonies" xml:space="preserve">
+    <value>Off-world Colonies</value>
+  </data>
+  <data name="ThemeNameGroovy" xml:space="preserve">
+    <value>Groovy</value>
+  </data>
+  <data name="ThemeNameGroovyDark" xml:space="preserve">
+    <value>Groovy Dark</value>
+  </data>
+  <data name="ThemeNameSoftSector" xml:space="preserve">
+    <value>Soft Sector</value>
+  </data>
+  <data name="ThemeNameHardSector" xml:space="preserve">
+    <value>Hard Sector</value>
+  </data>
+  <data name="ThemeNameInsertCoin" xml:space="preserve">
+    <value>Insert Coin</value>
+  </data>
+  <data name="ThemeNameChicago" xml:space="preserve">
+    <value>Chicago</value>
+  </data>
+  <data name="ThemeNameNightDrive" xml:space="preserve">
+    <value>Night Drive</value>
+  </data>
+  <data name="ThemeNameVisor" xml:space="preserve">
+    <value>Visor</value>
+  </data>
+  <data name="ThemeNameGoodForm" xml:space="preserve">
+    <value>Good Form</value>
+  </data>
 </root>

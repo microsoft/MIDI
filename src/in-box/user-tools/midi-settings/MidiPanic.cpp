@@ -31,20 +31,20 @@ namespace midisettings
 
             if (has(midi2::MidiSendMessageResults::BufferFull))
             {
-                return L"The endpoint's send buffer is full.";
+                return std::wstring{ resources::GetString(L"PanicBufferFull") };
             }
 
             if (has(midi2::MidiSendMessageResults::TransmissionWordCountExceeded))
             {
-                return L"Too many messages were sent at once.";
+                return std::wstring{ resources::GetString(L"PanicTooManyMessages") };
             }
 
             if (has(midi2::MidiSendMessageResults::EndpointConnectionClosedOrInvalid))
             {
-                return L"The connection to the endpoint was closed.";
+                return std::wstring{ resources::GetString(L"PanicConnectionClosed") };
             }
 
-            return std::format(L"The MIDI service reported 0x{:08X}.", static_cast<uint32_t>(result));
+            return std::wstring{ resources::FormatString(L"PanicServiceErrorFormat", static_cast<uint32_t>(result)) };
         }
 
         midi2::MidiSession EnsureSession() noexcept
@@ -98,13 +98,13 @@ namespace midisettings
         {
             if (endpointDeviceId.empty() || groupIndexes.empty())
             {
-                errorMessage = L"No endpoint was selected.";
+                errorMessage = std::wstring{ resources::GetString(L"PanicNoEndpoint") };
                 return false;
             }
 
             if (!midi2::MidiApi::EnsureServiceAvailable())
             {
-                errorMessage = L"The MIDI service is not available.";
+                errorMessage = std::wstring{ resources::GetString(L"PanicServiceUnavailable") };
                 return false;
             }
 
@@ -135,7 +135,7 @@ namespace midisettings
             if (connection == nullptr)
             {
                 errorMessage = session == nullptr ?
-                    L"A MIDI session could not be started." : L"The endpoint could not be opened.";
+                    std::wstring{ resources::GetString(L"PanicSessionFailed") } : std::wstring{ resources::GetString(L"PanicOpenEndpointFailed") };
 
                 return false;
             }
@@ -190,7 +190,7 @@ namespace midisettings
         }
         catch (...)
         {
-            errorMessage = L"An unexpected error occurred.";
+            errorMessage = std::wstring{ resources::GetString(L"AppUnexpectedError") };
             MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to send MIDI panic.");
         }
 

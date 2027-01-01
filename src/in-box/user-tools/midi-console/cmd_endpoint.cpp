@@ -306,7 +306,7 @@ namespace midiconsole
             _In_ std::string endpointDeviceId,
             _In_ midi2::IMidiUniversalPacket const& message)
         {
-            auto session = OpenEndpoint(std::move(endpointDeviceId), L"MIDI Console - Request");
+            auto session = OpenEndpoint(std::move(endpointDeviceId), winrt::to_hstring(ResourceString(IDS_SESSION_REQUEST)));
 
             if (!session.IsValid())
             {
@@ -826,7 +826,7 @@ namespace midiconsole
             words.push_back(value);
         }
 
-        auto session = OpenEndpoint(endpointDeviceId, L"MIDI Console - Send Message");
+        auto session = OpenEndpoint(endpointDeviceId, winrt::to_hstring(ResourceString(IDS_SESSION_SEND_MESSAGE)));
 
         if (!session.IsValid())
         {
@@ -919,7 +919,7 @@ namespace midiconsole
             return 1;
         }
 
-        auto session = OpenEndpoint(options.EndpointDeviceId, L"MIDI Console - Send Message File");
+        auto session = OpenEndpoint(options.EndpointDeviceId, winrt::to_hstring(ResourceString(IDS_SESSION_SEND_FILE)));
 
         if (!session.IsValid())
         {
@@ -1085,7 +1085,7 @@ namespace midiconsole
             notes.push_back(static_cast<uint8_t>(parsed));
         }
 
-        auto session = OpenEndpoint(options.EndpointDeviceId, L"MIDI Console - Play Notes", options.AutoReconnect);
+        auto session = OpenEndpoint(options.EndpointDeviceId, winrt::to_hstring(ResourceString(IDS_SESSION_PLAY_NOTES)), options.AutoReconnect);
 
         if (!session.IsValid())
         {
@@ -1410,7 +1410,7 @@ namespace midiconsole
                 // The service often returns a status with no message, so the code is the only clue.
                 if (message.empty())
                 {
-                    message = fmt::format("Status {}, service code {}.",
+                    message = FormatResourceString(IDS_CUSTOM_STATUS_CODE,
                         static_cast<int>(response.Status()), response.ServiceErrorCode());
                 }
             }
@@ -1468,22 +1468,22 @@ namespace midiconsole
 
             if (customization.OutgoingLatencyTicks() != 0)
             {
-                parts.push_back(fmt::format("latency {} ticks", customization.OutgoingLatencyTicks()));
+                parts.push_back(FormatResourceString(IDS_CUSTOM_SUMMARY_LATENCY, customization.OutgoingLatencyTicks()));
             }
 
             if (customization.RecommendedControlChangeIntervalMilliseconds() != 0)
             {
-                parts.push_back(fmt::format("cc interval {} ms", customization.RecommendedControlChangeIntervalMilliseconds()));
+                parts.push_back(FormatResourceString(IDS_CUSTOM_SUMMARY_CC, customization.RecommendedControlChangeIntervalMilliseconds()));
             }
 
-            if (customization.RequiresNoteOffTranslation())        parts.push_back("note-off translation");
+            if (customization.RequiresNoteOffTranslation())        parts.push_back(ResourceString(IDS_CUSTOM_SUMMARY_NOTE_OFF));
             if (customization.SupportsMidiPolyphonicExpression())  parts.push_back("MPE");
 
             if (customization.Midi1PortNamingApproach() != midi2enum::Midi1PortNamingApproach::Default)
             {
                 parts.push_back(customization.Midi1PortNamingApproach() == midi2enum::Midi1PortNamingApproach::UseClassicCompatible
-                    ? "classic port naming"
-                    : "new style port naming");
+                    ? ResourceString(IDS_CUSTOM_SUMMARY_CLASSIC_NAMING)
+                    : ResourceString(IDS_CUSTOM_SUMMARY_NEW_NAMING));
             }
 
             auto const namedPorts =
@@ -1491,12 +1491,12 @@ namespace midiconsole
 
             if (namedPorts > 0)
             {
-                parts.push_back(fmt::format("{} port name(s)", namedPorts));
+                parts.push_back(FormatResourceString(IDS_CUSTOM_SUMMARY_PORTS, namedPorts));
             }
 
             if (parts.empty())
             {
-                return std::string{ "(nothing stored)" };
+                return std::string{ ResourceString(IDS_CUSTOM_SUMMARY_NOTHING) };
             }
 
             std::string result{};
@@ -1988,7 +1988,7 @@ namespace midiconsole
         generatorOptions.SwingSubdivision = options.SwingSubdivision;
         generatorOptions.OffsetMilliseconds = options.OffsetMilliseconds;
 
-        auto session = OpenEndpoint(options.EndpointDeviceId, L"MIDI Console - Beat Clock", true);
+        auto session = OpenEndpoint(options.EndpointDeviceId, winrt::to_hstring(ResourceString(IDS_SESSION_CLOCK)), true);
 
         if (!session.IsValid())
         {
@@ -2011,7 +2011,7 @@ namespace midiconsole
         if (options.SwingPercent > midiapp::BeatClockGenerator::MinimumSwingPercent)
         {
             WriteField(ResourceString(IDS_CLOCK_LABEL_SWING),
-                fmt::format("{:.2f} % (1/{} notes)", options.SwingPercent, options.SwingSubdivision * 4),
+                FormatResourceString(IDS_EP_CLOCK_SWING_VALUE, options.SwingPercent, options.SwingSubdivision * 4),
                 numberTextStyle);
         }
 
@@ -2112,7 +2112,7 @@ namespace midiconsole
         generatorOptions.SendFullFrameMessages = options.SendFullFrameMessages;
         generatorOptions.OffsetMilliseconds = options.OffsetMilliseconds;
 
-        auto session = OpenEndpoint(options.EndpointDeviceId, L"MIDI Console - Time Code", true);
+        auto session = OpenEndpoint(options.EndpointDeviceId, winrt::to_hstring(ResourceString(IDS_SESSION_TIME_CODE)), true);
 
         if (!session.IsValid())
         {

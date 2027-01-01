@@ -205,7 +205,7 @@ namespace winrt::midiglass::implementation
                     }
 
                     auto document = glass::BuildLayoutFromTemplate(glass::LayoutTemplateKind::Blank,
-                        name, std::wstring{}, midiapp::EndpointMatch{}, midiapp::EndpointMatchMode::EndpointDeviceId);
+                        name, std::wstring{}, midiapp::EndpointMatch{}, midiapp::EndpointMatchMode::EndpointDeviceId, ::midiglass::LocalizedText);
                     document.Devices.clear();
                     document.Provenance = ::midiglass::NewProvenance();
 

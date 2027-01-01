@@ -42,50 +42,50 @@ namespace winrt::midiexplorer::implementation
 
         std::wstring ControllerDisplayName(uint8_t index) noexcept
         {
-            wchar_t const* name{ nullptr };
+            wchar_t const* key{ nullptr };
 
             switch (index)
             {
-            case 0: name = L"Bank select"; break;
-            case 1: name = L"Mod wheel"; break;
-            case 2: name = L"Breath"; break;
-            case 4: name = L"Foot pedal"; break;
-            case 5: name = L"Portamento time"; break;
-            case 6: name = L"Data entry MSB"; break;
-            case 7: name = L"Volume"; break;
-            case 8: name = L"Balance"; break;
-            case 10: name = L"Pan"; break;
-            case 11: name = L"Expression"; break;
-            case 32: name = L"Bank select LSB"; break;
-            case 64: name = L"Sustain pedal"; break;
-            case 65: name = L"Portamento"; break;
-            case 66: name = L"Sostenuto pedal"; break;
-            case 67: name = L"Soft pedal"; break;
-            case 68: name = L"Legato footswitch"; break;
-            case 69: name = L"Hold 2"; break;
-            case 74: name = L"Brightness"; break;
-            case 84: name = L"Portamento amount"; break;
-            case 88: name = L"High resolution velocity"; break;
-            case 96: name = L"Data increment"; break;
-            case 97: name = L"Data decrement"; break;
-            case 98: name = L"NRPN LSB"; break;
-            case 99: name = L"NRPN MSB"; break;
-            case 100: name = L"RPN LSB"; break;
-            case 101: name = L"RPN MSB"; break;
-            case 120: name = L"All sound off"; break;
-            case 121: name = L"Reset all controllers"; break;
-            case 122: name = L"Local control"; break;
-            case 123: name = L"All notes off"; break;
-            case 124: name = L"Omni mode off"; break;
-            case 125: name = L"Omni mode on"; break;
-            case 126: name = L"Mono mode on"; break;
-            case 127: name = L"Poly mode on"; break;
+            case 0: key = L"ControllerName0"; break;
+            case 1: key = L"ControllerName1"; break;
+            case 2: key = L"ControllerName2"; break;
+            case 4: key = L"ControllerName4"; break;
+            case 5: key = L"ControllerName5"; break;
+            case 6: key = L"ControllerName6"; break;
+            case 7: key = L"ControllerName7"; break;
+            case 8: key = L"ControllerName8"; break;
+            case 10: key = L"ControllerName10"; break;
+            case 11: key = L"ControllerName11"; break;
+            case 32: key = L"ControllerName32"; break;
+            case 64: key = L"ControllerName64"; break;
+            case 65: key = L"ControllerName65"; break;
+            case 66: key = L"ControllerName66"; break;
+            case 67: key = L"ControllerName67"; break;
+            case 68: key = L"ControllerName68"; break;
+            case 69: key = L"ControllerName69"; break;
+            case 74: key = L"ControllerName74"; break;
+            case 84: key = L"ControllerName84"; break;
+            case 88: key = L"ControllerName88"; break;
+            case 96: key = L"ControllerName96"; break;
+            case 97: key = L"ControllerName97"; break;
+            case 98: key = L"ControllerName98"; break;
+            case 99: key = L"ControllerName99"; break;
+            case 100: key = L"ControllerName100"; break;
+            case 101: key = L"ControllerName101"; break;
+            case 120: key = L"ControllerName120"; break;
+            case 121: key = L"ControllerName121"; break;
+            case 122: key = L"ControllerName122"; break;
+            case 123: key = L"ControllerName123"; break;
+            case 124: key = L"ControllerName124"; break;
+            case 125: key = L"ControllerName125"; break;
+            case 126: key = L"ControllerName126"; break;
+            case 127: key = L"ControllerName127"; break;
             default: break;
             }
 
-            return name == nullptr
-                ? std::format(L"{}", index)
-                : std::format(L"{} ({})", index, name);
+            return key == nullptr
+                ? std::to_wstring(index)
+                : std::wstring{ res::FormatString(L"ControllerDisplayFormat", index, res::GetString(key)) };
         }
 
         int32_t SelectedIndexOrZero(controls::ComboBox const& box) noexcept

@@ -2,7 +2,6 @@
     "themeEngine": 1,
     "id": "aluminum",
     "name": "Aluminum",
-    "description": "Matte machined plates split by engraved grooves, under a dark strip with backlit readouts. What you touch is a small graphite object with a short, crisp shadow; color lives in rings, lights and the top edge of each clip. Your window color anodizes it.",
     "backdrops": [ "solid" ],
     "windowColor": "material",
     "light": {

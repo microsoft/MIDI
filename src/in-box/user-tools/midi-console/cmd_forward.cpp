@@ -159,7 +159,7 @@ namespace midiconsole
         SetConsoleTitleText(FormatResourceString(IDS_FWD_CONSOLE_TITLE,
             source.EndpointName, destination.EndpointName));
 
-        auto session = midi2::MidiSession::Create(L"MIDI Console - Forward");
+        auto session = midi2::MidiSession::Create(winrt::to_hstring(ResourceString(IDS_SESSION_FORWARD)));
 
         if (session == nullptr)
         {

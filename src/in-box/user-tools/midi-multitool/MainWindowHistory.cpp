@@ -376,7 +376,8 @@ namespace winrt::midimultitool::implementation
             // the Win32 dialog: Windows.Storage.Pickers don't work in these unpackaged tools
             auto dialog = wil::CoCreateInstance<IFileSaveDialog>(CLSID_FileSaveDialog);
 
-            COMDLG_FILTERSPEC const types[]{ { L"Text", L"*.txt" } };
+            auto const textFileType = res::GetString(L"ExportFileTypeText");
+            COMDLG_FILTERSPEC const types[]{ { textFileType.c_str(), L"*.txt" } };
             THROW_IF_FAILED(dialog->SetFileTypes(ARRAYSIZE(types), types));
             THROW_IF_FAILED(dialog->SetDefaultExtension(L"txt"));
 

@@ -1170,4 +1170,12 @@
   <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
   <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
   <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="TrackMuteCaption.Text" xml:space="preserve">
+    <value>M</value>
+    <comment>Short caption for Mute. Keep this to one character.</comment>
+  </data>
+  <data name="TrackSoloCaption.Text" xml:space="preserve">
+    <value>S</value>
+    <comment>Short caption for Solo. Keep this to one character.</comment>
+  </data>
 </root>

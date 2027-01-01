@@ -179,7 +179,7 @@ static int RunConsole()
     CLI::App app{ "", "midi" };
 
     app.require_subcommand(1);
-    app.set_help_all_flag("--help-all", "Show help for every command");
+    app.set_help_all_flag("--help-all", ResourceString(IDS_HELP_ALL));
     app.footer(ResourceString(IDS_APP_BANNER));
 
     app.formatter(std::make_shared<MidiHelpFormatter>());

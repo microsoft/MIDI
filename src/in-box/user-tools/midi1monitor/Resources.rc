@@ -118,6 +118,9 @@ IDS_SUMMARY_ELAPSED_MILLISECONDS							L"Elapsed Milliseconds:"
 IDS_SUMMARY_AVERAGE_MILLISECONDS_PER_BYTE					L"Average Milliseconds per byte:"
 IDS_SUMMARY_NO_MESSAGES_RECEIVED							L"No messages received."
 
+
+IDS_STATUS_AVAILABLE_INPUT_PORTS                L"{0} Available Input Ports"
+IDS_ERROR_INVALID_PORT_NUMBER                   L"{0} is not a valid port number."
 END
 
 #ifdef APSTUDIO_INVOKED

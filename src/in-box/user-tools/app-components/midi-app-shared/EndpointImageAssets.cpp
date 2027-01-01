@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "EndpointImageAssets.h"
+#include "MidiAppStrings.h"
 
 #include <shlwapi.h>
 #include <shlobj_core.h>
@@ -315,9 +316,10 @@ namespace midiapp
                 return {};
             }
 
+            auto const pictureFileType = resources::GetString(L"EndpointPictureFileType");
             COMDLG_FILTERSPEC const filters[]
             {
-                { L"Pictures", L"*.png;*.jpg;*.jpeg;*.svg" },
+                { pictureFileType.c_str(), L"*.png;*.jpg;*.jpeg;*.svg" },
             };
 
             LOG_IF_FAILED(dialog->SetFileTypes(ARRAYSIZE(filters), filters));

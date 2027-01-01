@@ -87,3 +87,6 @@
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif
+
+#define IDS_STATUS_AVAILABLE_INPUT_PORTS                50670
+#define IDS_ERROR_INVALID_PORT_NUMBER                   50671

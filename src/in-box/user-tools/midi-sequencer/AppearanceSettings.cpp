@@ -17,10 +17,10 @@ namespace midisequencer
     namespace
     {
         constexpr AppearanceSettingChoice Styles[]{
-            { L"night-drive", L"StyleNightDrive", L"night-drive" },
-            { L"tactile", L"StyleTactile", L"tactile" },
-            { L"aluminum", L"StyleAluminum", L"aluminum" },
-            { L"vellum", L"StyleVellum", L"vellum" },
+            { L"night-drive", L"StyleNightDrive", L"night-drive", L"StyleNightDriveDescription" },
+            { L"tactile", L"StyleTactile", L"tactile", L"StyleTactileDescription" },
+            { L"aluminum", L"StyleAluminum", L"aluminum", L"StyleAluminumDescription" },
+            { L"vellum", L"StyleVellum", L"vellum", L"StyleVellumDescription" },
         };
         constexpr AppearanceSettingChoice Themes[]{
             { L"0", L"AppearanceThemeSystem", L"system" },

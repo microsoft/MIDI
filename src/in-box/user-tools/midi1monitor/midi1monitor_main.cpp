@@ -99,7 +99,8 @@ void LoadWinMMDevices()
 
 void DisplayAllWinMMInputs()
 {
-    WriteInfoLine(std::format(L"{} Available Input Ports", m_midiInputs.size()));
+    auto const portCount = m_midiInputs.size();
+    WriteInfoLine(std::vformat(internal::ResourceGetWString(IDS_STATUS_AVAILABLE_INPUT_PORTS), std::make_wformat_args(portCount)));
 
     for (auto const& port : m_midiInputs)
     {
@@ -612,7 +613,7 @@ int __cdecl main(int argc, char* argv[])
     }
     else
     {
-        WriteErrorLine(std::format(L"{} is not a valid port number.", portNumber));
+        WriteErrorLine(std::vformat(internal::ResourceGetWString(IDS_ERROR_INVALID_PORT_NUMBER), std::make_wformat_args(portNumber)));
         return RETURN_INVALID_PORT_NUMBER;
     }
 

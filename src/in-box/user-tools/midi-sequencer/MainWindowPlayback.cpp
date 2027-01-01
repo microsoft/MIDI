@@ -144,7 +144,7 @@ namespace winrt::midisequencer::implementation
 
                 if (available)
                 {
-                    session = midi2::MidiSession::Create(L"Windows MIDI Sequencer");
+                    session = midi2::MidiSession::Create(res::GetString(L"AppDisplayName"));
                 }
             });
 

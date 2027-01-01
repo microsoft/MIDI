@@ -216,6 +216,7 @@ namespace glass
                 {
                     auto studio = MakeDarkTheme(L"Studio Dark", 0x0C0D10,
                         { 0x4FC3F7, 0x81C784, 0xFFC247, 0xFF7043, 0xBA68C8, 0x4DD0E1 });
+                    studio.NameResourceKey = L"ThemeNameStudioDark";
 
                     // Every segment of a meter is there when it is out, the comp's faint white.
                     studio.MeterUnlitColor = { 255, 255, 255, 18 };
@@ -228,6 +229,7 @@ namespace glass
                     // had to become a property: black tracks on a near-white deck look like dirt.
                     auto daylight = MakeDarkTheme(L"Daylight", 0xF2F3F5,
                         { 0x0277BD, 0x2E7D32, 0xE65100, 0xC62828, 0x6A1B9A, 0x00695C });
+                    daylight.NameResourceKey = L"ThemeNameDaylight";
 
                     daylight.TrackColor = Rgb(0xD5D7DB);
                     daylight.GlowStrength = 35;
@@ -265,6 +267,7 @@ namespace glass
                         0x48301C, 0x3A2413,
                         0xFF6010,
                         { 0xFFB02E, 0xE0730F, 0xFFD76E, 0xC25316, 0xF59214, 0xFFF3D2 });
+                    amber.NameResourceKey = L"ThemeNameTerminalAmber";
 
                     // Every recess on this theme is the palette floor at an alpha and nothing
                     // else. Hand-picked recess darks bottomed the blue channel out at zero once
@@ -310,6 +313,7 @@ namespace glass
                 {
                     auto blueprint = MakeDarkTheme(L"Blueprint", 0x0A1929,
                         { 0x90CAF9, 0x64B5F6, 0xE3F2FD, 0x42A5F5, 0xB3E5FC, 0x1E88E5 });
+                    blueprint.NameResourceKey = L"ThemeNameBlueprint";
 
                     blueprint.MeterUnlitColor = { 255, 255, 255, 18 };
 
@@ -325,6 +329,7 @@ namespace glass
                     // themes has to clear, so it is lightened rather than left at full saturation.
                     auto contrast = MakeDarkTheme(L"High contrast", 0x000000,
                         { 0x00FFFF, 0x00FF00, 0xFFFF00, 0xFF8080, 0xFF80FF, 0xFFFFFF });
+                    contrast.NameResourceKey = L"ThemeNameHighContrast";
 
                     contrast.GlassTintPercent = 0;
                     contrast.GlowStrength = 0;
@@ -358,6 +363,7 @@ namespace glass
                     // usual #EF6C00 measures 2.9 : 1, which a thin rim cannot carry.
                     auto tonal = MakeDarkTheme(L"Tonal Light", 0xFAF8F5,
                         { 0x1565C0, 0x2E7D32, 0xB35400, 0xC2185B, 0x6A1B9A, 0x00838F });
+                    tonal.NameResourceKey = L"ThemeNameTonalLight";
 
                     tonal.GlassTintPercent = 0;
                     tonal.GlowStrength = 0;
@@ -387,6 +393,7 @@ namespace glass
                 {
                     auto tonal = MakeDarkTheme(L"Tonal Dark", 0x16151A,
                         { 0x64B5F6, 0x81C784, 0xFFB74D, 0xF06292, 0xBA68C8, 0x4DD0E1 });
+                    tonal.NameResourceKey = L"ThemeNameTonalDark";
 
                     tonal.GlassTintPercent = 0;
                     tonal.GlowStrength = 0;
@@ -423,6 +430,7 @@ namespace glass
                 {
                     auto bigwig = MakeDarkTheme(L"Bigwig", 0x282828,
                         { 0xF98B31, 0x58B0F0, 0xE8C140, 0xC094F0, 0x6DBF4B, 0xEC5446 });
+                    bigwig.NameResourceKey = L"ThemeNameBigwig";
 
                     // The page is named at both ends rather than derived: the derived lift takes
                     // #282828 somewhere the product never goes.
@@ -503,6 +511,7 @@ namespace glass
                 {
                     auto bone = MakeDarkTheme(L"Bone", 0xE3DAC9,
                         { 0x8A795D, 0x5C6E4E, 0x8F6318, 0x9A543E, 0x5A647C, 0x9B3D34 });
+                    bone.NameResourceKey = L"ThemeNameBone";
 
                     // The deck is named rather than derived, because the derived floor shades
                     // BELOW bone, and the whole point of the theme is that the space is bone or
@@ -590,6 +599,7 @@ namespace glass
                         0x3A464C, 0x2C373C,
                         0xCFE0F3,
                         { 0xD2E1F3, 0xA9BDD2, 0xE4EEFB, 0x92A7BE, 0xBFD1E4, 0xF4F8FF });
+                    cathode.NameResourceKey = L"ThemeNameCathode";
 
                     cathode.TrackColor = { 13, 19, 15, 184 };
                     cathode.ArcTrackColor = { 0xCF, 0xE0, 0xF3, 38 };
@@ -644,6 +654,7 @@ namespace glass
                         0x2A353D, 0x1E272E,
                         0x86F260,
                         { 0x4AE06A, 0x35B457, 0xA2F578, 0x2A944B, 0x3ECB60, 0xE4FFD6 });
+                    green.NameResourceKey = L"ThemeNameTerminalGreen";
 
                     green.TrackColor = { 11, 16, 19, 204 };
                     green.ArcTrackColor = { 0x86, 0xF2, 0x60, 41 };
@@ -697,6 +708,7 @@ namespace glass
                     // The comp's red measured 4.24 for type and is lifted until it clears.
                     auto jove = MakeDarkTheme(L"Jove", 0x262626,
                         { 0xE2483A, 0xE8892B, 0xE7D14A, 0x5CBE6A, 0x56C6CD, 0x4A7FC1 });
+                    jove.NameResourceKey = L"ThemeNameJove";
 
                     // Matte steel, not a lit deck. A front panel is painted, so it does not
                     // catch the light the way a sheet of glass does.
@@ -797,6 +809,7 @@ namespace glass
                     // same number that got an ochre rejected from Bone. Lifted until it clears.
                     auto saw = MakeDarkTheme(L"Supersaw", 0x39465F,
                         { 0xE8822A, 0xFF6047, 0x4CE57A, 0x96B7E2, 0xE2CE7E, 0xB09CE2 });
+                    saw.NameResourceKey = L"ThemeNameSupersaw";
 
                     saw.Deck.Kind = DeckKind::SolidColor;
                     saw.Deck.Color = Rgb(0x39465F);
@@ -891,6 +904,7 @@ namespace glass
                 {
                     auto five = MakeDarkTheme(L"Five-iSH", 0x1C1C1B,
                         { 0xFF4B36, 0xFFA43C, 0xF5D94C, 0x70DB6E, 0x86C4FF, 0xFFE2B0 });
+                    five.NameResourceKey = L"ThemeNameFiveIsh";
 
                     five.Deck.Color = Rgb(0x222221);
                     five.Deck.GradientEndColor = Rgb(0x171716);
@@ -1001,6 +1015,7 @@ namespace glass
                 {
                     auto airy = MakeDarkTheme(L"Airy System", 0x131414,
                         { 0x35EE7A, 0xFF4D38, 0xFF9D3A, 0xEEE35A, 0x45A8FF, 0xB783FF });
+                    airy.NameResourceKey = L"ThemeNameAirySystem";
 
                     airy.Deck.Color = Rgb(0x1A1B1B);
                     airy.Deck.GradientEndColor = Rgb(0x0C0D0D);
@@ -1114,6 +1129,7 @@ namespace glass
                 {
                     auto wall = MakeDarkTheme(L"Off-world Colonies", 0x1D2625,
                         { 0x3DD5FF, 0xFF4FA3, 0xFFB341, 0xFF4A36, 0x4BEA8E, 0x9483FF });
+                    wall.NameResourceKey = L"ThemeNameOffWorldColonies";
 
                     wall.Deck.Kind = DeckKind::Image;
                     wall.Deck.ImageFileName = L"Off-world Colonies wall.png";
@@ -1271,6 +1287,7 @@ namespace glass
                 {
                     auto light = groovy(L"Groovy", 0xECC864,
                         { 0xB34A1A, 0x66711F, 0x1E6E73, 0x8F6512, 0x34587A, 0xA62A30 });
+                    light.NameResourceKey = L"ThemeNameGroovy";
 
                     // Cream plates, brown print, and a cream name on a lit switch rather than
                     // the cool white a measured ink would pick.
@@ -1306,6 +1323,7 @@ namespace glass
                 {
                     auto dark = groovy(L"Groovy Dark", 0x3B2419,
                         { 0xF37A26, 0xA3AE4C, 0x22A7A2, 0xF2A81C, 0x7FA6D2, 0xEC5046 });
+                    dark.NameResourceKey = L"ThemeNameGroovyDark";
 
                     // An espresso plate darker than the page, so lanes read as cut in and lit
                     // colors pop, and a dark name on a lit switch.
@@ -1420,6 +1438,7 @@ namespace glass
 
                 {
                     auto soft = sector(L"Soft Sector", 0xD8D1C0, 0xCBC3B1);
+                    soft.NameResourceKey = L"ThemeNameSoftSector";
 
                     soft.Overlay.GrainPercent = 36;
 
@@ -1474,6 +1493,7 @@ namespace glass
 
                 {
                     auto hard = sector(L"Hard Sector", 0x2F2E2D, 0x252423);
+                    hard.NameResourceKey = L"ThemeNameHardSector";
 
                     hard.Overlay.GrainPercent = 24;
 
@@ -1537,6 +1557,7 @@ namespace glass
                 {
                     auto coin = MakeDarkTheme(L"Insert Coin", 0x16171A,
                         { 0x1F6AE0, 0x22B04B, 0xFFD21F, 0xE3262B, 0x9A48DC, 0xFF7A1A });
+                    coin.NameResourceKey = L"ThemeNameInsertCoin";
 
                     coin.Deck.Kind = DeckKind::Gradient;
                     coin.Deck.Color = Rgb(0x16171A);
@@ -1623,6 +1644,7 @@ namespace glass
                 {
                     auto chicago = MakeDarkTheme(L"Chicago", 0x008080,
                         { 0x000080, 0x008000, 0x808000, 0x800000, 0x800080, 0x008080 });
+                    chicago.NameResourceKey = L"ThemeNameChicago";
 
                     chicago.Deck.Kind = DeckKind::SolidColor;
                     chicago.Deck.Color = Rgb(0x008080);
@@ -1712,6 +1734,7 @@ namespace glass
                 {
                     auto drive = MakeDarkTheme(L"Night Drive", 0x140A2E,
                         { 0xFF3FA4, 0x2DE2E6, 0xFFD23F, 0xFF7B39, 0xA55CFF, 0x46F2A0 });
+                    drive.NameResourceKey = L"ThemeNameNightDrive";
 
                     drive.Deck.Kind = DeckKind::Image;
                     drive.Deck.ImageFileName = L"Night Drive sky.png";
@@ -1792,6 +1815,7 @@ namespace glass
                 {
                     auto visor = MakeDarkTheme(L"Visor", 0x040A10,
                         { 0x4ED6FF, 0x5CF5A8, 0xFFC857, 0xFF805F, 0xA993FF, 0xE8F7FF });
+                    visor.NameResourceKey = L"ThemeNameVisor";
 
                     visor.Deck.Kind = DeckKind::Image;
                     visor.Deck.ImageFileName = L"Visor dots.png";
@@ -1862,6 +1886,7 @@ namespace glass
                 {
                     auto form = MakeDarkTheme(L"Good Form", 0xE6E4DF,
                         { 0xC24A12, 0x3F8434, 0x7A7410, 0xB8254F, 0x2F63B0, 0x1E8586 });
+                    form.NameResourceKey = L"ThemeNameGoodForm";
 
                     form.Deck.Kind = DeckKind::Gradient;
                     form.Deck.Color = Rgb(0xE9E7E2);

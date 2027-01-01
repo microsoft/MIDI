@@ -892,7 +892,7 @@ namespace winrt::midiglass::implementation
     {
         auto const& devices = m_editor.Document().Devices;
 
-        auto const formatted = glass::DescribeMessage(message.Words, message.WordCount,
+        auto const formatted = glass::DescribeMessage(message.Words, message.WordCount, ::midiglass::LocalizedText,
             [](uint32_t raw, uint32_t maximum)
             {
                 auto const format = ::midiapp::valuedisplay::Format();

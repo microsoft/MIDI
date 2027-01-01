@@ -916,6 +916,7 @@ namespace glass
         // press away - not to wash a palette out until every number clears 4.5 and the theme no
         // longer looks like the thing it was named after.
         std::wstring CautionResourceKey{};
+        std::wstring_view NameResourceKey{};
 
         // Who made it, from the theme file. Never set on a built-in theme or on one carried in a layout.
         std::optional<midiapp::ContentProvenance> Provenance{};

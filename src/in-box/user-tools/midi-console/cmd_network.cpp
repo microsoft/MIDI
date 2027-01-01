@@ -35,8 +35,8 @@ namespace midiconsole
         {
             switch (policy)
             {
-            case midi2net::MidiNetworkRemoteClientPolicy::AllowAny:        return "Allow any";
-            case midi2net::MidiNetworkRemoteClientPolicy::RequireApproval: return "Require approval";
+            case midi2net::MidiNetworkRemoteClientPolicy::AllowAny:        return ResourceString(IDS_RTP_POLICY_ALLOW_ANY);
+            case midi2net::MidiNetworkRemoteClientPolicy::RequireApproval: return ResourceString(IDS_RTP_POLICY_REQUIRE_APPROVAL);
             default:                                                       return ResourceString(IDS_LABEL_UNKNOWN);
             }
         }
@@ -45,10 +45,10 @@ namespace midiconsole
         {
             switch (state)
             {
-            case midi2net::MidiNetworkClientEntryState::Pending:     return "Pending";
-            case midi2net::MidiNetworkClientEntryState::Active:      return "Active";
-            case midi2net::MidiNetworkClientEntryState::Failed:      return "Failed";
-            case midi2net::MidiNetworkClientEntryState::Unavailable: return "Unavailable";
+            case midi2net::MidiNetworkClientEntryState::Pending:     return ResourceString(IDS_RTP_STATE_PENDING);
+            case midi2net::MidiNetworkClientEntryState::Active:      return ResourceString(IDS_RTP_STATE_ACTIVE);
+            case midi2net::MidiNetworkClientEntryState::Failed:      return ResourceString(IDS_NET_STATE_FAILED);
+            case midi2net::MidiNetworkClientEntryState::Unavailable: return ResourceString(IDS_RTP_STATE_UNAVAILABLE);
             default:                                                 return ResourceString(IDS_LABEL_UNKNOWN);
             }
         }

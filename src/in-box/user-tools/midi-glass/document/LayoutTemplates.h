@@ -11,6 +11,7 @@
 
 #include <sal.h>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "LayoutModel.h"
@@ -51,12 +52,15 @@ namespace glass
 
     std::vector<LayoutTemplateInfo> const& LayoutTemplates() noexcept;
 
+    using TemplateStringLookup = std::wstring (*)(_In_ std::wstring_view key);
+
     LayoutDocument BuildLayoutFromTemplate(
         _In_ LayoutTemplateKind kind,
         _In_ std::wstring const& layoutName,
         _In_ std::wstring const& deviceName,
         _In_ midiapp::EndpointMatch const& match,
-        _In_ midiapp::EndpointMatchMode matchMode) noexcept;
+        _In_ midiapp::EndpointMatchMode matchMode,
+        _In_ TemplateStringLookup text) noexcept;
 
     // What the mixer template sends, written down so the end to end test knows what to look for.
     constexpr uint32_t StarterFaderCount = 8;
@@ -75,5 +79,6 @@ namespace glass
         _In_ std::wstring const& layoutName,
         _In_ std::wstring const& deviceName,
         _In_ midiapp::EndpointMatch const& match,
-        _In_ midiapp::EndpointMatchMode matchMode) noexcept;
+        _In_ midiapp::EndpointMatchMode matchMode,
+        _In_ TemplateStringLookup text) noexcept;
 }

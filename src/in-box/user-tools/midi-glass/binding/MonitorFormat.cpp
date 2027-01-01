@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cmath>
+#include <format>
 
 namespace glass
 {
@@ -39,21 +40,21 @@ namespace glass
         }
 
         // A MIDI 2.0 note's attribute, in the hex the editor takes it in. Nothing when there is none.
-        std::wstring Attribute(_In_ uint8_t type, _In_ uint32_t second)
+        std::wstring Attribute(_In_ uint8_t type, _In_ uint32_t second, _In_ MonitorStringLookup lookup)
         {
             if (type == 0)
             {
                 return {};
             }
 
-            std::wstring text{ L", attribute " };
+            std::wstring text{};
 
             AppendByte(text, type);
             text.push_back(L' ');
             AppendByte(text, static_cast<uint8_t>((second >> 8) & 0xFF));
             AppendByte(text, static_cast<uint8_t>(second & 0xFF));
 
-            return text;
+            return std::vformat(lookup(L"MonitorAttributeFormat"), std::make_wformat_args(text));
         }
 
         // Three decimals, because a fader moving by a thousandth is a real difference on a 32 bit
@@ -82,6 +83,7 @@ namespace glass
     FormattedMessage DescribeMessage(
         uint32_t const* words,
         uint32_t wordCount,
+        MonitorStringLookup text,
         midiapp::HighResolutionValueFormatter valueFormatter) noexcept
     {
         FormattedMessage result{};
@@ -93,6 +95,11 @@ namespace glass
 
         try
         {
+            auto const format = [text](std::wstring_view key, auto const&... args)
+                {
+                    return std::vformat(text(key), std::make_wformat_args(args...));
+                };
+
             for (uint32_t i = 0; i < wordCount; ++i)
             {
                 if (i != 0)
@@ -135,33 +142,33 @@ namespace glass
                 switch (status)
                 {
                 case 0x8:
-                    result.Meaning = L"Note off " + Number(byte2 & 0x7F) + L" = " + Number(byte3 & 0x7F);
+                    result.Meaning = format(L"MonitorNoteOffFormat", Number(byte2 & 0x7F), Number(byte3 & 0x7F), std::wstring{});
                     break;
 
                 case 0x9:
-                    result.Meaning = L"Note on " + Number(byte2 & 0x7F) + L" = " + Number(byte3 & 0x7F);
+                    result.Meaning = format(L"MonitorNoteOnFormat", Number(byte2 & 0x7F), Number(byte3 & 0x7F), std::wstring{});
                     break;
 
                 case 0xA:
-                    result.Meaning = L"Note pressure " + Number(byte2 & 0x7F) + L" = " + Number(byte3 & 0x7F);
+                    result.Meaning = format(L"MonitorNotePressureFormat", Number(byte2 & 0x7F), Number(byte3 & 0x7F));
                     break;
 
                 case 0xB:
-                    result.Meaning = L"CC " + Number(byte2 & 0x7F) + L" = " + Number(byte3 & 0x7F);
+                    result.Meaning = format(L"MonitorControlChangeFormat", Number(byte2 & 0x7F), Number(byte3 & 0x7F));
                     break;
 
                 case 0xC:
-                    result.Meaning = L"Program " + Number(byte2 & 0x7F);
+                    result.Meaning = format(L"MonitorProgramFormat", Number(byte2 & 0x7F));
                     break;
 
                 case 0xD:
-                    result.Meaning = L"Pressure = " + Number(byte2 & 0x7F);
+                    result.Meaning = format(L"MonitorPressureFormat", Number(byte2 & 0x7F));
                     break;
 
                 case 0xE:
                     // Low seven bits first, which is how a MIDI 1.0 bend is carried.
-                    result.Meaning = L"Pitch bend = " +
-                        Number(static_cast<int32_t>((byte3 & 0x7F) << 7 | (byte2 & 0x7F)) - 8192);
+                    result.Meaning = format(L"MonitorPitchBendFormat",
+                        Number(static_cast<int32_t>((byte3 & 0x7F) << 7 | (byte2 & 0x7F)) - 8192));
                     break;
 
                 default:
@@ -180,53 +187,49 @@ namespace glass
                 switch (status)
                 {
                 case 0x8:
-                    result.Meaning = L"Note off " + Number(byte2 & 0x7F) + L" = " +
-                        velocityText + Attribute(byte3, second);
+                    result.Meaning = format(L"MonitorNoteOffFormat", Number(byte2 & 0x7F), velocityText, Attribute(byte3, second, text));
                     break;
 
                 case 0x9:
-                    result.Meaning = L"Note on " + Number(byte2 & 0x7F) + L" = " +
-                        velocityText + Attribute(byte3, second);
+                    result.Meaning = format(L"MonitorNoteOnFormat", Number(byte2 & 0x7F), velocityText, Attribute(byte3, second, text));
                     break;
 
                 case 0xA:
-                    result.Meaning = L"Note pressure " + Number(byte2 & 0x7F) + L" = " + asFraction;
+                    result.Meaning = format(L"MonitorNotePressureFormat", Number(byte2 & 0x7F), asFraction);
                     break;
 
                 case 0xB:
-                    result.Meaning = L"CC " + Number(byte2 & 0x7F) + L" = " + asFraction;
+                    result.Meaning = format(L"MonitorControlChangeFormat", Number(byte2 & 0x7F), asFraction);
                     break;
 
                 case 0xC:
-                    result.Meaning = L"Program " + Number(static_cast<int32_t>((second >> 24) & 0x7F));
+                    result.Meaning = format(L"MonitorProgramFormat", Number(static_cast<int32_t>((second >> 24) & 0x7F)));
                     break;
 
                 case 0xD:
-                    result.Meaning = L"Pressure = " + asFraction;
+                    result.Meaning = format(L"MonitorPressureFormat", asFraction);
                     break;
 
                 case 0xE:
-                    result.Meaning = L"Pitch bend = " + asFraction;
+                    result.Meaning = format(L"MonitorPitchBendFormat", asFraction);
                     break;
 
                 case 0x6:
-                    result.Meaning = L"Per-note bend " + Number(byte2 & 0x7F) + L" = " + asFraction;
+                    result.Meaning = format(L"MonitorPerNoteBendFormat", Number(byte2 & 0x7F), asFraction);
                     break;
 
                 case 0x0:
                 case 0x1:
-                    result.Meaning = std::wstring{ status == 0x0 ? L"Per-note controller " : L"Assignable per-note controller " } +
-                        Number(byte3) + L" on note " + Number(byte2 & 0x7F) + L" = " + asFraction;
+                    result.Meaning = format(status == 0x0 ? L"MonitorPerNoteControllerFormat" : L"MonitorAssignablePerNoteControllerFormat",
+                        Number(byte3), Number(byte2 & 0x7F), asFraction);
                     break;
 
                 case 0x2:
-                    result.Meaning = L"RPN " + Number(byte2 & 0x7F) + L":" + Number(byte3 & 0x7F) +
-                        L" = " + asFraction;
+                    result.Meaning = format(L"MonitorRpnFormat", Number(byte2 & 0x7F), Number(byte3 & 0x7F), asFraction);
                     break;
 
                 case 0x3:
-                    result.Meaning = L"NRPN " + Number(byte2 & 0x7F) + L":" + Number(byte3 & 0x7F) +
-                        L" = " + asFraction;
+                    result.Meaning = format(L"MonitorNrpnFormat", Number(byte2 & 0x7F), Number(byte3 & 0x7F), asFraction);
                     break;
 
                 default:
@@ -235,7 +238,7 @@ namespace glass
             }
             else if (messageType == 0x3 || messageType == 0x5)
             {
-                result.Meaning = L"System exclusive";
+                result.Meaning = text(L"MonitorSystemExclusive");
             }
         }
         catch (...)

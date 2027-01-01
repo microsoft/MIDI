@@ -158,7 +158,7 @@ namespace midiconsole
             return 1;
         }
 
-        auto session = OpenConnection(options.EndpointDeviceId, L"MIDI Console - SysEx Send", IDS_EP_SENDING_TO);
+        auto session = OpenConnection(options.EndpointDeviceId, winrt::to_hstring(ResourceString(IDS_SESSION_SYSEX_SEND)), IDS_EP_SENDING_TO);
 
         if (!session.IsValid())
         {
@@ -294,7 +294,7 @@ namespace midiconsole
             return 1;
         }
 
-        auto session = OpenConnection(options.EndpointDeviceId, L"MIDI Console - SysEx Receive",
+        auto session = OpenConnection(options.EndpointDeviceId, winrt::to_hstring(ResourceString(IDS_SESSION_SYSEX_RECEIVE)),
             IDS_SYSEX_RECEIVING_FROM, true);
 
         if (!session.IsValid())

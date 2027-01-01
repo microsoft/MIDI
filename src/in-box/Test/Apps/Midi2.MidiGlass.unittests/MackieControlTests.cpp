@@ -804,7 +804,8 @@ void MackieControlTests::TheStarterIsAWholeSurface()
 
     auto const document = glass::BuildLayoutFromTemplate(
         glass::LayoutTemplateKind::MackieControl, L"Mackie", L"DAW", match,
-        midiapp::EndpointMatchMode::EndpointName);
+        midiapp::EndpointMatchMode::EndpointName,
+        [](std::wstring_view key) { return std::wstring{ key }; });
 
     VERIFY_IS_TRUE(document.Devices[0].Protocol == glass::DeviceProtocol::MackieControl);
 

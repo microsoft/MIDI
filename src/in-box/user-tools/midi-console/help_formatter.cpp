@@ -133,10 +133,10 @@ namespace midiconsole
     MidiHelpFormatter::MidiHelpFormatter()
     {
         column_width(MinimumNameColumnWidth);
-        label("OPTIONS", "OPTIONS");
-        label("SUBCOMMANDS", "COMMANDS");
-        label("POSITIONALS", "ARGUMENTS");
-        label("REQUIRED", "required");
+        label("OPTIONS", ResourceString(IDS_HELP_OPTIONS));
+        label("SUBCOMMANDS", ResourceString(IDS_HELP_COMMANDS));
+        label("POSITIONALS", ResourceString(IDS_HELP_ARGUMENTS));
+        label("REQUIRED", ResourceString(IDS_HELP_REQUIRED));
     }
 
     // CLI11 2.6 re-flows make_* output as paragraphs, which discards the indentation and the
@@ -178,7 +178,7 @@ namespace midiconsole
 
         if (!app->get_options().empty())
         {
-            usage += " [OPTIONS]";
+            usage += ResourceString(IDS_HELP_OPTIONAL_OPTIONS);
         }
 
         for (auto const* positional : app->get_options([](CLI::Option const* opt) { return opt->get_positional(); }))
@@ -188,11 +188,11 @@ namespace midiconsole
 
         if (!app->get_subcommands({}).empty())
         {
-            usage += app->get_require_subcommand_min() == 0 ? " [COMMAND]" : " <COMMAND>";
+            usage += app->get_require_subcommand_min() == 0 ? ResourceString(IDS_HELP_OPTIONAL_COMMAND) : ResourceString(IDS_HELP_NEEDS_COMMAND);
         }
 
         return fmt::format("{}\n{}{}\n\n",
-            Styled("USAGE:", tableTitleTextStyle),
+            Styled(ResourceString(IDS_HELP_USAGE), tableTitleTextStyle),
             std::string(Indent, ' '),
             Styled(usage, endpointNameTextStyle));
     }
@@ -271,7 +271,7 @@ namespace midiconsole
         {
             result += std::string(Indent * 2, ' ');
             result += fmt::format("{} {}\n",
-                Styled("aliases:", separatorTextStyle),
+                Styled(ResourceString(IDS_HELP_ALIASES), separatorTextStyle),
                 Styled(JoinAliases(aliases), infoTextStyle));
         }
 

@@ -112,6 +112,8 @@ For a toolbar or a palette, also read [How to make a floating toolbar or palette
 
 **Use a built-in theme.** Windows MIDI Glass comes with twenty-five, and they've been checked for contrast and readability. Write its exact name in `theme`, capital letters and all, and leave `themeColors` out. A name Windows MIDI Glass doesn't know silently gives the customer Studio Dark.
 
+Use the names below in the file, even if the app shows a translated name.
+
 The built-in themes are: **Studio Dark**, **Airy System**, **Bigwig**, **Blueprint**, **Bone**, **Cathode**, **Chicago**, **Daylight**, **Five-iSH**, **Good Form**, **Groovy**, **Groovy Dark**, **Hard Sector**, **High contrast**, **Insert Coin**, **Jove**, **Night Drive**, **Off-world Colonies**, **Soft Sector**, **Supersaw**, **Terminal Amber**, **Terminal Green**, **Tonal Dark**, **Tonal Light**, and **Visor**.
 
 | If the customer wants | Start with |

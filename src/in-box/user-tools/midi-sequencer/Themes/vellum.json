@@ -2,7 +2,6 @@
     "themeEngine": 1,
     "id": "vellum",
     "name": "Vellum",
-    "description": "Warm paper and ink: hairlines instead of boxes, Candara for names and numbers, one vermilion accent, and clips as watercolor washes with ink notes. Your window color dyes the paper.",
     "backdrops": [ "solid" ],
     "windowColor": "material",
     "light": {

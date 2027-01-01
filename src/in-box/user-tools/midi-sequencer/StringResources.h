@@ -11,7 +11,11 @@
 
 #include "MidiAppStrings.h"
 
+namespace themeengine { struct ThemeDefinition; }
+
 namespace midisequencer
 {
+    winrt::hstring StyleDescription(_In_ themeengine::ThemeDefinition const& style);
+
     namespace resources = ::midiapp::resources;
 }

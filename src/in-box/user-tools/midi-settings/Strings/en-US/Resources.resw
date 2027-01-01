@@ -2476,4 +2476,43 @@
   <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
   <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
   <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="EndpointPictureFileType" xml:space="preserve">
+    <value>Pictures</value>
+  </data>
+  <data name="PanicBufferFull" xml:space="preserve">
+    <value>The endpoint's send buffer is full.</value>
+  </data>
+  <data name="PanicTooManyMessages" xml:space="preserve">
+    <value>Too many messages were sent at once.</value>
+  </data>
+  <data name="PanicConnectionClosed" xml:space="preserve">
+    <value>The connection to the endpoint was closed.</value>
+  </data>
+  <data name="PanicNoEndpoint" xml:space="preserve">
+    <value>No endpoint was selected.</value>
+  </data>
+  <data name="PanicServiceUnavailable" xml:space="preserve">
+    <value>The MIDI service is not available.</value>
+  </data>
+  <data name="PanicSessionFailed" xml:space="preserve">
+    <value>A MIDI session could not be started.</value>
+  </data>
+  <data name="PanicOpenEndpointFailed" xml:space="preserve">
+    <value>The endpoint could not be opened.</value>
+  </data>
+  <data name="AppUnexpectedError" xml:space="preserve">
+    <value>An unexpected error occurred.</value>
+  </data>
+  <data name="ServiceStopTimedOut" xml:space="preserve">
+    <value>The MIDI service did not stop in time.</value>
+  </data>
+  <data name="ServiceStartTimedOut" xml:space="preserve">
+    <value>The MIDI service did not start in time.</value>
+  </data>
+  <data name="PanicServiceErrorFormat" xml:space="preserve">
+    <value>The MIDI service reported 0x{0:08X}.</value>
+  </data>
+  <data name="SystemErrorCodeFormat" xml:space="preserve">
+    <value>Error 0x{0:08X}</value>
+  </data>
 </root>

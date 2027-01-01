@@ -1349,10 +1349,12 @@ namespace winrt::midiglass::implementation
                 return false;
             }
 
+            auto const sysexFileType = resources::GetString(L"SysExSequenceFileType");
+            auto const allFilesType = resources::GetString(L"SysExSequenceAllFilesType");
             COMDLG_FILTERSPEC const filters[]
             {
-                { L"System exclusive (*.syx)", L"*.syx" },
-                { L"All files", L"*.*" },
+                { sysexFileType.c_str(), L"*.syx" },
+                { allFilesType.c_str(), L"*.*" },
             };
 
             dialog->SetFileTypes(static_cast<UINT>(std::size(filters)), filters);

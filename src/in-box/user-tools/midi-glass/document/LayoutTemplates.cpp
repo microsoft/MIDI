@@ -17,6 +17,20 @@ namespace glass
 {
     namespace
     {
+        std::wstring NumberedLabel(_In_ TemplateStringLookup text, _In_ std::wstring_view key, _In_ uint32_t number)
+        {
+            auto pattern = text(key);
+            try
+            {
+                return std::vformat(pattern, std::make_wformat_args(number));
+            }
+            catch (std::format_error const&)
+            {
+                // Keep the bad format visible without losing the control number.
+                return pattern + L" " + std::to_wstring(number);
+            }
+        }
+
         constexpr int32_t PageWidth = 1280;
         constexpr int32_t PageHeight = 800;
 
@@ -128,7 +142,7 @@ namespace glass
 
         // ------------------------------------------------------------------ mixer
 
-        void FillMixer(_Inout_ LayoutDocument& document, _In_ std::wstring const& deviceName) noexcept
+        void FillMixer(_Inout_ LayoutDocument& document, _In_ std::wstring const& deviceName, _In_ TemplateStringLookup text) noexcept
         {
             auto& page = document.Pages[0];
 
@@ -145,7 +159,7 @@ namespace glass
             {
                 auto control = MakeControl(
                     ControlKind::Fader,
-                    std::format(L"CC {}", StarterFirstFaderController + i),
+                    NumberedLabel(text, L"TemplateControlChangeLabelFormat", StarterFirstFaderController + i),
                     faderLeft + static_cast<int32_t>(i) * (faderSize.Width + ColumnGap),
                     96,
                     faderSize.Width,
@@ -169,7 +183,7 @@ namespace glass
             {
                 auto control = MakeControl(
                     ControlKind::Knob,
-                    std::format(L"CC {}", StarterFirstKnobController + i),
+                    NumberedLabel(text, L"TemplateControlChangeLabelFormat", StarterFirstKnobController + i),
                     knobLeft + static_cast<int32_t>(i) * (knobSize.Width + ColumnGap),
                     440,
                     knobSize.Width,
@@ -193,7 +207,7 @@ namespace glass
             {
                 auto control = MakeControl(
                     ControlKind::Pad,
-                    std::format(L"Note {}", StarterFirstPadNote + i),
+                    NumberedLabel(text, L"TemplateNoteLabelFormat", StarterFirstPadNote + i),
                     padLeft + static_cast<int32_t>(i) * (padSize.Width + ColumnGap),
                     600,
                     padSize.Width,
@@ -209,7 +223,7 @@ namespace glass
 
         // ---------------------------------------------------------------- DJ deck
 
-        void FillDjDeck(_Inout_ LayoutDocument& document, _In_ std::wstring const& deviceName) noexcept
+        void FillDjDeck(_Inout_ LayoutDocument& document, _In_ std::wstring const& deviceName, _In_ TemplateStringLookup text) noexcept
         {
             auto& page = document.Pages[0];
 
@@ -224,7 +238,7 @@ namespace glass
 
                 auto filter = MakeControl(
                     ControlKind::Knob,
-                    deck == 0 ? L"Filter A" : L"Filter B",
+                    deck == 0 ? text(L"TemplateFilterALabel") : text(L"TemplateFilterBLabel"),
                     left + 96, 100, 128, 128, hue, order++);
 
                 filter.DefaultValue = 0.5;
@@ -233,13 +247,13 @@ namespace glass
 
                 page.Controls.push_back(std::move(filter));
 
-                wchar_t const* const bandNames[]{ L"Low", L"Mid", L"High" };
+                wchar_t const* const bandNameKeys[]{ L"TemplateLowLabel", L"TemplateMidLabel", L"TemplateHighLabel" };
 
                 for (int32_t band = 0; band < 3; ++band)
                 {
                     auto eq = MakeControl(
                         ControlKind::Fader,
-                        bandNames[band],
+                        text(bandNameKeys[band]),
                         left + band * 88, 264, 56, 240, hue, order++);
 
                     eq.DefaultValue = 0.5;
@@ -254,7 +268,7 @@ namespace glass
                 {
                     auto pad = MakeControl(
                         ControlKind::Pad,
-                        std::format(L"Cue {}", cue + 1),
+                        NumberedLabel(text, L"TemplateCueLabelFormat", cue + 1),
                         left + cue * 72, 552, 64, 64,
                         (hue + 2 + cue) % HueSlotCount, order++);
 
@@ -264,7 +278,7 @@ namespace glass
                 }
             }
 
-            auto crossfader = MakeControl(ControlKind::Fader, L"Crossfader", 424, 660, 432, 64, 3, order++);
+            auto crossfader = MakeControl(ControlKind::Fader, text(L"TemplateCrossfaderLabel"), 424, 660, 432, 64, 3, order++);
 
             crossfader.DefaultValue = 0.5;
             crossfader.Messages.push_back(MakeMessage(
@@ -272,7 +286,7 @@ namespace glass
 
             page.Controls.push_back(std::move(crossfader));
 
-            auto master = MakeControl(ControlKind::Fader, L"Master", 600, 168, 80, 400, 2, order++);
+            auto master = MakeControl(ControlKind::Fader, text(L"TemplateMasterLabel"), 600, 168, 80, 400, 2, order++);
 
             master.DefaultValue = 0.8;
             master.Messages.push_back(MakeMessage(
@@ -325,7 +339,7 @@ namespace glass
 
         // -------------------------------------------------------------- transport
 
-        void FillTransport(_Inout_ LayoutDocument& document, _In_ std::wstring const& deviceName) noexcept
+        void FillTransport(_Inout_ LayoutDocument& document, _In_ std::wstring const& deviceName, _In_ TemplateStringLookup text) noexcept
         {
             auto& page = document.Pages[0];
 
@@ -334,7 +348,7 @@ namespace glass
             // Mackie Control note numbers, which is what most DAWs already listen for.
             struct TransportButton
             {
-                wchar_t const* Label;
+                wchar_t const* LabelKey;
                 uint32_t Note;
                 int32_t HueSlot;
                 ControlKind Kind;
@@ -342,12 +356,12 @@ namespace glass
 
             constexpr TransportButton buttons[]
             {
-                { L"Rewind",  91, 0, ControlKind::Button },
-                { L"Forward", 92, 0, ControlKind::Button },
-                { L"Stop",    93, 1, ControlKind::Button },
-                { L"Play",    94, 1, ControlKind::Button },
-                { L"Record",  95, 5, ControlKind::Button },
-                { L"Loop",    86, 4, ControlKind::Toggle },
+                { L"TemplateRewindLabel",  91, 0, ControlKind::Button },
+                { L"TemplateForwardLabel", 92, 0, ControlKind::Button },
+                { L"TemplateStopLabel",    93, 1, ControlKind::Button },
+                { L"TemplatePlayLabel",    94, 1, ControlKind::Button },
+                { L"TemplateRecordLabel",  95, 5, ControlKind::Button },
+                { L"TemplateLoopLabel",    86, 4, ControlKind::Toggle },
             };
 
             constexpr int32_t buttonWidth = 136;
@@ -363,7 +377,7 @@ namespace glass
 
                 auto control = MakeControl(
                     definition.Kind,
-                    definition.Label,
+                    text(definition.LabelKey),
                     left + static_cast<int32_t>(i) * (buttonWidth + gap),
                     160,
                     buttonWidth,
@@ -383,7 +397,7 @@ namespace glass
             {
                 auto control = MakeControl(
                     ControlKind::Fader,
-                    std::format(L"Track {}", i + 1),
+                    NumberedLabel(text, L"TemplateTrackLabelFormat", i + 1),
                     faderLeft + static_cast<int32_t>(i) * (faderSize.Width + ColumnGap),
                     344,
                     faderSize.Width,
@@ -458,7 +472,7 @@ namespace glass
 
         // The DAW decides what every one of these does and lights them, so each control is a
         // function rather than a message, and every button is momentary.
-        void FillMackieControl(_Inout_ LayoutDocument& document, _In_ std::wstring const& deviceName) noexcept
+        void FillMackieControl(_Inout_ LayoutDocument& document, _In_ std::wstring const& deviceName, _In_ TemplateStringLookup text) noexcept
         {
             constexpr int32_t stripWidth = 112;
             constexpr int32_t stripLeft = 24;
@@ -493,17 +507,17 @@ namespace glass
 
             struct StripButton
             {
-                wchar_t const* Label;
+                wchar_t const* LabelKey;
                 uint32_t FirstNote;
                 int32_t HueSlot;
             };
 
             constexpr StripButton stripButtons[]
             {
-                { L"Rec", 0, 5 },
-                { L"Solo", 8, 3 },
-                { L"Mute", 16, 2 },
-                { L"Select", 24, 0 },
+                { L"TemplateRecLabelFormat", 0, 5 },
+                { L"TemplateSoloLabelFormat", 8, 3 },
+                { L"TemplateMuteLabelFormat", 16, 2 },
+                { L"TemplateSelectLabelFormat", 24, 0 },
             };
 
             for (uint32_t strip = 0; strip < MackieStripCount; ++strip)
@@ -511,23 +525,23 @@ namespace glass
                 auto const left = stripLeft + static_cast<int32_t>(strip) * stripWidth;
                 auto const number = strip + 1;
 
-                add(ControlKind::Knob, std::format(L"V-Pot {}", number),
+                add(ControlKind::Knob, NumberedLabel(text, L"TemplateVPotLabelFormat", number),
                     left + (stripWidth - knobSide) / 2, 24, knobSide, knobSide, 4, MackieVPotBase + strip);
 
                 for (size_t row = 0; row < std::size(stripButtons); ++row)
                 {
                     auto const& button = stripButtons[row];
 
-                    add(ControlKind::Button, std::format(L"{} {}", button.Label, number),
+                    add(ControlKind::Button, NumberedLabel(text, button.LabelKey, number),
                         left + (stripWidth - buttonWidth) / 2, 112 + static_cast<int32_t>(row) * 48,
                         buttonWidth, buttonHeight, button.HueSlot, button.FirstNote + strip);
                 }
 
-                add(ControlKind::Fader, std::format(L"Fader {}", number),
+                add(ControlKind::Fader, NumberedLabel(text, L"TemplateFaderLabelFormat", number),
                     left + (stripWidth - faderWidth) / 2, faderTop, faderWidth, faderHeight, 4, MackieFaderBase + strip);
             }
 
-            add(ControlKind::Fader, L"Master",
+            add(ControlKind::Fader, text(L"TemplateMasterLabel"),
                 stripLeft + static_cast<int32_t>(MackieStripCount) * stripWidth + (stripWidth - faderWidth) / 2,
                 faderTop, faderWidth, faderHeight, 1, MackieFaderBase + MackieMasterStrip);
 
@@ -539,7 +553,7 @@ namespace glass
 
             struct PanelButton
             {
-                wchar_t const* Label;
+                wchar_t const* LabelKey;
                 uint32_t Note;
                 int32_t Column;
                 int32_t Top;
@@ -548,40 +562,40 @@ namespace glass
 
             constexpr PanelButton transport[]
             {
-                { L"Rewind", 91, 0, 24, 0 },
-                { L"Forward", 92, 1, 24, 0 },
-                { L"Stop", 93, 2, 24, 1 },
-                { L"Play", 94, 0, 80, 1 },
-                { L"Record", 95, 1, 80, 5 },
-                { L"Cycle", 86, 2, 80, 4 },
-                { L"Up", 96, 1, 504, 2 },
-                { L"Left", 98, 0, 560, 2 },
-                { L"Zoom", 100, 1, 560, 2 },
-                { L"Right", 99, 2, 560, 2 },
-                { L"Down", 97, 1, 616, 2 },
+                { L"TemplateRewindLabel", 91, 0, 24, 0 },
+                { L"TemplateForwardLabel", 92, 1, 24, 0 },
+                { L"TemplateStopLabel", 93, 2, 24, 1 },
+                { L"TemplatePlayLabel", 94, 0, 80, 1 },
+                { L"TemplateRecordLabel", 95, 1, 80, 5 },
+                { L"TemplateCycleLabel", 86, 2, 80, 4 },
+                { L"TemplateUpLabel", 96, 1, 504, 2 },
+                { L"TemplateLeftLabel", 98, 0, 560, 2 },
+                { L"TemplateZoomLabel", 100, 1, 560, 2 },
+                { L"TemplateRightLabel", 99, 2, 560, 2 },
+                { L"TemplateDownLabel", 97, 1, 616, 2 },
             };
 
             for (auto const& button : transport)
             {
-                add(ControlKind::Button, button.Label, panelLeft + button.Column * smallStep, button.Top,
+                add(ControlKind::Button, text(button.LabelKey), panelLeft + button.Column * smallStep, button.Top,
                     smallWidth, smallHeight, button.HueSlot, button.Note);
             }
 
             constexpr PanelButton banks[]
             {
-                { L"Bank left", 46, 0, 152, 3 },
-                { L"Bank right", 47, 1, 152, 3 },
-                { L"Channel left", 48, 0, 200, 3 },
-                { L"Channel right", 49, 1, 200, 3 },
+                { L"TemplateBankLeftLabel", 46, 0, 152, 3 },
+                { L"TemplateBankRightLabel", 47, 1, 152, 3 },
+                { L"TemplateChannelLeftLabel", 48, 0, 200, 3 },
+                { L"TemplateChannelRightLabel", 49, 1, 200, 3 },
             };
 
             for (auto const& button : banks)
             {
-                add(ControlKind::Button, button.Label, panelLeft + button.Column * 100, button.Top,
+                add(ControlKind::Button, text(button.LabelKey), panelLeft + button.Column * 100, button.Top,
                     96, buttonHeight, button.HueSlot, button.Note);
             }
 
-            add(ControlKind::Turntable, L"Jog", panelLeft, 264, 196, 196, 3, MackieJog);
+            add(ControlKind::Turntable, text(L"TemplateJogLabel"), panelLeft, 264, 196, 196, 3, MackieJog);
         }
     }
 
@@ -609,42 +623,43 @@ namespace glass
         std::wstring const& layoutName,
         std::wstring const& deviceName,
         midiapp::EndpointMatch const& match,
-        midiapp::EndpointMatchMode matchMode) noexcept
+        midiapp::EndpointMatchMode matchMode,
+        TemplateStringLookup text) noexcept
     {
         // A shipped theme per starter: the nearly black default made a new page look empty.
         switch (kind)
         {
         case LayoutTemplateKind::Mixer:
         {
-            auto document = MakeDocument(layoutName, deviceName, match, matchMode, L"Mixer", L"Bigwig");
-            FillMixer(document, deviceName);
+            auto document = MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplateMixerPageName"), L"Bigwig");
+            FillMixer(document, deviceName, text);
             return document;
         }
 
         case LayoutTemplateKind::DjDeck:
         {
-            auto document = MakeDocument(layoutName, deviceName, match, matchMode, L"Decks", L"Supersaw");
-            FillDjDeck(document, deviceName);
+            auto document = MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplateDecksPageName"), L"Supersaw");
+            FillDjDeck(document, deviceName, text);
             return document;
         }
 
         case LayoutTemplateKind::DrumPads:
         {
-            auto document = MakeDocument(layoutName, deviceName, match, matchMode, L"Pads", L"Insert Coin");
+            auto document = MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplatePadsPageName"), L"Insert Coin");
             FillDrumPads(document, deviceName);
             return document;
         }
 
         case LayoutTemplateKind::Transport:
         {
-            auto document = MakeDocument(layoutName, deviceName, match, matchMode, L"Transport", L"Daylight");
-            FillTransport(document, deviceName);
+            auto document = MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplateTransportPageName"), L"Daylight");
+            FillTransport(document, deviceName, text);
             return document;
         }
 
         case LayoutTemplateKind::HorizontalToolbar:
         {
-            auto document = MakeDocument(layoutName, deviceName, match, matchMode, L"Toolbar", L"Bone");
+            auto document = MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplateToolbarPageName"), L"Bone");
             MakeFloating(document, ToolbarLength, ToolbarThickness);
             FillButtons(document, deviceName, 8, 1, 80);
             return document;
@@ -652,7 +667,7 @@ namespace glass
 
         case LayoutTemplateKind::VerticalToolbar:
         {
-            auto document = MakeDocument(layoutName, deviceName, match, matchMode, L"Toolbar", L"Bone");
+            auto document = MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplateToolbarPageName"), L"Bone");
             MakeFloating(document, ToolbarThickness, ToolbarLength);
             FillButtons(document, deviceName, 1, 8, 80);
             return document;
@@ -660,7 +675,7 @@ namespace glass
 
         case LayoutTemplateKind::FloatingPalette:
         {
-            auto document = MakeDocument(layoutName, deviceName, match, matchMode, L"Palette", L"Bone");
+            auto document = MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplatePalettePageName"), L"Bone");
             MakeFloating(document, PaletteSide, PaletteSide);
             FillButtons(document, deviceName, 4, 4, 72);
             return document;
@@ -668,14 +683,14 @@ namespace glass
 
         case LayoutTemplateKind::MackieControl:
         {
-            auto document = MakeDocument(layoutName, deviceName, match, matchMode, L"Mixer", L"Bigwig");
-            FillMackieControl(document, deviceName);
+            auto document = MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplateMixerPageName"), L"Bigwig");
+            FillMackieControl(document, deviceName, text);
             return document;
         }
 
         case LayoutTemplateKind::Blank:
         default:
-            return MakeDocument(layoutName, deviceName, match, matchMode, L"Page 1", L"Tonal Light");
+            return MakeDocument(layoutName, deviceName, match, matchMode, text(L"TemplatePage1PageName"), L"Tonal Light");
         }
     }
 
@@ -684,9 +699,10 @@ namespace glass
         std::wstring const& layoutName,
         std::wstring const& deviceName,
         midiapp::EndpointMatch const& match,
-        midiapp::EndpointMatchMode matchMode) noexcept
+        midiapp::EndpointMatchMode matchMode,
+        TemplateStringLookup text) noexcept
     {
         return BuildLayoutFromTemplate(
-            LayoutTemplateKind::Mixer, layoutName, deviceName, match, matchMode);
+            LayoutTemplateKind::Mixer, layoutName, deviceName, match, matchMode, text);
     }
 }

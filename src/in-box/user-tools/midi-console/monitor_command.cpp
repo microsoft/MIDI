@@ -107,7 +107,7 @@ namespace midiconsole
 
         SetConsoleTitleText(FormatResourceString(IDS_EP_MONITOR_CONSOLE_TITLE, endpointName));
 
-        auto session = midi2::MidiSession::Create(L"MIDI Console - Monitor");
+        auto session = midi2::MidiSession::Create(winrt::to_hstring(ResourceString(IDS_SESSION_MONITOR)));
 
         if (session == nullptr)
         {

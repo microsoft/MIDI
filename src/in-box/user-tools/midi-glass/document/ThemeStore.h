@@ -38,7 +38,7 @@ namespace glass
         bool Succeeded{ false };
         Theme Value{};
         bool IsFromNewerVersion{ false };
-        std::wstring Detail{};
+        std::wstring_view DetailResourceKey{};
     };
 
     ThemeReadResult ReadThemeFromJson(_In_ std::wstring_view json) noexcept;

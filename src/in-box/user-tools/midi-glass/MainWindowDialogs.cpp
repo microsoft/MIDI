@@ -326,7 +326,7 @@ namespace winrt::midiglass::implementation
                 layoutName,
                 endpoint.Name,
                 endpoint.BuildMatch(),
-                midiapp::EndpointMatchMode::EndpointDeviceId);
+                midiapp::EndpointMatchMode::EndpointDeviceId, ::midiglass::LocalizedText);
 
             document.Provenance = ::midiglass::NewProvenance();
 

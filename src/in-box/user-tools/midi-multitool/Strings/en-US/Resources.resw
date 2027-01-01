@@ -3540,4 +3540,7 @@
   <data name="ChordsOutsideKeyPlain" xml:space="preserve">
     <value>Outside the key</value>
   </data>
+  <data name="ExportFileTypeText" xml:space="preserve">
+    <value>Text</value>
+  </data>
 </root>

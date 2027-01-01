@@ -22,6 +22,7 @@ public:
     TEST_METHOD(OneWordIsFourBytes);
     TEST_METHOD(TwoWordsAreTwoGroupsOfFour);
     TEST_METHOD(NothingIsNotACrash);
+    TEST_METHOD(TranslatedNoteCanReorderItsFields);
 
     // ---- MIDI 1.0 in a UMP ----
 

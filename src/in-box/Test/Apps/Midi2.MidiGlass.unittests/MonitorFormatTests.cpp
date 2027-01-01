@@ -22,13 +22,44 @@ using namespace WEX::TestExecution;
 
 namespace
 {
+    std::wstring MonitorText(_In_ std::wstring_view key)
+    {
+        static constexpr std::pair<std::wstring_view, std::wstring_view> formats[]
+        {
+            { L"MonitorNoteOffFormat", L"Note off {0} = {1}{2}" },
+            { L"MonitorNoteOnFormat", L"Note on {0} = {1}{2}" },
+            { L"MonitorNotePressureFormat", L"Note pressure {0} = {1}" },
+            { L"MonitorControlChangeFormat", L"CC {0} = {1}" },
+            { L"MonitorAttributeFormat", L", attribute {0}" },
+            { L"MonitorProgramFormat", L"Program {0}" },
+            { L"MonitorPressureFormat", L"Pressure = {0}" },
+            { L"MonitorPitchBendFormat", L"Pitch bend = {0}" },
+            { L"MonitorPerNoteBendFormat", L"Per-note bend {0} = {1}" },
+            { L"MonitorPerNoteControllerFormat", L"Per-note controller {0} on note {1} = {2}" },
+            { L"MonitorAssignablePerNoteControllerFormat", L"Assignable per-note controller {0} on note {1} = {2}" },
+            { L"MonitorRpnFormat", L"RPN {0}:{1} = {2}" },
+            { L"MonitorNrpnFormat", L"NRPN {0}:{1} = {2}" },
+            { L"MonitorSystemExclusive", L"System exclusive" },
+        };
+
+        for (auto const& [name, format] : formats)
+        {
+            if (key == name)
+            {
+                return std::wstring{ format };
+            }
+        }
+
+        return std::wstring{ key };
+    }
+
     glass::FormattedMessage Describe(
         _In_ std::initializer_list<uint32_t> words,
         _In_opt_ midiapp::HighResolutionValueFormatter formatter = nullptr)
     {
         std::vector<uint32_t> buffer{ words };
 
-        return glass::DescribeMessage(buffer.data(), static_cast<uint32_t>(buffer.size()), formatter);
+        return glass::DescribeMessage(buffer.data(), static_cast<uint32_t>(buffer.size()), MonitorText, formatter);
     }
 
     std::wstring SevenBit(_In_ uint32_t raw, _In_ uint32_t maximum)
@@ -87,10 +118,24 @@ void MonitorFormatTests::TwoWordsAreTwoGroupsOfFour()
 
 void MonitorFormatTests::NothingIsNotACrash()
 {
-    auto const empty = glass::DescribeMessage(nullptr, 0);
+    auto const empty = glass::DescribeMessage(nullptr, 0, MonitorText);
 
     VERIFY_IS_TRUE(empty.Words.empty());
     VERIFY_IS_TRUE(empty.Meaning.empty());
+}
+
+void MonitorFormatTests::TranslatedNoteCanReorderItsFields()
+{
+    uint32_t const words[]{ 0x40903C02, 0xFFFF1234 };
+    auto const message = glass::DescribeMessage(words, 2,
+        [](std::wstring_view key)
+        {
+            if (key == L"MonitorNoteOnFormat") { return std::wstring{ L"{1} to {0}{2}" }; }
+            if (key == L"MonitorAttributeFormat") { return std::wstring{ L" [{0}]" }; }
+            return std::wstring{ key };
+        });
+
+    VERIFY_ARE_EQUAL(std::wstring{ L"65535 to 60 [02 1234]" }, message.Meaning);
 }
 
 // ---- MIDI 1.0 in a UMP ----

@@ -3801,4 +3801,109 @@
   <data name="CiBuilderPreviewNothing" xml:space="preserve">
     <value>Nothing in the patch would change.</value>
   </data>
+  <data name="ControllerDisplayFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ControllerName0" xml:space="preserve">
+    <value>Bank select</value>
+  </data>
+  <data name="ControllerName1" xml:space="preserve">
+    <value>Mod wheel</value>
+  </data>
+  <data name="ControllerName2" xml:space="preserve">
+    <value>Breath</value>
+  </data>
+  <data name="ControllerName4" xml:space="preserve">
+    <value>Foot pedal</value>
+  </data>
+  <data name="ControllerName5" xml:space="preserve">
+    <value>Portamento time</value>
+  </data>
+  <data name="ControllerName6" xml:space="preserve">
+    <value>Data entry MSB</value>
+  </data>
+  <data name="ControllerName7" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="ControllerName8" xml:space="preserve">
+    <value>Balance</value>
+  </data>
+  <data name="ControllerName10" xml:space="preserve">
+    <value>Pan</value>
+  </data>
+  <data name="ControllerName11" xml:space="preserve">
+    <value>Expression</value>
+  </data>
+  <data name="ControllerName32" xml:space="preserve">
+    <value>Bank select LSB</value>
+  </data>
+  <data name="ControllerName64" xml:space="preserve">
+    <value>Sustain pedal</value>
+  </data>
+  <data name="ControllerName65" xml:space="preserve">
+    <value>Portamento</value>
+  </data>
+  <data name="ControllerName66" xml:space="preserve">
+    <value>Sostenuto pedal</value>
+  </data>
+  <data name="ControllerName67" xml:space="preserve">
+    <value>Soft pedal</value>
+  </data>
+  <data name="ControllerName68" xml:space="preserve">
+    <value>Legato footswitch</value>
+  </data>
+  <data name="ControllerName69" xml:space="preserve">
+    <value>Hold 2</value>
+  </data>
+  <data name="ControllerName74" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="ControllerName84" xml:space="preserve">
+    <value>Portamento amount</value>
+  </data>
+  <data name="ControllerName88" xml:space="preserve">
+    <value>High resolution velocity</value>
+  </data>
+  <data name="ControllerName96" xml:space="preserve">
+    <value>Data increment</value>
+  </data>
+  <data name="ControllerName97" xml:space="preserve">
+    <value>Data decrement</value>
+  </data>
+  <data name="ControllerName98" xml:space="preserve">
+    <value>NRPN LSB</value>
+  </data>
+  <data name="ControllerName99" xml:space="preserve">
+    <value>NRPN MSB</value>
+  </data>
+  <data name="ControllerName100" xml:space="preserve">
+    <value>RPN LSB</value>
+  </data>
+  <data name="ControllerName101" xml:space="preserve">
+    <value>RPN MSB</value>
+  </data>
+  <data name="ControllerName120" xml:space="preserve">
+    <value>All sound off</value>
+  </data>
+  <data name="ControllerName121" xml:space="preserve">
+    <value>Reset all controllers</value>
+  </data>
+  <data name="ControllerName122" xml:space="preserve">
+    <value>Local control</value>
+  </data>
+  <data name="ControllerName123" xml:space="preserve">
+    <value>All notes off</value>
+  </data>
+  <data name="ControllerName124" xml:space="preserve">
+    <value>Omni mode off</value>
+  </data>
+  <data name="ControllerName125" xml:space="preserve">
+    <value>Omni mode on</value>
+  </data>
+  <data name="ControllerName126" xml:space="preserve">
+    <value>Mono mode on</value>
+  </data>
+  <data name="ControllerName127" xml:space="preserve">
+    <value>Poly mode on</value>
+  </data>
 </root>

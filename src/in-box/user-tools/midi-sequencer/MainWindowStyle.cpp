@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppearanceSettings.h"
 #include "MiddleCPanel.h"
 
 #include "StringResources.h"
@@ -14,6 +15,26 @@
 #include "resource.h"
 
 namespace res = ::midisequencer::resources;
+
+namespace midisequencer
+{
+    _Use_decl_annotations_
+    winrt::hstring StyleDescription(themeengine::ThemeDefinition const& style)
+    {
+        if (auto const* setting = FindAppearanceSetting(L"settings.style"))
+        {
+            for (auto const& choice : setting->Choices)
+            {
+                if (choice.Value == style.Id && !choice.DescriptionResourceKey.empty())
+                {
+                    return resources::GetString(choice.DescriptionResourceKey);
+                }
+            }
+        }
+
+        return winrt::hstring{ style.Description };
+    }
+}
 
 namespace winrt::midisequencer::implementation
 {
@@ -278,7 +299,7 @@ namespace winrt::midisequencer::implementation
             choice.Padding(xaml::Thickness{ 6, 0, 0, 0 });
             choice.MinWidth(0);
             automation::AutomationProperties::SetName(choice, StyleName(*style));
-            controls::ToolTipService::SetToolTip(choice, winrt::box_value(winrt::hstring{ style->Description }));
+            controls::ToolTipService::SetToolTip(choice, winrt::box_value(::midisequencer::StyleDescription(*style)));
             picker.Items().Append(choice);
 
             if (style->Id == current)

@@ -19,6 +19,7 @@
 
 #include "AppSettings.h"
 #include "Midi1PortLayout.h"
+#include "StringResources.h"
 
 #include <chrono>
 
@@ -248,7 +249,7 @@ namespace winrt::midinetworksetup::implementation
                 LinePoints = line;
                 FillPoints = fill;
 
-                PeakText = winrt::hstring{ std::format(L"peak {:.2f} ms, log scale", peak) };
+                PeakText = ::midinetworksetup::resources::FormatString(L"LatencyPeakFormat", peak);
             }
             catch (...)
             {

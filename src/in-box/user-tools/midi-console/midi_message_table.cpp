@@ -122,7 +122,7 @@ namespace midiconsole
         {
             if (filter == 0)
             {
-                return "nothing";
+                return ResourceString(IDS_EP_DECODE_NOTHING);
             }
 
             std::string result;
@@ -137,11 +137,11 @@ namespace midiconsole
                     result += value;
                 };
 
-            if (internal::EndpointDiscoveryFilterRequestsEndpointInfoNotification(filter))          append("Info");
-            if (internal::EndpointDiscoveryFilterRequestsDeviceIdentityNotification(filter))        append("Identity");
-            if (internal::EndpointDiscoveryFilterRequestsEndpointNameNotification(filter))          append("Name");
-            if (internal::EndpointDiscoveryFilterRequestsProductInstanceIdNotification(filter))     append("ProductId");
-            if (internal::EndpointDiscoveryFilterRequestsStreamConfigurationNotification(filter))   append("Config");
+            if (internal::EndpointDiscoveryFilterRequestsEndpointInfoNotification(filter))          append(ResourceString(IDS_EP_DECODE_INFO));
+            if (internal::EndpointDiscoveryFilterRequestsDeviceIdentityNotification(filter))        append(ResourceString(IDS_EP_DECODE_IDENTITY));
+            if (internal::EndpointDiscoveryFilterRequestsEndpointNameNotification(filter))          append(ResourceString(IDS_EP_DECODE_NAME));
+            if (internal::EndpointDiscoveryFilterRequestsProductInstanceIdNotification(filter))     append(ResourceString(IDS_EP_DECODE_PRODUCT_ID));
+            if (internal::EndpointDiscoveryFilterRequestsStreamConfigurationNotification(filter))   append(ResourceString(IDS_EP_DECODE_CONFIG));
 
             return result;
         }
@@ -151,17 +151,17 @@ namespace midiconsole
             bool const wantsInfo = (filter & 0x01) != 0;
             bool const wantsName = (filter & 0x02) != 0;
 
-            if (wantsInfo && wantsName) return "Info,Name";
-            if (wantsInfo)              return "Info";
-            if (wantsName)              return "Name";
+            if (wantsInfo && wantsName) return ResourceString(IDS_EP_DECODE_INFO_AND_NAME);
+            if (wantsInfo)              return ResourceString(IDS_EP_DECODE_INFO);
+            if (wantsName)              return ResourceString(IDS_EP_DECODE_NAME);
 
-            return "nothing";
+            return ResourceString(IDS_EP_DECODE_NOTHING);
         }
 
         std::string FormatFunctionBlockRequestNumber(_In_ uint8_t functionBlockNumber)
         {
             return functionBlockNumber == MIDI_STREAM_MESSAGE_FUNCTION_BLOCK_REQUEST_ALL_FUNCTION_BLOCKS
-                ? std::string{ "all" }
+                ? std::string{ ResourceString(IDS_EP_DECODE_ALL) }
                 : fmt::format("{}", functionBlockNumber);
         }
 
@@ -169,10 +169,10 @@ namespace midiconsole
         {
             switch (direction)
             {
-            case 0x01: return "Input";
-            case 0x02: return "Output";
-            case 0x03: return "Bidi";
-            default:   return "Undefined";
+            case 0x01: return ResourceString(IDS_EP_DECODE_INPUT);
+            case 0x02: return ResourceString(IDS_EP_DECODE_OUTPUT);
+            case 0x03: return ResourceString(IDS_EP_DECODE_BIDI);
+            default:   return ResourceString(IDS_EP_DECODE_UNDEFINED);
             }
         }
 
@@ -183,10 +183,10 @@ namespace midiconsole
 
             if (groupCount > 1)
             {
-                return fmt::format("Gr {}-{}", first, first + groupCount - 1);
+                return FormatResourceString(IDS_EP_DECODE_GROUP_SPAN, first, first + groupCount - 1);
             }
 
-            return fmt::format("Gr {}", first);
+            return FormatResourceString(IDS_EP_DECODE_GROUP, first);
         }
     }
 
@@ -544,18 +544,18 @@ namespace midiconsole
         {
         case UtilityStatusJitterReductionClock:
         case UtilityStatusJitterReductionTimestamp:
-            parts.emplace_back("Ticks ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_TICKS), decodedLabelStyle);
             parts.emplace_back(fmt::format("{}", static_cast<uint16_t>(message.Word0 & 0xFFFF)), decodedValueStyle);
             break;
 
         case UtilityStatusDeltaClockstampTicksPerQuarterNote:
-            parts.emplace_back("Ticks per quarter note ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_TICKS_PER_QUARTER), decodedLabelStyle);
             parts.emplace_back(fmt::format("{}", static_cast<uint16_t>(message.Word0 & 0xFFFF)), decodedValueStyle);
             break;
 
         // This one carries a 20 bit value, unlike the 16 bit fields above.
         case UtilityStatusDeltaClockstampTicksSinceLast:
-            parts.emplace_back("Ticks since last event ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_TICKS_SINCE_LAST), decodedLabelStyle);
             parts.emplace_back(fmt::format("{}", message.Word0 & 0x000FFFFF), decodedValueStyle);
             break;
 
@@ -575,7 +575,7 @@ namespace midiconsole
         auto const appendFlag = [&parts](_In_ std::string_view label, _In_ bool value)
             {
                 parts.emplace_back(std::string{ label }, decodedLabelStyle);
-                parts.emplace_back(value ? "Y" : "n", value ? booleanTrueTextStyle : booleanFalseTextStyle);
+                parts.emplace_back(value ? ResourceString(IDS_EP_DECODE_YES) : ResourceString(IDS_EP_DECODE_NO), value ? booleanTrueTextStyle : booleanFalseTextStyle);
             };
 
         switch (status)
@@ -585,7 +585,7 @@ namespace midiconsole
             parts.emplace_back(fmt::format("{}.{}",
                 internal::GetEndpointInfoNotificationUmpVersionMajorFirstWord(message.Word0),
                 internal::GetEndpointInfoNotificationUmpVersionMinorFirstWord(message.Word0)), decodedValueStyle);
-            parts.emplace_back(" Asks for ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_ASKS_FOR), decodedLabelStyle);
             parts.emplace_back(FormatEndpointDiscoveryFilter(
                 static_cast<uint8_t>(message.Word1 & 0xFF)), decodedValueStyle);
             break;
@@ -601,7 +601,7 @@ namespace midiconsole
 
             if (internal::GetEndpointInfoNotificationStaticFunctionBlocksFlagFromSecondWord(message.Word1))
             {
-                parts.emplace_back(" static", decodedLabelStyle);
+                parts.emplace_back(ResourceString(IDS_EP_DECODE_STATIC), decodedLabelStyle);
             }
 
             appendFlag(" MIDI1 ", internal::GetEndpointInfoNotificationMidi1ProtocolCapabilityFromSecondWord(message.Word1));
@@ -611,20 +611,20 @@ namespace midiconsole
             break;
 
         case MIDI_STREAM_MESSAGE_STATUS_DEVICE_IDENTITY_NOTIFICATION:
-            parts.emplace_back("Mfg ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_MFG), decodedLabelStyle);
             parts.emplace_back(fmt::format("{:02X} {:02X} {:02X}",
                 static_cast<uint8_t>((message.Word1 >> 16) & 0x7F),
                 static_cast<uint8_t>((message.Word1 >> 8) & 0x7F),
                 static_cast<uint8_t>(message.Word1 & 0x7F)), decodedValueStyle);
-            parts.emplace_back(" Family ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_FAMILY), decodedLabelStyle);
             parts.emplace_back(fmt::format("{}", FormatTwoByteValue(
                 static_cast<uint8_t>((message.Word2 >> 24) & 0x7F),
                 static_cast<uint8_t>((message.Word2 >> 16) & 0x7F))), decodedValueStyle);
-            parts.emplace_back(" Model ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_MODEL), decodedLabelStyle);
             parts.emplace_back(fmt::format("{}", FormatTwoByteValue(
                 static_cast<uint8_t>((message.Word2 >> 8) & 0x7F),
                 static_cast<uint8_t>(message.Word2 & 0x7F))), decodedValueStyle);
-            parts.emplace_back(" Rev ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_REV), decodedLabelStyle);
             parts.emplace_back(fmt::format("{:02X} {:02X} {:02X} {:02X}",
                 static_cast<uint8_t>((message.Word3 >> 24) & 0x7F),
                 static_cast<uint8_t>((message.Word3 >> 16) & 0x7F),
@@ -634,7 +634,7 @@ namespace midiconsole
 
         case MIDI_STREAM_MESSAGE_STATUS_STREAM_CONFIGURATION_REQUEST:
         case MIDI_STREAM_MESSAGE_STATUS_STREAM_CONFIGURATION_NOTIFICATION:
-            parts.emplace_back("Protocol ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_PROTOCOL), decodedLabelStyle);
             parts.emplace_back(FormatStreamProtocol(
                 internal::GetStreamConfigurationNotificationProtocolFromFirstWord(message.Word0)), decodedValueStyle);
             appendFlag(" RxJR ", internal::GetStreamConfigurationNotificationReceiveJRFromFirstWord(message.Word0));
@@ -645,7 +645,7 @@ namespace midiconsole
             parts.emplace_back("FB ", decodedLabelStyle);
             parts.emplace_back(FormatFunctionBlockRequestNumber(
                 static_cast<uint8_t>((message.Word0 >> 8) & 0xFF)), decodedValueStyle);
-            parts.emplace_back(" Asks for ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_ASKS_FOR), decodedLabelStyle);
             parts.emplace_back(FormatFunctionBlockDiscoveryFilter(
                 static_cast<uint8_t>(message.Word0 & 0xFF)), decodedValueStyle);
             break;
@@ -657,7 +657,7 @@ namespace midiconsole
 
             if (!internal::GetFunctionBlockActiveFlagFromInfoNotificationFirstWord(message.Word0))
             {
-                parts.emplace_back(" inactive", warningTextStyle);
+                parts.emplace_back(ResourceString(IDS_EP_DECODE_INACTIVE), warningTextStyle);
             }
 
             parts.emplace_back(" ", decodedLabelStyle);
@@ -752,38 +752,38 @@ namespace midiconsole
             auto const octave = ::midiapp::middlec::NoteOctave(dataByte1);
             auto const noteInfo = fmt::format("({}{})", noteName, octave);
 
-            parts.emplace_back("Note ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_NOTE), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte1), decodedValueStyle);
             parts.emplace_back(fmt::format(" {:<9}", noteInfo), messageTypeStyle);
-            parts.emplace_back(" Vel ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_VELOCITY), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte2), decodedValueStyle);
             break;
         }
 
         case midi2msg::Midi1ChannelVoiceMessageStatus::ControlChange:
-            parts.emplace_back("Controller ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_CONTROLLER), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte1), decodedValueStyle);
-            parts.emplace_back(", Value ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_NEXT_VALUE), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte2), decodedValueStyle);
             break;
 
         case midi2msg::Midi1ChannelVoiceMessageStatus::PitchBend:
-            parts.emplace_back("Fine ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_FINE), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte1), decodedValueStyle);
-            parts.emplace_back(", Coarse ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_NEXT_COARSE), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte2), decodedValueStyle);
             break;
 
         case midi2msg::Midi1ChannelVoiceMessageStatus::PolyPressure:
-            parts.emplace_back("Key ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_KEY), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte1), decodedValueStyle);
-            parts.emplace_back(", Value ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_NEXT_VALUE), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte2), decodedValueStyle);
             break;
 
         case midi2msg::Midi1ChannelVoiceMessageStatus::ChannelPressure:
         case midi2msg::Midi1ChannelVoiceMessageStatus::ProgramChange:
-            parts.emplace_back("Value ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_VALUE), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte1), decodedValueStyle);
             break;
 
@@ -822,23 +822,23 @@ namespace midiconsole
 
             auto const velocity = static_cast<uint16_t>((message.Word1 >> 16) & 0xFFFF);
 
-            parts.emplace_back("Note ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_NOTE), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte1), decodedValueStyle);
             parts.emplace_back(fmt::format(" {:<9}", noteInfo), messageTypeStyle);
-            parts.emplace_back(" Vel ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_VELOCITY), decodedLabelStyle);
             parts.emplace_back(fmt::format("{:>5}", velocity), decodedValueStyle);
             break;
         }
 
         case midi2msg::Midi2ChannelVoiceMessageStatus::ControlChange:
-            parts.emplace_back("Controller ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_CONTROLLER), decodedLabelStyle);
             parts.emplace_back(FormatByteDecimal(dataByte1), decodedValueStyle);
-            parts.emplace_back(", Value ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_NEXT_VALUE), decodedLabelStyle);
             parts.emplace_back(fmt::format("{:>10}", message.Word1), decodedValueStyle);
             break;
 
         case midi2msg::Midi2ChannelVoiceMessageStatus::PitchBend:
-            parts.emplace_back("Value ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_VALUE), decodedLabelStyle);
             parts.emplace_back(fmt::format("{:>10}", message.Word1), decodedValueStyle);
             break;
 
@@ -848,9 +848,9 @@ namespace midiconsole
         case midi2msg::Midi2ChannelVoiceMessageStatus::AssignableController:
         case midi2msg::Midi2ChannelVoiceMessageStatus::RelativeRegisteredController:
         case midi2msg::Midi2ChannelVoiceMessageStatus::RelativeAssignableController:
-            parts.emplace_back("Bank ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_BANK), decodedLabelStyle);
             parts.emplace_back(fmt::format("{}", dataByte1 & 0x7F), decodedValueStyle);
-            parts.emplace_back(" Index ", decodedLabelStyle);
+            parts.emplace_back(ResourceString(IDS_EP_DECODE_INDEX), decodedLabelStyle);
             parts.emplace_back(fmt::format("{}", static_cast<uint8_t>(message.Word0 & 0x7F)), decodedValueStyle);
             parts.emplace_back(" Value ", decodedLabelStyle);
             parts.emplace_back(fmt::format("{}", message.Word1), decodedValueStyle);

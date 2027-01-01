@@ -413,9 +413,10 @@ namespace winrt::midiglass::implementation
                             static_cast<int32_t>(document.ControlCount()),
                             document.PageWidth,
                             document.PageHeight,
-                            document.ThemeName.empty()
-                                ? std::wstring{ L"Studio Dark" }
-                                : document.ThemeName) };
+                            document.HasOwnTheme && !document.ThemeName.empty()
+                                ? winrt::hstring{ document.ThemeName }
+                                : ::midiglass::BuiltInThemeDisplayName(
+                                    document.ThemeName.empty() ? std::wstring{ L"Studio Dark" } : document.ThemeName)) };
 
                         DescribeDevices(document, card.Status, card.StatusText);
 

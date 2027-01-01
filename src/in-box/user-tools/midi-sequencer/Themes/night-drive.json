@@ -2,7 +2,6 @@
     "themeEngine": 1,
     "id": "night-drive",
     "name": "Night drive",
-    "description": "The Sequencer's own look: quiet see-through layers over the window's backdrop, which can be solid, Mica or Acrylic, in the window color you pick.",
     "backdrops": [
         "solid",
         "mica",

@@ -402,4 +402,10 @@
   <data name="SendPercentFormat" xml:space="preserve"><value>{0}%</value></data>
   <data name="SendPacketsOne" xml:space="preserve"><value>1 packet sent</value></data>
   <data name="SendPacketsFormat" xml:space="preserve"><value>{0} packets sent</value></data>
+  <data name="SysExFileType" xml:space="preserve">
+    <value>MIDI System Exclusive (*.syx)</value>
+  </data>
+  <data name="AllFilesType" xml:space="preserve">
+    <value>All files (*.*)</value>
+  </data>
 </root>

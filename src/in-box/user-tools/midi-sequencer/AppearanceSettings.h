@@ -58,6 +58,7 @@ namespace midisequencer
         std::wstring_view NameResourceKey;
         // The SettingsModel value: a stable English word that scripts and macros can use.
         std::wstring_view ModelValue{};
+        std::wstring_view DescriptionResourceKey{};
     };
 
     struct AppearanceSettingDefinition
